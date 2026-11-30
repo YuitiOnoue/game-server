@@ -1,0 +1,143 @@
+# Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
+
+> Status: **Rascunho v0.1** · Data: 2026-11-30
+> Origem: sessão de levantamento de requisitos (entrevista)
+
+---
+
+## 1. Visão geral
+
+Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo: é a "mesa de apoio". Divide times, organiza turnos, controla tempo, marca placar, sorteia, distribui funções secretas e fornece palavras.
+
+- **Público:** grupos de amigos jogando juntos no mesmo local.
+- **Escala:** de 2 até algumas dezenas de jogadores por sessão.
+- **Hospedagem:** nenhuma. Tudo roda localmente no aparelho.
+- **Natureza:** inicialmente **genérico**. O app oferece utilitários configuráveis e não traz roteiros de jogos específicos com regras embutidas.
+
+## 2. Modos de operação
+
+| Modo | Descrição | Prioridade |
+|---|---|---|
+| **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **MVP** |
+| **Rede local** | Um celular atua como host e os demais se conectam via rede local (intranet/hotspot). | **Despriorizado** (ver §8) |
+
+## 3. Conceitos e fluxo principal
+
+```
+Sessão ──► Jogadores ──► Partida(s) ──► Jogo / Preset ──► Utilitários habilitados
+```
+
+1. **Sessão:** encontro do grupo. O usuário cria uma sessão e informa os jogadores.
+2. **Jogadores:** nomes digitados na hora, sem cadastro nem perfil persistente.
+3. **Partida:** dentro da sessão, escolhe-se o jogo ou um preset e quais utilitários estarão ativos.
+4. **Preset (jogo configurado):** um conjunto salvo de utilitários habilitados e seus parâmetros (ex.: "Noite de Truco": 2 times, placar até 12, sem timer). Pode ser reutilizado em sessões futuras.
+5. Uma sessão pode ter **várias partidas**, e o histórico delas alimenta a divisão ranqueada de times (RF-02).
+
+## 4. Requisitos funcionais
+
+Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox) por jogo/preset, e cada opção dele é **parametrizável**.
+
+### RF-01 — Sessão e jogadores · MVP
+- RF-01.1 Criar uma sessão.
+- RF-01.2 Adicionar, editar, remover e reordenar jogadores digitando nomes.
+- RF-01.3 Iniciar uma ou mais partidas dentro da sessão.
+- RF-01.4 Não há cadastro/perfil persistente de jogador.
+
+### RF-02 — Divisão de times · MVP
+- RF-02.1 Modo **aleatório**.
+- RF-02.2 Modo **manual** (usuário arrasta/atribui jogadores aos times).
+- RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão**.
+- RF-02.4 Configurar o número de times ou o número de jogadores por time.
+
+### RF-03 — Ordem e controle de turnos · MVP
+- RF-03.1 Indicar claramente de quem é a vez (jogador ou time).
+- RF-03.2 Ordem circular padrão.
+- RF-03.3 Regras opcionais, cada uma habilitável por checkbox:
+  - inverter sentido;
+  - pular jogador;
+  - eliminar jogador.
+- RF-03.4 Definir a ordem inicial (manual ou via sorteio — RF-06).
+
+### RF-04 — Timer · MVP
+- RF-04.1 Modo **tempo fixo por turno**.
+- RF-04.2 Modo **tempo total por jogador** (estilo relógio de xadrez).
+- RF-04.3 Alerta ao terminar: **som** e/ou **vibração**, ambos configuráveis.
+- RF-04.4 Pausar, retomar e reiniciar.
+- RF-04.5 Duração configurável.
+
+### RF-05 — Placar e pontuação · MVP
+- RF-05.1 Pontuação por jogador ou por time.
+- RF-05.2 Registro por rodada.
+- RF-05.3 **Condição de vitória parametrizável por jogo**, por exemplo:
+  - primeiro a atingir X pontos;
+  - menor pontuação vence;
+  - número fixo de rodadas.
+- RF-05.4 O resultado da partida alimenta o ranqueamento da sessão (RF-02.3).
+
+### RF-06 — Sorteios e aleatoriedade · MVP
+- RF-06.1 Sorteio de quem começa.
+- RF-06.2 Dados virtuais (quantidade e número de faces configuráveis).
+- RF-06.3 Roleta (com opções definidas pelo usuário ou com os jogadores).
+
+### RF-07 — Funções secretas · v2
+- RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão").
+- RF-07.2 O app distribui as funções aleatoriamente.
+- RF-07.3 Revelação no **modo passa e repassa**: tela de "passe para X", o jogador toca para ver a função, oculta e passa adiante, sem que os outros vejam.
+- RF-07.4 Funções podem ser salvas no preset.
+
+### RF-08 — Banco de palavras/cartas · v2
+- RF-08.1 O app traz uma **base inicial de palavras em PT-BR**.
+- RF-08.2 O usuário pode **adicionar** palavras e listas próprias.
+- RF-08.3 Sortear palavras sem repetição dentro da partida.
+- RF-08.4 Organização por listas/categorias.
+
+### RF-09 — Histórico de partidas · v2
+- RF-09.1 Histórico **apenas das partidas** (data, jogo, participantes, resultado).
+- RF-09.2 **Sem** estatísticas persistentes por jogador, já que não há perfil.
+
+### RF-10 — Presets / jogos configurados · MVP
+- RF-10.1 Criar um preset escolhendo quais utilitários ficam habilitados (checkboxes).
+- RF-10.2 Parametrizar cada utilitário dentro do preset (timer, placar, regras de turno etc.).
+- RF-10.3 Salvar, editar, duplicar e excluir presets.
+- RF-10.4 Escolher um preset ao iniciar a partida, ou montar uma configuração avulsa.
+
+## 5. Requisitos não funcionais
+
+| ID | Requisito |
+|---|---|
+| RNF-01 | **100% offline (must have).** Nenhuma funcionalidade depende de internet. |
+| RNF-02 | Plataformas: **Android e iOS**. |
+| RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
+| RNF-04 | Persistência **local** no aparelho (presets, listas de palavras, histórico). |
+| RNF-05 | Sem servidor, sem conta e sem coleta de dados. |
+| RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. |
+| RNF-07 | Manter a tela ligada durante a partida (wake lock). |
+| RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
+
+## 6. Stack recomendada
+
+| Camada | Escolha | Justificativa |
+|---|---|---|
+| Framework | **Flutter (Dart)** | Uma base de código para Android e iOS, animações fluidas (roleta, dados, timer) e offline por natureza. |
+| Persistência | **Drift (SQLite)** | Relacional, tipado, bom para sessão → partidas → resultados. |
+| Estado | Riverpod (sugestão) | Simples e testável. |
+| Futuro modo rede | `dart:io` (HTTP/WebSocket embutido) | Permite que o próprio app vire servidor local sem trocar de stack. |
+
+Alternativa: React Native, caso haja preferência por JS/TS.
+
+## 7. Escopo do MVP
+
+**Entra no MVP:** RF-01 Sessão/Jogadores · RF-02 Times · RF-03 Turnos · RF-04 Timer · RF-05 Placar · RF-06 Sorteios/Dados/Roleta · RF-10 Presets. Tudo no modo **standalone**.
+
+**v2:** RF-07 Funções secretas · RF-08 Banco de palavras · RF-09 Histórico.
+
+**Futuro / despriorizado:** modo rede local, perfis persistentes de jogador, estatísticas por jogador, roteiros de jogos específicos, outros idiomas.
+
+## 8. Itens em aberto / decisões futuras
+
+1. **Modo rede.** Arquitetura a definir. A hipótese mais coerente com o requisito offline é o celular-host rodar um servidor local (HTTP/WebSocket) e servir uma **página web**, para que os outros entrem pelo navegador sem instalar o app. Um servidor "na web" (internet) conflita com o RNF-01.
+2. **Entrada na sessão em rede.** QR code, código de sala, descoberta automática (mDNS) ou hotspot. Pendente de definição.
+3. **Ranqueamento.** Definir o algoritmo de equilíbrio (ex.: taxa de vitórias na sessão, pontos acumulados ou Elo simplificado).
+4. **Base inicial de palavras.** Definir as categorias e o volume.
+5. **Presets prontos.** Avaliar se o app deve vir com alguns presets de exemplo (ex.: Truco, Imagem & Ação genérico).
+6. **Identidade.** Nome do app e identidade visual.
