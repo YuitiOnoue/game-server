@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.1** · Data: 2026-11-30
+> Status: **Rascunho v0.2** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -116,14 +116,21 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 
 ## 6. Stack recomendada
 
+> **Decisão (2026-11-30):** stack alterada de Flutter para **React Native + Expo + TypeScript**.
+
 | Camada | Escolha | Justificativa |
 |---|---|---|
-| Framework | **Flutter (Dart)** | Uma base de código para Android e iOS, animações fluidas (roleta, dados, timer) e offline por natureza. |
-| Persistência | **Drift (SQLite)** | Relacional, tipado, bom para sessão → partidas → resultados. |
-| Estado | Riverpod (sugestão) | Simples e testável. |
-| Futuro modo rede | `dart:io` (HTTP/WebSocket embutido) | Permite que o próprio app vire servidor local sem trocar de stack. |
+| Framework | **React Native + Expo** | Uma base de código para Android e iOS, testes rápidos no aparelho via Expo Go, offline por natureza. |
+| Linguagem | **TypeScript** | Tipagem estática. A lógica de jogo pode ser reaproveitada em um futuro cliente web (modo rede). |
+| Persistência | **expo-sqlite + Drizzle ORM** | Relacional, tipado, bom para sessão → partidas → resultados. |
+| Estado | **Zustand** | Simples, pouco boilerplate, fácil de testar. |
+| Animações | **Reanimated** (+ **Skia** se necessário) | Roleta, dados e timer com animações fluidas. |
+| Recursos nativos | `expo-haptics`, `expo-audio`, `expo-keep-awake` | Vibração e som do timer (RF-04.3) e tela ligada (RNF-07). |
+| Build / distribuição | **EAS Build** | Gera builds iOS sem precisar de Mac. Permite atualizações OTA. |
 
-Alternativa: React Native, caso haja preferência por JS/TS.
+**Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica no cliente web do futuro modo rede.
+
+**Impacto no modo rede (futuro):** com React Native, um servidor HTTP/WebSocket embutido no app depende de bibliotecas nativas da comunidade (ex.: `react-native-tcp-socket`), menos maduras que o `dart:io`, e exige *development build* (o Expo Go não serve). Em contrapartida, a página web servida aos convidados pode ser em React/TypeScript e compartilhar a lógica de jogo com o app.
 
 ## 7. Escopo do MVP
 
@@ -135,7 +142,7 @@ Alternativa: React Native, caso haja preferência por JS/TS.
 
 ## 8. Itens em aberto / decisões futuras
 
-1. **Modo rede.** Arquitetura a definir. A hipótese mais coerente com o requisito offline é o celular-host rodar um servidor local (HTTP/WebSocket) e servir uma **página web**, para que os outros entrem pelo navegador sem instalar o app. Um servidor "na web" (internet) conflita com o RNF-01.
+1. **Modo rede.** Arquitetura a definir. A hipótese mais coerente com o requisito offline é o celular-host rodar um servidor local (HTTP/WebSocket) e servir uma **página web** (React), para que os outros entrem pelo navegador sem instalar o app. Um servidor "na web" (internet) conflita com o RNF-01. Risco técnico: precisa validar uma biblioteca de servidor embutido para React Native (ver §6).
 2. **Entrada na sessão em rede.** QR code, código de sala, descoberta automática (mDNS) ou hotspot. Pendente de definição.
 3. **Ranqueamento.** Definir o algoritmo de equilíbrio (ex.: taxa de vitórias na sessão, pontos acumulados ou Elo simplificado).
 4. **Base inicial de palavras.** Definir as categorias e o volume.
