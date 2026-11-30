@@ -1,0 +1,64 @@
+import { Pressable, StyleSheet } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { useTheme } from '@/hooks/use-theme';
+
+type IconButtonProps = {
+  /** Símbolo exibido (ex.: "↑", "✕"). */
+  icon: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  disabled?: boolean;
+  tone?: 'default' | 'danger';
+};
+
+/** Botão quadrado de 44pt, tamanho mínimo de toque recomendado. */
+export function IconButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+  disabled,
+  tone = 'default',
+}: IconButtonProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      hitSlop={4}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: theme.backgroundSelected },
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+      ]}>
+      <ThemedText style={[styles.icon, { color: tone === 'danger' ? theme.danger : theme.text }]}>
+        {icon}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    fontSize: 20,
+    lineHeight: 24,
+    fontWeight: 700,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  disabled: {
+    opacity: 0.3,
+  },
+});

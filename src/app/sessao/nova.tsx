@@ -1,5 +1,218 @@
-import { ComingSoon } from '@/components/coming-soon';
+import { router } from 'expo-router';
+import { useMemo, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type TextInputInstance,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useDatabase } from '@/components/database-provider';
+import { PlayerRow } from '@/components/player-row';
+import { PrimaryButton } from '@/components/primary-button';
+import { TextField } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { createSession } from '@/db/sessions-repository';
+import {
+  MAX_PLAYER_NAME_LENGTH,
+  MAX_SESSION_NAME_LENGTH,
+  canCreateSession,
+  defaultSessionName,
+  moveItem,
+  normalizeName,
+  playerNameErrorMessage,
+  resolveSessionName,
+  validatePlayerName,
+} from '@/domain/session';
+import { useTheme } from '@/hooks/use-theme';
+
+/** Nova sessão: nome opcional + cadastro de jogadores (RF-01.1, RF-01.2, RF-01.9, RF-01.10). */
 export default function NewSessionScreen() {
-  return <ComingSoon requirement="RF-01.1, RF-01.2" />;
+  const theme = useTheme();
+  const db = useDatabase();
+  const placeholderName = useMemo(() => defaultSessionName(new Date()), []);
+  const playerInputRef = useRef<TextInputInstance>(null);
+
+  const [sessionName, setSessionName] = useState('');
+  const [players, setPlayers] = useState<string[]>([]);
+  const [newPlayer, setNewPlayer] = useState('');
+  const [addError, setAddError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const addPlayer = () => {
+    const error = validatePlayerName(newPlayer, players);
+    if (error) {
+      setAddError(playerNameErrorMessage[error]);
+      return;
+    }
+    setPlayers((current) => [...current, normalizeName(newPlayer)]);
+    setNewPlayer('');
+    setAddError(null);
+    playerInputRef.current?.focus();
+  };
+
+  const renamePlayer = (index: number, name: string): string | null => {
+    const error = validatePlayerName(name, players, index);
+    if (error) return playerNameErrorMessage[error];
+    setPlayers((current) => current.map((p, i) => (i === index ? normalizeName(name) : p)));
+    return null;
+  };
+
+  const startSession = () => {
+    if (!canCreateSession(players) || saving) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const id = createSession(db, resolveSessionName(sessionName, new Date()), players);
+      router.replace({ pathname: '/sessao/[id]', params: { id: String(id) } });
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Não foi possível salvar a sessão.');
+      setSaving(false);
+    }
+  };
+
+  const canStart = canCreateSession(players);
+
+  return (
+    <ThemedView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Nome da sessão (opcional)</ThemedText>
+            <TextField
+              value={sessionName}
+              onChangeText={setSessionName}
+              placeholder={placeholderName}
+              maxLength={MAX_SESSION_NAME_LENGTH}
+              returnKeyType="next"
+              onSubmitEditing={() => playerInputRef.current?.focus()}
+              submitBehavior="submit"
+              accessibilityLabel="Nome da sessão"
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              Se ficar em branco, a sessão recebe a data e a hora.
+            </ThemedText>
+          </View>
+
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
+            <View style={styles.addRow}>
+              <View style={styles.addInput}>
+                <TextField
+                  ref={playerInputRef}
+                  value={newPlayer}
+                  onChangeText={(text) => {
+                    setNewPlayer(text);
+                    setAddError(null);
+                  }}
+                  placeholder="Nome do jogador"
+                  maxLength={MAX_PLAYER_NAME_LENGTH + 10}
+                  autoCapitalize="words"
+                  returnKeyType="done"
+                  onSubmitEditing={addPlayer}
+                  submitBehavior="submit"
+                  invalid={!!addError}
+                  accessibilityLabel="Nome do novo jogador"
+                />
+              </View>
+              <PrimaryButton label="Adicionar" size="medium" onPress={addPlayer} />
+            </View>
+            {addError && (
+              <ThemedText type="small" style={{ color: theme.danger }}>
+                {addError}
+              </ThemedText>
+            )}
+
+            {players.length === 0 ? (
+              <ThemedText themeColor="textSecondary" style={styles.empty}>
+                Nenhum jogador ainda. Adicione pelo menos 1 para começar.
+              </ThemedText>
+            ) : (
+              <View style={styles.list}>
+                {players.map((name, index) => (
+                  <PlayerRow
+                    key={name}
+                    index={index}
+                    name={name}
+                    isFirst={index === 0}
+                    isLast={index === players.length - 1}
+                    onRename={(value) => renamePlayer(index, value)}
+                    onMoveUp={() => setPlayers((current) => moveItem(current, index, index - 1))}
+                    onMoveDown={() => setPlayers((current) => moveItem(current, index, index + 1))}
+                    onRemove={() => setPlayers((current) => current.filter((_, i) => i !== index))}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+        </ScrollView>
+
+        <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+          {saveError && (
+            <ThemedText type="small" style={{ color: theme.danger }}>
+              {saveError}
+            </ThemedText>
+          )}
+          <PrimaryButton
+            label="Começar sessão"
+            onPress={startSession}
+            disabled={!canStart || saving}
+          />
+        </SafeAreaView>
+      </KeyboardAvoidingView>
+    </ThemedView>
+  );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  flex: {
+    flex: 1,
+  },
+  content: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    padding: Spacing.four,
+    gap: Spacing.five,
+  },
+  section: {
+    gap: Spacing.two,
+  },
+  addRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    alignItems: 'stretch',
+  },
+  addInput: {
+    flex: 1,
+    minWidth: 0,
+  },
+  empty: {
+    paddingVertical: Spacing.three,
+  },
+  list: {
+    gap: Spacing.two,
+  },
+  footer: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.three,
+    gap: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

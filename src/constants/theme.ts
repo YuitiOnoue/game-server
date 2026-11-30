@@ -14,6 +14,8 @@ export const Colors = {
     textSecondary: '#60646C',
     accent: '#208AEF',
     onAccent: '#ffffff',
+    danger: '#D93036',
+    border: '#D9D9E0',
   },
   dark: {
     text: '#ffffff',
@@ -23,6 +25,8 @@ export const Colors = {
     textSecondary: '#B0B4BA',
     accent: '#3C9CF5',
     onAccent: '#ffffff',
+    danger: '#FF6369',
+    border: '#3A3D42',
   },
 } as const;
 

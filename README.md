@@ -12,7 +12,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 
 ## Status
 
-🚧 **Fase 1 em desenvolvimento.** A estrutura do projeto e a tela inicial estão prontas. As demais telas ainda são *placeholders*.
+🚧 **Fase 1 em desenvolvimento.** Já funcionam: tela inicial, criação de sessão com cadastro de jogadores (salva no aparelho) e o menu principal da sessão. As demais opções ainda são *placeholders*.
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -38,8 +38,9 @@ A especificação completa, com todos os requisitos numerados (RF/RNF), está em
 | Framework | [React Native](https://reactnative.dev/) + [Expo](https://expo.dev/) (SDK 58) |
 | Linguagem | TypeScript (modo `strict`) |
 | Navegação | [Expo Router](https://docs.expo.dev/router/introduction/) (rotas baseadas em arquivos) |
-| Persistência *(a adicionar)* | `expo-sqlite` + Drizzle ORM |
-| Estado *(a adicionar)* | Zustand |
+| Persistência | `expo-sqlite` + [Drizzle ORM](https://orm.drizzle.team/) (migrações com `drizzle-kit`) |
+| Estado global *(a adicionar, se necessário)* | Zustand |
+| Testes | Jest (`jest-expo`) |
 | Build / distribuição | EAS Build |
 
 ## Como rodar
@@ -90,24 +91,30 @@ Instale o `.apk` gerado e use o app em modo avião.
 | `npm run web` | Prévia no navegador (apenas para desenvolvimento) |
 | `npm run lint` | Lint com ESLint (`eslint-config-expo`) |
 | `npm run typecheck` | Checagem de tipos com TypeScript |
+| `npm test` | Testes unitários (Jest) |
+| `npm run db:generate` | Gera uma nova migração a partir de `src/db/schema.ts` |
 
 ## Estrutura do projeto
 
 ```
 .
 ├── docs/
-│   └── requisitos.md      # requisitos, roadmap e decisões
-├── assets/                # ícones e splash screen
+│   └── requisitos.md        # requisitos, roadmap e decisões
+├── drizzle/                 # migrações SQL geradas (não editar à mão)
+├── assets/                  # ícones e splash screen
 └── src/
-    ├── app/               # telas — cada arquivo é uma rota (Expo Router)
-    │   ├── _layout.tsx    # navegador raiz (Stack)
-    │   ├── index.tsx      # tela inicial
-    │   ├── sessao/nova.tsx
-    │   ├── sessoes.tsx
-    │   └── arquivadas.tsx
-    ├── components/        # componentes de UI reutilizáveis
-    ├── constants/         # tema (cores, espaçamentos, fontes)
-    └── hooks/             # hooks de UI
+    ├── app/                 # telas — cada arquivo é uma rota (Expo Router)
+    │   ├── _layout.tsx      # navegador raiz (Stack) + banco de dados
+    │   ├── index.tsx        # tela inicial
+    │   ├── sessao/nova.tsx  # nova sessão + jogadores
+    │   ├── sessao/[id].tsx  # menu principal da sessão
+    │   ├── sessoes.tsx      # (placeholder) sessões abertas
+    │   └── arquivadas.tsx   # (placeholder) sessões arquivadas
+    ├── components/          # componentes de UI reutilizáveis
+    ├── constants/           # tema (cores, espaçamentos, fontes)
+    ├── db/                  # schema, conexão e consultas (Drizzle)
+    ├── domain/              # regras de negócio em TypeScript puro + testes
+    └── hooks/               # hooks de UI
 ```
 
 ## Convenções
@@ -115,7 +122,8 @@ Instale o `.apk` gerado e use o app em modo avião.
 - **Lógica de jogo em TypeScript puro.** Regras como sorteio de times e rolagem de dados ficam fora dos componentes e sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica num futuro modo rede.
 - **Somente rotas em `src/app/`.** Componentes, hooks e utilitários ficam fora dessa pasta.
 - **Dependências via `npx expo install <pacote>`**, que resolve versões compatíveis com o SDK.
-- **Antes de abrir PR:** rode `npm run lint` e `npm run typecheck`.
+- **Mudanças no banco:** altere `src/db/schema.ts` e rode `npm run db:generate`. Nunca edite migrações já publicadas.
+- **Antes de abrir PR:** rode `npm run lint`, `npm run typecheck` e `npm test`.
 - **Idioma:** interface em português (PT-BR), com textos preparados para internacionalização futura.
 - **Usabilidade em mesa:** botões grandes, alto contraste e leitura à distância.
 
