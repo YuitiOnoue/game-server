@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.9** · Data: 2026-11-30
+> Status: **Rascunho v0.10** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -116,13 +116,20 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - lista todas as opções: d4, d6, d10, d20, d100, moeda e os dados personalizados da sessão;
   - cada opção tem controles **+ / −** para definir a quantidade;
   - é possível **combinar tipos diferentes** na mesma jogada (ex.: 1×d20 + 2×d6 + 1 moeda);
-  - um botão **"Jogar"** rola tudo o que foi selecionado de uma vez.
+  - um botão **"Jogar"** rola tudo o que foi selecionado de uma vez;
+  - um botão **"+ Novo dado"** cria um dado personalizado ali mesmo;
+  - ao voltar do resultado, **as quantidades escolhidas continuam selecionadas**.
+- RF-06.10 *(Fase 1)* **Tela de resultado da jogada:**
+  - mostra **cada valor individualmente** (ex.: "d20: 14 · d6: 3, 5 · Moeda: Cara");
+  - mostra a **soma total** dos dados numéricos. Moeda e dados de texto ou cor não entram na soma;
+  - tem botão **"Voltar"** para a tela de dados.
+- RF-06.11 *(Fase 1)* **Histórico de resultados da sessão:** na tela de dados, um botão abre a lista das jogadas feitas na sessão.
 - RF-06.2 *(Fase 1)* Dados virtuais, com a quantidade de dados por rolagem configurável:
   - dados padrão: **d4, d6, d10, d20 e d100**;
   - **dados personalizados:** o usuário define as faces (texto ou cor).
 - RF-06.3 Roleta (com opções definidas pelo usuário ou com os jogadores).
 - RF-06.4 Sorteio **com ou sem reposição**, configurável por preset (sem reposição, a opção sorteada sai da roleta).
-- RF-06.5 *(Fase 1)* Exibir **apenas o resultado atual**, sem histórico de rolagens.
+- RF-06.5 *(Fase 1)* A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de resultados da sessão** (RF-06.10).
 - RF-06.6 *(Fase 1)* Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 
 ### RF-07 — Funções secretas · Fase 5
@@ -211,7 +218,7 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 - Várias sessões abertas, com troca da sessão ativa (RF-01.11).
 - Mínimo de 1 jogador e nomes únicos (RF-01.9, RF-01.10).
 - Último sorteio exibido no menu principal (RF-02.9).
-- **Tela única de dados e moeda** (d4, d6, d10, d20, d100, moeda e dados personalizados da sessão), com + / − por opção, combinação de tipos e botão "Jogar", mostrando só o resultado atual e sem exigir animação (RF-06.2, RF-06.5 a RF-06.9).
+- **Tela de dados e moeda** (d4, d6, d10, d20, d100, moeda e dados personalizados da sessão), com + / − por opção, combinação de tipos, criação de dado, botão "Jogar", tela de resultado com valores e soma e histórico da sessão, sem exigir animação (RF-06.2, RF-06.5 a RF-06.11).
 - Sortear times nos modos aleatório e manual, definindo o número de times (2 ou mais) ou de jogadores por time, com aviso de divisão desigual e nomes fixos (RF-02.1, RF-02.2, RF-02.4, RF-02.6 a RF-02.8).
 - Restrições de formação: fixar jogador em um time, sempre juntos, sempre separados, com aviso quando não for possível cumprir (RF-02.5).
 
@@ -226,7 +233,9 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
    ├─ "Sortear times" ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times]
    │                       (modo, nº de times,          │
    │                        restrições)                  └─ "Voltar ao menu" ──► [Menu principal]
-   ├─ "Dados e moeda" ──► [Lista de dados/moeda com + / −] ──► "Jogar" ──► resultado na mesma tela
+   ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
+   │                       (+ / −, "+ Novo dado",                     (valores + soma)    (seleção mantida)
+   │                        "Histórico") ──► [Histórico da sessão]
    ├─ "Jogadores" (adicionar/remover)
    ├─ "Trocar sessão" ──► [Lista de sessões]
    └─ "Encerrar sessão" ──► [Tela inicial]
