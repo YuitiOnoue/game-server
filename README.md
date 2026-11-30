@@ -123,3 +123,7 @@ Instale o `.apk` gerado e use o app em modo avião.
 
 - [`docs/requisitos.md`](docs/requisitos.md): requisitos funcionais e não funcionais, roadmap em fases, fluxo de telas da Fase 1 e itens em aberto.
 - [`AGENTS.md`](AGENTS.md): orientações para agentes de IA que trabalham neste repositório.
+
+## Licença
+
+Este projeto **não possui licença de código aberto**. Todos os direitos reservados: o código pode ser visualizado, mas não pode ser copiado, modificado ou redistribuído sem autorização.
