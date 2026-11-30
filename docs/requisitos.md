@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.10** · Data: 2026-11-30
+> Status: **Rascunho v0.11** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -10,7 +10,7 @@
 Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo: é a "mesa de apoio". Divide times, organiza turnos, controla tempo, marca placar, sorteia, distribui funções secretas e fornece palavras.
 
 - **Público:** grupos de amigos jogando juntos no mesmo local.
-- **Escala:** de 2 até algumas dezenas de jogadores por sessão.
+- **Escala:** de 1 (uso solo dos utilitários) até algumas dezenas de jogadores por sessão.
 - **Hospedagem:** nenhuma. Tudo roda localmente no aparelho.
 - **Natureza:** inicialmente **genérico**. O app oferece utilitários configuráveis e não traz roteiros de jogos específicos com regras embutidas.
 
@@ -18,7 +18,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 
 | Modo | Descrição | Prioridade |
 |---|---|---|
-| **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **MVP** |
+| **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **Fases 1 a 5** |
 | **Rede local** | Um celular atua como host e os demais se conectam via rede local (intranet/hotspot). | **Despriorizado** (ver §8) |
 
 ## 3. Conceitos e fluxo principal
@@ -40,15 +40,17 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 ### RF-01 — Sessão e jogadores · Fase 1
 - RF-01.1 Criar uma sessão.
 - RF-01.2 Adicionar, editar, remover e reordenar jogadores digitando nomes.
-- RF-01.3 Iniciar uma ou mais partidas dentro da sessão.
+- RF-01.3 *(Fase 2)* Iniciar uma ou mais partidas dentro da sessão.
 - RF-01.4 Não há cadastro/perfil persistente de jogador.
 - RF-01.5 A sessão é **encerrada manualmente** pelo usuário. Até lá ela fica aberta e pode ser retomada (inclusive em outro dia).
-- RF-01.6 **Retomada automática:** o estado da sessão e da partida em andamento (vez, timer, placar, funções distribuídas, palavras já sorteadas) é salvo continuamente. Se o app for fechado ou morto pelo sistema, a partida volta exatamente de onde parou.
-- RF-01.7 Jogadores podem ser **adicionados ou removidos entre partidas e durante uma partida** (ex.: alguém chegou ou foi embora). A ordem de turnos e o placar se ajustam.
+- RF-01.6 **Retomada automática:** o estado da sessão é salvo continuamente. Se o app for fechado ou morto pelo sistema, tudo volta exatamente de onde parou.
+  - Fase 1: jogadores, último sorteio de times, dados personalizados, seleção atual da tela de dados e histórico de jogadas.
+  - Fases seguintes: partida em andamento (vez, timer, placar, funções distribuídas, palavras já sorteadas).
+- RF-01.7 Jogadores podem ser **adicionados ou removidos a qualquer momento** pelo menu principal. A partir da Fase 2, isso vale também durante uma partida (ex.: alguém chegou ou foi embora), e a ordem de turnos e o placar se ajustam.
+- RF-01.8 *(Fase 2)* **Resumo ao encerrar a sessão:** tela com o resultado de cada partida, vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
 - RF-01.9 **Mínimo de 1 jogador** por sessão (uso solo de utilitários como cara ou coroa e dados).
 - RF-01.10 **Nomes de jogadores não podem se repetir** dentro da sessão.
 - RF-01.11 **Múltiplas sessões:** podem existir várias sessões abertas, mas só uma fica **ativa** por vez. O usuário troca a sessão ativa por uma lista de sessões.
-- RF-01.8 *(Fase 2)* **Resumo ao encerrar a sessão:** tela com o resultado de cada partida, vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
 
 ### RF-02 — Divisão de times · Fase 1
 - RF-02.1 Modo **aleatório**.
@@ -58,15 +60,15 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - RF-02.3.2 O ranking é **separado por jogo/preset** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação).
   - RF-02.3.3 Sem histórico (primeira partida daquele jogo na sessão), o modo ranqueado fica **indisponível**. Só os modos aleatório e manual são oferecidos.
 - RF-02.4 Configurar o número de times (**2 ou mais**) ou o número de jogadores por time.
-- RF-02.6 Para sortear, é preciso ter **pelo menos tantos jogadores quanto times**. Caso contrário, a opção fica indisponível ou o app avisa.
-- RF-02.7 **Divisão desigual:** se os jogadores não se dividem igualmente (ex.: 7 em 2 times, 4×3), o app **avisa antes de sortear** e o usuário confirma ou ajusta a configuração.
-- RF-02.8 **Nomes de times fixos** ("Time 1", "Time 2", …). Renomear e escolher cores ficam para o futuro.
-- RF-02.9 O **último sorteio** fica salvo na sessão e é **exibido no menu principal**.
 - RF-02.5 **Restrições de formação**, que valem para os modos aleatório e ranqueado:
   - **Fixar jogador em um time** ("sentado"): ele não entra no sorteio. Os demais são marcados como aleatórios.
   - **Sempre juntos:** dois ou mais jogadores ficam no mesmo time (ex.: casal).
   - **Sempre separados:** dois ou mais jogadores ficam em times opostos (ex.: rivalidade).
   - Se as restrições forem impossíveis de cumprir (ex.: 3 "sempre separados" em 2 times), o app avisa e não sorteia.
+- RF-02.6 Para sortear, é preciso ter **pelo menos tantos jogadores quanto times**. Caso contrário, a opção fica indisponível ou o app avisa.
+- RF-02.7 **Divisão desigual:** se os jogadores não se dividem igualmente (ex.: 7 em 2 times, 4×3), o app **avisa antes de sortear** e o usuário confirma ou ajusta a configuração.
+- RF-02.8 **Nomes de times fixos** ("Time 1", "Time 2", …). Renomear e escolher cores ficam para o futuro.
+- RF-02.9 O **último sorteio** fica salvo na sessão e é **exibido no menu principal**.
 
 ### RF-03 — Ordem e controle de turnos · Fase 2
 - RF-03.1 Indicar claramente de quem é a vez (jogador ou time).
@@ -109,7 +111,14 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
 
 ### RF-06 — Sorteios e aleatoriedade · Fase 4 (dados e cara ou coroa: Fase 1)
-- RF-06.1 Sorteio de quem começa.
+- RF-06.1 *(Fase 4)* Sorteio de quem começa.
+- RF-06.2 *(Fase 1)* Dados virtuais, com a quantidade de dados por rolagem configurável:
+  - dados padrão: **d4, d6, d10, d20 e d100**;
+  - **dados personalizados:** o usuário define as faces (texto ou cor).
+- RF-06.3 *(Fase 4)* Roleta (com opções definidas pelo usuário ou com os jogadores).
+- RF-06.4 *(Fase 4)* Sorteio **com ou sem reposição**, configurável por preset (sem reposição, a opção sorteada sai da roleta).
+- RF-06.5 *(Fase 1)* A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de resultados da sessão** (RF-06.11).
+- RF-06.6 *(Fase 1)* Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 - RF-06.7 *(Fase 1)* **Cara ou coroa.**
 - RF-06.8 *(Fase 1)* **Dados personalizados ficam salvos apenas na sessão** em que foram criados.
 - RF-06.9 *(Fase 1)* **Tela única de dados e moeda:**
@@ -124,13 +133,6 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - mostra a **soma total** dos dados numéricos. Moeda e dados de texto ou cor não entram na soma;
   - tem botão **"Voltar"** para a tela de dados.
 - RF-06.11 *(Fase 1)* **Histórico de resultados da sessão:** na tela de dados, um botão abre a lista das jogadas feitas na sessão.
-- RF-06.2 *(Fase 1)* Dados virtuais, com a quantidade de dados por rolagem configurável:
-  - dados padrão: **d4, d6, d10, d20 e d100**;
-  - **dados personalizados:** o usuário define as faces (texto ou cor).
-- RF-06.3 Roleta (com opções definidas pelo usuário ou com os jogadores).
-- RF-06.4 Sorteio **com ou sem reposição**, configurável por preset (sem reposição, a opção sorteada sai da roleta).
-- RF-06.5 *(Fase 1)* A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de resultados da sessão** (RF-06.10).
-- RF-06.6 *(Fase 1)* Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 
 ### RF-07 — Funções secretas · Fase 5
 - RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão").
@@ -166,10 +168,10 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 | RNF-01 | **100% offline (must have).** Nenhuma funcionalidade depende de internet. |
 | RNF-02 | Plataformas: **Android e iOS**. |
 | RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
-| RNF-04 | Persistência **local** no aparelho (presets, listas de palavras, histórico). |
+| RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
 | RNF-05 | Sem servidor, sem conta e sem coleta de dados. |
 | RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. |
-| RNF-07 | Manter a tela ligada durante a partida (wake lock). |
+| RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 
 ## 6. Stack recomendada
@@ -196,7 +198,7 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 
 | Fase | Entrega | Requisitos |
 |---|---|---|
-| **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | RF-01 (exceto RF-01.8), RF-02 (exceto RF-02.3), RF-06.2, RF-06.5 a RF-06.7 |
+| **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | RF-01 (exceto RF-01.3 e RF-01.8), RF-02 (exceto RF-02.3), RF-06.2, RF-06.5 a RF-06.11 |
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão | RF-03, RF-05, RF-11, RF-01.8 |
 | **3. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | RF-02.3, RF-10 |
 | **4. Utilitários** | Timer, roleta, sorteio de quem começa | RF-04, RF-06.1, RF-06.3, RF-06.4 |
@@ -212,15 +214,15 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 
 **Inclui:**
 - Criar sessão e informar os jogadores (RF-01.1, RF-01.2).
-- Adicionar ou remover jogadores pelo menu principal (RF-01.7).
+- Adicionar, editar, remover e reordenar jogadores pelo menu principal (RF-01.2, RF-01.7).
 - Sessão salva continuamente e retomada ao reabrir o app (RF-01.5, RF-01.6).
 - Encerrar a sessão manualmente (RF-01.5).
 - Várias sessões abertas, com troca da sessão ativa (RF-01.11).
 - Mínimo de 1 jogador e nomes únicos (RF-01.9, RF-01.10).
 - Último sorteio exibido no menu principal (RF-02.9).
-- **Tela de dados e moeda** (d4, d6, d10, d20, d100, moeda e dados personalizados da sessão), com + / − por opção, combinação de tipos, criação de dado, botão "Jogar", tela de resultado com valores e soma e histórico da sessão, sem exigir animação (RF-06.2, RF-06.5 a RF-06.11).
 - Sortear times nos modos aleatório e manual, definindo o número de times (2 ou mais) ou de jogadores por time, com aviso de divisão desigual e nomes fixos (RF-02.1, RF-02.2, RF-02.4, RF-02.6 a RF-02.8).
 - Restrições de formação: fixar jogador em um time, sempre juntos, sempre separados, com aviso quando não for possível cumprir (RF-02.5).
+- **Tela de dados e moeda** (d4, d6, d10, d20, d100, moeda e dados personalizados da sessão), com + / − por opção, combinação de tipos, criação de dado, botão "Jogar", tela de resultado com valores e soma e histórico da sessão, sem exigir animação (RF-06.2, RF-06.5 a RF-06.11).
 
 **Fluxo:**
 
@@ -236,13 +238,13 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
    ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │                       (+ / −, "+ Novo dado",                     (valores + soma)    (seleção mantida)
    │                        "Histórico") ──► [Histórico da sessão]
-   ├─ "Jogadores" (adicionar/remover)
+   ├─ "Jogadores" (adicionar/editar/remover/reordenar)
    ├─ "Trocar sessão" ──► [Lista de sessões]
    └─ "Encerrar sessão" ──► [Tela inicial]
 ```
 
 **Regras do fluxo:**
-- A tela de resultado **exibe os times** e oferece **apenas "Voltar ao menu principal"**.
+- A tela de resultado do sorteio **exibe os times** e oferece **apenas "Voltar ao menu principal"**.
 - Para sortear de novo, o usuário volta ao menu e entra novamente em "Sortear times". **Não há botão de ressortear na tela de resultado.**
 - O último resultado de sorteio fica salvo na sessão e aparece no menu principal.
 
