@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.3** · Data: 2026-11-30
+> Status: **Rascunho v0.4** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -69,6 +69,11 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - pular jogador;
   - eliminar jogador.
 - RF-03.4 Definir a ordem inicial (manual ou via sorteio — RF-06).
+- RF-03.5 **Unidade do turno configurável por preset:**
+  - **por jogador:** a vez roda entre os jogadores;
+  - **por time:** a vez alterna entre os times;
+  - **por time com rodízio interno:** a vez alterna entre os times e, dentro de cada time, roda o jogador da vez (ex.: quem desenha no Imagem & Ação).
+- RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno.
 
 ### RF-04 — Timer · MVP
 - RF-04.1 Modo **tempo fixo por turno**.
@@ -76,6 +81,8 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-04.3 Alerta ao terminar: **som** e/ou **vibração**, ambos configuráveis.
 - RF-04.4 Pausar, retomar e reiniciar.
 - RF-04.5 Duração configurável.
+- RF-04.6 **Comportamento ao zerar o tempo por turno, configurável por preset:** só alertar, ou alertar e passar a vez automaticamente.
+- RF-04.7 No modo relógio de xadrez, quando o tempo total de um jogador acaba, o app **apenas avisa**, sem eliminar nem penalizar.
 
 ### RF-05 — Placar e pontuação · MVP
 - RF-05.1 Pontuação por jogador ou por time.
@@ -85,6 +92,14 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - menor pontuação vence;
   - número fixo de rodadas.
 - RF-05.4 O resultado da partida alimenta o ranqueamento da sessão (RF-02.3).
+- RF-05.5 **Entrada de pontos** por botões rápidos (+1/−1) **e** por digitação do valor da rodada.
+- RF-05.6 **Pontuação negativa** configurável por preset (permitir ou não).
+- RF-05.7 Ao atingir a condição de vitória, o app **pergunta** se quer encerrar ("Fulano venceu, encerrar partida?"). O usuário pode confirmar ou continuar jogando.
+- RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar um desempate (ex.: rodada extra, morte súbita, critério secundário). Ver §8.
+
+### RF-11 — Desfazer · MVP
+- RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
+- RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
 
 ### RF-06 — Sorteios e aleatoriedade · MVP
 - RF-06.1 Sorteio de quem começa.
@@ -146,7 +161,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 
 ## 7. Escopo do MVP
 
-**Entra no MVP:** RF-01 Sessão/Jogadores · RF-02 Times · RF-03 Turnos · RF-04 Timer · RF-05 Placar · RF-06 Sorteios/Dados/Roleta · RF-10 Presets. Tudo no modo **standalone**.
+**Entra no MVP:** RF-01 Sessão/Jogadores · RF-02 Times · RF-03 Turnos · RF-04 Timer · RF-05 Placar · RF-06 Sorteios/Dados/Roleta · RF-10 Presets · RF-11 Desfazer. Tudo no modo **standalone**.
 
 **v2:** RF-07 Funções secretas · RF-08 Banco de palavras · RF-09 Histórico.
 
@@ -160,3 +175,4 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 4. **Base inicial de palavras.** Definir as categorias e o volume.
 5. **Presets prontos.** Avaliar se o app deve vir com alguns presets de exemplo (ex.: Truco, Imagem & Ação genérico).
 6. **Identidade.** Nome do app e identidade visual.
+7. **Desempate.** Definir a lista de mecanismos de desempate oferecidos (rodada extra, morte súbita, critério secundário como menos erros/menor tempo, decisão manual).
