@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.4** · Data: 2026-11-30
+> Status: **Rascunho v0.5** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -95,7 +95,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-05.5 **Entrada de pontos** por botões rápidos (+1/−1) **e** por digitação do valor da rodada.
 - RF-05.6 **Pontuação negativa** configurável por preset (permitir ou não).
 - RF-05.7 Ao atingir a condição de vitória, o app **pergunta** se quer encerrar ("Fulano venceu, encerrar partida?"). O usuário pode confirmar ou continuar jogando.
-- RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar um desempate (ex.: rodada extra, morte súbita, critério secundário). Ver §8.
+- RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar desempate por **decisão manual** (o grupo escolhe o vencedor entre os empatados).
 
 ### RF-11 — Desfazer · MVP
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
@@ -103,8 +103,13 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 
 ### RF-06 — Sorteios e aleatoriedade · MVP
 - RF-06.1 Sorteio de quem começa.
-- RF-06.2 Dados virtuais (quantidade e número de faces configuráveis).
+- RF-06.2 Dados virtuais, com a quantidade de dados por rolagem configurável:
+  - dados padrão: **d4, d6, d10, d20 e d100**;
+  - **dados personalizados:** o usuário define as faces (texto ou cor).
 - RF-06.3 Roleta (com opções definidas pelo usuário ou com os jogadores).
+- RF-06.4 Sorteio **com ou sem reposição**, configurável por preset (sem reposição, a opção sorteada sai da roleta).
+- RF-06.5 Exibir **apenas o resultado atual**, sem histórico de rolagens.
+- RF-06.6 Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 
 ### RF-07 — Funções secretas · v2
 - RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão").
@@ -127,6 +132,11 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-10.2 Parametrizar cada utilitário dentro do preset (timer, placar, regras de turno etc.).
 - RF-10.3 Salvar, editar, duplicar e excluir presets.
 - RF-10.4 Escolher um preset ao iniciar a partida, ou montar uma configuração avulsa.
+- RF-10.5 **Alterar a configuração durante a partida** (ex.: mudar o tempo do timer). A mudança vale para a partida em andamento; salvar no preset é opcional.
+- RF-10.6 **Presets de exemplo:** o app já vem com alguns presets prontos, que o usuário pode editar, duplicar ou excluir.
+- RF-10.7 **Compartilhar por QR code:** um aparelho exibe o QR code do preset e outro o importa pela câmera, sem precisar de rede.
+  - O QR code carrega **apenas a configuração** (utilitários, parâmetros e funções secretas). Listas de palavras próprias **não** são incluídas.
+  - Ao importar um preset com nome já existente, o app cria uma **cópia** (ex.: "Truco (2)").
 
 ## 5. Requisitos não funcionais
 
@@ -173,6 +183,5 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 2. **Entrada na sessão em rede.** QR code, código de sala, descoberta automática (mDNS) ou hotspot. Pendente de definição.
 3. **Ranqueamento.** Critérios definidos (RF-02.3.1). Falta definir os pesos padrão da combinação e como tratar um jogador que entrou no meio da sessão sem histórico naquele jogo.
 4. **Base inicial de palavras.** Definir as categorias e o volume.
-5. **Presets prontos.** Avaliar se o app deve vir com alguns presets de exemplo (ex.: Truco, Imagem & Ação genérico).
+5. **Presets de exemplo.** Decidido que o app vem com presets prontos (RF-10.6). Falta definir quais jogos e as configurações de cada um.
 6. **Identidade.** Nome do app e identidade visual.
-7. **Desempate.** Definir a lista de mecanismos de desempate oferecidos (rodada extra, morte súbita, critério secundário como menos erros/menor tempo, decisão manual).
