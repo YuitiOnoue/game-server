@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.12** · Data: 2026-11-30
+> Status: **v1.0 — Fase 1 validada** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -43,7 +43,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-01.3 *(Fase 2)* Iniciar uma ou mais partidas dentro da sessão.
 - RF-01.4 Não há cadastro/perfil persistente de jogador.
 - RF-01.5 A sessão é **encerrada manualmente** pelo usuário. Até lá ela fica aberta e pode ser retomada (inclusive em outro dia).
-  - Ao encerrar, a sessão é **arquivada**: fica disponível **apenas para consulta**.
+  - Ao encerrar, a sessão é **arquivada**: fica disponível **apenas para consulta** e **não pode ser reaberta**.
   - **Excluir** só é possível para sessões arquivadas (fluxo: aberta → arquivada → excluída).
 - RF-01.6 **Retomada automática:** o estado da sessão é salvo continuamente. Se o app for fechado ou morto pelo sistema, tudo volta exatamente de onde parou.
   - Fase 1: jogadores, último sorteio de times, dados personalizados, seleção atual da tela de dados e histórico de jogadas.
@@ -142,6 +142,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - o dado recebe um **nome** e passa a aparecer **junto com os dados padrão**, com seus controles + / −;
   - é possível criar **vários** dados personalizados na mesma sessão;
   - podem ser **editados e excluídos**;
+  - as faces são **apenas texto livre** (sem cores ou imagens);
   - faces **numéricas entram na soma** (RF-06.10). Faces de texto não entram.
 
 ### RF-07 — Funções secretas · Fase 5
