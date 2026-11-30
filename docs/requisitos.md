@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.5** · Data: 2026-11-30
+> Status: **Rascunho v0.6** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -37,7 +37,7 @@ Sessão ──► Jogadores ──► Partida(s) ──► Jogo / Preset ──�
 
 Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox) por jogo/preset, e cada opção dele é **parametrizável**.
 
-### RF-01 — Sessão e jogadores · MVP
+### RF-01 — Sessão e jogadores · Fase 1
 - RF-01.1 Criar uma sessão.
 - RF-01.2 Adicionar, editar, remover e reordenar jogadores digitando nomes.
 - RF-01.3 Iniciar uma ou mais partidas dentro da sessão.
@@ -45,12 +45,12 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-01.5 A sessão é **encerrada manualmente** pelo usuário. Até lá ela fica aberta e pode ser retomada (inclusive em outro dia).
 - RF-01.6 **Retomada automática:** o estado da sessão e da partida em andamento (vez, timer, placar, funções distribuídas, palavras já sorteadas) é salvo continuamente. Se o app for fechado ou morto pelo sistema, a partida volta exatamente de onde parou.
 - RF-01.7 Jogadores podem ser **adicionados ou removidos entre partidas e durante uma partida** (ex.: alguém chegou ou foi embora). A ordem de turnos e o placar se ajustam.
-- RF-01.8 **Resumo ao encerrar a sessão:** tela com o resultado de cada partida, vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
+- RF-01.8 *(Fase 2)* **Resumo ao encerrar a sessão:** tela com o resultado de cada partida, vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
 
-### RF-02 — Divisão de times · MVP
+### RF-02 — Divisão de times · Fase 1
 - RF-02.1 Modo **aleatório**.
 - RF-02.2 Modo **manual** (usuário arrasta/atribui jogadores aos times).
-- RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão**.
+- RF-02.3 *(Fase 3)* Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão**.
   - RF-02.3.1 **Critério de força configurável por preset**, combinando: número de vitórias, pontos acumulados e posição final em cada partida.
   - RF-02.3.2 O ranking é **separado por jogo/preset** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação).
   - RF-02.3.3 Sem histórico (primeira partida daquele jogo na sessão), o modo ranqueado fica **indisponível**. Só os modos aleatório e manual são oferecidos.
@@ -61,7 +61,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - **Sempre separados:** dois ou mais jogadores ficam em times opostos (ex.: rivalidade).
   - Se as restrições forem impossíveis de cumprir (ex.: 3 "sempre separados" em 2 times), o app avisa e não sorteia.
 
-### RF-03 — Ordem e controle de turnos · MVP
+### RF-03 — Ordem e controle de turnos · Fase 2
 - RF-03.1 Indicar claramente de quem é a vez (jogador ou time).
 - RF-03.2 Ordem circular padrão.
 - RF-03.3 Regras opcionais, cada uma habilitável por checkbox:
@@ -75,7 +75,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
   - **por time com rodízio interno:** a vez alterna entre os times e, dentro de cada time, roda o jogador da vez (ex.: quem desenha no Imagem & Ação).
 - RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno.
 
-### RF-04 — Timer · MVP
+### RF-04 — Timer · Fase 4
 - RF-04.1 Modo **tempo fixo por turno**.
 - RF-04.2 Modo **tempo total por jogador** (estilo relógio de xadrez).
 - RF-04.3 Alerta ao terminar: **som** e/ou **vibração**, ambos configuráveis.
@@ -84,7 +84,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-04.6 **Comportamento ao zerar o tempo por turno, configurável por preset:** só alertar, ou alertar e passar a vez automaticamente.
 - RF-04.7 No modo relógio de xadrez, quando o tempo total de um jogador acaba, o app **apenas avisa**, sem eliminar nem penalizar.
 
-### RF-05 — Placar e pontuação · MVP
+### RF-05 — Placar e pontuação · Fase 2
 - RF-05.1 Pontuação por jogador ou por time.
 - RF-05.2 Registro por rodada.
 - RF-05.3 **Condição de vitória parametrizável por jogo**, por exemplo:
@@ -97,11 +97,11 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-05.7 Ao atingir a condição de vitória, o app **pergunta** se quer encerrar ("Fulano venceu, encerrar partida?"). O usuário pode confirmar ou continuar jogando.
 - RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar desempate por **decisão manual** (o grupo escolhe o vencedor entre os empatados).
 
-### RF-11 — Desfazer · MVP
+### RF-11 — Desfazer · Fase 2
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
 - RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
 
-### RF-06 — Sorteios e aleatoriedade · MVP
+### RF-06 — Sorteios e aleatoriedade · Fase 4
 - RF-06.1 Sorteio de quem começa.
 - RF-06.2 Dados virtuais, com a quantidade de dados por rolagem configurável:
   - dados padrão: **d4, d6, d10, d20 e d100**;
@@ -111,23 +111,23 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-06.5 Exibir **apenas o resultado atual**, sem histórico de rolagens.
 - RF-06.6 Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 
-### RF-07 — Funções secretas · v2
+### RF-07 — Funções secretas · Fase 5
 - RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão").
 - RF-07.2 O app distribui as funções aleatoriamente.
 - RF-07.3 Revelação no **modo passa e repassa**: tela de "passe para X", o jogador toca para ver a função, oculta e passa adiante, sem que os outros vejam.
 - RF-07.4 Funções podem ser salvas no preset.
 
-### RF-08 — Banco de palavras/cartas · v2
+### RF-08 — Banco de palavras/cartas · Fase 5
 - RF-08.1 O app traz uma **base inicial de palavras em PT-BR**.
 - RF-08.2 O usuário pode **adicionar** palavras e listas próprias.
 - RF-08.3 Sortear palavras sem repetição dentro da partida.
 - RF-08.4 Organização por listas/categorias.
 
-### RF-09 — Histórico de partidas · v2
+### RF-09 — Histórico de partidas · Fase 5
 - RF-09.1 Histórico **apenas das partidas** (data, jogo, participantes, resultado).
 - RF-09.2 **Sem** estatísticas persistentes por jogador, já que não há perfil.
 
-### RF-10 — Presets / jogos configurados · MVP
+### RF-10 — Presets / jogos configurados · Fase 3
 - RF-10.1 Criar um preset escolhendo quais utilitários ficam habilitados (checkboxes).
 - RF-10.2 Parametrizar cada utilitário dentro do preset (timer, placar, regras de turno etc.).
 - RF-10.3 Salvar, editar, duplicar e excluir presets.
@@ -169,13 +169,51 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 
 **Impacto no modo rede (futuro):** com React Native, um servidor HTTP/WebSocket embutido no app depende de bibliotecas nativas da comunidade (ex.: `react-native-tcp-socket`), menos maduras que o `dart:io`, e exige *development build* (o Expo Go não serve). Em contrapartida, a página web servida aos convidados pode ser em React/TypeScript e compartilhar a lógica de jogo com o app.
 
-## 7. Escopo do MVP
+## 7. Roadmap em fases
 
-**Entra no MVP:** RF-01 Sessão/Jogadores · RF-02 Times · RF-03 Turnos · RF-04 Timer · RF-05 Placar · RF-06 Sorteios/Dados/Roleta · RF-10 Presets · RF-11 Desfazer. Tudo no modo **standalone**.
+A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **offline**.
 
-**v2:** RF-07 Funções secretas · RF-08 Banco de palavras · RF-09 Histórico.
+| Fase | Entrega | Requisitos |
+|---|---|---|
+| **1. Lobby + Times** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação) | RF-01 (exceto RF-01.8), RF-02 (exceto RF-02.3) |
+| **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão | RF-03, RF-05, RF-11, RF-01.8 |
+| **3. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | RF-02.3, RF-10 |
+| **4. Utilitários** | Timer, dados, roleta, sorteio de quem começa | RF-04, RF-06 |
+| **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | RF-07, RF-08, RF-09 |
+
+**Dependência:** o modo ranqueado (Fase 3) depende dos resultados de partida registrados pelo placar (Fase 2).
 
 **Futuro / despriorizado:** modo rede local, perfis persistentes de jogador, estatísticas por jogador, roteiros de jogos específicos, outros idiomas.
+
+### 7.1 Fase 1 — Escopo e fluxo de telas
+
+**Inclui:**
+- Criar sessão e informar os jogadores (RF-01.1, RF-01.2).
+- Adicionar ou remover jogadores pelo menu principal (RF-01.7).
+- Sessão salva continuamente e retomada ao reabrir o app (RF-01.5, RF-01.6).
+- Encerrar a sessão manualmente (RF-01.5).
+- Sortear times nos modos aleatório e manual, definindo o número de times ou de jogadores por time (RF-02.1, RF-02.2, RF-02.4).
+- Restrições de formação: fixar jogador em um time, sempre juntos, sempre separados, com aviso quando não for possível cumprir (RF-02.5).
+
+**Fluxo:**
+
+```
+[Tela inicial]
+   ├─ "Iniciar sessão" ──► [Cadastro de jogadores] ──► [Menu principal]
+   └─ "Retomar sessão" (se houver sessão aberta) ───► [Menu principal]
+
+[Menu principal]
+   ├─ "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times]
+   │                       (modo, nº de times,          │
+   │                        restrições)                  └─ "Voltar ao menu" ──► [Menu principal]
+   ├─ "Jogadores" (adicionar/remover)
+   └─ "Encerrar sessão" ──► [Tela inicial]
+```
+
+**Regras do fluxo:**
+- A tela de resultado **exibe os times** e oferece **apenas "Voltar ao menu principal"**.
+- Para sortear de novo, o usuário volta ao menu e entra novamente em "Sortear times". **Não há botão de ressortear na tela de resultado.**
+- O último resultado de sorteio fica salvo na sessão.
 
 ## 8. Itens em aberto / decisões futuras
 
