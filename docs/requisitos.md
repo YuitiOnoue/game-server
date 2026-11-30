@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.2** · Data: 2026-11-30
+> Status: **Rascunho v0.3** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -42,12 +42,24 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-01.2 Adicionar, editar, remover e reordenar jogadores digitando nomes.
 - RF-01.3 Iniciar uma ou mais partidas dentro da sessão.
 - RF-01.4 Não há cadastro/perfil persistente de jogador.
+- RF-01.5 A sessão é **encerrada manualmente** pelo usuário. Até lá ela fica aberta e pode ser retomada (inclusive em outro dia).
+- RF-01.6 **Retomada automática:** o estado da sessão e da partida em andamento (vez, timer, placar, funções distribuídas, palavras já sorteadas) é salvo continuamente. Se o app for fechado ou morto pelo sistema, a partida volta exatamente de onde parou.
+- RF-01.7 Jogadores podem ser **adicionados ou removidos entre partidas e durante uma partida** (ex.: alguém chegou ou foi embora). A ordem de turnos e o placar se ajustam.
+- RF-01.8 **Resumo ao encerrar a sessão:** tela com o resultado de cada partida, vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
 
 ### RF-02 — Divisão de times · MVP
 - RF-02.1 Modo **aleatório**.
 - RF-02.2 Modo **manual** (usuário arrasta/atribui jogadores aos times).
 - RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão**.
+  - RF-02.3.1 **Critério de força configurável por preset**, combinando: número de vitórias, pontos acumulados e posição final em cada partida.
+  - RF-02.3.2 O ranking é **separado por jogo/preset** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação).
+  - RF-02.3.3 Sem histórico (primeira partida daquele jogo na sessão), o modo ranqueado fica **indisponível**. Só os modos aleatório e manual são oferecidos.
 - RF-02.4 Configurar o número de times ou o número de jogadores por time.
+- RF-02.5 **Restrições de formação**, que valem para os modos aleatório e ranqueado:
+  - **Fixar jogador em um time** ("sentado"): ele não entra no sorteio. Os demais são marcados como aleatórios.
+  - **Sempre juntos:** dois ou mais jogadores ficam no mesmo time (ex.: casal).
+  - **Sempre separados:** dois ou mais jogadores ficam em times opostos (ex.: rivalidade).
+  - Se as restrições forem impossíveis de cumprir (ex.: 3 "sempre separados" em 2 times), o app avisa e não sorteia.
 
 ### RF-03 — Ordem e controle de turnos · MVP
 - RF-03.1 Indicar claramente de quem é a vez (jogador ou time).
@@ -144,7 +156,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 
 1. **Modo rede.** Arquitetura a definir. A hipótese mais coerente com o requisito offline é o celular-host rodar um servidor local (HTTP/WebSocket) e servir uma **página web** (React), para que os outros entrem pelo navegador sem instalar o app. Um servidor "na web" (internet) conflita com o RNF-01. Risco técnico: precisa validar uma biblioteca de servidor embutido para React Native (ver §6).
 2. **Entrada na sessão em rede.** QR code, código de sala, descoberta automática (mDNS) ou hotspot. Pendente de definição.
-3. **Ranqueamento.** Definir o algoritmo de equilíbrio (ex.: taxa de vitórias na sessão, pontos acumulados ou Elo simplificado).
+3. **Ranqueamento.** Critérios definidos (RF-02.3.1). Falta definir os pesos padrão da combinação e como tratar um jogador que entrou no meio da sessão sem histórico naquele jogo.
 4. **Base inicial de palavras.** Definir as categorias e o volume.
 5. **Presets prontos.** Avaliar se o app deve vir com alguns presets de exemplo (ex.: Truco, Imagem & Ação genérico).
 6. **Identidade.** Nome do app e identidade visual.
