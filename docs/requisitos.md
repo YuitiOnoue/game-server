@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.7** · Data: 2026-11-30
+> Status: **Rascunho v0.8** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -108,16 +108,16 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
 - RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
 
-### RF-06 — Sorteios e aleatoriedade · Fase 4
+### RF-06 — Sorteios e aleatoriedade · Fase 4 (dados e cara ou coroa: Fase 1)
 - RF-06.1 Sorteio de quem começa.
-- RF-06.7 **Cara ou coroa.**
-- RF-06.2 Dados virtuais, com a quantidade de dados por rolagem configurável:
+- RF-06.7 *(Fase 1)* **Cara ou coroa.**
+- RF-06.2 *(Fase 1)* Dados virtuais, com a quantidade de dados por rolagem configurável:
   - dados padrão: **d4, d6, d10, d20 e d100**;
   - **dados personalizados:** o usuário define as faces (texto ou cor).
 - RF-06.3 Roleta (com opções definidas pelo usuário ou com os jogadores).
 - RF-06.4 Sorteio **com ou sem reposição**, configurável por preset (sem reposição, a opção sorteada sai da roleta).
-- RF-06.5 Exibir **apenas o resultado atual**, sem histórico de rolagens.
-- RF-06.6 Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
+- RF-06.5 *(Fase 1)* Exibir **apenas o resultado atual**, sem histórico de rolagens.
+- RF-06.6 *(Fase 1)* Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 
 ### RF-07 — Funções secretas · Fase 5
 - RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão").
@@ -183,10 +183,10 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 
 | Fase | Entrega | Requisitos |
 |---|---|---|
-| **1. Lobby + Times** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação) | RF-01 (exceto RF-01.8), RF-02 (exceto RF-02.3) |
+| **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | RF-01 (exceto RF-01.8), RF-02 (exceto RF-02.3), RF-06.2, RF-06.5 a RF-06.7 |
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão | RF-03, RF-05, RF-11, RF-01.8 |
 | **3. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | RF-02.3, RF-10 |
-| **4. Utilitários** | Timer, dados, roleta, sorteio de quem começa | RF-04, RF-06 |
+| **4. Utilitários** | Timer, roleta, sorteio de quem começa | RF-04, RF-06.1, RF-06.3, RF-06.4 |
 | **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | RF-07, RF-08, RF-09 |
 
 **Dependência:** o modo ranqueado (Fase 3) depende dos resultados de partida registrados pelo placar (Fase 2).
@@ -194,6 +194,8 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 **Futuro / despriorizado:** modo rede local, perfis persistentes de jogador, estatísticas por jogador, roteiros de jogos específicos, outros idiomas.
 
 ### 7.1 Fase 1 — Escopo e fluxo de telas
+
+> Dados e cara ou coroa foram **antecipados da Fase 4 para a Fase 1** para viabilizar o uso solo (sessão com 1 jogador).
 
 **Inclui:**
 - Criar sessão e informar os jogadores (RF-01.1, RF-01.2).
@@ -203,6 +205,7 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 - Várias sessões abertas, com troca da sessão ativa (RF-01.11).
 - Mínimo de 1 jogador e nomes únicos (RF-01.9, RF-01.10).
 - Último sorteio exibido no menu principal (RF-02.9).
+- **Dados** (d4, d6, d10, d20, d100 e personalizados, com quantidade configurável) e **cara ou coroa**, mostrando só o resultado atual e sem exigir animação (RF-06.2, RF-06.5 a RF-06.7).
 - Sortear times nos modos aleatório e manual, definindo o número de times (2 ou mais) ou de jogadores por time, com aviso de divisão desigual e nomes fixos (RF-02.1, RF-02.2, RF-02.4, RF-02.6 a RF-02.8).
 - Restrições de formação: fixar jogador em um time, sempre juntos, sempre separados, com aviso quando não for possível cumprir (RF-02.5).
 
@@ -217,6 +220,8 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
    ├─ "Sortear times" ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times]
    │                       (modo, nº de times,          │
    │                        restrições)                  └─ "Voltar ao menu" ──► [Menu principal]
+   ├─ "Dados" ──► [Escolher dado(s) e rolar] ──► resultado na mesma tela
+   ├─ "Cara ou coroa" ──► [Jogar moeda] ──► resultado na mesma tela
    ├─ "Jogadores" (adicionar/remover)
    ├─ "Trocar sessão" ──► [Lista de sessões]
    └─ "Encerrar sessão" ──► [Tela inicial]
