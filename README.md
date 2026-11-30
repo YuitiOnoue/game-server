@@ -52,7 +52,7 @@ A especificação completa, com todos os requisitos numerados (RF/RNF), está em
 ### Instalação
 
 ```bash
-git clone <url-do-repositório>
+git clone https://github.com/YuitiOnoue/game-server.git
 cd game-server
 npm install
 ```
