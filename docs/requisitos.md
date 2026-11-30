@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **Rascunho v0.8** · Data: 2026-11-30
+> Status: **Rascunho v0.9** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -111,6 +111,12 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 ### RF-06 — Sorteios e aleatoriedade · Fase 4 (dados e cara ou coroa: Fase 1)
 - RF-06.1 Sorteio de quem começa.
 - RF-06.7 *(Fase 1)* **Cara ou coroa.**
+- RF-06.8 *(Fase 1)* **Dados personalizados ficam salvos apenas na sessão** em que foram criados.
+- RF-06.9 *(Fase 1)* **Tela única de dados e moeda:**
+  - lista todas as opções: d4, d6, d10, d20, d100, moeda e os dados personalizados da sessão;
+  - cada opção tem controles **+ / −** para definir a quantidade;
+  - é possível **combinar tipos diferentes** na mesma jogada (ex.: 1×d20 + 2×d6 + 1 moeda);
+  - um botão **"Jogar"** rola tudo o que foi selecionado de uma vez.
 - RF-06.2 *(Fase 1)* Dados virtuais, com a quantidade de dados por rolagem configurável:
   - dados padrão: **d4, d6, d10, d20 e d100**;
   - **dados personalizados:** o usuário define as faces (texto ou cor).
@@ -205,7 +211,7 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 - Várias sessões abertas, com troca da sessão ativa (RF-01.11).
 - Mínimo de 1 jogador e nomes únicos (RF-01.9, RF-01.10).
 - Último sorteio exibido no menu principal (RF-02.9).
-- **Dados** (d4, d6, d10, d20, d100 e personalizados, com quantidade configurável) e **cara ou coroa**, mostrando só o resultado atual e sem exigir animação (RF-06.2, RF-06.5 a RF-06.7).
+- **Tela única de dados e moeda** (d4, d6, d10, d20, d100, moeda e dados personalizados da sessão), com + / − por opção, combinação de tipos e botão "Jogar", mostrando só o resultado atual e sem exigir animação (RF-06.2, RF-06.5 a RF-06.9).
 - Sortear times nos modos aleatório e manual, definindo o número de times (2 ou mais) ou de jogadores por time, com aviso de divisão desigual e nomes fixos (RF-02.1, RF-02.2, RF-02.4, RF-02.6 a RF-02.8).
 - Restrições de formação: fixar jogador em um time, sempre juntos, sempre separados, com aviso quando não for possível cumprir (RF-02.5).
 
@@ -220,8 +226,7 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
    ├─ "Sortear times" ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times]
    │                       (modo, nº de times,          │
    │                        restrições)                  └─ "Voltar ao menu" ──► [Menu principal]
-   ├─ "Dados" ──► [Escolher dado(s) e rolar] ──► resultado na mesma tela
-   ├─ "Cara ou coroa" ──► [Jogar moeda] ──► resultado na mesma tela
+   ├─ "Dados e moeda" ──► [Lista de dados/moeda com + / −] ──► "Jogar" ──► resultado na mesma tela
    ├─ "Jogadores" (adicionar/remover)
    ├─ "Trocar sessão" ──► [Lista de sessões]
    └─ "Encerrar sessão" ──► [Tela inicial]
