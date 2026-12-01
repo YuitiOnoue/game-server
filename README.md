@@ -12,7 +12,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 
 ## Status
 
-🚧 **Fase 1 em desenvolvimento.** Já funcionam: tela inicial, criação de sessão com cadastro de jogadores (salva no aparelho) e o menu principal da sessão. As demais opções ainda são *placeholders*.
+🚧 **Fase 1 em desenvolvimento.** Já funcionam: tela inicial, criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa e o menu principal da sessão. As demais opções ainda são *placeholders*.
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -108,7 +108,7 @@ Instale o `.apk` gerado e use o app em modo avião.
     │   ├── index.tsx        # tela inicial
     │   ├── sessao/nova.tsx  # nova sessão + jogadores
     │   ├── sessao/[id].tsx  # menu principal da sessão
-    │   ├── sessoes.tsx      # (placeholder) sessões abertas
+    │   ├── sessoes.tsx      # sessões abertas (troca da sessão ativa)
     │   └── arquivadas.tsx   # (placeholder) sessões arquivadas
     ├── components/          # componentes de UI reutilizáveis
     ├── constants/           # tema (cores, espaçamentos, fontes)

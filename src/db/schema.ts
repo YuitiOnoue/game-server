@@ -12,6 +12,11 @@ export const sessions = sqliteTable('sessions', {
     .notNull()
     .default(sql`(unixepoch() * 1000)`),
   archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
+  /**
+   * Última vez que a sessão foi aberta. A sessão aberta mais recente é a ativa (RF-01.11).
+   * Nulo em sessões que nunca foram abertas depois de criadas.
+   */
+  lastOpenedAt: integer('last_opened_at', { mode: 'timestamp_ms' }),
 });
 
 export const players = sqliteTable(

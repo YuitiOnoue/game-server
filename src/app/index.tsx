@@ -1,14 +1,21 @@
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { openSessionCountQuery } from '@/db/sessions-repository';
 
 /** Tela inicial (docs/requisitos.md §7.1). */
 export default function HomeScreen() {
+  const db = useDatabase();
+  const { data } = useLiveQuery(openSessionCountQuery(db));
+  const hasOpenSessions = (data[0]?.total ?? 0) > 0;
+
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
@@ -23,11 +30,14 @@ export default function HomeScreen() {
 
         <ThemedView style={styles.actions}>
           <PrimaryButton label="Iniciar sessão" onPress={() => router.push('/sessao/nova')} />
-          <PrimaryButton
-            label="Retomar sessão"
-            variant="secondary"
-            onPress={() => router.push('/sessoes')}
-          />
+          {/* "Retomar sessão" só aparece se houver sessões abertas (§7.1). */}
+          {hasOpenSessions && (
+            <PrimaryButton
+              label="Retomar sessão"
+              variant="secondary"
+              onPress={() => router.push('/sessoes')}
+            />
+          )}
           <PrimaryButton
             label="Sessões arquivadas"
             variant="secondary"

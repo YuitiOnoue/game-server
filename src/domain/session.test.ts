@@ -1,9 +1,12 @@
 import {
   canCreateSession,
   defaultSessionName,
+  formatDateTime,
+  formatPlayerCount,
   moveItem,
   normalizeName,
   resolveSessionName,
+  sortByRecentActivity,
   validatePlayerName,
 } from './session';
 
@@ -74,5 +77,40 @@ describe('moveItem', () => {
     const list = ['a', 'b'];
     expect(moveItem(list, 0, 5)).toEqual(['a', 'b']);
     expect(list).toEqual(['a', 'b']);
+  });
+});
+
+describe('formatDateTime', () => {
+  it('usa o formato brasileiro', () => {
+    expect(formatDateTime(new Date(2026, 11, 1, 9, 7))).toBe('01/12/2026 09:07');
+  });
+});
+
+describe('formatPlayerCount', () => {
+  it('usa singular e plural', () => {
+    expect(formatPlayerCount(1)).toBe('1 jogador');
+    expect(formatPlayerCount(0)).toBe('0 jogadores');
+    expect(formatPlayerCount(4)).toBe('4 jogadores');
+  });
+});
+
+describe('sortByRecentActivity', () => {
+  const at = (h: number) => new Date(2026, 11, 1, h);
+
+  it('ordena pela última abertura, usando a criação quando nunca aberta', () => {
+    const sessions = [
+      { id: 1, createdAt: at(8), lastOpenedAt: at(12) },
+      { id: 2, createdAt: at(10), lastOpenedAt: null },
+      { id: 3, createdAt: at(9), lastOpenedAt: at(11) },
+    ];
+    expect(sortByRecentActivity(sessions).map((s) => s.id)).toEqual([1, 3, 2]);
+  });
+
+  it('desempata pelo id mais novo', () => {
+    const sessions = [
+      { id: 1, createdAt: at(8), lastOpenedAt: null },
+      { id: 2, createdAt: at(8), lastOpenedAt: null },
+    ];
+    expect(sortByRecentActivity(sessions).map((s) => s.id)).toEqual([2, 1]);
   });
 });

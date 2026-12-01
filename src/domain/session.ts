@@ -9,11 +9,38 @@ export const MAX_SESSION_NAME_LENGTH = 40;
 
 const pad = (n: number) => n.toString().padStart(2, '0');
 
-/** Nome padrão da sessão: data e hora de criação, ex. "30/11/2026 20:15" (RF-01.1). */
-export function defaultSessionName(date: Date): string {
+/** Data e hora no formato brasileiro, ex. "30/11/2026 20:15". */
+export function formatDateTime(date: Date): string {
   return (
     `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ` +
     `${pad(date.getHours())}:${pad(date.getMinutes())}`
+  );
+}
+
+/** Nome padrão da sessão: data e hora de criação (RF-01.1). */
+export function defaultSessionName(date: Date): string {
+  return formatDateTime(date);
+}
+
+/** "1 jogador", "3 jogadores". */
+export function formatPlayerCount(count: number): string {
+  return `${count} ${count === 1 ? 'jogador' : 'jogadores'}`;
+}
+
+type SessionActivity = { id: number; createdAt: Date; lastOpenedAt: Date | null };
+
+/** Momento da última atividade: última abertura ou, se nunca aberta, a criação. */
+export function lastActivity(session: SessionActivity): Date {
+  return session.lastOpenedAt ?? session.createdAt;
+}
+
+/**
+ * Ordena sessões da mais recente para a mais antiga (RF-01.11).
+ * A primeira da lista é a sessão ativa.
+ */
+export function sortByRecentActivity<T extends SessionActivity>(sessions: readonly T[]): T[] {
+  return [...sessions].sort(
+    (a, b) => lastActivity(b).getTime() - lastActivity(a).getTime() || b.id - a.id,
   );
 }
 

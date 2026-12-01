@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
@@ -7,7 +8,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
+import { markSessionOpened, sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
 import { useTheme } from '@/hooks/use-theme';
 
 const comingSoon = () =>
@@ -23,6 +24,11 @@ export default function SessionMenuScreen() {
   const { data: sessionRows } = useLiveQuery(sessionByIdQuery(db, sessionId), [sessionId]);
   const { data: players } = useLiveQuery(sessionPlayersQuery(db, sessionId), [sessionId]);
   const session = sessionRows[0];
+
+  // Abrir a sessão a torna a sessão ativa (RF-01.11).
+  useEffect(() => {
+    if (Number.isFinite(sessionId)) markSessionOpened(db, sessionId);
+  }, [db, sessionId]);
 
   if (!session) {
     return (
@@ -55,7 +61,11 @@ export default function SessionMenuScreen() {
           {players.length >= 2 && <PrimaryButton label="Sortear times" onPress={comingSoon} />}
           <PrimaryButton label="Dados e moeda" onPress={comingSoon} />
           <PrimaryButton label="Jogadores" variant="secondary" onPress={comingSoon} />
-          <PrimaryButton label="Trocar sessão" variant="secondary" onPress={comingSoon} />
+          <PrimaryButton
+            label="Trocar sessão"
+            variant="secondary"
+            onPress={() => router.push('/sessoes')}
+          />
           <PrimaryButton label="Encerrar sessão" variant="secondary" onPress={comingSoon} />
         </View>
       </ScrollView>
