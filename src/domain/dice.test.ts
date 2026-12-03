@@ -1,0 +1,145 @@
+import {
+  availableDice,
+  COIN,
+  describeSelection,
+  formatRoll,
+  MAX_DICE_PER_TYPE,
+  numericFace,
+  resizeFaces,
+  rollDice,
+  sanitizeSelection,
+  selectedDiceCount,
+  STANDARD_DICE,
+  validateCustomDie,
+} from './dice';
+import { seededRandom } from './random';
+
+const dice = availableDice([
+  { id: 7, name: 'Cores', faces: ['Azul', 'Verde', 'Vermelho'] },
+  { id: 8, name: 'Bônus', faces: ['+2', 'Nada', '-1'] },
+]);
+
+describe('tipos de dado', () => {
+  it('lista d4, d6, d10, d20, d100, moeda e depois os personalizados', () => {
+    expect(dice.map((d) => d.label)).toEqual([
+      'd4',
+      'd6',
+      'd10',
+      'd20',
+      'd100',
+      'Moeda',
+      'Cores',
+      'Bônus',
+    ]);
+    expect(STANDARD_DICE[4].faces).toHaveLength(100);
+    expect(dice[6].key).toBe('custom:7');
+  });
+});
+
+describe('seleção', () => {
+  it('descarta tipos inexistentes, zeros e limita a quantidade', () => {
+    expect(
+      sanitizeSelection({ d6: 2, d8: 1, coin: 0, 'custom:99': 3, d20: 999, d4: -1 }, dice),
+    ).toEqual({ d6: 2, d20: MAX_DICE_PER_TYPE });
+  });
+
+  it('conta e descreve na ordem da tela', () => {
+    const selection = { coin: 1, d6: 2, d20: 1 };
+    expect(selectedDiceCount(selection)).toBe(4);
+    expect(describeSelection(selection, dice)).toBe('2×d6 + 1×d20 + 1×Moeda');
+  });
+});
+
+describe('rollDice (RF-06.9, RF-06.10)', () => {
+  it('rola a quantidade escolhida de cada tipo, dentro das faces', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const result = rollDice({ d20: 1, d6: 2, coin: 1 }, dice, seededRandom(seed));
+      expect(result.groups.map((g) => [g.label, g.values.length])).toEqual([
+        ['d6', 2],
+        ['d20', 1],
+        ['Moeda', 1],
+      ]);
+      const [d6, d20, coin] = result.groups;
+      for (const v of d6.values) expect(Number(v)).toBeGreaterThanOrEqual(1);
+      for (const v of d6.values) expect(Number(v)).toBeLessThanOrEqual(6);
+      expect(Number(d20.values[0])).toBeLessThanOrEqual(20);
+      expect(COIN.faces).toContain(coin.values[0]);
+      // A moeda não entra na soma.
+      expect(result.total).toBe([...d6.values, ...d20.values].map(Number).reduce((a, b) => a + b));
+    }
+  });
+
+  it('cobre todas as faces ao longo de muitas jogadas', () => {
+    const random = seededRandom(1);
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) seen.add(rollDice({ d6: 1 }, dice, random).groups[0].values[0]);
+    expect([...seen].sort()).toEqual(['1', '2', '3', '4', '5', '6']);
+  });
+
+  it('soma só faces numéricas dos personalizados; texto não entra', () => {
+    // random() = 0 sempre escolhe a primeira face.
+    const result = rollDice({ 'custom:7': 1, 'custom:8': 2 }, dice, () => 0);
+    expect(result.groups).toEqual([
+      { label: 'Cores', values: ['Azul'], summable: true },
+      { label: 'Bônus', values: ['+2', '+2'], summable: true },
+    ]);
+    expect(result.total).toBe(4);
+  });
+
+  it('não tem soma quando nada sorteado é numérico', () => {
+    expect(rollDice({ coin: 3 }, dice, seededRandom(2)).total).toBeNull();
+    expect(rollDice({ 'custom:7': 2 }, dice, seededRandom(2)).total).toBeNull();
+  });
+
+  it('nada selecionado gera resultado vazio', () => {
+    expect(rollDice({}, dice)).toEqual({ groups: [], total: null });
+  });
+});
+
+describe('formatação', () => {
+  it('monta a linha do resultado', () => {
+    expect(
+      formatRoll([
+        { label: 'd20', values: ['14'], summable: true },
+        { label: 'd6', values: ['3', '5'], summable: true },
+        { label: 'Moeda', values: ['Cara'], summable: false },
+      ]),
+    ).toBe('d20: 14 · d6: 3, 5 · Moeda: Cara');
+  });
+
+  it('reconhece faces numéricas inteiras', () => {
+    expect(numericFace(' 3 ')).toBe(3);
+    expect(numericFace('-1')).toBe(-1);
+    expect(numericFace('+2')).toBe(2);
+    expect(numericFace('2,5')).toBeNull();
+    expect(numericFace('Cara')).toBeNull();
+  });
+});
+
+describe('validateCustomDie (RF-06.12)', () => {
+  const faces = ['A', 'B'];
+
+  it('aceita nome único e faces preenchidas', () => {
+    expect(validateCustomDie({ name: ' Cores ', faces }, ['Bônus'])).toBeNull();
+  });
+
+  it('exige nome não vazio, curto e sem repetir (nem dados padrão)', () => {
+    expect(validateCustomDie({ name: '  ', faces }, [])).toBe('nameEmpty');
+    expect(validateCustomDie({ name: 'x'.repeat(21), faces }, [])).toBe('nameTooLong');
+    expect(validateCustomDie({ name: 'bonus', faces }, ['Bônus'])).toBe('nameDuplicate');
+    expect(validateCustomDie({ name: 'D6', faces }, [])).toBe('nameDuplicate');
+    expect(validateCustomDie({ name: 'moeda', faces }, [])).toBe('nameDuplicate');
+  });
+
+  it('exige de 2 a 50 faces, todas preenchidas', () => {
+    expect(validateCustomDie({ name: 'X', faces: ['A'] }, [])).toBe('tooFewFaces');
+    expect(validateCustomDie({ name: 'X', faces: Array(51).fill('A') }, [])).toBe('tooManyFaces');
+    expect(validateCustomDie({ name: 'X', faces: ['A', ' '] }, [])).toBe('faceEmpty');
+    expect(validateCustomDie({ name: 'X', faces: ['A', 'b'.repeat(21)] }, [])).toBe('faceTooLong');
+  });
+
+  it('redimensiona faces preservando as escritas', () => {
+    expect(resizeFaces(['A', 'B', 'C'], 2)).toEqual(['A', 'B']);
+    expect(resizeFaces(['A'], 3)).toEqual(['A', '', '']);
+  });
+});

@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -7,6 +6,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
+import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -16,9 +16,12 @@ import {
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
+import { players as playersTable, sessions } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
+import { useLastDraw } from '@/db/use-last-draw';
 import { useTheme } from '@/hooks/use-theme';
 
-type Dialog = 'archive' | 'comingSoon' | null;
+type Dialog = 'archive' | null;
 
 /** Menu principal da sessão (docs/requisitos.md §7.1). */
 export default function SessionMenuScreen() {
@@ -28,9 +31,18 @@ export default function SessionMenuScreen() {
   const sessionId = Number(id);
   const [dialog, setDialog] = useState<Dialog>(null);
 
-  const { data: sessionRows } = useLiveQuery(sessionByIdQuery(db, sessionId), [sessionId]);
-  const { data: players } = useLiveQuery(sessionPlayersQuery(db, sessionId), [sessionId]);
+  const sessionRows = useDbQuery(
+    () => sessionByIdQuery(db, sessionId).all(),
+    [sessions],
+    sessionId,
+  );
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
   const session = sessionRows[0];
+  const lastDraw = useLastDraw(db, sessionId);
 
   // Abrir a sessão a torna a sessão ativa (RF-01.11).
   useEffect(() => {
@@ -65,8 +77,9 @@ export default function SessionMenuScreen() {
     );
   }
 
-  const goTo = (pathname: '/sessao/[id]/jogadores') =>
-    router.push({ pathname, params: { id: String(sessionId) } });
+  const goTo = (
+    pathname: '/sessao/[id]/jogadores' | '/sessao/[id]/sortear' | '/sessao/[id]/dados',
+  ) => router.push({ pathname, params: { id: String(sessionId) } });
 
   const archive = () => {
     setDialog(null);
@@ -83,12 +96,20 @@ export default function SessionMenuScreen() {
           <PlayerChips names={players.map((p) => p.name)} />
         </View>
 
+        {/* Último sorteio de times (RF-02.9). */}
+        {lastDraw && (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Último sorteio</ThemedText>
+            <TeamList teams={lastDraw.teams} variant="compact" />
+          </View>
+        )}
+
         <View style={styles.menu}>
           {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
           {players.length >= 2 && (
-            <PrimaryButton label="Sortear times" onPress={() => setDialog('comingSoon')} />
+            <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
           )}
-          <PrimaryButton label="Dados e moeda" onPress={() => setDialog('comingSoon')} />
+          <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
           <PrimaryButton
             label="Jogadores"
             variant="secondary"
@@ -113,15 +134,6 @@ export default function SessionMenuScreen() {
         message="A sessão será arquivada e ficará disponível apenas para consulta. Não será possível reabri-la."
         confirmLabel="Encerrar"
         onConfirm={archive}
-        onCancel={() => setDialog(null)}
-      />
-      <ConfirmDialog
-        visible={dialog === 'comingSoon'}
-        title="Em breve"
-        message="Esta função chega nas próximas entregas da Fase 1."
-        confirmLabel="OK"
-        cancelLabel={null}
-        onConfirm={() => setDialog(null)}
         onCancel={() => setDialog(null)}
       />
     </ThemedView>

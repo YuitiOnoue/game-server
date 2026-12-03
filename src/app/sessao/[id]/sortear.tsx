@@ -1,0 +1,315 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { ConstraintGroups } from '@/components/constraint-groups';
+import { useDatabase } from '@/components/database-provider';
+import { PrimaryButton } from '@/components/primary-button';
+import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
+import { Stepper } from '@/components/stepper';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { players as playersTable } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
+import {
+  getDrawSettings,
+  saveDraw,
+  saveDrawSettings,
+  type DrawMode,
+  type DrawSettings,
+} from '@/db/teams-repository';
+import {
+  buildManualTeams,
+  drawErrorMessage,
+  drawTeams,
+  isUnevenSplit,
+  manualErrorMessage,
+  MIN_TEAMS,
+  playersPerTeamOptions,
+  resolveTeamCount,
+  sanitizeConstraints,
+  teamCountOptions,
+  teamName,
+  teamSizes,
+  type Teams,
+} from '@/domain/teams';
+import { useTheme } from '@/hooks/use-theme';
+
+const MODE_OPTIONS: SegmentOption<DrawMode>[] = [
+  { value: 'random', label: 'Aleatório' },
+  { value: 'manual', label: 'Manual' },
+];
+
+const SIZING_OPTIONS: SegmentOption<DrawSettings['sizingBy']>[] = [
+  { value: 'teamCount', label: 'Nº de times' },
+  { value: 'playersPerTeam', label: 'Por time' },
+];
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+/** Configurar e realizar o sorteio de times (RF-02). */
+export default function DrawTeamsScreen() {
+  const theme = useTheme();
+  const db = useDatabase();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const sessionId = Number(id);
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
+  const playerCount = players.length;
+
+  // Configuração salva na sessão; restrições ficam guardadas para o próximo sorteio (RF-02.5).
+  const [settings, setSettings] = useState<DrawSettings>(() => getDrawSettings(db, sessionId));
+  const [error, setError] = useState<string | null>(null);
+  const [pendingTeams, setPendingTeams] = useState<Teams | null>(null);
+
+  useEffect(() => {
+    saveDrawSettings(db, sessionId, settings);
+  }, [db, sessionId, settings]);
+
+  const update = (patch: Partial<DrawSettings>) => {
+    setError(null);
+    setSettings((current) => ({ ...current, ...patch }));
+  };
+
+  // Limites dependem da quantidade de jogadores (RF-02.6).
+  const sizingOptions =
+    settings.sizingBy === 'teamCount'
+      ? teamCountOptions(playerCount)
+      : playersPerTeamOptions(playerCount);
+  const sizingMin = sizingOptions[0] ?? MIN_TEAMS;
+  const sizingMax = sizingOptions[sizingOptions.length - 1] ?? MIN_TEAMS;
+  const sizingValue = clamp(settings.sizingValue, sizingMin, sizingMax);
+  const teamCount = resolveTeamCount(playerCount, { by: settings.sizingBy, value: sizingValue });
+  const sizes = teamSizes(playerCount, teamCount);
+
+  // O React Compiler memoriza estes cálculos automaticamente.
+  const playerIds = players.map((p) => p.id);
+  const constraints = sanitizeConstraints(settings.constraints, playerIds, teamCount);
+
+  const teamOptions: SegmentOption<number>[] = Array.from({ length: teamCount }, (_, i) => ({
+    value: i,
+    label: `T${i + 1}`,
+    accessibilityLabel: teamName(i),
+  }));
+
+  if (playerCount < MIN_TEAMS) {
+    return (
+      <ThemedView style={styles.center}>
+        <ThemedText themeColor="textSecondary">
+          São necessários pelo menos 2 jogadores para sortear times.
+        </ThemedText>
+      </ThemedView>
+    );
+  }
+
+  const finish = (teams: Teams) => {
+    setPendingTeams(null);
+    saveDraw(db, sessionId, settings.mode, teams);
+    router.replace({ pathname: '/sessao/[id]/times', params: { id: String(sessionId) } });
+  };
+
+  const draw = () => {
+    if (settings.mode === 'manual') {
+      const result = buildManualTeams(playerIds, teamCount, settings.manualAssignment);
+      if (!result.ok) return setError(manualErrorMessage[result.error]);
+      return finish(result.teams);
+    }
+    const result = drawTeams(playerIds, teamCount, constraints);
+    if (!result.ok) return setError(drawErrorMessage[result.error]);
+    // Divisão desigual: avisa antes de mostrar o resultado (RF-02.7).
+    if (isUnevenSplit(playerCount, teamCount)) return setPendingTeams(result.teams);
+    finish(result.teams);
+  };
+
+  const summary = `${teamCount} times · ${sizes.join(' / ')} jogadores`;
+
+  return (
+    <ThemedView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.section}>
+          <ThemedText type="smallBold">Modo</ThemedText>
+          <SegmentedControl
+            options={MODE_OPTIONS}
+            value={settings.mode}
+            onChange={(mode) => update({ mode })}
+            accessibilityLabel="Modo do sorteio"
+          />
+        </View>
+
+        <View style={styles.section}>
+          <ThemedText type="smallBold">Dividir por</ThemedText>
+          <SegmentedControl
+            options={SIZING_OPTIONS}
+            value={settings.sizingBy}
+            onChange={(sizingBy) =>
+              update({ sizingBy, sizingValue: sizingBy === 'teamCount' ? MIN_TEAMS : 2 })
+            }
+            accessibilityLabel="Dividir por"
+          />
+          <View style={styles.stepperRow}>
+            <Stepper
+              value={sizingValue}
+              min={sizingMin}
+              max={sizingMax}
+              onChange={(value) => update({ sizingValue: value })}
+              label={settings.sizingBy === 'teamCount' ? 'número de times' : 'jogadores por time'}
+            />
+            <ThemedText themeColor="textSecondary" style={styles.summary}>
+              {summary}
+            </ThemedText>
+          </View>
+        </View>
+
+        {settings.mode === 'manual' ? (
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Escolha o time de cada jogador</ThemedText>
+            {players.map((player) => (
+              <View
+                key={player.id}
+                style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText style={styles.playerName} numberOfLines={1}>
+                  {player.name}
+                </ThemedText>
+                <SegmentedControl
+                  options={teamOptions}
+                  value={settings.manualAssignment[player.id]}
+                  onChange={(team) =>
+                    update({
+                      manualAssignment: { ...settings.manualAssignment, [player.id]: team },
+                    })
+                  }
+                  accessibilityLabel={`Time de ${player.name}`}
+                  wrap
+                />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <>
+            <View style={styles.section}>
+              <ThemedText type="smallBold">Fixar jogador em um time</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Jogadores fixos não entram no sorteio. Os demais são sorteados.
+              </ThemedText>
+              {players.map((player) => (
+                <View
+                  key={player.id}
+                  style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
+                  <ThemedText style={styles.playerName} numberOfLines={1}>
+                    {player.name}
+                  </ThemedText>
+                  <SegmentedControl
+                    options={[{ value: -1, label: 'Sorteio' }, ...teamOptions]}
+                    value={constraints.fixed[player.id] ?? -1}
+                    onChange={(team) => {
+                      const fixed = { ...constraints.fixed };
+                      if (team < 0) delete fixed[player.id];
+                      else fixed[player.id] = team;
+                      update({ constraints: { ...constraints, fixed } });
+                    }}
+                    accessibilityLabel={`Fixar ${player.name}`}
+                    wrap
+                  />
+                </View>
+              ))}
+            </View>
+
+            <ConstraintGroups
+              title="Sempre juntos"
+              description="Ficam sempre no mesmo time (ex.: casal)."
+              players={players}
+              groups={constraints.together}
+              onChange={(together) => update({ constraints: { ...constraints, together } })}
+            />
+
+            <ConstraintGroups
+              title="Sempre separados"
+              description="Ficam sempre em times diferentes (ex.: rivais)."
+              players={players}
+              groups={constraints.apart}
+              onChange={(apart) => update({ constraints: { ...constraints, apart } })}
+            />
+          </>
+        )}
+      </ScrollView>
+
+      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+        {error && (
+          <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
+            {error}
+          </ThemedText>
+        )}
+        <PrimaryButton
+          label={settings.mode === 'manual' ? 'Confirmar times' : 'Sortear'}
+          onPress={draw}
+        />
+      </SafeAreaView>
+
+      <ConfirmDialog
+        visible={pendingTeams !== null}
+        title="Times desiguais"
+        message={`${playerCount} jogadores em ${teamCount} times: ${sizes.join(', ')} jogadores. Deseja continuar?`}
+        confirmLabel="Continuar"
+        cancelLabel="Ajustar"
+        onConfirm={() => pendingTeams && finish(pendingTeams)}
+        onCancel={() => setPendingTeams(null)}
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+  },
+  content: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    padding: Spacing.four,
+    gap: Spacing.five,
+  },
+  section: {
+    gap: Spacing.two,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    flexWrap: 'wrap',
+  },
+  summary: {
+    flex: 1,
+    minWidth: 140,
+  },
+  playerRow: {
+    padding: Spacing.three,
+    borderRadius: 12,
+    gap: Spacing.two,
+  },
+  playerName: {
+    fontSize: 18,
+  },
+  footer: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    gap: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

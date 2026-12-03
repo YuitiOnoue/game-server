@@ -1,0 +1,148 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, visibleText } from './helpers';
+
+/** Botão visível pelo rótulo acessível exato. */
+function button(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true }).filter({ visible: true });
+}
+
+async function add(page: Page, die: string, times = 1) {
+  for (let i = 0; i < times; i++) await button(page, `Aumentar quantidade de ${die}`).click();
+}
+
+/** Valores de um grupo na tela de resultado, lidos do rótulo "d6: 3, 5". */
+async function groupValues(page: Page, label: string): Promise<string[]> {
+  const group = page.getByLabel(new RegExp(`^${label}: `)).filter({ visible: true });
+  await expect(group).toHaveCount(1);
+  const text = (await group.getAttribute('aria-label')) ?? '';
+  return text.replace(`${label}: `, '').split(', ');
+}
+
+async function createDie(page: Page, name: string, faces: string[]) {
+  await button(page, 'Adicionar dado personalizado').click();
+  await page.getByLabel('Nome do dado').fill(name);
+  // Começa com 6 faces.
+  for (let i = 6; i > faces.length; i--) await button(page, 'Diminuir quantidade de faces').click();
+  for (let i = 6; i < faces.length; i++) await button(page, 'Aumentar quantidade de faces').click();
+  for (const [i, face] of faces.entries()) await page.getByLabel(`Face ${i + 1}`).fill(face);
+  await button(page, 'Salvar dado').click();
+  await expect(visibleText(page, 'Histórico de jogadas')).toBeVisible();
+}
+
+test.describe('Dados e moeda (RF-06)', () => {
+  test.beforeEach(async ({ page }) => {
+    await openHome(page);
+    // Uma sessão com 1 jogador já pode usar os dados (RF-01.9).
+    await createSession(page, 'RPG', ['Ana']);
+    await page.getByText('Dados e moeda').click();
+    await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
+  });
+
+  test('combina tipos, mostra cada valor e a soma, e mantém a seleção', async ({ page }) => {
+    await expect(button(page, 'Jogar')).toBeDisabled();
+    await add(page, 'd20');
+    await add(page, 'd6', 2);
+    await add(page, 'Moeda');
+    await expect(visibleText(page, '2×d6 + 1×d20 + 1×Moeda')).toBeVisible();
+
+    await button(page, 'Jogar').click();
+    await expect(button(page, 'Voltar')).toBeVisible();
+    const d6 = await groupValues(page, 'd6');
+    const d20 = await groupValues(page, 'd20');
+    const coin = await groupValues(page, 'Moeda');
+    expect(d6).toHaveLength(2);
+    for (const v of d6) expect(Number(v)).toBeGreaterThanOrEqual(1);
+    for (const v of d6) expect(Number(v)).toBeLessThanOrEqual(6);
+    expect(Number(d20[0])).toBeLessThanOrEqual(20);
+    expect(['Cara', 'Coroa']).toContain(coin[0]);
+    // A moeda não entra na soma.
+    const total = [...d6, ...d20].reduce((sum, v) => sum + Number(v), 0);
+    await expect(page.getByLabel(`Soma: ${total}`).filter({ visible: true })).toBeVisible();
+
+    // Ao voltar, a seleção continua escolhida, inclusive depois de sair da tela.
+    await button(page, 'Voltar').click();
+    await expect(visibleText(page, '2×d6 + 1×d20 + 1×Moeda')).toBeVisible();
+    await page.goBack();
+    await page.getByText('Dados e moeda').click();
+    await expect(visibleText(page, '2×d6 + 1×d20 + 1×Moeda')).toBeVisible();
+
+    await button(page, 'Zerar').click();
+    await expect(button(page, 'Jogar')).toBeDisabled();
+  });
+
+  test('só moeda não tem soma', async ({ page }) => {
+    await add(page, 'Moeda', 3);
+    await button(page, 'Jogar').click();
+    expect(await groupValues(page, 'Moeda')).toHaveLength(3);
+    await expect(page.getByLabel(/^Soma:/).filter({ visible: true })).toHaveCount(0);
+  });
+
+  test('cria dado personalizado; faces numéricas somam e texto não', async ({ page }) => {
+    // Validação: nome de dado padrão e faces vazias.
+    await button(page, 'Adicionar dado personalizado').click();
+    await page.getByLabel('Nome do dado').fill('D6');
+    await button(page, 'Salvar dado').click();
+    await expect(page.getByRole('alert')).toHaveText('Já existe um dado com esse nome.');
+    await page.getByLabel('Nome do dado').fill('Vazio');
+    await button(page, 'Salvar dado').click();
+    await expect(page.getByRole('alert')).toHaveText('Preencha o valor de todas as faces.');
+    await page.goBack();
+
+    await createDie(page, 'Bônus', ['+2', '+2']);
+    await createDie(page, 'Cor', ['Azul', 'Azul', 'Azul']);
+    await expect(visibleText(page, '2 faces: +2, +2')).toBeVisible();
+
+    await add(page, 'Bônus', 2);
+    await add(page, 'Cor');
+    await button(page, 'Jogar').click();
+    expect(await groupValues(page, 'Bônus')).toEqual(['+2', '+2']);
+    expect(await groupValues(page, 'Cor')).toEqual(['Azul']);
+    await expect(page.getByLabel('Soma: 4').filter({ visible: true })).toBeVisible();
+  });
+
+  test('edita e exclui dado personalizado; o histórico continua', async ({ page }) => {
+    await createDie(page, 'Cor', ['Azul', 'Verde']);
+    await add(page, 'Cor');
+    await button(page, 'Jogar').click();
+    await button(page, 'Voltar').click();
+
+    await button(page, 'Editar dado Cor').click();
+    await expect(page.getByLabel('Nome do dado')).toHaveValue('Cor');
+    await page.getByLabel('Nome do dado').fill('Cores');
+    await button(page, 'Salvar dado').click();
+    await expect(page.getByText('Cores', { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(visibleText(page, '1×Cores')).toBeVisible();
+
+    await button(page, 'Editar dado Cores').click();
+    await button(page, 'Excluir dado').click();
+    await button(page, 'Excluir').click();
+    await expect(button(page, 'Editar dado Cores')).toHaveCount(0);
+    // Excluir tira o dado da seleção.
+    await expect(button(page, 'Jogar')).toBeDisabled();
+
+    await button(page, 'Histórico de jogadas').click();
+    await expect(page.getByLabel(/^Cor: (Azul|Verde)$/).filter({ visible: true })).toBeVisible();
+  });
+
+  test('histórico lista as jogadas da mais recente para a mais antiga', async ({ page }) => {
+    await button(page, 'Histórico de jogadas').click();
+    await expect(visibleText(page, 'Nenhuma jogada nesta sessão ainda.')).toBeVisible();
+    await page.goBack();
+
+    await add(page, 'd4');
+    await button(page, 'Jogar').click();
+    await button(page, 'Voltar').click();
+    await button(page, 'Zerar').click();
+    await add(page, 'Moeda');
+    await button(page, 'Jogar').click();
+    await button(page, 'Voltar').click();
+
+    await button(page, 'Histórico de jogadas').click();
+    const items = page.getByLabel(/^(d4|Moeda): /).filter({ visible: true });
+    await expect(items).toHaveCount(2);
+    await expect(items.first()).toHaveAttribute('aria-label', /^Moeda: (Cara|Coroa)$/);
+    await expect(items.nth(1)).toHaveAttribute('aria-label', /^d4: [1-4] · Soma: [1-4]$/);
+  });
+});

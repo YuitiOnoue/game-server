@@ -56,7 +56,8 @@ export function resolveSessionName(input: string, now: Date): string {
 }
 
 /** Chave de comparação: ignora maiúsculas/minúsculas e acentos. */
-function nameKey(name: string): string {
+/** Chave de comparação de nomes: ignora maiúsculas, acentos e espaços extras. */
+export function nameKey(name: string): string {
   return normalizeName(name).normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('pt-BR');
 }
 

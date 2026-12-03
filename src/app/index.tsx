@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,12 +7,14 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { sessions } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import { openSessionCountQuery } from '@/db/sessions-repository';
 
 /** Tela inicial (docs/requisitos.md §7.1). */
 export default function HomeScreen() {
   const db = useDatabase();
-  const { data } = useLiveQuery(openSessionCountQuery(db));
+  const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
 
   return (

@@ -1,5 +1,15 @@
 import { sql } from 'drizzle-orm';
-import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import {
+  index,
+  integer,
+  primaryKey,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from 'drizzle-orm/sqlite-core';
+
+import type { DiceSelection, RollGroup } from '../domain/dice';
+import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
 
 export const sessions = sqliteTable('sessions', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -38,3 +48,113 @@ export const players = sqliteTable(
 
 export type Session = typeof sessions.$inferSelect;
 export type Player = typeof players.$inferSelect;
+
+/** Configuração do sorteio salva por sessão, inclusive as restrições (RF-02.5). */
+export const teamDrawSettings = sqliteTable('team_draw_settings', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  mode: text('mode', { enum: ['random', 'manual'] })
+    .notNull()
+    .default('random'),
+  sizingBy: text('sizing_by', { enum: ['teamCount', 'playersPerTeam'] })
+    .notNull()
+    .default('teamCount'),
+  sizingValue: integer('sizing_value').notNull().default(2),
+  constraints: text('constraints', { mode: 'json' })
+    .$type<TeamConstraints>()
+    .notNull()
+    .default(EMPTY_CONSTRAINTS),
+  /** Rascunho do modo manual: jogador → índice do time. */
+  manualAssignment: text('manual_assignment', { mode: 'json' })
+    .$type<Record<number, number>>()
+    .notNull()
+    .default({}),
+});
+
+/** Sorteio de times realizado. Só o último de cada sessão é mantido (RF-02.9). */
+export const teamDraws = sqliteTable(
+  'team_draws',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    mode: text('mode', { enum: ['random', 'manual'] }).notNull(),
+    teamCount: integer('team_count').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('team_draws_session_idx').on(table.sessionId)],
+);
+
+/**
+ * Jogadores de cada time do sorteio. Remover um jogador da sessão o tira do time
+ * (ON DELETE CASCADE), mantendo o restante do sorteio (RF-01.7).
+ */
+export const teamDrawMembers = sqliteTable(
+  'team_draw_members',
+  {
+    drawId: integer('draw_id')
+      .notNull()
+      .references(() => teamDraws.id, { onDelete: 'cascade' }),
+    playerId: integer('player_id')
+      .notNull()
+      .references(() => players.id, { onDelete: 'cascade' }),
+    teamIndex: integer('team_index').notNull(),
+    position: integer('position').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.drawId, table.playerId] })],
+);
+
+export type TeamDrawSettings = typeof teamDrawSettings.$inferSelect;
+
+/** Dados personalizados, salvos apenas na sessão em que foram criados (RF-06.8, RF-06.12). */
+export const customDice = sqliteTable(
+  'custom_dice',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Texto de cada face, na ordem. */
+    faces: text('faces', { mode: 'json' }).$type<string[]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('custom_dice_session_idx').on(table.sessionId)],
+);
+
+/** Quantidades escolhidas na tela de dados, mantidas na sessão (RF-06.9). */
+export const diceSelections = sqliteTable('dice_selections', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  counts: text('counts', { mode: 'json' }).$type<DiceSelection>().notNull().default({}),
+});
+
+/**
+ * Jogadas de dados da sessão (RF-06.11). O resultado guarda os nomes dos dados
+ * no momento da jogada, então editar ou excluir um dado não altera o histórico.
+ */
+export const diceRolls = sqliteTable(
+  'dice_rolls',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    groups: text('groups', { mode: 'json' }).$type<RollGroup[]>().notNull(),
+    total: integer('total'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('dice_rolls_session_idx').on(table.sessionId)],
+);
+
+export type CustomDieRow = typeof customDice.$inferSelect;
+export type DiceRoll = typeof diceRolls.$inferSelect;

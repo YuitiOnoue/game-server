@@ -15,6 +15,20 @@
       "when": 1796136223492,
       "tag": "0001_session_last_opened",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796274977757,
+      "tag": "0002_team_draws",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796276247212,
+      "tag": "0003_dice",
+      "breakpoints": true
     }
   ]
 }
