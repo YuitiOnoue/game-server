@@ -1,0 +1,21 @@
+import { expect, type Page } from '@playwright/test';
+
+/** Abre a tela inicial e espera o banco local ficar pronto. */
+export async function openHome(page: Page) {
+  await page.goto('/');
+  await expect(page.getByText('Iniciar sessão')).toBeVisible({ timeout: 60_000 });
+}
+
+/** Cria uma sessão pela interface e espera o menu principal. */
+export async function createSession(page: Page, name: string, players: string[]) {
+  await page.getByText('Iniciar sessão').click();
+  const input = page.getByLabel('Nome do novo jogador');
+  await expect(input).toBeVisible();
+  if (name) await page.getByLabel('Nome da sessão').fill(name);
+  for (const player of players) {
+    await input.fill(player);
+    await input.press('Enter');
+  }
+  await page.getByRole('button', { name: 'Começar sessão' }).click();
+  await expect(page.getByText('Dados e moeda')).toBeVisible();
+}

@@ -40,7 +40,7 @@ A especificação completa, com todos os requisitos numerados (RF/RNF), está em
 | Navegação | [Expo Router](https://docs.expo.dev/router/introduction/) (rotas baseadas em arquivos) |
 | Persistência | `expo-sqlite` + [Drizzle ORM](https://orm.drizzle.team/) (migrações com `drizzle-kit`) |
 | Estado global *(a adicionar, se necessário)* | Zustand |
-| Testes | Jest (`jest-expo`) |
+| Testes | Jest (`jest-expo`) para unidade e integração · [Playwright](https://playwright.dev/) para ponta a ponta |
 | Build / distribuição | EAS Build |
 
 ## Como rodar
@@ -81,6 +81,52 @@ npx eas-cli@latest build --profile preview --platform android
 
 Instale o `.apk` gerado e use o app em modo avião.
 
+### Windows com WSL
+
+O projeto roda no WSL2 (Ubuntu, por exemplo) da mesma forma que no Linux. Instalação, testes, lint e a prévia web (`npm run web`, aberta no navegador do Windows em `localhost:8081`) funcionam sem ajustes. Alguns cuidados:
+
+- **Deixe o projeto dentro do Linux** (ex.: `~/projetos/game-server`), **não** em `/mnt/c/...`. No disco do Windows o `npm install` fica muito mais lento e o recarregamento automático pode falhar.
+- **Edite pelo VS Code com a extensão [WSL](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl)**, abrindo a pasta com `code .` de dentro do WSL.
+
+**Conectar o Expo Go do celular.** No modo de rede padrão (NAT), o WSL2 fica numa rede virtual interna: o QR code aponta para um IP `172.x.x.x` que o celular não alcança. Escolha uma das opções:
+
+| Opção | Como fazer | Observação |
+|---|---|---|
+| **1. Túnel** (mais simples) | `npx expo start --tunnel` | Exige internet e recarrega um pouco mais devagar. |
+| **2. Rede espelhada** (Windows 11 22H2+) | Veja os passos abaixo | Rápido, pela rede local. Configuração feita uma única vez. |
+| **3. Metro no Windows** | Instale o Node no Windows e rode `npx expo start` pelo PowerShell | Funciona de cara, mas você mantém dois ambientes. |
+
+Passos da rede espelhada:
+
+1. Crie (ou edite) `C:\Users\<seu-usuário>\.wslconfig` com:
+   ```ini
+   [wsl2]
+   networkingMode=mirrored
+   ```
+2. No PowerShell, reinicie o WSL: `wsl --shutdown`.
+3. Libere a porta do Metro no firewall (PowerShell como administrador):
+   ```powershell
+   New-NetFirewallRule -DisplayName "Expo Metro 8081" -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow
+   ```
+4. Se o QR code ainda mostrar um IP errado, informe o IP do Windows na rede Wi-Fi (veja com `ipconfig`):
+   ```bash
+   REACT_NATIVE_PACKAGER_HOSTNAME=192.168.0.10 npx expo start
+   ```
+
+> **Emulador Android:** conectar o emulador do Windows ao WSL exige configurar o `adb` entre os dois sistemas. É bem mais simples usar o Expo Go num celular de verdade. **Simulador iOS:** só existe no macOS.
+
+## Testes
+
+| Tipo | Onde fica | Comando |
+|---|---|---|
+| **Unitários:** regras de negócio em TypeScript puro | `src/domain/*.test.ts` | `npm test` |
+| **Integração:** consultas e gravações no banco, contra um SQLite real em memória com as mesmas migrações do app | `src/db/__tests__/` | `npm test` |
+| **Ponta a ponta:** fluxos de tela na prévia web, com o banco do navegador | `e2e/` | `npm run test:e2e` |
+
+- Os testes de ponta a ponta sobem o servidor de desenvolvimento sozinhos (ou reaproveitam um já aberto na porta 8081). Cada teste começa com o banco vazio.
+- Na primeira vez, instale o navegador do Playwright: `npx playwright install chromium`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium`.
+- Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.
+
 ## Scripts
 
 | Comando | Descrição |
@@ -91,7 +137,8 @@ Instale o `.apk` gerado e use o app em modo avião.
 | `npm run web` | Prévia no navegador (apenas para desenvolvimento) |
 | `npm run lint` | Lint com ESLint (`eslint-config-expo`) |
 | `npm run typecheck` | Checagem de tipos com TypeScript |
-| `npm test` | Testes unitários (Jest) |
+| `npm test` | Testes unitários e de integração (Jest) |
+| `npm run test:e2e` | Testes de ponta a ponta (Playwright) |
 | `npm run db:generate` | Gera uma nova migração a partir de `src/db/schema.ts` |
 
 ## Estrutura do projeto
@@ -101,6 +148,7 @@ Instale o `.apk` gerado e use o app em modo avião.
 ├── docs/
 │   └── requisitos.md        # requisitos, roadmap e decisões
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
+├── e2e/                     # testes de ponta a ponta (Playwright)
 ├── assets/                  # ícones e splash screen
 └── src/
     ├── app/                 # telas — cada arquivo é uma rota (Expo Router)
@@ -113,6 +161,8 @@ Instale o `.apk` gerado e use o app em modo avião.
     ├── components/          # componentes de UI reutilizáveis
     ├── constants/           # tema (cores, espaçamentos, fontes)
     ├── db/                  # schema, conexão e consultas (Drizzle)
+    │   ├── __tests__/       # testes de integração do banco
+    │   └── testing/         # banco em memória para testes
     ├── domain/              # regras de negócio em TypeScript puro + testes
     └── hooks/               # hooks de UI
 ```
@@ -123,7 +173,8 @@ Instale o `.apk` gerado e use o app em modo avião.
 - **Somente rotas em `src/app/`.** Componentes, hooks e utilitários ficam fora dessa pasta.
 - **Dependências via `npx expo install <pacote>`**, que resolve versões compatíveis com o SDK.
 - **Mudanças no banco:** altere `src/db/schema.ts` e rode `npm run db:generate`. Nunca edite migrações já publicadas.
-- **Antes de abrir PR:** rode `npm run lint`, `npm run typecheck` e `npm test`.
+- **Testes junto com o código:** regra de negócio nova ganha teste unitário; consulta nova no banco ganha teste de integração; fluxo de tela novo ganha teste de ponta a ponta.
+- **Antes de abrir PR:** rode `npm run lint`, `npm run typecheck`, `npm test` e `npm run test:e2e`.
 - **Idioma:** interface em português (PT-BR), com textos preparados para internacionalização futura.
 - **Usabilidade em mesa:** botões grandes, alto contraste e leitura à distância.
 

@@ -1,6 +1,6 @@
 import { and, asc, count, eq } from 'drizzle-orm';
 
-import type { Database } from './client';
+import type { AppDatabase as Database } from './types';
 import { players, sessions } from './schema';
 
 /**

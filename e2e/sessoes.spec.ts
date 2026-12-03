@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+
+import { createSession, openHome } from './helpers';
+
+test.describe('Sessões abertas (RF-01.11)', () => {
+  test('"Retomar sessão" só aparece quando há sessão aberta', async ({ page }) => {
+    await openHome(page);
+    await expect(page.getByText('Retomar sessão')).toHaveCount(0);
+    await createSession(page, 'Truco', ['Ana']);
+    await page.goBack();
+    await expect(page.getByText('Retomar sessão')).toBeVisible();
+  });
+
+  test('lista sessões, marca a atual e troca a sessão ativa', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Truco', ['Ana', 'Bruno']);
+    await page.goBack();
+    await createSession(page, 'Imagem e Ação', ['Carla']);
+    await page.goBack();
+
+    await page.getByText('Retomar sessão').click();
+    const cards = page.getByRole('button', { name: /criada em/ });
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first()).toContainText('Imagem e Ação');
+    await expect(cards.first()).toContainText('Atual');
+    await expect(cards.nth(1)).toContainText('Truco');
+    await expect(cards.nth(1)).toContainText('2 jogadores');
+
+    await cards.nth(1).click();
+    await expect(page.getByText('Ana')).toBeVisible();
+
+    await page.getByText('Trocar sessão').click();
+    await expect(cards.first()).toContainText('Truco');
+    await expect(cards.first()).toContainText('Atual');
+
+    await page.getByRole('button', { name: /Imagem e Ação/ }).click();
+    await expect(page.getByText('Carla')).toBeVisible();
+
+    // Depois de trocar, "voltar" leva à tela inicial.
+    await page.goBack();
+    await expect(page.getByText('Iniciar sessão')).toBeVisible();
+  });
+});
