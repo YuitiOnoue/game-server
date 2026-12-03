@@ -1,0 +1,193 @@
+/**
+ * Dados e moeda (docs/requisitos.md, RF-06 · Fase 1).
+ * TypeScript puro: sem dependência de React Native ou do banco.
+ */
+import type { Random } from './random';
+import { nameKey, normalizeName } from './session';
+
+/** Quantidade máxima de cada tipo de dado numa jogada. */
+export const MAX_DICE_PER_TYPE = 20;
+export const MIN_CUSTOM_FACES = 2;
+export const MAX_CUSTOM_FACES = 50;
+export const MAX_DIE_NAME_LENGTH = 20;
+export const MAX_FACE_LENGTH = 20;
+
+/**
+ * Um tipo de dado que pode ser jogado. A chave identifica o tipo na seleção:
+ * `d6`, `coin` ou `custom:<id>` para dados personalizados.
+ */
+export type DieType = {
+  key: string;
+  label: string;
+  faces: string[];
+  /** A moeda nunca entra na soma, mesmo que alguém mude o texto das faces. */
+  summable: boolean;
+};
+
+const standardDie = (sides: number): DieType => ({
+  key: `d${sides}`,
+  label: `d${sides}`,
+  faces: Array.from({ length: sides }, (_, i) => String(i + 1)),
+  summable: true,
+});
+
+export const COIN: DieType = {
+  key: 'coin',
+  label: 'Moeda',
+  faces: ['Cara', 'Coroa'],
+  summable: false,
+};
+
+/** Dados padrão e moeda, na ordem em que aparecem na tela (RF-06.2, RF-06.7). */
+export const STANDARD_DICE: readonly DieType[] = [
+  standardDie(4),
+  standardDie(6),
+  standardDie(10),
+  standardDie(20),
+  standardDie(100),
+  COIN,
+];
+
+export type CustomDie = { id: number; name: string; faces: string[] };
+
+export const customDieKey = (id: number) => `custom:${id}`;
+
+export function customDieType(die: CustomDie): DieType {
+  return { key: customDieKey(die.id), label: die.name, faces: die.faces, summable: true };
+}
+
+/** Todos os tipos disponíveis na sessão: padrão primeiro, depois os personalizados (RF-06.9). */
+export function availableDice(custom: readonly CustomDie[]): DieType[] {
+  return [...STANDARD_DICE, ...custom.map(customDieType)];
+}
+
+/** Quantidade escolhida de cada tipo, pela chave. Tipos com 0 podem ser omitidos. */
+export type DiceSelection = Record<string, number>;
+
+/** Mantém só tipos existentes e quantidades válidas (ex.: após excluir um dado personalizado). */
+export function sanitizeSelection(
+  selection: DiceSelection,
+  dice: readonly DieType[],
+): DiceSelection {
+  const valid = new Set(dice.map((d) => d.key));
+  const result: DiceSelection = {};
+  for (const [key, count] of Object.entries(selection)) {
+    if (!valid.has(key) || !Number.isFinite(count)) continue;
+    const clamped = Math.min(MAX_DICE_PER_TYPE, Math.max(0, Math.floor(count)));
+    if (clamped > 0) result[key] = clamped;
+  }
+  return result;
+}
+
+export function selectedDiceCount(selection: DiceSelection): number {
+  return Object.values(selection).reduce((sum, count) => sum + count, 0);
+}
+
+/** Resumo da seleção, ex.: "1×d20 + 2×d6 + 1×Moeda". */
+export function describeSelection(selection: DiceSelection, dice: readonly DieType[]): string {
+  return dice
+    .filter((d) => (selection[d.key] ?? 0) > 0)
+    .map((d) => `${selection[d.key]}×${d.label}`)
+    .join(' + ');
+}
+
+/** Valores sorteados de um tipo de dado. */
+export type RollGroup = { label: string; values: string[]; summable: boolean };
+
+export type RollResult = {
+  groups: RollGroup[];
+  /** Soma das faces numéricas; nulo quando nenhuma face sorteada é numérica (RF-06.10). */
+  total: number | null;
+};
+
+/** Face numérica: inteiro, opcionalmente negativo (ex.: "3", "-1", "+2"). */
+export function numericFace(face: string): number | null {
+  const trimmed = face.trim();
+  return /^[+-]?\d+$/.test(trimmed) ? Number(trimmed) : null;
+}
+
+export function sumGroups(groups: readonly RollGroup[]): number | null {
+  let total: number | null = null;
+  for (const group of groups) {
+    if (!group.summable) continue;
+    for (const value of group.values) {
+      const n = numericFace(value);
+      if (n !== null) total = (total ?? 0) + n;
+    }
+  }
+  return total;
+}
+
+/** Rola tudo o que foi selecionado de uma vez (RF-06.9). */
+export function rollDice(
+  selection: DiceSelection,
+  dice: readonly DieType[],
+  random: Random = Math.random,
+): RollResult {
+  const groups: RollGroup[] = [];
+  for (const die of dice) {
+    const count = Math.min(MAX_DICE_PER_TYPE, selection[die.key] ?? 0);
+    if (count <= 0 || die.faces.length === 0) continue;
+    const values = Array.from(
+      { length: count },
+      () => die.faces[Math.floor(random() * die.faces.length)],
+    );
+    groups.push({ label: die.label, values, summable: die.summable });
+  }
+  return { groups, total: sumGroups(groups) };
+}
+
+/** Resultado em uma linha, ex.: "d20: 14 · d6: 3, 5 · Moeda: Cara" (RF-06.10). */
+export function formatRoll(groups: readonly RollGroup[]): string {
+  return groups.map((g) => `${g.label}: ${g.values.join(', ')}`).join(' · ');
+}
+
+export type CustomDieError =
+  | 'nameEmpty'
+  | 'nameTooLong'
+  | 'nameDuplicate'
+  | 'tooFewFaces'
+  | 'tooManyFaces'
+  | 'faceEmpty'
+  | 'faceTooLong';
+
+export const customDieErrorMessage: Record<CustomDieError, string> = {
+  nameEmpty: 'Dê um nome ao dado.',
+  nameTooLong: `O nome pode ter até ${MAX_DIE_NAME_LENGTH} caracteres.`,
+  nameDuplicate: 'Já existe um dado com esse nome.',
+  tooFewFaces: `O dado precisa de pelo menos ${MIN_CUSTOM_FACES} faces.`,
+  tooManyFaces: `O dado pode ter até ${MAX_CUSTOM_FACES} faces.`,
+  faceEmpty: 'Preencha o valor de todas as faces.',
+  faceTooLong: `Cada face pode ter até ${MAX_FACE_LENGTH} caracteres.`,
+};
+
+/**
+ * Valida um dado personalizado (RF-06.12). O nome não pode repetir o de outro dado
+ * da sessão nem o de um dado padrão (ignorando maiúsculas e acentos).
+ */
+export function validateCustomDie(
+  input: { name: string; faces: readonly string[] },
+  otherNames: readonly string[],
+): CustomDieError | null {
+  const name = normalizeName(input.name);
+  if (name.length === 0) return 'nameEmpty';
+  if (name.length > MAX_DIE_NAME_LENGTH) return 'nameTooLong';
+  const reserved = [...STANDARD_DICE.map((d) => d.label), ...otherNames].map(nameKey);
+  if (reserved.includes(nameKey(name))) return 'nameDuplicate';
+  if (input.faces.length < MIN_CUSTOM_FACES) return 'tooFewFaces';
+  if (input.faces.length > MAX_CUSTOM_FACES) return 'tooManyFaces';
+  const faces = input.faces.map(normalizeName);
+  if (faces.some((f) => f.length === 0)) return 'faceEmpty';
+  if (faces.some((f) => f.length > MAX_FACE_LENGTH)) return 'faceTooLong';
+  return null;
+}
+
+/** Nome e faces como serão salvos (espaços extras removidos). */
+export function normalizeCustomDie(input: { name: string; faces: readonly string[] }) {
+  return { name: normalizeName(input.name), faces: input.faces.map(normalizeName) };
+}
+
+/** Ajusta a lista de faces para a nova quantidade, preservando as já escritas. */
+export function resizeFaces(faces: readonly string[], count: number): string[] {
+  return Array.from({ length: count }, (_, i) => faces[i] ?? '');
+}

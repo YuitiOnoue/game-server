@@ -1,0 +1,104 @@
+/**
+ * @jest-environment node
+ */
+import { availableDice, rollDice } from '../../domain/dice';
+import { seededRandom } from '../../domain/random';
+import {
+  createCustomDie,
+  customDiceQuery,
+  customDieByIdQuery,
+  deleteCustomDie,
+  getDiceSelection,
+  rollByIdQuery,
+  rollHistoryQuery,
+  saveDiceSelection,
+  saveRoll,
+  updateCustomDie,
+} from '../dice-repository';
+import { customDice, diceRolls } from '../schema';
+import { archiveSession, createSession, deleteArchivedSession } from '../sessions-repository';
+import { createTestDatabase } from '../testing/test-database';
+import type { AppDatabase } from '../types';
+
+let db: AppDatabase;
+let sessionId: number;
+
+beforeEach(() => {
+  db = createTestDatabase();
+  sessionId = createSession(db, 'RPG', ['Ana']);
+});
+
+describe('dados personalizados (RF-06.8, RF-06.12)', () => {
+  it('cria, edita e lista na ordem de criação, só na própria sessão', () => {
+    const other = createSession(db, 'Outra', ['Bia']);
+    const a = createCustomDie(db, sessionId, { name: '  Cores ', faces: [' Azul', 'Verde '] });
+    createCustomDie(db, sessionId, { name: 'Bônus', faces: ['+2', 'Nada'] });
+    createCustomDie(db, other, { name: 'Alheio', faces: ['x', 'y'] });
+
+    expect(customDiceQuery(db, sessionId).all()).toEqual([
+      { id: a, name: 'Cores', faces: ['Azul', 'Verde'] },
+      expect.objectContaining({ name: 'Bônus' }),
+    ]);
+
+    updateCustomDie(db, sessionId, a, { name: 'Cor', faces: ['A', 'B', 'C'] });
+    expect(customDieByIdQuery(db, sessionId, a).get()).toEqual({
+      id: a,
+      name: 'Cor',
+      faces: ['A', 'B', 'C'],
+    });
+    // Não edita dado de outra sessão.
+    expect(customDieByIdQuery(db, other, a).get()).toBeUndefined();
+  });
+
+  it('excluir tira o dado da seleção, mas mantém o histórico', () => {
+    const dieId = createCustomDie(db, sessionId, { name: 'Cores', faces: ['Azul', 'Verde'] });
+    saveDiceSelection(db, sessionId, { d6: 2, [`custom:${dieId}`]: 1 });
+    const dice = availableDice(customDiceQuery(db, sessionId).all());
+    const rollId = saveRoll(db, sessionId, rollDice(getDiceSelection(db, sessionId), dice));
+
+    deleteCustomDie(db, sessionId, dieId);
+
+    expect(customDiceQuery(db, sessionId).all()).toEqual([]);
+    expect(getDiceSelection(db, sessionId)).toEqual({ d6: 2 });
+    expect(
+      rollByIdQuery(db, sessionId, rollId)
+        .get()
+        ?.groups.map((g) => g.label),
+    ).toEqual(['d6', 'Cores']);
+  });
+});
+
+describe('seleção (RF-06.9)', () => {
+  it('começa vazia e guarda as quantidades por sessão', () => {
+    expect(getDiceSelection(db, sessionId)).toEqual({});
+    saveDiceSelection(db, sessionId, { d20: 1, coin: 1 });
+    saveDiceSelection(db, sessionId, { d20: 2 });
+    expect(getDiceSelection(db, sessionId)).toEqual({ d20: 2 });
+  });
+});
+
+describe('histórico de jogadas (RF-06.11)', () => {
+  it('guarda valores e soma e lista da mais recente para a mais antiga', () => {
+    const dice = availableDice([]);
+    const first = rollDice({ d6: 2 }, dice, seededRandom(1));
+    const second = rollDice({ coin: 1 }, dice, seededRandom(2));
+    const firstId = saveRoll(db, sessionId, first);
+    const secondId = saveRoll(db, sessionId, second);
+
+    const history = rollHistoryQuery(db, sessionId).all();
+    expect(history.map((r) => r.id)).toEqual([secondId, firstId]);
+    expect(history[1]).toEqual(
+      expect.objectContaining({ groups: first.groups, total: first.total }),
+    );
+    expect(history[0].total).toBeNull();
+  });
+
+  it('some ao excluir a sessão arquivada', () => {
+    createCustomDie(db, sessionId, { name: 'Cores', faces: ['Azul', 'Verde'] });
+    saveRoll(db, sessionId, rollDice({ d4: 1 }, availableDice([])));
+    archiveSession(db, sessionId);
+    deleteArchivedSession(db, sessionId);
+    expect(db.select().from(diceRolls).all()).toEqual([]);
+    expect(db.select().from(customDice).all()).toEqual([]);
+  });
+});

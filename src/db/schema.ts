@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
+import type { DiceSelection, RollGroup } from '../domain/dice';
 import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
 
 export const sessions = sqliteTable('sessions', {
@@ -108,3 +109,52 @@ export const teamDrawMembers = sqliteTable(
 );
 
 export type TeamDrawSettings = typeof teamDrawSettings.$inferSelect;
+
+/** Dados personalizados, salvos apenas na sessão em que foram criados (RF-06.8, RF-06.12). */
+export const customDice = sqliteTable(
+  'custom_dice',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    /** Texto de cada face, na ordem. */
+    faces: text('faces', { mode: 'json' }).$type<string[]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('custom_dice_session_idx').on(table.sessionId)],
+);
+
+/** Quantidades escolhidas na tela de dados, mantidas na sessão (RF-06.9). */
+export const diceSelections = sqliteTable('dice_selections', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  counts: text('counts', { mode: 'json' }).$type<DiceSelection>().notNull().default({}),
+});
+
+/**
+ * Jogadas de dados da sessão (RF-06.11). O resultado guarda os nomes dos dados
+ * no momento da jogada, então editar ou excluir um dado não altera o histórico.
+ */
+export const diceRolls = sqliteTable(
+  'dice_rolls',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    groups: text('groups', { mode: 'json' }).$type<RollGroup[]>().notNull(),
+    total: integer('total'),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('dice_rolls_session_idx').on(table.sessionId)],
+);
+
+export type CustomDieRow = typeof customDice.$inferSelect;
+export type DiceRoll = typeof diceRolls.$inferSelect;

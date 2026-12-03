@@ -43,13 +43,4 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
     await page.getByText('Sessões arquivadas').click();
     await expect(visibleText(page, 'Nenhuma sessão arquivada')).toBeVisible();
   });
-
-  test('funções ainda não implementadas mostram aviso "Em breve"', async ({ page }) => {
-    await openHome(page);
-    await createSession(page, 'Truco', ['Ana', 'Bruno']);
-    await page.getByText('Dados e moeda').click();
-    await expect(page.getByText('Em breve')).toBeVisible();
-    await page.getByRole('button', { name: 'OK' }).click();
-    await expect(page.getByText('Em breve')).toHaveCount(0);
-  });
 });

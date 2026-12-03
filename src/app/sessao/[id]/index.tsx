@@ -21,7 +21,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { useTheme } from '@/hooks/use-theme';
 
-type Dialog = 'archive' | 'comingSoon' | null;
+type Dialog = 'archive' | null;
 
 /** Menu principal da sessão (docs/requisitos.md §7.1). */
 export default function SessionMenuScreen() {
@@ -77,8 +77,9 @@ export default function SessionMenuScreen() {
     );
   }
 
-  const goTo = (pathname: '/sessao/[id]/jogadores' | '/sessao/[id]/sortear') =>
-    router.push({ pathname, params: { id: String(sessionId) } });
+  const goTo = (
+    pathname: '/sessao/[id]/jogadores' | '/sessao/[id]/sortear' | '/sessao/[id]/dados',
+  ) => router.push({ pathname, params: { id: String(sessionId) } });
 
   const archive = () => {
     setDialog(null);
@@ -108,7 +109,7 @@ export default function SessionMenuScreen() {
           {players.length >= 2 && (
             <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
           )}
-          <PrimaryButton label="Dados e moeda" onPress={() => setDialog('comingSoon')} />
+          <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
           <PrimaryButton
             label="Jogadores"
             variant="secondary"
@@ -133,15 +134,6 @@ export default function SessionMenuScreen() {
         message="A sessão será arquivada e ficará disponível apenas para consulta. Não será possível reabri-la."
         confirmLabel="Encerrar"
         onConfirm={archive}
-        onCancel={() => setDialog(null)}
-      />
-      <ConfirmDialog
-        visible={dialog === 'comingSoon'}
-        title="Em breve"
-        message="Esta função chega nas próximas entregas da Fase 1."
-        confirmLabel="OK"
-        cancelLabel={null}
-        onConfirm={() => setDialog(null)}
         onCancel={() => setDialog(null)}
       />
     </ThemedView>

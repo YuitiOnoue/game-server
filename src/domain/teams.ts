@@ -3,6 +3,10 @@
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
+import type { Random } from './random';
+
+export { seededRandom, type Random } from './random';
+
 export const MIN_TEAMS = 2;
 
 /** Máximo de passos da busca de times antes de desistir. */
@@ -50,9 +54,6 @@ export const drawErrorMessage: Record<DrawError, string> = {
 };
 
 export type DrawResult = { ok: true; teams: Teams } | { ok: false; error: DrawError };
-
-/** Gerador de números aleatórios em [0, 1). Injetável para testes. */
-export type Random = () => number;
 
 /** Quantidades de times oferecidas: de 2 até o número de jogadores (RF-02.6). */
 export function teamCountOptions(playerCount: number): number[] {
@@ -267,16 +268,4 @@ export function buildManualTeams(
   }
   if (teams.some((team) => team.length === 0)) return { ok: false, error: 'emptyTeam' };
   return { ok: true, teams };
-}
-
-/** Gerador determinístico (mulberry32) para testes reproduzíveis. */
-export function seededRandom(seed: number): Random {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }

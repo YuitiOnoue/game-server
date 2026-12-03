@@ -22,6 +22,13 @@
       "when": 1796274977757,
       "tag": "0002_team_draws",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796276247212,
+      "tag": "0003_dice",
+      "breakpoints": true
     }
   ]
 }
