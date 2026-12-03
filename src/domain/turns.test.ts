@@ -8,7 +8,7 @@ import {
   removePlayerFromTurns,
   reverseDirection,
   shuffleOrder,
-  skipNext,
+  skipTurn,
   type TurnState,
 } from './turns';
 
@@ -45,9 +45,10 @@ describe('turnos por jogador', () => {
     expect(who(pass(s, 2))).toBe(3);
   });
 
-  it('pula o próximo jogador (RF-03.3)', () => {
-    expect(who(skipNext(byPlayer([1, 2, 3, 4])))).toBe(3);
-    expect(who(skipNext(byPlayer([1, 2])))).toBe(1);
+  it('quem tem a vez pode pular e não joga (RF-03.3)', () => {
+    const s = skipTurn(byPlayer([1, 2, 3]));
+    expect(who(s)).toBe(2);
+    expect(s.turnNumber).toBe(1);
   });
 
   it('elimina quem tem a vez e passa para o próximo (RF-03.3)', () => {

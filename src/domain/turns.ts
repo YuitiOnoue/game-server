@@ -108,12 +108,11 @@ export function passTurn(state: TurnState): TurnState {
 }
 
 /**
- * Pular jogador (RF-03.3): passa a vez e pula o próximo da fila.
- * Suposição: "pular" tem o sentido do Uno (o próximo perde a vez).
+ * Pular (RF-03.3): quem tem a vez abre mão dela e não joga; a vez vai para o próximo.
+ * Na ordem é igual a passar a vez; a diferença fica no registro (desfazer e telas).
  */
-export function skipNext(state: TurnState): TurnState {
-  if (state.order.length <= 2) return advance(state, state.order.length === 2 ? 2 : 1);
-  return advance(state, 2);
+export function skipTurn(state: TurnState): TurnState {
+  return advance(state, 1);
 }
 
 /** Inverter sentido (RF-03.3). Não passa a vez sozinho. */

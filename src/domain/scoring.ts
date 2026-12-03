@@ -47,15 +47,22 @@ export const teamKey = (index: number): ScoreKey => `t:${index}`;
  * Pontos por rodada (RF-05.2). O último item é a rodada em andamento;
  * os anteriores são rodadas fechadas.
  */
-export type ScoreSheet = { competitors: ScoreKey[]; rounds: Record<ScoreKey, number>[] };
+export type ScoreSheet = {
+  competitors: ScoreKey[];
+  rounds: Record<ScoreKey, number>[];
+  /** Pontos de partida de quem entrou no meio (RF-01.7). Entram no total, fora das rodadas. */
+  initial: Record<ScoreKey, number>;
+  /** Quem saiu no meio: os pontos ficam congelados no placar (RF-01.7). */
+  frozen: ScoreKey[];
+};
 
 export function createScoreSheet(competitors: readonly ScoreKey[]): ScoreSheet {
-  return { competitors: [...competitors], rounds: [{}] };
+  return { competitors: [...competitors], rounds: [{}], initial: {}, frozen: [] };
 }
 
 export function totals(sheet: ScoreSheet): Record<ScoreKey, number> {
   const result: Record<ScoreKey, number> = {};
-  for (const key of sheet.competitors) result[key] = 0;
+  for (const key of sheet.competitors) result[key] = sheet.initial[key] ?? 0;
   for (const round of sheet.rounds) {
     for (const key of sheet.competitors) result[key] += round[key] ?? 0;
   }
@@ -75,7 +82,9 @@ export function setRoundPoints(
   key: ScoreKey,
   value: number,
 ): ScoreSheet {
-  if (!sheet.competitors.includes(key) || !Number.isFinite(value)) return sheet;
+  if (!sheet.competitors.includes(key) || sheet.frozen.includes(key) || !Number.isFinite(value)) {
+    return sheet;
+  }
   const roundIndex = sheet.rounds.length - 1;
   const round = sheet.rounds[roundIndex];
   let points = Math.trunc(value);
@@ -105,19 +114,33 @@ export function closeRound(sheet: ScoreSheet): ScoreSheet {
   return { ...sheet, rounds: [...sheet.rounds, {}] };
 }
 
-/** Quem sai ou entra no meio da partida (RF-01.7). Os pontos de quem saiu somem do placar. */
-export function removeCompetitor(sheet: ScoreSheet, key: ScoreKey): ScoreSheet {
-  if (!sheet.competitors.includes(key)) return sheet;
-  return {
-    competitors: sheet.competitors.filter((k) => k !== key),
-    rounds: sheet.rounds.map(({ [key]: _removed, ...rest }) => rest),
-  };
+/**
+ * Quem saiu no meio da partida (RF-01.7): continua no placar com os pontos congelados.
+ * Suposição: os pontos congelados ainda contam para o resultado.
+ */
+export function freezeCompetitor(sheet: ScoreSheet, key: ScoreKey): ScoreSheet {
+  if (!sheet.competitors.includes(key) || sheet.frozen.includes(key)) return sheet;
+  return { ...sheet, frozen: [...sheet.frozen, key] };
 }
 
-/** Quem entra no meio começa com zero (suposição). */
-export function addCompetitor(sheet: ScoreSheet, key: ScoreKey): ScoreSheet {
+/**
+ * Quem chegou no meio (RF-01.7) entra com os pontos informados (padrão zero).
+ * Sem pontuação negativa, valores abaixo de zero viram zero.
+ */
+export function addCompetitor(
+  sheet: ScoreSheet,
+  config: ScoringConfig,
+  key: ScoreKey,
+  points = 0,
+): ScoreSheet {
   if (sheet.competitors.includes(key)) return sheet;
-  return { ...sheet, competitors: [...sheet.competitors, key] };
+  const start = Number.isFinite(points) ? Math.trunc(points) : 0;
+  const value = config.allowNegative ? start : Math.max(0, start);
+  return {
+    ...sheet,
+    competitors: [...sheet.competitors, key],
+    initial: value === 0 ? sheet.initial : { ...sheet.initial, [key]: value },
+  };
 }
 
 /** Quem está na frente segundo a condição de vitória (pode haver empate). */

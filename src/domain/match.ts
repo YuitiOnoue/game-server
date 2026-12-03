@@ -16,7 +16,7 @@ import {
   detectVictory,
   leaders,
   playerKey,
-  removeCompetitor,
+  freezeCompetitor,
   setRoundPoints,
   teamKey,
   type ScoreKey,
@@ -33,7 +33,7 @@ import {
   removePlayerFromTurns,
   reverseDirection,
   shuffleOrder,
-  skipNext,
+  skipTurn,
   type TurnHolder,
   type TurnRules,
   type TurnState,
@@ -191,7 +191,7 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
       return record(state, 'pass', { ...state, turns: passTurn(state.turns) });
     case 'skip':
       if (!playing || !config.rules.skip) return state;
-      return record(state, 'skip', { ...state, turns: skipNext(state.turns) });
+      return record(state, 'skip', { ...state, turns: skipTurn(state.turns) });
     case 'reverse':
       if (!playing || !config.rules.reverse) return state;
       return record(state, 'reverse', { ...state, turns: reverseDirection(state.turns) });
@@ -251,24 +251,33 @@ export function matchTurn(state: MatchState): TurnHolder {
 
 /**
  * Jogador saiu no meio da partida (RF-01.7). Sai da ordem e, no placar por jogador,
- * seus pontos saem do placar. Não é desfazível e limpa o desfazer (suposição: o
- * estado anterior teria um jogador que não existe mais).
+ * fica com os pontos congelados. Não é desfazível e limpa o desfazer (suposição: o
+ * estado anterior teria um jogador que não existe mais na sessão).
  */
 export function removePlayerFromMatch(state: MatchState, playerId: PlayerId): MatchState {
   const turns = removePlayerFromTurns(state.turns, playerId);
   const score =
     state.config.scoring.by === 'player'
-      ? removeCompetitor(state.score, playerKey(playerId))
+      ? freezeCompetitor(state.score, playerKey(playerId))
       : state.score;
   if (turns === state.turns && score === state.score) return state;
   return { ...state, turns, score, undo: null };
 }
 
-/** Jogador chegou no meio da partida (RF-01.7). Entra com zero pontos. */
-export function addPlayerToMatch(state: MatchState, playerId: PlayerId, team?: number): MatchState {
-  const turns = addPlayerToTurns(state.turns, playerId, team);
+/**
+ * Jogador chegou no meio da partida (RF-01.7). Entra no fim da volta ou no time
+ * escolhido e, no placar por jogador, com os pontos informados.
+ */
+export function addPlayerToMatch(
+  state: MatchState,
+  playerId: PlayerId,
+  options: { team?: number; points?: number } = {},
+): MatchState {
+  const turns = addPlayerToTurns(state.turns, playerId, options.team);
   const score =
-    state.config.scoring.by === 'player' ? addCompetitor(state.score, playerKey(playerId)) : state.score;
+    state.config.scoring.by === 'player'
+      ? addCompetitor(state.score, state.config.scoring, playerKey(playerId), options.points)
+      : state.score;
   if (turns === state.turns && score === state.score) return state;
   return { ...state, turns, score, undo: null };
 }

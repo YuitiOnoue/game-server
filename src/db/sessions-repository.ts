@@ -81,8 +81,16 @@ export function openSessionCountQuery(db: Database) {
 /** Erro de validação de jogador, com a mensagem pronta para a interface. */
 export class PlayerValidationError extends Error {}
 
-/** Adiciona um jogador ao fim da lista da sessão (RF-01.7). */
-export function addPlayer(db: Database, sessionId: number, rawName: string): void {
+/**
+ * Adiciona um jogador ao fim da lista da sessão (RF-01.7). Se houver partida em
+ * andamento, ele entra nela com o time e os pontos informados.
+ */
+export function addPlayer(
+  db: Database,
+  sessionId: number,
+  rawName: string,
+  match: { team?: number; points?: number } = {},
+): void {
   db.transaction((tx) => {
     const current = sessionPlayersQuery(tx, sessionId).all();
     const error = validatePlayerName(
@@ -96,7 +104,7 @@ export function addPlayer(db: Database, sessionId: number, rawName: string): voi
       .values({ sessionId, name: normalizeName(rawName), position })
       .returning({ id: players.id })
       .get();
-    onPlayerAdded(tx, sessionId, added.id);
+    onPlayerAdded(tx, sessionId, added.id, match);
   });
 }
 

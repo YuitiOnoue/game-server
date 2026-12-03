@@ -68,6 +68,14 @@ describe('desfazer (RF-11)', () => {
     expect(same).toBe(s);
   });
 
+  it('pular passa a vez e pode ser desfeito', () => {
+    let s = applyAction(start({ rules: { ...DEFAULT_TURN_RULES, skip: true } }), { type: 'skip' });
+    expect(matchTurn(s).player).toBe(2);
+    expect(s.undo?.action).toBe('skip');
+    s = applyAction(s, { type: 'undo' });
+    expect(matchTurn(s).player).toBe(1);
+  });
+
   it('regra desabilitada não faz nada', () => {
     const s = start();
     expect(applyAction(s, { type: 'skip' })).toBe(s);
@@ -113,14 +121,16 @@ describe('vitória e empate (RF-05.7, RF-05.8)', () => {
 });
 
 describe('entrada e saída no meio (RF-01.7)', () => {
-  it('ajusta ordem e placar e limpa o desfazer', () => {
+  it('quem sai fica congelado; quem chega entra com pontos; o desfazer é limpo', () => {
     let s = run(start(), { type: 'addPoints', key: 'p:2', delta: 2 }, { type: 'pass' });
     s = removePlayerFromMatch(s, 2);
-    expect(s.score.competitors).toEqual(['p:1', 'p:3']);
+    expect(s.score.frozen).toEqual(['p:2']);
+    expect(totals(s.score)['p:2']).toBe(2);
     expect(matchTurn(s).player).toBe(3);
     expect(s.undo).toBeNull();
-    s = addPlayerToMatch(s, 4);
-    expect(s.score.competitors).toContain('p:4');
+    s = addPlayerToMatch(s, 4, { points: 1 });
+    expect(totals(s.score)['p:4']).toBe(1);
+    expect(s.turns.order).toContain(4);
   });
 
   it('o estado é serializável em JSON', () => {

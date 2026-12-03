@@ -89,13 +89,19 @@ export function onPlayerRemoved(db: Database, sessionId: number, playerId: numbe
 }
 
 /**
- * Coloca na partida em andamento um jogador que chegou (RF-01.7).
- * No modo por jogador ele entra sozinho; nos modos por time é preciso informar o time.
+ * Coloca na partida em andamento um jogador que chegou (RF-01.7), com os pontos
+ * informados. No modo por jogador ele entra sozinho; nos modos por time é preciso
+ * informar o time (sem time, fica fora da partida até a tela perguntar).
  */
-export function onPlayerAdded(db: Database, sessionId: number, playerId: number, team?: number): void {
+export function onPlayerAdded(
+  db: Database,
+  sessionId: number,
+  playerId: number,
+  options: { team?: number; points?: number } = {},
+): void {
   const row = activeMatchQuery(db, sessionId).get();
   if (!row) return;
-  if (row.state.config.turnUnit !== 'player' && team == null) return;
-  const next = addPlayerToMatch(row.state, playerId, team);
+  if (row.state.config.turnUnit !== 'player' && options.team == null) return;
+  const next = addPlayerToMatch(row.state, playerId, options);
   if (next !== row.state) saveState(db, row.id, next);
 }

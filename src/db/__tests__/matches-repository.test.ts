@@ -63,10 +63,12 @@ it('encerrar move a partida para as encerradas; desfazer reabre', () => {
 it('jogador que sai ou chega ajusta a partida (RF-01.7)', () => {
   start();
   removePlayer(db, sessionId, ids[1]);
-  addPlayer(db, sessionId, 'Duda');
+  addPlayer(db, sessionId, 'Duda', { points: 3 });
   const state = activeMatchQuery(db, sessionId).get()!.state;
   const duda = sessionPlayersQuery(db, sessionId).all().find((p) => p.name === 'Duda')!.id;
-  expect(state.score.competitors).toEqual([`p:${ids[0]}`, `p:${ids[2]}`, `p:${duda}`]);
+  expect(state.score.competitors).toEqual([...ids.map((id) => `p:${id}`), `p:${duda}`]);
+  expect(state.score.frozen).toEqual([`p:${ids[1]}`]);
+  expect(totals(state.score)[`p:${duda}`]).toBe(3);
   expect(state.turns.order).not.toContain(ids[1]);
   expect(state.turns.order).toContain(duda);
 });

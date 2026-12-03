@@ -4,7 +4,8 @@ import {
   createScoreSheet,
   DEFAULT_SCORING,
   detectVictory,
-  removeCompetitor,
+  addCompetitor,
+  freezeCompetitor,
   setRoundPoints,
   totals,
   type ScoringConfig,
@@ -42,10 +43,20 @@ describe('placar', () => {
     expect(addPoints(s, cfg(), 'p:9', 1)).toBe(s);
   });
 
-  it('remove quem saiu, com os pontos dele', () => {
-    const s = removeCompetitor(addPoints(createScoreSheet(['p:1', 'p:2']), cfg(), 'p:1', 2), 'p:1');
-    expect(s.competitors).toEqual(['p:2']);
-    expect(totals(s)).toEqual({ 'p:2': 0 });
+  it('quem saiu fica com os pontos congelados (RF-01.7)', () => {
+    const s = freezeCompetitor(addPoints(createScoreSheet(['p:1', 'p:2']), cfg(), 'p:1', 2), 'p:1');
+    expect(s.competitors).toEqual(['p:1', 'p:2']);
+    expect(addPoints(s, cfg(), 'p:1', 1)).toBe(s);
+    expect(totals(s)).toEqual({ 'p:1': 2, 'p:2': 0 });
+  });
+
+  it('quem chega entra com os pontos informados (RF-01.7)', () => {
+    let s = addCompetitor(createScoreSheet(['p:1']), cfg(), 'p:2', 5);
+    s = addPoints(s, cfg(), 'p:2', 1);
+    expect(totals(s)).toEqual({ 'p:1': 0, 'p:2': 6 });
+    expect(s.rounds).toEqual([{ 'p:2': 1 }]);
+    expect(totals(addCompetitor(createScoreSheet([]), cfg(), 'p:3', -4))).toEqual({ 'p:3': 0 });
+    expect(totals(addCompetitor(createScoreSheet([]), cfg({ allowNegative: true }), 'p:3', -4))).toEqual({ 'p:3': -4 });
   });
 });
 
