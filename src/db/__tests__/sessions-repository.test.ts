@@ -5,10 +5,15 @@ import { eq } from 'drizzle-orm';
 
 import { players, sessions } from '../schema';
 import {
+  addPlayer,
   createSession,
   markSessionOpened,
+  movePlayer,
   openSessionCountQuery,
   openSessionsQuery,
+  PlayerValidationError,
+  removePlayer,
+  renamePlayer,
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '../sessions-repository';
@@ -86,5 +91,73 @@ describe('integridade', () => {
     const id = createSession(db, 'A', ['Ana', 'Bruno']);
     db.delete(sessions).where(eq(sessions.id, id)).run();
     expect(db.select().from(players).all()).toHaveLength(0);
+  });
+});
+
+describe('gerenciar jogadores de uma sessão existente', () => {
+  const names = (sessionId: number) =>
+    sessionPlayersQuery(db, sessionId)
+      .all()
+      .map((p) => p.name);
+  const ids = (sessionId: number) =>
+    sessionPlayersQuery(db, sessionId)
+      .all()
+      .map((p) => p.id);
+
+  it('adiciona ao fim da lista com o nome normalizado', () => {
+    const id = createSession(db, 'A', ['Ana']);
+    addPlayer(db, id, '  Bruno   M ');
+    expect(names(id)).toEqual(['Ana', 'Bruno M']);
+  });
+
+  it('recusa adicionar nome vazio ou repetido', () => {
+    const id = createSession(db, 'A', ['José']);
+    expect(() => addPlayer(db, id, '  ')).toThrow(PlayerValidationError);
+    expect(() => addPlayer(db, id, 'jose')).toThrow('Já existe um jogador com esse nome.');
+    expect(names(id)).toEqual(['José']);
+  });
+
+  it('renomeia mantendo nomes únicos e permite mudar só maiúsculas', () => {
+    const id = createSession(db, 'A', ['Ana', 'Bruno']);
+    const [ana, bruno] = ids(id);
+    expect(() => renamePlayer(db, id, bruno, 'ANA')).toThrow(PlayerValidationError);
+    renamePlayer(db, id, ana, 'ANA');
+    renamePlayer(db, id, bruno, 'Beto');
+    expect(names(id)).toEqual(['ANA', 'Beto']);
+  });
+
+  it('move jogadores mantendo posições contínuas', () => {
+    const id = createSession(db, 'A', ['Ana', 'Bruno', 'Carla']);
+    movePlayer(db, id, 2, 0);
+    expect(names(id)).toEqual(['Carla', 'Ana', 'Bruno']);
+    expect(
+      sessionPlayersQuery(db, id)
+        .all()
+        .map((p) => p.position),
+    ).toEqual([0, 1, 2]);
+  });
+
+  it('remove e reorganiza as posições, mas mantém pelo menos 1 jogador', () => {
+    const id = createSession(db, 'A', ['Ana', 'Bruno', 'Carla']);
+    const [, bruno] = ids(id);
+    removePlayer(db, id, bruno);
+    expect(names(id)).toEqual(['Ana', 'Carla']);
+    expect(
+      sessionPlayersQuery(db, id)
+        .all()
+        .map((p) => p.position),
+    ).toEqual([0, 1]);
+
+    const [ana, carla] = ids(id);
+    removePlayer(db, id, ana);
+    expect(() => removePlayer(db, id, carla)).toThrow(PlayerValidationError);
+    expect(names(id)).toEqual(['Carla']);
+  });
+
+  it('o próximo jogador adicionado vai para o fim após remoções', () => {
+    const id = createSession(db, 'A', ['Ana', 'Bruno']);
+    removePlayer(db, id, ids(id)[0]);
+    addPlayer(db, id, 'Carla');
+    expect(names(id)).toEqual(['Bruno', 'Carla']);
   });
 });

@@ -1,7 +1,14 @@
 import { and, asc, count, eq } from 'drizzle-orm';
 
-import type { AppDatabase as Database } from './types';
+import {
+  MIN_PLAYERS,
+  moveItem,
+  normalizeName,
+  playerNameErrorMessage,
+  validatePlayerName,
+} from '../domain/session';
 import { players, sessions } from './schema';
+import type { AppDatabase as Database } from './types';
 
 /**
  * Cria a sessão e seus jogadores numa única transação e a torna a sessão ativa.
@@ -68,4 +75,83 @@ export function openSessionsQuery(db: Database) {
 /** Quantidade de sessões abertas. */
 export function openSessionCountQuery(db: Database) {
   return db.select({ total: count() }).from(sessions).where(eq(sessions.status, 'open'));
+}
+
+/** Erro de validação de jogador, com a mensagem pronta para a interface. */
+export class PlayerValidationError extends Error {}
+
+/** Adiciona um jogador ao fim da lista da sessão (RF-01.7). */
+export function addPlayer(db: Database, sessionId: number, rawName: string): void {
+  db.transaction((tx) => {
+    const current = sessionPlayersQuery(tx, sessionId).all();
+    const error = validatePlayerName(
+      rawName,
+      current.map((p) => p.name),
+    );
+    if (error) throw new PlayerValidationError(playerNameErrorMessage[error]);
+    const position = current.length === 0 ? 0 : current[current.length - 1].position + 1;
+    tx.insert(players)
+      .values({ sessionId, name: normalizeName(rawName), position })
+      .run();
+  });
+}
+
+/** Renomeia um jogador, mantendo os nomes únicos na sessão (RF-01.10). */
+export function renamePlayer(
+  db: Database,
+  sessionId: number,
+  playerId: number,
+  rawName: string,
+): void {
+  db.transaction((tx) => {
+    const current = sessionPlayersQuery(tx, sessionId).all();
+    const index = current.findIndex((p) => p.id === playerId);
+    if (index < 0) throw new PlayerValidationError('Jogador não encontrado.');
+    const error = validatePlayerName(
+      rawName,
+      current.map((p) => p.name),
+      index,
+    );
+    if (error) throw new PlayerValidationError(playerNameErrorMessage[error]);
+    tx.update(players)
+      .set({ name: normalizeName(rawName) })
+      .where(eq(players.id, playerId))
+      .run();
+  });
+}
+
+/** Grava a ordem dos jogadores conforme a lista de ids informada. */
+function writePositions(db: Database, orderedIds: readonly number[]): void {
+  orderedIds.forEach((id, position) => {
+    db.update(players).set({ position }).where(eq(players.id, id)).run();
+  });
+}
+
+/** Move um jogador de posição (RF-01.2). */
+export function movePlayer(db: Database, sessionId: number, from: number, to: number): void {
+  db.transaction((tx) => {
+    const ids = sessionPlayersQuery(tx, sessionId)
+      .all()
+      .map((p) => p.id);
+    writePositions(tx, moveItem(ids, from, to));
+  });
+}
+
+/**
+ * Remove um jogador e reorganiza as posições (RF-01.7).
+ * A sessão precisa manter pelo menos 1 jogador (RF-01.9).
+ */
+export function removePlayer(db: Database, sessionId: number, playerId: number): void {
+  db.transaction((tx) => {
+    const current = sessionPlayersQuery(tx, sessionId).all();
+    if (!current.some((p) => p.id === playerId)) return;
+    if (current.length <= MIN_PLAYERS) {
+      throw new PlayerValidationError(`A sessão precisa de pelo menos ${MIN_PLAYERS} jogador.`);
+    }
+    tx.delete(players).where(eq(players.id, playerId)).run();
+    writePositions(
+      tx,
+      current.filter((p) => p.id !== playerId).map((p) => p.id),
+    );
+  });
 }

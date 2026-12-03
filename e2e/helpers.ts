@@ -19,3 +19,11 @@ export async function createSession(page: Page, name: string, players: string[])
   await page.getByRole('button', { name: 'Começar sessão' }).click();
   await expect(page.getByText('Dados e moeda')).toBeVisible();
 }
+
+/**
+ * Texto visível na tela. Na web, telas anteriores da pilha continuam montadas
+ * (ocultas), então o mesmo texto pode existir mais de uma vez no DOM.
+ */
+export function visibleText(page: Page, text: string | RegExp) {
+  return page.getByText(text).filter({ visible: true });
+}

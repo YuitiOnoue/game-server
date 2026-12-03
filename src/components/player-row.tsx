@@ -12,6 +12,8 @@ type PlayerRowProps = {
   name: string;
   isFirst: boolean;
   isLast: boolean;
+  /** Falso quando a remoção não é permitida (ex.: último jogador da sessão). */
+  canRemove?: boolean;
   /** Retorna uma mensagem de erro, ou null se o novo nome foi aceito. */
   onRename: (name: string) => string | null;
   onMoveUp: () => void;
@@ -25,6 +27,7 @@ export function PlayerRow({
   name,
   isFirst,
   isLast,
+  canRemove = true,
   onRename,
   onMoveUp,
   onMoveDown,
@@ -119,6 +122,7 @@ export function PlayerRow({
               tone="danger"
               accessibilityLabel={`Remover ${name}`}
               onPress={onRemove}
+              disabled={!canRemove}
             />
           </>
         )}

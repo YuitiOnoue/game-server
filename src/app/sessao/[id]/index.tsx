@@ -60,7 +60,13 @@ export default function SessionMenuScreen() {
           {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
           {players.length >= 2 && <PrimaryButton label="Sortear times" onPress={comingSoon} />}
           <PrimaryButton label="Dados e moeda" onPress={comingSoon} />
-          <PrimaryButton label="Jogadores" variant="secondary" onPress={comingSoon} />
+          <PrimaryButton
+            label="Jogadores"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/sessao/[id]/jogadores', params: { id: String(sessionId) } })
+            }
+          />
           <PrimaryButton
             label="Trocar sessão"
             variant="secondary"
