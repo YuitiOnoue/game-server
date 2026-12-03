@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
@@ -9,6 +8,8 @@ import { SessionCard } from '@/components/session-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { players, sessions } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import { openSessionsQuery } from '@/db/sessions-repository';
 import { formatDateTime, formatPlayerCount, sortByRecentActivity } from '@/domain/session';
 
@@ -18,8 +19,8 @@ import { formatDateTime, formatPlayerCount, sortByRecentActivity } from '@/domai
  */
 export default function OpenSessionsScreen() {
   const db = useDatabase();
-  const { data } = useLiveQuery(openSessionsQuery(db));
-  const sessions = useMemo(() => sortByRecentActivity(data), [data]);
+  const data = useDbQuery(() => openSessionsQuery(db).all(), [sessions, players]);
+  const sorted = useMemo(() => sortByRecentActivity(data), [data]);
 
   const openSession = (id: number) => {
     // Volta para a tela inicial antes de abrir, para o "voltar" não acumular sessões.
@@ -30,7 +31,7 @@ export default function OpenSessionsScreen() {
   return (
     <ThemedView style={styles.container}>
       <FlatList
-        data={sessions}
+        data={sorted}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.content}
         ItemSeparatorComponent={() => <View style={styles.separator} />}

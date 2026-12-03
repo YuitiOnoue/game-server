@@ -13,6 +13,8 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/nova" options={{ title: 'Nova sessão' }} />
           <Stack.Screen name="sessao/[id]/index" options={{ title: 'Sessão' }} />
           <Stack.Screen name="sessao/[id]/jogadores" options={{ title: 'Jogadores' }} />
+          <Stack.Screen name="sessao/[id]/sortear" options={{ title: 'Sortear times' }} />
+          <Stack.Screen name="sessao/[id]/times" options={{ title: 'Times' }} />
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
           <Stack.Screen name="arquivadas/index" options={{ title: 'Sessões arquivadas' }} />
           <Stack.Screen name="arquivadas/[id]" options={{ title: 'Sessão arquivada' }} />

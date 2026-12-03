@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
@@ -7,18 +6,20 @@ import { SessionCard } from '@/components/session-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { players, sessions } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import { archivedSessionsQuery } from '@/db/sessions-repository';
 import { formatDateTime, formatPlayerCount } from '@/domain/session';
 
 /** Sessões arquivadas: somente consulta e exclusão (RF-01.5). */
 export default function ArchivedSessionsScreen() {
   const db = useDatabase();
-  const { data: sessions } = useLiveQuery(archivedSessionsQuery(db));
+  const archived = useDbQuery(() => archivedSessionsQuery(db).all(), [sessions, players]);
 
   return (
     <ThemedView style={styles.container}>
       <FlatList
-        data={sessions}
+        data={archived}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={styles.content}
         ItemSeparatorComponent={() => <View style={styles.separator} />}

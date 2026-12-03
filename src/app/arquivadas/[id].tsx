@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -15,6 +14,8 @@ import {
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
+import { players as playersTable, sessions } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import { formatDateTime } from '@/domain/session';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -24,8 +25,16 @@ export default function ArchivedSessionScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
-  const { data: sessionRows } = useLiveQuery(sessionByIdQuery(db, sessionId), [sessionId]);
-  const { data: players } = useLiveQuery(sessionPlayersQuery(db, sessionId), [sessionId]);
+  const sessionRows = useDbQuery(
+    () => sessionByIdQuery(db, sessionId).all(),
+    [sessions],
+    sessionId,
+  );
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const session = sessionRows[0];
 

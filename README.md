@@ -12,7 +12,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 
 ## Status
 
-🚧 **Fase 1 em desenvolvimento.** Já funcionam: tela inicial, criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa, o menu principal da sessão, o gerenciamento de jogadores e o encerramento de sessões (arquivamento, consulta e exclusão). As demais opções ainda são *placeholders*.
+🚧 **Fase 1 em desenvolvimento.** Já funcionam: tela inicial, criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa, o menu principal da sessão, o gerenciamento de jogadores, o encerramento de sessões (arquivamento, consulta e exclusão) e o sorteio de times (aleatório com restrições ou manual, com o último sorteio exibido no menu). Falta **Dados e moeda**.
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -158,12 +158,14 @@ Passos da rede espelhada:
     │   ├── sessao/nova.tsx  # nova sessão + jogadores
     │   ├── sessao/[id]/index.tsx      # menu principal da sessão
     │   ├── sessao/[id]/jogadores.tsx  # gerenciar jogadores da sessão
+    │   ├── sessao/[id]/sortear.tsx    # configurar e realizar o sorteio de times
+    │   ├── sessao/[id]/times.tsx      # resultado do sorteio
     │   ├── sessoes.tsx      # sessões abertas (troca da sessão ativa)
     │   ├── arquivadas/index.tsx       # sessões arquivadas
     │   └── arquivadas/[id].tsx        # consulta e exclusão de uma sessão arquivada
     ├── components/          # componentes de UI reutilizáveis
     ├── constants/           # tema (cores, espaçamentos, fontes)
-    ├── db/                  # schema, conexão e consultas (Drizzle)
+    ├── db/                  # schema, conexão, repositórios e hooks de consulta (Drizzle)
     │   ├── __tests__/       # testes de integração do banco
     │   └── testing/         # banco em memória para testes
     ├── domain/              # regras de negócio em TypeScript puro + testes

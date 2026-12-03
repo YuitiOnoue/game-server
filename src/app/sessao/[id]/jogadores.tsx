@@ -1,4 +1,3 @@
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
@@ -25,6 +24,8 @@ import {
   renamePlayer,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
+import { players as playersTable } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -39,7 +40,11 @@ export default function SessionPlayersScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
-  const { data: players } = useLiveQuery(sessionPlayersQuery(db, sessionId), [sessionId]);
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
 
   const inputRef = useRef<TextInputInstance>(null);
   const [newPlayer, setNewPlayer] = useState('');

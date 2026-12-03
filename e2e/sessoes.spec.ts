@@ -35,6 +35,9 @@ test.describe('Sessões abertas (RF-01.11)', () => {
 
     await page.getByRole('button', { name: /Imagem e Ação/ }).click();
     await expect(page.getByText('Carla')).toBeVisible();
+    // Espera a navegação assentar antes de voltar (evita corrida no histórico do navegador).
+    await expect(page).toHaveURL(/\/sessao\/\d+$/);
+    await expect(page.getByRole('button', { name: 'Trocar sessão' })).toBeVisible();
 
     // Depois de trocar, "voltar" leva à tela inicial.
     await page.goBack();
