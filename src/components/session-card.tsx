@@ -2,26 +2,26 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { formatDateTime, formatPlayerCount } from '@/domain/session';
 import { useTheme } from '@/hooks/use-theme';
 
 type SessionCardProps = {
   name: string;
-  createdAt: Date;
-  playerCount: number;
-  active: boolean;
+  /** Linha de detalhes, ex.: "2 jogadores · criada em 01/12/2026 14:45". */
+  details: string;
+  /** Selo de destaque, ex.: "Atual". */
+  badge?: string;
   onPress: () => void;
 };
 
-/** Item da lista de sessões abertas (RF-01.11). */
-export function SessionCard({ name, createdAt, playerCount, active, onPress }: SessionCardProps) {
+/** Item das listas de sessões abertas (RF-01.11) e arquivadas (RF-01.5). */
+export function SessionCard({ name, details, badge, onPress }: SessionCardProps) {
   const theme = useTheme();
-  const details = `${formatPlayerCount(playerCount)} · criada em ${formatDateTime(createdAt)}`;
+  const active = !!badge;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name}${active ? ', sessão atual' : ''}. ${details}`}
+      accessibilityLabel={`${name}${badge ? `, ${badge}` : ''}. ${details}`}
       onPress={onPress}
       style={({ pressed }) => [
         styles.card,
@@ -35,10 +35,10 @@ export function SessionCard({ name, createdAt, playerCount, active, onPress }: S
         <ThemedText type="smallBold" style={styles.name} numberOfLines={1}>
           {name}
         </ThemedText>
-        {active && (
+        {badge && (
           <View style={[styles.badge, { backgroundColor: theme.accent }]}>
             <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
-              Atual
+              {badge}
             </ThemedText>
           </View>
         )}

@@ -1,0 +1,100 @@
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
+
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+
+type ConfirmDialogProps = {
+  visible: boolean;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  /** `null` esconde o botão de cancelar (diálogo apenas informativo). */
+  cancelLabel?: string | null;
+  /** `danger` destaca ações irreversíveis (ex.: excluir). */
+  tone?: 'default' | 'danger';
+  onConfirm: () => void;
+  onCancel: () => void;
+};
+
+/**
+ * Diálogo de confirmação. Usado no lugar do Alert, que não exibe botões na web.
+ */
+export function ConfirmDialog({
+  visible,
+  title,
+  message,
+  confirmLabel,
+  cancelLabel = 'Cancelar',
+  tone = 'default',
+  onConfirm,
+  onCancel,
+}: ConfirmDialogProps) {
+  const theme = useTheme();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+      <View style={styles.container}>
+        {/* Fundo escurecido: tocar fora do diálogo cancela. Fica atrás do diálogo, não em volta. */}
+        <Pressable
+          style={[StyleSheet.absoluteFill, styles.backdrop]}
+          onPress={onCancel}
+          accessibilityLabel="Fechar diálogo"
+          accessibilityRole="button"
+        />
+        <View
+          style={[styles.dialog, { backgroundColor: theme.background }]}
+          accessibilityRole="alert"
+          accessibilityLabel={title}>
+          <ThemedText type="subtitle" style={styles.title}>
+            {title}
+          </ThemedText>
+          <ThemedText themeColor="textSecondary">{message}</ThemedText>
+          <View style={styles.actions}>
+            <PrimaryButton
+              label={confirmLabel}
+              size="medium"
+              onPress={onConfirm}
+              style={tone === 'danger' ? { backgroundColor: theme.danger } : undefined}
+            />
+            {cancelLabel !== null && (
+              <PrimaryButton
+                label={cancelLabel}
+                size="medium"
+                variant="secondary"
+                onPress={onCancel}
+              />
+            )}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+  },
+  backdrop: {
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  dialog: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: Spacing.four,
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+  title: {
+    fontSize: 24,
+    lineHeight: 30,
+  },
+  actions: {
+    gap: Spacing.two,
+    marginTop: Spacing.two,
+  },
+});

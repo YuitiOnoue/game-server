@@ -10,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { openSessionsQuery } from '@/db/sessions-repository';
-import { sortByRecentActivity } from '@/domain/session';
+import { formatDateTime, formatPlayerCount, sortByRecentActivity } from '@/domain/session';
 
 /**
  * Lista de sessões abertas (RF-01.11). É sempre exibida, mesmo com uma única sessão.
@@ -37,9 +37,8 @@ export default function OpenSessionsScreen() {
         renderItem={({ item, index }) => (
           <SessionCard
             name={item.name}
-            createdAt={item.createdAt}
-            playerCount={item.playerCount}
-            active={index === 0}
+            details={`${formatPlayerCount(item.playerCount)} · criada em ${formatDateTime(item.createdAt)}`}
+            badge={index === 0 ? 'Atual' : undefined}
             onPress={() => openSession(item.id)}
           />
         )}

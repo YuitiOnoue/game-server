@@ -1,18 +1,24 @@
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
-import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { markSessionOpened, sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
+import {
+  archiveSession,
+  markSessionOpened,
+  sessionByIdQuery,
+  sessionPlayersQuery,
+} from '@/db/sessions-repository';
 import { useTheme } from '@/hooks/use-theme';
 
-const comingSoon = () =>
-  Alert.alert('Em breve', 'Esta função chega nas próximas entregas da Fase 1.');
+type Dialog = 'archive' | 'comingSoon' | null;
 
 /** Menu principal da sessão (docs/requisitos.md §7.1). */
 export default function SessionMenuScreen() {
@@ -20,6 +26,7 @@ export default function SessionMenuScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const [dialog, setDialog] = useState<Dialog>(null);
 
   const { data: sessionRows } = useLiveQuery(sessionByIdQuery(db, sessionId), [sessionId]);
   const { data: players } = useLiveQuery(sessionPlayersQuery(db, sessionId), [sessionId]);
@@ -39,42 +46,84 @@ export default function SessionMenuScreen() {
     );
   }
 
+  // Sessões encerradas só podem ser consultadas (RF-01.5).
+  if (session.status === 'archived') {
+    return (
+      <ThemedView style={[styles.center, styles.archived]}>
+        <Stack.Screen options={{ title: session.name }} />
+        <ThemedText type="subtitle">Sessão encerrada</ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.textCenter}>
+          Esta sessão está arquivada e só pode ser consultada.
+        </ThemedText>
+        <PrimaryButton
+          label="Ver sessão arquivada"
+          onPress={() =>
+            router.replace({ pathname: '/arquivadas/[id]', params: { id: String(sessionId) } })
+          }
+        />
+      </ThemedView>
+    );
+  }
+
+  const goTo = (pathname: '/sessao/[id]/jogadores') =>
+    router.push({ pathname, params: { id: String(sessionId) } });
+
+  const archive = () => {
+    setDialog(null);
+    archiveSession(db, sessionId);
+    router.dismissAll();
+  };
+
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: session.name }} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
-          <View style={styles.chips}>
-            {players.map((player) => (
-              <View
-                key={player.id}
-                style={[styles.chip, { backgroundColor: theme.backgroundSelected }]}>
-                <ThemedText>{player.name}</ThemedText>
-              </View>
-            ))}
-          </View>
+          <PlayerChips names={players.map((p) => p.name)} />
         </View>
 
         <View style={styles.menu}>
           {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
-          {players.length >= 2 && <PrimaryButton label="Sortear times" onPress={comingSoon} />}
-          <PrimaryButton label="Dados e moeda" onPress={comingSoon} />
+          {players.length >= 2 && (
+            <PrimaryButton label="Sortear times" onPress={() => setDialog('comingSoon')} />
+          )}
+          <PrimaryButton label="Dados e moeda" onPress={() => setDialog('comingSoon')} />
           <PrimaryButton
             label="Jogadores"
             variant="secondary"
-            onPress={() =>
-              router.push({ pathname: '/sessao/[id]/jogadores', params: { id: String(sessionId) } })
-            }
+            onPress={() => goTo('/sessao/[id]/jogadores')}
           />
           <PrimaryButton
             label="Trocar sessão"
             variant="secondary"
             onPress={() => router.push('/sessoes')}
           />
-          <PrimaryButton label="Encerrar sessão" variant="secondary" onPress={comingSoon} />
+          <PrimaryButton
+            label="Encerrar sessão"
+            variant="secondary"
+            onPress={() => setDialog('archive')}
+          />
         </View>
       </ScrollView>
+
+      <ConfirmDialog
+        visible={dialog === 'archive'}
+        title="Encerrar sessão?"
+        message="A sessão será arquivada e ficará disponível apenas para consulta. Não será possível reabri-la."
+        confirmLabel="Encerrar"
+        onConfirm={archive}
+        onCancel={() => setDialog(null)}
+      />
+      <ConfirmDialog
+        visible={dialog === 'comingSoon'}
+        title="Em breve"
+        message="Esta função chega nas próximas entregas da Fase 1."
+        confirmLabel="OK"
+        cancelLabel={null}
+        onConfirm={() => setDialog(null)}
+        onCancel={() => setDialog(null)}
+      />
     </ThemedView>
   );
 }
@@ -88,6 +137,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  archived: {
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+  textCenter: {
+    textAlign: 'center',
+  },
   content: {
     width: '100%',
     maxWidth: MaxContentWidth,
@@ -99,16 +155,6 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.three,
     gap: Spacing.two,
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  chip: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
-    borderRadius: 999,
   },
   menu: {
     gap: Spacing.three,

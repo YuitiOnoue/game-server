@@ -12,7 +12,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 
 ## Status
 
-🚧 **Fase 1 em desenvolvimento.** Já funcionam: tela inicial, criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa, o menu principal da sessão e o gerenciamento de jogadores. As demais opções ainda são *placeholders*.
+🚧 **Fase 1 em desenvolvimento.** Já funcionam: tela inicial, criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa, o menu principal da sessão, o gerenciamento de jogadores e o encerramento de sessões (arquivamento, consulta e exclusão). As demais opções ainda são *placeholders*.
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -124,6 +124,7 @@ Passos da rede espelhada:
 | **Ponta a ponta:** fluxos de tela na prévia web, com o banco do navegador | `e2e/` | `npm run test:e2e` |
 
 - Os testes de ponta a ponta sobem o servidor de desenvolvimento sozinhos (ou reaproveitam um já aberto na porta 8081). Cada teste começa com o banco vazio.
+- Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`.
 - Na primeira vez, instale o navegador do Playwright: `npx playwright install chromium`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium`.
 - Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.
 
@@ -158,7 +159,8 @@ Passos da rede espelhada:
     │   ├── sessao/[id]/index.tsx      # menu principal da sessão
     │   ├── sessao/[id]/jogadores.tsx  # gerenciar jogadores da sessão
     │   ├── sessoes.tsx      # sessões abertas (troca da sessão ativa)
-    │   └── arquivadas.tsx   # (placeholder) sessões arquivadas
+    │   ├── arquivadas/index.tsx       # sessões arquivadas
+    │   └── arquivadas/[id].tsx        # consulta e exclusão de uma sessão arquivada
     ├── components/          # componentes de UI reutilizáveis
     ├── constants/           # tema (cores, espaçamentos, fontes)
     ├── db/                  # schema, conexão e consultas (Drizzle)

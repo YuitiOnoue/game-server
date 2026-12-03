@@ -1,0 +1,109 @@
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { useDatabase } from '@/components/database-provider';
+import { PlayerChips } from '@/components/player-chips';
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import {
+  deleteArchivedSession,
+  sessionByIdQuery,
+  sessionPlayersQuery,
+} from '@/db/sessions-repository';
+import { formatDateTime } from '@/domain/session';
+import { useTheme } from '@/hooks/use-theme';
+
+/** Consulta de uma sessão arquivada, somente leitura, com opção de excluir (RF-01.5). */
+export default function ArchivedSessionScreen() {
+  const theme = useTheme();
+  const db = useDatabase();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const sessionId = Number(id);
+  const { data: sessionRows } = useLiveQuery(sessionByIdQuery(db, sessionId), [sessionId]);
+  const { data: players } = useLiveQuery(sessionPlayersQuery(db, sessionId), [sessionId]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const session = sessionRows[0];
+
+  if (!session || session.status !== 'archived') {
+    return (
+      <ThemedView style={styles.center}>
+        <Stack.Screen options={{ title: 'Sessão arquivada' }} />
+        <ThemedText themeColor="textSecondary">Sessão não encontrada.</ThemedText>
+      </ThemedView>
+    );
+  }
+
+  const remove = () => {
+    setConfirmDelete(false);
+    deleteArchivedSession(db, sessionId);
+    router.back();
+  };
+
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: session.name }} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <ThemedText type="smallBold">Sessão encerrada</ThemedText>
+          <ThemedText themeColor="textSecondary">
+            Criada em {formatDateTime(session.createdAt)}
+          </ThemedText>
+          {session.archivedAt && (
+            <ThemedText themeColor="textSecondary">
+              Encerrada em {formatDateTime(session.archivedAt)}
+            </ThemedText>
+          )}
+        </View>
+
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
+          <PlayerChips names={players.map((p) => p.name)} />
+        </View>
+
+        <PrimaryButton
+          label="Excluir sessão"
+          variant="secondary"
+          onPress={() => setConfirmDelete(true)}
+        />
+      </ScrollView>
+
+      <ConfirmDialog
+        visible={confirmDelete}
+        title="Excluir sessão?"
+        message={`"${session.name}" e todos os seus dados serão apagados. Essa ação não pode ser desfeita.`}
+        confirmLabel="Excluir"
+        tone="danger"
+        onConfirm={remove}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    padding: Spacing.four,
+    gap: Spacing.four,
+  },
+  card: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    gap: Spacing.two,
+  },
+});

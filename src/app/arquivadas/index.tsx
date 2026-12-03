@@ -1,0 +1,71 @@
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { router } from 'expo-router';
+import { FlatList, StyleSheet, View } from 'react-native';
+
+import { useDatabase } from '@/components/database-provider';
+import { SessionCard } from '@/components/session-card';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { archivedSessionsQuery } from '@/db/sessions-repository';
+import { formatDateTime, formatPlayerCount } from '@/domain/session';
+
+/** Sessões arquivadas: somente consulta e exclusão (RF-01.5). */
+export default function ArchivedSessionsScreen() {
+  const db = useDatabase();
+  const { data: sessions } = useLiveQuery(archivedSessionsQuery(db));
+
+  return (
+    <ThemedView style={styles.container}>
+      <FlatList
+        data={sessions}
+        keyExtractor={(item) => String(item.id)}
+        contentContainerStyle={styles.content}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        renderItem={({ item }) => (
+          <SessionCard
+            name={item.name}
+            details={`${formatPlayerCount(item.playerCount)} · encerrada em ${
+              item.archivedAt ? formatDateTime(item.archivedAt) : '—'
+            }`}
+            onPress={() =>
+              router.push({ pathname: '/arquivadas/[id]', params: { id: String(item.id) } })
+            }
+          />
+        )}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <ThemedText type="subtitle" style={styles.center}>
+              Nenhuma sessão arquivada
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.center}>
+              Sessões encerradas aparecem aqui para consulta.
+            </ThemedText>
+          </View>
+        }
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    padding: Spacing.four,
+  },
+  separator: {
+    height: Spacing.three,
+  },
+  empty: {
+    paddingTop: Spacing.six,
+    gap: Spacing.three,
+  },
+  center: {
+    textAlign: 'center',
+  },
+});

@@ -1,4 +1,4 @@
-import { and, asc, count, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq } from 'drizzle-orm';
 
 import {
   MIN_PLAYERS,
@@ -154,4 +154,43 @@ export function removePlayer(db: Database, sessionId: number, playerId: number):
       current.filter((p) => p.id !== playerId).map((p) => p.id),
     );
   });
+}
+
+/** Encerra a sessão: ela fica arquivada, somente para consulta (RF-01.5). */
+export function archiveSession(db: Database, sessionId: number): void {
+  db.update(sessions)
+    .set({ status: 'archived', archivedAt: new Date() })
+    .where(and(eq(sessions.id, sessionId), eq(sessions.status, 'open')))
+    .run();
+}
+
+/**
+ * Exclui uma sessão arquivada e tudo o que pertence a ela (RF-01.5).
+ * Sessões abertas não podem ser excluídas: precisam ser encerradas antes.
+ * Retorna se a sessão foi excluída.
+ */
+export function deleteArchivedSession(db: Database, sessionId: number): boolean {
+  const result = db
+    .delete(sessions)
+    .where(and(eq(sessions.id, sessionId), eq(sessions.status, 'archived')))
+    .returning({ id: sessions.id })
+    .all();
+  return result.length > 0;
+}
+
+/** Sessões arquivadas com a quantidade de jogadores, da mais recente para a mais antiga. */
+export function archivedSessionsQuery(db: Database) {
+  return db
+    .select({
+      id: sessions.id,
+      name: sessions.name,
+      createdAt: sessions.createdAt,
+      archivedAt: sessions.archivedAt,
+      playerCount: count(players.id),
+    })
+    .from(sessions)
+    .leftJoin(players, eq(players.sessionId, sessions.id))
+    .where(eq(sessions.status, 'archived'))
+    .groupBy(sessions.id)
+    .orderBy(desc(sessions.archivedAt), desc(sessions.id));
 }

@@ -6,7 +6,10 @@ import { eq } from 'drizzle-orm';
 import { players, sessions } from '../schema';
 import {
   addPlayer,
+  archivedSessionsQuery,
+  archiveSession,
   createSession,
+  deleteArchivedSession,
   markSessionOpened,
   movePlayer,
   openSessionCountQuery,
@@ -159,5 +162,48 @@ describe('gerenciar jogadores de uma sessão existente', () => {
     removePlayer(db, id, ids(id)[0]);
     addPlayer(db, id, 'Carla');
     expect(names(id)).toEqual(['Bruno', 'Carla']);
+  });
+});
+
+describe('encerrar e excluir sessões (RF-01.5)', () => {
+  it('encerrar arquiva a sessão e a tira da lista de abertas', () => {
+    const id = createSession(db, 'A', ['Ana']);
+    archiveSession(db, id);
+
+    const [session] = sessionByIdQuery(db, id).all();
+    expect(session.status).toBe('archived');
+    expect(session.archivedAt).toBeInstanceOf(Date);
+    expect(openSessionsQuery(db).all()).toHaveLength(0);
+    expect(archivedSessionsQuery(db).all()).toMatchObject([{ id, name: 'A', playerCount: 1 }]);
+  });
+
+  it('não permite excluir sessão aberta', () => {
+    const id = createSession(db, 'A', ['Ana']);
+    expect(deleteArchivedSession(db, id)).toBe(false);
+    expect(sessionByIdQuery(db, id).all()).toHaveLength(1);
+  });
+
+  it('exclui sessão arquivada com seus jogadores', () => {
+    const id = createSession(db, 'A', ['Ana', 'Bruno']);
+    archiveSession(db, id);
+    expect(deleteArchivedSession(db, id)).toBe(true);
+    expect(sessionByIdQuery(db, id).all()).toHaveLength(0);
+    expect(db.select().from(players).all()).toHaveLength(0);
+  });
+
+  it('lista arquivadas da encerrada mais recentemente para a mais antiga', () => {
+    const a = createSession(db, 'A', ['Ana']);
+    const b = createSession(db, 'B', ['Bia']);
+    archiveSession(db, b);
+    archiveSession(db, a);
+    db.update(sessions)
+      .set({ archivedAt: new Date(2020, 0, 1) })
+      .where(eq(sessions.id, b))
+      .run();
+    expect(
+      archivedSessionsQuery(db)
+        .all()
+        .map((s) => s.id),
+    ).toEqual([a, b]);
   });
 });
