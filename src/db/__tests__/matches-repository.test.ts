@@ -68,6 +68,7 @@ it('jogador que sai ou chega ajusta a partida (RF-01.7)', () => {
   const duda = sessionPlayersQuery(db, sessionId).all().find((p) => p.name === 'Duda')!.id;
   expect(state.score.competitors).toEqual([...ids.map((id) => `p:${id}`), `p:${duda}`]);
   expect(state.score.frozen).toEqual([`p:${ids[1]}`]);
+  expect(state.departed).toEqual({ [ids[1]]: 'Bruno' });
   expect(totals(state.score)[`p:${duda}`]).toBe(3);
   expect(state.turns.order).not.toContain(ids[1]);
   expect(state.turns.order).toContain(duda);

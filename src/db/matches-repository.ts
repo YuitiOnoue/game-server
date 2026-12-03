@@ -81,10 +81,15 @@ export function applyMatchAction(db: Database, matchId: number, action: MatchAct
  * Ajusta a partida em andamento quando um jogador sai da sessão (RF-01.7).
  * Chamado dentro da transação que remove o jogador.
  */
-export function onPlayerRemoved(db: Database, sessionId: number, playerId: number): void {
+export function onPlayerRemoved(
+  db: Database,
+  sessionId: number,
+  playerId: number,
+  name?: string,
+): void {
   const row = activeMatchQuery(db, sessionId).get();
   if (!row) return;
-  const next = removePlayerFromMatch(row.state, playerId);
+  const next = removePlayerFromMatch(row.state, playerId, name);
   if (next !== row.state) saveState(db, row.id, next);
 }
 
@@ -104,4 +109,8 @@ export function onPlayerAdded(
   if (row.state.config.turnUnit !== 'player' && options.team == null) return;
   const next = addPlayerToMatch(row.state, playerId, options);
   if (next !== row.state) saveState(db, row.id, next);
+}
+
+export function matchByIdQuery(db: Database, matchId: number) {
+  return db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
 }

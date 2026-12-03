@@ -23,7 +23,7 @@ import {
   type ScoreSheet,
   type ScoringConfig,
 } from './scoring';
-import type { PlayerId, Teams } from './teams';
+import { teamName, type PlayerId, type Teams } from './teams';
 import {
   addPlayerToTurns,
   createTurnState,
@@ -63,6 +63,8 @@ type MatchCore = {
    * O app só pergunta de novo quando os vencedores mudarem.
    */
   dismissedVictory: ScoreKey[] | null;
+  /** Nome de quem saiu no meio, para o placar congelado continuar legível (RF-01.7). */
+  departed?: Record<PlayerId, string>;
 };
 
 /** Ações que podem ser desfeitas (RF-11.1). */
@@ -254,14 +256,19 @@ export function matchTurn(state: MatchState): TurnHolder {
  * fica com os pontos congelados. Não é desfazível e limpa o desfazer (suposição: o
  * estado anterior teria um jogador que não existe mais na sessão).
  */
-export function removePlayerFromMatch(state: MatchState, playerId: PlayerId): MatchState {
+export function removePlayerFromMatch(
+  state: MatchState,
+  playerId: PlayerId,
+  name?: string,
+): MatchState {
   const turns = removePlayerFromTurns(state.turns, playerId);
   const score =
     state.config.scoring.by === 'player'
       ? freezeCompetitor(state.score, playerKey(playerId))
       : state.score;
   if (turns === state.turns && score === state.score) return state;
-  return { ...state, turns, score, undo: null };
+  const departed = name != null ? { ...state.departed, [playerId]: name } : state.departed;
+  return { ...state, turns, score, departed, undo: null };
 }
 
 /**
@@ -280,4 +287,26 @@ export function addPlayerToMatch(
       : state.score;
   if (turns === state.turns && score === state.score) return state;
   return { ...state, turns, score, undo: null };
+}
+
+/** Nome de quem pontua: o jogador ou "Time N" (RF-02.8). */
+export function competitorLabel(key: ScoreKey, playerNames: Record<number, string>): string {
+  const [kind, raw] = key.split(':');
+  const id = Number(raw);
+  if (kind === 't') return teamName(id);
+  return playerNames[id] ?? 'Jogador removido';
+}
+
+/** Lista de nomes em português: "Ana", "Ana e Bruno", "Ana, Bruno e Carla". */
+export function joinNames(names: readonly string[]): string {
+  if (names.length <= 1) return names.join('');
+  return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
+/** Texto de quem tem a vez (RF-03.1), ex.: "Ana", "Time 2", "Ana (Time 1)". */
+export function turnLabel(holder: TurnHolder, playerNames: Record<number, string>): string {
+  const player = holder.player != null ? (playerNames[holder.player] ?? '') : '';
+  if (holder.team == null) return player;
+  const team = teamName(holder.team);
+  return player ? `${player} (${team})` : team;
 }

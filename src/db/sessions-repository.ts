@@ -161,7 +161,7 @@ export function removePlayer(db: Database, sessionId: number, playerId: number):
       throw new PlayerValidationError(`A sessão precisa de pelo menos ${MIN_PLAYERS} jogador.`);
     }
     tx.delete(players).where(eq(players.id, playerId)).run();
-    onPlayerRemoved(tx, sessionId, playerId);
+    onPlayerRemoved(tx, sessionId, playerId, current.find((p) => p.id === playerId)?.name);
     writePositions(
       tx,
       current.filter((p) => p.id !== playerId).map((p) => p.id),

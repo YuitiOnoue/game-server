@@ -1,0 +1,91 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, visibleText } from './helpers';
+
+const PLAYERS = ['Ana', 'Bruno', 'Carla'];
+
+async function passPhoneTo(page: Page, name: string) {
+  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
+  await expect(visibleText(page, name).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Pronto' }).filter({ visible: true }).click();
+  await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
+}
+
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+
+test.describe('Partida (RF-03, RF-05, RF-11)', () => {
+  test.beforeEach(async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+  });
+
+  test('vez, placar, desfazer e vitória', async ({ page }) => {
+    await page.getByText('Nova partida').click();
+    await page.getByLabel('Pontos para acabar').fill('3');
+    await page.getByRole('checkbox', { name: 'Pular a vez' }).click();
+    await button(page, 'Começar partida').click();
+
+    await expect(page.getByLabel('Vez de Ana')).toBeVisible();
+    await button(page, 'Passar a vez').click();
+    await passPhoneTo(page, 'Bruno');
+    await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
+
+    // Pular: Bruno não joga, a vez vai para Carla.
+    await button(page, 'Pular').click();
+    await passPhoneTo(page, 'Carla');
+
+    // Desfazer o pulo devolve a vez a Bruno, sem pedir para passar o celular.
+    await button(page, 'Desfazer pulo').click();
+    await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
+    await expect(button(page, 'Desfazer')).toBeDisabled();
+
+    // Pontos: +1 duas vezes e digitar 3 na rodada.
+    await page.getByLabel('Dar 1 ponto a Ana').click();
+    await page.getByLabel('Dar 1 ponto a Ana').click();
+    await expect(page.getByLabel(/^Pontos de Ana: 2/)).toBeVisible();
+    await button(page, 'Desfazer pontos').click();
+    await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
+
+    // Sem pontuação negativa: −1 com zero pontos não muda nada.
+    await page.getByLabel('Tirar 1 ponto de Carla').click();
+    await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();
+
+    await page.getByLabel(/^Pontos de Bruno: 0/).click();
+    await page.getByRole('textbox', { name: 'Pontos da rodada' }).fill('3');
+    await button(page, 'Salvar').click();
+
+    // Condição de vitória: pergunta e permite continuar.
+    await expect(visibleText(page, 'Bruno venceu, encerrar partida?')).toBeVisible();
+    await button(page, 'Continuar jogando').click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar').click();
+    await expect(visibleText(page, 'Bruno venceu')).toBeVisible();
+
+    // A partida encerrada some do menu: volta a oferecer "Nova partida".
+    await button(page, 'Voltar ao menu').click();
+    await expect(visibleText(page, 'Nova partida')).toBeVisible();
+  });
+
+  test('a partida em andamento é retomada pelo menu (RF-01.6)', async ({ page }) => {
+    await page.getByText('Nova partida').click();
+    await button(page, 'Começar partida').click();
+    await page.getByLabel('Dar 1 ponto a Carla').click();
+    await page.reload();
+    await expect(visibleText(page, 'Continuar partida').or(page.getByLabel(/^Pontos de Carla: 1/))).toBeVisible({ timeout: 60_000 });
+    if (await visibleText(page, 'Continuar partida').count()) {
+      await visibleText(page, 'Continuar partida').click();
+    }
+    await expect(page.getByLabel(/^Pontos de Carla: 1/)).toBeVisible();
+  });
+
+  test('por time exige sorteio de times antes', async ({ page }) => {
+    await page.getByText('Nova partida').click();
+    await page.getByRole('radio', { name: 'Time', exact: true }).click();
+    await expect(visibleText(page, 'Sorteie os times antes de jogar por time.')).toBeVisible();
+    await expect(button(page, 'Começar partida')).toBeDisabled();
+  });
+});
