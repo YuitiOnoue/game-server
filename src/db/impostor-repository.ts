@@ -1,8 +1,13 @@
 import { and, desc, eq } from 'drizzle-orm';
 
 import {
+  answerGuess,
+  applyVote,
   confirmReveal,
   createGame,
+  dismissNotice,
+  guessDuringRound,
+  type GuessError,
   normalizeConfig,
   type ConfigError,
   type ImpostorConfig,
@@ -10,6 +15,7 @@ import {
   type SecretWord,
 } from '../domain/impostor';
 import type { Random } from '../domain/random';
+import type { PlayerId } from '../domain/teams';
 import { impostorGames, impostorSettings } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
 import type { AppDatabase as Database } from './types';
@@ -109,8 +115,65 @@ export function updateImpostorGame(
 }
 
 /** "Confirmar" na tela de revelação (IMP-02.2). */
-export function confirmImpostorReveal(db: Database, gameId: number): ImpostorGame {
-  return updateImpostorGame(db, gameId, confirmReveal);
+export function confirmImpostorReveal(
+  db: Database,
+  gameId: number,
+  random: Random = Math.random,
+): ImpostorGame {
+  return updateImpostorGame(db, gameId, (game) => confirmReveal(game, random));
+}
+
+/** Resultado da votação aberta: o eliminado ou `null` para ninguém (IMP-05.1). */
+export function voteImpostor(
+  db: Database,
+  gameId: number,
+  eliminatedId: PlayerId | null,
+  random: Random = Math.random,
+): ImpostorGame {
+  return updateImpostorGame(db, gameId, (game) => applyVote(game, eliminatedId, random));
+}
+
+/** "O impostor acertou a palavra?" na tela de eliminação (IMP-05.4). */
+export function answerImpostorGuess(
+  db: Database,
+  gameId: number,
+  correct: boolean,
+  random: Random = Math.random,
+): ImpostorGame {
+  return updateImpostorGame(db, gameId, (game) => answerGuess(game, correct, random));
+}
+
+/**
+ * "Impostor vai adivinhar" durante a rodada (IMP-04.5). Se o jogador não for
+ * impostor, nada é salvo e o erro volta para a tela avisar.
+ */
+export function guessImpostorDuringRound(
+  db: Database,
+  gameId: number,
+  playerId: PlayerId,
+  correct: boolean,
+  random: Random = Math.random,
+): GuessError | null {
+  let error: GuessError | null = null;
+  updateImpostorGame(db, gameId, (game) => {
+    const outcome = guessDuringRound(game, playerId, correct, random);
+    if (outcome.ok) return outcome.game;
+    error = outcome.error;
+    return game;
+  });
+  return error;
+}
+
+/** O grupo viu o aviso de eliminação e segue (IMP-05.4). */
+export function dismissImpostorNotice(db: Database, gameId: number): ImpostorGame {
+  return db.transaction((tx) => {
+    const row = impostorGameByIdQuery(tx, gameId).get();
+    if (!row) throw new Error('Partida não encontrada.');
+    const next = dismissNotice(row.state);
+    // Vale também depois do fim da partida: o aviso antecede o resultado.
+    if (next !== row.state) tx.update(impostorGames).set({ state: next }).where(eq(impostorGames.id, gameId)).run();
+    return next;
+  });
 }
 
 /** Encerra a partida sem resultado. */

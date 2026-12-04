@@ -80,7 +80,8 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     }
     expect(impostors).toBe(1);
 
-    await expect(visibleText(page, 'Todos já sabem seu papel')).toBeVisible();
+    // IMP-04.1: a rodada mostra quem começa.
+    await expect(page.getByLabel(/^Quem começa: (Bruno|Carla|Davi)$/)).toBeVisible();
 
     // A partida fica salva: o menu oferece continuar ou encerrar.
     await page.goBack();
@@ -127,5 +128,131 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await page.getByRole('radio', { name: 'Fechada' }).click();
     await expect(visibleText(page, 'Chega numa próxima versão do app.')).toBeVisible();
     await expect(button(page, 'Continuar')).toBeDisabled();
+  });
+});
+
+/**
+ * Começa uma partida com Ana como mestre e passa por toda a distribuição.
+ * Retorna os nomes de quem recebeu "Você é o impostor".
+ */
+async function startGame(
+  page: Page,
+  participants: string[],
+  options: { multi?: number; timer?: boolean } = {},
+): Promise<string[]> {
+  await openImpostor(page);
+  await button(page, 'Nova partida').click();
+  if (options.multi) {
+    await page.getByRole('radio', { name: 'Várias rodadas' }).click();
+    for (let i = 1; i < options.multi; i++) await page.getByLabel('Aumentar número de impostores').click();
+  }
+  await page.getByRole('radio', { name: 'Ana' }).click();
+  if (options.timer === false) await page.getByRole('checkbox', { name: 'Usar timer' }).click();
+  await button(page, 'Continuar').click();
+  await swipe(page);
+  await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+  await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await button(page, 'Confirmar').click();
+  const impostors: string[] = [];
+  for (const name of participants) {
+    await expectPassTo(page, name);
+    await swipe(page);
+    await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
+    if (await visibleText(page, 'Você é o impostor').isVisible()) impostors.push(name);
+    await button(page, 'Confirmar').click();
+  }
+  return impostors;
+}
+
+async function vote(page: Page, name: string) {
+  await button(page, 'Encerrar rodada').click();
+  await page.getByRole('radio', { name, exact: true }).click();
+  await button(page, 'Confirmar votação').click();
+}
+
+test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () => {
+  test('rodada única: impostor eliminado erra a palavra e os inocentes vencem', async ({ page }) => {
+    await page.clock.install();
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    const [impostor] = await startGame(page, ['Bruno', 'Carla', 'Davi']);
+
+    // IMP-04.2: timer começa sozinho, pausa e retoma.
+    await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
+    await button(page, 'Pausar').click();
+    await button(page, 'Retomar').click();
+    // IMP-04.3: ao zerar, avisa e não encerra a rodada.
+    await page.clock.fastForward('02:05');
+    await expect(visibleText(page, 'Tempo esgotado!')).toBeVisible();
+    await expect(button(page, 'Encerrar rodada')).toBeVisible();
+    await button(page, 'Reiniciar').click();
+    await expect(page.getByLabel(/^Tempo restante: (2:00|1:59)$/)).toBeVisible();
+
+    // IMP-05.1 e IMP-05.4: o grupo elimina o impostor, que tenta a palavra.
+    await vote(page, impostor);
+    await expect(visibleText(page, `${impostor} saiu do jogo`)).toBeVisible();
+    await expect(visibleText(page, 'Era impostor!')).toBeVisible();
+    await button(page, 'Errou').click();
+
+    // IMP-06.3: resultado com motivo, impostor, palavra e dica.
+    await expect(visibleText(page, 'Os inocentes venceram!')).toBeVisible();
+    await expect(visibleText(page, 'Os inocentes eliminaram todos os impostores')).toBeVisible();
+    await expect(page.getByLabel('Palavra: Praia')).toBeVisible();
+    await expect(page.getByLabel('Dica: Verão')).toBeVisible();
+    await button(page, 'Voltar ao menu do Impostor').click();
+    await expect(button(page, 'Nova partida')).toBeVisible();
+  });
+
+  test('rodada única: eliminar um inocente deixa o impostor escapar (IMP-06.6)', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    const [impostor] = await startGame(page, ['Bruno', 'Carla', 'Davi'], { timer: false });
+    const innocent = ['Bruno', 'Carla', 'Davi'].find((n) => n !== impostor)!;
+    await expect(page.getByLabel(/^Tempo restante/)).toHaveCount(0);
+
+    await vote(page, innocent);
+    await expect(visibleText(page, 'Não era impostor')).toBeVisible();
+    await button(page, 'Ver resultado').click();
+    await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
+    await expect(visibleText(page, 'O impostor escapou da votação')).toBeVisible();
+  });
+
+  test('várias rodadas: ninguém eliminado, palpite conferido pelo app (IMP-04.5)', async ({ page }) => {
+    const participants = ['Bruno', 'Carla', 'Davi', 'Edu', 'Fabi'];
+    await openHome(page);
+    await createSession(page, 'Noite', ['Ana', ...participants]);
+    const impostors = await startGame(page, participants, { multi: 2, timer: false });
+    expect(impostors).toHaveLength(2);
+    const innocent = participants.find((n) => !impostors.includes(n))!;
+
+    await expect(visibleText(page, 'Rodada 1')).toBeVisible();
+    await vote(page, 'Ninguém foi eliminado');
+    await expect(visibleText(page, 'Ninguém foi eliminado')).toBeVisible();
+    await button(page, 'Próxima rodada').click();
+    await expect(visibleText(page, 'Rodada 2')).toBeVisible();
+
+    // O app confere: inocente não pode dar o palpite.
+    await button(page, 'Impostor vai adivinhar').click();
+    await page.getByRole('radio', { name: innocent, exact: true }).click();
+    await button(page, 'Conferir').click();
+    await expect(visibleText(page, `${innocent} não é impostor`)).toBeVisible();
+    await button(page, 'Voltar à rodada').click();
+
+    // Palpite errado elimina o impostor e o jogo segue.
+    await button(page, 'Impostor vai adivinhar').click();
+    await page.getByRole('radio', { name: impostors[0], exact: true }).click();
+    await button(page, 'Conferir').click();
+    await button(page, 'Errou').click();
+    await expect(visibleText(page, `${impostors[0]} errou a palavra e saiu do jogo`)).toBeVisible();
+    await button(page, 'Próxima rodada').click();
+    await expect(visibleText(page, 'Rodada 3')).toBeVisible();
+
+    // O outro impostor acerta a palavra: os impostores vencem.
+    await button(page, 'Impostor vai adivinhar').click();
+    await page.getByRole('radio', { name: impostors[1], exact: true }).click();
+    await button(page, 'Conferir').click();
+    await button(page, 'Acertou').click();
+    await expect(visibleText(page, 'Os impostores venceram!')).toBeVisible();
+    await expect(visibleText(page, `${impostors[1]} (impostor) acertou a palavra`)).toBeVisible();
   });
 });

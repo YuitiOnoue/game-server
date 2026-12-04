@@ -36,7 +36,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await openHome(page);
     // Uma sessão com 1 jogador já pode usar os dados (RF-01.9).
     await createSession(page, 'RPG', ['Ana']);
-    await page.getByText('Dados e moeda').click();
+    await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
   });
 
@@ -65,7 +65,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await button(page, 'Voltar').click();
     await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
     await page.goBack();
-    await page.getByText('Dados e moeda').click();
+    await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
 
     await button(page, 'Zerar').click();
@@ -171,7 +171,7 @@ test.describe('Dado de jogadores', () => {
   test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
-    await page.getByText('Dados e moeda').click();
+    await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Sorteia um jogador: Ana, Bia, Caio')).toBeVisible();
 
     await add(page, 'Jogadores');
@@ -192,7 +192,7 @@ test.describe('Dado de jogadores', () => {
   test('não aparece com só 1 jogador', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Solo', ['Ana']);
-    await page.getByText('Dados e moeda').click();
+    await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
     await expect(button(page, 'Aumentar quantidade de Jogadores')).toHaveCount(0);
   });

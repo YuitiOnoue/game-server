@@ -179,6 +179,17 @@ export type ImpostorPhase =
   | 'guess'
   | 'finished';
 
+/**
+ * Aviso mostrado depois de uma eliminação (IMP-05.4) ou de um palpite errado
+ * durante a rodada (IMP-04.5), antes de seguir o jogo.
+ */
+export type ImpostorNotice = {
+  via: 'vote' | 'guess';
+  /** Eliminado; `null` quando ninguém saiu na votação. */
+  playerId: PlayerId | null;
+  wasImpostor: boolean;
+};
+
 export type ImpostorGame = {
   config: ImpostorConfig;
   /** Participantes na ordem da sessão; o mestre não entra (IMP-01.1). */
@@ -193,6 +204,10 @@ export type ImpostorGame = {
   eliminated: PlayerId[];
   /** Impostor eliminado que vai dar o palpite (fase `guess`). */
   guessingId: PlayerId | null;
+  /** IMP-04.1: quem começa a rodada de dicas atual. */
+  starterId: PlayerId | null;
+  /** Aviso pendente da última eliminação, até o grupo seguir (`dismissNotice`). */
+  notice: ImpostorNotice | null;
   result: ImpostorResult | null;
 };
 
@@ -240,6 +255,8 @@ export function createGame(setup: {
       round: 1,
       eliminated: [],
       guessingId: null,
+      starterId: null,
+      notice: null,
       result: null,
     },
   };
@@ -272,14 +289,29 @@ export function revealFor(game: ImpostorGame, playerId: PlayerId): Reveal {
  * "Confirmar" na tela de revelação (IMP-02.2, passo 4): passa para o próximo.
  * Depois do último, começa a rodada de dicas. Não há como voltar (IMP-02.4).
  */
-export function confirmReveal(game: ImpostorGame): ImpostorGame {
+export function confirmReveal(game: ImpostorGame, random: Random): ImpostorGame {
   if (game.phase !== 'distribution') return game;
   const revealed = game.revealed + 1;
-  return {
-    ...game,
-    revealed,
-    phase: revealed >= game.participants.length ? 'round' : 'distribution',
-  };
+  if (revealed < game.participants.length) return { ...game, revealed };
+  return { ...game, revealed, phase: 'round', starterId: drawStarter(game, random) };
+}
+
+/** IMP-04.1: sorteia quem começa a rodada entre quem ainda está no jogo. */
+export function drawStarter(game: ImpostorGame, random: Random): PlayerId | null {
+  const alive = aliveOf(game);
+  if (alive.length === 0) return null;
+  return alive[Math.min(alive.length - 1, Math.floor(random() * alive.length))];
+}
+
+/** Nova rodada de dicas (IMP-04), com novo sorteio de quem começa. */
+function nextRound(game: ImpostorGame, random: Random): ImpostorGame {
+  const next = { ...game, phase: 'round' as const, round: game.round + 1, guessingId: null };
+  return { ...next, starterId: drawStarter(next, random) };
+}
+
+/** O grupo viu o aviso de eliminação e segue o jogo. */
+export function dismissNotice(game: ImpostorGame): ImpostorGame {
+  return game.notice ? { ...game, notice: null } : game;
 }
 
 export function aliveOf(game: ImpostorGame): PlayerId[] {
@@ -304,46 +336,58 @@ function finish(game: ImpostorGame, result: ImpostorResult): ImpostorGame {
 }
 
 /** Depois de um impostor sair sem acertar a palavra: fim ou próxima rodada. */
-function afterImpostorOut(game: ImpostorGame): ImpostorGame {
+function afterImpostorOut(game: ImpostorGame, random: Random): ImpostorGame {
   const cleared = { ...game, guessingId: null };
   if (game.config.length === 'single') {
     return finish(cleared, { winner: 'innocents', reason: 'allImpostorsEliminated' });
   }
   const result = checkWinner(cleared);
-  return result ? finish(cleared, result) : { ...cleared, phase: 'round', round: game.round + 1 };
+  return result ? finish(cleared, result) : nextRound(cleared, random);
 }
 
 /**
  * Resultado da votação (IMP-05): o eliminado, ou `null` se ninguém saiu
  * (empate na fechada ou "ninguém" na aberta).
  */
-export function applyVote(game: ImpostorGame, eliminatedId: PlayerId | null): ImpostorGame {
+export function applyVote(
+  game: ImpostorGame,
+  eliminatedId: PlayerId | null,
+  random: Random,
+): ImpostorGame {
   if (game.phase !== 'round') return game;
   const single = game.config.length === 'single';
   if (eliminatedId == null || !aliveOf(game).includes(eliminatedId)) {
+    const notice: ImpostorNotice = { via: 'vote', playerId: null, wasImpostor: false };
     // IMP-06.6: na rodada única, ninguém eliminado = o impostor escapou.
-    if (single) return finish(game, { winner: 'impostors', reason: 'impostorEscaped' });
-    return { ...game, round: game.round + 1 };
+    if (single) return finish({ ...game, notice }, { winner: 'impostors', reason: 'impostorEscaped' });
+    return nextRound({ ...game, notice }, random);
   }
-  const next = { ...game, eliminated: [...game.eliminated, eliminatedId] };
-  if (!isImpostor(game, eliminatedId)) {
+  const wasImpostor = isImpostor(game, eliminatedId);
+  const next: ImpostorGame = {
+    ...game,
+    eliminated: [...game.eliminated, eliminatedId],
+    notice: { via: 'vote', playerId: eliminatedId, wasImpostor },
+  };
+  if (!wasImpostor) {
     // IMP-05.4 e IMP-06.6: inocente eliminado.
     if (single) return finish(next, { winner: 'impostors', reason: 'impostorEscaped' });
     const result = checkWinner(next);
-    return result ? finish(next, result) : { ...next, round: game.round + 1 };
+    return result ? finish(next, result) : nextRound(next, random);
   }
   // IMP-05.4: impostor eliminado pode tentar adivinhar.
   if (game.config.impostorCanGuess) return { ...next, phase: 'guess', guessingId: eliminatedId };
-  return afterImpostorOut(next);
+  return afterImpostorOut(next, random);
 }
 
 /** "O impostor acertou a palavra?" depois de ser eliminado (IMP-05.4). */
-export function answerGuess(game: ImpostorGame, correct: boolean): ImpostorGame {
+export function answerGuess(game: ImpostorGame, correct: boolean, random: Random): ImpostorGame {
   if (game.phase !== 'guess' || game.guessingId == null) return game;
+  // A tela de eliminação já mostrou o aviso junto com a pergunta.
+  const answered = { ...game, notice: null };
   if (correct) {
-    return finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: game.guessingId });
+    return finish(answered, { winner: 'impostors', reason: 'wordGuessed', guesserId: game.guessingId });
   }
-  return afterImpostorOut(game);
+  return afterImpostorOut(answered, random);
 }
 
 export type GuessError = 'notAllowed' | 'notImpostor';
@@ -356,6 +400,7 @@ export function guessDuringRound(
   game: ImpostorGame,
   playerId: PlayerId,
   correct: boolean,
+  random: Random,
 ): { ok: true; game: ImpostorGame } | { ok: false; error: GuessError } {
   if (game.phase !== 'round' || !game.config.impostorCanGuess) return { ok: false, error: 'notAllowed' };
   if (!isImpostor(game, playerId) || game.eliminated.includes(playerId)) {
@@ -366,7 +411,14 @@ export function guessDuringRound(
   }
   return {
     ok: true,
-    game: afterImpostorOut({ ...game, eliminated: [...game.eliminated, playerId] }),
+    game: afterImpostorOut(
+      {
+        ...game,
+        eliminated: [...game.eliminated, playerId],
+        notice: { via: 'guess', playerId, wasImpostor: true },
+      },
+      random,
+    ),
   };
 }
 

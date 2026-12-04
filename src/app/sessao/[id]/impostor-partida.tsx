@@ -1,87 +1,110 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { Distribution } from '@/components/impostor/distribution';
+import { Elimination } from '@/components/impostor/elimination';
+import { Result } from '@/components/impostor/result';
+import { Round } from '@/components/impostor/round';
 import { KeepAwake } from '@/components/keep-awake';
-import { PassPhone } from '@/components/pass-phone';
-import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import {
-  activeImpostorGameQuery,
+  answerImpostorGuess,
   cancelImpostorGame,
   confirmImpostorReveal,
+  dismissImpostorNotice,
+  guessImpostorDuringRound,
+  impostorGameByIdQuery,
+  voteImpostor,
 } from '@/db/impostor-repository';
 import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { nextToReveal, revealFor, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
-import { useHideSecret } from '@/hooks/use-hide-secret';
-import { useTheme } from '@/hooks/use-theme';
 
-/** Partida de Impostor em andamento (IMP-02; rodadas e votação chegam na etapa 3b). */
+/**
+ * Partida de Impostor: distribuição secreta (IMP-02), rodada de dicas (IMP-04),
+ * votação aberta e eliminação (IMP-05) e resultado (IMP-06). Cada passo é salvo
+ * no banco (IMP-08.1); esta tela só mostra a fase atual.
+ */
 export default function ImpostorGameScreen() {
   const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, gameId: gameParam } = useLocalSearchParams<{ id: string; gameId: string }>();
   const sessionId = Number(id);
+  const gameId = Number(gameParam);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
     sessionId,
   );
   const row = useDbQuery(
-    () => activeImpostorGameQuery(db, sessionId).get() ?? null,
+    () => impostorGameByIdQuery(db, gameId).get() ?? null,
     [impostorGames],
-    sessionId,
+    gameId,
   );
   const [confirmEnd, setConfirmEnd] = useState(false);
   const nameOf = (playerId: PlayerId) =>
     players.find((p) => p.id === playerId)?.name ?? 'Jogador removido';
 
-  if (!row) {
+  if (!row || row.status === 'cancelled') {
     return (
       <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Nenhuma partida de Impostor em andamento.</ThemedText>
+        <ThemedText themeColor="textSecondary">Esta partida de Impostor foi encerrada.</ThemedText>
       </ThemedView>
     );
   }
 
+  const game = row.state;
+  const notice = game.notice ?? null;
   const end = () => {
     setConfirmEnd(false);
     cancelImpostorGame(db, row.id);
     router.back();
   };
 
+  let content;
+  if (game.phase === 'distribution') {
+    // Tela cheia, sem rolagem: o nome do jogador fica centralizado (IMP-09.3).
+    return (
+      <ThemedView style={styles.container}>
+        <KeepAwake />
+        <Distribution game={game} nameOf={nameOf} onConfirm={() => confirmImpostorReveal(db, row.id)} />
+      </ThemedView>
+    );
+  } else if (game.phase === 'guess' || notice) {
+    content = (
+      <Elimination
+        game={game}
+        notice={notice}
+        nameOf={nameOf}
+        onAnswerGuess={(correct) => answerImpostorGuess(db, row.id, correct)}
+        onContinue={() => dismissImpostorNotice(db, row.id)}
+      />
+    );
+  } else if (game.phase === 'finished') {
+    content = <Result game={game} nameOf={nameOf} onDone={() => router.back()} />;
+  } else {
+    content = (
+      <Round
+        game={game}
+        nameOf={nameOf}
+        onVote={(eliminatedId) => voteImpostor(db, row.id, eliminatedId)}
+        onGuess={(playerId, correct) => guessImpostorDuringRound(db, row.id, playerId, correct)}
+        onEndGame={() => setConfirmEnd(true)}
+      />
+    );
+  }
+
   return (
     <ThemedView style={styles.container}>
       <KeepAwake />
-      {row.state.phase === 'distribution' ? (
-        <Distribution
-          game={row.state}
-          nameOf={nameOf}
-          onConfirm={() => confirmImpostorReveal(db, row.id)}
-        />
-      ) : (
-        <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-          <ThemedText type="subtitle">Todos já sabem seu papel</ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Comecem a rodada de dicas. A rodada com timer, a votação e o resultado chegam na
-            próxima versão do app.
-          </ThemedText>
-          <PrimaryButton
-            label="Encerrar partida"
-            variant="secondary"
-            onPress={() => setConfirmEnd(true)}
-          />
-        </ScrollView>
-      )}
-
+      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>{content}</ScrollView>
       <ConfirmDialog
         visible={confirmEnd}
         title="Encerrar partida?"
@@ -91,82 +114,6 @@ export default function ImpostorGameScreen() {
         onCancel={() => setConfirmEnd(false)}
       />
     </ThemedView>
-  );
-}
-
-/**
- * Distribuição secreta (IMP-02.2): passe o celular, deslize, veja a palavra ou o
- * papel de impostor e confirme. O segredo nunca fica salvo como "aberto": ao
- * voltar ou minimizar, a tela volta para "Passe o celular" (IMP-08.2, IMP-09.1).
- */
-function Distribution({
-  game,
-  nameOf,
-  onConfirm,
-}: {
-  game: ImpostorGame;
-  nameOf: (id: PlayerId) => string;
-  onConfirm: () => void;
-}) {
-  const theme = useTheme();
-  const [openFor, setOpenFor] = useState<PlayerId | null>(null);
-  useHideSecret(() => setOpenFor(null));
-  const playerId = nextToReveal(game);
-  if (playerId == null) return null;
-
-  if (openFor !== playerId) {
-    return (
-      <PassPhone
-        name={nameOf(playerId)}
-        note={`${game.revealed + 1} de ${game.participants.length}`}
-        onReveal={() => setOpenFor(playerId)}
-      />
-    );
-  }
-
-  const reveal = revealFor(game, playerId);
-  return (
-    <View style={styles.reveal}>
-      <ThemedText themeColor="textSecondary">{nameOf(playerId)}</ThemedText>
-      {reveal.role === 'innocent' ? (
-        <>
-          <ThemedText themeColor="textSecondary">A palavra secreta é</ThemedText>
-          <ThemedText type="title" style={styles.secret} accessibilityLabel={`Palavra secreta: ${reveal.word}`}>
-            {reveal.word}
-          </ThemedText>
-        </>
-      ) : (
-        <>
-          <ThemedText type="title" style={[styles.secret, { color: theme.danger }]}>
-            Você é o impostor
-          </ThemedText>
-          {reveal.hint ? (
-            <View style={[styles.hint, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText themeColor="textSecondary">Dica</ThemedText>
-              <ThemedText type="subtitle" style={styles.textCenter} accessibilityLabel={`Dica: ${reveal.hint}`}>
-                {reveal.hint}
-              </ThemedText>
-            </View>
-          ) : (
-            <ThemedText themeColor="textSecondary" style={styles.textCenter}>
-              Sem dica nesta partida. Ouça os outros e disfarce.
-            </ThemedText>
-          )}
-        </>
-      )}
-      <ThemedText type="small" themeColor="textSecondary" style={styles.textCenter}>
-        Memorize: depois de confirmar, não dá para ver de novo.
-      </ThemedText>
-      <View style={styles.button}>
-        <PrimaryButton
-          label="Confirmar"
-          onPress={() => {
-            setOpenFor(null);
-            onConfirm();
-          }}
-        />
-      </View>
-    </View>
   );
 }
 
@@ -180,38 +127,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing.four,
   },
-  textCenter: {
-    textAlign: 'center',
-  },
   content: {
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     padding: Spacing.four,
     gap: Spacing.three,
-  },
-  reveal: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-    gap: Spacing.three,
-  },
-  secret: {
-    textAlign: 'center',
-  },
-  hint: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.one,
-  },
-  button: {
-    alignSelf: 'stretch',
-    marginTop: Spacing.four,
   },
 });

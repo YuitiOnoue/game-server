@@ -65,8 +65,9 @@ export default function ImpostorWordScreen() {
       setError(wordErrorMessage[prepared.error]);
       return;
     }
+    let gameId: number;
     try {
-      startImpostorGame(db, sessionId, prepared.word);
+      gameId = startImpostorGame(db, sessionId, prepared.word);
     } catch (e) {
       if (e instanceof ImpostorError) {
         setError(
@@ -80,7 +81,10 @@ export default function ImpostorWordScreen() {
     }
     setOpen(false);
     router.dismissTo({ pathname: '/sessao/[id]/impostor', params: { id: String(sessionId) } });
-    router.push({ pathname: '/sessao/[id]/impostor-partida', params: { id: String(sessionId) } });
+    router.push({
+      pathname: '/sessao/[id]/impostor-partida',
+      params: { id: String(sessionId), gameId: String(gameId) },
+    });
   };
 
   if (!open) {
