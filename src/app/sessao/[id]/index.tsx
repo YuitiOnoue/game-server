@@ -21,6 +21,7 @@ import { activeMatchQuery } from '@/db/matches-repository';
 import { matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
+import { canOfferImpostor } from '@/domain/impostor';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'archive' | null;
@@ -85,7 +86,11 @@ export default function SessionMenuScreen() {
   }
 
   const goTo = (
-    pathname: '/sessao/[id]/jogadores' | '/sessao/[id]/sortear' | '/sessao/[id]/dados',
+    pathname:
+      | '/sessao/[id]/jogadores'
+      | '/sessao/[id]/sortear'
+      | '/sessao/[id]/dados'
+      | '/sessao/[id]/impostor',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
 
   const archive = () => {
@@ -140,6 +145,10 @@ export default function SessionMenuScreen() {
             <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
           )}
           <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
+          {/* Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores. */}
+          {canOfferImpostor(players.length) && (
+            <PrimaryButton label="Impostor" onPress={() => goTo('/sessao/[id]/impostor')} />
+          )}
           <PrimaryButton
             label="Jogadores"
             variant="secondary"
