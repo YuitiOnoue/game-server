@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 
 import {
   addPlayerToMatch,
@@ -113,4 +113,9 @@ export function onPlayerAdded(
 
 export function matchByIdQuery(db: Database, matchId: number) {
   return db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
+}
+
+/** Todas as partidas da sessão, na ordem em que começaram (RF-01.8). */
+export function sessionMatchesQuery(db: Database, sessionId: number) {
+  return db.select().from(matches).where(eq(matches.sessionId, sessionId)).orderBy(asc(matches.id));
 }

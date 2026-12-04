@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { KeepAwake } from '@/components/keep-awake';
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { TeamList } from '@/components/team-list';
@@ -91,11 +92,15 @@ export default function SessionMenuScreen() {
     setDialog(null);
     archiveSession(db, sessionId);
     router.dismissAll();
+    // Mostra o resumo da sessão ao encerrar (RF-01.8).
+    router.push({ pathname: '/arquivadas/[id]', params: { id: String(sessionId) } });
   };
 
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: session.name }} />
+      {/* Tela ligada enquanto a sessão está aberta (RNF-07). */}
+      <KeepAwake />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
