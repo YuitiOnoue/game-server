@@ -11,30 +11,34 @@ type StepperProps = {
   onChange: (value: number) => void;
   /** Usado nos rótulos de acessibilidade, ex.: "número de times". */
   label: string;
+  /** Passo de cada toque (padrão 1). */
+  step?: number;
+  /** Texto exibido para o valor (padrão: o número). */
+  format?: (value: number) => string;
 };
 
 /** Controle numérico com botões − e +. */
-export function Stepper({ value, min, max, onChange, label }: StepperProps) {
+export function Stepper({ value, min, max, onChange, label, step = 1, format = String }: StepperProps) {
   return (
     <View style={styles.row}>
       <IconButton
         icon="−"
         accessibilityLabel={`Diminuir ${label}`}
         disabled={value <= min}
-        onPress={() => onChange(Math.max(min, value - 1))}
+        onPress={() => onChange(Math.max(min, value - step))}
       />
       <ThemedText
         type="subtitle"
         style={styles.value}
-        accessibilityLabel={`${label}: ${value}`}
+        accessibilityLabel={`${label}: ${format(value)}`}
         accessibilityLiveRegion="polite">
-        {value}
+        {format(value)}
       </ThemedText>
       <IconButton
         icon="+"
         accessibilityLabel={`Aumentar ${label}`}
         disabled={value >= max}
-        onPress={() => onChange(Math.min(max, value + 1))}
+        onPress={() => onChange(Math.min(max, value + step))}
       />
     </View>
   );

@@ -1,0 +1,58 @@
+import { StyleSheet, View } from 'react-native';
+
+import { SwipeToReveal } from '@/components/swipe-to-reveal';
+import { ThemedText } from '@/components/themed-text';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+
+type PassPhoneProps = {
+  name: string;
+  /** Linha opcional abaixo do nome, ex.: "Só o mestre pode ver". */
+  note?: string;
+  onReveal: () => void;
+};
+
+/**
+ * Tela "Passe o celular para Fulano" com deslizar para revelar (RF-03.6, IMP-02.2).
+ * O nome fica em destaque, legível à distância (IMP-09.3).
+ */
+export function PassPhone({ name, note, onReveal }: PassPhoneProps) {
+  return (
+    <View style={styles.container}>
+      <ThemedText themeColor="textSecondary">Passe o celular para</ThemedText>
+      <ThemedText type="title" style={styles.name} accessibilityRole="header">
+        {name}
+      </ThemedText>
+      {note && (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+          {note}
+        </ThemedText>
+      )}
+      <View style={styles.swipe}>
+        <SwipeToReveal onReveal={onReveal} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+    gap: Spacing.four,
+  },
+  name: {
+    textAlign: 'center',
+  },
+  center: {
+    textAlign: 'center',
+  },
+  swipe: {
+    width: '100%',
+    marginTop: Spacing.four,
+  },
+});

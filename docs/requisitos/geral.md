@@ -77,7 +77,7 @@ A entrega é **faseada**. Todas as fases rodam no modo **standalone** e **offlin
 |---|---|---|
 | **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | Implementada (em validação) |
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação), exceto o resultado de jogo fora do app (RF-02.10) |
-| **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Planejada |
+| **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Em desenvolvimento |
 | **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
 | **5. Utilitários** | Timer, roleta, sorteio de quem começa | Planejada |
 | **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
@@ -100,6 +100,8 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Nova partida" ──► [Configurar partida] ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │   ou "Continuar partida", se houver uma em andamento
    ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
+   ├─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre] ──► [Distribuição secreta]
+   │   (fluxo completo em jogos/impostor.md)
    ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
    │                       └─ "Histórico" ──► [Histórico da sessão]
