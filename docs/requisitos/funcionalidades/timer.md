@@ -1,11 +1,11 @@
 # Timer
 
-> Fase: **4** · Status: **Não iniciado** · Requisitos: RF-04
+> Fase: **5** · Status: **Não iniciado** · Requisitos: RF-04
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
 Tempo por turno ou tempo total por jogador (relógio de xadrez), com alertas.
 
-## RF-04 — Timer · Fase 4
+## RF-04 — Timer · Fase 5
 - RF-04.1 Modo **tempo fixo por turno**.
 - RF-04.2 Modo **tempo total por jogador** (estilo relógio de xadrez).
 - RF-04.3 Alerta ao terminar: **som** e/ou **vibração**, ambos configuráveis.

@@ -1,6 +1,6 @@
 # Divisão de times
 
-> Fase: **1 (RF-02.3: Fase 3)** · Status: **Implementado, exceto o modo ranqueado (RF-02.3)** · Requisitos: RF-02
+> Fase: **1 (RF-02.3: Fase 4)** · Status: **Implementado, exceto o modo ranqueado (RF-02.3)** · Requisitos: RF-02
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
 Sorteio de times nos modos aleatório, manual e (futuramente) ranqueado, com restrições de formação.
@@ -8,7 +8,7 @@ Sorteio de times nos modos aleatório, manual e (futuramente) ranqueado, com res
 ## RF-02 — Divisão de times · Fase 1
 - RF-02.1 Modo **aleatório**.
 - RF-02.2 Modo **manual** (usuário arrasta/atribui jogadores aos times).
-- RF-02.3 *(Fase 3)* Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão**.
+- RF-02.3 *(Fase 4)* Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão**.
   - RF-02.3.1 **Critério de força configurável por preset**, combinando: número de vitórias, pontos acumulados e posição final em cada partida.
   - RF-02.3.2 O ranking é **separado por jogo/preset** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação).
   - RF-02.3.3 Sem histórico (primeira partida daquele jogo na sessão), o modo ranqueado fica **indisponível**. Só os modos aleatório e manual são oferecidos.
