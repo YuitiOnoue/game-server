@@ -21,7 +21,25 @@ npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint, typecheck and the tests before declaring any task done (see *Project conventions* below).
+
+## Project conventions (Auxiliar de Jogos)
+
+The app is 100% offline and its UI and docs are in Portuguese (PT-BR). The spec with numbered requirements (RF/RNF) and the phased roadmap is `docs/requisitos.md`; read it before implementing a feature, and cite the RF numbers in commits.
+
+- **Game rules live in pure TypeScript** in `src/domain/` (no React Native imports), each with a unit test next to it (`*.test.ts`).
+- **Database:** `expo-sqlite` + Drizzle. Change `src/db/schema.ts`, then run `npm run db:generate` to create a migration in `drizzle/`. Never edit a migration that is already on `main`. New queries get an integration test in `src/db/__tests__/`, which runs against an in-memory SQLite with the app's migrations (`src/db/testing/`).
+- **End-to-end tests** run on the web preview with Playwright (`e2e/`). Import `test` and `expect` from `./fixtures`, not from `@playwright/test`: the fixture fails a test on any browser console error. Each test starts with an empty database. New screen flows get an e2e test.
+- **Checks before declaring a task done or opening a PR:**
+
+```bash
+npm run lint
+npm run typecheck
+npm test            # Jest: unit + integration
+npm run test:e2e    # Playwright; starts the dev server on :8081 by itself
+```
+
+CI (`.github/workflows/ci.yml`) runs the same checks on every pull request and on pushes to `main`.
 
 ## Navigation & Routing
 
