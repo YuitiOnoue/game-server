@@ -1,6 +1,6 @@
 # Auxiliar de Jogos
 
-> Nome provisório. A identidade do app ainda está em aberto (ver [requisitos §8](docs/requisitos.md#8-itens-em-aberto--decisões-futuras)).
+> Nome provisório. A identidade do app ainda está em aberto (ver [requisitos gerais §8](docs/requisitos/geral.md#8-itens-em-aberto--decisões-futuras)).
 
 App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo, é a "mesa de apoio": organiza a sessão, sorteia times, rola dados e, nas próximas fases, controla turnos, placar, timer e mais.
 
@@ -22,7 +22,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 | **4. Utilitários** | Timer, roleta, sorteio de quem começa | ⏳ Planejada |
 | **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | ⏳ Planejada |
 
-A especificação completa, com todos os requisitos numerados (RF/RNF), está em [`docs/requisitos.md`](docs/requisitos.md).
+A especificação completa, com todos os requisitos numerados (RF/RNF), está em [`docs/requisitos/`](docs/requisitos/README.md), com um doc geral e um doc por funcionalidade.
 
 ## Funcionalidades da Fase 1
 
@@ -165,7 +165,7 @@ O GitHub Actions roda dois jobs em todo pull request e em todo push na `main`:
 ├── app.json                 # configuração do Expo (nome, ícones, pacote Android)
 ├── eas.json                 # perfis de build do EAS (preview = APK Android)
 ├── docs/
-│   └── requisitos.md        # requisitos, roadmap e decisões
+│   └── requisitos/          # requisitos: geral.md, funcionalidades/ e jogos/
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
 │   └── fixtures.ts          # test/expect que falham em erro de console
@@ -211,7 +211,7 @@ O GitHub Actions roda dois jobs em todo pull request e em todo push na `main`:
 
 ## Documentação
 
-- [`docs/requisitos.md`](docs/requisitos.md): requisitos funcionais e não funcionais, roadmap em fases, fluxo de telas da Fase 1 e itens em aberto.
+- [`docs/requisitos/`](docs/requisitos/README.md): índice e registro de IDs; [`geral.md`](docs/requisitos/geral.md) com visão, RNF, roadmap e mapa de navegação; [`funcionalidades/`](docs/requisitos/funcionalidades/) com os RF de cada utilitário; [`jogos/`](docs/requisitos/jogos/) para jogos específicos.
 - [`AGENTS.md`](AGENTS.md): orientações para agentes de IA que trabalham neste repositório.
 
 ## Licença

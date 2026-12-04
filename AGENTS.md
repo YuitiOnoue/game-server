@@ -25,7 +25,7 @@ Run lint, typecheck and the tests before declaring any task done (see *Project c
 
 ## Project conventions (Auxiliar de Jogos)
 
-The app is 100% offline and its UI and docs are in Portuguese (PT-BR). The spec with numbered requirements (RF/RNF) and the phased roadmap is `docs/requisitos.md`; read it before implementing a feature, and cite the RF numbers in commits.
+The app is 100% offline and its UI and docs are in Portuguese (PT-BR). The spec with numbered requirements (RF/RNF) and the phased roadmap is `docs/requisitos/`: start at `docs/requisitos/README.md` (index and ID registry), then read `geral.md` and the file of the feature you are implementing in `funcionalidades/` (or `jogos/` for a specific game). Cite the RF numbers in commits. Never renumber an existing RF; a new feature takes the next free number and is added to the registry in the index.
 
 - **Game rules live in pure TypeScript** in `src/domain/` (no React Native imports), each with a unit test next to it (`*.test.ts`).
 - **Database:** `expo-sqlite` + Drizzle. Change `src/db/schema.ts`, then run `npm run db:generate` to create a migration in `drizzle/`. Never edit a migration that is already on `main`. New queries get an integration test in `src/db/__tests__/`, which runs against an in-memory SQLite with the app's migrations (`src/db/testing/`).

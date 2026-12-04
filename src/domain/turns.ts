@@ -1,5 +1,5 @@
 /**
- * Ordem e controle de turnos (docs/requisitos.md, RF-03).
+ * Ordem e controle de turnos (docs/requisitos/funcionalidades/partida.md, RF-03).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
