@@ -6,48 +6,74 @@ A especificação está dividida em três partes:
 - **[funcionalidades/](funcionalidades/):** um arquivo por utilitário genérico, com os requisitos funcionais (RF), as regras confirmadas e os itens em aberto dele.
 - **[jogos/](jogos/):** jogos específicos com regras próprias, que reaproveitam os utilitários (ver [jogos/README.md](jogos/README.md)).
 
+## Onde fica cada informação
+
+Cada informação tem **um lugar só**. Os outros docs apontam para ele, sem copiar.
+
+| Informação | Lugar |
+|---|---|
+| Fase e status de cada requisito | [Registro de IDs](#registro-de-ids), abaixo |
+| Status de cada fase e o que ela entrega | [Roadmap em geral.md](geral.md#7-roadmap-em-fases) |
+| Texto do requisito, regras confirmadas, fluxo de telas e itens em aberto | Arquivo da funcionalidade ou do jogo |
+| Como rodar, testar e fazer build | [README do projeto](../../README.md) |
+| Convenções de código e de documentação | [AGENTS.md](../../AGENTS.md) |
+
+O histórico (o que mudou e quando) fica no git e nos PRs, não nos docs. Uma decisão tomada com o Yuiti pode levar a data entre parênteses, na regra que ela criou.
+
 ## Como numerar
 
-1. **Os IDs não mudam.** RF-01 a RF-11 mantêm os números originais, porque commits, testes e comentários no código citam esses números.
-2. **Funcionalidade nova** recebe o próximo RF livre (hoje, **RF-12**) e é registrada na tabela abaixo no mesmo PR que cria o arquivo dela.
+1. **Os IDs não mudam.** Commits, testes e comentários no código citam esses números. Um requisito descartado fica no registro com o status **Descartado**.
+2. **Funcionalidade nova** recebe o maior RF do registro + 1 e entra no registro **no mesmo PR** que cria o arquivo dela. Se dois PRs em paralelo pegarem o mesmo número, o segundo a entrar na `main` vai ter conflito nesta tabela: renumere o seu.
 3. **Sub-itens** seguem o padrão RF-xx.y (e RF-xx.y.z quando precisar).
-4. **RNF** ficam só em [geral.md](geral.md#5-requisitos-não-funcionais). Um RNF novo recebe o próximo número global (hoje, **RNF-09**).
+4. **RNF** ficam só em [geral.md](geral.md#5-requisitos-não-funcionais), com numeração global.
 5. **Jogos específicos** usam um prefixo próprio de 3 letras (ex.: IMP-01 para o Impostor) e citam os RF que reaproveitam.
+
+`npm run check:docs` confere links, IDs duplicados, IDs citados no código que não existem nos docs e arquivos fora do registro. A CI roda essa checagem em todo PR.
 
 ## Modelo de arquivo de funcionalidade
 
 ```markdown
 # <Nome da funcionalidade>
 
-> Fase: **N** · Status: **...** · Requisitos: RF-xx
+> Requisitos: RF-xx · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
 <Objetivo em uma ou duas frases.>
 
-## RF-xx — <Nome> · Fase N
+## RF-xx — <Nome>
 - RF-xx.1 ...
 
-## Regras confirmadas      (decisões tomadas na implementação, com data)
+## Regras confirmadas      (decisões tomadas na implementação)
 ## Fluxo de telas          (se houver)
 ## Itens em aberto         (se houver)
 ```
 
 ## Registro de IDs
 
-| ID | Funcionalidade | Arquivo | Fase |
-|---|---|---|---|
-| RF-01 | Sessão e jogadores | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 1 (RF-01.3 e RF-01.8: 2) |
-| RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 (RF-02.10: 2; RF-02.3: 4) |
-| RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 |
-| RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 5 |
-| RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 |
-| RF-06 | Sorteios e aleatoriedade (dados, moeda, roleta) | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 1 e 5 |
-| RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | 6 |
-| RF-08 | Banco de palavras/cartas | [palavras.md](funcionalidades/palavras.md) | 6 |
-| RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 |
-| RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 4 |
-| RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 |
-| IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 |
-| RNF-01 a RNF-08 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — |
+Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em validação)** (falta testar no celular), **Concluído** e **Descartado**. Um sub-item ganha linha própria quando a fase ou o status dele é diferente do requisito.
+
+| ID | Funcionalidade | Arquivo | Fase | Status |
+|---|---|---|---|---|
+| RF-01 | Sessão e jogadores | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 1 | Implementado (em validação) |
+| RF-01.3 | Partidas dentro da sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
+| RF-01.8 | Resumo ao encerrar a sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
+| RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 | Implementado (em validação) |
+| RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 4 | Planejado |
+| RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Planejado |
+| RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 5 | Planejado |
+| RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-06 | Sorteios e aleatoriedade (dados, moeda, roleta) | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 1 | Implementado (em validação) |
+| RF-06.1 | Sorteio de quem começa | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 5 | Planejado |
+| RF-06.3 | Roleta | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 5 | Planejado |
+| RF-06.4 | Sorteio com ou sem reposição | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 5 | Planejado |
+| RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | 6 | Planejado |
+| RF-08 | Banco de palavras/cartas | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
+| RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Planejado |
+| RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 4 | Planejado |
+| RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Planejado |
+| RNF-01 a RNF-08 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
+| RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
 
 **Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)).

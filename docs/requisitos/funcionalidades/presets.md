@@ -1,11 +1,11 @@
 # Presets / jogos configurados
 
-> Fase: **4** · Status: **Não iniciado** · Requisitos: RF-10
+> Requisitos: RF-10 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
 Conjuntos salvos de utilitários habilitados e seus parâmetros, reutilizáveis entre sessões e compartilháveis por QR code.
 
-## RF-10 — Presets / jogos configurados · Fase 4
+## RF-10 — Presets / jogos configurados
 - RF-10.1 Criar um preset escolhendo quais utilitários ficam habilitados (checkboxes).
 - RF-10.2 Parametrizar cada utilitário dentro do preset (timer, placar, regras de turno etc.).
 - RF-10.3 Salvar, editar, duplicar e excluir presets.

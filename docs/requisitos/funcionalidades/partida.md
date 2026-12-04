@@ -1,11 +1,11 @@
 # Partida: turnos, placar e desfazer
 
-> Fase: **2** · Status: **Em desenvolvimento** · Requisitos: RF-03, RF-05, RF-11
+> Requisitos: RF-03, RF-05, RF-11 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
 Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a condição de vitória e o desfazer.
 
-## RF-03 — Ordem e controle de turnos · Fase 2
+## RF-03 — Ordem e controle de turnos
 - RF-03.1 Indicar claramente de quem é a vez (jogador ou time).
 - RF-03.2 Ordem circular padrão.
 - RF-03.3 Regras opcionais, cada uma habilitável por checkbox:
@@ -19,7 +19,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - **por time com rodízio interno:** a vez alterna entre os times e, dentro de cada time, roda o jogador da vez (ex.: quem desenha no Imagem & Ação).
 - RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno.
 
-## RF-05 — Placar e pontuação · Fase 2
+## RF-05 — Placar e pontuação
 - RF-05.1 Pontuação por jogador ou por time.
 - RF-05.2 Registro por rodada.
 - RF-05.3 **Condição de vitória parametrizável por jogo**, por exemplo:
@@ -32,7 +32,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - RF-05.7 Ao atingir a condição de vitória, o app **pergunta** se quer encerrar ("Fulano venceu, encerrar partida?"). O usuário pode confirmar ou continuar jogando.
 - RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar desempate por **decisão manual** (o grupo escolhe o vencedor entre os empatados).
 
-## RF-11 — Desfazer · Fase 2
+## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
 - RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
 
