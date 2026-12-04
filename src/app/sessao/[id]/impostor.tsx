@@ -51,7 +51,12 @@ export default function ImpostorMenuScreen() {
           <>
             <PrimaryButton
               label="Continuar partida"
-              onPress={() => router.push({ pathname: '/sessao/[id]/impostor-partida', params })}
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/impostor-partida',
+                  params: { ...params, gameId: String(active.id) },
+                })
+              }
             />
             <PrimaryButton
               label="Encerrar partida"

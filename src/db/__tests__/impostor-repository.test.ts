@@ -5,13 +5,17 @@ import { DEFAULT_IMPOSTOR_CONFIG, nextToReveal } from '../../domain/impostor';
 import { seededRandom } from '../../domain/random';
 import {
   activeImpostorGameQuery,
+  answerImpostorGuess,
   cancelImpostorGame,
   confirmImpostorReveal,
+  dismissImpostorNotice,
+  guessImpostorDuringRound,
   impostorGameByIdQuery,
   ImpostorError,
   loadImpostorConfig,
   saveImpostorConfig,
   startImpostorGame,
+  voteImpostor,
 } from '../impostor-repository';
 import { createSession, removePlayer, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
@@ -81,4 +85,45 @@ it('encerrar sem resultado libera uma nova partida', () => {
   // Partida encerrada não muda mais.
   expect(confirmImpostorReveal(db, id).revealed).toBe(0);
   expect(startImpostorGame(db, sessionId, word)).toBeGreaterThan(id);
+});
+
+describe('rodadas e votação (IMP-04, IMP-05, IMP-06)', () => {
+  let id: number;
+  let impostor: number;
+  beforeEach(() => {
+    saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+    id = startImpostorGame(db, sessionId, word, seededRandom(3));
+    for (let i = 0; i < 3; i++) confirmImpostorReveal(db, id);
+    impostor = impostorGameByIdQuery(db, id).get()!.state.impostors[0];
+  });
+
+  it('eliminar o impostor pede o palpite; errar dá vitória aos inocentes', () => {
+    expect(impostorGameByIdQuery(db, id).get()!.state.starterId).not.toBeNull();
+    voteImpostor(db, id, impostor);
+    expect(impostorGameByIdQuery(db, id).get()!.state.phase).toBe('guess');
+    answerImpostorGuess(db, id, false);
+    const row = impostorGameByIdQuery(db, id).get()!;
+    expect(row.status).toBe('finished');
+    expect(row.finishedAt).not.toBeNull();
+    expect(row.state.result?.winner).toBe('innocents');
+    expect(activeImpostorGameQuery(db, sessionId).get()).toBeUndefined();
+  });
+
+  it('o aviso da eliminação some depois do fim da partida', () => {
+    const innocent = ids.slice(1).find((p) => p !== impostor)!;
+    voteImpostor(db, id, innocent);
+    expect(impostorGameByIdQuery(db, id).get()!.state.notice?.playerId).toBe(innocent);
+    dismissImpostorNotice(db, id);
+    const row = impostorGameByIdQuery(db, id).get()!;
+    expect(row.state.notice).toBeNull();
+    expect(row.state.result?.reason).toBe('impostorEscaped');
+  });
+
+  it('palpite durante a rodada confere se é impostor', () => {
+    const innocent = ids.slice(1).find((p) => p !== impostor)!;
+    expect(guessImpostorDuringRound(db, id, innocent, true)).toBe('notImpostor');
+    expect(impostorGameByIdQuery(db, id).get()!.state.phase).toBe('round');
+    expect(guessImpostorDuringRound(db, id, impostor, true)).toBeNull();
+    expect(impostorGameByIdQuery(db, id).get()!.state.result?.reason).toBe('wordGuessed');
+  });
 });

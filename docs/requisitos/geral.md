@@ -101,6 +101,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │   ou "Continuar partida", se houver uma em andamento
    ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
    ├─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre] ──► [Distribuição secreta]
+   │   ──► [Rodada de dicas] ──► [Votação] ──► [Eliminação] ──► [Resultado]
    │   (fluxo completo em jogos/impostor.md)
    ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]

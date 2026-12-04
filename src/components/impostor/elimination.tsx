@@ -1,0 +1,82 @@
+import { StyleSheet, View } from 'react-native';
+
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import type { ImpostorGame, ImpostorNotice } from '@/domain/impostor';
+import type { PlayerId } from '@/domain/teams';
+import { useTheme } from '@/hooks/use-theme';
+
+type EliminationProps = {
+  game: ImpostorGame;
+  notice: ImpostorNotice | null;
+  nameOf: (id: PlayerId) => string;
+  /** IMP-05.4: resposta do "acertou a palavra?" (só na fase `guess`). */
+  onAnswerGuess: (correct: boolean) => void;
+  onContinue: () => void;
+};
+
+/**
+ * Tela de eliminação (IMP-05.4): quem saiu e se era impostor. Se era impostor e o
+ * palpite está ligado, pergunta se ele acertou a palavra.
+ */
+export function Elimination({ game, notice, nameOf, onAnswerGuess, onContinue }: EliminationProps) {
+  const theme = useTheme();
+  const guessing = game.phase === 'guess' && game.guessingId != null;
+  const playerId = notice?.playerId ?? (guessing ? game.guessingId : null);
+  const wasImpostor = notice?.wasImpostor ?? guessing;
+
+  const title =
+    playerId == null
+      ? 'Ninguém foi eliminado'
+      : notice?.via === 'guess'
+        ? `${nameOf(playerId)} errou a palavra e saiu do jogo`
+        : `${nameOf(playerId)} saiu do jogo`;
+
+  return (
+    <>
+      <ThemedText type="subtitle" accessibilityRole="header">
+        {title}
+      </ThemedText>
+      {playerId != null && notice?.via !== 'guess' && (
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: wasImpostor ? theme.danger : theme.backgroundElement },
+          ]}>
+          <ThemedText
+            type="subtitle"
+            style={[styles.center, wasImpostor && { color: theme.onAccent }]}>
+            {wasImpostor ? 'Era impostor!' : 'Não era impostor'}
+          </ThemedText>
+        </View>
+      )}
+      {guessing ? (
+        <>
+          <ThemedText themeColor="textSecondary">
+            Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou
+            a palavra?
+          </ThemedText>
+          <PrimaryButton label="Acertou" onPress={() => onAnswerGuess(true)} />
+          <PrimaryButton label="Errou" variant="secondary" onPress={() => onAnswerGuess(false)} />
+        </>
+      ) : (
+        <PrimaryButton
+          label={game.phase === 'finished' ? 'Ver resultado' : 'Próxima rodada'}
+          onPress={onContinue}
+        />
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    alignItems: 'center',
+  },
+  center: {
+    textAlign: 'center',
+  },
+});
