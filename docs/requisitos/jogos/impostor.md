@@ -117,6 +117,13 @@ Decisões de Yuiti na entrevista de 2026-12-04:
 - No modo mestre, o mestre escreve uma palavra nova a cada partida; o banco da sessão (IMP-03.5) é só do modo jogadores.
 - Na votação fechada ninguém vota em si mesmo, e eliminados não votam. Na votação aberta, quem marca o resultado é o mestre (ou quem estiver com o celular, se não houver mestre).
 
+Decisões da implementação da etapa 3a (2026-12-04), a validar:
+- A dica aparece **só para o impostor**; os inocentes veem apenas a palavra.
+- A dica é **obrigatória** quando o impostor a recebe (IMP-01.3) e opcional quando não recebe.
+- A configuração é salva ao tocar em "Continuar" na tela de configuração (IMP-01.9).
+- O jogo aparece no menu da sessão a partir de 3 jogadores; no modo mestre a tela de configuração pede 4 (3 participantes + mestre).
+- "Encerrar partida" termina a partida sem resultado e sem pontos.
+
 ## Fluxo de telas
 
 ```

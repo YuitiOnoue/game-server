@@ -9,6 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 
 import type { DiceSelection, RollGroup } from '../domain/dice';
+import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
 
@@ -185,3 +186,37 @@ export const matches = sqliteTable(
 );
 
 export type MatchRow = typeof matches.$inferSelect;
+
+/** Última configuração do Impostor usada na sessão (IMP-01.9). */
+export const impostorSettings = sqliteTable('impostor_settings', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  config: text('config', { mode: 'json' }).$type<ImpostorConfig>().notNull(),
+});
+
+/**
+ * Partidas de Impostor da sessão. O estado inteiro (palavra, impostores, fase) fica
+ * em JSON e é salvo a cada passo (IMP-08.1). Uma em andamento por sessão.
+ * `cancelled` = encerrada sem resultado.
+ */
+export const impostorGames = sqliteTable(
+  'impostor_games',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: ['playing', 'finished', 'cancelled'] })
+      .notNull()
+      .default('playing'),
+    state: text('state', { mode: 'json' }).$type<ImpostorGame>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [index('impostor_games_session_idx').on(table.sessionId)],
+);
+
+export type ImpostorGameRow = typeof impostorGames.$inferSelect;

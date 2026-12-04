@@ -21,6 +21,10 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/dado" options={{ title: 'Dado personalizado' }} />
           <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
           <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
+          <Stack.Screen name="sessao/[id]/impostor" options={{ title: 'Impostor' }} />
+          <Stack.Screen name="sessao/[id]/impostor-configurar" options={{ title: 'Configurar Impostor' }} />
+          <Stack.Screen name="sessao/[id]/impostor-palavra" options={{ title: 'Palavra secreta' }} />
+          <Stack.Screen name="sessao/[id]/impostor-partida" options={{ title: 'Impostor' }} />
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
           <Stack.Screen name="arquivadas/index" options={{ title: 'Sessões arquivadas' }} />
           <Stack.Screen name="arquivadas/[id]" options={{ title: 'Sessão arquivada' }} />

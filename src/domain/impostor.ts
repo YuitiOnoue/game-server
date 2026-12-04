@@ -1,0 +1,403 @@
+/**
+ * Jogo Impostor (docs/requisitos/jogos/impostor.md, IMP-01 a IMP-09).
+ * TypeScript puro: sem dependência de React Native ou do banco.
+ *
+ * O estado inteiro da partida é serializável em JSON, para ser salvo a cada passo
+ * (IMP-08.1). Toda mudança devolve um estado novo.
+ */
+
+import type { Random } from './random';
+import type { PlayerId } from './teams';
+
+export type WordSource = 'master' | 'players';
+export type VoteMode = 'open' | 'closed';
+export type GameLength = 'single' | 'multi';
+
+/** Configuração da partida, definida antes de começar (IMP-01). */
+export type ImpostorConfig = {
+  /** IMP-01.1: quem informa a palavra. */
+  wordSource: WordSource;
+  /** IMP-01.1: jogador da sessão que conduz o jogo e não participa (modo mestre). */
+  masterId: PlayerId | null;
+  /** IMP-01.10: rodada única (padrão) ou várias rodadas. */
+  length: GameLength;
+  /** IMP-01.2: só vale no modo várias rodadas; na rodada única há 1 impostor. */
+  impostorCount: number;
+  /** IMP-01.3 */
+  impostorGetsHint: boolean;
+  /** IMP-01.4 */
+  impostorCanGuess: boolean;
+  /** IMP-01.5 */
+  voting: VoteMode;
+  /** IMP-01.6: timer da rodada de dicas, em segundos. */
+  timer: { enabled: boolean; seconds: number };
+  /** IMP-01.7: pontos para cada jogador do lado vencedor. */
+  points: { innocents: number; impostors: number };
+};
+
+export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
+  wordSource: 'master',
+  masterId: null,
+  length: 'single',
+  impostorCount: 1,
+  impostorGetsHint: true,
+  impostorCanGuess: true,
+  voting: 'open',
+  timer: { enabled: true, seconds: 120 },
+  points: { innocents: 1, impostors: 2 },
+};
+
+/** IMP-01.8: mínimo de participantes (o mestre não conta). */
+export const MIN_PARTICIPANTS = 3;
+export const MAX_POINTS = 99;
+export const TIMER_STEP_SECONDS = 30;
+export const MIN_TIMER_SECONDS = 30;
+export const MAX_TIMER_SECONDS = 600;
+export const MAX_WORD_LENGTH = 40;
+export const MAX_HINT_LENGTH = 60;
+
+/** Quem joga a partida: os jogadores da sessão, menos o mestre (IMP-01.1). */
+export function participantsOf(players: readonly PlayerId[], config: ImpostorConfig): PlayerId[] {
+  if (config.wordSource !== 'master') return [...players];
+  return players.filter((id) => id !== config.masterId);
+}
+
+/** IMP-01.2: no início, os impostores precisam ser menos que os inocentes. */
+export function maxImpostors(participantCount: number): number {
+  return Math.max(1, Math.floor((participantCount - 1) / 2));
+}
+
+/** Número de impostores que a partida terá de fato (IMP-01.10: rodada única tem 1). */
+export function impostorCountOf(config: ImpostorConfig): number {
+  return config.length === 'single' ? 1 : config.impostorCount;
+}
+
+/** IMP-01.8: o jogo só aparece no menu com participantes suficientes. */
+export function canOfferImpostor(playerCount: number): boolean {
+  return playerCount >= MIN_PARTICIPANTS;
+}
+
+/**
+ * Ajusta uma configuração salva (IMP-01.9) aos jogadores atuais da sessão:
+ * o mestre que saiu da sessão deixa de ser mestre e o número de impostores
+ * fica dentro do permitido.
+ */
+export function normalizeConfig(
+  saved: Partial<ImpostorConfig> | null | undefined,
+  players: readonly PlayerId[],
+): ImpostorConfig {
+  const config: ImpostorConfig = {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    ...saved,
+    timer: { ...DEFAULT_IMPOSTOR_CONFIG.timer, ...saved?.timer },
+    points: { ...DEFAULT_IMPOSTOR_CONFIG.points, ...saved?.points },
+  };
+  if (config.masterId != null && !players.includes(config.masterId)) config.masterId = null;
+  const participants = participantsOf(players, config).length;
+  config.impostorCount = clamp(config.impostorCount, 1, maxImpostors(participants));
+  config.timer.seconds = clamp(config.timer.seconds, MIN_TIMER_SECONDS, MAX_TIMER_SECONDS);
+  config.points.innocents = clamp(config.points.innocents, 0, MAX_POINTS);
+  config.points.impostors = clamp(config.points.impostors, 0, MAX_POINTS);
+  return config;
+}
+
+export type ConfigError = 'missingMaster' | 'tooFewParticipants' | 'tooManyImpostors';
+
+export const configErrorMessage: Record<ConfigError, string> = {
+  missingMaster: 'Escolha quem vai ser o mestre.',
+  tooFewParticipants: `São precisos pelo menos ${MIN_PARTICIPANTS} jogadores participando (o mestre não conta).`,
+  tooManyImpostors: 'Os impostores precisam ser menos que os inocentes.',
+};
+
+/** Confere a configuração contra os jogadores da sessão. `null` = pode começar. */
+export function validateConfig(
+  config: ImpostorConfig,
+  players: readonly PlayerId[],
+): ConfigError | null {
+  if (config.wordSource === 'master' && (config.masterId == null || !players.includes(config.masterId))) {
+    return 'missingMaster';
+  }
+  const participants = participantsOf(players, config).length;
+  if (participants < MIN_PARTICIPANTS) return 'tooFewParticipants';
+  const impostors = impostorCountOf(config);
+  if (impostors < 1 || impostors >= participants - impostors) return 'tooManyImpostors';
+  return null;
+}
+
+export type SecretWord = {
+  text: string;
+  hint: string;
+  /** IMP-03.3: autor da palavra, que nunca pode ser impostor. `null` no modo mestre. */
+  authorId: PlayerId | null;
+};
+
+export type WordError = 'emptyWord' | 'emptyHint';
+
+export const wordErrorMessage: Record<WordError, string> = {
+  emptyWord: 'Escreva a palavra secreta.',
+  emptyHint: 'Escreva a dica para o impostor.',
+};
+
+/** Palavra e dica limpas. A dica é obrigatória quando o impostor a recebe (IMP-01.3). */
+export function prepareWord(
+  config: ImpostorConfig,
+  text: string,
+  hint: string,
+  authorId: PlayerId | null = null,
+): { ok: true; word: SecretWord } | { ok: false; error: WordError } {
+  const word = text.trim().replace(/\s+/g, ' ');
+  const cleanHint = hint.trim().replace(/\s+/g, ' ');
+  if (!word) return { ok: false, error: 'emptyWord' };
+  if (config.impostorGetsHint && !cleanHint) return { ok: false, error: 'emptyHint' };
+  return { ok: true, word: { text: word, hint: cleanHint, authorId } };
+}
+
+export type WinReason =
+  /** IMP-06.1 */
+  | 'allImpostorsEliminated'
+  /** IMP-06.2 */
+  | 'impostorsOutnumber'
+  /** IMP-06.2 e IMP-04.5 */
+  | 'wordGuessed'
+  /** IMP-06.6 */
+  | 'impostorEscaped';
+
+export type ImpostorResult = {
+  /** IMP-06.5: a vitória é por lado. */
+  winner: 'impostors' | 'innocents';
+  reason: WinReason;
+  /** Impostor que acertou a palavra, quando o motivo é `wordGuessed`. */
+  guesserId?: PlayerId;
+};
+
+export type ImpostorPhase =
+  /** IMP-02: passa e repassa para cada participante ver o seu papel. */
+  | 'distribution'
+  /** IMP-04 e IMP-05: rodada de dicas e votação. */
+  | 'round'
+  /** IMP-05.4: um impostor eliminado vai tentar adivinhar a palavra. */
+  | 'guess'
+  | 'finished';
+
+export type ImpostorGame = {
+  config: ImpostorConfig;
+  /** Participantes na ordem da sessão; o mestre não entra (IMP-01.1). */
+  participants: PlayerId[];
+  word: SecretWord;
+  impostors: PlayerId[];
+  phase: ImpostorPhase;
+  /** IMP-02.2: quantos participantes já viram e confirmaram o seu papel. */
+  revealed: number;
+  /** Rodada atual, a partir de 1. */
+  round: number;
+  eliminated: PlayerId[];
+  /** Impostor eliminado que vai dar o palpite (fase `guess`). */
+  guessingId: PlayerId | null;
+  result: ImpostorResult | null;
+};
+
+/** Sorteia os impostores, nunca o autor da palavra (IMP-02.1, IMP-03.3). */
+export function drawImpostors(
+  participants: readonly PlayerId[],
+  count: number,
+  random: Random,
+  excluded: PlayerId | null = null,
+): PlayerId[] {
+  const pool = participants.filter((id) => id !== excluded);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const chosen = new Set(pool.slice(0, count));
+  // Mantém a ordem da sessão para não revelar nada pela ordem da lista.
+  return participants.filter((id) => chosen.has(id));
+}
+
+/** Começa a partida: sorteia os impostores e abre a distribuição secreta (IMP-02). */
+export function createGame(setup: {
+  config: ImpostorConfig;
+  players: readonly PlayerId[];
+  word: SecretWord;
+  random: Random;
+}): { ok: true; game: ImpostorGame } | { ok: false; error: ConfigError } {
+  const { config, players, word, random } = setup;
+  const error = validateConfig(config, players);
+  if (error) return { ok: false, error };
+  const participants = participantsOf(players, config);
+  const count = impostorCountOf(config);
+  // O autor que saiu da sessão não está entre os participantes (IMP-03.8): nada a excluir.
+  const eligible = participants.filter((id) => id !== word.authorId).length;
+  if (eligible < count) return { ok: false, error: 'tooManyImpostors' };
+  return {
+    ok: true,
+    game: {
+      config: { ...config, impostorCount: count },
+      participants,
+      word,
+      impostors: drawImpostors(participants, count, random, word.authorId),
+      phase: 'distribution',
+      revealed: 0,
+      round: 1,
+      eliminated: [],
+      guessingId: null,
+      result: null,
+    },
+  };
+}
+
+export function isImpostor(game: ImpostorGame, playerId: PlayerId): boolean {
+  return game.impostors.includes(playerId);
+}
+
+/** Quem deve receber o celular na distribuição (IMP-02.2), ou `null` se acabou. */
+export function nextToReveal(game: ImpostorGame): PlayerId | null {
+  if (game.phase !== 'distribution') return null;
+  return game.participants[game.revealed] ?? null;
+}
+
+export type Reveal =
+  | { role: 'innocent'; word: string }
+  /** IMP-02.3: o impostor não sabe quem são os outros. */
+  | { role: 'impostor'; hint: string | null };
+
+/** O que a tela de revelação mostra para o jogador (IMP-02.2, passo 3). */
+export function revealFor(game: ImpostorGame, playerId: PlayerId): Reveal {
+  if (isImpostor(game, playerId)) {
+    return { role: 'impostor', hint: game.config.impostorGetsHint ? game.word.hint : null };
+  }
+  return { role: 'innocent', word: game.word.text };
+}
+
+/**
+ * "Confirmar" na tela de revelação (IMP-02.2, passo 4): passa para o próximo.
+ * Depois do último, começa a rodada de dicas. Não há como voltar (IMP-02.4).
+ */
+export function confirmReveal(game: ImpostorGame): ImpostorGame {
+  if (game.phase !== 'distribution') return game;
+  const revealed = game.revealed + 1;
+  return {
+    ...game,
+    revealed,
+    phase: revealed >= game.participants.length ? 'round' : 'distribution',
+  };
+}
+
+export function aliveOf(game: ImpostorGame): PlayerId[] {
+  return game.participants.filter((id) => !game.eliminated.includes(id));
+}
+
+/**
+ * Condições de vitória do modo várias rodadas (IMP-06.1, IMP-06.2), olhando só
+ * quem ainda está no jogo. `null` = o jogo continua.
+ */
+export function checkWinner(game: ImpostorGame): ImpostorResult | null {
+  const alive = aliveOf(game);
+  const impostors = alive.filter((id) => isImpostor(game, id)).length;
+  const innocents = alive.length - impostors;
+  if (impostors === 0) return { winner: 'innocents', reason: 'allImpostorsEliminated' };
+  if (impostors >= innocents) return { winner: 'impostors', reason: 'impostorsOutnumber' };
+  return null;
+}
+
+function finish(game: ImpostorGame, result: ImpostorResult): ImpostorGame {
+  return { ...game, phase: 'finished', guessingId: null, result };
+}
+
+/** Depois de um impostor sair sem acertar a palavra: fim ou próxima rodada. */
+function afterImpostorOut(game: ImpostorGame): ImpostorGame {
+  const cleared = { ...game, guessingId: null };
+  if (game.config.length === 'single') {
+    return finish(cleared, { winner: 'innocents', reason: 'allImpostorsEliminated' });
+  }
+  const result = checkWinner(cleared);
+  return result ? finish(cleared, result) : { ...cleared, phase: 'round', round: game.round + 1 };
+}
+
+/**
+ * Resultado da votação (IMP-05): o eliminado, ou `null` se ninguém saiu
+ * (empate na fechada ou "ninguém" na aberta).
+ */
+export function applyVote(game: ImpostorGame, eliminatedId: PlayerId | null): ImpostorGame {
+  if (game.phase !== 'round') return game;
+  const single = game.config.length === 'single';
+  if (eliminatedId == null || !aliveOf(game).includes(eliminatedId)) {
+    // IMP-06.6: na rodada única, ninguém eliminado = o impostor escapou.
+    if (single) return finish(game, { winner: 'impostors', reason: 'impostorEscaped' });
+    return { ...game, round: game.round + 1 };
+  }
+  const next = { ...game, eliminated: [...game.eliminated, eliminatedId] };
+  if (!isImpostor(game, eliminatedId)) {
+    // IMP-05.4 e IMP-06.6: inocente eliminado.
+    if (single) return finish(next, { winner: 'impostors', reason: 'impostorEscaped' });
+    const result = checkWinner(next);
+    return result ? finish(next, result) : { ...next, round: game.round + 1 };
+  }
+  // IMP-05.4: impostor eliminado pode tentar adivinhar.
+  if (game.config.impostorCanGuess) return { ...next, phase: 'guess', guessingId: eliminatedId };
+  return afterImpostorOut(next);
+}
+
+/** "O impostor acertou a palavra?" depois de ser eliminado (IMP-05.4). */
+export function answerGuess(game: ImpostorGame, correct: boolean): ImpostorGame {
+  if (game.phase !== 'guess' || game.guessingId == null) return game;
+  if (correct) {
+    return finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: game.guessingId });
+  }
+  return afterImpostorOut(game);
+}
+
+export type GuessError = 'notAllowed' | 'notImpostor';
+
+/**
+ * "Impostor vai adivinhar" durante a rodada (IMP-04.5). O app confere se o
+ * jogador é mesmo impostor; se não for, nada muda. Errar elimina o impostor.
+ */
+export function guessDuringRound(
+  game: ImpostorGame,
+  playerId: PlayerId,
+  correct: boolean,
+): { ok: true; game: ImpostorGame } | { ok: false; error: GuessError } {
+  if (game.phase !== 'round' || !game.config.impostorCanGuess) return { ok: false, error: 'notAllowed' };
+  if (!isImpostor(game, playerId) || game.eliminated.includes(playerId)) {
+    return { ok: false, error: 'notImpostor' };
+  }
+  if (correct) {
+    return { ok: true, game: finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: playerId }) };
+  }
+  return {
+    ok: true,
+    game: afterImpostorOut({ ...game, eliminated: [...game.eliminated, playerId] }),
+  };
+}
+
+/** IMP-06.5: todos os jogadores do lado vencedor, inclusive os eliminados. */
+export function winnersOf(game: ImpostorGame): PlayerId[] {
+  if (!game.result) return [];
+  const impostorsWon = game.result.winner === 'impostors';
+  return game.participants.filter((id) => isImpostor(game, id) === impostorsWon);
+}
+
+/** Texto do motivo da vitória (IMP-06.3). */
+export function winReasonText(result: ImpostorResult, nameOf: (id: PlayerId) => string): string {
+  switch (result.reason) {
+    case 'allImpostorsEliminated':
+      return 'Os inocentes eliminaram todos os impostores';
+    case 'impostorsOutnumber':
+      return 'Os impostores ficaram em número igual ou maior que os inocentes';
+    case 'wordGuessed':
+      return `${result.guesserId != null ? nameOf(result.guesserId) : 'O impostor'} (impostor) acertou a palavra`;
+    case 'impostorEscaped':
+      return 'O impostor escapou da votação';
+  }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/** Duração do timer como "m:ss" (IMP-01.6). */
+export function formatSeconds(total: number): string {
+  const seconds = Math.max(0, Math.round(total));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
