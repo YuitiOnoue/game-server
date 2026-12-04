@@ -25,6 +25,7 @@ Sorteio de times nos modos aleatório, manual e (futuramente) ranqueado, com res
 - RF-02.9 O **último sorteio** fica salvo na sessão e é **exibido no menu principal**.
 - RF-02.10 *(Fase 2)* **Resultado de jogo fora do app:** para jogos que acontecem fora do app (sem partida, placar ou turnos), o usuário registra quem venceu direto no menu principal.
   - No card do último sorteio (RF-02.9), um botão **"Informar resultado"** mostra uma opção por time ("Time 1 venceu", "Time 2 venceu"…) e **"Empate"**.
+  - Guarda **só o vencedor** (ou empate geral), mesmo com 3 ou mais times. Posições (1º, 2º, 3º) e empate entre só alguns times ficam para o futuro *(decidido em 2026-12-04)*.
   - O nome do jogo é **opcional**. Se ficar vazio, o resultado aparece como "Jogo fora do app".
   - Só pode haver **um resultado por sorteio**. Depois de registrado, o card mostra o resultado (ex.: "Time 2 venceu") com a opção de **desfazer**, que vale até o próximo sorteio.
   - Logo após registrar o resultado, o app mostra o atalho **"Sortear novos times?"**. Ele abre a tela de sorteio com a configuração e as restrições salvas (RF-02.5).
@@ -33,5 +34,4 @@ Sorteio de times nos modos aleatório, manual e (futuramente) ranqueado, com res
 
 ## Itens em aberto
 
-- **Resultado fora do app (RF-02.10).** Proposto em 2026-12-04. Falta confirmar: se o resultado também deve guardar posições (1º, 2º, 3º) quando houver 3 ou mais times, e se o empate pode ser só entre alguns times.
 - **Ranqueamento.** Critérios definidos (RF-02.3.1). Falta definir os pesos padrão da combinação e como tratar um jogador que entrou no meio da sessão sem histórico naquele jogo.
