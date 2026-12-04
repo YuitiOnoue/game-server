@@ -38,14 +38,14 @@ export const COIN: DieType = {
   summable: false,
 };
 
-/** Dados padrão e moeda, na ordem em que aparecem na tela (RF-06.2, RF-06.7). */
+/** Moeda e dados padrão, na ordem em que aparecem na tela (RF-06.2, RF-06.7). */
 export const STANDARD_DICE: readonly DieType[] = [
+  COIN,
   standardDie(4),
   standardDie(6),
   standardDie(10),
   standardDie(20),
   standardDie(100),
-  COIN,
 ];
 
 export type CustomDie = { id: number; name: string; faces: string[] };
@@ -108,7 +108,7 @@ export function selectedDiceCount(selection: DiceSelection): number {
   return Object.values(selection).reduce((sum, count) => sum + count, 0);
 }
 
-/** Resumo da seleção, ex.: "1×d20 + 2×d6 + 1×Moeda". */
+/** Resumo da seleção, ex.: "1×Moeda + 2×d6 + 1×d20". */
 export function describeSelection(selection: DiceSelection, dice: readonly DieType[]): string {
   return dice
     .filter((d) => (selection[d.key] ?? 0) > 0)
@@ -162,7 +162,7 @@ export function rollDice(
   return { groups, total: sumGroups(groups) };
 }
 
-/** Resultado em uma linha, ex.: "d20: 14 · d6: 3, 5 · Moeda: Cara" (RF-06.10). */
+/** Resultado em uma linha, ex.: "Moeda: Cara · d6: 3, 5 · d20: 14" (RF-06.10). */
 export function formatRoll(groups: readonly RollGroup[]): string {
   return groups.map((g) => `${g.label}: ${g.values.join(', ')}`).join(' · ');
 }
