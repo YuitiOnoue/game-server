@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PrimaryButton } from '@/components/primary-button';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
@@ -80,76 +81,78 @@ export default function CustomDieScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: existing ? 'Editar dado' : 'Novo dado' }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.section}>
-          <ThemedText type="smallBold">Nome do dado</ThemedText>
-          <TextField
-            value={name}
-            onChangeText={(text) => {
-              setError(null);
-              setName(text);
-            }}
-            placeholder="Ex.: Cores, Direção, Bônus"
-            maxLength={MAX_DIE_NAME_LENGTH}
-            accessibilityLabel="Nome do dado"
-            autoFocus={!existing}
-          />
-        </View>
+      <KeyboardAvoidingScreen>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Nome do dado</ThemedText>
+            <TextField
+              value={name}
+              onChangeText={(text) => {
+                setError(null);
+                setName(text);
+              }}
+              placeholder="Ex.: Cores, Direção, Bônus"
+              maxLength={MAX_DIE_NAME_LENGTH}
+              accessibilityLabel="Nome do dado"
+              autoFocus={!existing}
+            />
+          </View>
 
-        <View style={styles.section}>
-          <ThemedText type="smallBold">Quantidade de faces</ThemedText>
-          <Stepper
-            value={faces.length}
-            min={MIN_CUSTOM_FACES}
-            max={MAX_CUSTOM_FACES}
-            onChange={(count) => {
-              setError(null);
-              setFaces((current) => resizeFaces(current, count));
-            }}
-            label="quantidade de faces"
-          />
-        </View>
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Quantidade de faces</ThemedText>
+            <Stepper
+              value={faces.length}
+              min={MIN_CUSTOM_FACES}
+              max={MAX_CUSTOM_FACES}
+              onChange={(count) => {
+                setError(null);
+                setFaces((current) => resizeFaces(current, count));
+              }}
+              label="quantidade de faces"
+            />
+          </View>
 
-        <View style={styles.section}>
-          <ThemedText type="smallBold">Valor de cada face</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Texto livre. Faces com números inteiros (ex.: 3, -1) entram na soma.
-          </ThemedText>
-          {faces.map((face, index) => (
-            <View key={index} style={styles.faceRow}>
-              <ThemedText themeColor="textSecondary" style={styles.faceNumber}>
-                {index + 1}
-              </ThemedText>
-              <View style={styles.faceField}>
-                <TextField
-                  value={face}
-                  onChangeText={(text) => setFace(index, text)}
-                  placeholder={`Face ${index + 1}`}
-                  maxLength={MAX_FACE_LENGTH}
-                  accessibilityLabel={`Face ${index + 1}`}
-                />
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Valor de cada face</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Texto livre. Faces com números inteiros (ex.: 3, -1) entram na soma.
+            </ThemedText>
+            {faces.map((face, index) => (
+              <View key={index} style={styles.faceRow}>
+                <ThemedText themeColor="textSecondary" style={styles.faceNumber}>
+                  {index + 1}
+                </ThemedText>
+                <View style={styles.faceField}>
+                  <TextField
+                    value={face}
+                    onChangeText={(text) => setFace(index, text)}
+                    placeholder={`Face ${index + 1}`}
+                    maxLength={MAX_FACE_LENGTH}
+                    accessibilityLabel={`Face ${index + 1}`}
+                  />
+                </View>
               </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
 
-        {existing && (
-          <PrimaryButton
-            label="Excluir dado"
-            variant="secondary"
-            onPress={() => setConfirmDelete(true)}
-          />
-        )}
-      </ScrollView>
+          {existing && (
+            <PrimaryButton
+              label="Excluir dado"
+              variant="secondary"
+              onPress={() => setConfirmDelete(true)}
+            />
+          )}
+        </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
-        {error && (
-          <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
-            {error}
-          </ThemedText>
-        )}
-        <PrimaryButton label="Salvar dado" onPress={save} />
-      </SafeAreaView>
+        <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+          {error && (
+            <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
+              {error}
+            </ThemedText>
+          )}
+          <PrimaryButton label="Salvar dado" onPress={save} />
+        </SafeAreaView>
+      </KeyboardAvoidingScreen>
 
       <ConfirmDialog
         visible={confirmDelete}
