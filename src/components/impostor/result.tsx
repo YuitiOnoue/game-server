@@ -4,7 +4,7 @@ import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { winReasonText, type ImpostorGame } from '@/domain/impostor';
+import { canUndo, pointsOf, winReasonText, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -12,15 +12,19 @@ type ResultProps = {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
   onDone: () => void;
+  /** IMP-06.4: só enquanto não houver outra partida. */
+  onUndo: () => void;
 };
 
 /** Tela final (IMP-06.3): lado vencedor, motivo, impostores, palavra e dica. */
-export function Result({ game, nameOf, onDone }: ResultProps) {
+export function Result({ game, nameOf, onDone, onUndo }: ResultProps) {
   const theme = useTheme();
   const result = game.result;
   if (!result) return null;
   const impostorsWon = result.winner === 'impostors';
   const plural = game.impostors.length > 1;
+  const points = pointsOf(game);
+  const value = points.values().next().value ?? 0;
 
   return (
     <>
@@ -59,7 +63,20 @@ export function Result({ game, nameOf, onDone }: ResultProps) {
         )}
       </View>
 
+      {/* IMP-07.1: pontos para cada jogador do lado vencedor, inclusive eliminados. */}
+      {value > 0 && (
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <ThemedText type="smallBold">
+            +{value} {value === 1 ? 'ponto' : 'pontos'} para cada um
+          </ThemedText>
+          <PlayerChips names={[...points.keys()].map(nameOf)} />
+        </View>
+      )}
+
       <PrimaryButton label="Voltar ao menu do Impostor" onPress={onDone} />
+      {canUndo(game) && (
+        <PrimaryButton label="Desfazer última marcação" variant="secondary" onPress={onUndo} />
+      )}
     </>
   );
 }

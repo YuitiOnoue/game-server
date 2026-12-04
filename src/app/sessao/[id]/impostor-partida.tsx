@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { ClosedVote } from '@/components/impostor/closed-vote';
 import { Distribution } from '@/components/impostor/distribution';
 import { Elimination } from '@/components/impostor/elimination';
 import { Result } from '@/components/impostor/result';
@@ -14,11 +15,16 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import {
   answerImpostorGuess,
+  cancelImpostorClosedVote,
   cancelImpostorGame,
+  castImpostorBallot,
   confirmImpostorReveal,
   dismissImpostorNotice,
   guessImpostorDuringRound,
   impostorGameByIdQuery,
+  saveImpostorTimer,
+  startImpostorClosedVote,
+  undoImpostor,
   voteImpostor,
 } from '@/db/impostor-repository';
 import { impostorGames, players as playersTable } from '@/db/schema';
@@ -50,7 +56,9 @@ export default function ImpostorGameScreen() {
   );
   const [confirmEnd, setConfirmEnd] = useState(false);
   const nameOf = (playerId: PlayerId) =>
-    players.find((p) => p.id === playerId)?.name ?? 'Jogador removido';
+    players.find((p) => p.id === playerId)?.name ??
+    row?.state.names?.[playerId] ??
+    'Jogador removido';
 
   if (!row || row.status === 'cancelled') {
     return (
@@ -68,8 +76,22 @@ export default function ImpostorGameScreen() {
     router.back();
   };
 
+  const undoLast = () => undoImpostor(db, row.id);
   let content;
-  if (game.phase === 'distribution') {
+  if (game.phase === 'voting') {
+    // Passa e repassa em tela cheia, como a distribuição.
+    return (
+      <ThemedView style={styles.container}>
+        <KeepAwake />
+        <ClosedVote
+          game={game}
+          nameOf={nameOf}
+          onVote={(targetId) => castImpostorBallot(db, row.id, targetId)}
+          onCancel={() => cancelImpostorClosedVote(db, row.id)}
+        />
+      </ThemedView>
+    );
+  } else if (game.phase === 'distribution') {
     // Tela cheia, sem rolagem: o nome do jogador fica centralizado (IMP-09.3).
     return (
       <ThemedView style={styles.container}>
@@ -85,10 +107,11 @@ export default function ImpostorGameScreen() {
         nameOf={nameOf}
         onAnswerGuess={(correct) => answerImpostorGuess(db, row.id, correct)}
         onContinue={() => dismissImpostorNotice(db, row.id)}
+        onUndo={undoLast}
       />
     );
   } else if (game.phase === 'finished') {
-    content = <Result game={game} nameOf={nameOf} onDone={() => router.back()} />;
+    content = <Result game={game} nameOf={nameOf} onDone={() => router.back()} onUndo={undoLast} />;
   } else {
     content = (
       <Round
@@ -96,6 +119,9 @@ export default function ImpostorGameScreen() {
         nameOf={nameOf}
         onVote={(eliminatedId) => voteImpostor(db, row.id, eliminatedId)}
         onGuess={(playerId, correct) => guessImpostorDuringRound(db, row.id, playerId, correct)}
+        onStartClosedVote={() => startImpostorClosedVote(db, row.id)}
+        onUndo={undoLast}
+        onSaveTimer={(leftMs) => saveImpostorTimer(db, row.id, leftMs)}
         onEndGame={() => setConfirmEnd(true)}
       />
     );

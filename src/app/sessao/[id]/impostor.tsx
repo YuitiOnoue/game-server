@@ -8,11 +8,17 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { activeImpostorGameQuery, cancelImpostorGame } from '@/db/impostor-repository';
-import { impostorGames, players as playersTable } from '@/db/schema';
+import {
+  activeImpostorGameQuery,
+  cancelImpostorGame,
+  finishedImpostorGamesQuery,
+  remainingWordsQuery,
+} from '@/db/impostor-repository';
+import { impostorGames, impostorWords, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { canOfferImpostor, MIN_PARTICIPANTS } from '@/domain/impostor';
+import { canOfferImpostor, impostorStandings, MIN_PARTICIPANTS } from '@/domain/impostor';
+import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -33,6 +39,17 @@ export default function ImpostorMenuScreen() {
     [impostorGames],
     sessionId,
   );
+  const finished = useDbQuery(
+    () => finishedImpostorGamesQuery(db, sessionId).all().map((g) => g.state),
+    [impostorGames],
+    sessionId,
+  );
+  const remaining = useDbQuery(
+    () => remainingWordsQuery(db, sessionId).get()?.count ?? 0,
+    [impostorWords],
+    sessionId,
+  );
+  const names = Object.fromEntries(players.map((p) => [p.id, p.name]));
   const [confirmEnd, setConfirmEnd] = useState(false);
   const params = { id: String(sessionId) };
 
@@ -74,6 +91,27 @@ export default function ImpostorMenuScreen() {
             São precisos pelo menos {MIN_PARTICIPANTS} jogadores para jogar Impostor.
           </ThemedText>
         )}
+
+        {/* IMP-03.6: banco de palavras dos jogadores. */}
+        {canOfferImpostor(players.length) && (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Palavras dos jogadores</ThemedText>
+            <ThemedText themeColor="textSecondary" accessibilityLabel={`Palavras restantes: ${remaining}`}>
+              {remaining === 0
+                ? 'Nenhuma palavra guardada.'
+                : `${remaining} ${remaining === 1 ? 'palavra restante' : 'palavras restantes'}.`}
+            </ThemedText>
+          </View>
+        )}
+        {canOfferImpostor(players.length) && (
+          <PrimaryButton
+            label="Nova rodada de palavras"
+            variant="secondary"
+            onPress={() => router.push({ pathname: '/sessao/[id]/impostor-palavras', params })}
+          />
+        )}
+
+        <ImpostorScoreboard standings={impostorStandings(finished, names)} />
       </ScrollView>
 
       <ConfirmDialog

@@ -12,6 +12,7 @@ import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import {
   ImpostorError,
+  impostorErrorMessage,
   loadImpostorConfig,
   startImpostorGame,
 } from '@/db/impostor-repository';
@@ -70,11 +71,7 @@ export default function ImpostorWordScreen() {
       gameId = startImpostorGame(db, sessionId, prepared.word);
     } catch (e) {
       if (e instanceof ImpostorError) {
-        setError(
-          e.code === 'alreadyPlaying'
-            ? 'Já existe uma partida de Impostor em andamento nesta sessão.'
-            : configErrorMessage[e.code],
-        );
+        setError(impostorErrorMessage(e.code));
         return;
       }
       throw e;

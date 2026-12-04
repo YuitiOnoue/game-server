@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Vibration, View } from 'react-native';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AppState, StyleSheet, Vibration, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -15,12 +15,39 @@ const ALERT_PATTERN = [0, 400, 200, 400, 200, 400];
  * (botão principal) e Pausar/Retomar. Ao zerar, vibra e avisa na tela, sem
  * encerrar a rodada.
  */
-export function RoundTimer({ seconds }: { seconds: number }) {
+export function RoundTimer({
+  seconds,
+  savedLeftMs,
+  onSave,
+}: {
+  seconds: number;
+  /** IMP-08.1: tempo salvo da rodada; com ele, o timer volta pausado. */
+  savedLeftMs: number | null;
+  /** Chamado ao sair da tela ou minimizar o app, com o tempo que falta. */
+  onSave: (leftMs: number) => void;
+}) {
   const theme = useTheme();
   const total = seconds * 1000;
   // Enquanto corre, guarda quando acaba; pausado, guarda quanto falta.
-  const [endsAt, setEndsAt] = useState<number | null>(() => Date.now() + total);
-  const [left, setLeft] = useState(total);
+  const [endsAt, setEndsAt] = useState<number | null>(() =>
+    savedLeftMs == null ? Date.now() + total : null,
+  );
+  const [left, setLeft] = useState(savedLeftMs ?? total);
+
+  // Guarda o tempo ao sair da tela ou minimizar o app (IMP-08.1).
+  const saveRef = useRef<() => void>(() => {});
+  useLayoutEffect(() => {
+    saveRef.current = () => onSave(endsAt == null ? left : Math.max(0, endsAt - Date.now()));
+  });
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') saveRef.current();
+    });
+    return () => {
+      subscription.remove();
+      saveRef.current();
+    };
+  }, []);
 
   useEffect(() => {
     if (endsAt == null) return;
