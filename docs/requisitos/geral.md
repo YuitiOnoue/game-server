@@ -18,7 +18,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 
 | Modo | Descrição | Prioridade |
 |---|---|---|
-| **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **Fases 1 a 5** |
+| **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **Fases 1 a 6** |
 | **Rede local** | Um celular atua como host e os demais se conectam via rede local (intranet/hotspot). | **Despriorizado** (ver §8) |
 
 ## 3. Conceitos e fluxo principal
@@ -78,17 +78,20 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 |---|---|---|
 | **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | RF-01 (exceto RF-01.3 e RF-01.8), RF-02 (exceto RF-02.3), RF-06.2, RF-06.5 a RF-06.12 |
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada | RF-03, RF-05, RF-11, RF-01.8, RNF-07 |
-| **3. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | RF-02.3, RF-10 |
-| **4. Utilitários** | Timer, roleta, sorteio de quem começa | RF-04, RF-06.1, RF-06.3, RF-06.4 |
-| **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | RF-07, RF-08, RF-09 |
+| **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | IMP-01 a IMP-09 |
+| **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | RF-02.3, RF-10 |
+| **5. Utilitários** | Timer, roleta, sorteio de quem começa | RF-04, RF-06.1, RF-06.3, RF-06.4 |
+| **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | RF-07, RF-08, RF-09 |
 
-**Dependência:** o modo ranqueado (Fase 3) depende dos resultados de partida registrados pelo placar (Fase 2).
+> O Impostor entrou como Fase 3 em 2026-12-04. As antigas Fases 3, 4 e 5 passaram a ser 4, 5 e 6.
+
+**Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 4) depende dos resultados de partida registrados pelo placar (Fase 2).
 
 **Futuro / despriorizado:** modo rede local, perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
 
 ### 7.1 Fase 1 — Escopo e mapa de navegação
 
-> Dados e cara ou coroa foram **antecipados da Fase 4 para a Fase 1** para viabilizar o uso solo (sessão com 1 jogador).
+> Dados e cara ou coroa foram **antecipados da antiga Fase 4 (hoje Fase 5) para a Fase 1** para viabilizar o uso solo (sessão com 1 jogador).
 
 **Inclui:**
 - Criar sessão e informar os jogadores (RF-01.1, RF-01.2).

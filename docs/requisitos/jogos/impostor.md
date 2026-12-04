@@ -1,0 +1,153 @@
+# Impostor
+
+> Fase: **3** · Status: **Não iniciado (requisitos aprovados em 2026-12-04)** · Prefixo: IMP
+> Utilitários usados: RF-01 (jogadores da sessão), RF-03.6 (tela "Passe o celular para…"), RF-05 (placar da sessão), RF-11 (desfazer), RF-01.8 (resumo da sessão)
+> Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
+
+## Resumo do jogo
+
+Primeiro **jogo pronto** do app. Todos os jogadores recebem a mesma **palavra secreta**, exceto o(s) **impostor(es)**. A cada rodada os jogadores dão dicas em voz alta, discutem e votam em quem acham que é o impostor. Os inocentes vencem quando **todos** os impostores são eliminados. Os impostores vencem quando ficam em número igual ou maior que os inocentes, ou quando um impostor eliminado acerta a palavra.
+
+- Roda no modo **standalone (passa e repassa)** e **100% offline** (RNF-01).
+- Usa os jogadores da **sessão ativa**.
+- **Não há banco de palavras pronto:** as palavras são sempre informadas pelo mestre ou pelos jogadores (o banco genérico RF-08 não é usado).
+- A lógica do jogo (sorteio, votação, condições de vitória) fica em TypeScript puro, como manda a diretriz de arquitetura ([geral.md §6](../geral.md)).
+
+## Requisitos
+
+### IMP-01 — Configuração da partida
+Todas as opções são definidas **antes** da partida, em uma tela de configuração.
+
+- IMP-01.1 **Origem da palavra:**
+  - **Mestre:** um jogador da sessão é escolhido como mestre. Ele **não participa** da partida, informa a palavra e a dica e conduz o jogo.
+  - **Jogadores:** cada jogador escreve uma palavra e uma dica (IMP-03).
+- IMP-01.2 **Número de impostores** (padrão: 1; só no modo várias rodadas, ver IMP-01.10). O app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes.
+- IMP-01.3 **Impostor recebe a dica** (sim/não, padrão: sim).
+- IMP-01.4 **Impostor pode tentar adivinhar a palavra** (sim/não, padrão: sim).
+- IMP-01.5 **Tipo de votação:** aberta ou fechada (IMP-05).
+- IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
+- IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
+- IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido no menu.
+- IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida.
+- IMP-01.10 **Duração do jogo:**
+  - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Neste modo há **1 impostor** só.
+  - **Várias rodadas:** eliminações rodada após rodada até um lado vencer (IMP-06.1 e IMP-06.2).
+
+### IMP-02 — Distribuição secreta (passa e repassa)
+- IMP-02.1 O app sorteia o(s) impostor(es) entre os participantes, respeitando IMP-03.3.
+- IMP-02.2 Para cada participante, em sequência:
+  1. Tela **"Passe o celular para Fulano"**.
+  2. Confirmação **à prova de toque acidental** (deslizar para revelar).
+  3. Tela de revelação: a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada.
+  4. Botão **"Confirmar"**, que esconde a tela e passa para o próximo.
+- IMP-02.3 Com 2 ou mais impostores, eles **não sabem** quem são os outros impostores.
+- IMP-02.4 Não há como rever a palavra depois de confirmar.
+
+### IMP-03 — Palavras informadas pelos jogadores (modo custom)
+- IMP-03.1 Antes da distribuição, o celular passa por todos os participantes (mesmo fluxo de "passe para" + deslizar). Cada um escreve **uma palavra e uma dica**, sem que os outros vejam.
+- IMP-03.2 O app sorteia **uma** das palavras para a partida.
+- IMP-03.3 O app **memoriza o autor** de cada palavra. O autor da palavra sorteada **nunca pode ser impostor** naquela partida.
+- IMP-03.5 **Banco de palavras da sessão:** as palavras não sorteadas **ficam guardadas** e são reutilizadas nas próximas partidas de Impostor da sessão, sem pedir palavras novas. Uma palavra sorteada não volta a ser sorteada.
+- IMP-03.6 O **menu do Impostor** mostra quantas palavras ainda restam e oferece **"Nova rodada de palavras"**, que passa o celular por todos de novo para escrever palavras novas, somadas às que restam.
+- IMP-03.7 Se não restar nenhuma palavra ao iniciar uma partida, o app pede uma nova rodada de palavras automaticamente.
+- IMP-03.8 Se um autor sair da sessão, suas palavras continuam no banco (ele não está jogando, então não há risco de ser impostor).
+- IMP-03.4 No modo mestre, só o mestre escreve a palavra e a dica, com o mesmo cuidado de privacidade.
+
+### IMP-04 — Rodada de dicas
+- IMP-04.1 O app sorteia e exibe **quem começa**. A ordem das dicas a partir daí é combinada pelo grupo (fora do app).
+- IMP-04.2 Se o timer estiver ligado (IMP-01.6), a tela da rodada exibe a contagem com:
+  - **Reiniciar** (botão principal);
+  - **Pausar / retomar**;
+  - **Encerrar rodada**, que leva à acusação e votação (IMP-05).
+- IMP-04.3 Ao zerar o timer, o app **avisa** (som e/ou vibração) e **não** encerra a rodada sozinho.
+- IMP-04.4 Sem timer, a tela mostra quem começa e o botão "Encerrar rodada".
+- IMP-04.5 Com IMP-01.4 ligada, a tela da rodada tem o botão **"Impostor vai adivinhar"**, para quando um impostor ainda no jogo se revela e arrisca a palavra em voz alta a qualquer momento. O app pergunta quem é o jogador e se ele é mesmo impostor (o app confere) e depois "Acertou a palavra?":
+  - **Sim:** os impostores vencem na hora (IMP-06.2).
+  - **Não:** esse impostor é eliminado e o jogo segue (ou termina, se era o último impostor).
+  - Se o jogador indicado não for impostor, o app avisa e nada muda.
+
+### IMP-05 — Votação e eliminação
+- IMP-05.1 **Votação aberta:** o grupo vota em voz alta e o mestre (ou quem estiver com o celular) marca no app **quem foi eliminado** ou **"ninguém foi eliminado"**.
+- IMP-05.2 **Votação fechada:** o celular passa por cada jogador **ainda no jogo** (passa e repassa com deslizar), que escolhe em segredo um outro jogador. O mais votado é eliminado.
+- IMP-05.3 **Empate** na votação fechada: **ninguém é eliminado** e o jogo segue para a próxima rodada (no modo rodada única, ver IMP-06.6).
+- IMP-05.4 **Tela de eliminação:** mostra quem a maioria escolheu e se ele **era ou não impostor**.
+  - Não era impostor: no modo várias rodadas, o jogo continua com nova rodada de dicas (IMP-04), sem o eliminado. No modo rodada única, os impostores vencem (IMP-06.6).
+  - Era impostor e IMP-01.4 ligada: o impostor tenta adivinhar a palavra **em voz alta**, e o app pergunta "O impostor acertou a palavra?" (sim/não).
+
+### IMP-06 — Fim de jogo e resultado
+- IMP-06.1 *(várias rodadas)* **Inocentes vencem** só quando **todos** os impostores forem eliminados (e nenhum acertou a palavra). Eliminar um impostor quando ainda há outros não encerra o jogo.
+- IMP-06.2 *(várias rodadas)* **Impostores vencem** quando os impostores ainda no jogo forem **≥** os inocentes ainda no jogo, ou quando qualquer impostor **acertar a palavra**, ao ser eliminado (IMP-05.4) ou a qualquer momento durante a rodada (IMP-04.5).
+- IMP-06.3 A tela final mostra o lado vencedor, **o motivo da vitória**, quem eram os impostores, a **palavra** e a **dica**. Motivos possíveis:
+  - "Os inocentes eliminaram todos os impostores";
+  - "Os impostores ficaram em número igual ou maior que os inocentes";
+  - "Fulano (impostor) acertou a palavra";
+  - "O impostor escapou da votação" (rodada única).
+- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação e para a resposta "acertou a palavra?".
+- IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
+- IMP-06.6 *(rodada única)* Depois da primeira votação o jogo acaba:
+  - eliminado **era o impostor**: os inocentes vencem, a menos que ele acerte a palavra (IMP-05.4);
+  - eliminado **não era o impostor**, ou **ninguém foi eliminado** (empate na fechada ou "ninguém" na aberta): o impostor vence;
+  - o impostor também pode adivinhar durante a rodada (IMP-04.5): acertou, vence; errou, é eliminado e os inocentes vencem.
+
+### IMP-07 — Pontuação na sessão
+- IMP-07.1 Ao fim de cada partida, os pontos de IMP-01.7 vão para **cada jogador do lado vencedor**, inclusive os já eliminados.
+- IMP-07.2 A pontuação **acumula entre partidas** de Impostor na mesma sessão e aparece no placar e no resumo da sessão (RF-01.8).
+- IMP-07.3 O mestre não pontua na partida em que foi mestre.
+
+### IMP-08 — Retomada
+- IMP-08.1 A partida em andamento é salva continuamente (RF-01.6): fase atual, palavra, autores, impostores, eliminados, votos já registrados e timer (pausado ao retomar).
+- IMP-08.2 Ao retomar no meio da distribuição secreta ou da votação fechada, o app volta à tela **"Passe o celular para…"** do jogador da vez, nunca a uma tela com segredo exposto.
+
+### IMP-09 — Privacidade dos segredos
+- IMP-09.1 **Nenhuma tela com segredo** (palavra, papel, voto) aparece sem o gesto de deslizar. Voltar ou minimizar o app esconde o segredo.
+- IMP-09.2 A palavra, a dica e os papéis **não aparecem** em listas, histórico ou notificações antes do fim da partida.
+- IMP-09.3 As telas de passa e repassa são legíveis à distância, com o nome do jogador em destaque (RNF-06).
+
+## Regras confirmadas
+
+Decisões de Yuiti na entrevista de 2026-12-04:
+- É um **jogo pronto**, e não um preset montado com utilitários genéricos, porque o fluxo de votação não existe em nenhum utilitário.
+- Entra **depois da Fase 2**, como nova Fase 3.
+- Tudo é configurado **antes** da partida: origem da palavra, mestre, número de impostores, se o impostor recebe a dica, se pode adivinhar, tipo de votação, timer e pontos.
+- O palpite do impostor é **falado**, não digitado. O app só registra se acertou.
+- O app só sorteia **quem começa** a rodada de dicas. A ordem a partir daí é do grupo.
+- Palavras não sorteadas são **reutilizadas** nas próximas partidas da sessão; "Nova rodada de palavras" fica no menu do jogo.
+- Vitória **por lado**: inocentes só vencem eliminando todos os impostores; se um impostor vence, todos vencem. Eliminados do lado vencedor também pontuam.
+- Qualquer impostor eliminado pode tentar adivinhar a palavra (com IMP-01.4 ligada).
+- Se o impostor errar o palpite feito durante a rodada, ele é eliminado.
+- No modo mestre, o mestre escreve uma palavra nova a cada partida; o banco da sessão (IMP-03.5) é só do modo jogadores.
+- Na votação fechada ninguém vota em si mesmo, e eliminados não votam. Na votação aberta, quem marca o resultado é o mestre (ou quem estiver com o celular, se não houver mestre).
+
+## Fluxo de telas
+
+```
+[Menu principal] ── "Impostor" (3+ participantes)
+   └─► [Menu do Impostor] ("Nova partida", "Nova rodada de palavras" + palavras restantes, "Configurar")
+         └─ "Nova partida" ─► [Configurar partida] (origem da palavra, mestre, nº de impostores,
+        dica, adivinhar, votação, timer, pontos)
+         ├─ origem = Jogadores ─► (só se o banco estiver vazio) [Passe para X ► deslizar ► escrever palavra + dica] × N
+         └─ origem = Mestre ───► [Passe para o mestre ► deslizar ► escrever palavra + dica]
+         ▼
+       [Passe para X ► deslizar ► palavra ou "Você é o impostor" (+ dica) ► Confirmar] × N
+         ▼
+   ┌─► [Rodada de dicas] (quem começa, timer: reiniciar / pausar / encerrar rodada, "Impostor vai adivinhar" ─► acertou? ─► [Resultado])
+   │     ▼
+   │   [Votação] aberta: marcar eliminado/ninguém · fechada: [Passe para X ► deslizar ► votar] × vivos
+   │     ▼
+   │   [Eliminação] (quem saiu, era/não era impostor, "acertou a palavra?")
+   └──── jogo continua (só no modo várias rodadas)
+         ▼ fim
+       [Resultado] (vencedor, motivo, impostores, palavra, dica, pontos) ─► [Menu do Impostor]
+```
+
+## Plano de entregas
+
+Uma PR por etapa:
+
+1. **3a — Núcleo e distribuição:** domínio puro (configuração, sorteio de impostores, regra do autor, condições de vitória) com testes; tela de configuração; modo mestre; passa e repassa com deslizar; tela de revelação.
+2. **3b — Rodadas:** rodada de dicas com quem começa e timer; votação aberta; tela de eliminação; "acertou a palavra?" na eliminação e pelo botão "Impostor vai adivinhar"; tela de resultado com o motivo da vitória.
+3. **3c — Completo:** modo palavras dos jogadores com banco da sessão e "Nova rodada de palavras" (IMP-03); votação fechada com empate; pontuação acumulada na sessão; retomada segura (IMP-08); desfazer.
+
+## Itens em aberto
+
+Nenhum no momento.
