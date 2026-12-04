@@ -146,3 +146,28 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(items.nth(1)).toHaveAttribute('aria-label', /^d4: [1-4] · Soma: [1-4]$/);
   });
 });
+
+test.describe('Dado de jogadores', () => {
+  test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
+    await page.getByText('Dados e moeda').click();
+    await expect(visibleText(page, 'Sorteia um jogador: Ana, Bia, Caio')).toBeVisible();
+
+    await add(page, 'Jogadores');
+    await expect(visibleText(page, '1×Jogadores')).toBeVisible();
+    await button(page, 'Jogar').click();
+    const [drawn] = await groupValues(page, 'Jogadores');
+    expect(['Ana', 'Bia', 'Caio']).toContain(drawn);
+    // Nomes não entram na soma.
+    await expect(page.getByLabel(/^Soma:/).filter({ visible: true })).toHaveCount(0);
+  });
+
+  test('não aparece com só 1 jogador', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Solo', ['Ana']);
+    await page.getByText('Dados e moeda').click();
+    await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
+    await expect(button(page, 'Aumentar quantidade de Jogadores')).toHaveCount(0);
+  });
+});

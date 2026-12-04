@@ -117,7 +117,8 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-06.1 *(Fase 4)* Sorteio de quem começa.
 - RF-06.2 *(Fase 1)* Dados virtuais, com a quantidade de dados por rolagem configurável:
   - dados padrão: **d4, d6, d10, d20 e d100**;
-  - **dados personalizados** (ver RF-06.12).
+  - **dados personalizados** (ver RF-06.12);
+  - dado **"Jogadores"**: as faces são os jogadores atuais da sessão, para sortear um jogador. Aparece só com 2 ou mais jogadores, acompanha quem entra e sai, não entra na soma, e com quantidade maior que 1 o mesmo jogador pode sair de novo. O nome "Jogadores" fica reservado.
 - RF-06.3 *(Fase 4)* Roleta (com opções definidas pelo usuário ou com os jogadores).
 - RF-06.4 *(Fase 4)* Sorteio **com ou sem reposição**, configurável por preset (sem reposição, a opção sorteada sai da roleta).
 - RF-06.5 *(Fase 1)* A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de resultados da sessão** (RF-06.11).

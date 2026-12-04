@@ -16,12 +16,14 @@ import {
   saveDiceSelection,
   saveRoll,
 } from '@/db/dice-repository';
-import { customDice } from '@/db/schema';
+import { customDice, players } from '@/db/schema';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import {
   availableDice,
   describeSelection,
   MAX_DICE_PER_TYPE,
+  PLAYERS_DIE_KEY,
   rollDice,
   sanitizeSelection,
   selectedDiceCount,
@@ -33,6 +35,7 @@ import { useTheme } from '@/hooks/use-theme';
 /** Subtítulo de cada opção: faixa dos dados padrão ou as faces do personalizado. */
 function describeDie(die: DieType): string {
   if (die.key === 'coin') return 'Cara ou coroa';
+  if (die.key === PLAYERS_DIE_KEY) return `Sorteia um jogador: ${die.faces.join(', ')}`;
   if (!die.key.startsWith('custom:')) return `1 a ${die.faces.length}`;
   return `${die.faces.length} faces: ${die.faces.join(', ')}`;
 }
@@ -46,7 +49,12 @@ export default function DiceScreen() {
   const params = { id: String(sessionId) };
 
   const custom = useDbQuery(() => customDiceQuery(db, sessionId).all(), [customDice], sessionId);
-  const dice = availableDice(custom);
+  const playerNames = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [players],
+    sessionId,
+  ).map((p) => p.name);
+  const dice = availableDice(custom, playerNames);
 
   // A seleção fica salva na sessão e continua escolhida ao voltar do resultado.
   const [rawSelection, setRawSelection] = useState<DiceSelection>(() =>
