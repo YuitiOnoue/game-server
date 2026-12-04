@@ -1,8 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -10,6 +8,7 @@ import {
 } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PlayerRow } from '@/components/player-row';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -104,10 +103,7 @@ export default function SessionPlayersScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
+      <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
           <View style={styles.addRow}>
@@ -187,16 +183,13 @@ export default function SessionPlayersScreen() {
             </ThemedText>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingScreen>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  flex: {
     flex: 1,
   },
   content: {

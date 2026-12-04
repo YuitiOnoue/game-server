@@ -1,8 +1,6 @@
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -11,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
+import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PlayerRow } from '@/components/player-row';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
@@ -81,10 +80,7 @@ export default function NewSessionScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
+      <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.section}>
             <ThemedText type="smallBold">Nome da sessão (opcional)</ThemedText>
@@ -168,16 +164,13 @@ export default function NewSessionScreen() {
             disabled={!canStart || saving}
           />
         </SafeAreaView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoidingScreen>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  flex: {
     flex: 1,
   },
   content: {
