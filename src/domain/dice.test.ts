@@ -41,9 +41,9 @@ describe('tipos de dado', () => {
 describe('dado de jogadores', () => {
   const custom = [{ id: 7, name: 'Cores', faces: ['Azul', 'Verde'] }];
 
-  it('aparece depois da moeda e antes dos personalizados, com os jogadores como faces', () => {
+  it('aparece depois dos dados padrão e antes dos personalizados, com os jogadores como faces', () => {
     const withPlayers = availableDice(custom, ['Ana', 'Bia', 'Caio']);
-    expect(withPlayers.map((d) => d.label).slice(5)).toEqual(['Moeda', 'Jogadores', 'Cores']);
+    expect(withPlayers.map((d) => d.label).slice(5)).toEqual(['d100', 'Jogadores', 'Cores']);
     expect(withPlayers[6]).toEqual({
       key: 'players',
       label: 'Jogadores',

@@ -181,6 +181,12 @@ test.describe('Dado de jogadores', () => {
     expect(['Ana', 'Bia', 'Caio']).toContain(drawn);
     // Nomes não entram na soma.
     await expect(page.getByLabel(/^Soma:/).filter({ visible: true })).toHaveCount(0);
+
+    // "Rolar novamente" também sorteia um jogador.
+    await button(page, 'Rolar novamente').click();
+    await expect(visibleText(page, '2ª rolagem')).toBeVisible();
+    const [again] = await groupValues(page, 'Jogadores');
+    expect(['Ana', 'Bia', 'Caio']).toContain(again);
   });
 
   test('não aparece com só 1 jogador', async ({ page }) => {
