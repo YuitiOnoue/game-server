@@ -10,9 +10,11 @@ import { players, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { archivedSessionsQuery } from '@/db/sessions-repository';
 import { formatDateTime, formatPlayerCount } from '@/domain/session';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 
 /** Sessões arquivadas: somente consulta e exclusão (RF-01.5). */
 export default function ArchivedSessionsScreen() {
+  const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const archived = useDbQuery(() => archivedSessionsQuery(db).all(), [sessions, players]);
 
@@ -21,7 +23,7 @@ export default function ArchivedSessionsScreen() {
       <FlatList
         data={archived}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset]}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item }) => (
           <SessionCard

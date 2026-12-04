@@ -25,6 +25,7 @@ import {
   prepareWord,
   wordErrorMessage,
 } from '@/domain/impostor';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 
 /**
@@ -32,6 +33,7 @@ import { useHideSecret } from '@/hooks/use-hide-secret';
  * para revelar. Confirmar sorteia os impostores e começa a distribuição (IMP-02).
  */
 export default function ImpostorWordScreen() {
+  const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -96,7 +98,7 @@ export default function ImpostorWordScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
           <ThemedText type="subtitle">Palavra secreta</ThemedText>
           <TextField
             value={word}

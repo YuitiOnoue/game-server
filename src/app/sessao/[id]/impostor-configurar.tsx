@@ -29,6 +29,7 @@ import {
   type VoteMode,
   type WordSource,
 } from '@/domain/impostor';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 const LENGTH: SegmentOption<GameLength>[] = [
@@ -52,6 +53,7 @@ const NOT_YET = 'Chega numa próxima versão do app.';
 
 /** Configurar a partida de Impostor (IMP-01). Vem preenchida com a última usada (IMP-01.9). */
 export default function ImpostorConfigScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -84,7 +86,7 @@ export default function ImpostorConfigScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {section(
           'Duração',
           <>

@@ -10,10 +10,12 @@ import { diceRolls } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatRoll } from '@/domain/dice';
 import { formatDateTime } from '@/domain/session';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Histórico de jogadas de dados da sessão, da mais recente para a mais antiga (RF-06.11). */
 export default function RollHistoryScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,7 +27,7 @@ export default function RollHistoryScreen() {
       <FlatList
         data={rolls}
         keyExtractor={(roll) => String(roll.id)}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset]}
         ListEmptyComponent={
           <ThemedText themeColor="textSecondary" style={styles.empty}>
             Nenhuma jogada nesta sessão ainda.

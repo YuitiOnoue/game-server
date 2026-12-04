@@ -13,10 +13,12 @@ import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { canOfferImpostor, MIN_PARTICIPANTS } from '@/domain/impostor';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Menu do Impostor (docs/requisitos/jogos/impostor.md, fluxo de telas). */
 export default function ImpostorMenuScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -36,7 +38,7 @@ export default function ImpostorMenuScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Como funciona</ThemedText>
           <ThemedText>

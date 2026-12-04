@@ -18,6 +18,7 @@ import { useLastDraw } from '@/db/use-last-draw';
 import { matchSetupErrorMessage, needsTeams, type MatchConfig } from '@/domain/match';
 import type { ScoreBy, TieBreak, WinCondition } from '@/domain/scoring';
 import type { TurnUnit } from '@/domain/turns';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 type EndType = WinCondition['end']['type'];
@@ -56,6 +57,7 @@ const MAX_TARGET = 9999;
  * Suposição até a Fase 3 (presets): a configuração é avulsa, feita a cada partida.
  */
 export default function NewMatchScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -143,7 +145,7 @@ export default function NewMatchScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {section(
           'De quem é a vez',
           <>

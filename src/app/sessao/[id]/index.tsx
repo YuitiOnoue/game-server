@@ -22,12 +22,14 @@ import { matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { canOfferImpostor } from '@/domain/impostor';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'archive' | null;
 
 /** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
 export default function SessionMenuScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -106,7 +108,7 @@ export default function SessionMenuScreen() {
       <Stack.Screen options={{ title: session.name }} />
       {/* Tela ligada enquanto a sessão está aberta (RNF-07). */}
       <KeepAwake />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
           <PlayerChips names={players.map((p) => p.name)} />
