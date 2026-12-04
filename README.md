@@ -29,7 +29,7 @@ A especificação completa, com todos os requisitos numerados (RF/RNF), está em
 - **Sessões:** nome opcional (padrão: data e hora), várias sessões abertas com troca da ativa, retomada automática e arquivamento ao encerrar (sessões arquivadas podem ser consultadas e excluídas).
 - **Jogadores:** de 1 a algumas dezenas, sem nomes repetidos, e podem ser adicionados, editados, removidos e reordenados a qualquer momento.
 - **Sorteio de times:** modo aleatório ou manual, 2 ou mais times, aviso de divisão desigual e restrições salvas na sessão (fixar jogador, sempre juntos, sempre separados).
-- **Dados e moeda:** d4, d6, d10, d20, d100, moeda e dados personalizados com faces de texto. Combinação de tipos na mesma jogada, resultado com valores individuais e soma, e histórico da sessão.
+- **Dados e moeda:** moeda, d4, d6, d10, d20, d100 e dados personalizados com faces de texto. Combinação de tipos na mesma jogada, resultado com valores individuais e soma, botão de rolar novamente e histórico da sessão.
 
 ## Stack
 

@@ -125,15 +125,16 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 - RF-06.7 *(Fase 1)* **Cara ou coroa.**
 - RF-06.8 *(Fase 1)* **Dados personalizados ficam salvos apenas na sessão** em que foram criados.
 - RF-06.9 *(Fase 1)* **Tela única de dados e moeda:**
-  - lista todas as opções: d4, d6, d10, d20, d100, moeda e os dados personalizados da sessão;
+  - lista todas as opções, com a moeda primeiro: moeda, d4, d6, d10, d20, d100 e os dados personalizados da sessão;
   - cada opção tem controles **+ / −** para definir a quantidade;
   - é possível **combinar tipos diferentes** na mesma jogada (ex.: 1×d20 + 2×d6 + 1 moeda);
   - um botão **"Jogar"** rola tudo o que foi selecionado de uma vez;
   - um botão **"Adicionar dado personalizado"** cria um novo dado ali mesmo (RF-06.12);
   - ao voltar do resultado, **as quantidades escolhidas continuam selecionadas**.
 - RF-06.10 *(Fase 1)* **Tela de resultado da jogada:**
-  - mostra **cada valor individualmente** (ex.: "d20: 14 · d6: 3, 5 · Moeda: Cara");
+  - mostra **cada valor individualmente** (ex.: "Moeda: Cara · d6: 3, 5 · d20: 14");
   - mostra a **soma total** dos valores numéricos (dados padrão e faces numéricas de dados personalizados). Moeda e faces de texto não entram na soma;
+  - tem botão **"Rolar novamente"**, que rola de novo a mesma seleção, grava a nova jogada no histórico e mostra só o novo resultado (com a indicação "2ª rolagem", "3ª rolagem"…);
   - tem botão **"Voltar"** para a tela de dados.
 - RF-06.11 *(Fase 1)* **Histórico de resultados da sessão:** na tela de dados, um botão abre a lista das jogadas feitas na sessão.
 - RF-06.12 *(Fase 1)* **Dados personalizados:**
