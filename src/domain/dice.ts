@@ -56,9 +56,34 @@ export function customDieType(die: CustomDie): DieType {
   return { key: customDieKey(die.id), label: die.name, faces: die.faces, summable: true };
 }
 
-/** Todos os tipos disponíveis na sessão: padrão primeiro, depois os personalizados (RF-06.9). */
-export function availableDice(custom: readonly CustomDie[]): DieType[] {
-  return [...STANDARD_DICE, ...custom.map(customDieType)];
+export const PLAYERS_DIE_KEY = 'players';
+export const PLAYERS_DIE_LABEL = 'Jogadores';
+
+/**
+ * Dado cujas faces são os jogadores atuais da sessão, na ordem da sessão. Serve para
+ * sortear um jogador. Acompanha a lista de jogadores e não entra na soma. Só existe
+ * com pelo menos 2 jogadores; com menos, não há o que sortear.
+ */
+export function playersDieType(playerNames: readonly string[]): DieType | null {
+  if (playerNames.length < MIN_CUSTOM_FACES) return null;
+  return {
+    key: PLAYERS_DIE_KEY,
+    label: PLAYERS_DIE_LABEL,
+    faces: [...playerNames],
+    summable: false,
+  };
+}
+
+/**
+ * Todos os tipos disponíveis na sessão: padrão primeiro, depois o dado de jogadores
+ * e por fim os personalizados (RF-06.9).
+ */
+export function availableDice(
+  custom: readonly CustomDie[],
+  playerNames: readonly string[] = [],
+): DieType[] {
+  const players = playersDieType(playerNames);
+  return [...STANDARD_DICE, ...(players ? [players] : []), ...custom.map(customDieType)];
 }
 
 /** Quantidade escolhida de cada tipo, pela chave. Tipos com 0 podem ser omitidos. */
@@ -172,7 +197,7 @@ export function validateCustomDie(
   const name = normalizeName(input.name);
   if (name.length === 0) return 'nameEmpty';
   if (name.length > MAX_DIE_NAME_LENGTH) return 'nameTooLong';
-  const reserved = [...STANDARD_DICE.map((d) => d.label), ...otherNames].map(nameKey);
+  const reserved = [...STANDARD_DICE.map((d) => d.label), PLAYERS_DIE_LABEL, ...otherNames].map(nameKey);
   if (reserved.includes(nameKey(name))) return 'nameDuplicate';
   if (input.faces.length < MIN_CUSTOM_FACES) return 'tooFewFaces';
   if (input.faces.length > MAX_CUSTOM_FACES) return 'tooManyFaces';

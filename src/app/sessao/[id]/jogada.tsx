@@ -1,24 +1,24 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useDatabase } from '@/components/database-provider';
-import { PrimaryButton } from '@/components/primary-button';
-import { RollResult } from '@/components/roll-result';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useDatabase } from "@/components/database-provider";
+import { PrimaryButton } from "@/components/primary-button";
+import { RollResult } from "@/components/roll-result";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { MaxContentWidth, Spacing } from "@/constants/theme";
 import {
-  customDiceQuery,
   getDiceSelection,
   rollByIdQuery,
   saveRoll,
-} from '@/db/dice-repository';
-import { customDice, diceRolls } from '@/db/schema';
-import { useDbQuery } from '@/db/use-db-query';
-import { availableDice, rollDice, sanitizeSelection, selectedDiceCount } from '@/domain/dice';
-import { useTheme } from '@/hooks/use-theme';
+} from "@/db/dice-repository";
+import { diceRolls } from "@/db/schema";
+import { useDbQuery } from "@/db/use-db-query";
+import { rollDice, sanitizeSelection, selectedDiceCount } from "@/domain/dice";
+import { useSessionDice } from "@/hooks/use-session-dice";
+import { useTheme } from "@/hooks/use-theme";
 
 /** Resultado da jogada atual, com opção de rolar de novo (RF-06.5, RF-06.10). */
 export default function RollScreen() {
@@ -31,14 +31,13 @@ export default function RollScreen() {
     [diceRolls],
     `${id}:${rollId}`,
   );
-  const custom = useDbQuery(() => customDiceQuery(db, sessionId).all(), [customDice], sessionId);
+  const dice = useSessionDice(db, sessionId);
   // Quantas vezes a mesma seleção foi rolada nesta tela, para mostrar que o
   // resultado mudou mesmo quando os valores se repetem.
   const [rollNumber, setRollNumber] = useState(1);
 
   // A seleção salva na sessão é a que gerou esta jogada: ela não muda enquanto
   // o resultado está aberto (RF-06.9).
-  const dice = availableDice(custom);
   const selection = sanitizeSelection(getDiceSelection(db, sessionId), dice);
   const canReroll = selectedDiceCount(selection) > 0;
 
@@ -58,19 +57,33 @@ export default function RollScreen() {
                 type="small"
                 themeColor="textSecondary"
                 style={styles.rollNumber}
-                accessibilityLiveRegion="polite">
+                accessibilityLiveRegion="polite"
+              >
                 {`${rollNumber}ª rolagem`}
               </ThemedText>
             )}
             <RollResult groups={roll.groups} total={roll.total} />
           </View>
         ) : (
-          <ThemedText themeColor="textSecondary">Jogada não encontrada.</ThemedText>
+          <ThemedText themeColor="textSecondary">
+            Jogada não encontrada.
+          </ThemedText>
         )}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
-        <PrimaryButton label="Rolar novamente" disabled={!canReroll} onPress={reroll} />
-        <PrimaryButton label="Voltar" variant="secondary" onPress={() => router.back()} />
+      <SafeAreaView
+        edges={["bottom"]}
+        style={[styles.footer, { borderColor: theme.border }]}
+      >
+        <PrimaryButton
+          label="Rolar novamente"
+          disabled={!canReroll}
+          onPress={reroll}
+        />
+        <PrimaryButton
+          label="Voltar"
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </SafeAreaView>
     </ThemedView>
   );
@@ -81,21 +94,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
+    width: "100%",
     maxWidth: MaxContentWidth,
-    alignSelf: 'center',
+    alignSelf: "center",
     padding: Spacing.four,
   },
   result: {
     gap: Spacing.two,
   },
   rollNumber: {
-    textAlign: 'center',
+    textAlign: "center",
   },
   footer: {
-    width: '100%',
+    width: "100%",
     maxWidth: MaxContentWidth,
-    alignSelf: 'center',
+    alignSelf: "center",
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
     gap: Spacing.two,

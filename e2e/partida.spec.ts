@@ -88,4 +88,31 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(visibleText(page, 'Sorteie os times antes de jogar por time.')).toBeVisible();
     await expect(button(page, 'Começar partida')).toBeDisabled();
   });
+
+  test('quem chega no meio entra com pontos; o resumo aparece ao encerrar a sessão', async ({ page }) => {
+    await page.getByText('Nova partida').click();
+    await button(page, 'Começar partida').click();
+    await page.getByLabel('Dar 1 ponto a Ana').click();
+    await page.goBack();
+
+    await button(page, 'Jogadores').click();
+    await expect(visibleText(page, 'Há uma partida em andamento: quem entrar agora joga a partida.')).toBeVisible();
+    await page.getByLabel('Pontos iniciais de quem entra').fill('4');
+    await page.getByLabel('Nome do novo jogador').fill('Duda');
+    await button(page, 'Adicionar').click();
+    await page.goBack();
+
+    await visibleText(page, 'Continuar partida').click();
+    await expect(page.getByLabel(/^Pontos de Duda: 4/)).toBeVisible();
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar').click();
+    await expect(visibleText(page, 'Duda venceu')).toBeVisible();
+    await button(page, 'Voltar ao menu').click();
+
+    await visibleText(page, 'Encerrar sessão').click();
+    await button(page, 'Encerrar').click();
+    await expect(visibleText(page, 'Resumo da sessão')).toBeVisible();
+    await expect(page.getByLabel('Partida 1: Duda venceu')).toBeVisible();
+    await expect(page.getByLabel('Duda: 1 vitória')).toBeVisible();
+  });
 });

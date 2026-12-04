@@ -1,40 +1,40 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { useDatabase } from '@/components/database-provider';
-import { IconButton } from '@/components/icon-button';
-import { PrimaryButton } from '@/components/primary-button';
-import { Stepper } from '@/components/stepper';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useDatabase } from "@/components/database-provider";
+import { IconButton } from "@/components/icon-button";
+import { PrimaryButton } from "@/components/primary-button";
+import { Stepper } from "@/components/stepper";
+import { ThemedText } from "@/components/themed-text";
+import { ThemedView } from "@/components/themed-view";
+import { MaxContentWidth, Spacing } from "@/constants/theme";
 import {
-  customDiceQuery,
   getDiceSelection,
   saveDiceSelection,
   saveRoll,
-} from '@/db/dice-repository';
-import { customDice } from '@/db/schema';
-import { useDbQuery } from '@/db/use-db-query';
+} from "@/db/dice-repository";
 import {
-  availableDice,
   describeSelection,
   MAX_DICE_PER_TYPE,
+  PLAYERS_DIE_KEY,
   rollDice,
   sanitizeSelection,
   selectedDiceCount,
   type DiceSelection,
   type DieType,
-} from '@/domain/dice';
-import { useTheme } from '@/hooks/use-theme';
+} from "@/domain/dice";
+import { useSessionDice } from "@/hooks/use-session-dice";
+import { useTheme } from "@/hooks/use-theme";
 
 /** Subtítulo de cada opção: faixa dos dados padrão ou as faces do personalizado. */
 function describeDie(die: DieType): string {
-  if (die.key === 'coin') return 'Cara ou coroa';
-  if (!die.key.startsWith('custom:')) return `1 a ${die.faces.length}`;
-  return `${die.faces.length} faces: ${die.faces.join(', ')}`;
+  if (die.key === "coin") return "Cara ou coroa";
+  if (die.key === PLAYERS_DIE_KEY)
+    return `Sorteia um jogador: ${die.faces.join(", ")}`;
+  if (!die.key.startsWith("custom:")) return `1 a ${die.faces.length}`;
+  return `${die.faces.length} faces: ${die.faces.join(", ")}`;
 }
 
 /** Tela única de dados e moeda (RF-06.9). */
@@ -45,8 +45,7 @@ export default function DiceScreen() {
   const sessionId = Number(id);
   const params = { id: String(sessionId) };
 
-  const custom = useDbQuery(() => customDiceQuery(db, sessionId).all(), [customDice], sessionId);
-  const dice = availableDice(custom);
+  const dice = useSessionDice(db, sessionId);
 
   // A seleção fica salva na sessão e continua escolhida ao voltar do resultado.
   const [rawSelection, setRawSelection] = useState<DiceSelection>(() =>
@@ -64,19 +63,29 @@ export default function DiceScreen() {
 
   const play = () => {
     const rollId = saveRoll(db, sessionId, rollDice(selection, dice));
-    router.push({ pathname: '/sessao/[id]/jogada', params: { ...params, rollId } });
+    router.push({
+      pathname: "/sessao/[id]/jogada",
+      params: { ...params, rollId },
+    });
   };
 
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         {dice.map((die) => {
-          const isCustom = die.key.startsWith('custom:');
+          const isCustom = die.key.startsWith("custom:");
           return (
-            <View key={die.key} style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
+            <View
+              key={die.key}
+              style={[styles.row, { backgroundColor: theme.backgroundElement }]}
+            >
               <View style={styles.info}>
                 <View style={styles.titleRow}>
-                  <ThemedText type="subtitle" style={styles.label} numberOfLines={1}>
+                  <ThemedText
+                    type="subtitle"
+                    style={styles.label}
+                    numberOfLines={1}
+                  >
                     {die.label}
                   </ThemedText>
                   {isCustom && (
@@ -85,14 +94,21 @@ export default function DiceScreen() {
                       accessibilityLabel={`Editar dado ${die.label}`}
                       onPress={() =>
                         router.push({
-                          pathname: '/sessao/[id]/dado',
-                          params: { ...params, dieId: die.key.slice('custom:'.length) },
+                          pathname: "/sessao/[id]/dado",
+                          params: {
+                            ...params,
+                            dieId: die.key.slice("custom:".length),
+                          },
                         })
                       }
                     />
                   )}
                 </View>
-                <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                <ThemedText
+                  type="small"
+                  themeColor="textSecondary"
+                  numberOfLines={2}
+                >
                   {describeDie(die)}
                 </ThemedText>
               </View>
@@ -111,20 +127,33 @@ export default function DiceScreen() {
           <PrimaryButton
             label="Adicionar dado personalizado"
             variant="secondary"
-            onPress={() => router.push({ pathname: '/sessao/[id]/dado', params })}
+            onPress={() =>
+              router.push({ pathname: "/sessao/[id]/dado", params })
+            }
           />
           <PrimaryButton
             label="Histórico de jogadas"
             variant="secondary"
-            onPress={() => router.push({ pathname: '/sessao/[id]/historico', params })}
+            onPress={() =>
+              router.push({ pathname: "/sessao/[id]/historico", params })
+            }
           />
         </View>
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <SafeAreaView
+        edges={["bottom"]}
+        style={[styles.footer, { borderColor: theme.border }]}
+      >
         <View style={styles.summaryRow}>
-          <ThemedText themeColor="textSecondary" style={styles.summary} numberOfLines={2}>
-            {count === 0 ? 'Escolha os dados com + e −.' : describeSelection(selection, dice)}
+          <ThemedText
+            themeColor="textSecondary"
+            style={styles.summary}
+            numberOfLines={2}
+          >
+            {count === 0
+              ? "Escolha os dados com + e −."
+              : describeSelection(selection, dice)}
           </ThemedText>
           {count > 0 && (
             <PrimaryButton
@@ -146,15 +175,15 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
+    width: "100%",
     maxWidth: MaxContentWidth,
-    alignSelf: 'center',
+    alignSelf: "center",
     padding: Spacing.four,
     gap: Spacing.two,
   },
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
@@ -167,8 +196,8 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
   },
   label: {
@@ -181,17 +210,17 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   footer: {
-    width: '100%',
+    width: "100%",
     maxWidth: MaxContentWidth,
-    alignSelf: 'center',
+    alignSelf: "center",
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
     gap: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.two,
     minHeight: 44,
   },

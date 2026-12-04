@@ -10,6 +10,7 @@ import {
   sanitizeSelection,
   selectedDiceCount,
   STANDARD_DICE,
+  playersDieType,
   validateCustomDie,
 } from './dice';
 import { seededRandom } from './random';
@@ -34,6 +35,41 @@ describe('tipos de dado', () => {
     expect(STANDARD_DICE[0]).toBe(COIN);
     expect(STANDARD_DICE[5].faces).toHaveLength(100);
     expect(dice[6].key).toBe('custom:7');
+  });
+});
+
+describe('dado de jogadores', () => {
+  const custom = [{ id: 7, name: 'Cores', faces: ['Azul', 'Verde'] }];
+
+  it('aparece depois dos dados padrão e antes dos personalizados, com os jogadores como faces', () => {
+    const withPlayers = availableDice(custom, ['Ana', 'Bia', 'Caio']);
+    expect(withPlayers.map((d) => d.label).slice(5)).toEqual(['d100', 'Jogadores', 'Cores']);
+    expect(withPlayers[6]).toEqual({
+      key: 'players',
+      label: 'Jogadores',
+      faces: ['Ana', 'Bia', 'Caio'],
+      summable: false,
+    });
+  });
+
+  it('só existe com pelo menos 2 jogadores', () => {
+    expect(playersDieType([])).toBeNull();
+    expect(playersDieType(['Ana'])).toBeNull();
+    expect(availableDice(custom, ['Ana']).map((d) => d.key)).not.toContain('players');
+  });
+
+  it('sorteia um jogador e não entra na soma', () => {
+    const all = availableDice([], ['Ana', 'Bia', '7']);
+    const result = rollDice({ players: 3, d6: 1 }, all, seededRandom(3));
+    const players = result.groups.find((g) => g.label === 'Jogadores')!;
+    expect(players.values).toHaveLength(3);
+    for (const v of players.values) expect(['Ana', 'Bia', '7']).toContain(v);
+    const d6 = result.groups.find((g) => g.label === 'd6')!;
+    expect(result.total).toBe(Number(d6.values[0]));
+  });
+
+  it('sai da seleção quando a sessão fica com menos de 2 jogadores', () => {
+    expect(sanitizeSelection({ players: 2, d6: 1 }, availableDice([], ['Ana']))).toEqual({ d6: 1 });
   });
 });
 
@@ -130,6 +166,7 @@ describe('validateCustomDie (RF-06.12)', () => {
     expect(validateCustomDie({ name: 'bonus', faces }, ['Bônus'])).toBe('nameDuplicate');
     expect(validateCustomDie({ name: 'D6', faces }, [])).toBe('nameDuplicate');
     expect(validateCustomDie({ name: 'moeda', faces }, [])).toBe('nameDuplicate');
+    expect(validateCustomDie({ name: 'jogadores', faces }, [])).toBe('nameDuplicate');
   });
 
   it('exige de 2 a 50 faces, todas preenchidas', () => {

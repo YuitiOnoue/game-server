@@ -16,7 +16,11 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
     await page.getByText('Encerrar sessão').click();
     await page.getByRole('button', { name: 'Encerrar', exact: true }).click();
 
-    // Volta para a tela inicial; sem sessões abertas, "Retomar" some.
+    // Mostra o resumo da sessão (RF-01.8) e, ao voltar, a tela inicial; sem sessões
+    // abertas, "Retomar" some.
+    await expect(page.getByText('Resumo da sessão')).toBeVisible();
+    await expect(page.getByText('Nenhuma partida jogada.')).toBeVisible();
+    await page.goBack();
     await expect(page.getByText('Iniciar sessão')).toBeVisible();
     await expect(page.getByText('Retomar sessão')).toHaveCount(0);
 
