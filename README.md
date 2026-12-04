@@ -17,7 +17,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 | Fase | Entrega | Status |
 |---|---|---|
 | **1. Lobby + Times + Dados** | Sessões, jogadores, sorteio de times com restrições, dados e moeda | ✅ Implementada (em validação) |
-| **2. Partida básica** | Turnos, placar, condição de vitória, desfazer, resumo da sessão | 🚧 Em desenvolvimento |
+| **2. Partida básica** | Turnos, placar, condição de vitória, desfazer, resumo da sessão, tela ligada | 🚧 Em desenvolvimento |
 | **3. Times ranqueados + Presets** | Ranking por jogo, presets salvos, compartilhamento por QR code | ⏳ Planejada |
 | **4. Utilitários** | Timer, roleta, sorteio de quem começa | ⏳ Planejada |
 | **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | ⏳ Planejada |

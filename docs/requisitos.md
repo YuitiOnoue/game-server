@@ -1,6 +1,6 @@
 # Documento de Requisitos — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **v1.0 — Fase 1 validada** · Data: 2026-11-30
+> Status: **v1.0 — Fase 1 implementada (em validação no celular)** · Data: 2026-11-30
 > Origem: sessão de levantamento de requisitos (entrevista)
 
 ---
@@ -182,7 +182,7 @@ Cada utilitário pode ser **habilitado/desabilitado individualmente** (checkbox)
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
 | RNF-05 | Sem servidor, sem conta e sem coleta de dados. |
 | RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. |
-| RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
+| RNF-07 | *(Fase 2)* Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 
 ## 6. Stack recomendada
@@ -210,7 +210,7 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 | Fase | Entrega | Requisitos |
 |---|---|---|
 | **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | RF-01 (exceto RF-01.3 e RF-01.8), RF-02 (exceto RF-02.3), RF-06.2, RF-06.5 a RF-06.12 |
-| **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão | RF-03, RF-05, RF-11, RF-01.8 |
+| **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada | RF-03, RF-05, RF-11, RF-01.8, RNF-07 |
 | **3. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | RF-02.3, RF-10 |
 | **4. Utilitários** | Timer, roleta, sorteio de quem começa | RF-04, RF-06.1, RF-06.3, RF-06.4 |
 | **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | RF-07, RF-08, RF-09 |
