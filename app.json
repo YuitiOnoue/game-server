@@ -2,6 +2,7 @@
   "expo": {
     "name": "Auxiliar de Jogos",
     "slug": "auxiliar-de-jogos",
+    "owner": "yuitionoue",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -38,6 +39,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6a763d84-4561-426d-bc06-522d08503ed7"
+      }
     }
   }
 }

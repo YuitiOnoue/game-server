@@ -1,6 +1,6 @@
 # Impostor
 
-> Fase: **3** · Status: **Em desenvolvimento (etapa 3a)** · Prefixo: IMP
+> Prefixo: IMP · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Utilitários usados: RF-01 (jogadores da sessão), RF-03.6 (tela "Passe o celular para…"), RF-05 (placar da sessão), RF-11 (desfazer), RF-01.8 (resumo da sessão)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
@@ -107,7 +107,6 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 Decisões de Yuiti na entrevista de 2026-12-04:
 - É um **jogo pronto**, e não um preset montado com utilitários genéricos, porque o fluxo de votação não existe em nenhum utilitário.
-- Entra **depois da Fase 2**, como nova Fase 3.
 - Tudo é configurado **antes** da partida: origem da palavra, mestre, número de impostores, se o impostor recebe a dica, se pode adivinhar, tipo de votação, timer e pontos.
 - O palpite do impostor é **falado**, não digitado. O app só registra se acertou.
 - O app só sorteia **quem começa** a rodada de dicas. A ordem a partir daí é do grupo.

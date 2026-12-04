@@ -1,8 +1,8 @@
 # Auxiliar de Jogos
 
-> Nome provisório. A identidade do app ainda está em aberto (ver [requisitos gerais §8](docs/requisitos/geral.md#8-itens-em-aberto--decisões-futuras)).
+> Nome provisório. A identidade do app ainda está em aberto (ver [requisitos gerais §9](docs/requisitos/geral.md#9-itens-em-aberto--decisões-futuras)).
 
-App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo, é a "mesa de apoio": organiza a sessão, sorteia times, rola dados e, nas próximas fases, controla turnos, placar, timer e mais.
+App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo, é a "mesa de apoio": organiza a sessão, sorteia times, rola dados, controla turnos e placar e, nas próximas fases, oferece jogos prontos, timer e mais.
 
 - **100% offline.** Não precisa de internet, servidor nem conta.
 - **Um celular para todos.** O aparelho é passado de mão em mão (modo *passa e repassa*).
@@ -12,24 +12,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 
 ## Status
 
-✅ **Fase 1 implementada.** Funcionam: criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa, o menu principal da sessão, o gerenciamento de jogadores, o encerramento de sessões (arquivamento, consulta e exclusão), o sorteio de times (aleatório com restrições ou manual, com o último sorteio no menu) e a tela de dados e moeda (dados padrão e personalizados, resultado com soma e histórico da sessão). A Fase 1 está em validação no celular, e a Fase 2 está em desenvolvimento num branch separado.
-
-| Fase | Entrega | Status |
-|---|---|---|
-| **1. Lobby + Times + Dados** | Sessões, jogadores, sorteio de times com restrições, dados e moeda | ✅ Implementada (em validação) |
-| **2. Partida básica** | Turnos, placar, condição de vitória, desfazer, resumo da sessão, tela ligada | 🚧 Em desenvolvimento |
-| **3. Times ranqueados + Presets** | Ranking por jogo, presets salvos, compartilhamento por QR code | ⏳ Planejada |
-| **4. Utilitários** | Timer, roleta, sorteio de quem começa | ⏳ Planejada |
-| **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | ⏳ Planejada |
-
-A especificação completa, com todos os requisitos numerados (RF/RNF), está em [`docs/requisitos/`](docs/requisitos/README.md), com um doc geral e um doc por funcionalidade.
-
-## Funcionalidades da Fase 1
-
-- **Sessões:** nome opcional (padrão: data e hora), várias sessões abertas com troca da ativa, retomada automática e arquivamento ao encerrar (sessões arquivadas podem ser consultadas e excluídas).
-- **Jogadores:** de 1 a algumas dezenas, sem nomes repetidos, e podem ser adicionados, editados, removidos e reordenados a qualquer momento.
-- **Sorteio de times:** modo aleatório ou manual, 2 ou mais times, aviso de divisão desigual e restrições salvas na sessão (fixar jogador, sempre juntos, sempre separados).
-- **Dados e moeda:** moeda, d4, d6, d10, d20, d100 e dados personalizados com faces de texto. Combinação de tipos na mesma jogada, resultado com valores individuais e soma, botão de rolar novamente e histórico da sessão.
+O status de cada fase está no [roadmap](docs/requisitos/geral.md#7-roadmap-em-fases), e o de cada requisito, no [registro de IDs](docs/requisitos/README.md#registro-de-ids).
 
 ## Stack
 
@@ -136,12 +119,7 @@ Passos da rede espelhada:
 
 ## Integração contínua
 
-O GitHub Actions roda dois jobs em todo pull request e em todo push na `main`:
-
-| Job | O que faz |
-|---|---|
-| **Lint, typecheck e Jest** | `npm run lint`, `npm run typecheck` e `npm test` |
-| **Playwright (prévia web)** | Instala o Chromium e roda `npm run test:e2e`. Se falhar, o relatório fica disponível como artefato da execução por 7 dias. |
+O GitHub Actions roda lint, typecheck, checagem dos docs e Jest num job, e o Playwright em outro, em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
 
 ## Scripts
 
@@ -155,64 +133,39 @@ O GitHub Actions roda dois jobs em todo pull request e em todo push na `main`:
 | `npm run typecheck` | Checagem de tipos com TypeScript |
 | `npm test` | Testes unitários e de integração (Jest) |
 | `npm run test:e2e` | Testes de ponta a ponta (Playwright) |
+| `npm run check:docs` | Confere links e IDs de requisitos nos docs |
 | `npm run db:generate` | Gera uma nova migração a partir de `src/db/schema.ts` |
 
 ## Estrutura do projeto
 
 ```
 .
-├── .github/workflows/ci.yml # CI: lint, typecheck, Jest e Playwright
-├── app.json                 # configuração do Expo (nome, ícones, pacote Android)
-├── eas.json                 # perfis de build do EAS (preview = APK Android)
-├── docs/
-│   └── requisitos/          # requisitos: geral.md, funcionalidades/ e jogos/
+├── .github/                 # CI e modelo de pull request
+├── docs/requisitos/         # requisitos: índice, geral.md, funcionalidades/ e jogos/
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
-│   └── fixtures.ts          # test/expect que falham em erro de console
+├── scripts/                 # scripts do projeto (ex.: checagem dos docs)
 ├── assets/                  # ícones e splash screen
 └── src/
-    ├── app/                 # telas — cada arquivo é uma rota (Expo Router)
-    │   ├── _layout.tsx      # navegador raiz (Stack) + banco de dados
-    │   ├── index.tsx        # tela inicial
-    │   ├── sessao/nova.tsx  # nova sessão + jogadores
-    │   ├── sessao/[id]/index.tsx      # menu principal da sessão
-    │   ├── sessao/[id]/jogadores.tsx  # gerenciar jogadores da sessão
-    │   ├── sessao/[id]/sortear.tsx    # configurar e realizar o sorteio de times
-    │   ├── sessao/[id]/times.tsx      # resultado do sorteio
-    │   ├── sessao/[id]/dados.tsx      # dados e moeda (seleção com + / −)
-    │   ├── sessao/[id]/jogada.tsx     # resultado da jogada (valores e soma)
-    │   ├── sessao/[id]/historico.tsx  # histórico de jogadas da sessão
-    │   ├── sessao/[id]/dado.tsx       # criar, editar e excluir dado personalizado
-    │   ├── sessao/[id]/partida-nova.tsx  # configurar nova partida (turnos, placar, vitória)
-    │   ├── sessao/[id]/partida.tsx       # partida: vez, placar, desfazer e vitória
-    │   ├── sessoes.tsx      # sessões abertas (troca da sessão ativa)
-    │   ├── arquivadas/index.tsx       # sessões arquivadas
-    │   └── arquivadas/[id].tsx        # consulta e exclusão de uma sessão arquivada
+    ├── app/                 # telas: cada arquivo é uma rota (Expo Router)
     ├── components/          # componentes de UI reutilizáveis
     ├── constants/           # tema (cores, espaçamentos, fontes)
     ├── db/                  # schema, conexão, repositórios e hooks de consulta (Drizzle)
-    │   ├── __tests__/       # testes de integração do banco
-    │   └── testing/         # banco em memória para testes
     ├── domain/              # regras de negócio em TypeScript puro + testes
     ├── hooks/               # hooks de UI
-    └── types/               # declarações de tipos (ex.: importação de .sql)
+    └── types/               # declarações de tipos
 ```
+
+As telas e o caminho entre elas estão no [mapa de navegação](docs/requisitos/geral.md#8-mapa-de-navegação).
 
 ## Convenções
 
-- **Lógica de jogo em TypeScript puro.** Regras como sorteio de times e rolagem de dados ficam fora dos componentes e sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica num futuro modo rede.
-- **Somente rotas em `src/app/`.** Componentes, hooks e utilitários ficam fora dessa pasta.
-- **Dependências via `npx expo install <pacote>`**, que resolve versões compatíveis com o SDK.
-- **Mudanças no banco:** altere `src/db/schema.ts` e rode `npm run db:generate`. Nunca edite migrações já publicadas.
-- **Testes junto com o código:** regra de negócio nova ganha teste unitário; consulta nova no banco ganha teste de integração; fluxo de tela novo ganha teste de ponta a ponta.
-- **Antes de abrir PR:** rode `npm run lint`, `npm run typecheck`, `npm test` e `npm run test:e2e`. O CI (`.github/workflows/ci.yml`) roda as mesmas checagens em todo PR e em todo push na `main`.
-- **Idioma:** interface em português (PT-BR), com textos preparados para internacionalização futura.
-- **Usabilidade em mesa:** botões grandes, alto contraste e leitura à distância.
+As convenções de código, testes e documentação ficam no [`AGENTS.md`](AGENTS.md), que vale para pessoas e agentes de IA. Em resumo: lógica de jogo em TypeScript puro com testes, dependências via `npx expo install`, interface em português e as checagens rodando antes de abrir PR.
 
 ## Documentação
 
-- [`docs/requisitos/`](docs/requisitos/README.md): índice e registro de IDs; [`geral.md`](docs/requisitos/geral.md) com visão, RNF, roadmap e mapa de navegação; [`funcionalidades/`](docs/requisitos/funcionalidades/) com os RF de cada utilitário; [`jogos/`](docs/requisitos/jogos/) para jogos específicos.
-- [`AGENTS.md`](AGENTS.md): orientações para agentes de IA que trabalham neste repositório.
+- [`docs/requisitos/`](docs/requisitos/README.md): requisitos numerados (RF/RNF), roadmap e registro de IDs com a fase e o status de cada um.
+- [`AGENTS.md`](AGENTS.md): convenções do projeto e regras para manter os docs atualizados.
 
 ## Licença
 

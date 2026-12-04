@@ -46,6 +46,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
+    "check:docs": "node scripts/check-docs.mjs",
     "test": "jest",
     "db:generate": "drizzle-kit generate",
     "test:e2e": "playwright test"
