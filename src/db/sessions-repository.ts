@@ -7,6 +7,7 @@ import {
   playerNameErrorMessage,
   validatePlayerName,
 } from '../domain/session';
+import { onPlayerAdded, onPlayerRemoved } from './matches-repository';
 import { players, sessions } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -80,8 +81,16 @@ export function openSessionCountQuery(db: Database) {
 /** Erro de validação de jogador, com a mensagem pronta para a interface. */
 export class PlayerValidationError extends Error {}
 
-/** Adiciona um jogador ao fim da lista da sessão (RF-01.7). */
-export function addPlayer(db: Database, sessionId: number, rawName: string): void {
+/**
+ * Adiciona um jogador ao fim da lista da sessão (RF-01.7). Se houver partida em
+ * andamento, ele entra nela com o time e os pontos informados.
+ */
+export function addPlayer(
+  db: Database,
+  sessionId: number,
+  rawName: string,
+  match: { team?: number; points?: number } = {},
+): void {
   db.transaction((tx) => {
     const current = sessionPlayersQuery(tx, sessionId).all();
     const error = validatePlayerName(
@@ -90,9 +99,12 @@ export function addPlayer(db: Database, sessionId: number, rawName: string): voi
     );
     if (error) throw new PlayerValidationError(playerNameErrorMessage[error]);
     const position = current.length === 0 ? 0 : current[current.length - 1].position + 1;
-    tx.insert(players)
+    const added = tx
+      .insert(players)
       .values({ sessionId, name: normalizeName(rawName), position })
-      .run();
+      .returning({ id: players.id })
+      .get();
+    onPlayerAdded(tx, sessionId, added.id, match);
   });
 }
 
@@ -149,6 +161,7 @@ export function removePlayer(db: Database, sessionId: number, playerId: number):
       throw new PlayerValidationError(`A sessão precisa de pelo menos ${MIN_PLAYERS} jogador.`);
     }
     tx.delete(players).where(eq(players.id, playerId)).run();
+    onPlayerRemoved(tx, sessionId, playerId, current.find((p) => p.id === playerId)?.name);
     writePositions(
       tx,
       current.filter((p) => p.id !== playerId).map((p) => p.id),

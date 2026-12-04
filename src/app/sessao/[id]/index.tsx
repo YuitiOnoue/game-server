@@ -16,7 +16,8 @@ import {
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
-import { players as playersTable, sessions } from '@/db/schema';
+import { activeMatchQuery } from '@/db/matches-repository';
+import { matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { useTheme } from '@/hooks/use-theme';
@@ -39,6 +40,11 @@ export default function SessionMenuScreen() {
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
+    sessionId,
+  );
+  const activeMatch = useDbQuery(
+    () => activeMatchQuery(db, sessionId).get() ?? null,
+    [matches],
     sessionId,
   );
   const session = sessionRows[0];
@@ -105,6 +111,25 @@ export default function SessionMenuScreen() {
         )}
 
         <View style={styles.menu}>
+          {/* Partida (RF-01.3): uma em andamento por vez. */}
+          {activeMatch ? (
+            <PrimaryButton
+              label="Continuar partida"
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/partida',
+                  params: { id: String(sessionId), matchId: String(activeMatch.id) },
+                })
+              }
+            />
+          ) : (
+            <PrimaryButton
+              label="Nova partida"
+              onPress={() =>
+                router.push({ pathname: '/sessao/[id]/partida-nova', params: { id: String(sessionId) } })
+              }
+            />
+          )}
           {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
           {players.length >= 2 && (
             <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />

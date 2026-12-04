@@ -262,6 +262,17 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
 - Para sortear de novo, o usuário volta ao menu e entra novamente em "Sortear times". **Não há botão de ressortear na tela de resultado.**
 - O último resultado de sorteio fica salvo na sessão e aparece no menu principal.
 
+### 7.2 Fase 2 — Regras confirmadas
+
+> Decisões confirmadas em 2026-12-03 durante a implementação da partida (RF-03, RF-05, RF-11, RF-01.7).
+
+- **Uma partida ativa por sessão.** Para começar outra, a partida em andamento precisa ser encerrada.
+- **Pular (RF-03.3):** quem tem a vez abre mão dela e não joga. A vez vai para o próximo no sentido atual.
+- **Rodadas (RF-05.2):** a rodada é fechada **manualmente**, por um botão. Não há fechamento automático quando todos jogam. *(Comportamento a validar no celular.)*
+- **Jogador que sai no meio da partida (RF-01.7):** sai da ordem de turnos sem contar como eliminação e **continua no placar com os pontos congelados**.
+- **Jogador que chega no meio da partida (RF-01.7):** entra no fim da ordem (ou no fim do time escolhido) e pode começar com **pontos iniciais digitados** (padrão zero). Sem pontuação negativa, um valor abaixo de zero vira zero.
+- **Rodízio interno por time (RF-03.5):** um jogador eliminado sai do time. O time que fica sem jogadores sai da partida.
+
 ## 8. Itens em aberto / decisões futuras
 
 1. **Modo rede.** Arquitetura a definir. A hipótese mais coerente com o requisito offline é o celular-host rodar um servidor local (HTTP/WebSocket) e servir uma **página web** (React), para que os outros entrem pelo navegador sem instalar o app. Um servidor "na web" (internet) conflita com o RNF-01. Risco técnico: precisa validar uma biblioteca de servidor embutido para React Native (ver §6).
