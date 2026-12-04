@@ -20,11 +20,13 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { nextToReveal, revealFor, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Partida de Impostor em andamento (IMP-02; rodadas e votação chegam na etapa 3b). */
 export default function ImpostorGameScreen() {
+  const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -66,7 +68,7 @@ export default function ImpostorGameScreen() {
           onConfirm={() => confirmImpostorReveal(db, row.id)}
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
           <ThemedText type="subtitle">Todos já sabem seu papel</ThemedText>
           <ThemedText themeColor="textSecondary">
             Comecem a rodada de dicas. A rodada com timer, a votação e o resultado chegam na
