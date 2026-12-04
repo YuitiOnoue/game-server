@@ -9,6 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 
 import type { DiceSelection, RollGroup } from '../domain/dice';
+import type { MatchState } from '../domain/match';
 import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
 
 export const sessions = sqliteTable('sessions', {
@@ -158,3 +159,29 @@ export const diceRolls = sqliteTable(
 
 export type CustomDieRow = typeof customDice.$inferSelect;
 export type DiceRoll = typeof diceRolls.$inferSelect;
+
+/**
+ * Partidas da sessão (RF-01.3). O estado inteiro da partida (vez, placar, desfazer)
+ * fica em JSON e é salvo a cada ação, para retomar de onde parou (RF-01.6).
+ * Suposição: só uma partida em andamento por sessão.
+ */
+export const matches = sqliteTable(
+  'matches',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    status: text('status', { enum: ['playing', 'finished'] })
+      .notNull()
+      .default('playing'),
+    state: text('state', { mode: 'json' }).$type<MatchState>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [index('matches_session_idx').on(table.sessionId)],
+);
+
+export type MatchRow = typeof matches.$inferSelect;

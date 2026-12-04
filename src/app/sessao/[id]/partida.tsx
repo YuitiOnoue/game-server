@@ -1,0 +1,424 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { useDatabase } from '@/components/database-provider';
+import { IconButton } from '@/components/icon-button';
+import { PrimaryButton } from '@/components/primary-button';
+import { TextField } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
+import { matches, players as playersTable } from '@/db/schema';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { useDbQuery } from '@/db/use-db-query';
+import {
+  competitorLabel,
+  joinNames,
+  matchTurn,
+  needsTieBreak,
+  pendingVictory,
+  turnLabel,
+  undoLabel,
+  type MatchAction,
+} from '@/domain/match';
+import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
+import { teamName } from '@/domain/teams';
+import { useTheme } from '@/hooks/use-theme';
+
+type Dialog = 'finish' | 'tieBreak' | null;
+
+/** Partida em andamento: vez (RF-03), placar (RF-05) e desfazer (RF-11). */
+export default function MatchScreen() {
+  const theme = useTheme();
+  const db = useDatabase();
+  const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
+  const sessionId = Number(id);
+  const matchId = Number(rawMatchId);
+
+  const row = useDbQuery(() => matchByIdQuery(db, matchId).get() ?? null, [matches], matchId);
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
+  const state = row?.state ?? null;
+  const turnNumber = state?.turns.turnNumber ?? 0;
+  // Tela "Passe o celular" (RF-03.6): aparece quando a vez muda depois que a tela abriu.
+  const [seenTurn, setSeenTurn] = useState(turnNumber);
+  // Desfazer uma passagem de vez faz a vez voltar: não pede para passar o celular de novo.
+  if (turnNumber < seenTurn) setSeenTurn(turnNumber);
+
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [editing, setEditing] = useState<ScoreKey | null>(null);
+  const [editValue, setEditValue] = useState('');
+
+  if (!row || !state) {
+    return (
+      <ThemedView style={styles.center}>
+        <ThemedText themeColor="textSecondary">Partida não encontrada.</ThemedText>
+      </ThemedView>
+    );
+  }
+
+  const names: Record<number, string> = { ...state.departed };
+  for (const p of players) names[p.id] = p.name;
+
+  const act = (action: MatchAction) => applyMatchAction(db, matchId, action);
+  const { config, turns, score } = state;
+  const playing = state.status === 'playing';
+  const holder = matchTurn(state);
+  const holderText = turnLabel(holder, names);
+  const label = (key: ScoreKey) => competitorLabel(key, names);
+  const sums = totals(score);
+  const currentRound = score.rounds[score.rounds.length - 1];
+  const victory = pendingVictory(state);
+  const tied = needsTieBreak(state);
+
+  const showHandoff = playing && turnNumber > seenTurn && holderText !== '';
+
+  const finishOrTieBreak = () => {
+    if (tied) setDialog('tieBreak');
+    else {
+      setDialog(null);
+      act({ type: 'finish' });
+    }
+  };
+
+  const eliminatedText = turns.eliminated
+    .map((seat) => (config.turnUnit === 'team' ? teamName(seat) : (names[seat] ?? '?')))
+    .join(', ');
+
+  const victoryTitle = victory
+    ? victory.length > 1
+      ? `Empate entre ${joinNames(victory.map(label))}. Encerrar partida?`
+      : `${label(victory[0])} venceu, encerrar partida?`
+    : '';
+
+  const endText =
+    config.scoring.win.end.type === 'score'
+      ? `Até ${config.scoring.win.end.target} pontos`
+      : config.scoring.win.end.type === 'rounds'
+        ? `${config.scoring.win.end.count} rodadas`
+        : 'Fim manual';
+  const winnerText = config.scoring.win.winner === 'highest' ? 'maior vence' : 'menor vence';
+
+  const saveEdit = () => {
+    if (editing) {
+      const value = Number.parseInt(editValue, 10);
+      if (Number.isFinite(value)) act({ type: 'setRoundPoints', key: editing, value });
+    }
+    setEditing(null);
+  };
+
+  return (
+    <ThemedView style={styles.container}>
+      <ScrollView contentContainerStyle={styles.content}>
+        {playing ? (
+          <View style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Vez de
+            </ThemedText>
+            <ThemedText type="title" style={styles.turnName} accessibilityLabel={`Vez de ${holderText}`}>
+              {holderText || 'Ninguém'}
+            </ThemedText>
+            {config.rules.reverse && (
+              <ThemedText type="small" themeColor="textSecondary">
+                Sentido: {turns.direction === 1 ? 'normal' : 'invertido'}
+              </ThemedText>
+            )}
+            <PrimaryButton label="Passar a vez" onPress={() => act({ type: 'pass' })} />
+            <View style={styles.row}>
+              {config.rules.skip && (
+                <PrimaryButton
+                  label="Pular"
+                  variant="secondary"
+                  size="medium"
+                  style={styles.grow}
+                  onPress={() => act({ type: 'skip' })}
+                />
+              )}
+              {config.rules.reverse && (
+                <PrimaryButton
+                  label="Inverter"
+                  variant="secondary"
+                  size="medium"
+                  style={styles.grow}
+                  onPress={() => act({ type: 'reverse' })}
+                />
+              )}
+              {config.rules.eliminate && (
+                <PrimaryButton
+                  label="Eliminar"
+                  variant="secondary"
+                  size="medium"
+                  style={styles.grow}
+                  onPress={() => act({ type: 'eliminate' })}
+                />
+              )}
+            </View>
+            {eliminatedText !== '' && (
+              <ThemedText type="small" themeColor="textSecondary">
+                Eliminados: {eliminatedText}
+              </ThemedText>
+            )}
+          </View>
+        ) : (
+          <View style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Partida encerrada
+            </ThemedText>
+            <ThemedText type="title" style={styles.turnName}>
+              {state.result?.draw
+                ? `Empate: ${joinNames(state.result.winners.map(label))}`
+                : state.result?.winners.length
+                  ? `${label(state.result.winners[0])} venceu`
+                  : 'Sem vencedor'}
+            </ThemedText>
+          </View>
+        )}
+
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <View style={styles.rowBetween}>
+            <ThemedText type="smallBold">
+              Placar · Rodada {currentRoundNumber(score)}
+            </ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              {endText}, {winnerText}
+            </ThemedText>
+          </View>
+          {score.competitors.map((key) => {
+            const frozen = score.frozen.includes(key);
+            const name = label(key);
+            const roundPoints = currentRound[key] ?? 0;
+            return (
+              <View key={key} style={styles.scoreRow}>
+                <View style={styles.grow}>
+                  <ThemedText type="smallBold">
+                    {name}
+                    {frozen ? ' (saiu)' : ''}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Nesta rodada: {roundPoints > 0 ? `+${roundPoints}` : roundPoints}
+                  </ThemedText>
+                </View>
+                {playing && !frozen && (
+                  <IconButton
+                    icon="−"
+                    accessibilityLabel={`Tirar 1 ponto de ${name}`}
+                    onPress={() => act({ type: 'addPoints', key, delta: -1 })}
+                  />
+                )}
+                <Pressable
+                  disabled={!playing || frozen}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Pontos de ${name}: ${sums[key]}. Toque para digitar os pontos da rodada`}
+                  onPress={() => {
+                    setEditValue(String(roundPoints));
+                    setEditing(key);
+                  }}
+                  style={styles.total}>
+                  <ThemedText type="subtitle">{sums[key]}</ThemedText>
+                </Pressable>
+                {playing && !frozen && (
+                  <IconButton
+                    icon="+"
+                    accessibilityLabel={`Dar 1 ponto a ${name}`}
+                    onPress={() => act({ type: 'addPoints', key, delta: 1 })}
+                  />
+                )}
+              </View>
+            );
+          })}
+          {playing && (
+            <PrimaryButton
+              label="Fechar rodada"
+              variant="secondary"
+              size="medium"
+              onPress={() => act({ type: 'closeRound' })}
+            />
+          )}
+          {closedRounds(score) > 0 && (
+            <ThemedText type="small" themeColor="textSecondary">
+              {closedRounds(score)} {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
+            </ThemedText>
+          )}
+        </View>
+
+        {/* Desfazer: um nível só (RF-11.2). */}
+        <PrimaryButton
+          label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
+          variant="secondary"
+          disabled={!state.undo}
+          onPress={() => act({ type: 'undo' })}
+        />
+        {playing ? (
+          <PrimaryButton
+            label="Encerrar partida"
+            variant="secondary"
+            onPress={() => setDialog('finish')}
+          />
+        ) : (
+          <PrimaryButton label="Voltar ao menu" onPress={() => router.back()} />
+        )}
+      </ScrollView>
+
+      {/* "Fulano venceu, encerrar partida?" (RF-05.7). */}
+      <ConfirmDialog
+        visible={playing && !!victory && dialog === null && !showHandoff && editing === null}
+        title={victoryTitle}
+        message="Você pode encerrar agora ou continuar jogando."
+        confirmLabel="Encerrar partida"
+        cancelLabel="Continuar jogando"
+        onConfirm={finishOrTieBreak}
+        onCancel={() => act({ type: 'dismissVictory' })}
+      />
+
+      <ConfirmDialog
+        visible={dialog === 'finish'}
+        title="Encerrar partida?"
+        message={
+          tied
+            ? 'Há empate. O grupo vai escolher o vencedor.'
+            : 'O resultado é calculado pelo placar atual.'
+        }
+        confirmLabel="Encerrar"
+        onConfirm={finishOrTieBreak}
+        onCancel={() => setDialog(null)}
+      />
+
+      {/* Desempate manual (RF-05.8). */}
+      <Modal visible={dialog === 'tieBreak'} transparent animationType="fade" onRequestClose={() => setDialog(null)}>
+        <View style={styles.modalContainer}>
+          <View style={[styles.dialog, { backgroundColor: theme.background }]}>
+            <ThemedText type="subtitle">Quem venceu o desempate?</ThemedText>
+            {(tied ?? []).map((key) => (
+              <PrimaryButton
+                key={key}
+                label={label(key)}
+                size="medium"
+                onPress={() => {
+                  setDialog(null);
+                  act({ type: 'finish', winners: [key] });
+                }}
+              />
+            ))}
+            <PrimaryButton label="Cancelar" variant="secondary" size="medium" onPress={() => setDialog(null)} />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Digitar os pontos da rodada (RF-05.5). */}
+      <Modal visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
+        <View style={styles.modalContainer}>
+          <View style={[styles.dialog, { backgroundColor: theme.background }]}>
+            <ThemedText type="subtitle">
+              Pontos de {editing ? label(editing) : ''} na rodada {currentRoundNumber(score)}
+            </ThemedText>
+            <TextField
+              value={editValue}
+              onChangeText={(text) =>
+                setEditValue(text.replace(config.scoring.allowNegative ? /[^0-9-]/g : /[^0-9]/g, ''))
+              }
+              keyboardType="numbers-and-punctuation"
+              maxLength={6}
+              autoFocus
+              selectTextOnFocus
+              onSubmitEditing={saveEdit}
+              accessibilityLabel="Pontos da rodada"
+            />
+            <PrimaryButton label="Salvar" size="medium" onPress={saveEdit} />
+            <PrimaryButton label="Cancelar" variant="secondary" size="medium" onPress={() => setEditing(null)} />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Tela de troca de vez (RF-03.6). */}
+      <Modal visible={showHandoff} animationType="fade" onRequestClose={() => setSeenTurn(turnNumber)}>
+        <ThemedView style={[styles.center, styles.handoff]}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Passe o celular para
+          </ThemedText>
+          <ThemedText type="title" style={styles.turnName}>
+            {holderText}
+          </ThemedText>
+          <PrimaryButton label="Pronto" onPress={() => setSeenTurn(turnNumber)} />
+        </ThemedView>
+      </Modal>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  handoff: {
+    padding: Spacing.four,
+    gap: Spacing.four,
+  },
+  content: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+  card: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    gap: Spacing.two,
+  },
+  turnCard: {
+    alignItems: 'stretch',
+  },
+  turnName: {
+    textAlign: 'center',
+  },
+  row: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  rowBetween: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  grow: {
+    flex: 1,
+  },
+  scoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: 56,
+  },
+  total: {
+    minWidth: 56,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  dialog: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: Spacing.four,
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+});

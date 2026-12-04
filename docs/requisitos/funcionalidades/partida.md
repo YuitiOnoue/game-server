@@ -1,0 +1,48 @@
+# Partida: turnos, placar e desfazer
+
+> Fase: **2** · Status: **Em desenvolvimento** · Requisitos: RF-03, RF-05, RF-11
+> Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
+
+Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a condição de vitória e o desfazer.
+
+## RF-03 — Ordem e controle de turnos · Fase 2
+- RF-03.1 Indicar claramente de quem é a vez (jogador ou time).
+- RF-03.2 Ordem circular padrão.
+- RF-03.3 Regras opcionais, cada uma habilitável por checkbox:
+  - inverter sentido;
+  - pular jogador;
+  - eliminar jogador.
+- RF-03.4 Definir a ordem inicial (manual ou via sorteio — RF-06).
+- RF-03.5 **Unidade do turno configurável por preset:**
+  - **por jogador:** a vez roda entre os jogadores;
+  - **por time:** a vez alterna entre os times;
+  - **por time com rodízio interno:** a vez alterna entre os times e, dentro de cada time, roda o jogador da vez (ex.: quem desenha no Imagem & Ação).
+- RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno.
+
+## RF-05 — Placar e pontuação · Fase 2
+- RF-05.1 Pontuação por jogador ou por time.
+- RF-05.2 Registro por rodada.
+- RF-05.3 **Condição de vitória parametrizável por jogo**, por exemplo:
+  - primeiro a atingir X pontos;
+  - menor pontuação vence;
+  - número fixo de rodadas.
+- RF-05.4 O resultado da partida alimenta o ranqueamento da sessão (RF-02.3).
+- RF-05.5 **Entrada de pontos** por botões rápidos (+1/−1) **e** por digitação do valor da rodada.
+- RF-05.6 **Pontuação negativa** configurável por preset (permitir ou não).
+- RF-05.7 Ao atingir a condição de vitória, o app **pergunta** se quer encerrar ("Fulano venceu, encerrar partida?"). O usuário pode confirmar ou continuar jogando.
+- RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar desempate por **decisão manual** (o grupo escolhe o vencedor entre os empatados).
+
+## RF-11 — Desfazer · Fase 2
+- RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
+- RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
+
+## Regras confirmadas
+
+> Decisões confirmadas em 2026-12-03 durante a implementação da partida (RF-03, RF-05, RF-11, RF-01.7).
+
+- **Uma partida ativa por sessão.** Para começar outra, a partida em andamento precisa ser encerrada.
+- **Pular (RF-03.3):** quem tem a vez abre mão dela e não joga. A vez vai para o próximo no sentido atual.
+- **Rodadas (RF-05.2):** a rodada é fechada **manualmente**, por um botão. Não há fechamento automático quando todos jogam. *(Comportamento a validar no celular.)*
+- **Jogador que sai no meio da partida (RF-01.7):** sai da ordem de turnos sem contar como eliminação e **continua no placar com os pontos congelados**.
+- **Jogador que chega no meio da partida (RF-01.7):** entra no fim da ordem (ou no fim do time escolhido) e pode começar com **pontos iniciais digitados** (padrão zero). Sem pontuação negativa, um valor abaixo de zero vira zero.
+- **Rodízio interno por time (RF-03.5):** um jogador eliminado sai do time. O time que fica sem jogadores sai da partida.

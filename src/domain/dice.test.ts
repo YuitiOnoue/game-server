@@ -10,6 +10,7 @@ import {
   sanitizeSelection,
   selectedDiceCount,
   STANDARD_DICE,
+  playersDieType,
   validateCustomDie,
 } from './dice';
 import { seededRandom } from './random';
@@ -20,19 +21,55 @@ const dice = availableDice([
 ]);
 
 describe('tipos de dado', () => {
-  it('lista d4, d6, d10, d20, d100, moeda e depois os personalizados', () => {
+  it('lista moeda, d4, d6, d10, d20, d100 e depois os personalizados', () => {
     expect(dice.map((d) => d.label)).toEqual([
+      'Moeda',
       'd4',
       'd6',
       'd10',
       'd20',
       'd100',
-      'Moeda',
       'Cores',
       'Bônus',
     ]);
-    expect(STANDARD_DICE[4].faces).toHaveLength(100);
+    expect(STANDARD_DICE[0]).toBe(COIN);
+    expect(STANDARD_DICE[5].faces).toHaveLength(100);
     expect(dice[6].key).toBe('custom:7');
+  });
+});
+
+describe('dado de jogadores', () => {
+  const custom = [{ id: 7, name: 'Cores', faces: ['Azul', 'Verde'] }];
+
+  it('aparece depois dos dados padrão e antes dos personalizados, com os jogadores como faces', () => {
+    const withPlayers = availableDice(custom, ['Ana', 'Bia', 'Caio']);
+    expect(withPlayers.map((d) => d.label).slice(5)).toEqual(['d100', 'Jogadores', 'Cores']);
+    expect(withPlayers[6]).toEqual({
+      key: 'players',
+      label: 'Jogadores',
+      faces: ['Ana', 'Bia', 'Caio'],
+      summable: false,
+    });
+  });
+
+  it('só existe com pelo menos 2 jogadores', () => {
+    expect(playersDieType([])).toBeNull();
+    expect(playersDieType(['Ana'])).toBeNull();
+    expect(availableDice(custom, ['Ana']).map((d) => d.key)).not.toContain('players');
+  });
+
+  it('sorteia um jogador e não entra na soma', () => {
+    const all = availableDice([], ['Ana', 'Bia', '7']);
+    const result = rollDice({ players: 3, d6: 1 }, all, seededRandom(3));
+    const players = result.groups.find((g) => g.label === 'Jogadores')!;
+    expect(players.values).toHaveLength(3);
+    for (const v of players.values) expect(['Ana', 'Bia', '7']).toContain(v);
+    const d6 = result.groups.find((g) => g.label === 'd6')!;
+    expect(result.total).toBe(Number(d6.values[0]));
+  });
+
+  it('sai da seleção quando a sessão fica com menos de 2 jogadores', () => {
+    expect(sanitizeSelection({ players: 2, d6: 1 }, availableDice([], ['Ana']))).toEqual({ d6: 1 });
   });
 });
 
@@ -46,7 +83,7 @@ describe('seleção', () => {
   it('conta e descreve na ordem da tela', () => {
     const selection = { coin: 1, d6: 2, d20: 1 };
     expect(selectedDiceCount(selection)).toBe(4);
-    expect(describeSelection(selection, dice)).toBe('2×d6 + 1×d20 + 1×Moeda');
+    expect(describeSelection(selection, dice)).toBe('1×Moeda + 2×d6 + 1×d20');
   });
 });
 
@@ -55,11 +92,11 @@ describe('rollDice (RF-06.9, RF-06.10)', () => {
     for (let seed = 1; seed <= 50; seed++) {
       const result = rollDice({ d20: 1, d6: 2, coin: 1 }, dice, seededRandom(seed));
       expect(result.groups.map((g) => [g.label, g.values.length])).toEqual([
+        ['Moeda', 1],
         ['d6', 2],
         ['d20', 1],
-        ['Moeda', 1],
       ]);
-      const [d6, d20, coin] = result.groups;
+      const [coin, d6, d20] = result.groups;
       for (const v of d6.values) expect(Number(v)).toBeGreaterThanOrEqual(1);
       for (const v of d6.values) expect(Number(v)).toBeLessThanOrEqual(6);
       expect(Number(d20.values[0])).toBeLessThanOrEqual(20);
@@ -129,6 +166,7 @@ describe('validateCustomDie (RF-06.12)', () => {
     expect(validateCustomDie({ name: 'bonus', faces }, ['Bônus'])).toBe('nameDuplicate');
     expect(validateCustomDie({ name: 'D6', faces }, [])).toBe('nameDuplicate');
     expect(validateCustomDie({ name: 'moeda', faces }, [])).toBe('nameDuplicate');
+    expect(validateCustomDie({ name: 'jogadores', faces }, [])).toBe('nameDuplicate');
   });
 
   it('exige de 2 a 50 faces, todas preenchidas', () => {

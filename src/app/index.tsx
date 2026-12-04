@@ -11,7 +11,7 @@ import { sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { openSessionCountQuery } from '@/db/sessions-repository';
 
-/** Tela inicial (docs/requisitos.md §7.1). */
+/** Tela inicial (docs/requisitos/geral.md §7.1). */
 export default function HomeScreen() {
   const db = useDatabase();
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);

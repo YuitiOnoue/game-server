@@ -6,6 +6,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
+import { SessionSummaryView } from '@/components/session-summary';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -14,9 +15,11 @@ import {
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
-import { players as playersTable, sessions } from '@/db/schema';
+import { sessionMatchesQuery } from '@/db/matches-repository';
+import { matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatDateTime } from '@/domain/session';
+import { buildSessionSummary } from '@/domain/summary';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Consulta de uma sessão arquivada, somente leitura, com opção de excluir (RF-01.5). */
@@ -33,6 +36,11 @@ export default function ArchivedSessionScreen() {
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
+    sessionId,
+  );
+  const matchStates = useDbQuery(
+    () => sessionMatchesQuery(db, sessionId).all().map((m) => m.state),
+    [matches],
     sessionId,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -68,6 +76,13 @@ export default function ArchivedSessionScreen() {
             </ThemedText>
           )}
         </View>
+
+        <SessionSummaryView
+          summary={buildSessionSummary(
+            matchStates,
+            Object.fromEntries(players.map((p) => [p.id, p.name])),
+          )}
+        />
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>

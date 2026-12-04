@@ -1,5 +1,5 @@
 /**
- * Dados e moeda (docs/requisitos.md, RF-06 · Fase 1).
+ * Dados e moeda (docs/requisitos/funcionalidades/dados-e-sorteios.md, RF-06 · Fase 1).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 import type { Random } from './random';
@@ -38,14 +38,14 @@ export const COIN: DieType = {
   summable: false,
 };
 
-/** Dados padrão e moeda, na ordem em que aparecem na tela (RF-06.2, RF-06.7). */
+/** Moeda e dados padrão, na ordem em que aparecem na tela (RF-06.2, RF-06.7). */
 export const STANDARD_DICE: readonly DieType[] = [
+  COIN,
   standardDie(4),
   standardDie(6),
   standardDie(10),
   standardDie(20),
   standardDie(100),
-  COIN,
 ];
 
 export type CustomDie = { id: number; name: string; faces: string[] };
@@ -56,9 +56,34 @@ export function customDieType(die: CustomDie): DieType {
   return { key: customDieKey(die.id), label: die.name, faces: die.faces, summable: true };
 }
 
-/** Todos os tipos disponíveis na sessão: padrão primeiro, depois os personalizados (RF-06.9). */
-export function availableDice(custom: readonly CustomDie[]): DieType[] {
-  return [...STANDARD_DICE, ...custom.map(customDieType)];
+export const PLAYERS_DIE_KEY = 'players';
+export const PLAYERS_DIE_LABEL = 'Jogadores';
+
+/**
+ * Dado cujas faces são os jogadores atuais da sessão, na ordem da sessão. Serve para
+ * sortear um jogador. Acompanha a lista de jogadores e não entra na soma. Só existe
+ * com pelo menos 2 jogadores; com menos, não há o que sortear.
+ */
+export function playersDieType(playerNames: readonly string[]): DieType | null {
+  if (playerNames.length < MIN_CUSTOM_FACES) return null;
+  return {
+    key: PLAYERS_DIE_KEY,
+    label: PLAYERS_DIE_LABEL,
+    faces: [...playerNames],
+    summable: false,
+  };
+}
+
+/**
+ * Todos os tipos disponíveis na sessão: padrão primeiro, depois o dado de jogadores
+ * e por fim os personalizados (RF-06.9).
+ */
+export function availableDice(
+  custom: readonly CustomDie[],
+  playerNames: readonly string[] = [],
+): DieType[] {
+  const players = playersDieType(playerNames);
+  return [...STANDARD_DICE, ...(players ? [players] : []), ...custom.map(customDieType)];
 }
 
 /** Quantidade escolhida de cada tipo, pela chave. Tipos com 0 podem ser omitidos. */
@@ -83,7 +108,7 @@ export function selectedDiceCount(selection: DiceSelection): number {
   return Object.values(selection).reduce((sum, count) => sum + count, 0);
 }
 
-/** Resumo da seleção, ex.: "1×d20 + 2×d6 + 1×Moeda". */
+/** Resumo da seleção, ex.: "1×Moeda + 2×d6 + 1×d20". */
 export function describeSelection(selection: DiceSelection, dice: readonly DieType[]): string {
   return dice
     .filter((d) => (selection[d.key] ?? 0) > 0)
@@ -137,7 +162,7 @@ export function rollDice(
   return { groups, total: sumGroups(groups) };
 }
 
-/** Resultado em uma linha, ex.: "d20: 14 · d6: 3, 5 · Moeda: Cara" (RF-06.10). */
+/** Resultado em uma linha, ex.: "Moeda: Cara · d6: 3, 5 · d20: 14" (RF-06.10). */
 export function formatRoll(groups: readonly RollGroup[]): string {
   return groups.map((g) => `${g.label}: ${g.values.join(', ')}`).join(' · ');
 }
@@ -172,7 +197,7 @@ export function validateCustomDie(
   const name = normalizeName(input.name);
   if (name.length === 0) return 'nameEmpty';
   if (name.length > MAX_DIE_NAME_LENGTH) return 'nameTooLong';
-  const reserved = [...STANDARD_DICE.map((d) => d.label), ...otherNames].map(nameKey);
+  const reserved = [...STANDARD_DICE.map((d) => d.label), PLAYERS_DIE_LABEL, ...otherNames].map(nameKey);
   if (reserved.includes(nameKey(name))) return 'nameDuplicate';
   if (input.faces.length < MIN_CUSTOM_FACES) return 'tooFewFaces';
   if (input.faces.length > MAX_CUSTOM_FACES) return 'tooManyFaces';

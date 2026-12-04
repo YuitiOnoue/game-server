@@ -1,0 +1,140 @@
+import {
+  addPlayerToMatch,
+  applyAction,
+  createMatch,
+  matchTurn,
+  needsTieBreak,
+  pendingVictory,
+  removePlayerFromMatch,
+  type MatchAction,
+  type MatchConfig,
+  type MatchState,
+} from './match';
+import { DEFAULT_SCORING, totals } from './scoring';
+import { DEFAULT_TURN_RULES } from './turns';
+
+const config = (partial: Partial<MatchConfig> = {}): MatchConfig => ({
+  turnUnit: 'player',
+  rules: { ...DEFAULT_TURN_RULES, eliminate: true },
+  scoring: { ...DEFAULT_SCORING, win: { winner: 'highest', end: { type: 'score', target: 3 } } },
+  ...partial,
+});
+
+function start(partial: Partial<MatchConfig> = {}, teams: number[][] = []): MatchState {
+  const result = createMatch({ config: config(partial), players: [1, 2, 3], teams });
+  if (!result.ok) throw new Error(result.error);
+  return result.match;
+}
+
+const run = (s: MatchState, ...actions: MatchAction[]) => actions.reduce(applyAction, s);
+
+describe('criar partida', () => {
+  it('exige times quando a vez ou o placar é por time', () => {
+    expect(createMatch({ config: config({ turnUnit: 'team' }), players: [1, 2], teams: [] })).toEqual({
+      ok: false,
+      error: 'needsTeams',
+    });
+  });
+
+  it('placar por time usa as chaves dos times', () => {
+    const s = start({ scoring: { ...DEFAULT_SCORING, by: 'team' } }, [[1, 2], [3]]);
+    expect(s.score.competitors).toEqual(['t:0', 't:1']);
+  });
+});
+
+describe('desfazer (RF-11)', () => {
+  it('desfaz só a última ação (um nível)', () => {
+    let s = run(start(), { type: 'addPoints', key: 'p:1', delta: 1 }, { type: 'pass' });
+    expect(s.undo?.action).toBe('pass');
+    s = applyAction(s, { type: 'undo' });
+    expect(matchTurn(s).player).toBe(1);
+    expect(totals(s.score)['p:1']).toBe(1);
+    expect(s.undo).toBeNull();
+    expect(applyAction(s, { type: 'undo' })).toBe(s);
+  });
+
+  it('desfaz eliminação e fim de partida', () => {
+    let s = applyAction(start(), { type: 'eliminate' });
+    expect(s.turns.order).toEqual([2, 3]);
+    s = applyAction(s, { type: 'undo' });
+    expect(s.turns.order).toEqual([1, 2, 3]);
+    s = run(s, { type: 'finish' }, { type: 'undo' });
+    expect(s.status).toBe('playing');
+  });
+
+  it('ação sem efeito não ocupa o desfazer', () => {
+    const s = applyAction(start(), { type: 'pass' });
+    const same = applyAction(s, { type: 'addPoints', key: 'p:1', delta: -1 });
+    expect(same).toBe(s);
+  });
+
+  it('pular passa a vez e pode ser desfeito', () => {
+    let s = applyAction(start({ rules: { ...DEFAULT_TURN_RULES, skip: true } }), { type: 'skip' });
+    expect(matchTurn(s).player).toBe(2);
+    expect(s.undo?.action).toBe('skip');
+    s = applyAction(s, { type: 'undo' });
+    expect(matchTurn(s).player).toBe(1);
+  });
+
+  it('regra desabilitada não faz nada', () => {
+    const s = start();
+    expect(applyAction(s, { type: 'skip' })).toBe(s);
+    expect(applyAction(s, { type: 'reverse' })).toBe(s);
+  });
+});
+
+describe('vitória e empate (RF-05.7, RF-05.8)', () => {
+  it('pergunta ao atingir a condição e para de perguntar se o grupo continuar', () => {
+    let s = applyAction(start(), { type: 'setRoundPoints', key: 'p:2', value: 3 });
+    expect(pendingVictory(s)).toEqual(['p:2']);
+    s = applyAction(s, { type: 'dismissVictory' });
+    expect(pendingVictory(s)).toBeNull();
+    s = applyAction(s, { type: 'setRoundPoints', key: 'p:1', value: 5 });
+    expect(pendingVictory(s)).toEqual(['p:1']);
+    s = applyAction(s, { type: 'finish' });
+    expect(s.result).toEqual({ winners: ['p:1'], draw: false });
+    expect(applyAction(s, { type: 'pass' })).toBe(s);
+  });
+
+  it('empate registrado como empate', () => {
+    const s = run(
+      start(),
+      { type: 'setRoundPoints', key: 'p:1', value: 3 },
+      { type: 'setRoundPoints', key: 'p:2', value: 3 },
+      { type: 'finish' },
+    );
+    expect(s.result).toEqual({ winners: ['p:1', 'p:2'], draw: true });
+  });
+
+  it('desempate manual exige escolher um dos empatados', () => {
+    let s = run(
+      start({ scoring: { ...config().scoring, tie: 'manual' } }),
+      { type: 'setRoundPoints', key: 'p:1', value: 3 },
+      { type: 'setRoundPoints', key: 'p:2', value: 3 },
+    );
+    expect(needsTieBreak(s)).toEqual(['p:1', 'p:2']);
+    expect(applyAction(s, { type: 'finish' }).status).toBe('playing');
+    expect(applyAction(s, { type: 'finish', winners: ['p:3'] }).status).toBe('playing');
+    s = applyAction(s, { type: 'finish', winners: ['p:2'] });
+    expect(s.result).toEqual({ winners: ['p:2'], draw: false });
+  });
+});
+
+describe('entrada e saída no meio (RF-01.7)', () => {
+  it('quem sai fica congelado; quem chega entra com pontos; o desfazer é limpo', () => {
+    let s = run(start(), { type: 'addPoints', key: 'p:2', delta: 2 }, { type: 'pass' });
+    s = removePlayerFromMatch(s, 2);
+    expect(s.score.frozen).toEqual(['p:2']);
+    expect(totals(s.score)['p:2']).toBe(2);
+    expect(matchTurn(s).player).toBe(3);
+    expect(s.undo).toBeNull();
+    s = addPlayerToMatch(s, 4, { points: 1 });
+    expect(totals(s.score)['p:4']).toBe(1);
+    expect(s.turns.order).toContain(4);
+  });
+
+  it('o estado é serializável em JSON', () => {
+    const s = run(start(), { type: 'addPoints', key: 'p:1', delta: 1 }, { type: 'pass' });
+    expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  });
+});

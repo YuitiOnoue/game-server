@@ -45,7 +45,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await add(page, 'd20');
     await add(page, 'd6', 2);
     await add(page, 'Moeda');
-    await expect(visibleText(page, '2×d6 + 1×d20 + 1×Moeda')).toBeVisible();
+    await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
 
     await button(page, 'Jogar').click();
     await expect(button(page, 'Voltar')).toBeVisible();
@@ -63,13 +63,33 @@ test.describe('Dados e moeda (RF-06)', () => {
 
     // Ao voltar, a seleção continua escolhida, inclusive depois de sair da tela.
     await button(page, 'Voltar').click();
-    await expect(visibleText(page, '2×d6 + 1×d20 + 1×Moeda')).toBeVisible();
+    await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
     await page.goBack();
     await page.getByText('Dados e moeda').click();
-    await expect(visibleText(page, '2×d6 + 1×d20 + 1×Moeda')).toBeVisible();
+    await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
 
     await button(page, 'Zerar').click();
     await expect(button(page, 'Jogar')).toBeDisabled();
+  });
+
+  test('rolar novamente repete a mesma seleção e grava no histórico', async ({ page }) => {
+    await add(page, 'Moeda');
+    await add(page, 'd6', 2);
+    await button(page, 'Jogar').click();
+    await expect(visibleText(page, '2ª rolagem')).toHaveCount(0);
+
+    await button(page, 'Rolar novamente').click();
+    await expect(visibleText(page, '2ª rolagem')).toBeVisible();
+    expect(await groupValues(page, 'Moeda')).toHaveLength(1);
+    expect(await groupValues(page, 'd6')).toHaveLength(2);
+    await button(page, 'Rolar novamente').click();
+    await expect(visibleText(page, '3ª rolagem')).toBeVisible();
+
+    // Voltar leva direto à tela de dados, com a seleção mantida.
+    await button(page, 'Voltar').click();
+    await expect(visibleText(page, '1×Moeda + 2×d6')).toBeVisible();
+    await button(page, 'Histórico de jogadas').click();
+    await expect(page.getByLabel(/^Moeda: /).filter({ visible: true })).toHaveCount(3);
   });
 
   test('só moeda não tem soma', async ({ page }) => {
@@ -144,5 +164,36 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(items).toHaveCount(2);
     await expect(items.first()).toHaveAttribute('aria-label', /^Moeda: (Cara|Coroa)$/);
     await expect(items.nth(1)).toHaveAttribute('aria-label', /^d4: [1-4] · Soma: [1-4]$/);
+  });
+});
+
+test.describe('Dado de jogadores', () => {
+  test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
+    await page.getByText('Dados e moeda').click();
+    await expect(visibleText(page, 'Sorteia um jogador: Ana, Bia, Caio')).toBeVisible();
+
+    await add(page, 'Jogadores');
+    await expect(visibleText(page, '1×Jogadores')).toBeVisible();
+    await button(page, 'Jogar').click();
+    const [drawn] = await groupValues(page, 'Jogadores');
+    expect(['Ana', 'Bia', 'Caio']).toContain(drawn);
+    // Nomes não entram na soma.
+    await expect(page.getByLabel(/^Soma:/).filter({ visible: true })).toHaveCount(0);
+
+    // "Rolar novamente" também sorteia um jogador.
+    await button(page, 'Rolar novamente').click();
+    await expect(visibleText(page, '2ª rolagem')).toBeVisible();
+    const [again] = await groupValues(page, 'Jogadores');
+    expect(['Ana', 'Bia', 'Caio']).toContain(again);
+  });
+
+  test('não aparece com só 1 jogador', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Solo', ['Ana']);
+    await page.getByText('Dados e moeda').click();
+    await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
+    await expect(button(page, 'Aumentar quantidade de Jogadores')).toHaveCount(0);
   });
 });
