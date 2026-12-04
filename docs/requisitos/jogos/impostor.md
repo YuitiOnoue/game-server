@@ -21,7 +21,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.1 **Origem da palavra:**
   - **Mestre:** um jogador da sessão é escolhido como mestre. Ele **não participa** da partida, informa a palavra e a dica e conduz o jogo.
   - **Jogadores:** cada jogador escreve uma palavra e uma dica (IMP-03).
-- IMP-01.2 **Número de impostores** (padrão: 1). O app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes.
+- IMP-01.2 **Número de impostores** (padrão: 1; só no modo várias rodadas, ver IMP-01.10). O app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes.
 - IMP-01.3 **Impostor recebe a dica** (sim/não, padrão: sim).
 - IMP-01.4 **Impostor pode tentar adivinhar a palavra** (sim/não, padrão: sim).
 - IMP-01.5 **Tipo de votação:** aberta ou fechada (IMP-05).
@@ -29,6 +29,9 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
 - IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido no menu.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida.
+- IMP-01.10 **Duração do jogo:**
+  - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Neste modo há **1 impostor** só.
+  - **Várias rodadas:** eliminações rodada após rodada até um lado vencer (IMP-06.1 e IMP-06.2).
 
 ### IMP-02 — Distribuição secreta (passa e repassa)
 - IMP-02.1 O app sorteia o(s) impostor(es) entre os participantes, respeitando IMP-03.3.
@@ -66,20 +69,25 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 ### IMP-05 — Votação e eliminação
 - IMP-05.1 **Votação aberta:** o grupo vota em voz alta e o mestre (ou quem estiver com o celular) marca no app **quem foi eliminado** ou **"ninguém foi eliminado"**.
 - IMP-05.2 **Votação fechada:** o celular passa por cada jogador **ainda no jogo** (passa e repassa com deslizar), que escolhe em segredo um outro jogador. O mais votado é eliminado.
-- IMP-05.3 **Empate** na votação fechada: **ninguém é eliminado** e o jogo segue para a próxima rodada.
+- IMP-05.3 **Empate** na votação fechada: **ninguém é eliminado** e o jogo segue para a próxima rodada (no modo rodada única, ver IMP-06.6).
 - IMP-05.4 **Tela de eliminação:** mostra quem a maioria escolheu e se ele **era ou não impostor**.
-  - Não era impostor: o jogo continua com nova rodada de dicas (IMP-04), sem o eliminado.
+  - Não era impostor: no modo várias rodadas, o jogo continua com nova rodada de dicas (IMP-04), sem o eliminado. No modo rodada única, os impostores vencem (IMP-06.6).
   - Era impostor e IMP-01.4 ligada: o impostor tenta adivinhar a palavra **em voz alta**, e o app pergunta "O impostor acertou a palavra?" (sim/não).
 
 ### IMP-06 — Fim de jogo e resultado
-- IMP-06.1 **Inocentes vencem** só quando **todos** os impostores forem eliminados (e nenhum acertou a palavra). Eliminar um impostor quando ainda há outros não encerra o jogo.
-- IMP-06.2 **Impostores vencem** quando os impostores ainda no jogo forem **≥** os inocentes ainda no jogo, ou quando qualquer impostor **acertar a palavra**, ao ser eliminado (IMP-05.4) ou a qualquer momento durante a rodada (IMP-04.5).
-- IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
+- IMP-06.1 *(várias rodadas)* **Inocentes vencem** só quando **todos** os impostores forem eliminados (e nenhum acertou a palavra). Eliminar um impostor quando ainda há outros não encerra o jogo.
+- IMP-06.2 *(várias rodadas)* **Impostores vencem** quando os impostores ainda no jogo forem **≥** os inocentes ainda no jogo, ou quando qualquer impostor **acertar a palavra**, ao ser eliminado (IMP-05.4) ou a qualquer momento durante a rodada (IMP-04.5).
 - IMP-06.3 A tela final mostra o lado vencedor, **o motivo da vitória**, quem eram os impostores, a **palavra** e a **dica**. Motivos possíveis:
   - "Os inocentes eliminaram todos os impostores";
   - "Os impostores ficaram em número igual ou maior que os inocentes";
-  - "Fulano (impostor) acertou a palavra".
+  - "Fulano (impostor) acertou a palavra";
+  - "O impostor escapou da votação" (rodada única).
 - IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação e para a resposta "acertou a palavra?".
+- IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
+- IMP-06.6 *(rodada única)* Depois da primeira votação o jogo acaba:
+  - eliminado **era o impostor**: os inocentes vencem, a menos que ele acerte a palavra (IMP-05.4);
+  - eliminado **não era o impostor**, ou **ninguém foi eliminado** (empate na fechada ou "ninguém" na aberta): o impostor vence;
+  - o impostor também pode adivinhar durante a rodada (IMP-04.5): acertou, vence; errou, é eliminado e os inocentes vencem.
 
 ### IMP-07 — Pontuação na sessão
 - IMP-07.1 Ao fim de cada partida, os pontos de IMP-01.7 vão para **cada jogador do lado vencedor**, inclusive os já eliminados.
@@ -106,6 +114,7 @@ Decisões de Yuiti na entrevista de 2026-12-04:
 - Palavras não sorteadas são **reutilizadas** nas próximas partidas da sessão; "Nova rodada de palavras" fica no menu do jogo.
 - Vitória **por lado**: inocentes só vencem eliminando todos os impostores; se um impostor vence, todos vencem. Eliminados do lado vencedor também pontuam.
 - Qualquer impostor eliminado pode tentar adivinhar a palavra (com IMP-01.4 ligada).
+- Se o impostor errar o palpite feito durante a rodada, ele é eliminado.
 - No modo mestre, o mestre escreve uma palavra nova a cada partida; o banco da sessão (IMP-03.5) é só do modo jogadores.
 - Na votação fechada ninguém vota em si mesmo, e eliminados não votam. Na votação aberta, quem marca o resultado é o mestre (ou quem estiver com o celular, se não houver mestre).
 
@@ -126,7 +135,7 @@ Decisões de Yuiti na entrevista de 2026-12-04:
    │   [Votação] aberta: marcar eliminado/ninguém · fechada: [Passe para X ► deslizar ► votar] × vivos
    │     ▼
    │   [Eliminação] (quem saiu, era/não era impostor, "acertou a palavra?")
-   └──── jogo continua
+   └──── jogo continua (só no modo várias rodadas)
          ▼ fim
        [Resultado] (vencedor, motivo, impostores, palavra, dica, pontos) ─► [Menu do Impostor]
 ```
