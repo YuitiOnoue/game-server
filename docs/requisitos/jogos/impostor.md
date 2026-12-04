@@ -58,6 +58,10 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - **Encerrar rodada**, que leva à acusação e votação (IMP-05).
 - IMP-04.3 Ao zerar o timer, o app **avisa** (som e/ou vibração) e **não** encerra a rodada sozinho.
 - IMP-04.4 Sem timer, a tela mostra quem começa e o botão "Encerrar rodada".
+- IMP-04.5 Com IMP-01.4 ligada, a tela da rodada tem o botão **"Impostor vai adivinhar"**, para quando um impostor ainda no jogo se revela e arrisca a palavra em voz alta a qualquer momento. O app pergunta quem é o jogador e se ele é mesmo impostor (o app confere) e depois "Acertou a palavra?":
+  - **Sim:** os impostores vencem na hora (IMP-06.2).
+  - **Não:** esse impostor é eliminado e o jogo segue (ou termina, se era o último impostor).
+  - Se o jogador indicado não for impostor, o app avisa e nada muda.
 
 ### IMP-05 — Votação e eliminação
 - IMP-05.1 **Votação aberta:** o grupo vota em voz alta e o mestre (ou quem estiver com o celular) marca no app **quem foi eliminado** ou **"ninguém foi eliminado"**.
@@ -69,9 +73,12 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-06 — Fim de jogo e resultado
 - IMP-06.1 **Inocentes vencem** só quando **todos** os impostores forem eliminados (e nenhum acertou a palavra). Eliminar um impostor quando ainda há outros não encerra o jogo.
-- IMP-06.2 **Impostores vencem** quando os impostores ainda no jogo forem **≥** os inocentes ainda no jogo, ou quando qualquer impostor eliminado **acertar a palavra** (IMP-05.4).
+- IMP-06.2 **Impostores vencem** quando os impostores ainda no jogo forem **≥** os inocentes ainda no jogo, ou quando qualquer impostor **acertar a palavra**, ao ser eliminado (IMP-05.4) ou a qualquer momento durante a rodada (IMP-04.5).
 - IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
-- IMP-06.3 A tela final mostra o lado vencedor, quem eram os impostores, a **palavra** e a **dica**.
+- IMP-06.3 A tela final mostra o lado vencedor, **o motivo da vitória**, quem eram os impostores, a **palavra** e a **dica**. Motivos possíveis:
+  - "Os inocentes eliminaram todos os impostores";
+  - "Os impostores ficaram em número igual ou maior que os inocentes";
+  - "Fulano (impostor) acertou a palavra".
 - IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação e para a resposta "acertou a palavra?".
 
 ### IMP-07 — Pontuação na sessão
@@ -114,14 +121,14 @@ Decisões de Yuiti na entrevista de 2026-12-04:
          ▼
        [Passe para X ► deslizar ► palavra ou "Você é o impostor" (+ dica) ► Confirmar] × N
          ▼
-   ┌─► [Rodada de dicas] (quem começa, timer: reiniciar / pausar / encerrar rodada)
+   ┌─► [Rodada de dicas] (quem começa, timer: reiniciar / pausar / encerrar rodada, "Impostor vai adivinhar" ─► acertou? ─► [Resultado])
    │     ▼
    │   [Votação] aberta: marcar eliminado/ninguém · fechada: [Passe para X ► deslizar ► votar] × vivos
    │     ▼
    │   [Eliminação] (quem saiu, era/não era impostor, "acertou a palavra?")
    └──── jogo continua
          ▼ fim
-       [Resultado] (vencedor, impostores, palavra, dica, pontos) ─► [Menu do Impostor]
+       [Resultado] (vencedor, motivo, impostores, palavra, dica, pontos) ─► [Menu do Impostor]
 ```
 
 ## Plano de entregas
@@ -129,7 +136,7 @@ Decisões de Yuiti na entrevista de 2026-12-04:
 Uma PR por etapa:
 
 1. **3a — Núcleo e distribuição:** domínio puro (configuração, sorteio de impostores, regra do autor, condições de vitória) com testes; tela de configuração; modo mestre; passa e repassa com deslizar; tela de revelação.
-2. **3b — Rodadas:** rodada de dicas com quem começa e timer; votação aberta; tela de eliminação; "acertou a palavra?"; tela de resultado.
+2. **3b — Rodadas:** rodada de dicas com quem começa e timer; votação aberta; tela de eliminação; "acertou a palavra?" na eliminação e pelo botão "Impostor vai adivinhar"; tela de resultado com o motivo da vitória.
 3. **3c — Completo:** modo palavras dos jogadores com banco da sessão e "Nova rodada de palavras" (IMP-03); votação fechada com empate; pontuação acumulada na sessão; retomada segura (IMP-08); desfazer.
 
 ## Itens em aberto
