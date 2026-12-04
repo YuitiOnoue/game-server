@@ -65,6 +65,11 @@ type MatchCore = {
   dismissedVictory: ScoreKey[] | null;
   /** Nome de quem saiu no meio, para o placar congelado continuar legível (RF-01.7). */
   departed?: Record<PlayerId, string>;
+  /**
+   * Times da partida (do último sorteio), mais quem entrou no meio. Servem para
+   * creditar vitórias de time aos jogadores no resumo da sessão (RF-01.8).
+   */
+  teams?: Teams;
 };
 
 /** Ações que podem ser desfeitas (RF-11.1). */
@@ -145,6 +150,7 @@ export function createMatch(
       status: 'playing',
       result: null,
       dismissedVictory: null,
+      teams: usableTeams.map((team) => [...team]),
       undo: null,
     },
   };
@@ -281,12 +287,17 @@ export function addPlayerToMatch(
   options: { team?: number; points?: number } = {},
 ): MatchState {
   const turns = addPlayerToTurns(state.turns, playerId, options.team);
+  const team = options.team;
+  const teams =
+    team != null && state.teams?.[team] && !state.teams[team].includes(playerId)
+      ? state.teams.map((t, i) => (i === team ? [...t, playerId] : t))
+      : state.teams;
   const score =
     state.config.scoring.by === 'player'
       ? addCompetitor(state.score, state.config.scoring, playerKey(playerId), options.points)
       : state.score;
   if (turns === state.turns && score === state.score) return state;
-  return { ...state, turns, score, undo: null };
+  return { ...state, turns, score, teams, undo: null };
 }
 
 /** Nome de quem pontua: o jogador ou "Time N" (RF-02.8). */
