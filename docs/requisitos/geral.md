@@ -1,7 +1,6 @@
 # Requisitos gerais — Auxiliar de Jogos em Grupo (mobile)
 
-> Status: **v1.1 — Fase 1 implementada, Fase 2 em desenvolvimento** · Data: 2026-11-30 (dividido por funcionalidade em 2026-12-04)
-> Origem: sessão de levantamento de requisitos (entrevista) · Índice: [README.md](README.md)
+> Índice e registro de IDs (fase e status de cada requisito): [README.md](README.md)
 
 ---
 
@@ -19,7 +18,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 | Modo | Descrição | Prioridade |
 |---|---|---|
 | **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **Fases 1 a 6** |
-| **Rede local** | Um celular atua como host e os demais se conectam via rede local (intranet/hotspot). | **Despriorizado** (ver §8) |
+| **Rede local** | Um celular atua como host e os demais se conectam via rede local (intranet/hotspot). | **Despriorizado** (ver §9) |
 
 ## 3. Conceitos e fluxo principal
 
@@ -49,7 +48,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
 | RNF-05 | Sem servidor, sem conta e sem coleta de dados. |
 | RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. |
-| RNF-07 | *(Fase 2)* Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
+| RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 
 ## 6. Stack recomendada
@@ -72,41 +71,24 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 
 ## 7. Roadmap em fases
 
-A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **offline**. As regras confirmadas de cada fase ficam no arquivo da funcionalidade (ex.: as da Fase 2 em [partida.md](funcionalidades/partida.md#regras-confirmadas)).
+A entrega é **faseada**. Todas as fases rodam no modo **standalone** e **offline**. Os requisitos de cada fase e o status de cada um estão no [registro de IDs](README.md#registro-de-ids).
 
-| Fase | Entrega | Requisitos |
+| Fase | Entrega | Status |
 |---|---|---|
-| **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | RF-01 (exceto RF-01.3 e RF-01.8), RF-02 (exceto RF-02.3), RF-06.2, RF-06.5 a RF-06.12 |
-| **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | RF-03, RF-05, RF-11, RF-01.8, RF-02.10, RNF-07 |
-| **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | IMP-01 a IMP-09 |
-| **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | RF-02.3, RF-10 |
-| **5. Utilitários** | Timer, roleta, sorteio de quem começa | RF-04, RF-06.1, RF-06.3, RF-06.4 |
-| **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | RF-07, RF-08, RF-09 |
-
-> O Impostor entrou como Fase 3 em 2026-12-04. As antigas Fases 3, 4 e 5 passaram a ser 4, 5 e 6.
+| **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | Implementada (em validação) |
+| **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação), exceto o resultado de jogo fora do app (RF-02.10) |
+| **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Planejada |
+| **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
+| **5. Utilitários** | Timer, roleta, sorteio de quem começa | Planejada |
+| **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 4) depende dos resultados de partida registrados pelo placar (Fase 2).
 
 **Futuro / despriorizado:** modo rede local, perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
 
-### 7.1 Fase 1 — Escopo e mapa de navegação
+## 8. Mapa de navegação
 
-> Dados e cara ou coroa foram **antecipados da antiga Fase 4 (hoje Fase 5) para a Fase 1** para viabilizar o uso solo (sessão com 1 jogador).
-
-**Inclui:**
-- Criar sessão e informar os jogadores (RF-01.1, RF-01.2).
-- Adicionar, editar, remover e reordenar jogadores pelo menu principal (RF-01.2, RF-01.7).
-- Sessão salva continuamente e retomada ao reabrir o app (RF-01.5, RF-01.6).
-- Criar sessão com nome opcional (padrão: data e hora) (RF-01.1).
-- Encerrar (arquivar) a sessão, consultar sessões arquivadas e excluí-las (RF-01.5).
-- Várias sessões abertas, com troca da sessão ativa (RF-01.11).
-- Mínimo de 1 jogador e nomes únicos (RF-01.9, RF-01.10).
-- Último sorteio exibido no menu principal (RF-02.9).
-- Sortear times nos modos aleatório e manual, definindo o número de times (2 ou mais) ou de jogadores por time, com aviso de divisão desigual e nomes fixos (RF-02.1, RF-02.2, RF-02.4, RF-02.6 a RF-02.8).
-- Restrições de formação: fixar jogador em um time, sempre juntos, sempre separados, com aviso quando não for possível cumprir (RF-02.5).
-- **Tela de dados e moeda** (d4, d6, d10, d20, d100, moeda e dados personalizados da sessão), com + / − por opção, combinação de tipos, criação, edição e exclusão de dados personalizados nomeados, botão "Jogar", tela de resultado com valores e soma e histórico da sessão, sem exigir animação (RF-06.2, RF-06.5 a RF-06.12).
-
-**Fluxo:**
+Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este mapa no mesmo PR; o fluxo detalhado de cada uma fica no arquivo dela.
 
 ```
 [Tela inicial]
@@ -115,24 +97,18 @@ A entrega será **faseada**. Todas as fases rodam no modo **standalone** e **off
    └─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
 
 [Menu principal]   (exibe o último sorteio de times, se houver)
-   ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times]
-   │                                      (modo, nº de times,                                          │
-   │                                       restrições salvas)                                          └─ "Voltar ao menu" ──► [Menu principal]
+   ├─ "Nova partida" ──► [Configurar partida] ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │   ou "Continuar partida", se houver uma em andamento
+   ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
    ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
-   │                       (+ / −, "Adicionar dado                    (valores + soma)    (seleção mantida)
-   │                        personalizado",
-   │                        "Histórico") ──► [Histórico da sessão]
+   │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
+   │                       └─ "Histórico" ──► [Histórico da sessão]
    ├─ "Jogadores" (adicionar/editar/remover/reordenar)
    ├─ "Trocar sessão" ──► [Lista de sessões abertas]
-   └─ "Encerrar sessão" ──► sessão arquivada ──► [Tela inicial]
+   └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
 ```
 
-**Regras do fluxo:**
-- A tela de resultado do sorteio **exibe os times** e oferece **apenas "Voltar ao menu principal"**.
-- Para sortear de novo, o usuário volta ao menu e entra novamente em "Sortear times". **Não há botão de ressortear na tela de resultado.**
-- O último resultado de sorteio fica salvo na sessão e aparece no menu principal.
-
-## 8. Itens em aberto / decisões futuras
+## 9. Itens em aberto / decisões futuras
 
 Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela (ranqueamento em [times.md](funcionalidades/times.md#itens-em-aberto), base de palavras em [palavras.md](funcionalidades/palavras.md#itens-em-aberto), presets de exemplo em [presets.md](funcionalidades/presets.md#itens-em-aberto)).
 

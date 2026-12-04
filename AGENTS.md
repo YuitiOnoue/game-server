@@ -1,59 +1,79 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# Auxiliar de Jogos: orientações para quem trabalha no repositório
 
-## Expo has changed — do not trust your training data
+App mobile em Expo/React Native, 100% offline, com interface e docs em português (PT-BR). Estas regras valem para pessoas e agentes de IA. O `CLAUDE.md` só importa este arquivo.
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+## Documentação
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/README.md` (índice e registro de IDs), leia o `geral.md` e depois o arquivo da funcionalidade (`funcionalidades/`) ou do jogo (`jogos/`) em que vai trabalhar.
 
-## Commands
+**Cada informação tem um lugar só** (a tabela "Onde fica cada informação" do índice diz qual). Não copie fase, status, listas de telas ou convenções para outro doc: aponte para o lugar certo.
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+**No mesmo PR que muda o comportamento do app:**
 
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
-```
+- Atualize o texto do requisito no arquivo da funcionalidade ou do jogo. Uma decisão tomada com o Yuiti vai para "Regras confirmadas", com a data.
+- Atualize a coluna **Status** do registro de IDs (`docs/requisitos/README.md`) e, se a fase inteira mudou de status, o roadmap em `geral.md` §7.
+- Tela nova ou caminho novo entre telas: atualize o mapa de navegação em `geral.md` §8.
+- Comando, script ou pasta nova na raiz: atualize o `README.md`.
 
-Run lint, typecheck and the tests before declaring any task done (see *Project conventions* below).
+**Requisito novo:** use o maior número do registro + 1 e adicione a linha no registro no mesmo PR que cria o requisito. Nunca renumere um ID existente; um requisito descartado fica com o status "Descartado". Cite os IDs nos commits e nos comentários do código (ex.: `RF-05.8`).
 
-## Project conventions (Auxiliar de Jogos)
+**Mantenha enxuto:**
 
-The app is 100% offline and its UI and docs are in Portuguese (PT-BR). The spec with numbered requirements (RF/RNF) and the phased roadmap is `docs/requisitos/`: start at `docs/requisitos/README.md` (index and ID registry), then read `geral.md` and the file of the feature you are implementing in `funcionalidades/` (or `jogos/` for a specific game). Cite the RF numbers in commits. Never renumber an existing RF; a new feature takes the next free number and is added to the registry in the index.
+- Nada de histórico nos docs ("antes era X", "renumerado em…"): isso fica no git e nos PRs.
+- Escreva o requisito como ele é hoje. Item decidido sai de "Itens em aberto".
+- Não descreva arquivos um por um: o código já mostra isso.
 
-- **Game rules live in pure TypeScript** in `src/domain/` (no React Native imports), each with a unit test next to it (`*.test.ts`).
-- **Database:** `expo-sqlite` + Drizzle. Change `src/db/schema.ts`, then run `npm run db:generate` to create a migration in `drizzle/`. Never edit a migration that is already on `main`. New queries get an integration test in `src/db/__tests__/`, which runs against an in-memory SQLite with the app's migrations (`src/db/testing/`).
-- **End-to-end tests** run on the web preview with Playwright (`e2e/`). Import `test` and `expect` from `./fixtures`, not from `@playwright/test`: the fixture fails a test on any browser console error. Each test starts with an empty database. New screen flows get an e2e test.
-- **Checks before declaring a task done or opening a PR:**
+`npm run check:docs` confere links e âncoras, IDs definidos duas vezes, IDs citados no código ou nos testes que não existem nos docs e arquivos de requisitos fora do registro.
+
+## Convenções de código
+
+- **Regras de jogo em TypeScript puro** em `src/domain/` (sem importar React Native), cada uma com teste unitário ao lado (`*.test.ts`). Isso também permite reaproveitar a lógica num futuro modo rede.
+- **Somente rotas em `src/app/`.** Componentes, hooks e utilitários ficam fora dessa pasta.
+- **Banco:** `expo-sqlite` + Drizzle. Altere `src/db/schema.ts` e rode `npm run db:generate` para criar a migração em `drizzle/`. Nunca edite uma migração que já está na `main`. Consulta nova ganha teste de integração em `src/db/__tests__/`, que roda num SQLite em memória com as migrações do app (`src/db/testing/`).
+- **Testes de ponta a ponta** rodam na prévia web com Playwright (`e2e/`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`: a fixture faz o teste falhar em qualquer erro no console do navegador. Cada teste começa com o banco vazio. Fluxo de tela novo ganha teste de ponta a ponta.
+- **Interface:** textos em PT-BR, preparados para internacionalização futura. Botões grandes, alto contraste e leitura à distância (RNF-06).
+
+## Checagens antes de dar a tarefa por pronta ou abrir PR
 
 ```bash
 npm run lint
 npm run typecheck
-npm test            # Jest: unit + integration
-npm run test:e2e    # Playwright; starts the dev server on :8081 by itself
+npm run check:docs
+npm test            # Jest: unidade + integração
+npm run test:e2e    # Playwright; sobe o servidor de desenvolvimento na porta 8081 sozinho
 ```
 
-CI (`.github/workflows/ci.yml`) runs the same checks on every pull request and on pushes to `main`.
+A CI (`.github/workflows/ci.yml`) roda as mesmas checagens em todo pull request e em todo push na `main`. Preencha o modelo de PR (`.github/pull_request_template.md`).
 
-## Navigation & Routing
+## Expo muda a cada versão: não confie na memória
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+O Expo traz mudanças incompatíveis a cada SDK. Antes de escrever código que use uma API do Expo, do EAS ou do React Native:
 
-## Building with EAS
+1. Veja a versão principal do pacote `expo` no `package.json`.
+2. Leia a documentação dessa versão: `https://docs.expo.dev/versions/v<versão>.0.0/`.
+3. Para o resto, use https://docs.expo.dev/llms.txt, um índice da documentação com correções de enganos comuns de LLMs. Siga os links até a página certa; não responda de memória.
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+## Comandos do Expo
 
-## Rules
+```bash
+npx expo install <pacote>   # SEMPRE use no lugar de npm/yarn/pnpm add: escolhe a versão compatível com o SDK
+npx expo start              # servidor de desenvolvimento
+npx expo-doctor             # diagnostica problemas de dependências e configuração
+npx expo install --fix      # corrige versões incompatíveis
+```
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+## Navegação
+
+- Use **Expo Router**. As rotas ficam em `src/app/`: cada arquivo é uma tela, e os arquivos `_layout.tsx` definem os navegadores.
+- Importe `Link`, `router` e `useLocalSearchParams` de `expo-router`.
+- Documentação: https://docs.expo.dev/router/introduction.md
+
+## Build com EAS
+
+O EAS gera, assina e publica o app na nuvem (`eas build`, `eas submit`) e envia atualizações OTA (`eas update`), sem Xcode nem Android Studio. Rode como `npx eas-cli@latest <comando>`. Documentação: https://docs.expo.dev/eas/index.md
+
+## Regras do Expo
+
+- As pastas `ios/` e `android/` são geradas (Continuous Native Generation). Nunca crie nem edite essas pastas à mão: configure o comportamento nativo no `app.json` e em config plugins.
+- O Expo Go só traz os módulos nativos dele. Depois de adicionar uma biblioteca com código nativo, o app precisa de um development build (`npx expo run:android` ou `eas build --profile development`).
+- Prefira os módulos recomendados do Expo a bibliotecas de terceiros. Documentação: https://docs.expo.dev/versions/latest/index.md

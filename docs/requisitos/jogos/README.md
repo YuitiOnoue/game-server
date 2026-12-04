@@ -9,11 +9,12 @@ Cada jogo com regras próprias ganha um arquivo aqui (ex.: `impostor.md`). O jog
 ```markdown
 # <Nome do jogo>
 
-> Fase: **N** · Status: **...** · Prefixo: XXX
+> Prefixo: XXX · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Utilitários usados: RF-xx, RF-yy
 
 ## Resumo do jogo
 ## Requisitos         (XXX-01, XXX-02…)
 ## Fluxo de telas
+## Regras confirmadas
 ## Itens em aberto
 ```
