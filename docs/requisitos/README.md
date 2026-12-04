@@ -72,6 +72,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Planejado |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 4 | Planejado |
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 5 | Planejado |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Em desenvolvimento |
 | RNF-01 a RNF-08 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |

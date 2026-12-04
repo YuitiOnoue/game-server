@@ -79,7 +79,7 @@ A entrega é **faseada**. Todas as fases rodam no modo **standalone** e **offlin
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação), exceto o resultado de jogo fora do app (RF-02.10) |
 | **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Em desenvolvimento |
 | **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
-| **5. Utilitários** | Timer, roleta, sorteio de quem começa | Planejada |
+| **5. Utilitários** | Timer, roleta, sorteio de quem começa, contadores | Planejada |
 | **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 4) depende dos resultados de partida registrados pelo placar (Fase 2).
