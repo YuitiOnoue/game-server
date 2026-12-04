@@ -12,12 +12,14 @@ import { players, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { openSessionsQuery } from '@/db/sessions-repository';
 import { formatDateTime, formatPlayerCount, sortByRecentActivity } from '@/domain/session';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 
 /**
  * Lista de sessões abertas (RF-01.11). É sempre exibida, mesmo com uma única sessão.
  * A sessão mais recente é a ativa.
  */
 export default function OpenSessionsScreen() {
+  const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const data = useDbQuery(() => openSessionsQuery(db).all(), [sessions, players]);
   const sorted = useMemo(() => sortByRecentActivity(data), [data]);
@@ -33,7 +35,7 @@ export default function OpenSessionsScreen() {
       <FlatList
         data={sorted}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, bottomInset]}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         renderItem={({ item, index }) => (
           <SessionCard

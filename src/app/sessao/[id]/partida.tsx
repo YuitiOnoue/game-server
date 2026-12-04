@@ -26,12 +26,14 @@ import {
 } from '@/domain/match';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'finish' | 'tieBreak' | null;
 
 /** Partida em andamento: vez (RF-03), placar (RF-05) e desfazer (RF-11). */
 export default function MatchScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
@@ -115,7 +117,7 @@ export default function MatchScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {playing ? (
           <View style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="small" themeColor="textSecondary">

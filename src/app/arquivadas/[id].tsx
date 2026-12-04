@@ -20,10 +20,12 @@ import { matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatDateTime } from '@/domain/session';
 import { buildSessionSummary } from '@/domain/summary';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Consulta de uma sessão arquivada, somente leitura, com opção de excluir (RF-01.5). */
 export default function ArchivedSessionScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -64,7 +66,7 @@ export default function ArchivedSessionScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: session.name }} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Sessão encerrada</ThemedText>
           <ThemedText themeColor="textSecondary">

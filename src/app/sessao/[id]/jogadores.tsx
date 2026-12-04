@@ -30,6 +30,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { needsTeams } from '@/domain/match';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
 import { teamName } from '@/domain/teams';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 function errorMessage(error: unknown): string {
@@ -39,6 +40,7 @@ function errorMessage(error: unknown): string {
 
 /** Gerenciar jogadores de uma sessão existente (RF-01.2, RF-01.7, RF-01.9, RF-01.10). */
 export default function SessionPlayersScreen() {
+  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -104,7 +106,7 @@ export default function SessionPlayersScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
           <View style={styles.addRow}>
             <View style={styles.addInput}>
