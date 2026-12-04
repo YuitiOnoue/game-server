@@ -144,11 +144,11 @@ export default function SessionMenuScreen() {
           {players.length >= 2 && (
             <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
           )}
-          <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
-          {/* Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores. */}
+          {/* Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores, terceiro item do menu. */}
           {canOfferImpostor(players.length) && (
             <PrimaryButton label="Impostor" onPress={() => goTo('/sessao/[id]/impostor')} />
           )}
+          <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
           <PrimaryButton
             label="Jogadores"
             variant="secondary"
