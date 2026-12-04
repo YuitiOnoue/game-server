@@ -17,7 +17,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 | Fase | Entrega | Status |
 |---|---|---|
 | **1. Lobby + Times + Dados** | Sessões, jogadores, sorteio de times com restrições, dados e moeda | ✅ Implementada (em validação) |
-| **2. Partida básica** | Turnos, placar, condição de vitória, desfazer, resumo da sessão | ⏳ Planejada |
+| **2. Partida básica** | Turnos, placar, condição de vitória, desfazer, resumo da sessão, tela ligada | 🚧 Em desenvolvimento |
 | **3. Times ranqueados + Presets** | Ranking por jogo, presets salvos, compartilhamento por QR code | ⏳ Planejada |
 | **4. Utilitários** | Timer, roleta, sorteio de quem começa | ⏳ Planejada |
 | **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | ⏳ Planejada |
@@ -164,6 +164,8 @@ Passos da rede espelhada:
     │   ├── sessao/[id]/jogada.tsx     # resultado da jogada (valores e soma)
     │   ├── sessao/[id]/historico.tsx  # histórico de jogadas da sessão
     │   ├── sessao/[id]/dado.tsx       # criar, editar e excluir dado personalizado
+    │   ├── sessao/[id]/partida-nova.tsx  # configurar nova partida (turnos, placar, vitória)
+    │   ├── sessao/[id]/partida.tsx       # partida: vez, placar, desfazer e vitória
     │   ├── sessoes.tsx      # sessões abertas (troca da sessão ativa)
     │   ├── arquivadas/index.tsx       # sessões arquivadas
     │   └── arquivadas/[id].tsx        # consulta e exclusão de uma sessão arquivada
