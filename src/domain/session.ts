@@ -1,5 +1,5 @@
 /**
- * Regras de sessão e jogadores (docs/requisitos.md, RF-01).
+ * Regras de sessão e jogadores (docs/requisitos/funcionalidades/sessao-e-jogadores.md, RF-01).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 

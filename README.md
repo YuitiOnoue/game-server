@@ -1,6 +1,6 @@
 # Auxiliar de Jogos
 
-> Nome provisório. A identidade do app ainda está em aberto (ver [requisitos §8](docs/requisitos.md#8-itens-em-aberto--decisões-futuras)).
+> Nome provisório. A identidade do app ainda está em aberto (ver [requisitos gerais §8](docs/requisitos/geral.md#8-itens-em-aberto--decisões-futuras)).
 
 App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo, é a "mesa de apoio": organiza a sessão, sorteia times, rola dados e, nas próximas fases, controla turnos, placar, timer e mais.
 
@@ -12,7 +12,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 
 ## Status
 
-✅ **Fase 1 implementada.** Funcionam: criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa, o menu principal da sessão, o gerenciamento de jogadores, o encerramento de sessões (arquivamento, consulta e exclusão), o sorteio de times (aleatório com restrições ou manual, com o último sorteio no menu) e a tela de dados e moeda (dados padrão e personalizados, resultado com soma e histórico da sessão). Próximo passo: validar a Fase 1 no celular e iniciar a Fase 2.
+✅ **Fase 1 implementada.** Funcionam: criação de sessão com cadastro de jogadores (salva no aparelho), lista de sessões abertas com troca da sessão ativa, o menu principal da sessão, o gerenciamento de jogadores, o encerramento de sessões (arquivamento, consulta e exclusão), o sorteio de times (aleatório com restrições ou manual, com o último sorteio no menu) e a tela de dados e moeda (dados padrão e personalizados, resultado com soma e histórico da sessão). A Fase 1 está em validação no celular, e a Fase 2 está em desenvolvimento num branch separado.
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -22,7 +22,7 @@ App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em gr
 | **4. Utilitários** | Timer, roleta, sorteio de quem começa | ⏳ Planejada |
 | **5. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | ⏳ Planejada |
 
-A especificação completa, com todos os requisitos numerados (RF/RNF), está em [`docs/requisitos.md`](docs/requisitos.md).
+A especificação completa, com todos os requisitos numerados (RF/RNF), está em [`docs/requisitos/`](docs/requisitos/README.md), com um doc geral e um doc por funcionalidade.
 
 ## Funcionalidades da Fase 1
 
@@ -72,14 +72,20 @@ npx expo start
 
 ### Testar o modo offline de verdade
 
-O Expo Go depende do computador para carregar o código. Para testar o app como o usuário final vai usar, gere um build instalável. É preciso ter uma conta Expo (gratuita), e o build roda na nuvem da Expo:
+O Expo Go depende do computador para carregar o código. Para testar o app como o usuário final vai usar, gere um build instalável. O repositório já traz o `eas.json` com o perfil `preview` (gera um `.apk` para instalar direto no Android) e o identificador do app (`com.yuitionoue.auxiliardejogos`). É preciso ter uma conta Expo (gratuita), e o build roda na nuvem da Expo:
 
 ```bash
-npx eas-cli@latest build:configure   # só na primeira vez: cria o eas.json
+npx eas-cli@latest login   # só na primeira vez
+npx eas-cli@latest init    # só na primeira vez: cria o projeto no expo.dev e grava o projectId no app.json (faça commit)
 npx eas-cli@latest build --profile preview --platform android
 ```
 
-Instale o `.apk` gerado e use o app em modo avião.
+- No primeiro build, aceite quando o EAS oferecer gerar a chave de assinatura (keystore). Ela fica guardada na conta Expo.
+- No fim, o terminal mostra um link e um QR code para baixar o `.apk`. O Android pede permissão para instalar apps de fontes desconhecidas.
+- Instale o `.apk` e use o app em modo avião.
+- **iPhone:** instalar um build num aparelho real exige conta Apple Developer paga. Sem ela, use o Expo Go.
+
+> Se o Expo Go da loja não abrir o projeto por diferença de versão do SDK, use o `.apk` acima no Android.
 
 ### Windows com WSL
 
@@ -128,6 +134,15 @@ Passos da rede espelhada:
 - Na primeira vez, instale o navegador do Playwright: `npx playwright install chromium`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium`.
 - Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.
 
+## Integração contínua
+
+O GitHub Actions roda dois jobs em todo pull request e em todo push na `main`:
+
+| Job | O que faz |
+|---|---|
+| **Lint, typecheck e Jest** | `npm run lint`, `npm run typecheck` e `npm test` |
+| **Playwright (prévia web)** | Instala o Chromium e roda `npm run test:e2e`. Se falhar, o relatório fica disponível como artefato da execução por 7 dias. |
+
 ## Scripts
 
 | Comando | Descrição |
@@ -146,10 +161,14 @@ Passos da rede espelhada:
 
 ```
 .
+├── .github/workflows/ci.yml # CI: lint, typecheck, Jest e Playwright
+├── app.json                 # configuração do Expo (nome, ícones, pacote Android)
+├── eas.json                 # perfis de build do EAS (preview = APK Android)
 ├── docs/
-│   └── requisitos.md        # requisitos, roadmap e decisões
+│   └── requisitos/          # requisitos: geral.md, funcionalidades/ e jogos/
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
+│   └── fixtures.ts          # test/expect que falham em erro de console
 ├── assets/                  # ícones e splash screen
 └── src/
     ├── app/                 # telas — cada arquivo é uma rota (Expo Router)
@@ -175,7 +194,8 @@ Passos da rede espelhada:
     │   ├── __tests__/       # testes de integração do banco
     │   └── testing/         # banco em memória para testes
     ├── domain/              # regras de negócio em TypeScript puro + testes
-    └── hooks/               # hooks de UI
+    ├── hooks/               # hooks de UI
+    └── types/               # declarações de tipos (ex.: importação de .sql)
 ```
 
 ## Convenções
@@ -185,13 +205,13 @@ Passos da rede espelhada:
 - **Dependências via `npx expo install <pacote>`**, que resolve versões compatíveis com o SDK.
 - **Mudanças no banco:** altere `src/db/schema.ts` e rode `npm run db:generate`. Nunca edite migrações já publicadas.
 - **Testes junto com o código:** regra de negócio nova ganha teste unitário; consulta nova no banco ganha teste de integração; fluxo de tela novo ganha teste de ponta a ponta.
-- **Antes de abrir PR:** rode `npm run lint`, `npm run typecheck`, `npm test` e `npm run test:e2e`.
+- **Antes de abrir PR:** rode `npm run lint`, `npm run typecheck`, `npm test` e `npm run test:e2e`. O CI (`.github/workflows/ci.yml`) roda as mesmas checagens em todo PR e em todo push na `main`.
 - **Idioma:** interface em português (PT-BR), com textos preparados para internacionalização futura.
 - **Usabilidade em mesa:** botões grandes, alto contraste e leitura à distância.
 
 ## Documentação
 
-- [`docs/requisitos.md`](docs/requisitos.md): requisitos funcionais e não funcionais, roadmap em fases, fluxo de telas da Fase 1 e itens em aberto.
+- [`docs/requisitos/`](docs/requisitos/README.md): índice e registro de IDs; [`geral.md`](docs/requisitos/geral.md) com visão, RNF, roadmap e mapa de navegação; [`funcionalidades/`](docs/requisitos/funcionalidades/) com os RF de cada utilitário; [`jogos/`](docs/requisitos/jogos/) para jogos específicos.
 - [`AGENTS.md`](AGENTS.md): orientações para agentes de IA que trabalham neste repositório.
 
 ## Licença

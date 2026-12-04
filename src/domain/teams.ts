@@ -1,5 +1,5 @@
 /**
- * Divisão de times (docs/requisitos.md, RF-02).
+ * Divisão de times (docs/requisitos/funcionalidades/times.md, RF-02).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 

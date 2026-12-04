@@ -25,7 +25,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'archive' | null;
 
-/** Menu principal da sessão (docs/requisitos.md §7.1). */
+/** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
 export default function SessionMenuScreen() {
   const theme = useTheme();
   const db = useDatabase();

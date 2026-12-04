@@ -1,5 +1,5 @@
 /**
- * Dados e moeda (docs/requisitos.md, RF-06 · Fase 1).
+ * Dados e moeda (docs/requisitos/funcionalidades/dados-e-sorteios.md, RF-06 · Fase 1).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 import type { Random } from './random';

@@ -1,5 +1,5 @@
 /**
- * Placar e pontuação (docs/requisitos.md, RF-05).
+ * Placar e pontuação (docs/requisitos/funcionalidades/partida.md, RF-05).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
