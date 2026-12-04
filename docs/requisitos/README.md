@@ -37,7 +37,7 @@ A especificação está dividida em três partes:
 | ID | Funcionalidade | Arquivo | Fase |
 |---|---|---|---|
 | RF-01 | Sessão e jogadores | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 1 (RF-01.3 e RF-01.8: 2) |
-| RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 (RF-02.3: 4) |
+| RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 (RF-02.10: 2; RF-02.3: 4) |
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 |
 | RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 5 |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 |
