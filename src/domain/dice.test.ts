@@ -10,6 +10,7 @@ import {
   sanitizeSelection,
   selectedDiceCount,
   STANDARD_DICE,
+  summarizeGroup,
   playersDieType,
   validateCustomDie,
 } from './dice';
@@ -186,5 +187,49 @@ describe('validateCustomDie (RF-06.12)', () => {
   it('redimensiona faces preservando as escritas', () => {
     expect(resizeFaces(['A', 'B', 'C'], 2)).toEqual(['A', 'B']);
     expect(resizeFaces(['A'], 3)).toEqual(['A', '', '']);
+  });
+});
+
+describe('summarizeGroup (RF-06.10)', () => {
+  it('com um valor só não resume', () => {
+    expect(summarizeGroup({ label: 'd6', values: ['3'], summable: true })).toBeNull();
+  });
+
+  it('soma o tipo e aponta o maior e o menor valor', () => {
+    expect(summarizeGroup({ label: 'd6', values: ['2', '6', '2', '4'], summable: true })).toEqual({
+      sum: 14,
+      counts: null,
+      highest: 6,
+      lowest: 2,
+    });
+  });
+
+  it('não destaca quando todos os valores são iguais', () => {
+    expect(summarizeGroup({ label: 'd6', values: ['5', '5'], summable: true })).toEqual({
+      sum: 10,
+      counts: null,
+      highest: null,
+      lowest: null,
+    });
+  });
+
+  it('conta as faces da moeda e de dados de texto, da mais frequente para a menos', () => {
+    expect(
+      summarizeGroup({ label: 'Moeda', values: ['Coroa', 'Cara', 'Cara'], summable: false }),
+    ).toEqual({
+      sum: null,
+      counts: [
+        { face: 'Cara', count: 2 },
+        { face: 'Coroa', count: 1 },
+      ],
+      highest: null,
+      lowest: null,
+    });
+  });
+
+  it('em dado personalizado misto, soma e destaca só as faces numéricas', () => {
+    expect(
+      summarizeGroup({ label: 'Bônus', values: ['+2', 'Nada', '-1'], summable: true }),
+    ).toEqual({ sum: 1, counts: null, highest: 2, lowest: -1 });
   });
 });

@@ -15,6 +15,7 @@ export const Colors = {
     accent: '#208AEF',
     onAccent: '#ffffff',
     danger: '#D93036',
+    success: '#18794E',
     border: '#D9D9E0',
   },
   dark: {
@@ -26,6 +27,7 @@ export const Colors = {
     accent: '#3C9CF5',
     onAccent: '#ffffff',
     danger: '#FF6369',
+    success: '#3DD68C',
     border: '#3A3D42',
   },
 } as const;

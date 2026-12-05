@@ -145,6 +145,47 @@ export function sumGroups(groups: readonly RollGroup[]): number | null {
   return total;
 }
 
+/** Resumo de um tipo de dado com mais de um valor sorteado (RF-06.10). */
+export type GroupSummary = {
+  /** Soma das faces numéricas do tipo; nula quando o tipo não soma ou não há face numérica. */
+  sum: number | null;
+  /** Quantas vezes saiu cada face, para moeda e faces de texto (ex.: Cara 2 · Coroa 1). */
+  counts: { face: string; count: number }[] | null;
+  /** Maior e menor valor numérico, para destacar; nulos quando todos são iguais. */
+  highest: number | null;
+  lowest: number | null;
+};
+
+/**
+ * Resume um tipo de dado da jogada. Só faz sentido com mais de um valor: com um só,
+ * não há soma parcial, contagem nem maior e menor (RF-06.10).
+ */
+export function summarizeGroup(group: RollGroup): GroupSummary | null {
+  if (group.values.length < 2) return null;
+  const numbers = group.summable
+    ? group.values.map(numericFace).filter((n): n is number => n !== null)
+    : [];
+  if (numbers.length === 0) {
+    const counts = new Map<string, number>();
+    for (const value of group.values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    return {
+      sum: null,
+      counts: [...counts].map(([face, count]) => ({ face, count })).sort((a, b) => b.count - a.count),
+      highest: null,
+      lowest: null,
+    };
+  }
+  const highest = Math.max(...numbers);
+  const lowest = Math.min(...numbers);
+  const distinct = highest !== lowest;
+  return {
+    sum: numbers.reduce((total, n) => total + n, 0),
+    counts: null,
+    highest: distinct ? highest : null,
+    lowest: distinct ? lowest : null,
+  };
+}
+
 /** Rola tudo o que foi selecionado de uma vez (RF-06.9). */
 export function rollDice(
   selection: DiceSelection,
