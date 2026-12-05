@@ -1,0 +1,87 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, visibleText } from './helpers';
+
+function button(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true }).filter({ visible: true });
+}
+
+function value(page: Page, label: string) {
+  return page.getByLabel(new RegExp(`^${label}: `)).filter({ visible: true });
+}
+
+test.describe('Contadores (RF-12)', () => {
+  test.beforeEach(async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Duda']);
+  });
+
+  test('cria por jogador, ajusta, zera, renomeia e exclui', async ({ page }) => {
+    await button(page, 'Contadores').click();
+    await button(page, 'Novo contador').click();
+    await page.getByLabel('Nome do contador').fill('Vidas');
+    await page.getByLabel('Valor inicial').fill('3');
+    await button(page, 'Criar contador').click();
+
+    await expect(value(page, 'Vidas de Ana')).toHaveText('3');
+    await button(page, 'Diminuir Vidas de Ana').click();
+    await button(page, 'Diminuir Vidas de Ana').click();
+    await button(page, 'Diminuir Vidas de Ana').click();
+    await button(page, 'Diminuir Vidas de Ana').click();
+    // Pode ficar negativo (RF-12.6).
+    await expect(value(page, 'Vidas de Ana')).toHaveText('-1');
+    await button(page, 'Aumentar Vidas de todos').click();
+    await expect(value(page, 'Vidas de Ana')).toHaveText('0');
+    await expect(value(page, 'Vidas de Bia')).toHaveText('4');
+
+    // Fica salvo ao sair e voltar (RF-12.8).
+    await page.reload();
+    await expect(value(page, 'Vidas de Bia')).toHaveText('4', { timeout: 60_000 });
+
+    // Zerar pede confirmação (RF-12.5).
+    await button(page, 'Zerar Vidas').click();
+    await button(page, 'Cancelar').click();
+    await expect(value(page, 'Vidas de Bia')).toHaveText('4');
+    await button(page, 'Zerar Vidas').click();
+    await button(page, 'Zerar').click();
+    await expect(value(page, 'Vidas de Bia')).toHaveText('3');
+
+    // Renomear e excluir (RF-12.9).
+    await button(page, 'Editar Vidas').click();
+    await page.getByLabel('Nome do contador').fill('Corações');
+    await button(page, 'Salvar nome').click();
+    await expect(value(page, 'Corações de Ana')).toHaveText('3');
+    await button(page, 'Editar Corações').click();
+    await button(page, 'Excluir contador').click();
+    await button(page, 'Excluir').click();
+    await expect(visibleText(page, /Crie um contador/)).toBeVisible();
+  });
+
+  test('por time exige sorteio e zerar todos volta tudo ao inicial', async ({ page }) => {
+    await button(page, 'Contadores').click();
+    await button(page, 'Novo contador').click();
+    await page.getByLabel('Nome do contador').fill('Moedas');
+    await page.getByRole('radio', { name: 'Por time' }).click();
+    await button(page, 'Criar contador').click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Sorteie os times' })).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+
+    await button(page, 'Sortear times').click();
+    await button(page, 'Sortear').click();
+    await page.getByText('Voltar ao menu').click();
+    await button(page, 'Contadores').click();
+    await button(page, 'Novo contador').click();
+    await page.getByLabel('Nome do contador').fill('Moedas');
+    await page.getByRole('radio', { name: 'Por time' }).click();
+    await button(page, 'Criar contador').click();
+    await button(page, 'Aumentar Moedas de Time 2').click();
+    await expect(value(page, 'Moedas de Time 2')).toHaveText('1');
+    await expect(value(page, 'Moedas de Time 1')).toHaveText('0');
+
+    await button(page, 'Zerar todos').click();
+    await button(page, 'Zerar').click();
+    await expect(value(page, 'Moedas de Time 2')).toHaveText('0');
+  });
+});

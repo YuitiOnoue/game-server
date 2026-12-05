@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
+import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
@@ -273,3 +274,27 @@ export const externalResults = sqliteTable(
 );
 
 export type ExternalResultRow = typeof externalResults.$inferSelect;
+
+/**
+ * Tipos de contador da sessão (RF-12). Cada tipo guarda os contadores dele em JSON,
+ * criados para os jogadores ou times existentes no momento da criação (RF-12.7).
+ */
+export const counterTypes = sqliteTable(
+  'counter_types',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    scope: text('scope', { enum: ['player', 'team'] }).notNull(),
+    initialValue: integer('initial_value').notNull(),
+    entries: text('entries', { mode: 'json' }).$type<CounterEntry[]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('counter_types_session_idx').on(table.sessionId)],
+);
+
+export type CounterTypeRow = typeof counterTypes.$inferSelect;

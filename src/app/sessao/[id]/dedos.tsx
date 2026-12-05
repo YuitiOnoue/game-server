@@ -1,0 +1,186 @@
+import { Stack } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, Vibration, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
+
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+import {
+  fingersChanged,
+  fingersTick,
+  HOLD_MS,
+  holdProgress,
+  INITIAL_FINGERS,
+  type FingersState,
+} from '@/domain/fingers';
+import { useTheme } from '@/hooks/use-theme';
+
+const CIRCLE = 96;
+/** Cores dos círculos, uma por dedo, em ordem de chegada. */
+const COLORS = ['#E5484D', '#0090FF', '#30A46C', '#F76B15', '#8E4EC6', '#FFC53D', '#12A594', '#D6409F'];
+
+type Finger = { x: number; y: number; color: string };
+
+/**
+ * Dedos na tela (RF-13): cada dedo ganha um círculo; com 2 ou mais dedos parados por
+ * 3 segundos, o app numera os dedos em ordem aleatória e vibra. O resultado não vai
+ * para o histórico (RF-13.8).
+ */
+export default function FingersScreen() {
+  const theme = useTheme();
+  const area = useRef<ViewInstance>(null);
+  const offset = useRef({ x: 0, y: 0 });
+  const [fingers, setFingers] = useState<Record<string, Finger>>({});
+  const [state, setState] = useState<FingersState>(INITIAL_FINGERS);
+  const [now, setNow] = useState(() => Date.now());
+  const colorIndex = useRef(0);
+
+  // Relógio da contagem (RF-13.4) e numeração ao fim dos 3 segundos (RF-13.3).
+  useEffect(() => {
+    if (state.phase !== 'counting') return;
+    const interval = setInterval(() => {
+      const time = Date.now();
+      setNow(time);
+      setState((current) => fingersTick(current, time, Math.random));
+    }, 50);
+    return () => clearInterval(interval);
+  }, [state]);
+
+  // RF-13.5: vibra ao numerar.
+  useEffect(() => {
+    if (state.phase === 'done') Vibration.vibrate(150);
+  }, [state.phase]);
+
+  const onTouches = (event: GestureResponderEvent) => {
+    const touches = Array.from(event.nativeEvent.touches ?? []);
+    const time = Date.now();
+    setFingers((current) => {
+      const next: Record<string, Finger> = {};
+      for (const touch of touches) {
+        const id = String(touch.identifier);
+        next[id] = {
+          x: touch.pageX - offset.current.x,
+          y: touch.pageY - offset.current.y,
+          color: current[id]?.color ?? COLORS[colorIndex.current++ % COLORS.length],
+        };
+      }
+      // Depois de numerar, os círculos ficam até todos tirarem os dedos (RF-13.7).
+      if (state.phase === 'done' && touches.length > 0) {
+        for (const id of Object.keys(state.numbers)) if (!next[id] && current[id]) next[id] = current[id];
+      }
+      return next;
+    });
+    setNow(time);
+    setState((current) => fingersChanged(current, touches.map((t) => String(t.identifier)), time));
+  };
+
+  const ids = Object.keys(fingers);
+  const progress = holdProgress(state, now);
+  const secondsLeft = Math.ceil((HOLD_MS * (1 - progress)) / 1000);
+  const message =
+    state.phase === 'done'
+      ? 'Tirem todos os dedos para jogar de novo.'
+      : state.phase === 'counting'
+        ? `Segurem… ${secondsLeft}`
+        : ids.length === 1
+          ? 'Falta pelo menos mais um dedo.'
+          : 'Cada um apoia um dedo na tela.';
+
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: 'Dedos na tela' }} />
+      <View style={styles.header} pointerEvents="none">
+        <ThemedText type="subtitle" style={styles.center} accessibilityLiveRegion="polite">
+          {message}
+        </ThemedText>
+        {/* RF-13.4: barra da contagem, recomeça se um dedo entra ou sai. */}
+        <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
+          <View
+            testID="fingers-progress"
+            style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}
+          />
+        </View>
+      </View>
+      <View
+        ref={area}
+        testID="fingers-area"
+        accessibilityLabel="Área para apoiar os dedos"
+        style={styles.area}
+        onLayout={() =>
+          area.current?.measureInWindow((x, y) => {
+            offset.current = { x, y };
+          })
+        }
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onTouchStart={onTouches}
+        onTouchMove={onTouches}
+        onTouchEnd={onTouches}
+        onTouchCancel={onTouches}>
+        {ids.map((id) => {
+          const finger = fingers[id];
+          const number = state.phase === 'done' ? state.numbers[id] : undefined;
+          const scale = state.phase === 'counting' ? 1 + 0.25 * progress : 1;
+          return (
+            <View
+              key={id}
+              pointerEvents="none"
+              accessibilityLabel={number ? `Dedo número ${number}` : 'Dedo'}
+              style={[
+                styles.circle,
+                {
+                  left: finger.x - CIRCLE / 2,
+                  top: finger.y - CIRCLE / 2,
+                  borderColor: finger.color,
+                  backgroundColor: number ? finger.color : 'transparent',
+                  transform: [{ scale }],
+                },
+              ]}>
+              {number !== undefined && <ThemedText style={styles.number}>{number}</ThemedText>}
+            </View>
+          );
+        })}
+      </View>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+  center: {
+    textAlign: 'center',
+  },
+  track: {
+    height: 10,
+    borderRadius: 5,
+    overflow: 'hidden',
+  },
+  bar: {
+    height: '100%',
+  },
+  area: {
+    flex: 1,
+    overflow: 'hidden',
+  },
+  circle: {
+    position: 'absolute',
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    borderWidth: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  number: {
+    color: '#FFFFFF',
+    fontSize: 44,
+    lineHeight: 52,
+    fontWeight: 800,
+  },
+});

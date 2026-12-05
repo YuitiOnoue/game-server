@@ -1,0 +1,54 @@
+import type { CDPSession, Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, visibleText } from './helpers';
+
+type Point = { x: number; y: number; id: number };
+
+/** Toques simultâneos pelo protocolo do Chromium (o Playwright só faz um toque por vez). */
+async function touch(cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) {
+  await cdp.send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: points.map((p) => ({ x: p.x, y: p.y, id: p.id })),
+  });
+}
+
+async function areaCenter(page: Page) {
+  const box = (await page.getByTestId('fingers-area').filter({ visible: true }).boundingBox())!;
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test.describe('Dedos na tela (RF-13)', () => {
+  test('numera os dedos depois de 3 segundos e volta ao início', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, '', ['Ana']);
+    await page.getByRole('button', { name: 'Dedos na tela', exact: true }).click();
+    await expect(visibleText(page, 'Cada um apoia um dedo na tela.')).toBeVisible();
+
+    const cdp = await page.context().newCDPSession(page);
+    const c = await areaCenter(page);
+    const a = { x: c.x - 100, y: c.y, id: 1 };
+    const b = { x: c.x + 100, y: c.y, id: 2 };
+    const d = { x: c.x, y: c.y + 150, id: 3 };
+
+    await touch(cdp, 'touchStart', [a]);
+    await expect(visibleText(page, 'Falta pelo menos mais um dedo.')).toBeVisible();
+    await touch(cdp, 'touchStart', [a, b]);
+    await expect(visibleText(page, /Segurem…/)).toBeVisible();
+    // Um dedo novo recomeça a contagem (RF-13.4).
+    await page.waitForTimeout(1500);
+    await touch(cdp, 'touchStart', [a, b, d]);
+    await page.waitForTimeout(2000);
+    await expect(page.getByLabel(/^Dedo número/)).toHaveCount(0);
+
+    await expect(visibleText(page, 'Tirem todos os dedos para jogar de novo.')).toBeVisible({ timeout: 5000 });
+    for (const n of [1, 2, 3]) await expect(page.getByLabel(`Dedo número ${n}`)).toHaveCount(1);
+
+    // Os números ficam até todos saírem (RF-13.7).
+    await touch(cdp, 'touchEnd', [a, b]);
+    await expect(page.getByLabel(/^Dedo número/)).toHaveCount(3);
+    await touch(cdp, 'touchEnd', []);
+    await expect(visibleText(page, 'Cada um apoia um dedo na tela.')).toBeVisible();
+    await expect(page.getByLabel(/^Dedo/)).toHaveCount(0);
+  });
+});

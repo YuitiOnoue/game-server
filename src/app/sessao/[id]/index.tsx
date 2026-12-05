@@ -92,7 +92,9 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/jogadores'
       | '/sessao/[id]/sortear'
       | '/sessao/[id]/dados'
-      | '/sessao/[id]/impostor',
+      | '/sessao/[id]/impostor'
+      | '/sessao/[id]/contadores'
+      | '/sessao/[id]/dedos',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
 
   const archive = () => {
@@ -152,6 +154,9 @@ export default function SessionMenuScreen() {
             <PrimaryButton label="Impostor" onPress={() => goTo('/sessao/[id]/impostor')} />
           )}
           <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
+          {/* Utilitários da Fase 5, depois de "Dados e moeda" (RF-12.1, RF-13.1). */}
+          <PrimaryButton label="Contadores" onPress={() => goTo('/sessao/[id]/contadores')} />
+          <PrimaryButton label="Dedos na tela" onPress={() => goTo('/sessao/[id]/dedos')} />
           <PrimaryButton
             label="Jogadores"
             variant="secondary"

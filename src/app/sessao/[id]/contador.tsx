@@ -1,0 +1,226 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { useDatabase } from '@/components/database-provider';
+import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { Notice } from '@/components/notice';
+import { PrimaryButton } from '@/components/primary-button';
+import { SegmentedControl } from '@/components/segmented-control';
+import { TextField } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import {
+  counterTypesQuery,
+  createCounterType,
+  deleteCounterType,
+  renameCounterType,
+} from '@/db/counters-repository';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { drawMembersQuery, groupMembersByTeam, lastDrawQuery } from '@/db/teams-repository';
+import {
+  counterTypeErrorMessage,
+  MAX_COUNTER_NAME_LENGTH,
+  parseInitialValue,
+  validateCounterName,
+  validateNewCounterType,
+  type CounterScope,
+} from '@/domain/counters';
+import { useTheme } from '@/hooks/use-theme';
+
+const SCOPES = [
+  { value: 'player', label: 'Por jogador' },
+  { value: 'team', label: 'Por time' },
+] as const;
+
+/** Criar um tipo de contador ou editar o nome e excluir (RF-12.2, RF-12.9). */
+export default function CounterTypeScreen() {
+  const theme = useTheme();
+  const db = useDatabase();
+  const { id, typeId } = useLocalSearchParams<{ id: string; typeId?: string }>();
+  const sessionId = Number(id);
+  const editingId = typeId ? Number(typeId) : null;
+
+  // Lidos uma vez: o formulário é um rascunho até salvar, e os contadores
+  // nascem com os jogadores e times deste momento (RF-12.7).
+  const [others] = useState(() => counterTypesQuery(db, sessionId).all());
+  const [players] = useState(() => sessionPlayersQuery(db, sessionId).all());
+  const [teams] = useState(() => {
+    const draw = lastDrawQuery(db, sessionId).get();
+    if (!draw) return [];
+    return groupMembersByTeam(draw.teamCount, drawMembersQuery(db, draw.id).all()).filter((t) => t.length > 0);
+  });
+  const existing = others.find((t) => t.id === editingId);
+
+  const [name, setName] = useState(existing?.name ?? '');
+  const [initialText, setInitialText] = useState('0');
+  const [scope, setScope] = useState<CounterScope>('player');
+  const [error, setError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  if (editingId !== null && !existing) {
+    return (
+      <ThemedView style={styles.center}>
+        <Stack.Screen options={{ title: 'Editar contador' }} />
+        <ThemedText themeColor="textSecondary">Contador não encontrado.</ThemedText>
+      </ThemedView>
+    );
+  }
+
+  const otherNames = others.filter((t) => t.id !== editingId).map((t) => t.name);
+
+  const save = () => {
+    if (existing) {
+      const problem = validateCounterName(name, otherNames);
+      if (problem) return setError(counterTypeErrorMessage[problem]);
+      renameCounterType(db, sessionId, existing.id, name);
+    } else {
+      const problem = validateNewCounterType({ name, initialText, scope }, otherNames, {
+        players: players.length,
+        teams: teams.length,
+      });
+      if (problem) return setError(counterTypeErrorMessage[problem]);
+      createCounterType(db, sessionId, {
+        name,
+        scope,
+        initialValue: parseInitialValue(initialText) ?? 0,
+        players,
+        teams,
+      });
+    }
+    router.back();
+  };
+
+  const remove = () => {
+    setConfirmDelete(false);
+    if (existing) deleteCounterType(db, sessionId, existing.id);
+    router.back();
+  };
+
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: existing ? 'Editar contador' : 'Novo contador' }} />
+      <KeyboardAvoidingScreen>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Nome do contador</ThemedText>
+            <TextField
+              value={name}
+              onChangeText={(text) => {
+                setError(null);
+                setName(text);
+              }}
+              placeholder="Ex.: Vidas, Moedas"
+              maxLength={MAX_COUNTER_NAME_LENGTH}
+              accessibilityLabel="Nome do contador"
+              autoFocus={!existing}
+            />
+          </View>
+
+          {!existing && (
+            <>
+              <View style={styles.section}>
+                <ThemedText type="smallBold">Valor inicial</ThemedText>
+                <TextField
+                  value={initialText}
+                  onChangeText={(text) => {
+                    setError(null);
+                    setInitialText(text.replace(/[^0-9-]/g, ''));
+                  }}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                  selectTextOnFocus
+                  accessibilityLabel="Valor inicial"
+                />
+              </View>
+
+              <View style={styles.section}>
+                <ThemedText type="smallBold">Para quem</ThemedText>
+                <SegmentedControl
+                  options={SCOPES}
+                  value={scope}
+                  onChange={(value) => {
+                    setError(null);
+                    setScope(value);
+                  }}
+                  accessibilityLabel="Para quem"
+                />
+                <Notice
+                  text={
+                    scope === 'player'
+                      ? `Um contador para cada jogador de agora (${players.length}).`
+                      : teams.length > 0
+                        ? `Um contador para cada time do último sorteio (${teams.length}).`
+                        : 'Sorteie os times antes de criar um contador por time.'
+                  }
+                />
+                <Notice text="Quem entrar na sessão depois não ganha contador. Para incluir, crie o contador de novo." />
+              </View>
+            </>
+          )}
+
+          {existing && (
+            <PrimaryButton
+              label="Excluir contador"
+              variant="danger"
+              onPress={() => setConfirmDelete(true)}
+            />
+          )}
+        </ScrollView>
+
+        <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+          {error && (
+            <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
+              {error}
+            </ThemedText>
+          )}
+          <PrimaryButton label={existing ? 'Salvar nome' : 'Criar contador'} onPress={save} />
+        </SafeAreaView>
+      </KeyboardAvoidingScreen>
+
+      <ConfirmDialog
+        visible={confirmDelete}
+        title="Excluir contador?"
+        message={`O contador "${existing?.name ?? ''}" e todos os valores dele serão apagados.`}
+        confirmLabel="Excluir"
+        tone="danger"
+        onConfirm={remove}
+        onCancel={() => setConfirmDelete(false)}
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+  },
+  content: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    padding: Spacing.four,
+    gap: Spacing.five,
+  },
+  section: {
+    gap: Spacing.two,
+  },
+  footer: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    gap: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});
