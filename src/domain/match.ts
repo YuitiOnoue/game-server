@@ -7,6 +7,7 @@
  * para ser salvo continuamente e retomado (RF-01.6).
  */
 
+import type { UtilityShortcut } from './preset';
 import type { Random } from './random';
 import type { MatchTimer } from './timer';
 import {
@@ -23,6 +24,7 @@ import {
   type ScoreKey,
   type ScoreSheet,
   type ScoringConfig,
+  type WinCondition,
 } from './scoring';
 import { teamName, type PlayerId, type Teams } from './teams';
 import {
@@ -47,6 +49,8 @@ export type MatchConfig = {
   scoring: ScoringConfig;
   /** Timer por turno (RF-04.1, RF-04.6). Ausente = sem timer. */
   timer?: MatchTimer;
+  /** Atalhos de utilitários na tela da partida (RF-10.1). */
+  shortcuts?: UtilityShortcut[];
 };
 
 export type MatchResult = {
@@ -301,6 +305,53 @@ export function addPlayerToMatch(
       : state.score;
   if (turns === state.turns && score === state.score) return state;
   return { ...state, turns, score, teams, undo: null };
+}
+
+/** O que pode mudar durante a partida (RF-10.5). */
+export type MatchSettingsChange = {
+  /** null desliga o timer. */
+  timer?: MatchTimer | null;
+  end?: WinCondition['end'];
+};
+
+/** Aplica a mudança a uma configuração (da partida ou do preset, RF-10.5). */
+export function applySettingsToConfig(config: MatchConfig, change: MatchSettingsChange): MatchConfig {
+  const { timer: _timer, ...rest } = config;
+  const timer = change.timer === undefined ? config.timer : (change.timer ?? undefined);
+  return {
+    ...rest,
+    ...(timer ? { timer } : {}),
+    scoring: change.end
+      ? { ...config.scoring, win: { ...config.scoring.win, end: change.end } }
+      : config.scoring,
+  };
+}
+
+/**
+ * Muda a configuração durante a partida (RF-10.5). Não é uma ação de desfazer: a
+ * mudança também vale para o estado guardado no desfazer, para ele não trazer de
+ * volta a configuração antiga. Se a nova meta já foi atingida, o app volta a
+ * perguntar se quer encerrar (RF-05.7).
+ */
+export function updateMatchSettings(state: MatchState, change: MatchSettingsChange): MatchState {
+  if (state.status !== 'playing') return state;
+  const apply = (config: MatchConfig) => applySettingsToConfig(config, change);
+  return {
+    ...state,
+    config: apply(state.config),
+    dismissedVictory: change.end ? null : state.dismissedVictory,
+    undo: state.undo
+      ? { ...state.undo, previous: { ...state.undo.previous, config: apply(state.undo.previous.config) } }
+      : null,
+  };
+}
+
+/** Jogadores por trás de uma chave do placar: o próprio jogador ou os membros do time. */
+export function competitorPlayers(key: ScoreKey, state: MatchState): PlayerId[] {
+  const [kind, raw] = key.split(':');
+  const id = Number(raw);
+  if (kind === 'p') return [id];
+  return state.teams?.[id] ?? state.turns.members[id] ?? [];
 }
 
 /** Nome de quem pontua: o jogador ou "Time N" (RF-02.8). */

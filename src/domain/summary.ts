@@ -5,7 +5,7 @@
  */
 
 import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
-import { competitorLabel, joinNames, type MatchState } from './match';
+import { competitorLabel, competitorPlayers, joinNames, type MatchState } from './match';
 import type { ScoreKey } from './scoring';
 import type { PlayerId } from './teams';
 
@@ -26,14 +26,6 @@ export type ExternalEntry = { external: ExternalResult };
 
 /** Item do resumo: partida do app ou resultado de jogo fora do app. */
 export type SummaryEntry = MatchState | ExternalEntry;
-
-/** Jogadores por trás de uma chave do placar: o próprio jogador ou os membros do time. */
-function playersOf(key: ScoreKey, state: MatchState): PlayerId[] {
-  const [kind, raw] = key.split(':');
-  const id = Number(raw);
-  if (kind === 'p') return [id];
-  return state.teams?.[id] ?? state.turns.members[id] ?? [];
-}
 
 /**
  * Monta o resumo a partir das partidas da sessão, na ordem em que aconteceram.
@@ -70,7 +62,7 @@ export function buildSessionSummary(
     }
     const { winners, draw } = state.result;
     for (const key of winners) {
-      for (const id of playersOf(key, state)) {
+      for (const id of competitorPlayers(key, state)) {
         credit(id, allNames[id] ?? 'Jogador removido', draw ? 'draws' : 'wins');
       }
     }

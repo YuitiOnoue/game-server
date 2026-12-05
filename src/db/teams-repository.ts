@@ -4,7 +4,7 @@ import { EMPTY_CONSTRAINTS, type TeamConstraints, type Teams } from '../domain/t
 import { players, teamDrawMembers, teamDraws, teamDrawSettings } from './schema';
 import type { AppDatabase as Database } from './types';
 
-export type DrawMode = 'random' | 'manual';
+export type DrawMode = 'random' | 'manual' | 'ranked';
 
 export type DrawSettings = {
   mode: DrawMode;
@@ -12,6 +12,8 @@ export type DrawSettings = {
   sizingValue: number;
   constraints: TeamConstraints;
   manualAssignment: Record<number, number>;
+  /** Jogo escolhido no modo ranqueado (chave do ranking, RF-02.3.2). */
+  rankedGame: string | null;
 };
 
 export const DEFAULT_DRAW_SETTINGS: DrawSettings = {
@@ -20,6 +22,7 @@ export const DEFAULT_DRAW_SETTINGS: DrawSettings = {
   sizingValue: 2,
   constraints: EMPTY_CONSTRAINTS,
   manualAssignment: {},
+  rankedGame: null,
 };
 
 /** Configuração salva do sorteio da sessão, ou o padrão se nunca foi salva (RF-02.5). */
@@ -42,16 +45,31 @@ export function saveDrawSettings(db: Database, sessionId: number, settings: Draw
     .run();
 }
 
+/** Dados do sorteio ranqueado exibidos com os times (RF-02.3). */
+export type RankedDrawInfo = { game: string; teamStrengths: number[] };
+
 /**
  * Grava o resultado do sorteio como o último da sessão (RF-02.9).
  * Sorteios anteriores da sessão são descartados. Retorna o id do sorteio.
  */
-export function saveDraw(db: Database, sessionId: number, mode: DrawMode, teams: Teams): number {
+export function saveDraw(
+  db: Database,
+  sessionId: number,
+  mode: DrawMode,
+  teams: Teams,
+  ranked?: RankedDrawInfo,
+): number {
   return db.transaction((tx) => {
     tx.delete(teamDraws).where(eq(teamDraws.sessionId, sessionId)).run();
     const draw = tx
       .insert(teamDraws)
-      .values({ sessionId, mode, teamCount: teams.length })
+      .values({
+        sessionId,
+        mode,
+        teamCount: teams.length,
+        rankedGame: ranked?.game ?? null,
+        teamStrengths: ranked?.teamStrengths ?? null,
+      })
       .returning({ id: teamDraws.id })
       .get();
     const members = teams.flatMap((team, teamIndex) =>

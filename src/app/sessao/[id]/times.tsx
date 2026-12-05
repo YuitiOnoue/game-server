@@ -3,12 +3,14 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
+import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useLastDraw } from '@/db/use-last-draw';
+import { teamName } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -29,7 +31,17 @@ export default function DrawResultScreen() {
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         {lastDraw ? (
-          <TeamList teams={lastDraw.teams} />
+          <>
+            {/* Sorteio ranqueado (RF-02.3): força média de cada time. */}
+            {lastDraw.ranked && (
+              <Notice
+                text={`Equilibrado por ${lastDraw.ranked.game}. Força média: ${lastDraw.ranked.teamStrengths
+                  .map((value, index) => `${teamName(index)} ${value}`)
+                  .join(' · ')}`}
+              />
+            )}
+            <TeamList teams={lastDraw.teams} />
+          </>
         ) : (
           <ThemedText themeColor="textSecondary">Nenhum sorteio encontrado.</ThemedText>
         )}
@@ -50,6 +62,7 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     alignSelf: 'center',
     padding: Spacing.four,
+    gap: Spacing.three,
   },
   footer: {
     width: '100%',

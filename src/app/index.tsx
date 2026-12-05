@@ -44,6 +44,11 @@ export default function HomeScreen() {
             variant="secondary"
             onPress={() => router.push('/arquivadas')}
           />
+          <PrimaryButton
+            label="Presets"
+            variant="secondary"
+            onPress={() => router.push('/presets')}
+          />
         </ThemedView>
       </SafeAreaView>
     </ThemedView>

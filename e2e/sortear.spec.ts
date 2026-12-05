@@ -152,4 +152,36 @@ test.describe('Sortear times (RF-02)', () => {
     await expect(page.getByLabel('Time 1: Ana').filter({ visible: true })).toBeVisible();
     await expect(page.getByLabel('Time 2: Carla, Duda').filter({ visible: true })).toBeVisible();
   });
+
+  test('modo ranqueado aparece depois de uma partida e equilibra os times (RF-02.3)', async ({ page }) => {
+    await page.getByText('Sortear times').click();
+    await expect(page.getByRole('radio', { name: 'Ranqueado' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Sortear', exact: true }).click();
+    await page.getByText('Voltar ao menu').click();
+
+    // Partida "Truco" por jogador: Ana 10, Bruno 9, Carla 1, Duda 0.
+    await page.getByText('Nova partida').click();
+    await page.getByLabel('Nome do jogo').fill('Truco');
+    await page.getByRole('radio', { name: 'Manual' }).click();
+    await page.getByRole('button', { name: 'Começar partida' }).click();
+    for (const [name, points] of [['Ana', '10'], ['Bruno', '9'], ['Carla', '1']]) {
+      await page.getByLabel(new RegExp(`^Pontos de ${name}: 0`)).click();
+      await page.getByRole('textbox', { name: 'Pontos da rodada' }).fill(points);
+      await page.getByRole('button', { name: 'Salvar', exact: true }).filter({ visible: true }).click();
+    }
+    await page.getByRole('button', { name: 'Encerrar partida' }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: 'Encerrar', exact: true }).filter({ visible: true }).click();
+    await expect(visibleText(page, 'Partida encerrada')).toBeVisible();
+    await page.getByRole('button', { name: 'Voltar ao menu' }).filter({ visible: true }).click();
+
+    await page.getByText('Sortear times').filter({ visible: true }).click();
+    await page.getByRole('radio', { name: 'Ranqueado' }).click();
+    await expect(page.getByRole('radio', { name: 'Truco, 1 partida' })).toBeChecked();
+    await page.getByRole('button', { name: 'Sortear', exact: true }).click();
+
+    const teams = await resultTeams(page);
+    // Ana (mais forte) fica com Duda (mais fraca).
+    expect(teams.find((t) => t.includes('Ana'))?.sort()).toEqual(['Ana', 'Duda']);
+    await expect(visibleText(page, /^Equilibrado por Truco/)).toBeVisible();
+  });
 });

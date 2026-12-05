@@ -11,8 +11,16 @@ import { SegmentedControl, type SegmentOption } from '@/components/segmented-con
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Notice } from '@/components/notice';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { players as playersTable } from '@/db/schema';
+import { listPresets } from '@/db/presets-repository';
+import { sessionRankingEntries } from '@/db/ranking-repository';
+import {
+  externalResults,
+  matches,
+  players as playersTable,
+  presets as presetsTable,
+} from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import {
@@ -22,6 +30,14 @@ import {
   type DrawMode,
   type DrawSettings,
 } from '@/db/teams-repository';
+import { presetForGame } from '@/domain/preset';
+import {
+  DEFAULT_WEIGHTS,
+  drawRankedTeams,
+  playerStrengths,
+  rankedGames,
+  teamStrength,
+} from '@/domain/ranking';
 import {
   buildManualTeams,
   drawErrorMessage,
@@ -42,6 +58,7 @@ import { useTheme } from '@/hooks/use-theme';
 const MODE_OPTIONS: SegmentOption<DrawMode>[] = [
   { value: 'random', label: 'Aleatório' },
   { value: 'manual', label: 'Manual' },
+  { value: 'ranked', label: 'Ranqueado' },
 ];
 
 const SIZING_OPTIONS: SegmentOption<DrawSettings['sizingBy']>[] = [
@@ -63,6 +80,14 @@ export default function DrawTeamsScreen() {
     sessionId,
   );
   const playerCount = players.length;
+  // Histórico da sessão para o modo ranqueado (RF-02.3).
+  const entries = useDbQuery(
+    () => sessionRankingEntries(db, sessionId),
+    [matches, externalResults],
+    sessionId,
+  );
+  const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
+  const games = rankedGames(entries);
 
   // Configuração salva na sessão; restrições ficam guardadas para o próximo sorteio (RF-02.5).
   const [settings, setSettings] = useState<DrawSettings>(() => getDrawSettings(db, sessionId));
@@ -78,6 +103,14 @@ export default function DrawTeamsScreen() {
     setSettings((current) => ({ ...current, ...patch }));
   };
 
+  // Sem histórico, o modo ranqueado não é oferecido (RF-02.3.3).
+  const modeOptions = games.length > 0 ? MODE_OPTIONS : MODE_OPTIONS.filter((o) => o.value !== 'ranked');
+  const mode: DrawMode = settings.mode === 'ranked' && games.length === 0 ? 'random' : settings.mode;
+  const game = games.find((g) => g.key === settings.rankedGame) ?? games[0];
+  // Pesos do preset com o nome do jogo, ou os padrão (RF-02.3.1).
+  const gamePreset = game ? presetForGame(presetList, game.key) : undefined;
+  const weights = gamePreset?.config.weights ?? DEFAULT_WEIGHTS;
+
   // Limites dependem da quantidade de jogadores (RF-02.6).
   const sizingOptions =
     settings.sizingBy === 'teamCount'
@@ -92,6 +125,8 @@ export default function DrawTeamsScreen() {
   // O React Compiler memoriza estes cálculos automaticamente.
   const playerIds = players.map((p) => p.id);
   const constraints = sanitizeConstraints(settings.constraints, playerIds, teamCount);
+  const strengths =
+    mode === 'ranked' && game ? playerStrengths(entries, game.key, playerIds, weights) : null;
 
   const teamOptions: SegmentOption<number>[] = Array.from({ length: teamCount }, (_, i) => ({
     value: i,
@@ -111,17 +146,26 @@ export default function DrawTeamsScreen() {
 
   const finish = (teams: Teams) => {
     setPendingTeams(null);
-    saveDraw(db, sessionId, settings.mode, teams);
+    const ranked =
+      strengths && game
+        ? {
+            game: game.label,
+            teamStrengths: teams.map((team) => Math.round(teamStrength(team, strengths))),
+          }
+        : undefined;
+    saveDraw(db, sessionId, mode, teams, ranked);
     router.replace({ pathname: '/sessao/[id]/times', params: { id: String(sessionId) } });
   };
 
   const draw = () => {
-    if (settings.mode === 'manual') {
+    if (mode === 'manual') {
       const result = buildManualTeams(playerIds, teamCount, settings.manualAssignment);
       if (!result.ok) return setError(manualErrorMessage[result.error]);
       return finish(result.teams);
     }
-    const result = drawTeams(playerIds, teamCount, constraints);
+    const result = strengths
+      ? drawRankedTeams(playerIds, teamCount, strengths, constraints)
+      : drawTeams(playerIds, teamCount, constraints);
     if (!result.ok) return setError(drawErrorMessage[result.error]);
     // Divisão desigual: avisa antes de mostrar o resultado (RF-02.7).
     if (isUnevenSplit(playerCount, teamCount)) return setPendingTeams(result.teams);
@@ -136,12 +180,39 @@ export default function DrawTeamsScreen() {
         <View style={styles.section}>
           <ThemedText type="smallBold">Modo</ThemedText>
           <SegmentedControl
-            options={MODE_OPTIONS}
-            value={settings.mode}
-            onChange={(mode) => update({ mode })}
+            options={modeOptions}
+            value={mode}
+            onChange={(value) => update({ mode: value })}
             accessibilityLabel="Modo do sorteio"
           />
+          {games.length === 0 && (
+            <Notice text="O modo ranqueado aparece depois da primeira partida encerrada na sessão." />
+          )}
         </View>
+
+        {mode === 'ranked' && game && strengths && (
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Equilibrar pelo jogo</ThemedText>
+            <SegmentedControl
+              options={games.map((g) => ({
+                value: g.key,
+                label: `${g.label} (${g.count})`,
+                accessibilityLabel: `${g.label}, ${g.count} ${g.count === 1 ? 'partida' : 'partidas'}`,
+              }))}
+              value={game.key}
+              onChange={(rankedGame) => update({ rankedGame })}
+              accessibilityLabel="Jogo do ranking"
+              wrap
+            />
+            <Notice
+              text={`Força de 0 a 100 (${
+                gamePreset ? `pesos do preset ${gamePreset.name}` : 'pesos padrão'
+              }): ${players
+                .map((p) => `${p.name} ${Math.round(strengths[p.id])}`)
+                .join(' · ')}`}
+            />
+          </View>
+        )}
 
         <View style={styles.section}>
           <ThemedText type="smallBold">Dividir por</ThemedText>
@@ -167,7 +238,7 @@ export default function DrawTeamsScreen() {
           </View>
         </View>
 
-        {settings.mode === 'manual' ? (
+        {mode === 'manual' ? (
           <View style={styles.section}>
             <ThemedText type="smallBold">Escolha o time de cada jogador</ThemedText>
             {players.map((player) => (
@@ -247,7 +318,7 @@ export default function DrawTeamsScreen() {
           </ThemedText>
         )}
         <PrimaryButton
-          label={settings.mode === 'manual' ? 'Confirmar times' : 'Sortear'}
+          label={mode === 'manual' ? 'Confirmar times' : 'Sortear'}
           onPress={draw}
         />
       </SafeAreaView>

@@ -59,7 +59,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - **Reiniciar** (botão principal);
   - **Pausar / retomar**;
   - **Encerrar rodada**, que leva à acusação e votação (IMP-05).
-- IMP-04.3 Ao zerar o timer, o app **avisa** (som e/ou vibração) e **não** encerra a rodada sozinho.
+- IMP-04.3 Ao zerar o timer, o app **avisa** (vibração e "Tempo esgotado!" na tela) e **não** encerra a rodada sozinho.
 - IMP-04.4 Sem timer, a tela mostra quem começa e o botão "Encerrar rodada".
 - IMP-04.5 Com IMP-01.4 ligada, a tela da rodada tem o botão **"Impostor vai adivinhar"**, para quando um impostor ainda no jogo se revela e arrisca a palavra em voz alta a qualquer momento. O app pergunta quem é o jogador e se ele é mesmo impostor (o app confere) e depois "Acertou a palavra?":
   - **Sim:** os impostores vencem na hora (IMP-06.2).
