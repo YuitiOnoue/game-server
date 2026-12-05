@@ -1,5 +1,18 @@
 import {
   answerGuess,
+  canUndo,
+  cancelClosedVote,
+  castBallot,
+  impostorStandings,
+  nextVoter,
+  pointsOf,
+  prepareBankWord,
+  savedTimerMs,
+  saveTimer,
+  startClosedVote,
+  tallyBallots,
+  undo,
+  voteOptions,
   applyVote,
   canOfferImpostor,
   checkWinner,
@@ -286,5 +299,121 @@ describe('quem começa e avisos (IMP-04.1, IMP-05.4)', () => {
   it('palpite errado durante a rodada avisa que o impostor saiu', () => {
     const wrong = guessDuringRound(inRound(multi, [3, 5]), 5, false, rnd);
     expect(wrong.ok && wrong.game.notice).toEqual({ via: 'guess', playerId: 5, wasImpostor: true });
+  });
+});
+
+describe('votação fechada (IMP-05.2, IMP-05.3)', () => {
+  const closed: ImpostorConfig = { ...multi, voting: 'closed' };
+
+  it('passa por quem está no jogo; ninguém vota em si', () => {
+    let game = startClosedVote(applyVote(inRound(closed, [3, 5]), 2, rnd));
+    game = { ...game, notice: null };
+    expect(game.phase).toBe('voting');
+    expect(nextVoter(game)).toBe(3);
+    expect(voteOptions(game, 3)).toEqual([4, 5, 6, 7]);
+    expect(castBallot(game, 3, rnd)).toBe(game);
+    expect(castBallot(game, 2, rnd)).toBe(game);
+    game = castBallot(game, 4, rnd);
+    expect(nextVoter(game)).toBe(4);
+  });
+
+  it('o mais votado sai', () => {
+    let game = startClosedVote(inRound(closed, [3, 5]));
+    for (const [voter, target] of [[2, 3], [3, 2], [4, 3], [5, 2], [6, 3], [7, 3]]) {
+      expect(nextVoter(game)).toBe(voter);
+      game = castBallot(game, target, rnd);
+    }
+    expect(game.eliminated).toEqual([3]);
+    expect(game.phase).toBe('guess');
+    expect(game.ballots).toBeNull();
+  });
+
+  it('empate: ninguém sai', () => {
+    expect(tallyBallots({ 1: 2, 2: 1, 3: 4, 4: 3 })).toBeNull();
+    expect(tallyBallots({ 1: 2, 2: 1, 3: 2 })).toBe(2);
+    let game = startClosedVote(inRound(closed, [3, 5]));
+    for (const [, target] of [[2, 3], [3, 2], [4, 3], [5, 2], [6, 4], [7, 6]]) {
+      game = castBallot(game, target, rnd);
+    }
+    expect(game.eliminated).toEqual([]);
+    expect(game.notice).toEqual({ via: 'vote', playerId: null, wasImpostor: false });
+    expect(game.round).toBe(2);
+  });
+
+  it('só volta para a rodada antes do primeiro voto', () => {
+    const game = startClosedVote(inRound(closed, [3, 5]));
+    expect(cancelClosedVote(game).phase).toBe('round');
+    const voted = castBallot(game, 3, rnd);
+    expect(cancelClosedVote(voted)).toBe(voted);
+  });
+
+  it('não começa no modo aberto', () => {
+    const game = inRound(multi, [3, 5]);
+    expect(startClosedVote(game)).toBe(game);
+  });
+});
+
+describe('desfazer (IMP-06.4)', () => {
+  it('desfaz a eliminação e volta para a rodada', () => {
+    const round = inRound(multi, [3, 5]);
+    const after = applyVote(round, 2, rnd);
+    expect(canUndo(after)).toBe(true);
+    const back = undo(after);
+    expect(back.eliminated).toEqual([]);
+    expect(back.round).toBe(1);
+    expect(canUndo(back)).toBe(false);
+  });
+
+  it('desfaz a resposta do palpite, inclusive depois do fim', () => {
+    const guess = applyVote(inRound(master, [3]), 3, rnd);
+    const finished = answerGuess(guess, true, rnd);
+    expect(finished.phase).toBe('finished');
+    const back = undo(finished);
+    expect(back.phase).toBe('guess');
+    expect(back.result).toBeNull();
+    expect(answerGuess(back, false, rnd).result?.winner).toBe('innocents');
+  });
+
+  it('só um nível', () => {
+    const once = applyVote(inRound(multi, [3, 5]), 2, rnd);
+    const twice = applyVote({ ...once, notice: null }, 4, rnd);
+    expect(undo(twice).eliminated).toEqual([2]);
+    expect(undo(undo(twice)).eliminated).toEqual([2]);
+  });
+});
+
+describe('pontos na sessão (IMP-07)', () => {
+  it('cada um do lado vencedor ganha os pontos do lado', () => {
+    const game = answerGuess(applyVote(inRound(master, [3]), 3, rnd), false, rnd);
+    expect([...pointsOf(game)]).toEqual([[2, 1], [4, 1], [5, 1], [6, 1], [7, 1]]);
+    const impostorWin = applyVote(inRound(master, [3]), 2, rnd);
+    expect([...pointsOf(impostorWin)]).toEqual([[3, 2]]);
+  });
+
+  it('acumula entre partidas; o mestre não pontua', () => {
+    const a = applyVote(inRound(master, [3]), 2, rnd);
+    const b = answerGuess(applyVote(inRound(master, [3]), 3, rnd), false, rnd);
+    const open = inRound(master, [4]);
+    const names = { 1: 'Ana', 2: 'Bruno', 3: 'Carla', 4: 'Davi', 5: 'Edu', 6: 'Fabi', 7: 'Gil' };
+    const standings = impostorStandings([a, b, open], names);
+    expect(standings[0]).toEqual({ playerId: 3, name: 'Carla', points: 2, wins: 1 });
+    expect(standings.find((s) => s.playerId === 1)).toBeUndefined();
+    expect(standings.find((s) => s.playerId === 2)).toEqual({ playerId: 2, name: 'Bruno', points: 1, wins: 1 });
+  });
+});
+
+describe('banco de palavras e timer (IMP-03, IMP-08.1)', () => {
+  it('a dica é obrigatória no banco', () => {
+    expect(prepareBankWord('Praia', '', 2)).toEqual({ ok: false, error: 'emptyHint' });
+    expect(prepareBankWord('Praia', 'Verão', 2)).toEqual({
+      ok: true,
+      word: { text: 'Praia', hint: 'Verão', authorId: 2 },
+    });
+  });
+
+  it('o tempo salvo vale só para a rodada em que foi salvo', () => {
+    const game = saveTimer(inRound(multi, [3, 5]), 45_000);
+    expect(savedTimerMs(game)).toBe(45_000);
+    expect(savedTimerMs(applyVote(game, 2, rnd))).toBeNull();
   });
 });

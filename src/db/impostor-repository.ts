@@ -1,8 +1,15 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
 
 import {
   answerGuess,
   applyVote,
+  cancelClosedVote,
+  configErrorMessage,
+  castBallot,
+  drawWordIndex,
+  saveTimer,
+  startClosedVote,
+  undo,
   confirmReveal,
   createGame,
   dismissNotice,
@@ -16,7 +23,7 @@ import {
 } from '../domain/impostor';
 import type { Random } from '../domain/random';
 import type { PlayerId } from '../domain/teams';
-import { impostorGames, impostorSettings } from './schema';
+import { impostorGames, impostorSettings, impostorWords } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
 import type { AppDatabase as Database } from './types';
 
@@ -57,8 +64,16 @@ export function impostorGameByIdQuery(db: Database, gameId: number) {
   return db.select().from(impostorGames).where(eq(impostorGames.id, gameId)).limit(1);
 }
 
+export type ImpostorErrorCode = ConfigError | 'alreadyPlaying' | 'noWords';
+
+export function impostorErrorMessage(code: ImpostorErrorCode): string {
+  if (code === 'alreadyPlaying') return 'Já existe uma partida de Impostor em andamento nesta sessão.';
+  if (code === 'noWords') return 'Não há palavras no banco da sessão. Façam uma nova rodada de palavras.';
+  return configErrorMessage[code];
+}
+
 export class ImpostorError extends Error {
-  constructor(readonly code: ConfigError | 'alreadyPlaying') {
+  constructor(readonly code: ImpostorErrorCode) {
     super(code);
   }
 }
@@ -75,10 +90,14 @@ export function startImpostorGame(
 ): number {
   return db.transaction((tx) => {
     if (activeImpostorGameQuery(tx, sessionId).get()) throw new ImpostorError('alreadyPlaying');
-    const players = sessionPlayersQuery(tx, sessionId)
-      .all()
-      .map((p) => p.id);
-    const created = createGame({ config: loadImpostorConfig(tx, sessionId), players, word, random });
+    const rows = sessionPlayersQuery(tx, sessionId).all();
+    const created = createGame({
+      config: loadImpostorConfig(tx, sessionId),
+      players: rows.map((p) => p.id),
+      word,
+      random,
+      names: Object.fromEntries(rows.map((p) => [p.id, p.name])),
+    });
     if (!created.ok) throw new ImpostorError(created.error);
     return tx
       .insert(impostorGames)
@@ -182,4 +201,102 @@ export function cancelImpostorGame(db: Database, gameId: number): void {
     .set({ status: 'cancelled', finishedAt: new Date() })
     .where(and(eq(impostorGames.id, gameId), eq(impostorGames.status, 'playing')))
     .run();
+}
+
+/** Partidas de Impostor encerradas com resultado, na ordem em que começaram (IMP-07.2). */
+export function finishedImpostorGamesQuery(db: Database, sessionId: number) {
+  return db
+    .select()
+    .from(impostorGames)
+    .where(and(eq(impostorGames.sessionId, sessionId), eq(impostorGames.status, 'finished')))
+    .orderBy(asc(impostorGames.id));
+}
+
+/** Quantas palavras do banco da sessão ainda não foram sorteadas (IMP-03.6). */
+export function remainingWordsQuery(db: Database, sessionId: number) {
+  return db
+    .select({ count: count() })
+    .from(impostorWords)
+    .where(and(eq(impostorWords.sessionId, sessionId), isNull(impostorWords.drawnAt)));
+}
+
+export function remainingWordCount(db: Database, sessionId: number): number {
+  return remainingWordsQuery(db, sessionId).get()?.count ?? 0;
+}
+
+/** Guarda no banco da sessão a palavra que um jogador escreveu (IMP-03.1, IMP-03.5). */
+export function addImpostorWord(db: Database, sessionId: number, word: SecretWord): void {
+  db.insert(impostorWords)
+    .values({ sessionId, text: word.text, hint: word.hint, authorId: word.authorId })
+    .run();
+}
+
+/**
+ * Modo jogadores: sorteia uma palavra do banco que ainda não saiu, marca como
+ * sorteada e começa a partida (IMP-03.2, IMP-03.3). Sem palavras, falha com
+ * `noWords` (IMP-03.7).
+ */
+export function startImpostorGameFromBank(
+  db: Database,
+  sessionId: number,
+  random: Random = Math.random,
+): number {
+  return db.transaction((tx) => {
+    const words = tx
+      .select()
+      .from(impostorWords)
+      .where(and(eq(impostorWords.sessionId, sessionId), isNull(impostorWords.drawnAt)))
+      .orderBy(asc(impostorWords.id))
+      .all();
+    if (words.length === 0) throw new ImpostorError('noWords');
+    const picked = words[drawWordIndex(words.length, random)];
+    const id = startImpostorGame(
+      tx,
+      sessionId,
+      { text: picked.text, hint: picked.hint, authorId: picked.authorId },
+      random,
+    );
+    tx.update(impostorWords).set({ drawnAt: new Date() }).where(eq(impostorWords.id, picked.id)).run();
+    return id;
+  });
+}
+
+/** IMP-05.2: começa a votação fechada. */
+export function startImpostorClosedVote(db: Database, gameId: number): ImpostorGame {
+  return updateImpostorGame(db, gameId, startClosedVote);
+}
+
+/** Volta para a rodada, se ninguém votou ainda. */
+export function cancelImpostorClosedVote(db: Database, gameId: number): ImpostorGame {
+  return updateImpostorGame(db, gameId, cancelClosedVote);
+}
+
+/** Voto secreto do eleitor da vez (IMP-05.2). Salvo na hora (IMP-08.1). */
+export function castImpostorBallot(
+  db: Database,
+  gameId: number,
+  targetId: PlayerId,
+  random: Random = Math.random,
+): ImpostorGame {
+  return updateImpostorGame(db, gameId, (game) => castBallot(game, targetId, random));
+}
+
+/** IMP-08.1: guarda quanto falta no timer, para retomar pausado. */
+export function saveImpostorTimer(db: Database, gameId: number, leftMs: number): void {
+  updateImpostorGame(db, gameId, (game) => saveTimer(game, leftMs));
+}
+
+/**
+ * IMP-06.4: desfaz a última eliminação ou resposta de palpite. Também reabre uma
+ * partida que acabou por causa dela, se não houver outra em andamento.
+ */
+export function undoImpostor(db: Database, gameId: number): ImpostorGame {
+  return db.transaction((tx) => {
+    const row = impostorGameByIdQuery(tx, gameId).get();
+    if (!row || row.status === 'cancelled') throw new Error('Partida não encontrada.');
+    if (row.status === 'finished' && activeImpostorGameQuery(tx, row.sessionId).get()) return row.state;
+    const next = undo(row.state);
+    if (next !== row.state) saveState(tx, gameId, next);
+    return next;
+  });
 }

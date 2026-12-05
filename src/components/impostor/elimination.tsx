@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import type { ImpostorGame, ImpostorNotice } from '@/domain/impostor';
+import { canUndo, type ImpostorGame, type ImpostorNotice } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -14,13 +14,22 @@ type EliminationProps = {
   /** IMP-05.4: resposta do "acertou a palavra?" (só na fase `guess`). */
   onAnswerGuess: (correct: boolean) => void;
   onContinue: () => void;
+  /** IMP-06.4 */
+  onUndo: () => void;
 };
 
 /**
  * Tela de eliminação (IMP-05.4): quem saiu e se era impostor. Se era impostor e o
  * palpite está ligado, pergunta se ele acertou a palavra.
  */
-export function Elimination({ game, notice, nameOf, onAnswerGuess, onContinue }: EliminationProps) {
+export function Elimination({
+  game,
+  notice,
+  nameOf,
+  onAnswerGuess,
+  onContinue,
+  onUndo,
+}: EliminationProps) {
   const theme = useTheme();
   const guessing = game.phase === 'guess' && game.guessingId != null;
   const playerId = notice?.playerId ?? (guessing ? game.guessingId : null);
@@ -64,6 +73,13 @@ export function Elimination({ game, notice, nameOf, onAnswerGuess, onContinue }:
         <PrimaryButton
           label={game.phase === 'finished' ? 'Ver resultado' : 'Próxima rodada'}
           onPress={onContinue}
+        />
+      )}
+      {canUndo(game) && (
+        <PrimaryButton
+          label={guessing || playerId != null ? 'Desfazer eliminação' : 'Desfazer votação'}
+          variant="secondary"
+          onPress={onUndo}
         />
       )}
     </>

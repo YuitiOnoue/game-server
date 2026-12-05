@@ -10,7 +10,14 @@ import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { loadImpostorConfig, saveImpostorConfig } from '@/db/impostor-repository';
+import {
+  ImpostorError,
+  impostorErrorMessage,
+  loadImpostorConfig,
+  remainingWordCount,
+  saveImpostorConfig,
+  startImpostorGameFromBank,
+} from '@/db/impostor-repository';
 import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
@@ -45,11 +52,6 @@ const VOTING: SegmentOption<VoteMode>[] = [
   { value: 'closed', label: 'Fechada' },
 ];
 
-/**
- * Opções que ainda não existem nesta versão: palavras dos jogadores (IMP-03) e
- * votação fechada (IMP-05.2) chegam na etapa 3c.
- */
-const NOT_YET = 'Chega numa próxima versão do app.';
 
 /** Configurar a partida de Impostor (IMP-01). Vem preenchida com a última usada (IMP-01.9). */
 export default function ImpostorConfigScreen() {
@@ -70,11 +72,32 @@ export default function ImpostorConfigScreen() {
   const participants = participantsOf(playerIds, config).length;
   const max = maxImpostors(participants);
   const error = validateConfig(config, playerIds);
-  const notYet = config.wordSource === 'players' || config.voting === 'closed';
+  const remaining = remainingWordCount(db, sessionId);
+  const [startError, setStartError] = useState<string | null>(null);
 
   const proceed = () => {
     saveImpostorConfig(db, sessionId, config);
-    router.push({ pathname: '/sessao/[id]/impostor-palavra', params: { id: String(sessionId) } });
+    const params = { id: String(sessionId) };
+    if (config.wordSource === 'master') {
+      router.push({ pathname: '/sessao/[id]/impostor-palavra', params });
+      return;
+    }
+    // IMP-03.7: sem palavras no banco, primeiro todos escrevem.
+    if (remaining === 0) {
+      router.push({ pathname: '/sessao/[id]/impostor-palavras', params: { ...params, iniciar: '1' } });
+      return;
+    }
+    try {
+      const gameId = startImpostorGameFromBank(db, sessionId);
+      router.dismissTo({ pathname: '/sessao/[id]/impostor', params });
+      router.push({ pathname: '/sessao/[id]/impostor-partida', params: { ...params, gameId: String(gameId) } });
+    } catch (e) {
+      if (e instanceof ImpostorError) {
+        setStartError(impostorErrorMessage(e.code));
+        return;
+      }
+      throw e;
+    }
   };
 
   const section = (title: string, children: ReactNode) => (
@@ -141,8 +164,12 @@ export default function ImpostorConfigScreen() {
                 />
               </>
             ) : (
-              <ThemedText type="small" themeColor="danger">
-                {NOT_YET}
+              <ThemedText type="small" themeColor="textSecondary">
+                Cada jogador escreve uma palavra e uma dica em segredo. O app sorteia uma, e quem a
+                escreveu nunca é o impostor.{' '}
+                {remaining > 0
+                  ? `Há ${remaining} ${remaining === 1 ? 'palavra guardada' : 'palavras guardadas'} na sessão.`
+                  : 'Antes da partida, o celular passa por todos para escreverem as palavras.'}
               </ThemedText>
             )}
           </>,
@@ -173,12 +200,10 @@ export default function ImpostorConfigScreen() {
               onChange={(voting) => update({ voting })}
               accessibilityLabel="Tipo de votação"
             />
-            <ThemedText
-              type="small"
-              themeColor={config.voting === 'closed' ? 'danger' : 'textSecondary'}>
+            <ThemedText type="small" themeColor="textSecondary">
               {config.voting === 'open'
-                ? 'O grupo vota em voz alta e marca no app quem foi eliminado.'
-                : NOT_YET}
+                ? 'O grupo vota em voz alta e marca no app quem saiu.'
+                : 'O celular passa por quem está no jogo e cada um vota em segredo. Empate: ninguém sai.'}
             </ThemedText>
           </>,
         )}
@@ -228,8 +253,9 @@ export default function ImpostorConfigScreen() {
         )}
 
         {error && <ThemedText themeColor="danger">{configErrorMessage[error]}</ThemedText>}
+        {startError && <ThemedText themeColor="danger">{startError}</ThemedText>}
 
-        <PrimaryButton label="Continuar" disabled={!!error || notYet} onPress={proceed} />
+        <PrimaryButton label="Continuar" disabled={!!error} onPress={proceed} />
       </ScrollView>
     </ThemedView>
   );
