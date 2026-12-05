@@ -167,12 +167,74 @@ test.describe('Dados e moeda (RF-06)', () => {
   });
 });
 
+test.describe('Resumo por tipo de dado (RF-06.10)', () => {
+  test('mostra a soma de cada tipo, conta as moedas e destaca maior e menor', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'RPG', ['Ana']);
+    await button(page, 'Dados e moeda').click();
+    await add(page, 'd6', 20);
+    await add(page, 'Moeda', 3);
+    await add(page, 'd20');
+    await button(page, 'Jogar').click();
+
+    const d6 = (await groupValues(page, 'd6')).map(Number);
+    const sum = d6.reduce((a, b) => a + b, 0);
+    await expect(visibleText(page, `Soma do d6: ${sum}`)).toBeVisible();
+    // Com 20 dados, todos iguais é praticamente impossível.
+    const highest = page.getByLabel('Maior valor: ' + Math.max(...d6), { exact: true });
+    const lowest = page.getByLabel('Menor valor: ' + Math.min(...d6), { exact: true });
+    expect(await highest.count()).toBe(d6.filter((v) => v === Math.max(...d6)).length);
+    expect(await lowest.count()).toBe(d6.filter((v) => v === Math.min(...d6)).length);
+
+    const coins = await groupValues(page, 'Moeda');
+    const heads = coins.filter((c) => c === 'Cara').length;
+    const counts = (
+      [
+        ['Cara', heads],
+        ['Coroa', 3 - heads],
+      ] as const
+    )
+      .filter(([, n]) => n > 0)
+      .toSorted((a, b) => b[1] - a[1])
+      .map(([face, n]) => `${face}: ${n}`)
+      .join(' · ');
+    await expect(visibleText(page, counts)).toBeVisible();
+
+    // Um dado só do tipo: sem soma parcial nem destaque.
+    await expect(page.getByText(/^Soma do d20:/)).toHaveCount(0);
+  });
+});
+
+test.describe('d8 e d12 (RF-06.2)', () => {
+  test('rola d8 e d12 dentro das faces', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'RPG', ['Ana']);
+    await button(page, 'Dados e moeda').click();
+    await add(page, 'd8');
+    await add(page, 'd12');
+    await expect(visibleText(page, '1×d8 + 1×d12')).toBeVisible();
+    await button(page, 'Jogar').click();
+    const [d8] = await groupValues(page, 'd8');
+    const [d12] = await groupValues(page, 'd12');
+    expect(Number(d8)).toBeGreaterThanOrEqual(1);
+    expect(Number(d8)).toBeLessThanOrEqual(8);
+    expect(Number(d12)).toBeGreaterThanOrEqual(1);
+    expect(Number(d12)).toBeLessThanOrEqual(12);
+  });
+});
+
 test.describe('Dado de jogadores', () => {
   test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
     await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Sorteia um jogador: Ana, Bia, Caio')).toBeVisible();
+    // É a primeira opção da lista, antes da moeda (RF-06.9).
+    const increase = page
+      .getByRole('button', { name: /^Aumentar quantidade de / })
+      .filter({ visible: true });
+    await expect(increase.nth(0)).toHaveAccessibleName('Aumentar quantidade de Jogadores');
+    await expect(increase.nth(1)).toHaveAccessibleName('Aumentar quantidade de Moeda');
 
     await add(page, 'Jogadores');
     await expect(visibleText(page, '1×Jogadores')).toBeVisible();

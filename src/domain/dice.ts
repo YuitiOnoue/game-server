@@ -43,7 +43,9 @@ export const STANDARD_DICE: readonly DieType[] = [
   COIN,
   standardDie(4),
   standardDie(6),
+  standardDie(8),
   standardDie(10),
+  standardDie(12),
   standardDie(20),
   standardDie(100),
 ];
@@ -75,15 +77,15 @@ export function playersDieType(playerNames: readonly string[]): DieType | null {
 }
 
 /**
- * Todos os tipos disponíveis na sessão: padrão primeiro, depois o dado de jogadores
- * e por fim os personalizados (RF-06.9).
+ * Todos os tipos disponíveis na sessão: o dado de jogadores primeiro (quando existe),
+ * depois moeda e dados padrão e por fim os personalizados (RF-06.9).
  */
 export function availableDice(
   custom: readonly CustomDie[],
   playerNames: readonly string[] = [],
 ): DieType[] {
   const players = playersDieType(playerNames);
-  return [...STANDARD_DICE, ...(players ? [players] : []), ...custom.map(customDieType)];
+  return [...(players ? [players] : []), ...STANDARD_DICE, ...custom.map(customDieType)];
 }
 
 /** Quantidade escolhida de cada tipo, pela chave. Tipos com 0 podem ser omitidos. */
@@ -141,6 +143,47 @@ export function sumGroups(groups: readonly RollGroup[]): number | null {
     }
   }
   return total;
+}
+
+/** Resumo de um tipo de dado com mais de um valor sorteado (RF-06.10). */
+export type GroupSummary = {
+  /** Soma das faces numéricas do tipo; nula quando o tipo não soma ou não há face numérica. */
+  sum: number | null;
+  /** Quantas vezes saiu cada face, para moeda e faces de texto (ex.: Cara 2 · Coroa 1). */
+  counts: { face: string; count: number }[] | null;
+  /** Maior e menor valor numérico, para destacar; nulos quando todos são iguais. */
+  highest: number | null;
+  lowest: number | null;
+};
+
+/**
+ * Resume um tipo de dado da jogada. Só faz sentido com mais de um valor: com um só,
+ * não há soma parcial, contagem nem maior e menor (RF-06.10).
+ */
+export function summarizeGroup(group: RollGroup): GroupSummary | null {
+  if (group.values.length < 2) return null;
+  const numbers = group.summable
+    ? group.values.map(numericFace).filter((n): n is number => n !== null)
+    : [];
+  if (numbers.length === 0) {
+    const counts = new Map<string, number>();
+    for (const value of group.values) counts.set(value, (counts.get(value) ?? 0) + 1);
+    return {
+      sum: null,
+      counts: [...counts].map(([face, count]) => ({ face, count })).sort((a, b) => b.count - a.count),
+      highest: null,
+      lowest: null,
+    };
+  }
+  const highest = Math.max(...numbers);
+  const lowest = Math.min(...numbers);
+  const distinct = highest !== lowest;
+  return {
+    sum: numbers.reduce((total, n) => total + n, 0),
+    counts: null,
+    highest: distinct ? highest : null,
+    lowest: distinct ? lowest : null,
+  };
 }
 
 /** Rola tudo o que foi selecionado de uma vez (RF-06.9). */
