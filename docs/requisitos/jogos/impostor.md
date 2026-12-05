@@ -8,7 +8,7 @@
 
 Primeiro **jogo pronto** do app. Todos os jogadores recebem a mesma **palavra secreta**, exceto o(s) **impostor(es)**. A cada rodada os jogadores dão dicas em voz alta, discutem e votam em quem acham que é o impostor. Os inocentes vencem quando **todos** os impostores são eliminados. Os impostores vencem quando ficam em número igual ou maior que os inocentes, ou quando um impostor eliminado acerta a palavra.
 
-- Roda no modo **standalone (passa e repassa)** e **100% offline** (RNF-01).
+- Roda no modo **standalone (passa e repassa)** e **100% offline** (RNF-01). No modo online (RF-14), os segredos e a votação vão para o aparelho de cada jogador (IMP-10).
 - Usa os jogadores da **sessão ativa**.
 - **Não há banco de palavras pronto:** as palavras são sempre informadas pelo mestre ou pelos jogadores (o banco genérico RF-08 não é usado).
 - A lógica do jogo (sorteio, votação, condições de vitória) fica em TypeScript puro, como manda a diretriz de arquitetura ([geral.md §6](../geral.md)).
@@ -102,6 +102,15 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-09.1 **Nenhuma tela com segredo** (palavra, papel, voto) aparece sem o gesto de deslizar. Voltar ou minimizar o app esconde o segredo.
 - IMP-09.2 A palavra, a dica e os papéis **não aparecem** em listas, histórico ou notificações antes do fim da partida.
 - IMP-09.3 As telas de passa e repassa são legíveis à distância, com o nome do jogador em destaque (RNF-06).
+
+### IMP-10 — Modo online
+Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado. O resto do jogo (configuração, rodada de dicas, timer, eliminação e resultado) continua no celular do host.
+
+- IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho, com o mesmo gesto de deslizar (IMP-09.1). O passa e repassa (IMP-02.2) só passa pelos jogadores sem aparelho.
+- IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros.
+- IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4).
+- IMP-10.4 **Votação fechada:** cada jogador ainda no jogo vota no próprio aparelho (IMP-05.2). O host vê quantos já votaram, mas não em quem, e o resultado sai quando todos votarem.
+- IMP-10.5 Enquanto não há segredo para mostrar, o aparelho do convidado mostra uma tela de espera com o nome dele, sem a palavra.
 
 ## Regras confirmadas
 

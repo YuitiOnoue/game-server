@@ -10,6 +10,7 @@ import {
   sanitizeSelection,
   selectedDiceCount,
   STANDARD_DICE,
+  summarizeGroup,
   playersDieType,
   validateCustomDie,
 } from './dice';
@@ -21,30 +22,37 @@ const dice = availableDice([
 ]);
 
 describe('tipos de dado', () => {
-  it('lista moeda, d4, d6, d10, d20, d100 e depois os personalizados', () => {
+  it('lista moeda, d4, d6, d8, d10, d12, d20, d100 e depois os personalizados', () => {
     expect(dice.map((d) => d.label)).toEqual([
       'Moeda',
       'd4',
       'd6',
+      'd8',
       'd10',
+      'd12',
       'd20',
       'd100',
       'Cores',
       'Bônus',
     ]);
     expect(STANDARD_DICE[0]).toBe(COIN);
-    expect(STANDARD_DICE[5].faces).toHaveLength(100);
-    expect(dice[6].key).toBe('custom:7');
+    expect(STANDARD_DICE.find((d) => d.key === 'd8')!.faces).toHaveLength(8);
+    expect(STANDARD_DICE.find((d) => d.key === 'd12')!.faces).toEqual(
+      Array.from({ length: 12 }, (_, i) => String(i + 1)),
+    );
+    expect(STANDARD_DICE[7].faces).toHaveLength(100);
+    expect(dice[8].key).toBe('custom:7');
   });
 });
 
 describe('dado de jogadores', () => {
   const custom = [{ id: 7, name: 'Cores', faces: ['Azul', 'Verde'] }];
 
-  it('aparece depois dos dados padrão e antes dos personalizados, com os jogadores como faces', () => {
+  it('aparece em primeiro, antes da moeda, com os jogadores como faces', () => {
     const withPlayers = availableDice(custom, ['Ana', 'Bia', 'Caio']);
-    expect(withPlayers.map((d) => d.label).slice(5)).toEqual(['d100', 'Jogadores', 'Cores']);
-    expect(withPlayers[6]).toEqual({
+    expect(withPlayers.map((d) => d.label).slice(0, 2)).toEqual(['Jogadores', 'Moeda']);
+    expect(withPlayers.map((d) => d.label).slice(-2)).toEqual(['d100', 'Cores']);
+    expect(withPlayers[0]).toEqual({
       key: 'players',
       label: 'Jogadores',
       faces: ['Ana', 'Bia', 'Caio'],
@@ -76,7 +84,7 @@ describe('dado de jogadores', () => {
 describe('seleção', () => {
   it('descarta tipos inexistentes, zeros e limita a quantidade', () => {
     expect(
-      sanitizeSelection({ d6: 2, d8: 1, coin: 0, 'custom:99': 3, d20: 999, d4: -1 }, dice),
+      sanitizeSelection({ d6: 2, d7: 1, coin: 0, 'custom:99': 3, d20: 999, d4: -1 }, dice),
     ).toEqual({ d6: 2, d20: MAX_DICE_PER_TYPE });
   });
 
@@ -179,5 +187,49 @@ describe('validateCustomDie (RF-06.12)', () => {
   it('redimensiona faces preservando as escritas', () => {
     expect(resizeFaces(['A', 'B', 'C'], 2)).toEqual(['A', 'B']);
     expect(resizeFaces(['A'], 3)).toEqual(['A', '', '']);
+  });
+});
+
+describe('summarizeGroup (RF-06.10)', () => {
+  it('com um valor só não resume', () => {
+    expect(summarizeGroup({ label: 'd6', values: ['3'], summable: true })).toBeNull();
+  });
+
+  it('soma o tipo e aponta o maior e o menor valor', () => {
+    expect(summarizeGroup({ label: 'd6', values: ['2', '6', '2', '4'], summable: true })).toEqual({
+      sum: 14,
+      counts: null,
+      highest: 6,
+      lowest: 2,
+    });
+  });
+
+  it('não destaca quando todos os valores são iguais', () => {
+    expect(summarizeGroup({ label: 'd6', values: ['5', '5'], summable: true })).toEqual({
+      sum: 10,
+      counts: null,
+      highest: null,
+      lowest: null,
+    });
+  });
+
+  it('conta as faces da moeda e de dados de texto, da mais frequente para a menos', () => {
+    expect(
+      summarizeGroup({ label: 'Moeda', values: ['Coroa', 'Cara', 'Cara'], summable: false }),
+    ).toEqual({
+      sum: null,
+      counts: [
+        { face: 'Cara', count: 2 },
+        { face: 'Coroa', count: 1 },
+      ],
+      highest: null,
+      lowest: null,
+    });
+  });
+
+  it('em dado personalizado misto, soma e destaca só as faces numéricas', () => {
+    expect(
+      summarizeGroup({ label: 'Bônus', values: ['+2', 'Nada', '-1'], summable: true }),
+    ).toEqual({ sum: 1, counts: null, highest: 2, lowest: -1 });
   });
 });

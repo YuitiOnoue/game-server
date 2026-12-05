@@ -1,6 +1,6 @@
 # Auxiliar de Jogos: orientações para quem trabalha no repositório
 
-App mobile em Expo/React Native, 100% offline, com interface e docs em português (PT-BR). Estas regras valem para pessoas e agentes de IA. O `CLAUDE.md` só importa este arquivo.
+App mobile em Expo/React Native, 100% offline no passa e repassa (o modo online opcional, RF-14, está planejado), com interface e docs em português (PT-BR). Estas regras valem para pessoas e agentes de IA. O `CLAUDE.md` só importa este arquivo.
 
 ## Documentação
 
@@ -27,7 +27,7 @@ A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/READM
 
 ## Convenções de código
 
-- **Regras de jogo em TypeScript puro** em `src/domain/` (sem importar React Native), cada uma com teste unitário ao lado (`*.test.ts`). Isso também permite reaproveitar a lógica num futuro modo rede.
+- **Regras de jogo em TypeScript puro** em `src/domain/` (sem importar React Native), cada uma com teste unitário ao lado (`*.test.ts`). Isso também permite reaproveitar a lógica na página web do modo online (RF-14).
 - **Somente rotas em `src/app/`.** Componentes, hooks e utilitários ficam fora dessa pasta.
 - **Banco:** `expo-sqlite` + Drizzle. Altere `src/db/schema.ts` e rode `npm run db:generate` para criar a migração em `drizzle/`. Nunca edite uma migração que já está na `main`. Consulta nova ganha teste de integração em `src/db/__tests__/`, que roda num SQLite em memória com as migrações do app (`src/db/testing/`).
 - **Testes de ponta a ponta** rodam na prévia web com Playwright (`e2e/`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`: a fixture faz o teste falhar em qualquer erro no console do navegador. Cada teste começa com o banco vazio. Fluxo de tela novo ganha teste de ponta a ponta.

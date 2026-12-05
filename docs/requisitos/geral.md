@@ -10,7 +10,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 
 - **Público:** grupos de amigos jogando juntos no mesmo local.
 - **Escala:** de 1 (uso solo dos utilitários) até algumas dezenas de jogadores por sessão.
-- **Hospedagem:** nenhuma. Tudo roda localmente no aparelho.
+- **Hospedagem:** nenhuma no modo standalone, em que tudo roda localmente no aparelho. O modo online usa uma sala na nuvem que só repassa mensagens.
 - **Natureza:** o núcleo é **genérico**. O app oferece utilitários configuráveis (as [funcionalidades](funcionalidades/)). Jogos específicos com regras próprias ficam documentados à parte, em [`jogos/`](jogos/), e reaproveitam esses utilitários.
 
 ## 2. Modos de operação
@@ -18,7 +18,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 | Modo | Descrição | Prioridade |
 |---|---|---|
 | **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **Fases 1 a 6** |
-| **Rede local** | Um celular atua como host e os demais se conectam via rede local (intranet/hotspot). | **Despriorizado** (ver §9) |
+| **Online (opcional)** | O celular do host roda o jogo e os outros jogadores entram pelo navegador, pela internet, para ver os próprios segredos e votar ([modo-online.md](funcionalidades/modo-online.md)). | **Fase 7** |
 
 ## 3. Conceitos e fluxo principal
 
@@ -42,11 +42,11 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 
 | ID | Requisito |
 |---|---|
-| RNF-01 | **100% offline (must have).** Nenhuma funcionalidade depende de internet. |
+| RNF-01 | **100% offline no modo standalone (must have).** Nenhuma funcionalidade do passa e repassa depende de internet. Só o modo online (RF-14), que é opcional, precisa de rede. |
 | RNF-02 | Plataformas: **Android e iOS**. |
 | RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
-| RNF-05 | Sem servidor, sem conta e sem coleta de dados. |
+| RNF-05 | Sem conta e sem coleta de dados. O único servidor é a sala do modo online (RF-14), que repassa mensagens e não guarda nada depois que a sala fecha. |
 | RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. **Botão sempre tem cor** (azul cheio, azul claro ou, para ações que encerram ou apagam, vermelho claro); aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde *(decidido em 2026-12-05)*. |
 | RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
@@ -58,20 +58,20 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | Camada | Escolha | Justificativa |
 |---|---|---|
 | Framework | **React Native + Expo** | Uma base de código para Android e iOS, testes rápidos no aparelho via Expo Go, offline por natureza. |
-| Linguagem | **TypeScript** | Tipagem estática. A lógica de jogo pode ser reaproveitada em um futuro cliente web (modo rede). |
+| Linguagem | **TypeScript** | Tipagem estática. A lógica de jogo é a mesma no app e na página web do modo online. |
 | Persistência | **expo-sqlite + Drizzle ORM** | Relacional, tipado, bom para sessão → partidas → resultados. |
 | Estado | **Zustand** | Simples, pouco boilerplate, fácil de testar. |
 | Animações | **Reanimated** (+ **Skia** se necessário) | Roleta, dados e timer com animações fluidas. |
 | Recursos nativos | `expo-haptics`, `expo-audio`, `expo-keep-awake` | Vibração e som do timer (RF-04.3) e tela ligada (RNF-07). |
 | Build / distribuição | **EAS Build** | Gera builds iOS sem precisar de Mac. Permite atualizações OTA. |
 
-**Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica no cliente web do futuro modo rede.
+**Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
-**Impacto no modo rede (futuro):** com React Native, um servidor HTTP/WebSocket embutido no app depende de bibliotecas nativas da comunidade (ex.: `react-native-tcp-socket`), menos maduras que o `dart:io`, e exige *development build* (o Expo Go não serve). Em contrapartida, a página web servida aos convidados pode ser em React/TypeScript e compartilhar a lógica de jogo com o app.
+**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma da prévia dos testes de ponta a ponta). A sala recomendada é um **Cloudflare Worker com Durable Object** por código de sala, via WebSocket, que só repassa mensagens entre o host e os convidados. Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
 
 ## 7. Roadmap em fases
 
-A entrega é **faseada**. Todas as fases rodam no modo **standalone** e **offline**. Os requisitos de cada fase e o status de cada um estão no [registro de IDs](README.md#registro-de-ids).
+A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offline**; a fase 7 acrescenta o modo online, opcional. Os requisitos de cada fase e o status de cada um estão no [registro de IDs](README.md#registro-de-ids).
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -81,10 +81,11 @@ A entrega é **faseada**. Todas as fases rodam no modo **standalone** e **offlin
 | **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
 | **5. Utilitários** | Timer, roleta, sorteio de quem começa, contadores, dedos na tela | Planejada |
 | **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
+| **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 4) depende dos resultados de partida registrados pelo placar (Fase 2).
 
-**Futuro / despriorizado:** modo rede local, perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
+**Futuro / despriorizado:** perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
 
 ## 8. Mapa de navegação
 
@@ -114,8 +115,6 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 
 ## 9. Itens em aberto / decisões futuras
 
-Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela (ranqueamento em [times.md](funcionalidades/times.md#itens-em-aberto), base de palavras em [palavras.md](funcionalidades/palavras.md#itens-em-aberto), presets de exemplo em [presets.md](funcionalidades/presets.md#itens-em-aberto)).
+Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela (ranqueamento em [times.md](funcionalidades/times.md#itens-em-aberto), base de palavras em [palavras.md](funcionalidades/palavras.md#itens-em-aberto), presets de exemplo em [presets.md](funcionalidades/presets.md#itens-em-aberto), provedor da sala online em [modo-online.md](funcionalidades/modo-online.md#itens-em-aberto)).
 
-1. **Modo rede.** Arquitetura a definir. A hipótese mais coerente com o requisito offline é o celular-host rodar um servidor local (HTTP/WebSocket) e servir uma **página web** (React), para que os outros entrem pelo navegador sem instalar o app. Um servidor "na web" (internet) conflita com o RNF-01. Risco técnico: precisa validar uma biblioteca de servidor embutido para React Native (ver §6).
-2. **Entrada na sessão em rede.** QR code, código de sala, descoberta automática (mDNS) ou hotspot. Pendente de definição.
-3. **Identidade.** Nome do app e identidade visual.
+1. **Identidade.** Nome do app e identidade visual.
