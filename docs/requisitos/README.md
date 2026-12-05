@@ -71,7 +71,6 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-08 | Banco de palavras/cartas | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Planejado |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Implementado (em validação) |
-| RF-10.7 | Compartilhar preset por QR code | [presets.md](funcionalidades/presets.md) | 5 | Planejado |
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |

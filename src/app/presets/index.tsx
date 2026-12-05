@@ -37,6 +37,12 @@ export default function PresetsScreen() {
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
         <PrimaryButton label="Novo preset" onPress={() => open('novo')} />
+        {/* Importar de outro aparelho (RF-10.7). */}
+        <PrimaryButton
+          label="Importar por QR code"
+          variant="secondary"
+          onPress={() => router.push('/presets/importar')}
+        />
       </SafeAreaView>
     </ThemedView>
   );
@@ -59,6 +65,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
+    gap: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

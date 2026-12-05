@@ -17,7 +17,9 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, reutilizáveis 
   - **Copas:** por jogador, menor pontuação vence, acaba quando alguém chega a 100.
   - **Mímica:** por time com rodízio interno, timer de 60 s que passa a vez, até 10 pontos.
   - **Partida livre:** por jogador, fim manual, com atalho para dados e moeda.
-- RF-10.7 **Compartilhar por QR code:** um aparelho exibe o QR code do preset e outro o importa pela câmera, sem precisar de rede.
+- RF-10.7 **Compartilhar por QR code:** um aparelho exibe o QR code do preset ("Compartilhar por QR code" no editor) e outro o importa pela câmera ("Importar por QR code" na lista de presets), sem precisar de rede. Depois de importar, o app abre o preset novo no editor.
+  - A câmera só é pedida na tela de importar. Se a permissão estiver bloqueada, o app explica e oferece abrir as configurações do celular.
+  - Um QR code que não é de preset mostra um aviso e a câmera continua lendo.
   - O QR code carrega **apenas a configuração** (utilitários, parâmetros e funções secretas). Listas de palavras próprias **não** são incluídas.
   - Ao importar um preset com nome já existente, o app cria uma **cópia** (ex.: "Truco (2)").
 
@@ -26,4 +28,4 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, reutilizáveis 
 Decisões de 2026-12-05 (Yuiti):
 - Os presets valem para **todas as sessões**. Ficam em **"Presets"** na tela inicial e são escolhidos em "Nova partida".
 - Os presets de exemplo são os do RF-10.6.
-- O QR code (RF-10.7) vem num PR separado, depois do resto da fase, porque precisa da câmera (dependência nativa nova e APK novo).
+- O QR code (RF-10.7) usa a câmera, uma dependência nativa: precisa de APK novo.
