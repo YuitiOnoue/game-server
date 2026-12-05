@@ -138,7 +138,7 @@ export default function CustomDieScreen() {
           {existing && (
             <PrimaryButton
               label="Excluir dado"
-              variant="secondary"
+              variant="danger"
               onPress={() => setConfirmDelete(true)}
             />
           )}

@@ -4,6 +4,7 @@
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
+import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
 import { competitorLabel, joinNames, type MatchState } from './match';
 import type { ScoreKey } from './scoring';
 import type { PlayerId } from './teams';
@@ -20,6 +21,12 @@ export type Standing = { playerId: PlayerId; name: string; wins: number; draws: 
 
 export type SessionSummary = { matches: MatchOutcome[]; standings: Standing[] };
 
+/** Resultado de jogo fora do app (RF-02.10), que conta como uma partida no resumo. */
+export type ExternalEntry = { external: ExternalResult };
+
+/** Item do resumo: partida do app ou resultado de jogo fora do app. */
+export type SummaryEntry = MatchState | ExternalEntry;
+
 /** Jogadores por trás de uma chave do placar: o próprio jogador ou os membros do time. */
 function playersOf(key: ScoreKey, state: MatchState): PlayerId[] {
   const [kind, raw] = key.split(':');
@@ -29,13 +36,14 @@ function playersOf(key: ScoreKey, state: MatchState): PlayerId[] {
 }
 
 /**
- * Monta o resumo a partir das partidas da sessão, na ordem em que começaram.
+ * Monta o resumo a partir das partidas da sessão, na ordem em que aconteceram.
  * Vitória de time conta para cada jogador do time; empate conta como empate para
  * cada empatado. Partidas não encerradas aparecem, mas não contam.
+ * Resultados de jogo fora do app (RF-02.10) entram como partidas, com o nome do jogo.
  * `names` traz os jogadores atuais; quem saiu no meio usa o nome guardado na partida.
  */
 export function buildSessionSummary(
-  states: readonly MatchState[],
+  entries: readonly SummaryEntry[],
   names: Record<PlayerId, string>,
 ): SessionSummary {
   const byPlayer = new Map<PlayerId, Standing>();
@@ -45,10 +53,18 @@ export function buildSessionSummary(
     byPlayer.set(id, row);
   };
 
-  const matches = states.map((state, i): MatchOutcome => {
+  const matches = entries.map((entry, i): MatchOutcome => {
+    const number = i + 1;
+    if ('external' in entry) {
+      const result = entry.external;
+      for (const { member, kind } of resultCredits(result)) {
+        credit(member.playerId, names[member.playerId] ?? member.name, kind === 'win' ? 'wins' : 'draws');
+      }
+      return { number, text: `${gameLabel(result)}: ${outcomeText(result)}`, finished: true };
+    }
+    const state = entry;
     const allNames = { ...state.departed, ...names };
     const label = (key: ScoreKey) => competitorLabel(key, allNames);
-    const number = i + 1;
     if (state.status !== 'finished' || !state.result) {
       return { number, text: 'Não encerrada', finished: false };
     }

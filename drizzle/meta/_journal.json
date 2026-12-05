@@ -50,6 +50,13 @@
       "when": 1796423221562,
       "tag": "0006_impostor_words",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796435742764,
+      "tag": "0007_external_results",
+      "breakpoints": true
     }
   ]
 }

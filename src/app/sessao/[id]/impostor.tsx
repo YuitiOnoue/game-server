@@ -77,7 +77,7 @@ export default function ImpostorMenuScreen() {
             />
             <PrimaryButton
               label="Encerrar partida"
-              variant="secondary"
+              variant="danger"
               onPress={() => setConfirmEnd(true)}
             />
           </>

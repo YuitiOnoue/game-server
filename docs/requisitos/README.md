@@ -59,7 +59,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-01.8 | Resumo ao encerrar a sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
 | RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 | Implementado (em validação) |
 | RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 4 | Planejado |
-| RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Planejado |
+| RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Implementado (em validação) |
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 5 | Planejado |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |

@@ -5,9 +5,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
+import { LastDrawCard } from '@/components/last-draw-card';
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
-import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -114,12 +114,13 @@ export default function SessionMenuScreen() {
           <PlayerChips names={players.map((p) => p.name)} />
         </View>
 
-        {/* Último sorteio de times (RF-02.9). */}
+        {/* Último sorteio de times (RF-02.9) e resultado de jogo fora do app (RF-02.10). */}
         {lastDraw && (
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="smallBold">Último sorteio</ThemedText>
-            <TeamList teams={lastDraw.teams} variant="compact" />
-          </View>
+          <LastDrawCard
+            sessionId={sessionId}
+            draw={lastDraw}
+            hasActiveMatch={activeMatch !== null}
+          />
         )}
 
         <View style={styles.menu}>
@@ -163,7 +164,7 @@ export default function SessionMenuScreen() {
           />
           <PrimaryButton
             label="Encerrar sessão"
-            variant="secondary"
+            variant="danger"
             onPress={() => setDialog('archive')}
           />
         </View>

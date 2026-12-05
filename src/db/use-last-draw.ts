@@ -12,13 +12,13 @@ import { useDbQuery } from './use-db-query';
 export function useLastDraw(
   db: AppDatabase,
   sessionId: number,
-): { createdAt: Date; teams: DrawMember[][] } | null {
+): { id: number; createdAt: Date; teams: DrawMember[][] } | null {
   return useDbQuery(
     () => {
       const draw = lastDrawQuery(db, sessionId).get();
       if (!draw) return null;
       const members = drawMembersQuery(db, draw.id).all();
-      return { createdAt: draw.createdAt, teams: groupMembersByTeam(draw.teamCount, members) };
+      return { id: draw.id, createdAt: draw.createdAt, teams: groupMembersByTeam(draw.teamCount, members) };
     },
     // Renomear ou remover jogadores também altera os times exibidos.
     [teamDraws, teamDrawMembers, players],

@@ -6,7 +6,12 @@ import { useTheme } from '@/hooks/use-theme';
 
 type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
-  variant?: 'primary' | 'secondary';
+  /**
+   * Todo botão tem cor, para não se confundir com texto ou aviso (RNF-06):
+   * `primary` azul cheio, `secondary` azul claro, `danger` vermelho claro para
+   * ações que encerram ou apagam algo.
+   */
+  variant?: 'primary' | 'secondary' | 'danger';
   /** `medium` para botões ao lado de campos de texto. */
   size?: 'large' | 'medium';
 };
@@ -21,7 +26,11 @@ export function PrimaryButton({
   ...rest
 }: PrimaryButtonProps) {
   const theme = useTheme();
-  const isPrimary = variant === 'primary';
+  const colors = {
+    primary: { bg: theme.accent, fg: theme.onAccent },
+    secondary: { bg: theme.accentSoft, fg: theme.onAccentSoft },
+    danger: { bg: theme.dangerSoft, fg: theme.onDangerSoft },
+  }[variant];
 
   return (
     <Pressable
@@ -31,7 +40,7 @@ export function PrimaryButton({
       style={(state) => [
         styles.button,
         size === 'medium' && styles.buttonMedium,
-        { backgroundColor: isPrimary ? theme.accent : theme.backgroundElement },
+        { backgroundColor: colors.bg },
         state.pressed && styles.pressed,
         disabled && styles.disabled,
         typeof style === 'function' ? style(state) : style,
@@ -42,7 +51,7 @@ export function PrimaryButton({
         style={[
           styles.label,
           size === 'medium' && styles.labelMedium,
-          { color: isPrimary ? theme.onAccent : theme.text },
+          { color: colors.fg },
         ]}>
         {label}
       </ThemedText>
