@@ -21,30 +21,37 @@ const dice = availableDice([
 ]);
 
 describe('tipos de dado', () => {
-  it('lista moeda, d4, d6, d10, d20, d100 e depois os personalizados', () => {
+  it('lista moeda, d4, d6, d8, d10, d12, d20, d100 e depois os personalizados', () => {
     expect(dice.map((d) => d.label)).toEqual([
       'Moeda',
       'd4',
       'd6',
+      'd8',
       'd10',
+      'd12',
       'd20',
       'd100',
       'Cores',
       'Bônus',
     ]);
     expect(STANDARD_DICE[0]).toBe(COIN);
-    expect(STANDARD_DICE[5].faces).toHaveLength(100);
-    expect(dice[6].key).toBe('custom:7');
+    expect(STANDARD_DICE.find((d) => d.key === 'd8')!.faces).toHaveLength(8);
+    expect(STANDARD_DICE.find((d) => d.key === 'd12')!.faces).toEqual(
+      Array.from({ length: 12 }, (_, i) => String(i + 1)),
+    );
+    expect(STANDARD_DICE[7].faces).toHaveLength(100);
+    expect(dice[8].key).toBe('custom:7');
   });
 });
 
 describe('dado de jogadores', () => {
   const custom = [{ id: 7, name: 'Cores', faces: ['Azul', 'Verde'] }];
 
-  it('aparece depois dos dados padrão e antes dos personalizados, com os jogadores como faces', () => {
+  it('aparece em primeiro, antes da moeda, com os jogadores como faces', () => {
     const withPlayers = availableDice(custom, ['Ana', 'Bia', 'Caio']);
-    expect(withPlayers.map((d) => d.label).slice(5)).toEqual(['d100', 'Jogadores', 'Cores']);
-    expect(withPlayers[6]).toEqual({
+    expect(withPlayers.map((d) => d.label).slice(0, 2)).toEqual(['Jogadores', 'Moeda']);
+    expect(withPlayers.map((d) => d.label).slice(-2)).toEqual(['d100', 'Cores']);
+    expect(withPlayers[0]).toEqual({
       key: 'players',
       label: 'Jogadores',
       faces: ['Ana', 'Bia', 'Caio'],
@@ -76,7 +83,7 @@ describe('dado de jogadores', () => {
 describe('seleção', () => {
   it('descarta tipos inexistentes, zeros e limita a quantidade', () => {
     expect(
-      sanitizeSelection({ d6: 2, d8: 1, coin: 0, 'custom:99': 3, d20: 999, d4: -1 }, dice),
+      sanitizeSelection({ d6: 2, d7: 1, coin: 0, 'custom:99': 3, d20: 999, d4: -1 }, dice),
     ).toEqual({ d6: 2, d20: MAX_DICE_PER_TYPE });
   });
 

@@ -167,12 +167,36 @@ test.describe('Dados e moeda (RF-06)', () => {
   });
 });
 
+test.describe('d8 e d12 (RF-06.2)', () => {
+  test('rola d8 e d12 dentro das faces', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'RPG', ['Ana']);
+    await button(page, 'Dados e moeda').click();
+    await add(page, 'd8');
+    await add(page, 'd12');
+    await expect(visibleText(page, '1×d8 + 1×d12')).toBeVisible();
+    await button(page, 'Jogar').click();
+    const [d8] = await groupValues(page, 'd8');
+    const [d12] = await groupValues(page, 'd12');
+    expect(Number(d8)).toBeGreaterThanOrEqual(1);
+    expect(Number(d8)).toBeLessThanOrEqual(8);
+    expect(Number(d12)).toBeGreaterThanOrEqual(1);
+    expect(Number(d12)).toBeLessThanOrEqual(12);
+  });
+});
+
 test.describe('Dado de jogadores', () => {
   test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
     await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Sorteia um jogador: Ana, Bia, Caio')).toBeVisible();
+    // É a primeira opção da lista, antes da moeda (RF-06.9).
+    const increase = page
+      .getByRole('button', { name: /^Aumentar quantidade de / })
+      .filter({ visible: true });
+    await expect(increase.nth(0)).toHaveAccessibleName('Aumentar quantidade de Jogadores');
+    await expect(increase.nth(1)).toHaveAccessibleName('Aumentar quantidade de Moeda');
 
     await add(page, 'Jogadores');
     await expect(visibleText(page, '1×Jogadores')).toBeVisible();

@@ -43,7 +43,9 @@ export const STANDARD_DICE: readonly DieType[] = [
   COIN,
   standardDie(4),
   standardDie(6),
+  standardDie(8),
   standardDie(10),
+  standardDie(12),
   standardDie(20),
   standardDie(100),
 ];
@@ -75,15 +77,15 @@ export function playersDieType(playerNames: readonly string[]): DieType | null {
 }
 
 /**
- * Todos os tipos disponíveis na sessão: padrão primeiro, depois o dado de jogadores
- * e por fim os personalizados (RF-06.9).
+ * Todos os tipos disponíveis na sessão: o dado de jogadores primeiro (quando existe),
+ * depois moeda e dados padrão e por fim os personalizados (RF-06.9).
  */
 export function availableDice(
   custom: readonly CustomDie[],
   playerNames: readonly string[] = [],
 ): DieType[] {
   const players = playersDieType(playerNames);
-  return [...STANDARD_DICE, ...(players ? [players] : []), ...custom.map(customDieType)];
+  return [...(players ? [players] : []), ...STANDARD_DICE, ...custom.map(customDieType)];
 }
 
 /** Quantidade escolhida de cada tipo, pela chave. Tipos com 0 podem ser omitidos. */
