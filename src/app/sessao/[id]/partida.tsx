@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { IconButton } from '@/components/icon-button';
 import { PrimaryButton } from '@/components/primary-button';
@@ -130,6 +131,15 @@ export default function MatchScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 Sentido: {turns.direction === 1 ? 'normal' : 'invertido'}
               </ThemedText>
+            )}
+            {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular". */}
+            {config.timer && !showHandoff && (
+              <CountdownTimer
+                key={turnNumber}
+                seconds={config.timer.seconds}
+                alert={config.timer.alert}
+                onExpire={config.timer.onExpire === 'pass' ? () => act({ type: 'pass' }) : undefined}
+              />
             )}
             <PrimaryButton label="Passar a vez" onPress={() => act({ type: 'pass' })} />
             <View style={styles.row}>

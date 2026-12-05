@@ -8,6 +8,7 @@
  */
 
 import type { Random } from './random';
+import type { MatchTimer } from './timer';
 import {
   addCompetitor,
   addPoints,
@@ -44,6 +45,8 @@ export type MatchConfig = {
   turnUnit: TurnUnit;
   rules: TurnRules;
   scoring: ScoringConfig;
+  /** Timer por turno (RF-04.1, RF-04.6). Ausente = sem timer. */
+  timer?: MatchTimer;
 };
 
 export type MatchResult = {

@@ -57,6 +57,27 @@
       "when": 1796435742764,
       "tag": "0007_external_results",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796447260360,
+      "tag": "0008_counters",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796447689114,
+      "tag": "0009_timer",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796447845268,
+      "tag": "0010_wheel",
+      "breakpoints": true
     }
   ]
 }

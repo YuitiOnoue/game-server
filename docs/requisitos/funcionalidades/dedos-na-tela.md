@@ -14,3 +14,10 @@ Sorteio genérico com os dedos de quem está na mesa: o app numera os dedos em o
 - RF-13.6 O app não dá significado ao número: a mesa decide para que usar (quem começa, ordem, quem paga etc.).
 - RF-13.7 Os números ficam na tela até **todos tirarem os dedos**. Depois a tela volta ao início para outra rodada.
 - RF-13.8 O resultado **não** entra no histórico da sessão, já que os dedos não têm nome.
+
+## Regras confirmadas
+
+Decisões da implementação (2026-12-05), a validar:
+- A contagem dos 3 segundos (RF-13.4) é uma barra que enche no topo da tela, com "Segurem… 3, 2, 1", e os círculos crescem um pouco enquanto ela corre.
+- Cada dedo ganha uma cor. Ao numerar, o círculo fica cheio com o número em branco.
+- Depois de numerar, dedos novos são ignorados e os círculos de quem tirou o dedo continuam na tela até todos saírem (RF-13.7).

@@ -145,7 +145,7 @@ O GitHub Actions roda lint, typecheck, checagem dos docs e Jest num job, e o Pla
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
 ├── scripts/                 # scripts do projeto (ex.: checagem dos docs)
-├── assets/                  # ícones e splash screen
+├── assets/                  # ícones, splash screen e sons (alerta do timer)
 └── src/
     ├── app/                 # telas: cada arquivo é uma rota (Expo Router)
     ├── components/          # componentes de UI reutilizáveis

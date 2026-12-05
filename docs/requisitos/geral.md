@@ -61,7 +61,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | Linguagem | **TypeScript** | Tipagem estática. A lógica de jogo é a mesma no app e na página web do modo online. |
 | Persistência | **expo-sqlite + Drizzle ORM** | Relacional, tipado, bom para sessão → partidas → resultados. |
 | Estado | **Zustand** | Simples, pouco boilerplate, fácil de testar. |
-| Animações | **Reanimated** (+ **Skia** se necessário) | Roleta, dados e timer com animações fluidas. |
+| Animações e desenho | **Reanimated** + **react-native-svg** | Giro da roleta (disco desenhado em SVG). |
 | Recursos nativos | `expo-haptics`, `expo-audio`, `expo-keep-awake` | Vibração e som do timer (RF-04.3) e tela ligada (RNF-07). |
 | Build / distribuição | **EAS Build** | Gera builds iOS sem precisar de Mac. Permite atualizações OTA. |
 
@@ -77,13 +77,13 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 |---|---|---|
 | **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | Implementada (em validação) |
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação) |
-| **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Implementada (em validação) |
-| **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
-| **5. Utilitários** | Timer, roleta, sorteio de quem começa, contadores, dedos na tela | Planejada |
+| **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Concluída |
+| **4. Utilitários** | Timer (por turno, relógio de xadrez e na partida), roleta com ou sem reposição, sorteio de quem começa, contadores, dedos na tela | Implementada (em validação) |
+| **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
 | **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
 | **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
 
-**Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 4) depende dos resultados de partida registrados pelo placar (Fase 2).
+**Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
 **Futuro / despriorizado:** perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
 
@@ -108,6 +108,12 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
    │                       └─ "Histórico" ──► [Histórico da sessão]
+   ├─ "Roleta" ──► [Roleta] ──► "Girar" ──► resultado na mesma tela
+   │                ├─ "Nova lista" / "Editar lista" ──► [Lista da roleta]
+   │                └─ "Histórico de jogadas" ──► [Histórico da sessão]
+   ├─ "Timer" ──► [Timer] (por turno, ou relógio de xadrez: "Começar relógio" ──► [Relógio])
+   ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
+   ├─ "Dedos na tela" ──► [Dedos na tela]
    ├─ "Jogadores" (adicionar/editar/remover/reordenar)
    ├─ "Trocar sessão" ──► [Lista de sessões abertas]
    └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]

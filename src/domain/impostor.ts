@@ -494,11 +494,8 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-/** Duração do timer como "m:ss" (IMP-01.6). */
-export function formatSeconds(total: number): string {
-  const seconds = Math.max(0, Math.round(total));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-}
+/** Duração do timer como "m:ss" (IMP-01.6), a mesma do timer genérico (RF-04). */
+export { formatSeconds } from './timer';
 
 /** IMP-05.2: começa a votação fechada (passa e repassa). */
 export function startClosedVote(game: ImpostorGame): ImpostorGame {
