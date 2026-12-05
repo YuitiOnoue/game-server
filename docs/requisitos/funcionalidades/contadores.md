@@ -15,3 +15,11 @@ Contadores avulsos por jogador ou por time (ex.: vidas, moedas), separados do pl
 - RF-12.7 Jogador ou time que entra depois da criação do tipo **não ganha contador**. Para incluí-lo, o usuário recria o tipo.
 - RF-12.8 Os contadores ficam salvos na sessão e voltam ao reabrir o app.
 - RF-12.9 Editar o nome e excluir tipos. Excluir pede confirmação.
+
+## Regras confirmadas
+
+Decisões da implementação (2026-12-05), a validar:
+- O valor inicial é digitado (padrão 0) e os contadores vão de -9999 a 9999.
+- Só o nome do tipo pode ser editado; valor inicial e "por jogador ou por time" ficam como foram criados (RF-12.7: para mudar, recria o tipo).
+- Por jogador, o contador mostra o nome atual do jogador; se ele saiu da sessão, o contador continua com o nome antigo. Por time, o contador guarda os nomes do time no momento da criação.
+- O ajuste geral (RF-12.4) aparece quando o tipo tem 2 ou mais contadores.

@@ -62,17 +62,20 @@ export function Wheel({ options, spin }: { options: readonly string[]; spin: { k
           )}
           {options.map((option, i) => {
             const center = ((i + 0.5) * 360) / count;
+            // Na metade esquerda, o texto gira para o outro lado para não ficar de ponta-cabeça.
+            const left = center > 180;
             return (
               <SvgText
                 key={`t${i}`}
-                x={C + R * 0.58}
+                x={left ? C - R * 0.58 : C + R * 0.58}
                 y={C}
+                fontFamily="sans-serif"
                 fill="#FFFFFF"
                 fontSize={count > 12 ? 12 : 16}
                 fontWeight="bold"
                 textAnchor="middle"
                 alignmentBaseline="middle"
-                transform={`rotate(${center - 90} ${C} ${C})`}>
+                transform={`rotate(${left ? center + 90 : center - 90} ${C} ${C})`}>
                 {shortLabel(option)}
               </SvgText>
             );

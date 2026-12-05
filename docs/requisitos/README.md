@@ -58,24 +58,24 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-01.3 | Partidas dentro da sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
 | RF-01.8 | Resumo ao encerrar a sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
 | RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 | Implementado (em validação) |
-| RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 4 | Planejado |
+| RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 5 | Planejado |
 | RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Implementado (em validação) |
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
-| RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 5 | Planejado |
+| RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-06 | Sorteios e aleatoriedade (dados, moeda, roleta) | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 1 | Implementado (em validação) |
-| RF-06.1 | Sorteio de quem começa | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 5 | Planejado |
-| RF-06.3 | Roleta | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 5 | Planejado |
-| RF-06.4 | Sorteio com ou sem reposição | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 5 | Planejado |
+| RF-06.1 | Sorteio de quem começa | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
+| RF-06.3 | Roleta | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
+| RF-06.4 | Sorteio com ou sem reposição | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | 6 | Planejado |
 | RF-08 | Banco de palavras/cartas | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Planejado |
-| RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 4 | Planejado |
+| RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Planejado |
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
-| RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 5 | Planejado |
-| RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 5 | Planejado |
+| RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
+| RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |
 | RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 7 | Planejado |
-| IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
+| IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
 | RNF-01 a RNF-08 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |

@@ -156,7 +156,7 @@ export default function SessionMenuScreen() {
             <PrimaryButton label="Impostor" onPress={() => goTo('/sessao/[id]/impostor')} />
           )}
           <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
-          {/* Utilitários da Fase 5, depois de "Dados e moeda" (RF-06.3, RF-04, RF-12.1, RF-13.1). */}
+          {/* Utilitários da Fase 4, depois de "Dados e moeda" (RF-06.3, RF-04, RF-12.1, RF-13.1). */}
           <PrimaryButton label="Roleta" onPress={() => goTo('/sessao/[id]/roleta')} />
           <PrimaryButton label="Timer" onPress={() => goTo('/sessao/[id]/timer')} />
           <PrimaryButton label="Contadores" onPress={() => goTo('/sessao/[id]/contadores')} />
