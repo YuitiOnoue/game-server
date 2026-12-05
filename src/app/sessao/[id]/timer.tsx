@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -30,6 +30,7 @@ import {
   type TimerMode,
   type TimerSettings,
 } from '@/domain/timer';
+import { useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
@@ -176,41 +177,20 @@ function ChessClockView({
   const running = clock.runningSince !== null;
 
   // Relógio da tela e aviso de tempo esgotado, uma vez por jogador.
-  const latest = useRef({ clock, onChange, fireAlert });
-  useLayoutEffect(() => {
-    latest.current = { clock, onChange, fireAlert };
+  useTicker(running, () => {
+    const time = Date.now();
+    setNow(time);
+    const result = takeExpired(clock, time);
+    if (result.expired.length > 0) {
+      fireAlert();
+      onChange(result.clock);
+    }
   });
-  useEffect(() => {
-    if (!running) return;
-    const tick = () => {
-      const time = Date.now();
-      setNow(time);
-      const { clock: current, onChange: change, fireAlert: alertNow } = latest.current;
-      const result = takeExpired(current, time);
-      if (result.expired.length > 0) {
-        alertNow();
-        change(result.clock);
-      }
-    };
-    tick();
-    const interval = setInterval(tick, 250);
-    return () => clearInterval(interval);
-  }, [running]);
 
   // Ao sair da tela ou minimizar o app, o relógio pausa e fica salvo.
-  useEffect(() => {
-    const pause = () => {
-      const { clock: current, onChange: change } = latest.current;
-      if (current.runningSince !== null) change(pauseClock(current, Date.now()));
-    };
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') pause();
-    });
-    return () => {
-      subscription.remove();
-      pause();
-    };
-  }, []);
+  useOnLeave(() => {
+    if (clock.runningSince !== null) onChange(pauseClock(clock, Date.now()));
+  });
 
   const current = clock.players[clock.current];
   const currentLeft = clockRemaining(clock, clock.current, now);
