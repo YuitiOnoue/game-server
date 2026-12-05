@@ -1,0 +1,60 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, visibleText } from './helpers';
+
+function button(page: Page, name: string) {
+  return page.getByRole('button', { name, exact: true }).filter({ visible: true });
+}
+
+async function spin(page: Page): Promise<string> {
+  await button(page, 'Girar').click();
+  const result = page.getByLabel(/^Resultado da roleta: /).filter({ visible: true });
+  await expect(result).toBeVisible({ timeout: 10_000 });
+  return ((await result.getAttribute('aria-label')) ?? '').replace('Resultado da roleta: ', '');
+}
+
+test.describe('Roleta (RF-06.3, RF-06.4)', () => {
+  test.beforeEach(async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
+    await button(page, 'Roleta').click();
+  });
+
+  test('gira com os jogadores e sem reposição tira quem já saiu', async ({ page }) => {
+    const first = await spin(page);
+    expect(['Ana', 'Bia', 'Caio']).toContain(first);
+
+    await page.getByRole('checkbox', { name: /Sem reposição/ }).click();
+    await expect(visibleText(page, 'Restam 3 de 3 opções.')).toBeVisible();
+    const seen = new Set<string>();
+    for (let i = 0; i < 3; i++) seen.add(await spin(page));
+    expect(seen.size).toBe(3);
+    await expect(visibleText(page, /Todas as opções já saíram/)).toBeVisible();
+    await expect(button(page, 'Girar')).toBeDisabled();
+    await button(page, 'Reiniciar roleta').click();
+    await expect(visibleText(page, 'Restam 3 de 3 opções.')).toBeVisible();
+
+    // Os giros entram no histórico da sessão.
+    await button(page, 'Histórico de jogadas').click();
+    await expect(visibleText(page, `Roleta (Jogadores): ${first}`).first()).toBeVisible();
+  });
+
+  test('cria, usa, edita e exclui uma lista', async ({ page }) => {
+    await button(page, 'Nova lista').click();
+    await page.getByLabel('Nome da lista').fill('Comida');
+    for (let i = 4; i > 2; i--) await button(page, 'Diminuir quantidade de opções').click();
+    await page.getByLabel('Opção 1').fill('Pizza');
+    await page.getByLabel('Opção 2').fill('Sushi');
+    await button(page, 'Salvar lista').click();
+
+    await expect(page.getByRole('radio', { name: 'Comida' })).toHaveAttribute('aria-checked', 'true');
+    expect(['Pizza', 'Sushi']).toContain(await spin(page));
+
+    await button(page, 'Editar lista').click();
+    await button(page, 'Excluir lista').click();
+    await button(page, 'Excluir').click();
+    await expect(page.getByRole('radio', { name: 'Comida' })).toHaveCount(0);
+    await expect(page.getByLabel('Roleta com 3 opções')).toBeVisible();
+  });
+});

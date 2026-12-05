@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
+import { DurationStepper } from '@/components/duration-stepper';
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
@@ -17,6 +18,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { matchSetupErrorMessage, needsTeams, type MatchConfig } from '@/domain/match';
 import type { ScoreBy, TieBreak, WinCondition } from '@/domain/scoring';
+import type { MatchTimer } from '@/domain/timer';
 import type { TurnUnit } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -48,6 +50,11 @@ const TIE: SegmentOption<TieBreak>[] = [
 const ORDER: SegmentOption<'list' | 'shuffle'>[] = [
   { value: 'list', label: 'Ordem da lista' },
   { value: 'shuffle', label: 'Sortear' },
+];
+
+const ON_EXPIRE: SegmentOption<MatchTimer['onExpire']>[] = [
+  { value: 'alert', label: 'Só avisar' },
+  { value: 'pass', label: 'Avisar e passar a vez' },
 ];
 
 const MAX_TARGET = 9999;
@@ -84,6 +91,13 @@ export default function NewMatchScreen() {
   const [endType, setEndType] = useState<EndType>('score');
   const [endValue, setEndValue] = useState('12');
   const [tie, setTie] = useState<TieBreak>('draw');
+  const [timerOn, setTimerOn] = useState(false);
+  const [timer, setTimer] = useState<MatchTimer>({
+    seconds: 60,
+    onExpire: 'alert',
+    alert: { vibrate: true, sound: true },
+  });
+  const updateTimer = (changes: Partial<MatchTimer>) => setTimer((t) => ({ ...t, ...changes }));
   const [error, setError] = useState<string | null>(null);
 
   const parsedEnd = Number.parseInt(endValue, 10);
@@ -107,6 +121,7 @@ export default function NewMatchScreen() {
               : { type: 'manual' },
       },
     },
+    ...(timerOn ? { timer } : {}),
   };
   const blockedByTeams = needsTeams(config) && !hasTeams;
 
@@ -174,6 +189,40 @@ export default function NewMatchScreen() {
             <CheckboxRow label="Inverter sentido" checked={reverse} onChange={setReverse} />
             <CheckboxRow label="Pular a vez" checked={skip} onChange={setSkip} />
             <CheckboxRow label="Eliminar" checked={eliminate} onChange={setEliminate} />
+          </>,
+        )}
+
+        {/* Timer por turno (RF-04.1, RF-04.3, RF-04.6): recomeça a cada vez. */}
+        {section(
+          'Timer por turno',
+          <>
+            <CheckboxRow label="Usar timer por turno" checked={timerOn} onChange={setTimerOn} />
+            {timerOn && (
+              <>
+                <DurationStepper
+                  value={timer.seconds}
+                  onChange={(seconds) => updateTimer({ seconds })}
+                  label="tempo de cada turno"
+                />
+                <SegmentedControl
+                  options={ON_EXPIRE}
+                  value={timer.onExpire}
+                  onChange={(onExpire) => updateTimer({ onExpire })}
+                  accessibilityLabel="Ao zerar o tempo"
+                  wrap
+                />
+                <CheckboxRow
+                  label="Vibrar ao zerar"
+                  checked={timer.alert.vibrate}
+                  onChange={(vibrate) => updateTimer({ alert: { ...timer.alert, vibrate } })}
+                />
+                <CheckboxRow
+                  label="Bipe ao zerar"
+                  checked={timer.alert.sound}
+                  onChange={(sound) => updateTimer({ alert: { ...timer.alert, sound } })}
+                />
+              </>
+            )}
           </>,
         )}
 

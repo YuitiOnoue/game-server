@@ -19,6 +19,9 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/jogada" options={{ title: 'Resultado' }} />
           <Stack.Screen name="sessao/[id]/historico" options={{ title: 'Histórico de jogadas' }} />
           <Stack.Screen name="sessao/[id]/dado" options={{ title: 'Dado personalizado' }} />
+          <Stack.Screen name="sessao/[id]/roleta" options={{ title: 'Roleta' }} />
+          <Stack.Screen name="sessao/[id]/roleta-lista" options={{ title: 'Lista da roleta' }} />
+          <Stack.Screen name="sessao/[id]/timer" options={{ title: 'Timer' }} />
           <Stack.Screen name="sessao/[id]/contadores" options={{ title: 'Contadores' }} />
           <Stack.Screen name="sessao/[id]/contador" options={{ title: 'Contador' }} />
           <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />

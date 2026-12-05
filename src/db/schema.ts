@@ -13,6 +13,8 @@ import type { DiceSelection, RollGroup } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
+import type { ChessClock, TimerSettings } from '../domain/timer';
+import type { WheelSource } from '../domain/wheel';
 import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
 
 export const sessions = sqliteTable('sessions', {
@@ -298,3 +300,46 @@ export const counterTypes = sqliteTable(
 );
 
 export type CounterTypeRow = typeof counterTypes.$inferSelect;
+
+/**
+ * Timer da sessão (RF-04): configuração, tempo que faltava no modo por turno e o
+ * relógio de xadrez em andamento. Ao reabrir, o timer volta pausado de onde parou.
+ */
+export const timerStates = sqliteTable('timer_states', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  settings: text('settings', { mode: 'json' }).$type<TimerSettings>().notNull(),
+  turnLeftMs: integer('turn_left_ms'),
+  clock: text('clock', { mode: 'json' }).$type<ChessClock>(),
+});
+
+/** Listas de opções da roleta, salvas na sessão (RF-06.3). */
+export const wheelLists = sqliteTable(
+  'wheel_lists',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    options: text('options', { mode: 'json' }).$type<string[]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('wheel_lists_session_idx').on(table.sessionId)],
+);
+
+/**
+ * Estado da roleta na sessão: origem das opções, se é sem reposição e as opções que
+ * já saíram (RF-06.4).
+ */
+export const wheelStates = sqliteTable('wheel_states', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  source: text('source').$type<WheelSource>().notNull().default('players'),
+  withoutReplacement: integer('without_replacement', { mode: 'boolean' }).notNull().default(false),
+  removed: text('removed', { mode: 'json' }).$type<string[]>().notNull().default([]),
+});
