@@ -9,6 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 
 import type { DiceSelection, RollGroup } from '../domain/dice';
+import type { ResultMember } from '../domain/external-result';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
@@ -243,3 +244,32 @@ export const impostorWords = sqliteTable(
   },
   (table) => [index('impostor_words_session_idx').on(table.sessionId)],
 );
+
+/**
+ * Resultados de jogos fora do app (RF-02.10). Um por sorteio: `drawId` aponta para o
+ * sorteio em que foi registrado e vira nulo quando um novo sorteio substitui aquele,
+ * o que encerra o prazo do desfazer. Os times ficam guardados para o resumo (RF-01.8).
+ */
+export const externalResults = sqliteTable(
+  'external_results',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    drawId: integer('draw_id').references(() => teamDraws.id, { onDelete: 'set null' }),
+    gameName: text('game_name'),
+    /** Índice do time vencedor; nulo = empate geral. */
+    winnerTeam: integer('winner_team'),
+    teams: text('teams', { mode: 'json' }).$type<ResultMember[][]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [
+    index('external_results_session_idx').on(table.sessionId),
+    uniqueIndex('external_results_draw_unique').on(table.drawId),
+  ],
+);
+
+export type ExternalResultRow = typeof externalResults.$inferSelect;

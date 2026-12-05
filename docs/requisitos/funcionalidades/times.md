@@ -36,6 +36,12 @@ Sorteio de times nos modos aleatório, manual e (futuramente) ranqueado, com res
 
 - A tela de resultado do sorteio **exibe os times** e oferece **apenas "Voltar ao menu principal"**. Não há botão de ressortear nela: para sortear de novo, o usuário volta ao menu e entra em "Sortear times" (ou usa o atalho do RF-02.10).
 
+Decisões da implementação do RF-02.10 (2026-12-05), a validar:
+- Só aparecem como opção os times que ainda têm jogadores (um time esvaziado por remoções não pode vencer).
+- **Empate** conta como empate para cada jogador do sorteio no resumo da sessão.
+- O resultado guarda os times do momento do registro: quem sai da sessão depois continua aparecendo no resumo.
+- No resumo, o resultado aparece como "Nome do jogo: Time 2 venceu", na ordem em que foi registrado entre as partidas.
+
 ## Itens em aberto
 
 - **Ranqueamento.** Critérios definidos (RF-02.3.1). Falta definir os pesos padrão da combinação e como tratar um jogador que entrou no meio da sessão sem histórico naquele jogo.

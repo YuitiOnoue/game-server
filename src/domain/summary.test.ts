@@ -54,3 +54,36 @@ it('usa o nome guardado de quem saiu da sessão', () => {
 it('sessão sem partidas tem resumo vazio', () => {
   expect(buildSessionSummary([], names)).toEqual({ matches: [], standings: [] });
 });
+
+it('inclui resultados de jogos fora do app como partidas, na ordem (RF-02.10)', () => {
+  const teams = [
+    [
+      { playerId: 1, name: 'Ana' },
+      { playerId: 2, name: 'Bruno' },
+    ],
+    [
+      { playerId: 3, name: 'Carla' },
+      { playerId: 4, name: 'Duda' },
+    ],
+  ];
+  const summary = buildSessionSummary(
+    [
+      { external: { gameName: 'Futebol', winnerTeam: 1, teams } },
+      match('player', { 'p:1': 5 }),
+      { external: { gameName: null, winnerTeam: null, teams } },
+    ],
+    { 1: 'Ana', 2: 'Bruno', 3: 'Carla' },
+  );
+  expect(summary.matches.map((m) => `${m.number}. ${m.text}`)).toEqual([
+    '1. Futebol: Time 2 venceu',
+    '2. Ana venceu',
+    '3. Jogo fora do app: Empate',
+  ]);
+  // Duda saiu da sessão: aparece com o nome guardado no resultado.
+  expect(summary.standings).toEqual([
+    { playerId: 1, name: 'Ana', wins: 1, draws: 1 },
+    { playerId: 3, name: 'Carla', wins: 1, draws: 1 },
+    { playerId: 4, name: 'Duda', wins: 1, draws: 1 },
+    { playerId: 2, name: 'Bruno', wins: 0, draws: 1 },
+  ]);
+});

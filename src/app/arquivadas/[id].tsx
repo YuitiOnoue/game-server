@@ -17,12 +17,22 @@ import {
 } from '@/db/sessions-repository';
 import { finishedImpostorGamesQuery } from '@/db/impostor-repository';
 import { sessionMatchesQuery } from '@/db/matches-repository';
-import { impostorGames, matches, players as playersTable, sessions } from '@/db/schema';
+import {
+  sessionExternalResultsQuery,
+  toExternalResult,
+} from '@/db/external-results-repository';
+import {
+  externalResults,
+  impostorGames,
+  matches,
+  players as playersTable,
+  sessions,
+} from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { impostorStandings } from '@/domain/impostor';
 import { formatDateTime } from '@/domain/session';
 import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
-import { buildSessionSummary } from '@/domain/summary';
+import { buildSessionSummary, type SummaryEntry } from '@/domain/summary';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -43,9 +53,20 @@ export default function ArchivedSessionScreen() {
     [playersTable],
     sessionId,
   );
-  const matchStates = useDbQuery(
-    () => sessionMatchesQuery(db, sessionId).all().map((m) => m.state),
-    [matches],
+  // Partidas do app e resultados de jogos fora do app (RF-02.10), na ordem em que aconteceram.
+  const summaryEntries = useDbQuery(
+    () =>
+      [
+        ...sessionMatchesQuery(db, sessionId)
+          .all()
+          .map((m) => ({ at: m.createdAt.getTime(), entry: m.state as SummaryEntry })),
+        ...sessionExternalResultsQuery(db, sessionId)
+          .all()
+          .map((r) => ({ at: r.createdAt.getTime(), entry: { external: toExternalResult(r) } })),
+      ]
+        .sort((a, b) => a.at - b.at)
+        .map((e) => e.entry),
+    [matches, externalResults],
     sessionId,
   );
   const impostorStates = useDbQuery(
@@ -89,7 +110,7 @@ export default function ArchivedSessionScreen() {
 
         <SessionSummaryView
           summary={buildSessionSummary(
-            matchStates,
+            summaryEntries,
             Object.fromEntries(players.map((p) => [p.id, p.name])),
           )}
         />

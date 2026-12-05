@@ -76,7 +76,7 @@ A entrega é **faseada**. Todas as fases rodam no modo **standalone** e **offlin
 | Fase | Entrega | Status |
 |---|---|---|
 | **1. Lobby + Times + Dados** | Criar e retomar sessão, gerenciar jogadores, sortear times (aleatório, manual e restrições de formação), dados e cara ou coroa | Implementada (em validação) |
-| **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação), exceto o resultado de jogo fora do app (RF-02.10) |
+| **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação) |
 | **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Implementada (em validação) |
 | **4. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
 | **5. Utilitários** | Timer, roleta, sorteio de quem começa, contadores, dedos na tela | Planejada |
@@ -97,6 +97,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    └─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
 
 [Menu principal]   (exibe o último sorteio de times, se houver)
+   ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    ├─ "Nova partida" ──► [Configurar partida] ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │   ou "Continuar partida", se houver uma em andamento
    ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
