@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Vibration, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
 
+import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -23,8 +24,8 @@ type Finger = { x: number; y: number; color: string };
 
 /**
  * Dedos na tela (RF-13): cada dedo ganha um círculo; com 2 ou mais dedos parados por
- * 3 segundos, o app numera os dedos em ordem aleatória e vibra. O resultado não vai
- * para o histórico (RF-13.8).
+ * 3 segundos, o app numera os dedos em ordem aleatória e vibra. O resultado fica
+ * travado até "Jogar de novo" (RF-13.7) e não vai para o histórico (RF-13.8).
  */
 export default function FingersScreen() {
   const theme = useTheme();
@@ -52,6 +53,8 @@ export default function FingersScreen() {
   }, [state.phase]);
 
   const onTouches = (event: GestureResponderEvent) => {
+    // RF-13.7: com o resultado na tela, os toques não mudam nada até "Jogar de novo".
+    if (state.phase === 'done') return;
     const touches = Array.from(event.nativeEvent.touches ?? []);
     const time = Date.now();
     setFingers((current) => {
@@ -64,14 +67,15 @@ export default function FingersScreen() {
           color: current[id]?.color ?? COLORS[colorIndex.current++ % COLORS.length],
         };
       }
-      // Depois de numerar, os círculos ficam até todos tirarem os dedos (RF-13.7).
-      if (state.phase === 'done' && touches.length > 0) {
-        for (const id of Object.keys(state.numbers)) if (!next[id] && current[id]) next[id] = current[id];
-      }
       return next;
     });
     setNow(time);
     setState((current) => fingersChanged(current, touches.map((t) => String(t.identifier)), time));
+  };
+
+  const playAgain = () => {
+    setFingers({});
+    setState(INITIAL_FINGERS);
   };
 
   const ids = Object.keys(fingers);
@@ -79,7 +83,7 @@ export default function FingersScreen() {
   const secondsLeft = Math.ceil((HOLD_MS * (1 - progress)) / 1000);
   const message =
     state.phase === 'done'
-      ? 'Tirem todos os dedos para jogar de novo.'
+      ? 'Resultado travado. Podem tirar os dedos.'
       : state.phase === 'counting'
         ? `Segurem… ${secondsLeft}`
         : ids.length === 1
@@ -89,17 +93,21 @@ export default function FingersScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: 'Dedos na tela' }} />
-      <View style={styles.header} pointerEvents="none">
+      <View style={styles.header} pointerEvents="box-none">
         <ThemedText type="subtitle" style={styles.center} accessibilityLiveRegion="polite">
           {message}
         </ThemedText>
-        {/* RF-13.4: barra da contagem, recomeça se um dedo entra ou sai. */}
-        <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
-          <View
-            testID="fingers-progress"
-            style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}
-          />
-        </View>
+        {state.phase === 'done' ? (
+          <PrimaryButton label="Jogar de novo" onPress={playAgain} />
+        ) : (
+          // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
+          <View style={[styles.track, { backgroundColor: theme.backgroundElement }]} pointerEvents="none">
+            <View
+              testID="fingers-progress"
+              style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}
+            />
+          </View>
+        )}
       </View>
       <View
         ref={area}

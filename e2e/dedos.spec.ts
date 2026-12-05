@@ -19,7 +19,7 @@ async function areaCenter(page: Page) {
 }
 
 test.describe('Dedos na tela (RF-13)', () => {
-  test('numera os dedos depois de 3 segundos e volta ao início', async ({ page }) => {
+  test('numera os dedos depois de 3 segundos, trava o resultado e joga de novo', async ({ page }) => {
     await openHome(page);
     await createSession(page, '', ['Ana']);
     await page.getByRole('button', { name: 'Dedos na tela', exact: true }).click();
@@ -41,13 +41,21 @@ test.describe('Dedos na tela (RF-13)', () => {
     await page.waitForTimeout(2000);
     await expect(page.getByLabel(/^Dedo número/)).toHaveCount(0);
 
-    await expect(visibleText(page, 'Tirem todos os dedos para jogar de novo.')).toBeVisible({ timeout: 5000 });
+    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible({ timeout: 5000 });
     for (const n of [1, 2, 3]) await expect(page.getByLabel(`Dedo número ${n}`)).toHaveCount(1);
 
-    // Os números ficam até todos saírem (RF-13.7).
+    // Os números ficam travados mesmo depois que todos saem (RF-13.7).
     await touch(cdp, 'touchEnd', [a, b]);
-    await expect(page.getByLabel(/^Dedo número/)).toHaveCount(3);
     await touch(cdp, 'touchEnd', []);
+    await page.waitForTimeout(500);
+    await expect(page.getByLabel(/^Dedo número/)).toHaveCount(3);
+    // Dedos novos não mudam o resultado.
+    await touch(cdp, 'touchStart', [a, b]);
+    await page.waitForTimeout(3500);
+    await touch(cdp, 'touchEnd', []);
+    for (const n of [1, 2, 3]) await expect(page.getByLabel(`Dedo número ${n}`)).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Jogar de novo' }).filter({ visible: true }).click();
     await expect(visibleText(page, 'Cada um apoia um dedo na tela.')).toBeVisible();
     await expect(page.getByLabel(/^Dedo/)).toHaveCount(0);
   });
