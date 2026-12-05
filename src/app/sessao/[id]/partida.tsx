@@ -25,12 +25,24 @@ import {
   undoLabel,
   type MatchAction,
 } from '@/domain/match';
+import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'finish' | 'tieBreak' | null;
+
+const SHORTCUT_ROUTES = {
+  dados: '/sessao/[id]/dados',
+  roleta: '/sessao/[id]/roleta',
+  timer: '/sessao/[id]/timer',
+  contadores: '/sessao/[id]/contadores',
+  dedos: '/sessao/[id]/dedos',
+} as const satisfies Record<UtilityShortcut, string>;
+
+const shortcutLabel = (shortcut: UtilityShortcut) =>
+  UTILITY_SHORTCUTS.find((u) => u.value === shortcut)?.label ?? shortcut;
 
 /** Partida em andamento: vez (RF-03), placar (RF-05) e desfazer (RF-11). */
 export default function MatchScreen() {
@@ -259,6 +271,36 @@ export default function MatchScreen() {
           )}
         </View>
 
+        {/* Atalhos de utilitários do preset (RF-10.1) e ajustes durante a partida (RF-10.5). */}
+        {playing && (
+          <View style={styles.wrapRow}>
+            {(config.shortcuts ?? []).map((shortcut) => (
+              <PrimaryButton
+                key={shortcut}
+                label={shortcutLabel(shortcut)}
+                variant="secondary"
+                size="medium"
+                style={styles.shortcut}
+                onPress={() =>
+                  router.push({ pathname: SHORTCUT_ROUTES[shortcut], params: { id: String(sessionId) } })
+                }
+              />
+            ))}
+            <PrimaryButton
+              label="Ajustes"
+              variant="secondary"
+              size="medium"
+              style={styles.shortcut}
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/partida-ajustes',
+                  params: { id: String(sessionId), matchId: String(matchId) },
+                })
+              }
+            />
+          </View>
+        )}
+
         {/* Desfazer: um nível só (RF-11.2). */}
         <PrimaryButton
           label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
@@ -406,6 +448,15 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+  },
+  wrapRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  shortcut: {
+    flexGrow: 1,
+    flexBasis: '45%',
   },
   scoreRow: {
     flexDirection: 'row',

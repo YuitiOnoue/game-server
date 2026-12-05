@@ -6,6 +6,7 @@ import {
   needsTieBreak,
   pendingVictory,
   removePlayerFromMatch,
+  updateMatchSettings,
   type MatchAction,
   type MatchConfig,
   type MatchState,
@@ -136,5 +137,48 @@ describe('entrada e saída no meio (RF-01.7)', () => {
   it('o estado é serializável em JSON', () => {
     const s = run(start(), { type: 'addPoints', key: 'p:1', delta: 1 }, { type: 'pass' });
     expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+  });
+});
+
+describe('mudar a configuração durante a partida (RF-10.5)', () => {
+  const base = (): MatchState => {
+    const created = createMatch({
+      config: {
+        turnUnit: 'player',
+        rules: DEFAULT_TURN_RULES,
+        scoring: { ...DEFAULT_SCORING, win: { winner: 'highest', end: { type: 'score', target: 10 } } },
+        timer: { seconds: 60, onExpire: 'alert', alert: { vibrate: true, sound: true } },
+      },
+      players: [1, 2],
+      teams: [],
+    });
+    if (!created.ok) throw new Error(created.error);
+    return created.match;
+  };
+
+  it('muda a meta e o timer, também no estado do desfazer', () => {
+    let s = applyAction(base(), { type: 'addPoints', key: 'p:1', delta: 5 });
+    s = updateMatchSettings(s, {
+      end: { type: 'score', target: 5 },
+      timer: { seconds: 30, onExpire: 'pass', alert: { vibrate: false, sound: true } },
+    });
+    expect(s.config.scoring.win.end).toEqual({ type: 'score', target: 5 });
+    expect(s.config.timer?.seconds).toBe(30);
+    // A nova meta já foi atingida: o app pergunta se quer encerrar.
+    expect(pendingVictory(s)).toEqual(['p:1']);
+    const undone = applyAction(s, { type: 'undo' });
+    expect(undone.config.scoring.win.end).toEqual({ type: 'score', target: 5 });
+    expect(undone.config.timer?.seconds).toBe(30);
+  });
+
+  it('desliga o timer com null', () => {
+    const s = updateMatchSettings(base(), { timer: null });
+    expect(s.config.timer).toBeUndefined();
+    expect('timer' in s.config).toBe(false);
+  });
+
+  it('não muda partida encerrada', () => {
+    const finished = applyAction(base(), { type: 'finish' });
+    expect(updateMatchSettings(finished, { timer: null })).toBe(finished);
   });
 });

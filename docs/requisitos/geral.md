@@ -79,7 +79,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação) |
 | **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Concluída |
 | **4. Utilitários** | Timer (por turno, relógio de xadrez e na partida), roleta com ou sem reposição, sorteio de quem começa, contadores, dedos na tela | Implementada (em validação) |
-| **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Planejada |
+| **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Em desenvolvimento |
 | **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
 | **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
 
@@ -95,13 +95,15 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 [Tela inicial]
    ├─ "Iniciar sessão" ──► [Nome da sessão (opcional) + cadastro de jogadores] ──► [Menu principal]
    ├─ "Retomar sessão" (se houver sessões abertas) ──► [Lista de sessões abertas] ──► [Menu principal]
-   └─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
+   ├─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
+   └─ "Presets" ──► [Lista de presets] ──► "Novo preset" / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
 
 [Menu principal]   (exibe o último sorteio de times, se houver)
    ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
-   ├─ "Nova partida" ──► [Configurar partida] ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   ├─ "Nova partida" ──► [Configurar partida] (preset ou avulsa) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │   ou "Continuar partida", se houver uma em andamento
-   ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
+   │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos) e "Ajustes" ──► [Ajustes da partida]
+   ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório, manual ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
    ├─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre ou rodada de palavras] ──► [Distribuição secreta]
    │   ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado]
    │   (fluxo completo em jogos/impostor.md)
@@ -121,6 +123,6 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 
 ## 9. Itens em aberto / decisões futuras
 
-Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela (ranqueamento em [times.md](funcionalidades/times.md#itens-em-aberto), base de palavras em [palavras.md](funcionalidades/palavras.md#itens-em-aberto), presets de exemplo em [presets.md](funcionalidades/presets.md#itens-em-aberto), provedor da sala online em [modo-online.md](funcionalidades/modo-online.md#itens-em-aberto)).
+Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela (base de palavras em [palavras.md](funcionalidades/palavras.md#itens-em-aberto), provedor da sala online em [modo-online.md](funcionalidades/modo-online.md#itens-em-aberto)).
 
 1. **Identidade.** Nome do app e identidade visual.

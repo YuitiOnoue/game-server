@@ -5,11 +5,15 @@ import {
   applyAction,
   createMatch,
   removePlayerFromMatch,
+  updateMatchSettings,
   type MatchAction,
+  type MatchSettingsChange,
   type MatchSetupError,
   type MatchState,
   type NewMatch,
 } from '../domain/match';
+import { normalizeGameName } from '../domain/external-result';
+import { applySettingsToPreset } from './presets-repository';
 import { matches } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -38,18 +42,31 @@ export class MatchError extends Error {
   }
 }
 
+/** Nome do jogo (ranking, RF-02.3.2) e preset de onde veio a configuração (RF-10.4). */
+export type MatchOrigin = { gameName?: string; presetId?: number | null };
+
 /**
  * Inicia uma partida na sessão (RF-01.3). Falha se já houver uma em andamento
  * (suposição: uma partida por vez). Retorna o id.
  */
-export function startMatch(db: Database, sessionId: number, setup: NewMatch): number {
+export function startMatch(
+  db: Database,
+  sessionId: number,
+  setup: NewMatch,
+  origin: MatchOrigin = {},
+): number {
   return db.transaction((tx) => {
     if (activeMatchQuery(tx, sessionId).get()) throw new MatchError('alreadyPlaying');
     const created = createMatch(setup);
     if (!created.ok) throw new MatchError(created.error);
     return tx
       .insert(matches)
-      .values({ sessionId, state: created.match })
+      .values({
+        sessionId,
+        state: created.match,
+        gameName: normalizeGameName(origin.gameName ?? ''),
+        presetId: origin.presetId ?? null,
+      })
       .returning({ id: matches.id })
       .get().id;
   });
@@ -73,6 +90,26 @@ export function applyMatchAction(db: Database, matchId: number, action: MatchAct
     if (!row) throw new Error('Partida não encontrada.');
     const next = applyAction(row.state, action);
     if (next !== row.state) saveState(tx, matchId, next);
+    return next;
+  });
+}
+
+/**
+ * Muda a configuração da partida em andamento (RF-10.5). Com `saveToPreset`, a mudança
+ * também vai para o preset de onde a partida veio.
+ */
+export function changeMatchSettings(
+  db: Database,
+  matchId: number,
+  change: MatchSettingsChange,
+  saveToPreset = false,
+): MatchState {
+  return db.transaction((tx) => {
+    const row = tx.select().from(matches).where(eq(matches.id, matchId)).get();
+    if (!row) throw new Error('Partida não encontrada.');
+    const next = updateMatchSettings(row.state, change);
+    if (next !== row.state) saveState(tx, matchId, next);
+    if (saveToPreset && row.presetId != null) applySettingsToPreset(tx, row.presetId, change);
     return next;
   });
 }

@@ -1,0 +1,109 @@
+/**
+ * @jest-environment node
+ */
+import { EXAMPLE_PRESETS } from '../../domain/preset';
+import { applyMatchAction, changeMatchSettings, matchByIdQuery, startMatch } from '../matches-repository';
+import {
+  createPreset,
+  deletePreset,
+  duplicatePreset,
+  getPreset,
+  listPresets,
+  updatePreset,
+} from '../presets-repository';
+import { sessionRankingEntries } from '../ranking-repository';
+import { registerExternalResult } from '../external-results-repository';
+import { createSession, sessionPlayersQuery } from '../sessions-repository';
+import { lastDrawQuery, saveDraw } from '../teams-repository';
+import { createTestDatabase } from '../testing/test-database';
+import type { AppDatabase } from '../types';
+
+let db: AppDatabase;
+
+beforeEach(() => {
+  db = createTestDatabase();
+});
+
+describe('presets (RF-10)', () => {
+  it('o banco novo já vem com os presets de exemplo (RF-10.6)', () => {
+    expect(listPresets(db).map(({ name, config }) => ({ name, config }))).toEqual(EXAMPLE_PRESETS);
+  });
+
+  it('cria, edita, duplica e exclui (RF-10.3)', () => {
+    const config = EXAMPLE_PRESETS[0].config;
+    const created = createPreset(db, '  Buraco  ', config);
+    if (!created.ok) throw new Error(created.error);
+    expect(getPreset(db, created.id)?.name).toBe('Buraco');
+
+    expect(createPreset(db, 'buraco', config)).toEqual({ ok: false, error: 'duplicate' });
+    expect(updatePreset(db, created.id, 'Truco', config)).toEqual({ ok: false, error: 'duplicate' });
+    expect(updatePreset(db, created.id, 'Buraco mole', config)).toEqual({ ok: true, id: created.id });
+
+    const copy = duplicatePreset(db, created.id)!;
+    expect(getPreset(db, copy)?.name).toBe('Buraco mole (2)');
+
+    deletePreset(db, created.id);
+    expect(getPreset(db, created.id)).toBeNull();
+  });
+
+  it('"Salvar também no preset" muda o preset de onde a partida veio (RF-10.5)', () => {
+    const sessionId = createSession(db, 'Domingo', ['Ana', 'Bruno']);
+    const ids = sessionPlayersQuery(db, sessionId).all().map((p) => p.id);
+    const copas = listPresets(db).find((p) => p.name === 'Copas')!;
+    const matchId = startMatch(
+      db,
+      sessionId,
+      { config: copas.config.match, players: ids, teams: [] },
+      { gameName: 'Copas', presetId: copas.id },
+    );
+
+    changeMatchSettings(db, matchId, { end: { type: 'score', target: 50 } });
+    expect(getPreset(db, copas.id)?.config.match.scoring.win.end).toEqual({ type: 'score', target: 100 });
+
+    const timer = { seconds: 45, onExpire: 'alert' as const, alert: { vibrate: true, sound: false } };
+    changeMatchSettings(db, matchId, { timer }, true);
+    expect(getPreset(db, copas.id)?.config.match.timer).toEqual(timer);
+    expect(matchByIdQuery(db, matchId).get()?.state.config.scoring.win.end).toEqual({
+      type: 'score',
+      target: 50,
+    });
+
+    // Excluir o preset não apaga a partida.
+    deletePreset(db, copas.id);
+    expect(matchByIdQuery(db, matchId).get()?.presetId).toBeNull();
+  });
+});
+
+describe('ranking da sessão (RF-02.3)', () => {
+  it('junta partidas do app (com nome do jogo) e resultados fora do app', () => {
+    const sessionId = createSession(db, 'Domingo', ['Ana', 'Bruno', 'Carla', 'Duda']);
+    const ids = sessionPlayersQuery(db, sessionId).all().map((p) => p.id);
+    const free = listPresets(db).find((p) => p.name === 'Partida livre')!;
+    const matchId = startMatch(
+      db,
+      sessionId,
+      { config: free.config.match, players: ids, teams: [] },
+      { gameName: ' Truco ' },
+    );
+    applyMatchAction(db, matchId, { type: 'addPoints', key: `p:${ids[0]}`, delta: 3 });
+    applyMatchAction(db, matchId, { type: 'finish' });
+    saveDraw(db, sessionId, 'random', [[ids[0], ids[1]], [ids[2], ids[3]]]);
+    registerExternalResult(db, sessionId, { gameName: 'Vôlei', winnerTeam: 1 });
+
+    const entries = sessionRankingEntries(db, sessionId);
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({ kind: 'match', gameName: 'Truco' });
+    expect(entries[1]).toMatchObject({ kind: 'external', result: { gameName: 'Vôlei', winnerTeam: 1 } });
+  });
+
+  it('guarda o jogo e a força dos times no sorteio ranqueado', () => {
+    const sessionId = createSession(db, 'Domingo', ['Ana', 'Bruno']);
+    const ids = sessionPlayersQuery(db, sessionId).all().map((p) => p.id);
+    saveDraw(db, sessionId, 'ranked', [[ids[0]], [ids[1]]], { game: 'Truco', teamStrengths: [60, 40] });
+    expect(lastDrawQuery(db, sessionId).get()).toMatchObject({
+      mode: 'ranked',
+      rankedGame: 'Truco',
+      teamStrengths: [60, 40],
+    });
+  });
+});

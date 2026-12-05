@@ -3,15 +3,19 @@
 > Requisitos: RF-02 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
-Sorteio de times nos modos aleatório, manual e (futuramente) ranqueado, com restrições de formação.
+Sorteio de times nos modos aleatório, manual e ranqueado, com restrições de formação.
 
 ## RF-02 — Divisão de times
 - RF-02.1 Modo **aleatório**.
 - RF-02.2 Modo **manual** (usuário arrasta/atribui jogadores aos times).
-- RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão**.
+- RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão** (partidas do app e resultados de jogo fora do app, RF-02.10). O Impostor não entra.
   - RF-02.3.1 **Critério de força configurável por preset**, combinando: número de vitórias, pontos acumulados e posição final em cada partida.
-  - RF-02.3.2 O ranking é **separado por jogo/preset** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação).
-  - RF-02.3.3 Sem histórico (primeira partida daquele jogo na sessão), o modo ranqueado fica **indisponível**. Só os modos aleatório e manual são oferecidos.
+    - Em cada partida, o jogador ganha uma nota de 0 a 100 em cada critério: **vitória** (venceu 100, empatou 50, perdeu 0), **posição** (1º lugar 100 até o último 0, empatados dividem a posição) e **pontos** (100 para o melhor placar e 0 para o pior, proporcional entre eles; invertido quando a menor pontuação vence). Em partida por time vale a nota do time. Resultado fora do app só tem vencedor, então as três notas seguem a vitória.
+    - A **força** do jogador naquele jogo é a média, entre as partidas dele, da média ponderada das três notas. Pesos padrão: **vitórias 2, posição 1, pontos 1**. O preset com o nome do jogo pode mudar cada peso de 0 a 3 (RF-10.2).
+    - Jogador **sem histórico** naquele jogo (ex.: entrou no meio da sessão) recebe a força média do grupo.
+  - RF-02.3.2 O ranking é **separado por jogo** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação). O jogo é o **nome do jogo** da partida (campo em "Nova partida", vem do preset) ou do resultado fora do app, sem diferenciar maiúsculas e acentos. Partida do app sem nome conta como "Partida sem nome".
+  - RF-02.3.3 Sem histórico (nenhuma partida encerrada na sessão), o modo ranqueado fica **indisponível**. Só os modos aleatório e manual são oferecidos.
+  - RF-02.3.4 Na tela de sorteio, o modo **"Ranqueado"** pede o jogo (só aparecem jogos com histórico na sessão) e mostra a força de cada jogador. O app testa várias divisões que respeitam as restrições (RF-02.5) e fica com a de força média mais parecida entre os times. O resultado mostra a força média de cada time.
 - RF-02.4 Configurar o número de times (**2 ou mais**) ou o número de jogadores por time.
 - RF-02.5 **Restrições de formação**, que valem para os modos aleatório e ranqueado:
   - **Fixar jogador em um time** ("sentado"): ele não entra no sorteio. Os demais são marcados como aleatórios.
@@ -42,6 +46,4 @@ Decisões da implementação do RF-02.10 (2026-12-05), a validar:
 - O resultado guarda os times do momento do registro: quem sai da sessão depois continua aparecendo no resumo.
 - No resumo, o resultado aparece como "Nome do jogo: Time 2 venceu", na ordem em que foi registrado entre as partidas.
 
-## Itens em aberto
-
-- **Ranqueamento.** Critérios definidos (RF-02.3.1). Falta definir os pesos padrão da combinação e como tratar um jogador que entrou no meio da sessão sem histórico naquele jogo.
+Decisões do modo ranqueado (2026-12-05, Yuiti): notas e pesos padrão (RF-02.3.1), força média para quem não tem histórico, nome do jogo em "Nova partida" e Impostor fora do ranking (RF-02.3.2), escolha do jogo e força média dos times na tela de sorteio (RF-02.3.4).

@@ -13,6 +13,7 @@ import type { DiceSelection, RollGroup } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
+import type { PresetConfig } from '../domain/preset';
 import type { ChessClock, TimerSettings } from '../domain/timer';
 import type { WheelSource } from '../domain/wheel';
 import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
@@ -60,9 +61,11 @@ export const teamDrawSettings = sqliteTable('team_draw_settings', {
   sessionId: integer('session_id')
     .primaryKey()
     .references(() => sessions.id, { onDelete: 'cascade' }),
-  mode: text('mode', { enum: ['random', 'manual'] })
+  mode: text('mode', { enum: ['random', 'manual', 'ranked'] })
     .notNull()
     .default('random'),
+  /** Jogo escolhido no modo ranqueado (chave do ranking, RF-02.3.2). */
+  rankedGame: text('ranked_game'),
   sizingBy: text('sizing_by', { enum: ['teamCount', 'playersPerTeam'] })
     .notNull()
     .default('teamCount'),
@@ -86,8 +89,11 @@ export const teamDraws = sqliteTable(
     sessionId: integer('session_id')
       .notNull()
       .references(() => sessions.id, { onDelete: 'cascade' }),
-    mode: text('mode', { enum: ['random', 'manual'] }).notNull(),
+    mode: text('mode', { enum: ['random', 'manual', 'ranked'] }).notNull(),
     teamCount: integer('team_count').notNull(),
+    /** Sorteio ranqueado (RF-02.3): nome do jogo e força média de cada time. */
+    rankedGame: text('ranked_game'),
+    teamStrengths: text('team_strengths', { mode: 'json' }).$type<number[]>(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
@@ -166,6 +172,21 @@ export type CustomDieRow = typeof customDice.$inferSelect;
 export type DiceRoll = typeof diceRolls.$inferSelect;
 
 /**
+ * Presets / jogos configurados (RF-10). Valem para todas as sessões. Os de exemplo
+ * (RF-10.6) entram pela migração e podem ser editados ou excluídos como os outros.
+ */
+export const presets = sqliteTable('presets', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  config: text('config', { mode: 'json' }).$type<PresetConfig>().notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
+export type PresetRow = typeof presets.$inferSelect;
+
+/**
  * Partidas da sessão (RF-01.3). O estado inteiro da partida (vez, placar, desfazer)
  * fica em JSON e é salvo a cada ação, para retomar de onde parou (RF-01.6).
  * Suposição: só uma partida em andamento por sessão.
@@ -181,6 +202,14 @@ export const matches = sqliteTable(
       .notNull()
       .default('playing'),
     state: text('state', { mode: 'json' }).$type<MatchState>().notNull(),
+    /** Nome do jogo: agrupa o ranking da sessão (RF-02.3.2). */
+    gameName: text('game_name'),
+    /**
+     * Preset de onde veio a configuração, para "Salvar também no preset" (RF-10.5).
+     * Sem chave estrangeira (o SQLite não a cria num ALTER TABLE com ON DELETE): ao
+     * excluir o preset, o repositório limpa este campo.
+     */
+    presetId: integer('preset_id'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
