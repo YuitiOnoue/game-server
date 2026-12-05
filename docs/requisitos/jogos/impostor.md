@@ -126,6 +126,10 @@ Decisões da implementação (2026-12-04), a validar:
 - O alerta do timer ao zerar (IMP-04.3) é **vibração** e o aviso "Tempo esgotado!" na tela, sem som.
 - O timer não fica salvo: sair da tela da rodada e voltar recomeça a contagem.
 - Na votação aberta, o resultado é escolhido numa lista e confirmado num botão, para evitar toque acidental.
+- No modo jogadores, a **dica é sempre pedida** ao escrever a palavra, porque o banco serve a várias partidas com configurações diferentes.
+- A rodada de palavras passa por **todos os jogadores da sessão**; cada palavra vai para o banco assim que é salva.
+- **Desfazer** uma votação fechada volta para a rodada, antes da votação: o grupo vota de novo.
+- O timer salvo ao sair volta **pausado** de onde parou (IMP-08.1); o tempo não volta com o desfazer.
 
 ## Fluxo de telas
 

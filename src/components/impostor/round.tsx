@@ -7,7 +7,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { RoundTimer } from '@/components/impostor/round-timer';
 import { Spacing } from '@/constants/theme';
-import { aliveOf, isImpostor, type ImpostorGame } from '@/domain/impostor';
+import { aliveOf, canUndo, isImpostor, savedTimerMs, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -28,6 +28,12 @@ type RoundProps = {
   onVote: (eliminatedId: PlayerId | null) => void;
   /** IMP-04.5: palpite de um impostor confirmado pelo app. */
   onGuess: (playerId: PlayerId, correct: boolean) => void;
+  /** IMP-05.2: começa a votação fechada (passa e repassa). */
+  onStartClosedVote: () => void;
+  /** IMP-06.4: desfaz a última eliminação. */
+  onUndo: () => void;
+  /** IMP-08.1: guarda o tempo do timer. */
+  onSaveTimer: (leftMs: number) => void;
   onEndGame: () => void;
 };
 
@@ -46,7 +52,12 @@ export function Round(props: RoundProps) {
       {tips && <RoundHeader game={game} nameOf={props.nameOf} />}
       {game.config.timer.enabled && (
         <View style={!tips && styles.hidden}>
-          <RoundTimer key={game.round} seconds={game.config.timer.seconds} />
+          <RoundTimer
+            key={game.round}
+            seconds={game.config.timer.seconds}
+            savedLeftMs={savedTimerMs(game)}
+            onSave={props.onSaveTimer}
+          />
         </View>
       )}
       <RoundStage {...props} stage={stage} setStage={setStage} />
@@ -80,6 +91,8 @@ function RoundStage({
   onVote,
   onGuess,
   onEndGame,
+  onStartClosedVote,
+  onUndo,
   stage,
   setStage,
 }: RoundProps & { stage: Stage; setStage: (stage: Stage) => void }) {
@@ -181,7 +194,9 @@ function RoundStage({
       <PrimaryButton
         label="Encerrar rodada"
         variant={game.config.timer.enabled ? 'secondary' : 'primary'}
-        onPress={() => setStage({ kind: 'vote', choice: null })}
+        onPress={() =>
+          game.config.voting === 'closed' ? onStartClosedVote() : setStage({ kind: 'vote', choice: null })
+        }
       />
       {game.config.impostorCanGuess && (
         <PrimaryButton
@@ -197,6 +212,9 @@ function RoundStage({
             <PlayerChips names={alive.map(nameOf)} />
           </>,
         )}
+      {canUndo(game) && (
+        <PrimaryButton label="Desfazer última eliminação" variant="secondary" onPress={onUndo} />
+      )}
       <PrimaryButton label="Encerrar partida" variant="secondary" onPress={onEndGame} />
     </>
   );

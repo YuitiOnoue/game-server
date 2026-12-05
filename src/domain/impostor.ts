@@ -173,8 +173,10 @@ export type ImpostorResult = {
 export type ImpostorPhase =
   /** IMP-02: passa e repassa para cada participante ver o seu papel. */
   | 'distribution'
-  /** IMP-04 e IMP-05: rodada de dicas e votação. */
+  /** IMP-04 e IMP-05.1: rodada de dicas e votação aberta. */
   | 'round'
+  /** IMP-05.2: votação fechada, passa e repassa entre quem está no jogo. */
+  | 'voting'
   /** IMP-05.4: um impostor eliminado vai tentar adivinhar a palavra. */
   | 'guess'
   | 'finished';
@@ -209,6 +211,14 @@ export type ImpostorGame = {
   /** Aviso pendente da última eliminação, até o grupo seguir (`dismissNotice`). */
   notice: ImpostorNotice | null;
   result: ImpostorResult | null;
+  /** Nomes no início da partida, para quem sair da sessão continuar legível. */
+  names?: Record<PlayerId, string>;
+  /** IMP-05.2: votos secretos já registrados na votação fechada (eleitor → votado). */
+  ballots?: Record<PlayerId, PlayerId> | null;
+  /** IMP-06.4: estado antes da última eliminação ou resposta de palpite (um nível). */
+  previous?: ImpostorGame | null;
+  /** IMP-08.1: tempo que faltava no timer da rodada, para retomar pausado. */
+  timer?: { round: number; leftMs: number } | null;
 };
 
 /** Sorteia os impostores, nunca o autor da palavra (IMP-02.1, IMP-03.3). */
@@ -234,6 +244,7 @@ export function createGame(setup: {
   players: readonly PlayerId[];
   word: SecretWord;
   random: Random;
+  names?: Record<PlayerId, string>;
 }): { ok: true; game: ImpostorGame } | { ok: false; error: ConfigError } {
   const { config, players, word, random } = setup;
   const error = validateConfig(config, players);
@@ -258,6 +269,10 @@ export function createGame(setup: {
       starterId: null,
       notice: null,
       result: null,
+      names: setup.names,
+      ballots: null,
+      previous: null,
+      timer: null,
     },
   };
 }
@@ -349,12 +364,37 @@ function afterImpostorOut(game: ImpostorGame, random: Random): ImpostorGame {
  * Resultado da votação (IMP-05): o eliminado, ou `null` se ninguém saiu
  * (empate na fechada ou "ninguém" na aberta).
  */
+/** Guarda o estado anterior como único nível de desfazer (IMP-06.4). */
+function withUndo(before: ImpostorGame, after: ImpostorGame): ImpostorGame {
+  if (after === before) return before;
+  return { ...after, previous: { ...before, previous: null } };
+}
+
+/** IMP-06.4: volta para antes da última eliminação ou resposta de palpite. */
+export function undo(game: ImpostorGame): ImpostorGame {
+  if (!game.previous) return game;
+  // O tempo do timer não volta: ele continua de onde parou.
+  return { ...game.previous, previous: null, timer: game.timer ?? null };
+}
+
+export function canUndo(game: ImpostorGame): boolean {
+  return !!game.previous;
+}
+
 export function applyVote(
   game: ImpostorGame,
   eliminatedId: PlayerId | null,
   random: Random,
 ): ImpostorGame {
   if (game.phase !== 'round') return game;
+  return withUndo(game, voteOutcome(game, eliminatedId, random));
+}
+
+function voteOutcome(
+  game: ImpostorGame,
+  eliminatedId: PlayerId | null,
+  random: Random,
+): ImpostorGame {
   const single = game.config.length === 'single';
   if (eliminatedId == null || !aliveOf(game).includes(eliminatedId)) {
     const notice: ImpostorNotice = { via: 'vote', playerId: null, wasImpostor: false };
@@ -385,9 +425,12 @@ export function answerGuess(game: ImpostorGame, correct: boolean, random: Random
   // A tela de eliminação já mostrou o aviso junto com a pergunta.
   const answered = { ...game, notice: null };
   if (correct) {
-    return finish(answered, { winner: 'impostors', reason: 'wordGuessed', guesserId: game.guessingId });
+    return withUndo(
+      game,
+      finish(answered, { winner: 'impostors', reason: 'wordGuessed', guesserId: game.guessingId }),
+    );
   }
-  return afterImpostorOut(answered, random);
+  return withUndo(game, afterImpostorOut(answered, random));
 }
 
 export type GuessError = 'notAllowed' | 'notImpostor';
@@ -407,18 +450,21 @@ export function guessDuringRound(
     return { ok: false, error: 'notImpostor' };
   }
   if (correct) {
-    return { ok: true, game: finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: playerId }) };
+    return {
+      ok: true,
+      game: withUndo(game, finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: playerId })),
+    };
   }
   return {
     ok: true,
-    game: afterImpostorOut(
+    game: withUndo(game, afterImpostorOut(
       {
         ...game,
         eliminated: [...game.eliminated, playerId],
         notice: { via: 'guess', playerId, wasImpostor: true },
       },
       random,
-    ),
+    )),
   };
 }
 
@@ -452,4 +498,122 @@ function clamp(value: number, min: number, max: number): number {
 export function formatSeconds(total: number): string {
   const seconds = Math.max(0, Math.round(total));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+/** IMP-05.2: começa a votação fechada (passa e repassa). */
+export function startClosedVote(game: ImpostorGame): ImpostorGame {
+  if (game.phase !== 'round' || game.config.voting !== 'closed') return game;
+  return { ...game, phase: 'voting', ballots: {} };
+}
+
+/** Volta para a rodada antes de alguém votar. */
+export function cancelClosedVote(game: ImpostorGame): ImpostorGame {
+  if (game.phase !== 'voting' || Object.keys(game.ballots ?? {}).length > 0) return game;
+  return { ...game, phase: 'round', ballots: null };
+}
+
+/** Quem vota agora: os que estão no jogo, na ordem da sessão (IMP-05.2). */
+export function nextVoter(game: ImpostorGame): PlayerId | null {
+  if (game.phase !== 'voting') return null;
+  const ballots = game.ballots ?? {};
+  return aliveOf(game).find((id) => ballots[id] == null) ?? null;
+}
+
+/** Em quem o eleitor pode votar: os outros que estão no jogo (ninguém vota em si). */
+export function voteOptions(game: ImpostorGame, voterId: PlayerId): PlayerId[] {
+  return aliveOf(game).filter((id) => id !== voterId);
+}
+
+/**
+ * IMP-05.2 e IMP-05.3: o mais votado sai; empate no topo = ninguém sai.
+ */
+export function tallyBallots(ballots: Record<PlayerId, PlayerId>): PlayerId | null {
+  const counts = new Map<PlayerId, number>();
+  for (const target of Object.values(ballots)) counts.set(target, (counts.get(target) ?? 0) + 1);
+  let best: PlayerId | null = null;
+  let max = 0;
+  let tie = false;
+  for (const [id, n] of counts) {
+    if (n > max) {
+      best = id;
+      max = n;
+      tie = false;
+    } else if (n === max) tie = true;
+  }
+  return tie ? null : best;
+}
+
+/**
+ * Registra o voto secreto do eleitor da vez. Depois do último voto, apura e
+ * aplica a eliminação; desfazer volta para a rodada, antes da votação.
+ */
+export function castBallot(game: ImpostorGame, targetId: PlayerId, random: Random): ImpostorGame {
+  const voter = nextVoter(game);
+  if (voter == null || !voteOptions(game, voter).includes(targetId)) return game;
+  const ballots = { ...game.ballots, [voter]: targetId };
+  const voted = { ...game, ballots };
+  if (nextVoter(voted) != null) return voted;
+  const round: ImpostorGame = { ...game, phase: 'round', ballots: null };
+  return applyVote(round, tallyBallots(ballots), random);
+}
+
+/** IMP-07.1: pontos que cada jogador ganhou na partida (lado vencedor, inclusive eliminados). */
+export function pointsOf(game: ImpostorGame): Map<PlayerId, number> {
+  const points = new Map<PlayerId, number>();
+  if (!game.result) return points;
+  const value =
+    game.result.winner === 'impostors' ? game.config.points.impostors : game.config.points.innocents;
+  for (const id of winnersOf(game)) points.set(id, value);
+  return points;
+}
+
+export type ImpostorStanding = { playerId: PlayerId; name: string; points: number; wins: number };
+
+/**
+ * IMP-07.2: pontos acumulados nas partidas de Impostor encerradas da sessão.
+ * O mestre não joga, então não pontua (IMP-07.3).
+ */
+export function impostorStandings(
+  games: readonly ImpostorGame[],
+  names: Record<PlayerId, string>,
+): ImpostorStanding[] {
+  const rows = new Map<PlayerId, ImpostorStanding>();
+  for (const game of games) {
+    if (game.phase !== 'finished') continue;
+    for (const [id, points] of pointsOf(game)) {
+      const name = names[id] ?? game.names?.[id] ?? 'Jogador removido';
+      const row = rows.get(id) ?? { playerId: id, name, points: 0, wins: 0 };
+      row.points += points;
+      row.wins += 1;
+      rows.set(id, row);
+    }
+  }
+  return [...rows.values()].sort(
+    (a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, 'pt-BR'),
+  );
+}
+
+/** IMP-03.2: sorteia uma das palavras do banco da sessão (índice). */
+export function drawWordIndex(count: number, random: Random): number {
+  return Math.min(count - 1, Math.floor(random() * count));
+}
+
+/** IMP-03: no modo jogadores a dica é sempre pedida, porque o banco serve a várias partidas. */
+export function prepareBankWord(
+  text: string,
+  hint: string,
+  authorId: PlayerId,
+): { ok: true; word: SecretWord } | { ok: false; error: WordError } {
+  return prepareWord({ ...DEFAULT_IMPOSTOR_CONFIG, impostorGetsHint: true }, text, hint, authorId);
+}
+
+/** IMP-08.1: guarda quanto falta no timer da rodada atual. */
+export function saveTimer(game: ImpostorGame, leftMs: number): ImpostorGame {
+  if (game.phase !== 'round' && game.phase !== 'voting') return game;
+  return { ...game, timer: { round: game.round, leftMs: Math.max(0, Math.round(leftMs)) } };
+}
+
+/** Tempo salvo para a rodada atual, ou `null` se a rodada começou agora. */
+export function savedTimerMs(game: ImpostorGame): number | null {
+  return game.timer && game.timer.round === game.round ? game.timer.leftMs : null;
 }

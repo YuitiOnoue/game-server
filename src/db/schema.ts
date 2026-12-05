@@ -220,3 +220,26 @@ export const impostorGames = sqliteTable(
 );
 
 export type ImpostorGameRow = typeof impostorGames.$inferSelect;
+
+/**
+ * Banco de palavras da sessão no modo "jogadores" (IMP-03.5). Cada palavra guarda o
+ * autor (IMP-03.3); se ele sair da sessão, a palavra fica sem autor (IMP-03.8).
+ * Palavra sorteada não volta a ser sorteada (`drawnAt` preenchido).
+ */
+export const impostorWords = sqliteTable(
+  'impostor_words',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    hint: text('hint').notNull(),
+    authorId: integer('author_id').references(() => players.id, { onDelete: 'set null' }),
+    drawnAt: integer('drawn_at', { mode: 'timestamp_ms' }),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('impostor_words_session_idx').on(table.sessionId)],
+);

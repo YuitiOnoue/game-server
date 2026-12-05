@@ -15,10 +15,13 @@ import {
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
+import { finishedImpostorGamesQuery } from '@/db/impostor-repository';
 import { sessionMatchesQuery } from '@/db/matches-repository';
-import { matches, players as playersTable, sessions } from '@/db/schema';
+import { impostorGames, matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
+import { impostorStandings } from '@/domain/impostor';
 import { formatDateTime } from '@/domain/session';
+import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
 import { buildSessionSummary } from '@/domain/summary';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -43,6 +46,11 @@ export default function ArchivedSessionScreen() {
   const matchStates = useDbQuery(
     () => sessionMatchesQuery(db, sessionId).all().map((m) => m.state),
     [matches],
+    sessionId,
+  );
+  const impostorStates = useDbQuery(
+    () => finishedImpostorGamesQuery(db, sessionId).all().map((g) => g.state),
+    [impostorGames],
     sessionId,
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -82,6 +90,13 @@ export default function ArchivedSessionScreen() {
         <SessionSummaryView
           summary={buildSessionSummary(
             matchStates,
+            Object.fromEntries(players.map((p) => [p.id, p.name])),
+          )}
+        />
+        {/* IMP-07.2: pontos do Impostor no resumo da sessão. */}
+        <ImpostorScoreboard
+          standings={impostorStandings(
+            impostorStates,
             Object.fromEntries(players.map((p) => [p.id, p.name])),
           )}
         />

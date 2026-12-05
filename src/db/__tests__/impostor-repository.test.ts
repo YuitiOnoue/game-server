@@ -16,6 +16,14 @@ import {
   saveImpostorConfig,
   startImpostorGame,
   voteImpostor,
+  addImpostorWord,
+  castImpostorBallot,
+  finishedImpostorGamesQuery,
+  remainingWordCount,
+  saveImpostorTimer,
+  startImpostorClosedVote,
+  startImpostorGameFromBank,
+  undoImpostor,
 } from '../impostor-repository';
 import { createSession, removePlayer, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
@@ -125,5 +133,91 @@ describe('rodadas e votação (IMP-04, IMP-05, IMP-06)', () => {
     expect(impostorGameByIdQuery(db, id).get()!.state.phase).toBe('round');
     expect(guessImpostorDuringRound(db, id, impostor, true)).toBeNull();
     expect(impostorGameByIdQuery(db, id).get()!.state.result?.reason).toBe('wordGuessed');
+  });
+});
+
+describe('banco de palavras (IMP-03)', () => {
+  beforeEach(() => {
+    saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, wordSource: 'players' });
+  });
+
+  it('sorteia uma palavra que não volta a sair; o autor nunca é impostor', () => {
+    ids.forEach((authorId, i) => addImpostorWord(db, sessionId, { text: `P${i}`, hint: 'd', authorId }));
+    expect(remainingWordCount(db, sessionId)).toBe(4);
+    const seen = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      const id = startImpostorGameFromBank(db, sessionId, seededRandom(i + 1));
+      const state = impostorGameByIdQuery(db, id).get()!.state;
+      expect(state.impostors).not.toContain(state.word.authorId);
+      expect(state.participants).toEqual(ids);
+      seen.add(state.word.text);
+      cancelImpostorGame(db, id);
+    }
+    expect(seen.size).toBe(4);
+    expect(remainingWordCount(db, sessionId)).toBe(0);
+    expect(() => startImpostorGameFromBank(db, sessionId)).toThrow(new ImpostorError('noWords'));
+  });
+
+  it('palavra de quem saiu da sessão continua no banco (IMP-03.8)', () => {
+    addImpostorWord(db, sessionId, { text: 'Praia', hint: 'Verão', authorId: ids[0] });
+    removePlayer(db, sessionId, ids[0]);
+    expect(remainingWordCount(db, sessionId)).toBe(1);
+    const id = startImpostorGameFromBank(db, sessionId);
+    expect(impostorGameByIdQuery(db, id).get()!.state.word.authorId).toBeNull();
+  });
+
+  it('se a partida não pode começar, a palavra não é gasta', () => {
+    addImpostorWord(db, sessionId, { text: 'Praia', hint: 'Verão', authorId: ids[0] });
+    startImpostorGame(db, sessionId, word);
+    expect(() => startImpostorGameFromBank(db, sessionId)).toThrow(new ImpostorError('alreadyPlaying'));
+    expect(remainingWordCount(db, sessionId)).toBe(1);
+  });
+});
+
+describe('votação fechada, desfazer, pontos e timer', () => {
+  let id: number;
+  let impostor: number;
+  let others: number[];
+  beforeEach(() => {
+    saveImpostorConfig(db, sessionId, {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      masterId: ids[0],
+      voting: 'closed',
+    });
+    id = startImpostorGame(db, sessionId, word, seededRandom(5));
+    for (let i = 0; i < 3; i++) confirmImpostorReveal(db, id);
+    impostor = impostorGameByIdQuery(db, id).get()!.state.impostors[0];
+    others = ids.slice(1).filter((p) => p !== impostor);
+  });
+
+  it('votos ficam salvos um a um e o mais votado sai (IMP-05.2, IMP-08.1)', () => {
+    startImpostorClosedVote(db, id);
+    // Participantes em ordem: cada um vota no impostor, e o impostor vota num inocente.
+    for (const voter of ids.slice(1)) {
+      castImpostorBallot(db, id, voter === impostor ? others[0] : impostor);
+      if (voter !== ids[3]) {
+        expect(impostorGameByIdQuery(db, id).get()!.state.ballots?.[voter]).toBeDefined();
+      }
+    }
+    const state = impostorGameByIdQuery(db, id).get()!.state;
+    expect(state.eliminated).toEqual([impostor]);
+    expect(state.phase).toBe('guess');
+  });
+
+  it('desfazer reabre a partida encerrada e os pontos acompanham (IMP-06.4, IMP-07)', () => {
+    startImpostorClosedVote(db, id);
+    for (const voter of ids.slice(1)) castImpostorBallot(db, id, voter === impostor ? others[0] : impostor);
+    answerImpostorGuess(db, id, false);
+    expect(finishedImpostorGamesQuery(db, sessionId).all()).toHaveLength(1);
+    undoImpostor(db, id);
+    const row = impostorGameByIdQuery(db, id).get()!;
+    expect(row.status).toBe('playing');
+    expect(row.state.phase).toBe('guess');
+    expect(finishedImpostorGamesQuery(db, sessionId).all()).toHaveLength(0);
+  });
+
+  it('guarda o tempo do timer da rodada (IMP-08.1)', () => {
+    saveImpostorTimer(db, id, 42_000);
+    expect(impostorGameByIdQuery(db, id).get()!.state.timer).toEqual({ round: 1, leftMs: 42_000 });
   });
 });

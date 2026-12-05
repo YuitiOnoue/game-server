@@ -24,6 +24,7 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/impostor" options={{ title: 'Impostor' }} />
           <Stack.Screen name="sessao/[id]/impostor-configurar" options={{ title: 'Configurar Impostor' }} />
           <Stack.Screen name="sessao/[id]/impostor-palavra" options={{ title: 'Palavra secreta' }} />
+          <Stack.Screen name="sessao/[id]/impostor-palavras" options={{ title: 'Rodada de palavras' }} />
           <Stack.Screen name="sessao/[id]/impostor-partida" options={{ title: 'Impostor' }} />
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
           <Stack.Screen name="arquivadas/index" options={{ title: 'Sessões arquivadas' }} />
