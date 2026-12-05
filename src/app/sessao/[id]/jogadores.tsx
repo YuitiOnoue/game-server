@@ -10,6 +10,7 @@ import {
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PlayerRow } from '@/components/player-row';
+import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
@@ -131,9 +132,7 @@ export default function SessionPlayersScreen() {
           </View>
           {activeMatch && (askTeam || askPoints) && (
             <View style={[styles.matchCard, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Há uma partida em andamento: quem entrar agora joga a partida.
-              </ThemedText>
+              <Notice text="Há uma partida em andamento: quem entrar agora joga a partida." />
               {askTeam && (
                 <SegmentedControl
                   options={matchTeams.map((_, i) => ({ value: i, label: teamName(i) }))}
@@ -180,9 +179,7 @@ export default function SessionPlayersScreen() {
             ))}
           </View>
           {!canRemove && (
-            <ThemedText type="small" themeColor="textSecondary">
-              A sessão precisa de pelo menos {MIN_PLAYERS} jogador.
-            </ThemedText>
+            <Notice text={`A sessão precisa de pelo menos ${MIN_PLAYERS} jogador.`} />
           )}
         </ScrollView>
       </KeyboardAvoidingScreen>

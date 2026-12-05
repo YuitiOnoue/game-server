@@ -129,7 +129,7 @@ export default function ArchivedSessionScreen() {
 
         <PrimaryButton
           label="Excluir sessão"
-          variant="secondary"
+          variant="danger"
           onPress={() => setConfirmDelete(true)}
         />
       </ScrollView>

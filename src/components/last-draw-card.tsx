@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { TeamList } from '@/components/team-list';
 import { TextField } from '@/components/text-field';
@@ -59,11 +60,11 @@ export function LastDrawCard({ sessionId, draw, hasActiveMatch }: LastDrawCardPr
 
       {result && (
         <View style={styles.result}>
-          <ThemedText
-            type="smallBold"
-            accessibilityLabel={`Resultado: ${gameLabel(result)}, ${outcomeText(result)}`}>
-            {gameLabel(result)}: {outcomeText(result)}
-          </ThemedText>
+          <Notice
+            tone="success"
+            text={`${gameLabel(result)}: ${outcomeText(result)}`}
+            accessibilityLabel={`Resultado: ${gameLabel(result)}, ${outcomeText(result)}`}
+          />
           <PrimaryButton
             label="Desfazer resultado"
             variant="secondary"
@@ -74,9 +75,7 @@ export function LastDrawCard({ sessionId, draw, hasActiveMatch }: LastDrawCardPr
       )}
 
       {block === 'activeMatch' && (
-        <ThemedText type="small" themeColor="textSecondary">
-          Há uma partida em andamento: o vencedor sai do placar dela.
-        </ThemedText>
+        <Notice text="Há uma partida em andamento: o vencedor sai do placar dela." />
       )}
 
       {block === null && !open && (

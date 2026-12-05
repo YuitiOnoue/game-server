@@ -47,7 +47,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
 | RNF-05 | Sem servidor, sem conta e sem coleta de dados. |
-| RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. |
+| RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. **Botão sempre tem cor** (azul cheio, azul claro ou, para ações que encerram ou apagam, vermelho claro); aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde *(decidido em 2026-12-05)*. |
 | RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 

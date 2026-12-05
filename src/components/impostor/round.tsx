@@ -215,7 +215,7 @@ function RoundStage({
       {canUndo(game) && (
         <PrimaryButton label="Desfazer última eliminação" variant="secondary" onPress={onUndo} />
       )}
-      <PrimaryButton label="Encerrar partida" variant="secondary" onPress={onEndGame} />
+      <PrimaryButton label="Encerrar partida" variant="danger" onPress={onEndGame} />
     </>
   );
 }

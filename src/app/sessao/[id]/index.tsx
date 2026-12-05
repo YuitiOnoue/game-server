@@ -164,7 +164,7 @@ export default function SessionMenuScreen() {
           />
           <PrimaryButton
             label="Encerrar sessão"
-            variant="secondary"
+            variant="danger"
             onPress={() => setDialog('archive')}
           />
         </View>

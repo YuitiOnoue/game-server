@@ -16,6 +16,16 @@ export const Colors = {
     onAccent: '#ffffff',
     danger: '#D93036',
     border: '#D9D9E0',
+    /** Botão secundário: tem cor, para não se confundir com texto ou aviso. */
+    accentSoft: '#E3F0FD',
+    onAccentSoft: '#1570C9',
+    /** Botão de ação que encerra ou apaga algo. */
+    dangerSoft: '#FDE8E8',
+    onDangerSoft: '#C22B30',
+    /** Faixa de resultado. */
+    successSoft: '#E5F6EA',
+    success: '#2E9E50',
+    onSuccessSoft: '#123D1F',
   },
   dark: {
     text: '#ffffff',
@@ -27,6 +37,13 @@ export const Colors = {
     onAccent: '#ffffff',
     danger: '#FF6369',
     border: '#3A3D42',
+    accentSoft: '#13304D',
+    onAccentSoft: '#8EC5FA',
+    dangerSoft: '#3D1719',
+    onDangerSoft: '#FF8F93',
+    successSoft: '#163323',
+    success: '#3DBE66',
+    onSuccessSoft: '#C3F0D2',
   },
 } as const;
 

@@ -31,11 +31,12 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: theme.backgroundSelected },
+        // Botão sempre tem cor (RNF-06): azul claro, ou vermelho claro para remover.
+        { backgroundColor: tone === 'danger' ? theme.dangerSoft : theme.accentSoft },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      <ThemedText style={[styles.icon, { color: tone === 'danger' ? theme.danger : theme.text }]}>
+      <ThemedText style={[styles.icon, { color: tone === 'danger' ? theme.onDangerSoft : theme.onAccentSoft }]}>
         {icon}
       </ThemedText>
     </Pressable>

@@ -259,7 +259,7 @@ export default function MatchScreen() {
         {playing ? (
           <PrimaryButton
             label="Encerrar partida"
-            variant="secondary"
+            variant="danger"
             onPress={() => setDialog('finish')}
           />
         ) : (
