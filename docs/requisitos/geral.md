@@ -79,7 +79,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **2. Partida básica** | Turnos, placar, condição de vitória, empate, desfazer, resumo da sessão, tela ligada, resultado de jogo fora do app | Implementada (em validação) |
 | **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Concluída |
 | **4. Utilitários** | Timer (por turno, relógio de xadrez e na partida), roleta com ou sem reposição, sorteio de quem começa, contadores, dedos na tela | Implementada (em validação) |
-| **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Em desenvolvimento |
+| **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
 | **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
 | **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
 
@@ -97,6 +97,8 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Retomar sessão" (se houver sessões abertas) ──► [Lista de sessões abertas] ──► [Menu principal]
    ├─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
    └─ "Presets" ──► [Lista de presets] ──► "Novo preset" / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
+                     │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
+                     └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
 
 [Menu principal]   (exibe o último sorteio de times, se houver)
    ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
