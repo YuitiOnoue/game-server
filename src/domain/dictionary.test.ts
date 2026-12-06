@@ -3,10 +3,13 @@ import {
   categoryFromLabel,
   cleanEntry,
   exportText,
+  fitsInQr,
   MAX_FORBIDDEN,
   parseBulkText,
+  parseQrShare,
   pickWord,
   planAdd,
+  utf8Length,
 } from './dictionary';
 import { DICTIONARY_SEED } from './dictionary-seed';
 
@@ -106,5 +109,29 @@ describe('dicionário (RF-08)', () => {
     ]);
     expect(DICTIONARY_SEED.every((e) => e.hint)).toBe(true);
     expect(planAdd([], DICTIONARY_SEED).duplicates).toBe(0);
+  });
+
+  test('RF-08.9: QR code de categoria usa o texto do compartilhamento', () => {
+    const text = exportText([
+      { text: 'Pão', category: 'Comidas', hint: 'Padaria', forbidden: ['trigo'] },
+      { text: 'Uva', category: 'Comidas', hint: null, forbidden: [] },
+    ]);
+    expect(parseQrShare(text)).toEqual([
+      { text: 'Pão', category: 'Comidas', hint: 'Padaria', forbidden: ['trigo'] },
+      { text: 'Uva', category: 'Comidas', hint: null, forbidden: [] },
+    ]);
+    // Precisa começar com "# Categoria" e ter palavras.
+    expect(parseQrShare('https://exemplo.com')).toBeNull();
+    expect(parseQrShare('# Vazia')).toBeNull();
+    expect(parseQrShare('auxiliar-de-jogos:preset:1:{}')).toBeNull();
+  });
+
+  test('RF-08.9: só categorias pequenas cabem num QR code', () => {
+    expect(utf8Length('Pão')).toBe(4);
+    const category = (name: string) =>
+      exportText(DICTIONARY_SEED.filter((e) => e.category === name));
+    expect(fitsInQr(category('Lugares'))).toBe(true);
+    expect(fitsInQr(category('Comidas'))).toBe(true);
+    expect(fitsInQr(exportText(DICTIONARY_SEED))).toBe(false);
   });
 });

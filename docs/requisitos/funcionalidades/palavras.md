@@ -19,8 +19,14 @@ Um dicionário de palavras para os jogos falados, com categoria, dica e palavras
 - RF-08.5 **Compartilhar em texto:** **"Compartilhar"** (numa categoria) e **"Compartilhar tudo"** (na lista de categorias) mostram o texto no formato do RF-08.2, com uma linha `# Categoria` antes de cada categoria, e abrem o compartilhamento do celular. No outro aparelho, colar esse texto em "Adicionar palavras" recria as palavras nas mesmas categorias.
 - RF-08.6 **Impostor:** a origem da palavra **"Dicionário"** sorteia palavra e dica (IMP-01.11). Só entram palavras com dica, porque a dica é obrigatória no Impostor.
 - RF-08.7 **Escolher a categoria em cada jogo:** o jogo que usa o dicionário mostra a escolha **"Categoria"**, com as categorias que têm palavras e a opção **"Todas (aleatório)"** (padrão), que sorteia entre todas as palavras. A escolha fica salva com a configuração do jogo.
-- RF-08.8 **Utilitário "Palavras":** na aba Ferramentas e como atalho de preset (RF-10.1). Sorteia uma palavra da categoria escolhida e a mostra só para quem toca na tela, com as palavras proibidas se a opção estiver ligada. Serve para Mímica, palavra proibida e jogos de descrever, sem um jogo próprio.
-- RF-08.9 **QR code de uma categoria**, como o dos presets (RF-10.7), para categorias pequenas (um QR code comporta poucas dezenas de palavras).
+- RF-08.8 **Utilitário "Palavras":** na aba Ferramentas e como atalho de preset (RF-10.1). Serve para Mímica, palavra proibida e jogos de descrever, sem um jogo próprio.
+  - O usuário escolhe a **"Categoria"** (com "Todas (aleatório)", como no RF-08.7) e liga ou não **"Mostrar palavras proibidas"**. A tela mostra quantas palavras ainda não saíram na sessão (RF-08.3).
+  - **"Sortear palavra"** esconde a palavra atrás de um botão **"Toque para ver a palavra"**; só quem vai jogar olha. Aparecem a categoria, a palavra e, com a opção ligada, as proibidas.
+  - **"Esconder"** cobre a palavra de novo, **"Próxima palavra"** sorteia outra (escondida) e **"Mudar categoria"** volta para as opções.
+  - O sorteio é secreto: não entra no histórico de jogadas.
+- RF-08.9 **QR code de uma categoria:** o botão **"QR code"** da categoria mostra um QR code com o mesmo texto do "Compartilhar" (RF-08.5). No outro aparelho, **"Ler QR code"** em "Adicionar palavras" abre a câmera e cola o texto lido, para conferir a prévia e salvar. Funciona sem rede.
+  - Só para categorias pequenas: até 1.400 bytes de texto (cerca de 30 palavras com dica e proibidas). Acima disso, a tela avisa e sugere o "Compartilhar".
+  - Um QR code que não é de uma categoria mostra um aviso e a câmera continua lendo.
 - RF-08.10 **Local secreto:** a lista de lugares do jogo é a categoria "Lugares" do dicionário.
 
 ## Regras confirmadas

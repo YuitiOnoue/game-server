@@ -52,6 +52,16 @@ describe('presets (RF-10)', () => {
     expect(config.match.shortcuts).toEqual(['dados']);
   });
 
+  it('mantém a exibição da ordem válida e descarta a desconhecida (RF-03.9)', () => {
+    const base = DEFAULT_PRESET_CONFIG.match;
+    expect(normalizePresetConfig({ match: { ...base, orderView: 'all' } }).match.orderView).toBe(
+      'all',
+    );
+    expect(
+      normalizePresetConfig({ match: { ...base, orderView: 'tudo' as never } }).match,
+    ).not.toHaveProperty('orderView');
+  });
+
   it('acha o preset do jogo pelo nome (pesos do ranking)', () => {
     expect(presetForGame(existing, gameKey('MIMICA'))?.id).toBe(2);
     expect(presetForGame(existing, 'uno')).toBeUndefined();

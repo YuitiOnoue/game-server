@@ -11,7 +11,7 @@ import type { MatchConfig } from '@/domain/match';
 import { UTILITY_SHORTCUTS, type StartOrder, type UtilityShortcut } from '@/domain/preset';
 import type { ScoreBy, TieBreak, WinCondition } from '@/domain/scoring';
 import type { MatchTimer } from '@/domain/timer';
-import { hasTurns, type TurnUnit } from '@/domain/turns';
+import { DEFAULT_ORDER_VIEW, hasTurns, type OrderView, type TurnUnit } from '@/domain/turns';
 import { useTheme } from '@/hooks/use-theme';
 
 type EndType = WinCondition['end']['type'];
@@ -59,6 +59,12 @@ const ORDER: SegmentOption<StartOrder>[] = [
   },
   { value: 'shuffle', label: 'Sortear', description: 'O app sorteia a ordem ao começar.' },
 ];
+/** Como a partida mostra a ordem dos turnos (RF-03.9). */
+export const ORDER_VIEW_OPTIONS: SegmentOption<OrderView>[] = [
+  { value: 'next', label: 'Próximo', description: 'Mostra quem tem a vez em seguida.' },
+  { value: 'all', label: 'Todos', description: 'Mostra a ordem inteira, a partir da vez atual.' },
+  { value: 'hidden', label: 'Ocultar', description: 'Mostra só de quem é a vez.' },
+];
 const ON_EXPIRE: SegmentOption<MatchTimer['onExpire']>[] = [
   { value: 'alert', label: 'Só avisar' },
   { value: 'pass', label: 'Avisar e passar a vez' },
@@ -79,6 +85,7 @@ export type MatchForm = {
   skip: boolean;
   eliminate: boolean;
   order: StartOrder;
+  orderView: OrderView;
   scoreBy: ScoreBy;
   allowNegative: boolean;
   winner: WinCondition['winner'];
@@ -99,6 +106,7 @@ export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm
     skip: match.rules.skip,
     eliminate: match.rules.eliminate,
     order,
+    orderView: match.orderView ?? DEFAULT_ORDER_VIEW,
     scoreBy: match.scoring.by,
     allowNegative: match.scoring.allowNegative,
     winner: match.scoring.win.winner,
@@ -142,6 +150,7 @@ export function configFromForm(form: MatchForm): MatchConfig {
       win: { winner: form.winner, end: endOf(form.endType, endValueOf(form) ?? 1) },
     },
     ...(turns && form.timerOn ? { timer: form.timer } : {}),
+    ...(turns && form.orderView !== DEFAULT_ORDER_VIEW ? { orderView: form.orderView } : {}),
     shortcuts: form.shortcuts,
   };
 }
@@ -190,6 +199,15 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
               onChange={(order) => update({ order })}
               accessibilityLabel="Ordem inicial"
               label="Quem começa"
+            />
+          )}
+          {turns && (
+            <SegmentedControl
+              options={ORDER_VIEW_OPTIONS}
+              value={form.orderView}
+              onChange={(orderView) => update({ orderView })}
+              accessibilityLabel="Mostrar a ordem"
+              label="Mostrar a ordem"
             />
           )}
         </>,

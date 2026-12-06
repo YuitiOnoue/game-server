@@ -96,12 +96,37 @@ export function shuffleOrder(state: TurnState, random: Random): TurnState {
 
 export function currentTurn(state: TurnState): TurnHolder {
   if (state.order.length === 0) return { team: null, player: null };
-  const seat = state.order[state.current];
+  return holderAt(state, state.order[state.current]);
+}
+
+/**
+ * Como a partida mostra a ordem dos turnos (RF-03.9): só quem joga depois
+ * (padrão), a ordem inteira ou nada além de quem tem a vez.
+ */
+export type OrderView = 'next' | 'all' | 'hidden';
+
+export const DEFAULT_ORDER_VIEW: OrderView = 'next';
+
+export const ORDER_VIEWS: readonly OrderView[] = ['next', 'all', 'hidden'];
+
+/** Quem tem a vez numa posição da ordem, no rodízio interno o jogador da vez do time. */
+function holderAt(state: TurnState, seat: number): TurnHolder {
   if (state.unit === 'player') return { team: null, player: seat };
   if (state.unit === 'team') return { team: seat, player: null };
   const team = state.members[seat] ?? [];
   const player = team.length > 0 ? team[mod(state.memberIndex[seat] ?? 0, team.length)] : null;
   return { team: seat, player };
+}
+
+/**
+ * A ordem a partir de quem tem a vez, no sentido atual (RF-03.9): o primeiro é quem
+ * joga agora, o segundo é o próximo e assim por diante, cada um uma vez só.
+ */
+export function upcomingTurns(state: TurnState): TurnHolder[] {
+  const n = state.order.length;
+  return Array.from({ length: n }, (_, i) =>
+    holderAt(state, state.order[mod(state.current + state.direction * i, n)]),
+  );
 }
 
 /**

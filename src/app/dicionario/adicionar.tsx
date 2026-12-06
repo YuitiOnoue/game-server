@@ -29,16 +29,23 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 
 /**
  * RF-08.2: adicionar várias palavras de uma vez, uma por linha. Também serve para
- * importar o texto compartilhado de outro aparelho (RF-08.5).
+ * importar o texto compartilhado de outro aparelho (RF-08.5) ou lido de um QR code
+ * (RF-08.9).
  */
 export default function DictionaryAddScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  const { categoria } = useLocalSearchParams<{ categoria?: string }>();
+  const { categoria, texto } = useLocalSearchParams<{ categoria?: string; texto?: string }>();
   const existing = useDbQuery(() => dictionaryWordsQuery(db).all(), [dictionaryWords]);
   const categories = categoriesOf(existing).filter((c) => c.category !== '');
   const [category, setCategory] = useState(() => categoryFromLabel(categoria));
-  const [text, setText] = useState('');
+  const [text, setText] = useState(texto ?? '');
+  // RF-08.9: o texto lido do QR code chega pelos parâmetros, ao voltar da câmera.
+  const [readText, setReadText] = useState(texto);
+  if (texto !== readText) {
+    setReadText(texto);
+    if (texto) setText(texto);
+  }
 
   const plan = useMemo(
     () => planAdd(existing, parseBulkText(text, category)),
@@ -94,6 +101,14 @@ export default function DictionaryAddScreen() {
               placeholder={'Cachorro ; Estimação ; latir, osso\nGato'}
               accessibilityLabel="Palavras, uma por linha"
               style={styles.textArea}
+            />
+            {/* RF-08.9: categoria de outro aparelho pelo QR code. */}
+            <PrimaryButton
+              label="Ler QR code"
+              icon="qrcode-scan"
+              variant="secondary"
+              size="medium"
+              onPress={() => router.push('/dicionario/ler-qr')}
             />
           </View>
         </ScrollView>
