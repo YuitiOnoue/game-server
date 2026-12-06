@@ -1,6 +1,8 @@
 import {
   clockRemaining,
-  createChessClock,
+  CHESS_PRESETS,
+  createPlayerClock,
+  formatTimeControl,
   formatRemaining,
   formatSeconds,
   MAX_TIMER_SECONDS,
@@ -9,6 +11,7 @@ import {
   normalizeTimerSettings,
   pauseClock,
   startClock,
+  stepChessMinutes,
   stepDuration,
   takeExpired,
 } from './timer';
@@ -37,25 +40,63 @@ describe('timer (RF-04)', () => {
       mode: 'turn',
       seconds: 60,
       alert: { vibrate: true, sound: true },
+      playerOrder: 'list',
+      resetOnPass: false,
+      chess: { baseSeconds: 300, incrementSeconds: 0 },
     });
     expect(
-      normalizeTimerSettings({ mode: 'chess', seconds: 1, alert: { vibrate: false, sound: true } }),
+      normalizeTimerSettings({
+        mode: 'player',
+        seconds: 1,
+        alert: { vibrate: false, sound: true },
+        playerOrder: 'shuffle',
+        resetOnPass: true,
+        chess: { baseSeconds: 10, incrementSeconds: 999 },
+      }),
     ).toEqual({
-      mode: 'chess',
+      mode: 'player',
       seconds: MIN_TIMER_SECONDS,
       alert: { vibrate: false, sound: true },
+      playerOrder: 'shuffle',
+      resetOnPass: true,
+      chess: { baseSeconds: 60, incrementSeconds: 60 },
     });
+  });
+
+  it('lista os ritmos de xadrez mais jogados (RF-04.12)', () => {
+    expect(CHESS_PRESETS.map(formatTimeControl)).toEqual([
+      '1 | 0',
+      '2 | 1',
+      '3 | 0',
+      '3 | 2',
+      '5 | 0',
+      '5 | 3',
+      '10 | 0',
+      '10 | 5',
+      '15 | 10',
+      '30 | 0',
+    ]);
+  });
+
+  it('muda os minutos do xadrez com passos maiores para tempos longos (RF-04.12)', () => {
+    expect(stepChessMinutes(1, -1)).toBe(1);
+    expect(stepChessMinutes(9, 1)).toBe(10);
+    expect(stepChessMinutes(10, 1)).toBe(15);
+    expect(stepChessMinutes(10, -1)).toBe(9);
+    expect(stepChessMinutes(60, 1)).toBe(75);
+    expect(stepChessMinutes(60, -1)).toBe(55);
+    expect(stepChessMinutes(180, 1)).toBe(180);
   });
 });
 
-describe('relógio de xadrez (RF-04.2, RF-04.4, RF-04.7)', () => {
+describe('tempo por jogador (RF-04.2, RF-04.4, RF-04.7, RF-04.11)', () => {
   const players = [
     { id: 1, name: 'Ana' },
     { id: 2, name: 'Bia' },
   ];
 
   it('desconta só o tempo do jogador da vez e passa a vez', () => {
-    let clock = startClock(createChessClock(players, 60), 0);
+    let clock = startClock(createPlayerClock(players, 60), 0);
     expect(clockRemaining(clock, 0, 10_000)).toBe(50_000);
     expect(clockRemaining(clock, 1, 10_000)).toBe(60_000);
     clock = nextPlayer(clock, 10_000);
@@ -68,7 +109,7 @@ describe('relógio de xadrez (RF-04.2, RF-04.4, RF-04.7)', () => {
   });
 
   it('pausa e retoma sem perder tempo', () => {
-    let clock = startClock(createChessClock(players, 60), 0);
+    let clock = startClock(createPlayerClock(players, 60), 0);
     clock = pauseClock(clock, 5_000);
     expect(clockRemaining(clock, 0, 100_000)).toBe(55_000);
     clock = startClock(clock, 100_000);
@@ -76,7 +117,7 @@ describe('relógio de xadrez (RF-04.2, RF-04.4, RF-04.7)', () => {
   });
 
   it('avisa uma vez quando o tempo acaba, sem tirar o jogador da roda', () => {
-    let clock = startClock(createChessClock(players, 10), 0);
+    let clock = startClock(createPlayerClock(players, 10), 0);
     expect(takeExpired(clock, 9_000).expired).toEqual([]);
     const first = takeExpired(clock, 12_000);
     expect(first.expired).toEqual([0]);
@@ -85,5 +126,15 @@ describe('relógio de xadrez (RF-04.2, RF-04.4, RF-04.7)', () => {
     expect(clockRemaining(clock, 0, 13_000)).toBe(0);
     clock = nextPlayer(nextPlayer(clock, 13_000), 14_000);
     expect(clock.current).toBe(0);
+  });
+
+  it('com "resetar ao passar", quem passa a vez volta ao tempo inicial', () => {
+    let clock = startClock(createPlayerClock(players, 10, true), 0);
+    clock = takeExpired(clock, 12_000).clock;
+    expect(clock.expired).toEqual([0]);
+    clock = nextPlayer(clock, 12_000);
+    expect(clockRemaining(clock, 0, 15_000)).toBe(10_000);
+    expect(clock.expired).toEqual([]);
+    expect(clockRemaining(clock, 1, 15_000)).toBe(7_000);
   });
 });

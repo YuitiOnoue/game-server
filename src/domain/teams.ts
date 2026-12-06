@@ -3,7 +3,7 @@
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
-import type { Random } from './random';
+import { shuffle, type Random } from './random';
 
 export { seededRandom, type Random } from './random';
 
@@ -113,15 +113,6 @@ export function sanitizeConstraints(
     together: cleanGroups(constraints.together),
     apart: cleanGroups(constraints.apart),
   };
-}
-
-function shuffle<T>(items: readonly T[], random: Random): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
 }
 
 /** Agrupa jogadores ligados por "sempre juntos" (união de conjuntos). */

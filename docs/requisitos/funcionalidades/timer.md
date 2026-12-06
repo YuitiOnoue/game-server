@@ -3,30 +3,36 @@
 > Requisitos: RF-04 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
-Tempo por turno ou tempo total por jogador (relógio de xadrez), com alertas.
+Tempo por turno, tempo total por jogador ou relógio de xadrez de dois lados, com alertas.
 
 ## RF-04 — Timer
 - RF-04.1 Modo **tempo fixo por turno**.
-- RF-04.2 Modo **tempo total por jogador** (estilo relógio de xadrez).
+- RF-04.2 Modo **por jogador**: tempo total para cada jogador da sessão, um botão grande "Próximo" passa a vez.
 - RF-04.3 Alerta ao terminar: **som** e/ou **vibração**, ambos configuráveis.
 - RF-04.4 Pausar, retomar e reiniciar.
 - RF-04.5 Duração configurável.
 - RF-04.6 **Comportamento ao zerar o tempo por turno na partida:** só alertar, ou alertar e passar a vez automaticamente. Configurado em "Nova partida" e nos presets (RF-10.2).
-- RF-04.7 No modo relógio de xadrez, quando o tempo total de um jogador acaba, o app **apenas avisa**, sem eliminar nem penalizar.
-- RF-04.8 Item **"Timer"** no menu da sessão, com os modos por turno e relógio de xadrez. A configuração e o tempo ficam salvos na sessão.
+- RF-04.7 No modo por jogador, quando o tempo de um jogador acaba, o app **apenas avisa**, sem eliminar nem penalizar.
+- RF-04.8 Item **"Timer"** no menu da sessão, com os modos por turno, por jogador e relógio de xadrez. A configuração e o tempo ficam salvos na sessão.
 - RF-04.9 **Timer por turno na partida:** opção em "Nova partida". A contagem recomeça a cada vez, depois da tela "Passe o celular" (RF-03.6).
+- RF-04.10 Modo **relógio de xadrez**: dois lados, sem nomes. A tela fica dividida em dois botões grandes com o tempo de cada lado; o de cima fica de cabeça para baixo, virado para o adversário. Tocar no seu lado passa a vez. Antes de começar, o primeiro toque inicia o tempo do outro lado (quem joga de pretas aperta primeiro).
+- RF-04.11 Opções do modo por jogador: **ordem dos jogadores** ("Ordem da lista" ou "Sortear", sorteada ao começar o relógio) e **"Resetar o tempo ao passar a vez"** (quem passa volta ao tempo inicial).
+- RF-04.12 Ritmo do relógio de xadrez: **tempo de cada lado** (1 a 180 min) e **incremento** por lance (0 a 60 s, somado a quem acabou de jogar, estilo Fischer). Atalhos com os ritmos mais jogados: 1 \| 0, 2 \| 1, 3 \| 0, 3 \| 2, 5 \| 0, 5 \| 3, 10 \| 0, 10 \| 5, 15 \| 10 e 30 \| 0 (minutos \| segundos de incremento).
+- RF-04.13 No relógio de xadrez, quando o tempo de um lado acaba, o relógio **para**, o lado fica vermelho com "Tempo esgotado" e toca o alerta (RF-04.3). Abaixo de 10 s o tempo aparece com décimos.
 
 ## Regras confirmadas
 
 - 2026-12-05 (Yuiti): o timer fica no menu da sessão e também como opção em "Nova partida" (RF-04.8, RF-04.9). O comportamento ao zerar (RF-04.6) é escolhido na tela de configuração da partida ou no preset.
 - 2026-12-05 (Yuiti): o alerta é vibração mais um bipe, e cada um pode ser desligado (RF-04.3). No Impostor o alerta continua só com vibração (ver [impostor.md](../jogos/impostor.md#regras-confirmadas)).
-- 2026-12-05 (Yuiti): no relógio de xadrez, os jogadores seguem a ordem da tela Jogadores e um botão grande "Próximo" passa a vez (RF-04.2).
+- 2026-12-05 (Yuiti): no modo por jogador, um botão grande "Próximo" passa a vez (RF-04.2).
+- 2026-12-06 (Yuiti): o antigo "relógio de xadrez" com todos os jogadores passa a se chamar "Por jogador", com opção de ordenar os jogadores e de resetar o tempo ao passar (RF-04.11). O "Relógio de xadrez" vira um relógio de verdade, só para dois lados e sem nomes, com tempo total, incremento e ritmos populares prontos (RF-04.10, RF-04.12).
 
 Decisões da implementação (2026-12-05), a validar:
 - Duração de 10 s a 60 min. O + e o − andam de 10 s até 1 min, de 30 s até 10 min e de 1 min depois disso (RF-04.5).
-- O relógio de xadrez tem o mesmo tempo para todos e é montado com os jogadores do momento em que começa. Quem entra depois só participa num "Novo relógio".
-- Sair da tela Timer ou minimizar o app pausa o relógio de xadrez; ao voltar ele está pausado de onde parou. No modo por turno, o tempo também volta pausado.
-- O relógio de xadrez só começa a contar ao tocar em "Iniciar"; "Próximo" sempre deixa o relógio correndo.
+- O modo por jogador tem o mesmo tempo para todos e é montado com os jogadores do momento em que começa. Quem entra depois só participa num "Novo relógio".
+- Sair da tela Timer ou minimizar o app pausa o modo por jogador e o relógio de xadrez; ao voltar eles estão pausados de onde pararam. No modo por turno, o tempo também volta pausado.
+- O modo por jogador só começa a contar ao tocar em "Iniciar"; "Próximo" sempre deixa o relógio correndo.
+- Decisões de 2026-12-06, a validar: "ordenar os jogadores" virou a escolha entre ordem da lista e sorteio (a mesma da "Nova partida"), sem arrastar nomes. No relógio de xadrez, o lado de fora da vez e o relógio pausado não respondem ao toque; "Reiniciar" volta os dois lados ao ritmo escolhido e "Ritmo" volta para a configuração. O ritmo é sempre o mesmo para os dois lados.
 - Na partida, o timer por turno recomeça do zero ao sair e voltar para a tela da partida.
 
 ## Fluxo de telas
@@ -34,8 +40,10 @@ Decisões da implementação (2026-12-05), a validar:
 ```
 [Menu da sessão] ──► "Timer" ──► [Timer]
    ├─ Por turno: duração, vibrar, bipe ──► "Iniciar" ──► contagem (Pausar / Retomar / Reiniciar)
-   └─ Relógio de xadrez: duração, vibrar, bipe ──► "Começar relógio" ──► [Relógio]
-        (vez de quem, tempo grande, "Iniciar"/"Próximo", lista com o tempo de cada um, Pausar, "Novo relógio")
+   ├─ Por jogador: duração, ordem (lista / sortear), resetar ao passar, vibrar, bipe ──► "Começar relógio" ──► [Relógio]
+   │    (vez de quem, tempo grande, "Iniciar"/"Próximo", lista com o tempo de cada um, Pausar, "Novo relógio")
+   └─ Relógio de xadrez: ritmo (atalhos ou minutos + incremento), vibrar, bipe ──► "Começar relógio" ──► [Relógio de xadrez]
+        (tela dividida em dois lados, o de cima invertido; Pausar/Retomar, Reiniciar, Ritmo)
 
 [Nova partida] ──► "Usar timer por turno" (duração, só avisar / avisar e passar a vez, vibrar, bipe) ──► [Partida] com a contagem no card da vez
 ```
