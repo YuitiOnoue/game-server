@@ -1,0 +1,110 @@
+import {
+  categoriesOf,
+  categoryFromLabel,
+  cleanEntry,
+  exportText,
+  MAX_FORBIDDEN,
+  parseBulkText,
+  pickWord,
+  planAdd,
+} from './dictionary';
+import { DICTIONARY_SEED } from './dictionary-seed';
+
+describe('dicionário (RF-08)', () => {
+  it('lê uma palavra por linha, com dica e proibidas opcionais (RF-08.2)', () => {
+    const entries = parseBulkText(
+      '  Cachorro ; Estimação ; latir, osso \n\nGato\nPraia ; Areia\n ; sem palavra',
+      'Animais',
+    );
+    expect(entries).toEqual([
+      { text: 'Cachorro', category: 'Animais', hint: 'Estimação', forbidden: ['latir', 'osso'] },
+      { text: 'Gato', category: 'Animais', hint: null, forbidden: [] },
+      { text: 'Praia', category: 'Animais', hint: 'Areia', forbidden: [] },
+    ]);
+  });
+
+  it('muda a categoria com linhas "#" (RF-08.5)', () => {
+    const entries = parseBulkText('Avulsa\n# Comidas\nPizza\n# Sem categoria\nBola', 'X');
+    expect(entries.map((e) => [e.text, e.category])).toEqual([
+      ['Avulsa', 'X'],
+      ['Pizza', 'Comidas'],
+      ['Bola', ''],
+    ]);
+  });
+
+  it('limpa proibidas repetidas, iguais à palavra e além do limite', () => {
+    const entry = cleanEntry({
+      text: 'Gato',
+      category: '',
+      hint: '  ',
+      forbidden: ['gato', 'miar', 'Miar', 'a', 'b', 'c', 'd', 'e'],
+    });
+    expect(entry?.hint).toBeNull();
+    expect(entry?.forbidden).toEqual(['miar', 'a', 'b', 'c', 'd']);
+    expect(entry?.forbidden).toHaveLength(MAX_FORBIDDEN);
+    expect(cleanEntry({ text: '   ', category: '', hint: null, forbidden: [] })).toBeNull();
+  });
+
+  it('ignora palavras repetidas na mesma categoria e usa a grafia da categoria existente', () => {
+    const existing = [{ text: 'Pizza', category: 'Comidas' }];
+    const plan = planAdd(existing, parseBulkText('pizza\nPIZZA\nLasanha\nPizza', 'comidas'));
+    expect(plan.duplicates).toBe(3);
+    expect(plan.added).toEqual([
+      { text: 'Lasanha', category: 'Comidas', hint: null, forbidden: [] },
+    ]);
+    // A mesma palavra em outra categoria entra.
+    expect(planAdd(existing, parseBulkText('Pizza', 'Lugares')).added).toHaveLength(1);
+  });
+
+  it('exporta um texto que, colado, recria as mesmas palavras (RF-08.5)', () => {
+    const entries = parseBulkText(
+      '# Animais\nGato ; Bigode ; miar\nCão\n# Sem categoria\nBola',
+      '',
+    );
+    const text = exportText(entries);
+    expect(text).toBe('# Animais\nGato ; Bigode ; miar\nCão\n\n# Sem categoria\nBola');
+    expect(parseBulkText(text, 'Outra')).toEqual(entries);
+  });
+
+  it('lista as categorias em ordem, com "Sem categoria" no fim', () => {
+    const list = categoriesOf([
+      { category: '' },
+      { category: 'Objetos' },
+      { category: 'Animais' },
+      { category: 'Animais' },
+    ]);
+    expect(list).toEqual([
+      { category: 'Animais', count: 2 },
+      { category: 'Objetos', count: 1 },
+      { category: '', count: 1 },
+    ]);
+    expect(categoryFromLabel('Sem categoria')).toBe('');
+    expect(categoryFromLabel('Animais')).toBe('Animais');
+  });
+
+  it('sorteia sem repetir e recomeça quando todas saíram (RF-08.3)', () => {
+    const words = [{ id: 1 }, { id: 2 }, { id: 3 }];
+    expect(pickWord(words, new Set([1, 3]), () => 0.9)).toEqual({
+      word: { id: 2 },
+      restarted: false,
+    });
+    expect(pickWord(words, new Set([1, 2, 3]), () => 0.99)).toEqual({
+      word: { id: 3 },
+      restarted: true,
+    });
+    expect(pickWord([], new Set(), Math.random)).toBeNull();
+  });
+
+  it('a lista inicial tem 6 categorias, todas as palavras com dica e sem repetição (RF-08.4)', () => {
+    expect(categoriesOf(DICTIONARY_SEED).map((c) => c.category)).toEqual([
+      'Ações para mímica',
+      'Animais',
+      'Comidas',
+      'Lugares',
+      'Objetos',
+      'Profissões',
+    ]);
+    expect(DICTIONARY_SEED.every((e) => e.hint)).toBe(true);
+    expect(planAdd([], DICTIONARY_SEED).duplicates).toBe(0);
+  });
+});

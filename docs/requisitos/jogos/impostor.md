@@ -10,7 +10,7 @@ Primeiro **jogo pronto** do app. Todos os jogadores recebem a mesma **palavra se
 
 - Roda no modo **standalone (passa e repassa)** e **100% offline** (RNF-01). No modo online (RF-14), os segredos e a votação vão para o aparelho de cada jogador (IMP-10).
 - Usa os jogadores da **sessão ativa**.
-- **Não há banco de palavras pronto:** as palavras são sempre informadas pelo mestre ou pelos jogadores (o banco genérico RF-08 não é usado).
+- **Palavras:** informadas pelo mestre ou pelos jogadores, ou sorteadas do dicionário de palavras (RF-08, IMP-01.11).
 - A lógica do jogo (sorteio, votação, condições de vitória) fica em TypeScript puro, como manda a diretriz de arquitetura ([geral.md §6](../geral.md)).
 
 ## Requisitos
@@ -21,6 +21,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.1 **Origem da palavra:**
   - **Mestre:** um jogador da sessão é escolhido como mestre. Ele **não participa** da partida, informa a palavra e a dica e conduz o jogo.
   - **Jogadores:** cada jogador escreve uma palavra e uma dica (IMP-03).
+  - **Dicionário:** o app sorteia palavra e dica do dicionário (IMP-01.11). Não há mestre: todos jogam.
 - IMP-01.2 **Número de impostores** (padrão: 1; só no modo várias rodadas, ver IMP-01.10). O app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes.
 - IMP-01.3 **Impostor recebe a dica** (sim/não, padrão: sim).
 - IMP-01.4 **Impostor pode tentar adivinhar a palavra** (sim/não, padrão: sim).
@@ -34,6 +35,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.10 **Duração do jogo:**
   - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Neste modo há **1 impostor** só.
   - **Várias rodadas:** eliminações rodada após rodada até um lado vencer (IMP-06.1 e IMP-06.2).
+- IMP-01.11 **Palavra do dicionário:** com a origem "Dicionário", a configuração mostra a escolha **"Categoria"** (RF-08.7), com as categorias que têm palavras com dica e **"Todas (aleatório)"** (padrão), e quantas palavras ainda não saíram na sessão. O botão **"Começar"** sorteia uma palavra com dica que ainda não saiu na sessão (RF-08.3) e vai direto para a distribuição secreta. Sem palavras com dica, o botão fica desabilitado e a tela manda adicionar no Dicionário.
 
 ### IMP-02 — Distribuição secreta (passa e repassa)
 - IMP-02.1 O app sorteia o(s) impostor(es) entre os participantes, respeitando IMP-03.3.
@@ -143,15 +145,19 @@ Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 20
 - **Desfazer** uma votação fechada volta para a rodada, antes da votação: o grupo vota de novo.
 - O timer salvo ao sair volta **pausado** de onde parou (IMP-08.1); o tempo não volta com o desfazer.
 
+Decisões de 2026-12-06:
+- Origem "Dicionário" (IMP-01.11), com escolha de categoria e "Todas (aleatório)". Ver [palavras.md](../funcionalidades/palavras.md).
+
 ## Fluxo de telas
 
 ```
 [Menu principal] ── "Impostor" (3+ participantes)
    └─► [Menu do Impostor] ("Nova partida", "Nova rodada de palavras" + palavras restantes, "Configurar")
-         └─ "Nova partida" ─► [Configurar partida] (origem da palavra, mestre, nº de impostores,
+         └─ "Nova partida" ─► [Configurar partida] (origem da palavra, mestre ou categoria, nº de impostores,
         dica, adivinhar, votação, timer, pontos)
          ├─ origem = Jogadores ─► (só se o banco estiver vazio) [Passe para X ► deslizar ► escrever palavra + dica] × N
-         └─ origem = Mestre ───► [Passe para o mestre ► deslizar ► escrever palavra + dica]
+         ├─ origem = Mestre ───► [Passe para o mestre ► deslizar ► escrever palavra + dica]
+         └─ origem = Dicionário ─► (categoria ou "Todas") "Começar" sorteia palavra + dica
          ▼
        [Passe para X ► deslizar ► palavra ou "Você é o impostor" (+ dica) ► Confirmar] × N
          ▼

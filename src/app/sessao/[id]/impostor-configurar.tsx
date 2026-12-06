@@ -17,10 +17,13 @@ import {
   remainingWordCount,
   saveImpostorConfig,
   startImpostorGameFromBank,
+  startImpostorGameFromDictionary,
 } from '@/db/impostor-repository';
-import { players as playersTable } from '@/db/schema';
+import { dictionaryWordCount, dictionaryWordsQuery } from '@/db/dictionary-repository';
+import { dictionaryDraws, dictionaryWords, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import { ALL_CATEGORIES_LABEL, categoriesOf, categoryLabel } from '@/domain/dictionary';
 import {
   configErrorMessage,
   formatSeconds,
@@ -46,7 +49,10 @@ const LENGTH: SegmentOption<GameLength>[] = [
 const SOURCE: SegmentOption<WordSource>[] = [
   { value: 'master', label: 'Mestre' },
   { value: 'players', label: 'Jogadores' },
+  { value: 'dictionary', label: 'Dicionário' },
 ];
+/** Valor da escolha "todas as categorias" no seletor (IMP-01.11). */
+const ALL = '\u0000todas';
 const VOTING: SegmentOption<VoteMode>[] = [
   { value: 'open', label: 'Aberta' },
   { value: 'closed', label: 'Fechada' },
@@ -73,10 +79,47 @@ export default function ImpostorConfigScreen() {
   const error = validateConfig(config, playerIds);
   const remaining = remainingWordCount(db, sessionId);
   const [startError, setStartError] = useState<string | null>(null);
+  // IMP-01.11: categorias do dicionário com palavras que têm dica (RF-08.6).
+  const categories = useDbQuery(
+    () =>
+      categoriesOf(
+        dictionaryWordsQuery(db)
+          .all()
+          .filter((w) => !!w.hint),
+      ),
+    [dictionaryWords],
+  );
+  const category =
+    config.dictionaryCategory != null &&
+    categories.some((c) => c.category === config.dictionaryCategory)
+      ? config.dictionaryCategory
+      : null;
+  const dictionaryCount = useDbQuery(
+    () => dictionaryWordCount(db, sessionId, { category, requireHint: true }),
+    [dictionaryWords, dictionaryDraws],
+    `${sessionId}|${category ?? ''}`,
+  );
 
   const proceed = () => {
-    saveImpostorConfig(db, sessionId, config);
+    saveImpostorConfig(db, sessionId, { ...config, dictionaryCategory: category });
     const params = { id: String(sessionId) };
+    if (config.wordSource === 'dictionary') {
+      try {
+        const { gameId } = startImpostorGameFromDictionary(db, sessionId);
+        router.dismissTo({ pathname: '/sessao/[id]/impostor', params });
+        router.push({
+          pathname: '/sessao/[id]/impostor-partida',
+          params: { ...params, gameId: String(gameId) },
+        });
+      } catch (e) {
+        if (e instanceof ImpostorError) {
+          setStartError(impostorErrorMessage(e.code));
+          return;
+        }
+        throw e;
+      }
+      return;
+    }
     if (config.wordSource === 'master') {
       router.push({ pathname: '/sessao/[id]/impostor-palavra', params });
       return;
@@ -167,6 +210,42 @@ export default function ImpostorConfigScreen() {
                   accessibilityLabel="Mestre"
                   wrap
                 />
+              </>
+            ) : config.wordSource === 'dictionary' ? (
+              <>
+                <ThemedText type="small" themeColor="textSecondary">
+                  O app sorteia uma palavra com dica do dicionário, sem repetir na sessão. Todos
+                  jogam.
+                </ThemedText>
+                {categories.length === 0 ? (
+                  <ThemedText themeColor="danger">
+                    O dicionário não tem palavras com dica. Adicione na tela inicial, em Dicionário.
+                  </ThemedText>
+                ) : (
+                  <>
+                    <ThemedText>Categoria</ThemedText>
+                    <SegmentedControl
+                      options={[
+                        { value: ALL, label: ALL_CATEGORIES_LABEL },
+                        ...categories.map((c) => ({
+                          value: c.category,
+                          label: categoryLabel(c.category),
+                        })),
+                      ]}
+                      value={category ?? ALL}
+                      onChange={(value) =>
+                        update({ dictionaryCategory: value === ALL ? null : value })
+                      }
+                      accessibilityLabel="Categoria"
+                      wrap
+                    />
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {dictionaryCount.remaining === 0
+                        ? `Todas as ${dictionaryCount.total} palavras já saíram nesta sessão. Elas voltam a valer.`
+                        : `${dictionaryCount.remaining} de ${dictionaryCount.total} ${dictionaryCount.total === 1 ? 'palavra ainda não saiu' : 'palavras ainda não saíram'} nesta sessão.`}
+                    </ThemedText>
+                  </>
+                )}
               </>
             ) : (
               <ThemedText type="small" themeColor="textSecondary">
@@ -260,7 +339,11 @@ export default function ImpostorConfigScreen() {
         {error && <ThemedText themeColor="danger">{configErrorMessage[error]}</ThemedText>}
         {startError && <ThemedText themeColor="danger">{startError}</ThemedText>}
 
-        <PrimaryButton label="Continuar" disabled={!!error} onPress={proceed} />
+        <PrimaryButton
+          label={config.wordSource === 'dictionary' ? 'Começar' : 'Continuar'}
+          disabled={!!error || (config.wordSource === 'dictionary' && categories.length === 0)}
+          onPress={proceed}
+        />
       </ScrollView>
     </ThemedView>
   );
