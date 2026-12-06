@@ -27,7 +27,9 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.5 **Tipo de votação:** aberta ou fechada (IMP-05).
 - IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
-- IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido no menu.
+- IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido.
+  - O Impostor começa pela **"Nova partida"**: é a última opção do seletor "Jogo" (depois de Avulsa e dos presets) e, escolhido, troca a configuração da partida de placar por uma explicação curta e o botão "Abrir Impostor", que leva ao menu do Impostor. Não tem botão próprio no menu da sessão.
+  - Com uma partida do Impostor em andamento, a aba Jogar do menu da sessão mostra **"Continuar Impostor"**, que volta à partida com o menu do Impostor por baixo.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida.
 - IMP-01.10 **Duração do jogo:**
   - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Neste modo há **1 impostor** só.
@@ -126,11 +128,13 @@ Decisões de Yuiti na entrevista de 2026-12-04:
 - No modo mestre, o mestre escreve uma palavra nova a cada partida; o banco da sessão (IMP-03.5) é só do modo jogadores.
 - Na votação fechada ninguém vota em si mesmo, e eliminados não votam. Na votação aberta, quem marca o resultado é o mestre (ou quem estiver com o celular, se não houver mestre).
 
+2026-12-06 (Yuiti): o Impostor sai do menu da sessão e passa a ser uma opção da "Nova partida" (IMP-01.8). Com uma partida de placar em andamento, o menu mostra "Continuar partida" no lugar de "Nova partida", então um Impostor novo só começa depois de encerrá-la.
+
 Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 2026-12-05:
 - A dica aparece **só para o impostor**; os inocentes veem apenas a palavra.
 - A dica é **obrigatória** quando o impostor a recebe (IMP-01.3) e opcional quando não recebe.
 - A configuração é salva ao tocar em "Continuar" na tela de configuração (IMP-01.9).
-- O jogo aparece no menu da sessão a partir de 3 jogadores; no modo mestre a tela de configuração pede 4 (3 participantes + mestre).
+- O jogo aparece como opção da "Nova partida" a partir de 3 jogadores; no modo mestre a tela de configuração pede 4 (3 participantes + mestre).
 - "Encerrar partida" termina a partida sem resultado e sem pontos.
 - O alerta do timer ao zerar (IMP-04.3) é **vibração** e o aviso "Tempo esgotado!" na tela, sem som. O timer é o mesmo do utilitário Timer (RF-04), com esse alerta fixo.
 - Na votação aberta, o resultado é escolhido numa lista e confirmado num botão, para evitar toque acidental.

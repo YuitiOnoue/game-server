@@ -106,13 +106,14 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
-   │  ├─ "Nova partida" ──► [Configurar partida] (preset ou avulsa) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │  ├─ "Nova partida" ──► [Configurar partida] (avulsa, preset ou Impostor) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   ou "Continuar partida", se houver uma em andamento
    │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos) e "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: "Ver evolução" (ou o ícone de gráfico no topo) ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório, manual ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
-   │  └─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre ou rodada de palavras] ──► [Distribuição secreta]
+   │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] (com o menu do Impostor por baixo)
+   │  └─ Nova partida com "Impostor" (3+ jogadores) ──► "Abrir Impostor" ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre ou rodada de palavras] ──► [Distribuição secreta]
    │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado]
    │      (fluxo completo em jogos/impostor.md)
    ├─ aba "Ferramentas"
