@@ -136,20 +136,30 @@ O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest nu
 | `npm test` | Testes unitários e de integração (Jest) |
 | `npm run test:e2e` | Testes de ponta a ponta (Playwright) |
 | `npm run check:docs` | Confere links e IDs de requisitos nos docs |
-| `npm run check:version` | Confere se a versão do app subiu em relação à `main` |
+| `npm run check:version` | Confere se a versão do app bate com o tipo do PR (`feat`, `fix`…) |
+| `npm run version:bump` | Grava a versão certa para o tipo do PR |
 | `npm run db:generate` | Gera uma nova migração a partir de `src/db/schema.ts` |
 
 ## Versionamento
 
 O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a primeira publicação na loja, que será a **1.0.0**. A versão fica em `app.json` (`expo.version`), com o `package.json` acompanhando o mesmo número.
 
-- **Funcionalidade nova:** sobe o número do meio (0.5.0 → 0.6.0). **Só correções:** sobe o último (0.6.0 → 0.6.1). O número não acompanha o número da fase do roadmap.
 - **Build (versionCode):** fica guardado no EAS (`appVersionSource: remote`) e sobe sozinho a cada build dos perfis `preview` e `production`. Não há número de build no repositório.
 - **Na tela inicial:** o rodapé mostra versão e build, ex.: "v0.6.0 (build 12)" (RNF-09).
 
-**Cada PR sobe a versão** no `app.json` e no `package.json`: patch para correção, minor para funcionalidade nova. PR que só mexe em docs (arquivos `.md` e `docs/`) fica na mesma versão. A CI confere isso com `npm run check:version`. Se outro PR entrou antes com a mesma versão, faça merge da `main` e suba de novo.
+**O tipo do PR decide a versão.** O título do PR começa com um tipo do [Conventional Commits](https://www.conventionalcommits.org/pt-br/), e a versão do PR precisa ser exatamente a da `main` com o incremento do tipo:
 
-No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs. As notas do Release são o changelog do projeto; não há arquivo `CHANGELOG`. Se o segredo `EXPO_TOKEN` estiver cadastrado no repositório (Settings → Secrets and variables → Actions), a Action também dispara o APK de prévia no EAS e põe o link do build no topo do Release.
+| Tipo no título | Quando usar | Versão (a partir de 0.8.0) |
+|---|---|---|
+| `feat:` | Funcionalidade nova | Sobe o minor: 0.9.0 |
+| `fix:`, `perf:`, `refactor:` | Correção, desempenho, refatoração, atualização de biblioteca | Sobe o patch: 0.8.1 |
+| `docs:`, `chore:`, `test:`, `ci:` | Docs, testes, scripts, CI: nada muda no app instalado | Fica igual |
+
+- Escopo opcional entre parênteses: `fix(dedos): círculo fora do lugar`. O número não acompanha o número da fase do roadmap.
+- `npm run version:bump` lê o tipo do último commit (ou `npm run version:bump -- feat`) e grava a versão certa no `app.json`, no `package.json` e no `package-lock.json`. Ele parte da versão da `main`, então, se outro PR entrou antes, faça merge da `main` e rode de novo.
+- A Action `.github/workflows/versao.yml` roda `npm run check:version` em todo PR, inclusive quando o título muda. Ela falha se o título não tiver tipo, se a versão não bater com o tipo ou se um PR `docs`/`chore`/`test`/`ci` mexer no app (`src/` fora dos testes, `assets/`, `drizzle/`, `app.json`, `eas.json`, configs do Babel e do Metro ou as dependências do `package.json`). Ela também põe no PR o rótulo `tipo: …`.
+
+No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são o changelog do projeto; não há arquivo `CHANGELOG`. Se o segredo `EXPO_TOKEN` estiver cadastrado no repositório (Settings → Secrets and variables → Actions), a Action também dispara o APK de prévia no EAS e põe o link do build no topo do Release.
 
 Para gerar um APK fora desse fluxo: `npx eas-cli@latest build --profile preview --platform android`.
 
