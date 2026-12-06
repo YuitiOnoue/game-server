@@ -113,7 +113,8 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
-      | '/sessao/[id]/historico',
+      | '/sessao/[id]/historico'
+      | '/sessao/[id]/partidas',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
 
   const archive = () => {
@@ -252,6 +253,12 @@ export default function SessionMenuScreen() {
               label="Jogadores"
               icon="account-group"
               onPress={() => goTo('/sessao/[id]/jogadores')}
+            />
+            <PrimaryButton
+              label="Histórico de partidas"
+              icon="trophy-outline"
+              variant="secondary"
+              onPress={() => goTo('/sessao/[id]/partidas')}
             />
             <PrimaryButton
               label="Trocar sessão"

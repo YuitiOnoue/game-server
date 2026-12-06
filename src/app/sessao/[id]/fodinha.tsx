@@ -166,7 +166,7 @@ export default function FodinhaScreen() {
       <ConfirmDialog
         visible={confirmEnd}
         title="Encerrar a Fodinha?"
-        message="As vidas, as apostas e as rodadas desta Fodinha serão descartadas."
+        message="As vidas finais vão para o histórico de partidas, e esta Fodinha sai da sessão."
         confirmLabel="Encerrar"
         tone="danger"
         onConfirm={end}

@@ -5,6 +5,7 @@ import {
   matchTurn,
   needsTieBreak,
   pendingVictory,
+  rememberDepartedName,
   removePlayerFromMatch,
   updateMatchSettings,
   type MatchAction,
@@ -241,5 +242,15 @@ describe('mudar a configuração durante a partida (RF-10.5)', () => {
   it('não muda partida encerrada', () => {
     const finished = applyAction(base(), { type: 'finish' });
     expect(updateMatchSettings(finished, { timer: null })).toBe(finished);
+  });
+});
+
+describe('rememberDepartedName (RF-01.7)', () => {
+  it('guarda o nome de quem jogou e ignora quem não jogou', () => {
+    const s = start();
+    const next = rememberDepartedName(s, 2, 'Bia');
+    expect(next.departed).toEqual({ 2: 'Bia' });
+    expect(rememberDepartedName(next, 2, 'Outro')).toBe(next);
+    expect(rememberDepartedName(s, 9, 'Zé')).toBe(s);
   });
 });

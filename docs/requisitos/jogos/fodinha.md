@@ -40,7 +40,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 
 ### FOD-06 — Salvar e encerrar
 - FOD-06.1 O jogo em andamento fica salvo na sessão e volta igual ao reabrir o app (RF-01.6).
-- FOD-06.2 **"Encerrar Fodinha"** pede confirmação e descarta o jogo. A Fodinha não vai para o placar, a colocação, o ranking nem o resumo da sessão.
+- FOD-06.2 **"Encerrar Fodinha"** pede confirmação e tira o jogo da sessão. As vidas finais vão para o histórico de partidas (RF-09.4); a Fodinha não vai para o placar, a colocação, o ranking nem o resumo da sessão.
 - FOD-06.3 Jogador que entra na sessão durante o jogo aparece com as vidas iniciais e aposta 0. Quem sai some da tela, mas continua nas rodadas já fechadas.
 
 ## Fluxo de telas
