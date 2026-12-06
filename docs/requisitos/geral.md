@@ -104,8 +104,10 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
    └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
                         │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
+                        │                                        ├─ "QR code" ──► [QR code da categoria] (ou aviso se for grande demais)
                         │                                        └─ "Excluir categoria"
                         ├─ "Adicionar palavras" ──► [Colar uma por linha]
+                        │                            └─ "Ler QR code" ──► [Câmera] ──► [Colar uma por linha] (com o texto lido)
                         ├─ "Compartilhar tudo" ──► [Texto para compartilhar]
                         └─ "Restaurar lista inicial"
 
@@ -114,7 +116,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Nova partida" ──► [Configurar partida] (avulsa, preset ou Impostor) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   ou "Continuar partida", se houver uma em andamento
-   │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos) e "Ajustes" ──► [Ajustes da partida]
+   │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos, palavras) e "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório, manual ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
@@ -136,6 +138,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Timer" ──► [Timer] (por turno; por jogador ou relógio de xadrez: "Começar relógio" ──► [Relógio] ou [Relógio de xadrez])
    │  ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
+   │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Toque para ver a palavra" ──► "Próxima palavra"
    │  └─ "Histórico de jogadas" ──► [Histórico da sessão]
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)

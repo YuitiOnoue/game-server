@@ -76,8 +76,8 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-06.14 | Sortear letra de A a Z | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | Futuro | Planejado |
 | RF-08 | Dicionário de palavras | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
-| RF-08.8 | Utilitário "Palavras" | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
-| RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
+| RF-08.8 | Utilitário "Palavras" | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
+| RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.10 | Local secreto usa a categoria "Lugares" | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Planejado |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Implementado (em validação) |

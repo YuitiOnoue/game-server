@@ -10,7 +10,7 @@ import { DEFAULT_SCORING } from './scoring';
 import { ORDER_VIEWS } from './turns';
 
 /** Utilitários que podem aparecer como atalho na tela da partida (RF-10.1). */
-export type UtilityShortcut = 'dados' | 'roleta' | 'contadores' | 'dedos' | 'timer';
+export type UtilityShortcut = 'dados' | 'roleta' | 'contadores' | 'dedos' | 'timer' | 'palavras';
 
 export const UTILITY_SHORTCUTS: { value: UtilityShortcut; label: string }[] = [
   { value: 'dados', label: 'Dados e moeda' },
@@ -18,6 +18,7 @@ export const UTILITY_SHORTCUTS: { value: UtilityShortcut; label: string }[] = [
   { value: 'timer', label: 'Timer' },
   { value: 'contadores', label: 'Contadores' },
   { value: 'dedos', label: 'Dedos na tela' },
+  { value: 'palavras', label: 'Palavras' },
 ];
 
 /** Ordem inicial dos turnos (RF-03.4). */
