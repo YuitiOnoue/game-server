@@ -6,6 +6,7 @@
 
 import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
 import { competitorLabel, competitorPlayers, joinNames, type MatchState } from './match';
+import { matchPlacement, ordinal } from './placement';
 import type { ScoreKey } from './scoring';
 import type { PlayerId } from './teams';
 
@@ -15,6 +16,8 @@ export type MatchOutcome = {
   /** Ex.: "Ana venceu", "Empate: Time 1 e Time 2", "Não encerrada". */
   text: string;
   finished: boolean;
+  /** Colocação final da partida do app (RF-05.9), ex.: "1º Ana (12) · 2º Bruno (8)". */
+  placement?: string;
 };
 
 export type Standing = { playerId: PlayerId; name: string; wins: number; draws: number };
@@ -76,7 +79,10 @@ export function buildSessionSummary(
         : draw
           ? `Empate: ${joinNames(winners.map(label))}`
           : `${label(winners[0])} venceu`;
-    return { number, text, finished: true };
+    const placement = matchPlacement(state)
+      .map((p) => `${ordinal(p.position)} ${label(p.key)} (${p.total})`)
+      .join(' · ');
+    return { number, text, finished: true, placement };
   });
 
   const standings = [...byPlayer.values()].sort(

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { FieldLabel } from '@/components/field-label';
 import {
   configFromForm,
   endValueOf,
@@ -125,8 +126,10 @@ export default function NewMatchScreen() {
             value={presetId}
             onChange={choosePreset}
             accessibilityLabel="Preset"
+            label="Começar de"
             wrap
           />
+          <FieldLabel>Nome no ranking</FieldLabel>
           <TextField
             value={gameName}
             onChangeText={setGameName}
@@ -135,7 +138,7 @@ export default function NewMatchScreen() {
             accessibilityLabel="Nome do jogo"
           />
           <ThemedText type="small" themeColor="textSecondary">
-            O nome separa o ranking de cada jogo na sessão. Ajustes feitos aqui valem só para esta
+            Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para esta
             partida.
           </ThemedText>
         </View>

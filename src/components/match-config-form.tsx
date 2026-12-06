@@ -17,10 +17,22 @@ import { useTheme } from '@/hooks/use-theme';
 type EndType = WinCondition['end']['type'];
 
 const TURN_UNITS: SegmentOption<TurnUnit>[] = [
-  { value: 'player', label: 'Jogador' },
-  { value: 'team', label: 'Time' },
-  { value: 'teamRotation', label: 'Time com rodízio' },
-  { value: 'none', label: 'Sem turno' },
+  { value: 'player', label: 'Jogador', description: 'Cada pessoa joga na sua vez.' },
+  {
+    value: 'team',
+    label: 'Time',
+    description: 'Os times se alternam; qualquer pessoa do time pode jogar.',
+  },
+  {
+    value: 'teamRotation',
+    label: 'Time com rodízio',
+    description: 'Os times se alternam e, dentro do time, cada pessoa tem sua vez.',
+  },
+  {
+    value: 'none',
+    label: 'Sem turno',
+    description: 'A partida não mostra de quem é a vez: só o placar.',
+  },
 ];
 const SCORE_BY: SegmentOption<ScoreBy>[] = [
   { value: 'player', label: 'Por jogador' },
@@ -40,8 +52,12 @@ const TIE: SegmentOption<TieBreak>[] = [
   { value: 'manual', label: 'Grupo decide' },
 ];
 const ORDER: SegmentOption<StartOrder>[] = [
-  { value: 'list', label: 'Ordem da lista' },
-  { value: 'shuffle', label: 'Sortear' },
+  {
+    value: 'list',
+    label: 'Ordem da lista',
+    description: 'A ordem da tela Jogadores ou a dos times do último sorteio.',
+  },
+  { value: 'shuffle', label: 'Sortear', description: 'O app sorteia a ordem ao começar.' },
 ];
 const ON_EXPIRE: SegmentOption<MatchTimer['onExpire']>[] = [
   { value: 'alert', label: 'Só avisar' },
@@ -164,24 +180,17 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
             value={form.turnUnit}
             onChange={(turnUnit) => update({ turnUnit })}
             accessibilityLabel="Unidade do turno"
+            label="Quem joga"
             wrap
           />
-          {turns ? (
-            <>
-              <SegmentedControl
-                options={ORDER}
-                value={form.order}
-                onChange={(order) => update({ order })}
-                accessibilityLabel="Ordem inicial"
-              />
-              <ThemedText type="small" themeColor="textSecondary">
-                A ordem da lista é a da tela Jogadores ou a dos times do último sorteio.
-              </ThemedText>
-            </>
-          ) : (
-            <ThemedText type="small" themeColor="textSecondary">
-              A partida não mostra de quem é a vez: só o placar.
-            </ThemedText>
+          {turns && (
+            <SegmentedControl
+              options={ORDER}
+              value={form.order}
+              onChange={(order) => update({ order })}
+              accessibilityLabel="Ordem inicial"
+              label="Quem começa"
+            />
           )}
         </>,
       )}
@@ -230,6 +239,7 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
                   value={form.timer.onExpire}
                   onChange={(onExpire) => updateTimer({ onExpire })}
                   accessibilityLabel="Ao zerar o tempo"
+                  label="Ao zerar o tempo"
                   wrap
                 />
                 <CheckboxRow
@@ -272,12 +282,14 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
             value={form.winner}
             onChange={(winner) => update({ winner })}
             accessibilityLabel="Quem vence"
+            label="Quem vence"
           />
           <SegmentedControl
             options={END}
             value={form.endType}
             onChange={(endType) => update({ endType })}
             accessibilityLabel="Quando a partida acaba"
+            label="Quando acaba"
             wrap
           />
           {form.endType !== 'manual' && (

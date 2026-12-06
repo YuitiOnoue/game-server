@@ -57,6 +57,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-01 | Sessão e jogadores | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 1 | Implementado (em validação) |
 | RF-01.3 | Partidas dentro da sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
 | RF-01.8 | Resumo ao encerrar a sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
+| RF-01.12 | Ordenar jogadores | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
 | RF-01.13 | Menu da sessão em abas | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 4 | Implementado (em validação) |
 | RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 | Implementado (em validação) |
 | RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 5 | Implementado (em validação) |
@@ -64,10 +65,14 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-05.9 | Colocação final | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-05.10 | Evolução do placar | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-06 | Sorteios e aleatoriedade (dados, moeda, roleta) | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 1 | Implementado (em validação) |
 | RF-06.1 | Sorteio de quem começa | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.3 | Roleta | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.4 | Sorteio com ou sem reposição | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
+| RF-06.13 | Sortear número de x a y | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
+| RF-06.14 | Sortear letra de A a Z | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | 6 | Planejado |
 | RF-08 | Banco de palavras/cartas | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Planejado |

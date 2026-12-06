@@ -68,4 +68,38 @@ test.describe('Dedos na tela (RF-13)', () => {
     await expect(visibleText(page, 'Cada um apoia um dedo na tela.')).toBeVisible();
     await expect(page.getByLabel(/^Dedo/)).toHaveCount(0);
   });
+
+  test('os círculos ficam sob os dedos, inclusive perto da borda de baixo, com o resultado na tela', async ({
+    page,
+  }) => {
+    await openHome(page);
+    await createSession(page, '', ['Ana']);
+    await openMenuTab(page, 'Ferramentas');
+    await page.getByRole('button', { name: 'Dedos na tela', exact: true }).click();
+    await expect(visibleText(page, 'Cada um apoia um dedo na tela.')).toBeVisible();
+
+    const cdp = await page.context().newCDPSession(page);
+    const box = (await page.getByTestId('fingers-area').filter({ visible: true }).boundingBox())!;
+    const a = { x: box.x + box.width / 2, y: box.y + box.height - 60, id: 1 };
+    const b = { x: box.x + 80, y: box.y + box.height / 2, id: 2 };
+
+    await touch(cdp, 'touchStart', [a, b]);
+    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible({
+      timeout: 5000,
+    });
+
+    // O cabeçalho (mensagem + "Jogar de novo") não pode empurrar os círculos (RF-13.2).
+    for (const p of [a, b]) {
+      const circles = page.getByLabel(/^Dedo número/);
+      const centers = await circles.evaluateAll((els) =>
+        els.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+        }),
+      );
+      const near = centers.some((c) => Math.abs(c.x - p.x) < 2 && Math.abs(c.y - p.y) < 2);
+      expect(near, `círculo em (${p.x}, ${p.y}); centros: ${JSON.stringify(centers)}`).toBe(true);
+    }
+    await touch(cdp, 'touchEnd', []);
+  });
 });

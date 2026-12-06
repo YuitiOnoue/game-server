@@ -22,6 +22,8 @@ export type DieType = {
   faces: string[];
   /** A moeda nunca entra na soma, mesmo que alguém mude o texto das faces. */
   summable: boolean;
+  /** Dado "Número" (RF-06.13): sorteia um inteiro do intervalo em vez de uma face. */
+  range?: NumberRange;
 };
 
 const standardDie = (sides: number): DieType => ({
@@ -49,6 +51,48 @@ export const STANDARD_DICE: readonly DieType[] = [
   standardDie(20),
   standardDie(100),
 ];
+
+/** Intervalo do dado "Número", com os dois extremos incluídos (RF-06.13). */
+export type NumberRange = { min: number; max: number };
+
+export const NUMBER_DIE_KEY = 'number';
+export const NUMBER_DIE_LABEL = 'Número';
+export const DEFAULT_NUMBER_RANGE: NumberRange = { min: 1, max: 100 };
+/** Maior valor absoluto aceito em "De" e "Até". */
+export const MAX_NUMBER_ABS = 999_999;
+
+/** Converte o texto digitado em um extremo válido do intervalo; nulo se inválido. */
+export function parseRangeBound(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^[+-]?\d+$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return Math.abs(n) <= MAX_NUMBER_ABS ? n : null;
+}
+
+/** "De" maior que "Até" é aceito: os extremos são trocados. */
+export function normalizeRange(range: NumberRange): NumberRange {
+  return { min: Math.min(range.min, range.max), max: Math.max(range.min, range.max) };
+}
+
+export function numberDieType(range: NumberRange = DEFAULT_NUMBER_RANGE): DieType {
+  return {
+    key: NUMBER_DIE_KEY,
+    label: NUMBER_DIE_LABEL,
+    faces: [],
+    summable: true,
+    range: normalizeRange(range),
+  };
+}
+
+export const LETTERS: readonly string[] = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+/** Dado "Letra" (RF-06.14): A a Z, sem Ç, fora da soma. */
+export const LETTER_DIE: DieType = {
+  key: 'letter',
+  label: 'Letra',
+  faces: [...LETTERS],
+  summable: false,
+};
 
 export type CustomDie = { id: number; name: string; faces: string[] };
 
@@ -78,14 +122,21 @@ export function playersDieType(playerNames: readonly string[]): DieType | null {
 
 /**
  * Todos os tipos disponíveis na sessão: o dado de jogadores primeiro (quando existe),
- * depois moeda e dados padrão e por fim os personalizados (RF-06.9).
+ * depois moeda e dados padrão, "Número", "Letra" e por fim os personalizados (RF-06.9).
  */
 export function availableDice(
   custom: readonly CustomDie[],
   playerNames: readonly string[] = [],
+  range: NumberRange = DEFAULT_NUMBER_RANGE,
 ): DieType[] {
   const players = playersDieType(playerNames);
-  return [...(players ? [players] : []), ...STANDARD_DICE, ...custom.map(customDieType)];
+  return [
+    ...(players ? [players] : []),
+    ...STANDARD_DICE,
+    numberDieType(range),
+    LETTER_DIE,
+    ...custom.map(customDieType),
+  ];
 }
 
 /** Quantidade escolhida de cada tipo, pela chave. Tipos com 0 podem ser omitidos. */
@@ -197,11 +248,21 @@ export function rollDice(
   const groups: RollGroup[] = [];
   for (const die of dice) {
     const count = Math.min(MAX_DICE_PER_TYPE, selection[die.key] ?? 0);
-    if (count <= 0 || die.faces.length === 0) continue;
-    const values = Array.from(
-      { length: count },
-      () => die.faces[Math.floor(random() * die.faces.length)],
-    );
+    if (count <= 0) continue;
+    const { range } = die;
+    let values: string[];
+    if (range) {
+      const size = range.max - range.min + 1;
+      values = Array.from({ length: count }, () =>
+        String(range.min + Math.min(size - 1, Math.floor(random() * size))),
+      );
+    } else {
+      if (die.faces.length === 0) continue;
+      values = Array.from(
+        { length: count },
+        () => die.faces[Math.floor(random() * die.faces.length)],
+      );
+    }
     groups.push({ label: die.label, values, summable: die.summable });
   }
   return { groups, total: sumGroups(groups) };
@@ -242,9 +303,13 @@ export function validateCustomDie(
   const name = normalizeName(input.name);
   if (name.length === 0) return 'nameEmpty';
   if (name.length > MAX_DIE_NAME_LENGTH) return 'nameTooLong';
-  const reserved = [...STANDARD_DICE.map((d) => d.label), PLAYERS_DIE_LABEL, ...otherNames].map(
-    nameKey,
-  );
+  const reserved = [
+    ...STANDARD_DICE.map((d) => d.label),
+    PLAYERS_DIE_LABEL,
+    NUMBER_DIE_LABEL,
+    LETTER_DIE.label,
+    ...otherNames,
+  ].map(nameKey);
   if (reserved.includes(nameKey(name))) return 'nameDuplicate';
   if (input.faces.length < MIN_CUSTOM_FACES) return 'tooFewFaces';
   if (input.faces.length > MAX_CUSTOM_FACES) return 'tooManyFaces';
