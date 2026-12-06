@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
   test('encerrar arquiva, permite consultar e excluir', async ({ page }) => {
@@ -8,11 +8,13 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
     await createSession(page, 'Truco', ['Ana', 'Bruno']);
 
     // Cancelar mantém a sessão aberta.
+    await openMenuTab(page, 'Sessão');
     await page.getByText('Encerrar sessão').click();
     await expect(page.getByText('Encerrar sessão?')).toBeVisible();
     await page.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page.getByText('Encerrar sessão?')).toHaveCount(0);
 
+    await openMenuTab(page, 'Sessão');
     await page.getByText('Encerrar sessão').click();
     await page.getByRole('button', { name: 'Encerrar', exact: true }).click();
 

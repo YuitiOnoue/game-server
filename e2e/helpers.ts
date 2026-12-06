@@ -19,7 +19,7 @@ export async function createSession(page: Page, name: string, players: string[])
     await expect(input).toHaveValue('');
   }
   await page.getByRole('button', { name: 'Começar sessão' }).click();
-  await expect(page.getByText('Dados e moeda')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 }
 
 /**
@@ -28,4 +28,9 @@ export async function createSession(page: Page, name: string, players: string[])
  */
 export function visibleText(page: Page, text: string | RegExp) {
   return page.getByText(text).filter({ visible: true });
+}
+
+/** Abre uma aba do menu da sessão: Jogar, Ferramentas ou Sessão (RF-01.13). */
+export async function openMenuTab(page: Page, name: 'Jogar' | 'Ferramentas' | 'Sessão') {
+  await page.getByRole('tab', { name, exact: true }).filter({ visible: true }).click();
 }

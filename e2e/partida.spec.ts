@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla'];
 
@@ -118,6 +118,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await page.getByLabel('Dar 1 ponto a Ana').click();
     await page.goBack();
 
+    await openMenuTab(page, 'Sessão');
     await button(page, 'Jogadores').click();
     await expect(
       visibleText(page, 'Há uma partida em andamento: quem entrar agora joga a partida.'),
@@ -127,6 +128,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Adicionar').click();
     await page.goBack();
 
+    await openMenuTab(page, 'Jogar');
     await visibleText(page, 'Continuar partida').click();
     await expect(page.getByLabel(/^Pontos de Duda: 4/)).toBeVisible();
     await button(page, 'Encerrar partida').click();
@@ -134,6 +136,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(visibleText(page, 'Duda venceu')).toBeVisible();
     await button(page, 'Voltar ao menu').click();
 
+    await openMenuTab(page, 'Sessão');
     await visibleText(page, 'Encerrar sessão').click();
     await button(page, 'Encerrar').click();
     await expect(visibleText(page, 'Resumo da sessão')).toBeVisible();

@@ -103,28 +103,32 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
                      │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
                      └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
 
-[Menu principal]   (exibe o último sorteio de times, se houver)
-   ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
-   ├─ "Nova partida" ──► [Configurar partida] (preset ou avulsa) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
-   │   ou "Continuar partida", se houver uma em andamento
-   │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos) e "Ajustes" ──► [Ajustes da partida]
-   │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
-   ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório, manual ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
-   ├─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre ou rodada de palavras] ──► [Distribuição secreta]
-   │   ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado]
-   │   (fluxo completo em jogos/impostor.md)
-   ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
-   │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
-   │                       └─ "Histórico" ──► [Histórico da sessão]
-   ├─ "Roleta" ──► [Roleta] ──► "Girar" ──► resultado na mesma tela
-   │                ├─ "Nova lista" / "Editar lista" ──► [Lista da roleta]
-   │                └─ "Histórico de jogadas" ──► [Histórico da sessão]
-   ├─ "Timer" ──► [Timer] (por turno; por jogador ou relógio de xadrez: "Começar relógio" ──► [Relógio] ou [Relógio de xadrez])
-   ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
-   ├─ "Dedos na tela" ──► [Dedos na tela]
-   ├─ "Jogadores" (adicionar/editar/remover/reordenar)
-   ├─ "Trocar sessão" ──► [Lista de sessões abertas]
-   └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
+[Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
+   ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
+   │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
+   │  ├─ "Nova partida" ──► [Configurar partida] (preset ou avulsa) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │  │   ou "Continuar partida", se houver uma em andamento
+   │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos) e "Ajustes" ──► [Ajustes da partida]
+   │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
+   │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório, manual ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
+   │  └─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre ou rodada de palavras] ──► [Distribuição secreta]
+   │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado]
+   │      (fluxo completo em jogos/impostor.md)
+   ├─ aba "Ferramentas"
+   │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
+   │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
+   │  │                       └─ "Histórico" ──► [Histórico da sessão]
+   │  ├─ "Roleta" ──► [Roleta] ──► "Girar" ──► resultado na mesma tela
+   │  │                ├─ "Nova lista" / "Editar lista" ──► [Lista da roleta]
+   │  │                └─ "Histórico de jogadas" ──► [Histórico da sessão]
+   │  ├─ "Timer" ──► [Timer] (por turno; por jogador ou relógio de xadrez: "Começar relógio" ──► [Relógio] ou [Relógio de xadrez])
+   │  ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
+   │  ├─ "Dedos na tela" ──► [Dedos na tela]
+   │  └─ "Histórico de jogadas" ──► [Histórico da sessão]
+   └─ aba "Sessão"
+      ├─ "Jogadores" (adicionar/editar/remover/reordenar)
+      ├─ "Trocar sessão" ──► [Lista de sessões abertas]
+      └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
 ```
 
 ## 9. Itens em aberto / decisões futuras

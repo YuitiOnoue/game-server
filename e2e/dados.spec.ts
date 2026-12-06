@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 /** Botão visível pelo rótulo acessível exato. */
 function button(page: Page, name: string) {
@@ -36,6 +36,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await openHome(page);
     // Uma sessão com 1 jogador já pode usar os dados (RF-01.9).
     await createSession(page, 'RPG', ['Ana']);
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
   });
@@ -65,6 +66,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await button(page, 'Voltar').click();
     await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
     await page.goBack();
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
 
@@ -171,6 +173,7 @@ test.describe('Resumo por tipo de dado (RF-06.10)', () => {
   test('mostra a soma de cada tipo, conta as moedas e destaca maior e menor', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'RPG', ['Ana']);
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Dados e moeda').click();
     await add(page, 'd6', 20);
     await add(page, 'Moeda', 3);
@@ -209,6 +212,7 @@ test.describe('d8 e d12 (RF-06.2)', () => {
   test('rola d8 e d12 dentro das faces', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'RPG', ['Ana']);
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Dados e moeda').click();
     await add(page, 'd8');
     await add(page, 'd12');
@@ -227,6 +231,7 @@ test.describe('Dado de jogadores', () => {
   test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Sorteia um jogador: Ana, Bia, Caio')).toBeVisible();
     // É a primeira opção da lista, antes da moeda (RF-06.9).
@@ -254,6 +259,7 @@ test.describe('Dado de jogadores', () => {
   test('não aparece com só 1 jogador', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Solo', ['Ana']);
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Dados e moeda').click();
     await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
     await expect(button(page, 'Aumentar quantidade de Jogadores')).toHaveCount(0);

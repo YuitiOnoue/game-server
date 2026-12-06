@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -18,6 +18,7 @@ test.describe('Contadores (RF-12)', () => {
   });
 
   test('cria por jogador, ajusta, zera, renomeia e exclui', async ({ page }) => {
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Contadores').click();
     await button(page, 'Novo contador').click();
     await page.getByLabel('Nome do contador').fill('Vidas');
@@ -59,6 +60,7 @@ test.describe('Contadores (RF-12)', () => {
   });
 
   test('por time exige sorteio e zerar todos volta tudo ao inicial', async ({ page }) => {
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Contadores').click();
     await button(page, 'Novo contador').click();
     await page.getByLabel('Nome do contador').fill('Moedas');
@@ -68,9 +70,11 @@ test.describe('Contadores (RF-12)', () => {
     await page.goBack();
     await page.goBack();
 
+    await openMenuTab(page, 'Jogar');
     await button(page, 'Sortear times').click();
     await button(page, 'Sortear').click();
     await page.getByText('Voltar ao menu').click();
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Contadores').click();
     await button(page, 'Novo contador').click();
     await page.getByLabel('Nome do contador').fill('Moedas');

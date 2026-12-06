@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 /** Sorteia times com a configuração salva e volta ao menu. */
 async function drawTeams(page: Page) {
@@ -49,6 +49,7 @@ test.describe('Resultado de jogo fora do app (RF-02.10)', () => {
     await page.getByRole('button', { name: 'Time 1 venceu' }).click();
     await page.getByRole('button', { name: 'Agora não' }).click();
 
+    await openMenuTab(page, 'Sessão');
     await page.getByText('Encerrar sessão').click();
     await page.getByRole('button', { name: 'Encerrar', exact: true }).click();
     await expect(page.getByText('Resumo da sessão')).toBeVisible();

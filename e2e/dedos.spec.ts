@@ -1,7 +1,7 @@
 import type { CDPSession, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 type Point = { x: number; y: number; id: number };
 
@@ -28,6 +28,7 @@ test.describe('Dedos na tela (RF-13)', () => {
   }) => {
     await openHome(page);
     await createSession(page, '', ['Ana']);
+    await openMenuTab(page, 'Ferramentas');
     await page.getByRole('button', { name: 'Dedos na tela', exact: true }).click();
     await expect(visibleText(page, 'Cada um apoia um dedo na tela.')).toBeVisible();
 
