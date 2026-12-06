@@ -115,7 +115,20 @@ export default function ImpostorGameScreen() {
       />
     );
   } else if (game.phase === 'finished') {
-    content = <Result game={game} nameOf={nameOf} onDone={() => router.back()} onUndo={undoLast} />;
+    content = (
+      <Result
+        game={game}
+        nameOf={nameOf}
+        // Pontos acumulados da sessão (IMP-07.2); voltar de lá leva ao menu da sessão.
+        onDone={() =>
+          router.replace({
+            pathname: '/sessao/[id]/impostor',
+            params: { id: String(sessionId) },
+          })
+        }
+        onUndo={undoLast}
+      />
+    );
   } else {
     content = (
       <Round
