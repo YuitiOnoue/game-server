@@ -161,7 +161,12 @@ it('mostra só as partidas da sessão, da mais recente para a mais antiga (RF-09
   const otherIds = sessionPlayersQuery(db, other)
     .all()
     .map((p) => p.id);
-  const id = startMatch(db, other, { config, players: otherIds, teams: [] }, { gameName: 'Dominó' });
+  const id = startMatch(
+    db,
+    other,
+    { config, players: otherIds, teams: [] },
+    { gameName: 'Dominó' },
+  );
   applyMatchAction(db, id, { type: 'finish' });
 
   const mine = loadHistory(db, sessionId);
@@ -170,7 +175,7 @@ it('mostra só as partidas da sessão, da mais recente para a mais antiga (RF-09
   expect(loadHistory(db, other).map((e) => e.game)).toEqual(['Dominó']);
 });
 
-it('sessão arquivada continua no histórico; excluída sai (RF-09.5)', () => {
+it('sessão arquivada continua no histórico; excluída sai (RF-01.5)', () => {
   playMatch('Uno');
   archiveSession(db, sessionId);
   expect(loadHistory(db, sessionId)).toHaveLength(1);

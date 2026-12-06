@@ -9,13 +9,7 @@ import {
   sortHistory,
   type HistoryEntry,
 } from '../domain/history';
-import {
-  externalResults,
-  fodinhaResults,
-  impostorGames,
-  matches,
-  players,
-} from './schema';
+import { externalResults, fodinhaResults, impostorGames, matches, players } from './schema';
 import type { AppDatabase as Database } from './types';
 
 /** Tabelas que mudam o histórico, para refazer a consulta (useDbQuery). */
