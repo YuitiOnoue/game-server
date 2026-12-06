@@ -1,8 +1,13 @@
-import { Pressable, StyleSheet, type PressableProps } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+/** Nome de um ícone do conjunto Material Community Icons. */
+export type ButtonIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
@@ -14,6 +19,11 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   variant?: 'primary' | 'secondary' | 'danger';
   /** `medium` para botões ao lado de campos de texto. */
   size?: 'large' | 'medium';
+  /**
+   * Ícone desenhado à esquerda do texto (RNF-06): botões grandes de menu
+   * (tela inicial e menu da sessão) têm ícone; o texto continua sempre visível.
+   */
+  icon?: ButtonIconName;
 };
 
 /** Botão grande, pensado para uso em mesa (RNF-06). */
@@ -21,6 +31,7 @@ export function PrimaryButton({
   label,
   variant = 'primary',
   size = 'large',
+  icon,
   disabled,
   style,
   ...rest
@@ -46,11 +57,28 @@ export function PrimaryButton({
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
-      <ThemedText
-        type="subtitle"
-        style={[styles.label, size === 'medium' && styles.labelMedium, { color: colors.fg }]}>
-        {label}
-      </ThemedText>
+      <View style={styles.row}>
+        {icon && (
+          <MaterialCommunityIcons
+            name={icon}
+            size={size === 'medium' ? 24 : 30}
+            color={colors.fg}
+            // Decorativo: o nome do botão continua sendo só o texto.
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+          />
+        )}
+        <ThemedText
+          type="subtitle"
+          style={[
+            styles.label,
+            size === 'medium' && styles.labelMedium,
+            icon && styles.labelWithIcon,
+            { color: colors.fg },
+          ]}>
+          {label}
+        </ThemedText>
+      </View>
     </Pressable>
   );
 }
@@ -70,6 +98,12 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     flexShrink: 0,
   },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.three,
+  },
   pressed: {
     opacity: 0.75,
   },
@@ -79,6 +113,9 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 22,
     lineHeight: 28,
+  },
+  labelWithIcon: {
+    flexShrink: 1,
   },
   labelMedium: {
     fontSize: 18,

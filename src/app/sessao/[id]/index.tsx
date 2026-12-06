@@ -135,6 +135,7 @@ export default function SessionMenuScreen() {
               {activeMatch ? (
                 <PrimaryButton
                   label="Continuar partida"
+                  icon="play-circle-outline"
                   onPress={() =>
                     router.push({
                       pathname: '/sessao/[id]/partida',
@@ -145,6 +146,7 @@ export default function SessionMenuScreen() {
               ) : (
                 <PrimaryButton
                   label="Nova partida"
+                  icon="cards-playing-outline"
                   onPress={() =>
                     router.push({
                       pathname: '/sessao/[id]/partida-nova',
@@ -155,12 +157,17 @@ export default function SessionMenuScreen() {
               )}
               {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
               {players.length >= 2 && (
-                <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
+                <PrimaryButton
+                  label="Sortear times"
+                  icon="shuffle-variant"
+                  onPress={() => goTo('/sessao/[id]/sortear')}
+                />
               )}
               {/* O Impostor começa pela Nova partida (IMP-01.8); a partida em andamento continua daqui. */}
               {activeImpostor && (
                 <PrimaryButton
                   label="Continuar Impostor"
+                  icon="incognito"
                   onPress={() => {
                     // Por baixo fica o menu do Impostor, para onde a partida volta ao terminar.
                     router.push({
@@ -181,13 +188,34 @@ export default function SessionMenuScreen() {
         {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1) e histórico (RF-06.11). */}
         {tab === 'ferramentas' && (
           <View style={styles.menu}>
-            <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
-            <PrimaryButton label="Roleta" onPress={() => goTo('/sessao/[id]/roleta')} />
-            <PrimaryButton label="Timer" onPress={() => goTo('/sessao/[id]/timer')} />
-            <PrimaryButton label="Contadores" onPress={() => goTo('/sessao/[id]/contadores')} />
-            <PrimaryButton label="Dedos na tela" onPress={() => goTo('/sessao/[id]/dedos')} />
+            <PrimaryButton
+              label="Dados e moeda"
+              icon="dice-multiple"
+              onPress={() => goTo('/sessao/[id]/dados')}
+            />
+            <PrimaryButton
+              label="Roleta"
+              icon="chart-pie"
+              onPress={() => goTo('/sessao/[id]/roleta')}
+            />
+            <PrimaryButton
+              label="Timer"
+              icon="timer-outline"
+              onPress={() => goTo('/sessao/[id]/timer')}
+            />
+            <PrimaryButton
+              label="Contadores"
+              icon="counter"
+              onPress={() => goTo('/sessao/[id]/contadores')}
+            />
+            <PrimaryButton
+              label="Dedos na tela"
+              icon="gesture-tap"
+              onPress={() => goTo('/sessao/[id]/dedos')}
+            />
             <PrimaryButton
               label="Histórico de jogadas"
+              icon="history"
               variant="secondary"
               onPress={() => goTo('/sessao/[id]/historico')}
             />
@@ -196,14 +224,20 @@ export default function SessionMenuScreen() {
 
         {tab === 'sessao' && (
           <View style={styles.menu}>
-            <PrimaryButton label="Jogadores" onPress={() => goTo('/sessao/[id]/jogadores')} />
+            <PrimaryButton
+              label="Jogadores"
+              icon="account-group"
+              onPress={() => goTo('/sessao/[id]/jogadores')}
+            />
             <PrimaryButton
               label="Trocar sessão"
+              icon="swap-horizontal"
               variant="secondary"
               onPress={() => router.push('/sessoes')}
             />
             <PrimaryButton
               label="Encerrar sessão"
+              icon="archive-arrow-down-outline"
               variant="danger"
               onPress={() => setDialog('archive')}
             />
