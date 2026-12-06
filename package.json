@@ -3,6 +3,7 @@
   "version": "0.9.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
     "drizzle-orm": "^0.45.4",
     "expo": "~58.1.0",
     "expo-application": "~58.1.2",

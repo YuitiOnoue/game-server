@@ -39,27 +39,35 @@ export default function HomeScreen() {
         </ThemedView>
 
         <ThemedView style={styles.actions}>
-          <PrimaryButton label="Iniciar sessão" onPress={() => router.push('/sessao/nova')} />
+          <PrimaryButton
+            label="Iniciar sessão"
+            icon="plus-circle-outline"
+            onPress={() => router.push('/sessao/nova')}
+          />
           {/* "Retomar sessão" só aparece se houver sessões abertas (§7.1). */}
           {hasOpenSessions && (
             <PrimaryButton
               label="Retomar sessão"
+              icon="play-circle-outline"
               variant="secondary"
               onPress={() => router.push('/sessoes')}
             />
           )}
           <PrimaryButton
             label="Sessões arquivadas"
+            icon="archive-outline"
             variant="secondary"
             onPress={() => router.push('/arquivadas')}
           />
           <PrimaryButton
             label="Presets"
+            icon="bookmark-multiple-outline"
             variant="secondary"
             onPress={() => router.push('/presets')}
           />
           <PrimaryButton
             label="Dicionário"
+            icon="book-open-variant"
             variant="secondary"
             onPress={() => router.push('/dicionario')}
           />
