@@ -5,17 +5,24 @@ type QrCodeProps = {
   value: string;
   size: number;
   accessibilityLabel: string;
+  /** Correção de erros: `L` cabe mais texto (RF-08.9); `M` é o padrão. */
+  errorCorrectionLevel?: 'L' | 'M';
 };
 
 /** Margem em módulos ao redor do código (a "zona quieta" que os leitores pedem). */
 const QUIET_ZONE = 2;
 
 /**
- * QR code desenhado em SVG (RF-10.7). Preto no branco mesmo no tema escuro,
+ * QR code desenhado em SVG (RF-10.7, RF-08.9). Preto no branco mesmo no tema escuro,
  * para a câmera ler bem.
  */
-export function QrCode({ value, size, accessibilityLabel }: QrCodeProps) {
-  const { modules } = create(value, { errorCorrectionLevel: 'M' });
+export function QrCode({
+  value,
+  size,
+  accessibilityLabel,
+  errorCorrectionLevel = 'M',
+}: QrCodeProps) {
+  const { modules } = create(value, { errorCorrectionLevel });
   const count = modules.size;
   let path = '';
   for (let row = 0; row < count; row++) {

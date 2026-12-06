@@ -1,29 +1,25 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import {
-  activeImpostorGameQuery,
-  cancelImpostorGame,
-  finishedImpostorGamesQuery,
-  remainingWordsQuery,
-} from '@/db/impostor-repository';
+import { finishedImpostorGamesQuery, remainingWordsQuery } from '@/db/impostor-repository';
 import { impostorGames, impostorWords, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { canOfferImpostor, impostorStandings, MIN_PARTICIPANTS } from '@/domain/impostor';
-import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
+import { canOfferImpostor, impostorStandings } from '@/domain/impostor';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Menu do Impostor (docs/requisitos/jogos/impostor.md, fluxo de telas). */
-export default function ImpostorMenuScreen() {
+/**
+ * Placar do Impostor na sessão (IMP-07.2) e banco de palavras dos jogadores (IMP-03.6).
+ * A partida começa e é configurada na Nova partida (IMP-01.8).
+ */
+export default function ImpostorScoreScreen() {
   const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
@@ -32,11 +28,6 @@ export default function ImpostorMenuScreen() {
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
-    sessionId,
-  );
-  const active = useDbQuery(
-    () => activeImpostorGameQuery(db, sessionId).get() ?? null,
-    [impostorGames],
     sessionId,
   );
   const finished = useDbQuery(
@@ -53,83 +44,43 @@ export default function ImpostorMenuScreen() {
     sessionId,
   );
   const names = Object.fromEntries(players.map((p) => [p.id, p.name]));
-  const [confirmEnd, setConfirmEnd] = useState(false);
-  const params = { id: String(sessionId) };
+  const standings = impostorStandings(finished, names);
 
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">Como funciona</ThemedText>
-          <ThemedText>
-            Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz
-            alta, o grupo discute e vota em quem acha que é o impostor.
-          </ThemedText>
-        </View>
-
-        {active ? (
-          <>
-            <PrimaryButton
-              label="Continuar partida"
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/impostor-partida',
-                  params: { ...params, gameId: String(active.id) },
-                })
-              }
-            />
-            <PrimaryButton
-              label="Encerrar partida"
-              variant="danger"
-              onPress={() => setConfirmEnd(true)}
-            />
-          </>
-        ) : canOfferImpostor(players.length) ? (
-          <PrimaryButton
-            label="Nova partida"
-            onPress={() => router.push({ pathname: '/sessao/[id]/impostor-configurar', params })}
-          />
+        {standings.length > 0 ? (
+          <ImpostorScoreboard standings={standings} />
         ) : (
-          <ThemedText themeColor="textSecondary">
-            São precisos pelo menos {MIN_PARTICIPANTS} jogadores para jogar Impostor.
-          </ThemedText>
+          <ThemedText themeColor="textSecondary">Ninguém pontuou no Impostor ainda.</ThemedText>
         )}
 
         {/* IMP-03.6: banco de palavras dos jogadores. */}
         {canOfferImpostor(players.length) && (
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="smallBold">Palavras dos jogadores</ThemedText>
-            <ThemedText
-              themeColor="textSecondary"
-              accessibilityLabel={`Palavras restantes: ${remaining}`}>
-              {remaining === 0
-                ? 'Nenhuma palavra guardada.'
-                : `${remaining} ${remaining === 1 ? 'palavra restante' : 'palavras restantes'}.`}
-            </ThemedText>
-          </View>
+          <>
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">Palavras dos jogadores</ThemedText>
+              <ThemedText
+                themeColor="textSecondary"
+                accessibilityLabel={`Palavras restantes: ${remaining}`}>
+                {remaining === 0
+                  ? 'Nenhuma palavra guardada.'
+                  : `${remaining} ${remaining === 1 ? 'palavra restante' : 'palavras restantes'}.`}
+              </ThemedText>
+            </View>
+            <PrimaryButton
+              label="Nova rodada de palavras"
+              variant="secondary"
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/impostor-palavras',
+                  params: { id: String(sessionId) },
+                })
+              }
+            />
+          </>
         )}
-        {canOfferImpostor(players.length) && (
-          <PrimaryButton
-            label="Nova rodada de palavras"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/sessao/[id]/impostor-palavras', params })}
-          />
-        )}
-
-        <ImpostorScoreboard standings={impostorStandings(finished, names)} />
       </ScrollView>
-
-      <ConfirmDialog
-        visible={confirmEnd}
-        title="Encerrar partida?"
-        message="A partida termina sem resultado e ninguém pontua."
-        confirmLabel="Encerrar"
-        onConfirm={() => {
-          setConfirmEnd(false);
-          if (active) cancelImpostorGame(db, active.id);
-        }}
-        onCancel={() => setConfirmEnd(false)}
-      />
     </ThemedView>
   );
 }

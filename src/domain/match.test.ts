@@ -156,6 +156,22 @@ describe('vitória e empate (RF-05.7, RF-05.8)', () => {
     s = applyAction(s, { type: 'finish', winners: ['p:2'] });
     expect(s.result).toEqual({ winners: ['p:2'], draw: false });
   });
+
+  it('no desempate manual o grupo pode manter o empate ou ficar sem vencedor', () => {
+    const s = run(
+      start({ scoring: { ...config().scoring, tie: 'manual' } }),
+      { type: 'setRoundPoints', key: 'p:1', value: 3 },
+      { type: 'setRoundPoints', key: 'p:2', value: 3 },
+    );
+    expect(applyAction(s, { type: 'finish', tie: 'draw' }).result).toEqual({
+      winners: ['p:1', 'p:2'],
+      draw: true,
+    });
+    expect(applyAction(s, { type: 'finish', tie: 'none' }).result).toEqual({
+      winners: [],
+      draw: false,
+    });
+  });
 });
 
 describe('entrada e saída no meio (RF-01.7)', () => {
@@ -209,6 +225,12 @@ describe('mudar a configuração durante a partida (RF-10.5)', () => {
     const undone = applyAction(s, { type: 'undo' });
     expect(undone.config.scoring.win.end).toEqual({ type: 'score', target: 5 });
     expect(undone.config.timer?.seconds).toBe(30);
+  });
+
+  it('muda a exibição da ordem (RF-03.9)', () => {
+    const s = updateMatchSettings(base(), { orderView: 'all' });
+    expect(s.config.orderView).toBe('all');
+    expect(s.config.timer?.seconds).toBe(60);
   });
 
   it('desliga o timer com null', () => {

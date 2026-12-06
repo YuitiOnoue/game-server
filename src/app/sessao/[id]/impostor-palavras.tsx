@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { openImpostorGame } from '@/components/impostor/navigation';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
@@ -49,7 +50,6 @@ export default function ImpostorWordsRoundScreen() {
   const [hint, setHint] = useState('');
   const [error, setError] = useState<string | null>(null);
   useHideSecret(() => setOpen(false));
-  const params = { id: String(sessionId) };
   const player = players[index];
 
   const finish = () => {
@@ -58,12 +58,7 @@ export default function ImpostorWordsRoundScreen() {
       return;
     }
     try {
-      const gameId = startImpostorGameFromBank(db, sessionId);
-      router.dismissTo({ pathname: '/sessao/[id]/impostor', params });
-      router.push({
-        pathname: '/sessao/[id]/impostor-partida',
-        params: { ...params, gameId: String(gameId) },
-      });
+      openImpostorGame(sessionId, startImpostorGameFromBank(db, sessionId));
     } catch (e) {
       if (e instanceof ImpostorError) {
         setError(impostorErrorMessage(e.code));

@@ -63,6 +63,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 5 | Implementado (em validação) |
 | RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Implementado (em validação) |
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-03.9 | Exibição da ordem dos turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.9 | Colocação final | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
@@ -75,8 +76,8 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-06.14 | Sortear letra de A a Z | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | Futuro | Planejado |
 | RF-08 | Dicionário de palavras | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
-| RF-08.8 | Utilitário "Palavras" | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
-| RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
+| RF-08.8 | Utilitário "Palavras" | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
+| RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.10 | Local secreto usa a categoria "Lugares" | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Implementado (em validação) |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Implementado (em validação) |

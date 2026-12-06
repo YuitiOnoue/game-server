@@ -1,8 +1,9 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { openImpostorGame } from '@/components/impostor/navigation';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
@@ -77,11 +78,7 @@ export default function ImpostorWordScreen() {
       throw e;
     }
     setOpen(false);
-    router.dismissTo({ pathname: '/sessao/[id]/impostor', params: { id: String(sessionId) } });
-    router.push({
-      pathname: '/sessao/[id]/impostor-partida',
-      params: { id: String(sessionId), gameId: String(gameId) },
-    });
+    openImpostorGame(sessionId, gameId);
   };
 
   if (!open) {

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
+import { ImpostorSetup } from '@/components/impostor/setup';
 import {
   configFromForm,
   endValueOf,
@@ -179,8 +180,9 @@ export default function NewMatchScreen() {
             </>
           ) : presetId === IMPOSTOR ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Todos recebem a mesma palavra secreta, menos o impostor. O Impostor tem pontos e
-              configuração próprios e não entra no ranking.
+              Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz
+              alta, o grupo discute e vota em quem acha que é o impostor. O Impostor tem pontos
+              próprios e não entra no ranking.
             </ThemedText>
           ) : (
             <>
@@ -212,15 +214,20 @@ export default function NewMatchScreen() {
             }}
           />
         ) : presetId === IMPOSTOR ? (
-          <PrimaryButton
-            label="Abrir Impostor"
-            onPress={() =>
-              router.replace({
-                pathname: '/sessao/[id]/impostor',
-                params: { id: String(sessionId) },
-              })
-            }
-          />
+          <>
+            {/* IMP-01.8: configura e começa o Impostor aqui mesmo. */}
+            <ImpostorSetup sessionId={sessionId} />
+            <PrimaryButton
+              label="Placar do Impostor"
+              variant="secondary"
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/impostor',
+                  params: { id: String(sessionId) },
+                })
+              }
+            />
+          </>
         ) : (
           <>
             <MatchConfigForm value={form} onChange={setForm} />
