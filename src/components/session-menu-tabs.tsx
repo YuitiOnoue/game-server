@@ -7,10 +7,10 @@ import { useTheme } from '@/hooks/use-theme';
 
 export type SessionMenuTab = 'jogar' | 'ferramentas' | 'sessao';
 
-const TABS: { key: SessionMenuTab; label: string }[] = [
-  { key: 'jogar', label: 'Jogar' },
-  { key: 'ferramentas', label: 'Ferramentas' },
-  { key: 'sessao', label: 'Sessão' },
+const TABS: { key: SessionMenuTab; label: string; icon: string }[] = [
+  { key: 'jogar', label: 'Jogar', icon: '🎲' },
+  { key: 'ferramentas', label: 'Ferramentas', icon: '🧰' },
+  { key: 'sessao', label: 'Sessão', icon: '👥' },
 ];
 
 type Props = {
@@ -19,8 +19,8 @@ type Props = {
 };
 
 /**
- * Abas embaixo do menu da sessão (RF-01.13). Toda aba tem cor (RNF-06):
- * a escolhida em azul cheio, as outras em azul claro.
+ * Abas embaixo do menu da sessão (RF-01.13): ícone e nome; a escolhida fica
+ * em azul, com um traço azul em cima.
  */
 export function SessionMenuTabs({ value, onChange }: Props) {
   const theme = useTheme();
@@ -34,7 +34,7 @@ export function SessionMenuTabs({ value, onChange }: Props) {
         {
           backgroundColor: theme.background,
           borderTopColor: theme.border,
-          paddingBottom: Spacing.two + insets.bottom,
+          paddingBottom: Spacing.one + insets.bottom,
         },
       ]}>
       {TABS.map((tab) => {
@@ -44,17 +44,18 @@ export function SessionMenuTabs({ value, onChange }: Props) {
             key={tab.key}
             accessibilityRole="tab"
             aria-selected={selected}
+            accessibilityLabel={tab.label}
             onPress={() => onChange(tab.key)}
             style={(state) => [
               styles.tab,
-              { backgroundColor: selected ? theme.accent : theme.accentSoft },
+              { borderTopColor: selected ? theme.accent : 'transparent' },
               state.pressed && styles.pressed,
             ]}>
+            <ThemedText style={styles.icon}>{tab.icon}</ThemedText>
             <ThemedText
-              type="smallBold"
+              type={selected ? 'smallBold' : 'small'}
               numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[styles.label, { color: selected ? theme.onAccent : theme.onAccentSoft }]}>
+              style={[styles.label, { color: selected ? theme.accent : theme.textSecondary }]}>
               {tab.label}
             </ThemedText>
           </Pressable>
@@ -67,24 +68,27 @@ export function SessionMenuTabs({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    gap: Spacing.one,
-    paddingHorizontal: Spacing.two,
-    paddingTop: Spacing.two,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   tab: {
     flex: 1,
-    minHeight: 56,
-    borderRadius: Spacing.three,
+    minHeight: 64,
+    borderTopWidth: 3,
+    paddingTop: Spacing.two,
     paddingHorizontal: Spacing.half,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: Spacing.half,
   },
   pressed: {
-    opacity: 0.75,
+    opacity: 0.6,
+  },
+  icon: {
+    fontSize: 22,
+    lineHeight: 28,
   },
   label: {
-    fontSize: 17,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 20,
   },
 });

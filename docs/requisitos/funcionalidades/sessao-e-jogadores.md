@@ -20,7 +20,7 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
 - RF-01.9 **Mínimo de 1 jogador** por sessão (uso solo de utilitários como cara ou coroa e dados).
 - RF-01.10 **Nomes de jogadores não podem se repetir** dentro da sessão.
 - RF-01.11 **Múltiplas sessões:** podem existir várias sessões abertas, mas só uma fica **ativa** por vez. O usuário troca a sessão ativa por uma lista de sessões abertas. A lista **sempre é exibida**, mesmo quando há apenas uma sessão aberta.
-- RF-01.13 **Menu da sessão em abas:** três abas fixas embaixo da tela, sempre com cor (RNF-06), e o menu abre na aba **Jogar**. A aba escolhida continua ao voltar de outra tela.
+- RF-01.13 **Menu da sessão em abas:** três abas fixas embaixo da tela, cada uma com ícone e nome; a escolhida fica em azul, com um traço azul em cima. O menu abre na aba **Jogar**. A aba escolhida continua ao voltar de outra tela.
   - **Jogar:** card de jogadores, último sorteio (RF-02.9), "Nova partida" ou "Continuar partida", "Sortear times" e os jogos prontos (ex.: Impostor).
   - **Ferramentas:** "Dados e moeda", "Roleta", "Timer", "Contadores", "Dedos na tela" e "Histórico de jogadas" (RF-06.11).
   - **Sessão:** "Jogadores", "Trocar sessão" e "Encerrar sessão".
