@@ -1,3 +1,5 @@
+import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,9 +9,16 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { formatAppVersion } from '@/domain/app-version';
 import { sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { openSessionCountQuery } from '@/db/sessions-repository';
+
+// Versão do app (RNF-09): no aparelho vem do build nativo; na prévia web, do app.json.
+const appVersion = formatAppVersion(
+  Application.nativeApplicationVersion ?? Constants.expoConfig?.version,
+  Application.nativeBuildVersion,
+);
 
 /** Tela inicial (docs/requisitos/geral.md §7.1). */
 export default function HomeScreen() {
@@ -50,6 +59,15 @@ export default function HomeScreen() {
             onPress={() => router.push('/presets')}
           />
         </ThemedView>
+
+        {appVersion && (
+          <ThemedText
+            type="small"
+            themeColor="textSecondary"
+            style={[styles.center, styles.version]}>
+            {appVersion}
+          </ThemedText>
+        )}
       </SafeAreaView>
     </ThemedView>
   );
@@ -78,5 +96,8 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: Spacing.three,
+  },
+  version: {
+    marginTop: Spacing.four,
   },
 });
