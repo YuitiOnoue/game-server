@@ -88,7 +88,16 @@ test.describe('Dedos na tela (RF-13)', () => {
       timeout: 5000,
     });
 
-    // O cabeçalho (mensagem + "Jogar de novo") não pode empurrar os círculos (RF-13.2).
+    // RF-13.9: a área dos dedos fica no mesmo lugar e abaixo do botão "Jogar de novo".
+    const after = (await page.getByTestId('fingers-area').filter({ visible: true }).boundingBox())!;
+    expect(after).toEqual(box);
+    const button = (await page
+      .getByRole('button', { name: 'Jogar de novo' })
+      .filter({ visible: true })
+      .boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual(after.y);
+
+    // Cada círculo fica centrado no ponto do dedo (RF-13.2).
     for (const p of [a, b]) {
       const circles = page.getByLabel(/^Dedo número/);
       const centers = await circles.evaluateAll((els) =>
