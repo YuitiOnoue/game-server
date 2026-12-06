@@ -20,12 +20,23 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
-import { applyMatchAction, MatchError, startMatch } from '@/db/matches-repository';
+import {
+  activeMatchesQuery,
+  applyMatchAction,
+  MatchError,
+  startMatch,
+} from '@/db/matches-repository';
 import { listPresets } from '@/db/presets-repository';
-import { fodinhaGames, players as playersTable, presets as presetsTable } from '@/db/schema';
+import {
+  fodinhaGames,
+  matches,
+  players as playersTable,
+  presets as presetsTable,
+} from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
+import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
 import {
   canOfferFodinha,
   DEFAULT_FODINHA_LIVES,
@@ -34,12 +45,12 @@ import {
 } from '@/domain/fodinha';
 import { canOfferImpostor } from '@/domain/impostor';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
-import { AVULSA_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
+import { FREE_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
 import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Valor da opção "Avulsa" na escolha de preset. */
+/** Valor da opção "Partida livre" na escolha de preset. */
 const CUSTOM = 0;
 /** Valor da opção do jogo pronto Impostor (IMP-01.8): não é preset nem partida de placar. */
 const IMPOSTOR = -1;
@@ -48,7 +59,7 @@ const FODINHA = -2;
 
 /**
  * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
- * ou com uma configuração avulsa (RF-10.4).
+ * ou como partida livre (RF-10.4).
  */
 export default function NewMatchScreen() {
   const bottomInset = useBottomInsetPadding();
@@ -62,6 +73,11 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
+  const activeMatches = useDbQuery(
+    () => activeMatchesQuery(db, sessionId).all(),
+    [matches],
+    sessionId,
+  );
   const activeFodinha = useDbQuery(
     () => fodinhaGameQuery(db, sessionId).get() ?? null,
     [fodinhaGames],
@@ -76,7 +92,7 @@ export default function NewMatchScreen() {
 
   const [presetId, setPresetId] = useState(CUSTOM);
   const [gameName, setGameName] = useState('');
-  const [form, setForm] = useState<MatchForm>(() => formFromConfig(AVULSA_MATCH_CONFIG, 'list'));
+  const [form, setForm] = useState<MatchForm>(() => formFromConfig(FREE_MATCH_CONFIG, 'list'));
   const [error, setError] = useState<string | null>(null);
 
   const choosePreset = (value: number) => {
@@ -85,9 +101,9 @@ export default function NewMatchScreen() {
     if (value === IMPOSTOR || value === FODINHA) return;
     const preset = presetList.find((p) => p.id === value);
     if (!preset) {
-      // Voltar para Avulsa recomeça da configuração avulsa (RF-10.4).
+      // Voltar para Partida livre recomeça da configuração dela (RF-10.4).
       setGameName('');
-      setForm(formFromConfig(AVULSA_MATCH_CONFIG, 'list'));
+      setForm(formFromConfig(FREE_MATCH_CONFIG, 'list'));
       return;
     }
     setGameName(preset.name);
@@ -97,6 +113,14 @@ export default function NewMatchScreen() {
   const endValid = endValueOf(form) !== null;
   const config = configFromForm(form);
   const blockedByTeams = needsTeams(config) && !hasTeams;
+  // Uma partida em andamento por jogo (RF-01.3): o mesmo jogo continua a que já existe.
+  const sameGameMatch = findSameGame(activeMatches, gameName);
+
+  const continueExisting = (matchId: number) =>
+    router.replace({
+      pathname: '/sessao/[id]/partida',
+      params: { id: String(sessionId), matchId: String(matchId) },
+    });
 
   const start = () => {
     try {
@@ -122,7 +146,7 @@ export default function NewMatchScreen() {
       if (e instanceof MatchError) {
         setError(
           e.code === 'alreadyPlaying'
-            ? 'Já existe uma partida em andamento nesta sessão.'
+            ? `Já existe uma partida de ${activeMatchLabel(gameName)} em andamento nesta sessão.`
             : matchSetupErrorMessage[e.code],
         );
         return;
@@ -140,7 +164,7 @@ export default function NewMatchScreen() {
           <ThemedText type="smallBold">Jogo</ThemedText>
           <SegmentedControl
             options={[
-              { value: CUSTOM, label: 'Avulsa' },
+              { value: CUSTOM, label: 'Partida livre' },
               // Só os presets marcados para aparecer aqui (RF-10.8).
               ...presetList.filter((p) => !p.hidden).map((p) => ({ value: p.id, label: p.name })),
               // Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores.
@@ -252,11 +276,24 @@ export default function NewMatchScreen() {
             )}
             {error && <ThemedText themeColor="danger">{error}</ThemedText>}
 
-            <PrimaryButton
-              label="Começar partida"
-              disabled={blockedByTeams || !endValid || players.length === 0}
-              onPress={start}
-            />
+            {sameGameMatch ? (
+              <>
+                <ThemedText themeColor="textSecondary">
+                  {`Já tem uma partida de ${activeMatchLabel(gameName)} em andamento. Encerre-a para começar outra, ou mude o nome do jogo.`}
+                </ThemedText>
+                <PrimaryButton
+                  label={continueLabel(sameGameMatch.gameName)}
+                  icon="play-circle-outline"
+                  onPress={() => continueExisting(sameGameMatch.id)}
+                />
+              </>
+            ) : (
+              <PrimaryButton
+                label="Começar partida"
+                disabled={blockedByTeams || !endValid || players.length === 0}
+                onPress={start}
+              />
+            )}
           </>
         )}
       </ScrollView>

@@ -97,7 +97,7 @@ export type MatchForm = {
   shortcuts: UtilityShortcut[];
 };
 
-/** Formulário a partir de uma configuração (avulsa ou de um preset, RF-10.4). */
+/** Formulário a partir de uma configuração (partida livre ou preset, RF-10.4). */
 export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm {
   const end = match.scoring.win.end;
   return {

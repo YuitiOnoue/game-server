@@ -34,7 +34,7 @@ Sorteio de times nos modos aleatório, manual e ranqueado, com restrições de f
   - Só pode haver **um resultado por sorteio**. Depois de registrado, o card mostra o resultado (ex.: "Time 2 venceu") com a opção de **desfazer**, que vale até o próximo sorteio.
   - Logo após registrar o resultado, o app mostra o atalho **"Sortear novos times?"**. Ele abre a tela de sorteio com a configuração e as restrições salvas (RF-02.5).
   - O resultado entra no **resumo da sessão** (RF-01.8) como uma partida, com a vitória contada para cada jogador do time vencedor. Ele também alimenta o **modo ranqueado** (RF-02.3), agrupado pelo nome do jogo.
-  - Não é possível registrar resultado enquanto houver uma partida em andamento na sessão: nesse caso, o vencedor sai do placar da partida (RF-05.7).
+  - Não é possível registrar resultado enquanto houver alguma partida de placar em andamento na sessão: nesse caso, o vencedor sai do placar da partida (RF-05.7).
 
 ## Regras confirmadas
 

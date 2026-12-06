@@ -21,9 +21,10 @@ import {
   sessionPlayersQuery,
   sortSessionPlayers,
 } from '@/db/sessions-repository';
-import { activeMatchQuery, finishedMatchesQuery } from '@/db/matches-repository';
-import { matches, players as playersTable } from '@/db/schema';
+import { activeMatchesQuery, finishedMatchesQuery } from '@/db/matches-repository';
+import { matches, players as playersTable, type MatchRow } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
+import { activeMatchLabel } from '@/domain/active-matches';
 import { needsTeams } from '@/domain/match';
 import { PLAYER_SORTS } from '@/domain/player-order';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
@@ -34,6 +35,23 @@ import { useTheme } from '@/hooks/use-theme';
 function errorMessage(error: unknown): string {
   if (error instanceof PlayerValidationError) return error.message;
   return 'Não foi possível salvar. Tente de novo.';
+}
+
+/** O que perguntar a quem chega numa partida em andamento (RF-01.7). */
+function newcomerQuestions(row: MatchRow) {
+  const { state } = row;
+  const teams = state.teams ?? state.turns.members;
+  return {
+    id: row.id,
+    // Nome do jogo, para separar as perguntas quando há várias partidas (RF-01.3).
+    label: activeMatchLabel(row.gameName),
+    teams,
+    askTeam: needsTeams(state.config) && teams.length > 0,
+    askPoints: state.config.scoring.by === 'player',
+    allowNegative: !!state.config.scoring.allowNegative,
+    // Padrão: o time com menos jogadores.
+    smallestTeam: teams.reduce((best, team, i) => (team.length < teams[best].length ? i : best), 0),
+  };
 }
 
 /** Gerenciar jogadores de uma sessão existente (RF-01.2, RF-01.7, RF-01.9, RF-01.10). */
@@ -49,21 +67,15 @@ export default function SessionPlayersScreen() {
     sessionId,
   );
 
-  const activeMatch = useDbQuery(
-    () => activeMatchQuery(db, sessionId).get()?.state ?? null,
+  const activeMatches = useDbQuery(
+    () => activeMatchesQuery(db, sessionId).all(),
     [matches],
     sessionId,
   );
-  // Quem chega no meio da partida escolhe o time e/ou os pontos iniciais (RF-01.7).
-  const matchTeams = activeMatch ? (activeMatch.teams ?? activeMatch.turns.members) : [];
-  const askTeam = !!activeMatch && needsTeams(activeMatch.config) && matchTeams.length > 0;
-  const askPoints = !!activeMatch && activeMatch.config.scoring.by === 'player';
-  const allowNegative = !!activeMatch?.config.scoring.allowNegative;
-  // Padrão: o time com menos jogadores.
-  const smallestTeam = matchTeams.reduce(
-    (best, team, i) => (team.length < matchTeams[best].length ? i : best),
-    0,
-  );
+  // Quem chega no meio das partidas escolhe o time e/ou os pontos iniciais em cada uma (RF-01.7).
+  const newcomerMatches = activeMatches
+    .map(newcomerQuestions)
+    .filter((m) => m.askTeam || m.askPoints);
   // "Por colocação" usa a última partida encerrada (RF-01.12).
   const hasFinishedMatch = useDbQuery(
     () => finishedMatchesQuery(db, sessionId).get() !== undefined,
@@ -71,8 +83,8 @@ export default function SessionPlayersScreen() {
     sessionId,
   );
   const [sorting, setSorting] = useState(false);
-  const [team, setTeam] = useState<number | null>(null);
-  const [points, setPoints] = useState('');
+  const [teams, setTeams] = useState<Record<number, number>>({});
+  const [points, setPoints] = useState<Record<number, string>>({});
 
   const inputRef = useRef<TextInputInstance>(null);
   const [newPlayer, setNewPlayer] = useState('');
@@ -80,13 +92,21 @@ export default function SessionPlayersScreen() {
 
   const add = () => {
     try {
-      const parsed = Number.parseInt(points, 10);
-      addPlayer(db, sessionId, newPlayer, {
-        team: askTeam ? (team ?? smallestTeam) : undefined,
-        points: askPoints && Number.isFinite(parsed) ? parsed : undefined,
-      });
+      const options = Object.fromEntries(
+        newcomerMatches.map((m) => {
+          const parsed = Number.parseInt(points[m.id] ?? '', 10);
+          return [
+            m.id,
+            {
+              team: m.askTeam ? (teams[m.id] ?? m.smallestTeam) : undefined,
+              points: m.askPoints && Number.isFinite(parsed) ? parsed : undefined,
+            },
+          ];
+        }),
+      );
+      addPlayer(db, sessionId, newPlayer, options);
       setNewPlayer('');
-      setPoints('');
+      setPoints({});
       setError(null);
       inputRef.current?.focus();
     } catch (e) {
@@ -136,30 +156,54 @@ export default function SessionPlayersScreen() {
             </View>
             <PrimaryButton label="Adicionar" size="medium" onPress={add} />
           </View>
-          {activeMatch && (askTeam || askPoints) && (
+          {newcomerMatches.length > 0 && (
             <View style={[styles.matchCard, { backgroundColor: theme.backgroundElement }]}>
-              <Notice text="Há uma partida em andamento: quem entrar agora joga a partida." />
-              {askTeam && (
-                <SegmentedControl
-                  options={matchTeams.map((_, i) => ({ value: i, label: teamName(i) }))}
-                  value={team ?? smallestTeam}
-                  onChange={setTeam}
-                  accessibilityLabel="Time de quem entra"
-                  wrap
-                />
-              )}
-              {askPoints && (
-                <TextField
-                  value={points}
-                  onChangeText={(text) =>
-                    setPoints(text.replace(allowNegative ? /[^0-9-]/g : /[^0-9]/g, ''))
-                  }
-                  placeholder="Pontos iniciais (0)"
-                  keyboardType="numbers-and-punctuation"
-                  maxLength={6}
-                  accessibilityLabel="Pontos iniciais de quem entra"
-                />
-              )}
+              <Notice
+                text={
+                  newcomerMatches.length === 1
+                    ? 'Há uma partida em andamento: quem entrar agora joga a partida.'
+                    : 'Há partidas em andamento: quem entrar agora joga todas elas.'
+                }
+              />
+              {newcomerMatches.map((m) => (
+                <View key={m.id} style={styles.newcomerMatch}>
+                  {newcomerMatches.length > 1 && (
+                    <ThemedText type="smallBold">{m.label}</ThemedText>
+                  )}
+                  {m.askTeam && (
+                    <SegmentedControl
+                      options={m.teams.map((_, i) => ({ value: i, label: teamName(i) }))}
+                      value={teams[m.id] ?? m.smallestTeam}
+                      onChange={(value) => setTeams({ ...teams, [m.id]: value })}
+                      accessibilityLabel={
+                        newcomerMatches.length > 1
+                          ? `Time de quem entra em ${m.label}`
+                          : 'Time de quem entra'
+                      }
+                      wrap
+                    />
+                  )}
+                  {m.askPoints && (
+                    <TextField
+                      value={points[m.id] ?? ''}
+                      onChangeText={(text) =>
+                        setPoints({
+                          ...points,
+                          [m.id]: text.replace(m.allowNegative ? /[^0-9-]/g : /[^0-9]/g, ''),
+                        })
+                      }
+                      placeholder="Pontos iniciais (0)"
+                      keyboardType="numbers-and-punctuation"
+                      maxLength={6}
+                      accessibilityLabel={
+                        newcomerMatches.length > 1
+                          ? `Pontos iniciais de quem entra em ${m.label}`
+                          : 'Pontos iniciais de quem entra'
+                      }
+                    />
+                  )}
+                </View>
+              ))}
             </View>
           )}
           {error && (
@@ -194,8 +238,8 @@ export default function SessionPlayersScreen() {
                 {hasFinishedMatch
                   ? 'Por colocação usa a última partida encerrada.'
                   : 'Por colocação fica disponível depois que uma partida for encerrada.'}
-                {activeMatch
-                  ? ' A partida em andamento não muda: a nova ordem vale na próxima.'
+                {activeMatches.length > 0
+                  ? ' As partidas em andamento não mudam: a nova ordem vale na próxima.'
                   : ''}
               </ThemedText>
             </View>
@@ -253,6 +297,9 @@ const styles = StyleSheet.create({
   sortRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  newcomerMatch: {
     gap: Spacing.two,
   },
   sortButton: {
