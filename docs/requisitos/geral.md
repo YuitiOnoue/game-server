@@ -51,6 +51,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 | RNF-09 | **Versão visível.** A tela inicial mostra no rodapé a versão do app e o número do build (ex.: "v0.5.0 (build 12)"), para saber qual APK está instalado. Como a versão é escolhida e publicada está no [README](../../README.md#versionamento) *(decidido em 2026-12-06)*. |
+| RNF-10 | **Novidades da versão.** Tocar na versão do rodapé da tela inicial abre a tela **Novidades**, com o que mudou em cada versão, da mais nova para a mais antiga, em linhas curtas escritas para quem usa o app. A tela abre sozinha uma vez quando o app é aberto numa versão nova que traz linhas novas, com o selo "Novo" nas versões que a pessoa ainda não tinha visto; na primeira instalação ela não abre. O texto é o [CHANGELOG.md](../../CHANGELOG.md), e cada PR que sobe a versão traz a sua linha ([README](../../README.md#versionamento)) *(decidido em 2026-12-06)*. |
 
 ## 6. Stack recomendada
 
@@ -102,6 +103,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
+   ├─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
    └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
                         │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
                         │                                        ├─ "QR code" ──► [QR code da categoria] (ou aviso se for grande demais)

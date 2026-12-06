@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Confere se a versão do PR bate com o tipo do título (README, seção "Versionamento"):
 // feat sobe o minor; fix, perf e refactor sobem o patch; docs, chore, test e ci
-// não sobem e não podem mexer no app. Título: PR_TITLE (CI) ou o último commit.
+// não sobem e não podem mexer no app. Quem sobe a versão traz a linha dela no
+// CHANGELOG.md (RNF-10). Título: PR_TITLE (CI) ou o último commit.
 import { readFileSync } from 'node:fs';
+
+import { CHANGELOG, changelogAt, itemProblems, readChangelog } from './lib/changelog.mjs';
 
 import {
   BUMP_BY_TYPE,
@@ -65,6 +68,28 @@ if (appVersion !== expected) {
     `um PR "${type}" deve ter a versão ${expected} (a main está em ${baseVersion}), ` +
       `mas está em ${appVersion}. Rode "npm run version:bump".`,
   );
+}
+
+// CHANGELOG.md: a primeira seção é a versão do app; um PR que sobe a versão
+// acrescenta a seção dela, com linhas curtas.
+const changelog = readChangelog();
+const top = changelog.sections[0];
+if (!top || top.version !== appVersion) {
+  fail(
+    bump
+      ? `o ${CHANGELOG} precisa começar pela seção "## ${appVersion}" com a linha deste PR. ` +
+          `Rode: npm run version:bump -- ${type} "Frase curta para quem usa o app."`
+      : `a primeira seção do ${CHANGELOG} deve ser a versão atual (${appVersion}), ` +
+          `mas é ${top?.version ?? 'nenhuma'}.`,
+  );
+}
+const baseTop = changelogAt(base)?.sections[0];
+if (bump && baseTop?.version === appVersion) {
+  fail(`a seção ${appVersion} do ${CHANGELOG} já existe na main. Rode "npm run version:bump".`);
+}
+if (bump) {
+  const problems = itemProblems(top);
+  if (problems.length > 0) fail(`${CHANGELOG}: ${problems.join('; ')}.`);
 }
 
 console.log(

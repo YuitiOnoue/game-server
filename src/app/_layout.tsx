@@ -45,6 +45,7 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/fodinha" options={{ title: 'Fodinha' }} />
           <Stack.Screen name="sessao/[id]/fodinha-rodadas" options={{ title: 'Rodadas' }} />
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
+          <Stack.Screen name="novidades" options={{ title: 'Novidades' }} />
           <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
           <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
           <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />

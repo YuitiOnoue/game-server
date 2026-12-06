@@ -14,6 +14,7 @@ A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/READM
 - Atualize a coluna **Status** do registro de IDs (`docs/requisitos/README.md`) e, se a fase inteira mudou de status, o roadmap em `geral.md` §7.
 - Tela nova ou caminho novo entre telas: atualize o mapa de navegação em `geral.md` §8.
 - Comando, script ou pasta nova na raiz: atualize o `README.md`.
+- PR que sobe a versão (`feat`, `fix`, `perf`, `refactor`): uma linha curta para quem usa o app no `CHANGELOG.md`, que o app mostra na tela Novidades (RNF-10). Use `npm run version:bump -- <tipo> "Frase."`; como escrever a linha está no README, "Versionamento".
 
 **Requisito novo:** use o maior número do registro + 1 e adicione a linha no registro no mesmo PR que cria o requisito. Nunca renumere um ID existente; um requisito descartado fica com o status "Descartado". Cite os IDs nos commits e nos comentários do código (ex.: `RF-05.8`).
 
