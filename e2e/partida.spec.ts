@@ -191,6 +191,11 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     ).toBeVisible();
     await page.goBack();
 
+    // O ícone no topo abre a mesma tela.
+    await button(page, 'Ver evolução do placar').click();
+    await expect(visibleText(page, 'Total acumulado por rodada')).toBeVisible();
+    await page.goBack();
+
     await button(page, 'Encerrar partida').click();
     await button(page, 'Encerrar').click();
     await expect(visibleText(page, 'Colocação final')).toBeVisible();

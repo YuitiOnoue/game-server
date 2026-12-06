@@ -1,7 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ChartIcon } from '@/components/chart-icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
@@ -130,8 +131,26 @@ export default function MatchScreen() {
     setEditing(null);
   };
 
+  const openTimeline = () =>
+    router.push({
+      pathname: '/sessao/[id]/partida-evolucao',
+      params: { id: String(sessionId), matchId: String(matchId) },
+    });
+
   return (
     <ThemedView style={styles.container}>
+      {/* Atalho no topo para a evolução do placar (RF-05.10). */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <IconButton
+              icon={(color) => <ChartIcon color={color} />}
+              accessibilityLabel="Ver evolução do placar"
+              onPress={openTimeline}
+            />
+          ),
+        }}
+      />
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
         {playing && !turnsOn ? null : playing ? (
@@ -292,12 +311,7 @@ export default function MatchScreen() {
             label="Ver evolução"
             variant="secondary"
             size="medium"
-            onPress={() =>
-              router.push({
-                pathname: '/sessao/[id]/partida-evolucao',
-                params: { id: String(sessionId), matchId: String(matchId) },
-              })
-            }
+            onPress={openTimeline}
           />
         </View>
 
