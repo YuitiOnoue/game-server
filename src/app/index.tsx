@@ -58,6 +58,11 @@ export default function HomeScreen() {
             variant="secondary"
             onPress={() => router.push('/presets')}
           />
+          <PrimaryButton
+            label="Dicionário"
+            variant="secondary"
+            onPress={() => router.push('/dicionario')}
+          />
         </ThemedView>
 
         {appVersion && (

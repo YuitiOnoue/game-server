@@ -23,6 +23,7 @@ import {
 } from '../domain/impostor';
 import type { Random } from '../domain/random';
 import type { PlayerId } from '../domain/teams';
+import { drawDictionaryWord } from './dictionary-repository';
 import { impostorGames, impostorSettings, impostorWords } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
 import type { AppDatabase as Database } from './types';
@@ -64,11 +65,13 @@ export function impostorGameByIdQuery(db: Database, gameId: number) {
   return db.select().from(impostorGames).where(eq(impostorGames.id, gameId)).limit(1);
 }
 
-export type ImpostorErrorCode = ConfigError | 'alreadyPlaying' | 'noWords';
+export type ImpostorErrorCode = ConfigError | 'alreadyPlaying' | 'noWords' | 'noDictionaryWords';
 
 export function impostorErrorMessage(code: ImpostorErrorCode): string {
   if (code === 'alreadyPlaying')
     return 'Já existe uma partida de Impostor em andamento nesta sessão.';
+  if (code === 'noDictionaryWords')
+    return 'Não há palavras com dica nessa categoria do dicionário.';
   if (code === 'noWords')
     return 'Não há palavras no banco da sessão. Façam uma nova rodada de palavras.';
   return configErrorMessage[code];
@@ -309,5 +312,33 @@ export function undoImpostor(db: Database, gameId: number): ImpostorGame {
     const next = undo(row.state);
     if (next !== row.state) saveState(tx, gameId, next);
     return next;
+  });
+}
+
+/**
+ * Modo dicionário (IMP-01.11, RF-08.6): sorteia uma palavra com dica da categoria
+ * escolhida (ou de todas) que ainda não saiu na sessão e começa a partida.
+ */
+export function startImpostorGameFromDictionary(
+  db: Database,
+  sessionId: number,
+  random: Random = Math.random,
+): { gameId: number; restarted: boolean } {
+  return db.transaction((tx) => {
+    const config = loadImpostorConfig(tx, sessionId);
+    const drawn = drawDictionaryWord(
+      tx,
+      sessionId,
+      { category: config.dictionaryCategory, requireHint: true },
+      random,
+    );
+    if (!drawn) throw new ImpostorError('noDictionaryWords');
+    const gameId = startImpostorGame(
+      tx,
+      sessionId,
+      { text: drawn.word.text, hint: drawn.word.hint ?? '', authorId: null },
+      random,
+    );
+    return { gameId, restarted: drawn.restarted };
   });
 }

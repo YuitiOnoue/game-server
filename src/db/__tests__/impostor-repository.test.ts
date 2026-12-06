@@ -23,8 +23,11 @@ import {
   saveImpostorTimer,
   startImpostorClosedVote,
   startImpostorGameFromBank,
+  startImpostorGameFromDictionary,
   undoImpostor,
 } from '../impostor-repository';
+import { addDictionaryWords, deleteDictionaryCategory } from '../dictionary-repository';
+import { parseBulkText } from '../../domain/dictionary';
 import { createSession, removePlayer, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -224,5 +227,39 @@ describe('votação fechada, desfazer, pontos e timer', () => {
   it('guarda o tempo do timer da rodada (IMP-08.1)', () => {
     saveImpostorTimer(db, id, 42_000);
     expect(impostorGameByIdQuery(db, id).get()!.state.timer).toEqual({ round: 1, leftMs: 42_000 });
+  });
+});
+
+describe('Impostor com palavra do dicionário (IMP-01.11, RF-08.6)', () => {
+  it('sorteia uma palavra com dica da categoria escolhida, sem autor', () => {
+    deleteDictionaryCategory(db, 'Animais');
+    addDictionaryWords(db, parseBulkText('Gato ; Bigode\nCão', 'Animais'));
+    saveImpostorConfig(db, sessionId, {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      wordSource: 'dictionary',
+      dictionaryCategory: 'Animais',
+    });
+    const { gameId, restarted } = startImpostorGameFromDictionary(db, sessionId, seededRandom(1));
+    expect(restarted).toBe(false);
+    const state = impostorGameByIdQuery(db, gameId).get()!.state;
+    expect(state.word).toEqual({ text: 'Gato', hint: 'Bigode', authorId: null });
+    // Sem mestre: todos jogam.
+    expect(state.participants).toHaveLength(4);
+  });
+
+  it('falha sem palavras com dica e não marca palavra quando já há partida', () => {
+    saveImpostorConfig(db, sessionId, {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      wordSource: 'dictionary',
+      dictionaryCategory: 'Nada',
+    });
+    expect(() => startImpostorGameFromDictionary(db, sessionId)).toThrow(ImpostorError);
+    saveImpostorConfig(db, sessionId, {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      wordSource: 'dictionary',
+      dictionaryCategory: null,
+    });
+    startImpostorGameFromDictionary(db, sessionId);
+    expect(() => startImpostorGameFromDictionary(db, sessionId)).toThrow(ImpostorError);
   });
 });

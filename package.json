@@ -1,6 +1,6 @@
 {
   "name": "auxiliar-de-jogos",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "main": "expo-router/entry",
   "dependencies": {
     "drizzle-orm": "^0.45.4",

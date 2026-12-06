@@ -380,3 +380,39 @@ export const wheelStates = sqliteTable('wheel_states', {
   withoutReplacement: integer('without_replacement', { mode: 'boolean' }).notNull().default(false),
   removed: text('removed', { mode: 'json' }).$type<string[]>().notNull().default([]),
 });
+
+/**
+ * Dicionário de palavras (RF-08), que vale para todas as sessões. `category` vazia =
+ * sem categoria. A mesma palavra não se repete na mesma categoria (comparação sem
+ * maiúsculas e acentos, feita no repositório).
+ */
+export const dictionaryWords = sqliteTable(
+  'dictionary_words',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    text: text('text').notNull(),
+    category: text('category').notNull().default(''),
+    hint: text('hint'),
+    forbidden: text('forbidden', { mode: 'json' }).$type<string[]>().notNull().default([]),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('dictionary_words_category_idx').on(table.category)],
+);
+
+export type DictionaryWordRow = typeof dictionaryWords.$inferSelect;
+
+/** Palavras do dicionário que já saíram na sessão, para não repetir (RF-08.3). */
+export const dictionaryDraws = sqliteTable(
+  'dictionary_draws',
+  {
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    wordId: integer('word_id')
+      .notNull()
+      .references(() => dictionaryWords.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.sessionId, table.wordId] })],
+);

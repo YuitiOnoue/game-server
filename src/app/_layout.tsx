@@ -50,6 +50,11 @@ export default function RootLayout() {
           <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
           <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />
           <Stack.Screen name="presets/importar" options={{ title: 'Importar preset' }} />
+          <Stack.Screen name="dicionario/index" options={{ title: 'Dicionário' }} />
+          <Stack.Screen name="dicionario/categoria" options={{ title: 'Categoria' }} />
+          <Stack.Screen name="dicionario/adicionar" options={{ title: 'Adicionar palavras' }} />
+          <Stack.Screen name="dicionario/palavra" options={{ title: 'Palavra' }} />
+          <Stack.Screen name="dicionario/compartilhar" options={{ title: 'Compartilhar' }} />
           <Stack.Screen
             name="sessao/[id]/partida-ajustes"
             options={{ title: 'Ajustes da partida' }}
