@@ -82,7 +82,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Concluída |
 | **4. Utilitários** | Timer (por turno, por jogador, relógio de xadrez e na partida), roleta com ou sem reposição, sorteio de quem começa, contadores, dedos na tela | Implementada (em validação) |
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
-| **6. Jogos com segredo** | Funções secretas, dicionário de palavras, histórico de partidas | Em desenvolvimento |
+| **6. Jogos com segredo** | Funções secretas, dicionário de palavras, histórico de partidas, jogo Local secreto ([local-secreto.md](jogos/local-secreto.md)) | Em desenvolvimento |
 | **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
 | **8. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Planejada |
 
@@ -112,13 +112,14 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
-   │  ├─ "Nova partida" ──► [Configurar partida] (preset ou avulsa) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │  ├─ "Nova partida" ──► [Configurar partida] (avulsa, preset ou Impostor) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   ou "Continuar partida", se houver uma em andamento
    │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos) e "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: "Ver evolução" (ou o ícone de gráfico no topo) ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório, manual ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
-   │  └─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
+   │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] (com o menu do Impostor por baixo)
+   │  └─ Nova partida com "Impostor" (3+ jogadores) ──► "Abrir Impostor" ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
    │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado]
    │      (fluxo completo em jogos/impostor.md)
    ├─ aba "Ferramentas"

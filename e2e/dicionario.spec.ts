@@ -55,7 +55,10 @@ test.describe('Dicionário (RF-08)', () => {
     await page.goBack();
 
     await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
-    await button(page, 'Impostor').click();
+    // IMP-01.8: o Impostor abre pela Nova partida.
+    await button(page, 'Nova partida').click();
+    await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+    await button(page, 'Abrir Impostor').click();
     await expect(visibleText(page, 'Como funciona')).toBeVisible();
     await button(page, 'Nova partida').click();
     await page.getByRole('radio', { name: 'Dicionário' }).click();
@@ -65,7 +68,10 @@ test.describe('Dicionário (RF-08)', () => {
     await expect(visibleText(page, '1 de 1 palavra ainda não saiu nesta sessão.')).toBeVisible();
     await button(page, 'Começar').click();
 
-    // Todos jogam: a distribuição começa sem mestre.
+    // Todos jogam: a distribuição começa sem mestre, pela primeira da sessão.
     await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Ana', exact: true }).filter({ visible: true }),
+    ).toBeVisible();
   });
 });

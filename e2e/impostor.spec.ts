@@ -21,8 +21,11 @@ async function swipe(page: Page, distance = 1) {
   await page.mouse.up();
 }
 
+/** O Impostor abre pela Nova partida, como opção do seletor "Jogo" (IMP-01.8). */
 async function openImpostor(page: Page) {
-  await button(page, 'Impostor').click();
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await button(page, 'Abrir Impostor').click();
   await expect(visibleText(page, 'Como funciona')).toBeVisible();
 }
 
@@ -376,5 +379,29 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await button(page, 'Continuar partida').click();
     await expect(page.getByLabel('Tempo restante: 1:30')).toBeVisible();
     await expect(button(page, 'Retomar')).toBeVisible();
+  });
+
+  test('abre pela Nova partida e continua pelo menu da sessão (IMP-01.8)', async ({ page }) => {
+    // Não fica mais como botão próprio no menu da sessão.
+    await expect(button(page, 'Impostor')).toHaveCount(0);
+    await openImpostor(page);
+    await button(page, 'Nova partida').click();
+    await page.getByRole('radio', { name: 'Ana' }).click();
+    await button(page, 'Continuar').click();
+    await swipe(page);
+    await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+    await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+    await button(page, 'Confirmar').click();
+    await expectPassTo(page, 'Bruno');
+
+    // Volta ao menu da sessão: a partida em andamento continua de lá.
+    await page.goBack();
+    await page.goBack();
+    await button(page, 'Continuar Impostor').click();
+    await expectPassTo(page, 'Bruno');
+
+    // Por baixo da partida fica o menu do Impostor.
+    await page.goBack();
+    await expect(visibleText(page, 'Como funciona')).toBeVisible();
   });
 });

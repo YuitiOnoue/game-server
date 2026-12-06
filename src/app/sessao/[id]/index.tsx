@@ -19,11 +19,11 @@ import {
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
+import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchQuery } from '@/db/matches-repository';
-import { matches, players as playersTable, sessions } from '@/db/schema';
+import { impostorGames, matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
-import { canOfferImpostor } from '@/domain/impostor';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'archive' | null;
@@ -50,6 +50,11 @@ export default function SessionMenuScreen() {
   const activeMatch = useDbQuery(
     () => activeMatchQuery(db, sessionId).get() ?? null,
     [matches],
+    sessionId,
+  );
+  const activeImpostor = useDbQuery(
+    () => activeImpostorGameQuery(db, sessionId).get() ?? null,
+    [impostorGames],
     sessionId,
   );
   const session = sessionRows[0];
@@ -88,7 +93,6 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/jogadores'
       | '/sessao/[id]/sortear'
       | '/sessao/[id]/dados'
-      | '/sessao/[id]/impostor'
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
@@ -153,9 +157,22 @@ export default function SessionMenuScreen() {
               {players.length >= 2 && (
                 <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
               )}
-              {/* Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores. */}
-              {canOfferImpostor(players.length) && (
-                <PrimaryButton label="Impostor" onPress={() => goTo('/sessao/[id]/impostor')} />
+              {/* O Impostor começa pela Nova partida (IMP-01.8); a partida em andamento continua daqui. */}
+              {activeImpostor && (
+                <PrimaryButton
+                  label="Continuar Impostor"
+                  onPress={() => {
+                    // Por baixo fica o menu do Impostor, para onde a partida volta ao terminar.
+                    router.push({
+                      pathname: '/sessao/[id]/impostor',
+                      params: { id: String(sessionId) },
+                    });
+                    router.push({
+                      pathname: '/sessao/[id]/impostor-partida',
+                      params: { id: String(sessionId), gameId: String(activeImpostor.id) },
+                    });
+                  }}
+                />
               )}
             </View>
           </>

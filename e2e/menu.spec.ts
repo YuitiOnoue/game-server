@@ -11,7 +11,8 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await expect(visibleText(page, 'Jogadores (3)')).toBeVisible();
     await expect(visibleText(page, 'Nova partida')).toBeVisible();
     await expect(visibleText(page, 'Sortear times')).toBeVisible();
-    await expect(visibleText(page, 'Impostor')).toBeVisible();
+    // O Impostor fica dentro da Nova partida (IMP-01.8).
+    await expect(visibleText(page, 'Impostor')).toHaveCount(0);
     await expect(visibleText(page, 'Dados e moeda')).toHaveCount(0);
     await expect(visibleText(page, 'Encerrar sessão')).toHaveCount(0);
 
