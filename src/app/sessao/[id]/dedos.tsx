@@ -114,24 +114,6 @@ export default function FingersScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: 'Dedos na tela' }} />
-      <View style={styles.header} pointerEvents="box-none">
-        <ThemedText type="subtitle" style={styles.center} accessibilityLiveRegion="polite">
-          {message}
-        </ThemedText>
-        {state.phase === 'done' ? (
-          <PrimaryButton label="Jogar de novo" onPress={playAgain} />
-        ) : (
-          // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
-          <View
-            style={[styles.track, { backgroundColor: theme.backgroundElement }]}
-            pointerEvents="none">
-            <View
-              testID="fingers-progress"
-              style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}
-            />
-          </View>
-        )}
-      </View>
       <View
         ref={area}
         testID="fingers-area"
@@ -172,6 +154,30 @@ export default function FingersScreen() {
           );
         })}
       </View>
+      {/* Sobreposto à área: o cabeçalho muda de altura (barra x botão) e, no fluxo do
+          layout, empurrava a área e deslocava os círculos dos dedos (RF-13.2). */}
+      <View style={styles.header} pointerEvents="box-none">
+        <ThemedText
+          type="subtitle"
+          style={styles.center}
+          accessibilityLiveRegion="polite"
+          pointerEvents="none">
+          {message}
+        </ThemedText>
+        {state.phase === 'done' ? (
+          <PrimaryButton label="Jogar de novo" onPress={playAgain} />
+        ) : (
+          // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
+          <View
+            style={[styles.track, { backgroundColor: theme.backgroundElement }]}
+            pointerEvents="none">
+            <View
+              testID="fingers-progress"
+              style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}
+            />
+          </View>
+        )}
+      </View>
     </ThemedView>
   );
 }
@@ -181,6 +187,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     padding: Spacing.four,
     gap: Spacing.three,
   },
@@ -196,7 +206,11 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   area: {
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
     overflow: 'hidden',
   },
   circle: {
