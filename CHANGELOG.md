@@ -2,9 +2,14 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
-## 0.12.0
+## 0.13.0
 
 - Tela Novidades: toque na versão, no rodapé da tela inicial.
+
+## 0.12.0
+
+- Várias partidas abertas ao mesmo tempo, uma por jogo.
+- A partida avulsa agora se chama Partida livre.
 
 ## 0.11.0
 
