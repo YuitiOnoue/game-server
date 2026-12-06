@@ -141,6 +141,23 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(page.getByLabel('Duda: 1 vitória')).toBeVisible();
   });
 
+  test('cada grupo de escolha tem nome e explica a opção marcada (RNF-06)', async ({ page }) => {
+    await page.getByText('Nova partida').click();
+    await expect(visibleText(page, 'Quem joga')).toBeVisible();
+    await expect(visibleText(page, 'Quem começa')).toBeVisible();
+    await expect(visibleText(page, 'Nome no ranking')).toBeVisible();
+    await expect(visibleText(page, 'Cada pessoa joga na sua vez.')).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Time com rodízio' }).click();
+    await expect(visibleText(page, 'Cada pessoa joga na sua vez.')).toHaveCount(0);
+    await expect(
+      visibleText(page, 'Os times se alternam e, dentro do time, cada pessoa tem sua vez.'),
+    ).toBeVisible();
+
+    await page.getByRole('radio', { name: 'Sortear' }).click();
+    await expect(visibleText(page, 'O app sorteia a ordem ao começar.')).toBeVisible();
+  });
+
   test('avulsa sem turno mostra só o placar, com atalho de dados (RF-03.8, RF-10.4)', async ({
     page,
   }) => {
