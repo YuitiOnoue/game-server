@@ -21,6 +21,7 @@ import {
   type FingersState,
 } from '@/domain/fingers';
 import { useTheme } from '@/hooks/use-theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const CIRCLE = 96;
 /** Cores dos círculos, uma por dedo, em ordem de chegada. */
@@ -44,6 +45,7 @@ type Finger = { x: number; y: number; color: string };
  */
 export default function FingersScreen() {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const area = useRef<ViewInstance>(null);
   const offset = useRef({ x: 0, y: 0 });
   const [fingers, setFingers] = useState<Record<string, Finger>>({});
@@ -114,69 +116,78 @@ export default function FingersScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: 'Dedos na tela' }} />
-      <View
-        ref={area}
-        testID="fingers-area"
-        accessibilityLabel="Área para apoiar os dedos"
-        style={styles.area}
-        onLayout={() =>
-          area.current?.measureInWindow((x, y) => {
-            offset.current = { x, y };
-          })
-        }
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        onTouchStart={onTouches}
-        onTouchMove={onTouches}
-        onTouchEnd={onTouches}
-        onTouchCancel={onTouches}>
-        {ids.map((id) => {
-          const finger = fingers[id];
-          const number = state.phase === 'done' ? state.numbers[id] : undefined;
-          const scale = state.phase === 'counting' ? 1 + 0.25 * progress : 1;
-          return (
-            <View
-              key={id}
-              pointerEvents="none"
-              accessibilityLabel={number ? `Dedo número ${number}` : 'Dedo'}
-              style={[
-                styles.circle,
-                {
-                  left: finger.x - CIRCLE / 2,
-                  top: finger.y - CIRCLE / 2,
-                  borderColor: finger.color,
-                  backgroundColor: number ? finger.color : 'transparent',
-                  transform: [{ scale }],
-                },
-              ]}>
-              {number !== undefined && <ThemedText style={styles.number}>{number}</ThemedText>}
+      {/* RF-13.9: área fixa das mensagens, com a mesma altura em todas as fases, para a
+          área dos dedos nunca mudar de lugar nem ficar atrás do botão. */}
+      <View style={styles.header} testID="fingers-header">
+        <View style={styles.messageBox}>
+          <ThemedText
+            type="subtitle"
+            style={styles.center}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            accessibilityLiveRegion="polite">
+            {message}
+          </ThemedText>
+        </View>
+        <View style={styles.actionBox}>
+          {state.phase === 'done' ? (
+            <PrimaryButton label="Jogar de novo" onPress={playAgain} />
+          ) : (
+            // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
+            <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
+              <View
+                testID="fingers-progress"
+                style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}
+              />
             </View>
-          );
-        })}
+          )}
+        </View>
       </View>
-      {/* Sobreposto à área: o cabeçalho muda de altura (barra x botão) e, no fluxo do
-          layout, empurrava a área e deslocava os círculos dos dedos (RF-13.2). */}
-      <View style={styles.header} pointerEvents="box-none">
-        <ThemedText
-          type="subtitle"
-          style={styles.center}
-          accessibilityLiveRegion="polite"
-          pointerEvents="none">
-          {message}
-        </ThemedText>
-        {state.phase === 'done' ? (
-          <PrimaryButton label="Jogar de novo" onPress={playAgain} />
-        ) : (
-          // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
-          <View
-            style={[styles.track, { backgroundColor: theme.backgroundElement }]}
-            pointerEvents="none">
-            <View
-              testID="fingers-progress"
-              style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}
-            />
-          </View>
-        )}
+      <View
+        style={[
+          styles.areaFrame,
+          { borderColor: theme.backgroundElement, marginBottom: Spacing.three + insets.bottom },
+        ]}>
+        <View
+          ref={area}
+          testID="fingers-area"
+          accessibilityLabel="Área para apoiar os dedos"
+          style={styles.area}
+          onLayout={() =>
+            area.current?.measureInWindow((x, y) => {
+              offset.current = { x, y };
+            })
+          }
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onTouchStart={onTouches}
+          onTouchMove={onTouches}
+          onTouchEnd={onTouches}
+          onTouchCancel={onTouches}>
+          {ids.map((id) => {
+            const finger = fingers[id];
+            const number = state.phase === 'done' ? state.numbers[id] : undefined;
+            const scale = state.phase === 'counting' ? 1 + 0.25 * progress : 1;
+            return (
+              <View
+                key={id}
+                pointerEvents="none"
+                accessibilityLabel={number ? `Dedo número ${number}` : 'Dedo'}
+                style={[
+                  styles.circle,
+                  {
+                    left: finger.x - CIRCLE / 2,
+                    top: finger.y - CIRCLE / 2,
+                    borderColor: finger.color,
+                    backgroundColor: number ? finger.color : 'transparent',
+                    transform: [{ scale }],
+                  },
+                ]}>
+                {number !== undefined && <ThemedText style={styles.number}>{number}</ThemedText>}
+              </View>
+            );
+          })}
+        </View>
       </View>
     </ThemedView>
   );
@@ -187,12 +198,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    padding: Spacing.four,
-    gap: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.three,
+    gap: Spacing.two,
+  },
+  messageBox: {
+    // Sempre duas linhas do subtítulo, mesmo quando a mensagem cabe em uma.
+    height: 2 * 44,
+    justifyContent: 'center',
+  },
+  actionBox: {
+    // Altura do botão grande; a barra fica centrada nesse espaço.
+    height: 64,
+    justifyContent: 'center',
   },
   center: {
     textAlign: 'center',
@@ -205,13 +224,15 @@ const styles = StyleSheet.create({
   bar: {
     height: '100%',
   },
-  area: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
+  areaFrame: {
+    flex: 1,
+    marginHorizontal: Spacing.three,
+    borderWidth: 2,
+    borderRadius: 24,
     overflow: 'hidden',
+  },
+  area: {
+    flex: 1,
   },
   circle: {
     position: 'absolute',
