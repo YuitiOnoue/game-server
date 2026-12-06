@@ -4,6 +4,7 @@ import {
   addPlayerToMatch,
   applyAction,
   createMatch,
+  rememberDepartedName,
   removePlayerFromMatch,
   updateMatchSettings,
   type MatchAction,
@@ -124,6 +125,16 @@ export function onPlayerRemoved(
   playerId: number,
   name?: string,
 ): void {
+  if (name != null) {
+    // Partidas encerradas guardam o nome de quem saiu, para o resumo (RF-01.8) e o
+    // histórico (RF-09.1) continuarem legíveis.
+    for (const finished of finishedMatchesQuery(db, sessionId).all()) {
+      const next = rememberDepartedName(finished.state, playerId, name);
+      if (next !== finished.state) {
+        db.update(matches).set({ state: next }).where(eq(matches.id, finished.id)).run();
+      }
+    }
+  }
   const row = activeMatchQuery(db, sessionId).get();
   if (!row) return;
   const next = removePlayerFromMatch(row.state, playerId, name);

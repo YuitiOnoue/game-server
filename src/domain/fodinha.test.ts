@@ -4,6 +4,7 @@ import {
   canOfferFodinha,
   closeRound,
   createFodinha,
+  fodinhaFinalLives,
   fodinhaRows,
   formatLivesDelta,
 } from './fodinha';
@@ -101,5 +102,22 @@ describe('Fodinha', () => {
     expect(formatLivesDelta(-2)).toBe('−2');
     expect(formatLivesDelta(1)).toBe('+1');
     expect(formatLivesDelta(0)).toBe('0');
+  });
+});
+
+describe('fodinhaFinalLives (RF-09.4)', () => {
+  it('nada jogado: não há o que guardar', () => {
+    expect(fodinhaFinalLives(createFodinha(3), [ana, bia])).toBeNull();
+  });
+
+  it('ordena pelas vidas, empatados na ordem da sessão', () => {
+    let state = createFodinha(3);
+    state = adjustFodinha(state, ana.id, 'lives', -1);
+    state = adjustFodinha(state, caio.id, 'lives', 1);
+    expect(fodinhaFinalLives(state, [ana, bia, caio])).toEqual([
+      { playerId: 3, name: 'Caio', lives: 4 },
+      { playerId: 2, name: 'Bia', lives: 3 },
+      { playerId: 1, name: 'Ana', lives: 2 },
+    ]);
   });
 });

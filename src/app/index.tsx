@@ -60,6 +60,12 @@ export default function HomeScreen() {
             onPress={() => router.push('/arquivadas')}
           />
           <PrimaryButton
+            label="Histórico de partidas"
+            icon="trophy-outline"
+            variant="secondary"
+            onPress={() => router.push('/historico')}
+          />
+          <PrimaryButton
             label="Presets"
             icon="bookmark-multiple-outline"
             variant="secondary"

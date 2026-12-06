@@ -99,6 +99,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Iniciar sessão" ──► [Nome da sessão (opcional) + cadastro de jogadores] ──► [Menu principal]
    ├─ "Retomar sessão" (se houver sessões abertas) ──► [Lista de sessões abertas] ──► [Menu principal]
    ├─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
+   ├─ "Histórico de partidas" ──► [Histórico] (todas as sessões, filtro "Jogo")
    ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
@@ -124,7 +125,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      (fluxo completo em jogos/impostor.md)
    ├─ Nova partida com "Fodinha" (2+ jogadores) ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
    │      ├─ "Rodadas" ──► [Rodadas da Fodinha]
-   │      └─ "Encerrar Fodinha" ──► [Menu principal]; em andamento, a aba Jogar mostra "Continuar Fodinha"
+   │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
@@ -138,6 +139,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  └─ "Histórico de jogadas" ──► [Histórico da sessão]
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
+      ├─ "Partidas da sessão" ──► [Histórico] (só a sessão atual)
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
       └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
 ```

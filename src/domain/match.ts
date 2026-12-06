@@ -352,6 +352,23 @@ export function updateMatchSettings(state: MatchState, change: MatchSettingsChan
   };
 }
 
+/**
+ * Guarda o nome de quem saiu da sessão numa partida de que ele participou, para o
+ * placar continuar legível (RF-01.7). Não muda nada se ele não jogou ou já está guardado.
+ */
+export function rememberDepartedName(
+  state: MatchState,
+  playerId: PlayerId,
+  name: string,
+): MatchState {
+  if (state.departed?.[playerId] !== undefined) return state;
+  const played = state.score.competitors.some((key) =>
+    competitorPlayers(key, state).includes(playerId),
+  );
+  if (!played) return state;
+  return { ...state, departed: { ...state.departed, [playerId]: name } };
+}
+
 /** Jogadores por trás de uma chave do placar: o próprio jogador ou os membros do time. */
 export function competitorPlayers(key: ScoreKey, state: MatchState): PlayerId[] {
   const [kind, raw] = key.split(':');
