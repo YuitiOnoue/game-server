@@ -17,7 +17,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 
 ### FOD-01 — Começar o jogo
 - FOD-01.1 A Fodinha é uma opção do seletor **"Jogo"** da "Nova partida", depois do Impostor (IMP-01.8). Precisa de pelo menos **2 jogadores** na sessão; com menos, não é oferecida.
-- FOD-01.2 Escolhida, a "Nova partida" troca a configuração do placar por uma explicação curta, o campo **"Vidas iniciais"** (padrão 5) e o botão **"Começar Fodinha"**.
+- FOD-01.2 Escolhida, a "Nova partida" troca a configuração do placar por uma explicação curta, o campo **"Vidas iniciais"** (padrão 5, de 1 a 99) e o botão **"Começar Fodinha"**. Se a sessão já tem uma Fodinha em andamento, o botão vira **"Continuar Fodinha"** e abre a que está em andamento.
 - FOD-01.3 Com uma Fodinha em andamento, a aba Jogar do menu da sessão mostra **"Continuar Fodinha"**, que volta à tela do jogo.
 
 ### FOD-02 — Tela do jogo
@@ -32,7 +32,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 - FOD-03.3 Depois de guardar, as apostas voltam a 0 e a rodada atual sobe 1.
 
 ### FOD-04 — Rodadas
-- FOD-04.1 O botão **"Rodadas"** abre uma tabela com as rodadas fechadas: uma linha por rodada e uma coluna por jogador, com a aposta e a variação de vidas (ex.: "Rodada 3 · Beltrano: apostou 5, −2").
+- FOD-04.1 O botão **"Rodadas"** abre as rodadas fechadas, da mais recente para a primeira. Cada rodada é uma tabela com uma linha por jogador: a aposta e a variação de vidas (ex.: "Rodada 3 · Beltrano · apostou 5 · −2").
 - FOD-04.2 A tabela é só de consulta.
 
 ### FOD-05 — Desfazer
@@ -62,6 +62,5 @@ Decisões do Yuiti (2026-12-06):
 - A soma das apostas aparece na tela.
 - "Fechar rodada" registra em qual rodada cada um apostou quanto e perdeu quantas vidas.
 
-## Itens em aberto
-
-- Se a Fodinha pode ficar aberta junto com uma partida de placar, ou se segue a regra de uma partida ativa por sessão como o Impostor.
+Decisão da implementação (2026-12-06), a validar:
+- Como o Impostor, a Fodinha começa pela "Nova partida" e pode ficar aberta junto com partidas de placar e com o Impostor (uma por jogo, RF-01.3).
