@@ -46,7 +46,9 @@ export const MAX_PRESET_NAME = 40;
  * Completa uma configuração salva com os valores padrão. Protege presets salvos
  * (ou importados) com uma versão antiga do formato.
  */
-export function normalizePresetConfig(config: Partial<PresetConfig> | null | undefined): PresetConfig {
+export function normalizePresetConfig(
+  config: Partial<PresetConfig> | null | undefined,
+): PresetConfig {
   const match = config?.match;
   return {
     match: {
@@ -217,7 +219,8 @@ export function decodePresetShare(text: string): { name: string; config: PresetC
     const data: unknown = JSON.parse(text.slice(PRESET_QR_PREFIX.length));
     if (typeof data !== 'object' || data === null) return null;
     const { n, c } = data as { n?: unknown; c?: unknown };
-    if (typeof n !== 'string' || gameKey(n) === '' || typeof c !== 'object' || c === null) return null;
+    if (typeof n !== 'string' || gameKey(n) === '' || typeof c !== 'object' || c === null)
+      return null;
     return {
       name: n.trim().slice(0, MAX_PRESET_NAME),
       config: normalizePresetConfig(c as Partial<PresetConfig>),

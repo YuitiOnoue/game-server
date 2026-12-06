@@ -136,7 +136,10 @@ export function eliminate(state: TurnState, seat?: number): TurnState {
     const teamIndex = state.members.findIndex((team) => team.includes(playerId));
     if (teamIndex < 0) return state;
     const wasHolder = playerId === holder.player;
-    const next = { ...dropMember(state, teamIndex, playerId), eliminated: [...state.eliminated, playerId] };
+    const next = {
+      ...dropMember(state, teamIndex, playerId),
+      eliminated: [...state.eliminated, playerId],
+    };
     if (next.members[teamIndex].length === 0) return removeSeat(next, teamIndex, wasHolder);
     if (!wasHolder) return next;
     // O turno do eliminado acaba: a vez vai para o próximo time.
@@ -148,7 +151,11 @@ export function eliminate(state: TurnState, seat?: number): TurnState {
   }
   const at = state.order.indexOf(target);
   if (at < 0) return state;
-  return removeSeat({ ...state, eliminated: [...state.eliminated, target] }, target, at === state.current);
+  return removeSeat(
+    { ...state, eliminated: [...state.eliminated, target] },
+    target,
+    at === state.current,
+  );
 }
 
 /** Tira um participante da ordem ajustando quem tem a vez. */

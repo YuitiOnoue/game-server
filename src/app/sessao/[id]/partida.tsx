@@ -6,11 +6,12 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { IconButton } from '@/components/icon-button';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -71,11 +72,7 @@ export default function MatchScreen() {
   const [editValue, setEditValue] = useState('');
 
   if (!row || !state) {
-    return (
-      <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Partida não encontrada.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Partida não encontrada." />;
   }
 
   const names: Record<number, string> = { ...state.departed };
@@ -132,11 +129,15 @@ export default function MatchScreen() {
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {playing ? (
-          <View style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
+          <View
+            style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="small" themeColor="textSecondary">
               Vez de
             </ThemedText>
-            <ThemedText type="title" style={styles.turnName} accessibilityLabel={`Vez de ${holderText}`}>
+            <ThemedText
+              type="title"
+              style={styles.turnName}
+              accessibilityLabel={`Vez de ${holderText}`}>
               {holderText || 'Ninguém'}
             </ThemedText>
             {config.rules.reverse && (
@@ -150,7 +151,9 @@ export default function MatchScreen() {
                 key={turnNumber}
                 seconds={config.timer.seconds}
                 alert={config.timer.alert}
-                onExpire={config.timer.onExpire === 'pass' ? () => act({ type: 'pass' }) : undefined}
+                onExpire={
+                  config.timer.onExpire === 'pass' ? () => act({ type: 'pass' }) : undefined
+                }
               />
             )}
             <PrimaryButton label="Passar a vez" onPress={() => act({ type: 'pass' })} />
@@ -190,7 +193,8 @@ export default function MatchScreen() {
             )}
           </View>
         ) : (
-          <View style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
+          <View
+            style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="small" themeColor="textSecondary">
               Partida encerrada
             </ThemedText>
@@ -206,9 +210,7 @@ export default function MatchScreen() {
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <View style={styles.rowBetween}>
-            <ThemedText type="smallBold">
-              Placar · Rodada {currentRoundNumber(score)}
-            </ThemedText>
+            <ThemedText type="smallBold">Placar · Rodada {currentRoundNumber(score)}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {endText}, {winnerText}
             </ThemedText>
@@ -266,7 +268,8 @@ export default function MatchScreen() {
           )}
           {closedRounds(score) > 0 && (
             <ThemedText type="small" themeColor="textSecondary">
-              {closedRounds(score)} {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
+              {closedRounds(score)}{' '}
+              {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
             </ThemedText>
           )}
         </View>
@@ -282,7 +285,10 @@ export default function MatchScreen() {
                 size="medium"
                 style={styles.shortcut}
                 onPress={() =>
-                  router.push({ pathname: SHORTCUT_ROUTES[shortcut], params: { id: String(sessionId) } })
+                  router.push({
+                    pathname: SHORTCUT_ROUTES[shortcut],
+                    params: { id: String(sessionId) },
+                  })
                 }
               />
             ))}
@@ -344,7 +350,11 @@ export default function MatchScreen() {
       />
 
       {/* Desempate manual (RF-05.8). */}
-      <Modal visible={dialog === 'tieBreak'} transparent animationType="fade" onRequestClose={() => setDialog(null)}>
+      <Modal
+        visible={dialog === 'tieBreak'}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDialog(null)}>
         <View style={styles.modalContainer}>
           <View style={[styles.dialog, { backgroundColor: theme.background }]}>
             <ThemedText type="subtitle">Quem venceu o desempate?</ThemedText>
@@ -359,13 +369,22 @@ export default function MatchScreen() {
                 }}
               />
             ))}
-            <PrimaryButton label="Cancelar" variant="secondary" size="medium" onPress={() => setDialog(null)} />
+            <PrimaryButton
+              label="Cancelar"
+              variant="secondary"
+              size="medium"
+              onPress={() => setDialog(null)}
+            />
           </View>
         </View>
       </Modal>
 
       {/* Digitar os pontos da rodada (RF-05.5). */}
-      <Modal visible={editing !== null} transparent animationType="fade" onRequestClose={() => setEditing(null)}>
+      <Modal
+        visible={editing !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setEditing(null)}>
         <View style={styles.modalContainer}>
           <View style={[styles.dialog, { backgroundColor: theme.background }]}>
             <ThemedText type="subtitle">
@@ -374,7 +393,9 @@ export default function MatchScreen() {
             <TextField
               value={editValue}
               onChangeText={(text) =>
-                setEditValue(text.replace(config.scoring.allowNegative ? /[^0-9-]/g : /[^0-9]/g, ''))
+                setEditValue(
+                  text.replace(config.scoring.allowNegative ? /[^0-9-]/g : /[^0-9]/g, ''),
+                )
               }
               keyboardType="numbers-and-punctuation"
               maxLength={6}
@@ -384,13 +405,21 @@ export default function MatchScreen() {
               accessibilityLabel="Pontos da rodada"
             />
             <PrimaryButton label="Salvar" size="medium" onPress={saveEdit} />
-            <PrimaryButton label="Cancelar" variant="secondary" size="medium" onPress={() => setEditing(null)} />
+            <PrimaryButton
+              label="Cancelar"
+              variant="secondary"
+              size="medium"
+              onPress={() => setEditing(null)}
+            />
           </View>
         </View>
       </Modal>
 
       {/* Tela de troca de vez (RF-03.6). */}
-      <Modal visible={showHandoff} animationType="fade" onRequestClose={() => setSeenTurn(turnNumber)}>
+      <Modal
+        visible={showHandoff}
+        animationType="fade"
+        onRequestClose={() => setSeenTurn(turnNumber)}>
         <ThemedView style={[styles.center, styles.handoff]}>
           <ThemedText type="small" themeColor="textSecondary">
             Passe o celular para
@@ -419,10 +448,7 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

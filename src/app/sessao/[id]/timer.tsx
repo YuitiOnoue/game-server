@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -13,7 +13,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { getTimer, saveTimer } from '@/db/timer-repository';
 import {
@@ -30,6 +30,7 @@ import {
   type TimerMode,
   type TimerSettings,
 } from '@/domain/timer';
+import { useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
@@ -115,7 +116,8 @@ function Settings({
   onChange: (changes: Partial<TimerSettings>) => void;
 }) {
   const theme = useTheme();
-  const setAlert = (changes: Partial<TimerAlert>) => onChange({ alert: { ...settings.alert, ...changes } });
+  const setAlert = (changes: Partial<TimerAlert>) =>
+    onChange({ alert: { ...settings.alert, ...changes } });
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <SegmentedControl<TimerMode>
@@ -128,8 +130,16 @@ function Settings({
         {settings.mode === 'turn' ? 'Tempo de cada turno' : 'Tempo total de cada jogador'}
       </ThemedText>
       <DurationStepper value={settings.seconds} onChange={(seconds) => onChange({ seconds })} />
-      <CheckboxRow label="Vibrar ao zerar" checked={settings.alert.vibrate} onChange={(vibrate) => setAlert({ vibrate })} />
-      <CheckboxRow label="Bipe ao zerar" checked={settings.alert.sound} onChange={(sound) => setAlert({ sound })} />
+      <CheckboxRow
+        label="Vibrar ao zerar"
+        checked={settings.alert.vibrate}
+        onChange={(vibrate) => setAlert({ vibrate })}
+      />
+      <CheckboxRow
+        label="Bipe ao zerar"
+        checked={settings.alert.sound}
+        onChange={(sound) => setAlert({ sound })}
+      />
     </View>
   );
 }
@@ -146,7 +156,8 @@ function NewChessClock({
   const db = useDatabase();
   const start = () => onStart(sessionPlayersQuery(db, sessionId).all());
   const [count] = useState(() => sessionPlayersQuery(db, sessionId).all().length);
-  if (count < 2) return <Notice text="O relógio de xadrez precisa de pelo menos 2 jogadores na sessão." />;
+  if (count < 2)
+    return <Notice text="O relógio de xadrez precisa de pelo menos 2 jogadores na sessão." />;
   return (
     <>
       <Notice
@@ -176,41 +187,20 @@ function ChessClockView({
   const running = clock.runningSince !== null;
 
   // Relógio da tela e aviso de tempo esgotado, uma vez por jogador.
-  const latest = useRef({ clock, onChange, fireAlert });
-  useLayoutEffect(() => {
-    latest.current = { clock, onChange, fireAlert };
+  useTicker(running, () => {
+    const time = Date.now();
+    setNow(time);
+    const result = takeExpired(clock, time);
+    if (result.expired.length > 0) {
+      fireAlert();
+      onChange(result.clock);
+    }
   });
-  useEffect(() => {
-    if (!running) return;
-    const tick = () => {
-      const time = Date.now();
-      setNow(time);
-      const { clock: current, onChange: change, fireAlert: alertNow } = latest.current;
-      const result = takeExpired(current, time);
-      if (result.expired.length > 0) {
-        alertNow();
-        change(result.clock);
-      }
-    };
-    tick();
-    const interval = setInterval(tick, 250);
-    return () => clearInterval(interval);
-  }, [running]);
 
   // Ao sair da tela ou minimizar o app, o relógio pausa e fica salvo.
-  useEffect(() => {
-    const pause = () => {
-      const { clock: current, onChange: change } = latest.current;
-      if (current.runningSince !== null) change(pauseClock(current, Date.now()));
-    };
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') pause();
-    });
-    return () => {
-      subscription.remove();
-      pause();
-    };
-  }, []);
+  useOnLeave(() => {
+    if (clock.runningSince !== null) onChange(pauseClock(clock, Date.now()));
+  });
 
   const current = clock.players[clock.current];
   const currentLeft = clockRemaining(clock, clock.current, now);
@@ -222,7 +212,10 @@ function ChessClockView({
         <ThemedText type="small" themeColor="textSecondary">
           Vez de
         </ThemedText>
-        <ThemedText type="title" style={styles.centerText} accessibilityLabel={`Vez de ${current?.name}`}>
+        <ThemedText
+          type="title"
+          style={styles.centerText}
+          accessibilityLabel={`Vez de ${current?.name}`}>
           {current?.name}
         </ThemedText>
         <ThemedText
@@ -232,7 +225,11 @@ function ChessClockView({
           {formatRemaining(currentLeft)}
         </ThemedText>
         {running ? (
-          <PrimaryButton label="Próximo" style={styles.next} onPress={() => onChange(nextPlayer(clock, Date.now()))} />
+          <PrimaryButton
+            label="Próximo"
+            style={styles.next}
+            onPress={() => onChange(nextPlayer(clock, Date.now()))}
+          />
         ) : (
           <PrimaryButton
             label={clock.started ? 'Retomar' : 'Iniciar'}
@@ -250,7 +247,10 @@ function ChessClockView({
           const isCurrent = index === clock.current;
           return (
             <View key={player.id} style={styles.row}>
-              <ThemedText type={isCurrent ? 'smallBold' : 'default'} style={styles.grow} numberOfLines={1}>
+              <ThemedText
+                type={isCurrent ? 'smallBold' : 'default'}
+                style={styles.grow}
+                numberOfLines={1}>
                 {isCurrent ? '▶ ' : ''}
                 {player.name}
               </ThemedText>
@@ -266,7 +266,11 @@ function ChessClockView({
       </View>
 
       {running && (
-        <PrimaryButton label="Pausar" variant="secondary" onPress={() => onChange(pauseClock(clock, Date.now()))} />
+        <PrimaryButton
+          label="Pausar"
+          variant="secondary"
+          onPress={() => onChange(pauseClock(clock, Date.now()))}
+        />
       )}
       <PrimaryButton label="Novo relógio" variant="danger" onPress={() => setConfirmNew(true)} />
 
@@ -291,10 +295,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

@@ -7,12 +7,13 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { Notice } from '@/components/notice';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import {
   counterTypesQuery,
   createCounterType,
@@ -51,7 +52,9 @@ export default function CounterTypeScreen() {
   const [teams] = useState(() => {
     const draw = lastDrawQuery(db, sessionId).get();
     if (!draw) return [];
-    return groupMembersByTeam(draw.teamCount, drawMembersQuery(db, draw.id).all()).filter((t) => t.length > 0);
+    return groupMembersByTeam(draw.teamCount, drawMembersQuery(db, draw.id).all()).filter(
+      (t) => t.length > 0,
+    );
   });
   const existing = others.find((t) => t.id === editingId);
 
@@ -62,12 +65,7 @@ export default function CounterTypeScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (editingId !== null && !existing) {
-    return (
-      <ThemedView style={styles.center}>
-        <Stack.Screen options={{ title: 'Editar contador' }} />
-        <ThemedText themeColor="textSecondary">Contador não encontrado.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Contador não encontrado." title="Editar contador" />;
   }
 
   const otherNames = others.filter((t) => t.id !== editingId).map((t) => t.name);
@@ -198,17 +196,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.five,
   },
   section: {

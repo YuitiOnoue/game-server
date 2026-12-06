@@ -1,6 +1,11 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, Path, Polygon, Text as SvgText } from 'react-native-svg';
 
 import { targetRotation } from '@/domain/wheel';
@@ -11,7 +16,16 @@ const SIZE = 300;
 const C = SIZE / 2;
 const R = C - 4;
 /** Cores escuras o bastante para o texto branco (RNF-06). */
-const COLORS = ['#C2410C', '#1D4ED8', '#15803D', '#7E22CE', '#B91C1C', '#0F766E', '#A16207', '#BE185D'];
+const COLORS = [
+  '#C2410C',
+  '#1D4ED8',
+  '#15803D',
+  '#7E22CE',
+  '#B91C1C',
+  '#0F766E',
+  '#A16207',
+  '#BE185D',
+];
 const MAX_LABEL = 12;
 
 function point(angle: number, radius: number) {
@@ -34,7 +48,13 @@ function shortLabel(text: string) {
  * Disco da roleta (RF-06.3). Cada vez que `spin.key` muda, gira algumas voltas e para
  * com a opção `spin.index` sob o ponteiro, em `SPIN_DURATION_MS`.
  */
-export function Wheel({ options, spin }: { options: readonly string[]; spin: { key: number; index: number } | null }) {
+export function Wheel({
+  options,
+  spin,
+}: {
+  options: readonly string[];
+  spin: { key: number; index: number } | null;
+}) {
   const theme = useTheme();
   const rotation = useSharedValue(0);
   const count = options.length;
@@ -58,7 +78,9 @@ export function Wheel({ options, spin }: { options: readonly string[]; spin: { k
           {count === 1 ? (
             <Circle cx={C} cy={C} r={R} fill={COLORS[0]} />
           ) : (
-            options.map((_, i) => <Path key={i} d={slicePath(i, count)} fill={COLORS[i % COLORS.length]} />)
+            options.map((_, i) => (
+              <Path key={i} d={slicePath(i, count)} fill={COLORS[i % COLORS.length]} />
+            ))
           )}
           {options.map((option, i) => {
             const center = ((i + 0.5) * 360) / count;

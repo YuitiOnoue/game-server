@@ -63,8 +63,8 @@ export function Elimination({
       {guessing ? (
         <>
           <ThemedText themeColor="textSecondary">
-            Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou
-            a palavra?
+            Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou a
+            palavra?
           </ThemedText>
           <PrimaryButton label="Acertou" onPress={() => onAnswerGuess(true)} />
           <PrimaryButton label="Errou" variant="secondary" onPress={() => onAnswerGuess(false)} />

@@ -4,15 +4,17 @@ const PORT = 8081;
 
 /**
  * Testes de ponta a ponta na prévia web do app (Expo Router + expo-sqlite web).
- * Cada teste roda num contexto de navegador novo, com o banco local vazio.
+ * Cada teste roda num contexto de navegador novo, com o banco local vazio, então os
+ * testes podem rodar em paralelo. Dois workers dividem o tempo pela metade; mais que
+ * isso disputa CPU com o servidor de desenvolvimento e deixa os testes instáveis.
  * Primeira vez na máquina: `npx playwright install chromium`.
  */
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: true,
+  workers: 2,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'line' : 'list',
   use: {

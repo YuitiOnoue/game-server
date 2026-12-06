@@ -30,7 +30,11 @@ beforeEach(() => {
     .map((p) => p.id);
 });
 
-const drawTeams = () => saveDraw(db, sessionId, 'random', [[ids[0], ids[1]], [ids[2], ids[3]]]);
+const drawTeams = () =>
+  saveDraw(db, sessionId, 'random', [
+    [ids[0], ids[1]],
+    [ids[2], ids[3]],
+  ]);
 
 describe('resultado de jogo fora do app (RF-02.10)', () => {
   it('não registra sem sorteio', () => {

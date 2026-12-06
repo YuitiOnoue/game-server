@@ -43,14 +43,21 @@ describe('dedos na tela (RF-13)', () => {
     const firsts = new Set<string>();
     const random = seededRandom(7);
     for (let i = 0; i < 50; i++) {
-      const done = fingersTick(counting, HOLD_MS, random) as Extract<FingersState, { phase: 'done' }>;
+      const done = fingersTick(counting, HOLD_MS, random) as Extract<
+        FingersState,
+        { phase: 'done' }
+      >;
       firsts.add(Object.entries(done.numbers).find(([, n]) => n === 1)![0]);
     }
     expect(firsts.size).toBe(4);
   });
 
   it('trava os números mesmo depois que todos tiram os dedos (RF-13.7)', () => {
-    const done = fingersTick(fingersChanged(INITIAL_FINGERS, ['a', 'b'], 0), HOLD_MS, seededRandom(2));
+    const done = fingersTick(
+      fingersChanged(INITIAL_FINGERS, ['a', 'b'], 0),
+      HOLD_MS,
+      seededRandom(2),
+    );
     expect(fingersChanged(done, ['a'], HOLD_MS + 10)).toBe(done);
     expect(fingersChanged(done, ['a', 'b', 'c'], HOLD_MS + 10)).toBe(done);
     expect(fingersChanged(done, [], HOLD_MS + 20)).toBe(done);

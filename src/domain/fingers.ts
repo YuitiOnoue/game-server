@@ -28,7 +28,11 @@ function sameSet(a: readonly string[], b: readonly string[]): boolean {
  * dedos que entram ou saem não mudam nada, e só "Jogar de novo" volta ao início
  * (RF-13.7, com `INITIAL_FINGERS`).
  */
-export function fingersChanged(state: FingersState, ids: readonly string[], now: number): FingersState {
+export function fingersChanged(
+  state: FingersState,
+  ids: readonly string[],
+  now: number,
+): FingersState {
   if (state.phase === 'done') return state;
   if (ids.length < MIN_FINGERS) return INITIAL_FINGERS;
   if (state.phase === 'counting' && sameSet(state.ids, ids)) return state;

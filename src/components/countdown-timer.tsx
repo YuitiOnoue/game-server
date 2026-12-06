@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { formatRemaining, type TimerAlert } from '@/domain/timer';
+import { useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
 import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
 
@@ -47,43 +48,22 @@ export function CountdownTimer({
   const [left, setLeft] = useState(savedLeftMs ?? total);
   const [started, setStarted] = useState(savedLeftMs != null || autoStart);
 
-  // Guarda o tempo ao sair da tela ou minimizar o app.
-  const saveRef = useRef<() => void>(() => {});
-  const expireRef = useRef<() => void>(() => {});
-  useLayoutEffect(() => {
-    // Sem "Iniciar", não há o que guardar: volta parado no início.
-    saveRef.current = () => {
-      if (started) onSave?.(endsAt == null ? left : Math.max(0, endsAt - Date.now()));
-    };
-    expireRef.current = () => {
+  // Guarda o tempo ao sair da tela ou minimizar o app. Sem "Iniciar", não há o que
+  // guardar: volta parado no início.
+  useOnLeave(() => {
+    if (started) onSave?.(endsAt == null ? left : Math.max(0, endsAt - Date.now()));
+  });
+
+  useTicker(endsAt != null, () => {
+    if (endsAt == null) return;
+    const remaining = Math.max(0, endsAt - Date.now());
+    setLeft(remaining);
+    if (remaining === 0) {
+      setEndsAt(null);
       fireAlert();
       onExpire?.();
-    };
+    }
   });
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') saveRef.current();
-    });
-    return () => {
-      subscription.remove();
-      saveRef.current();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (endsAt == null) return;
-    const tick = () => {
-      const remaining = Math.max(0, endsAt - Date.now());
-      setLeft(remaining);
-      if (remaining === 0) {
-        setEndsAt(null);
-        expireRef.current();
-      }
-    };
-    tick();
-    const interval = setInterval(tick, 250);
-    return () => clearInterval(interval);
-  }, [endsAt]);
 
   const running = endsAt != null;
   const done = left === 0;

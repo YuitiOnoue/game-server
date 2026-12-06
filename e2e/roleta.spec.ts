@@ -48,7 +48,10 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
     await page.getByLabel('Opção 2').fill('Sushi');
     await button(page, 'Salvar lista').click();
 
-    await expect(page.getByRole('radio', { name: 'Comida' })).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('radio', { name: 'Comida' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
     expect(['Pizza', 'Sushi']).toContain(await spin(page));
 
     await button(page, 'Editar lista').click();

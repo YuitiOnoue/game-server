@@ -12,7 +12,12 @@ import {
   resetAllCounters,
   resetCounterType,
 } from '../counters-repository';
-import { createSession, deleteArchivedSession, archiveSession, sessionPlayersQuery } from '../sessions-repository';
+import {
+  createSession,
+  deleteArchivedSession,
+  archiveSession,
+  sessionPlayersQuery,
+} from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
 
@@ -29,7 +34,9 @@ function players() {
 }
 
 function values(typeId: number) {
-  return counterTypeByIdQuery(db, sessionId, typeId).get()!.entries.map((e) => e.value);
+  return counterTypeByIdQuery(db, sessionId, typeId)
+    .get()!
+    .entries.map((e) => e.value);
 }
 
 describe('contadores (RF-12)', () => {
@@ -49,7 +56,13 @@ describe('contadores (RF-12)', () => {
       players: [],
       teams: [[{ name: 'Ana' }], [{ name: 'Bia' }]],
     });
-    createCounterType(db, other, { name: 'Alheio', scope: 'player', initialValue: 0, players: [], teams: [] });
+    createCounterType(db, other, {
+      name: 'Alheio',
+      scope: 'player',
+      initialValue: 0,
+      players: [],
+      teams: [],
+    });
 
     const types = counterTypesQuery(db, sessionId).all();
     expect(types.map((t) => t.name)).toEqual(['Vidas', 'Moedas']);
@@ -108,7 +121,13 @@ describe('contadores (RF-12)', () => {
     deleteCounterType(db, sessionId, a);
     expect(counterTypesQuery(db, sessionId).all()).toEqual([]);
 
-    createCounterType(db, sessionId, { name: 'X', scope: 'player', initialValue: 0, players: players(), teams: [] });
+    createCounterType(db, sessionId, {
+      name: 'X',
+      scope: 'player',
+      initialValue: 0,
+      players: players(),
+      teams: [],
+    });
     archiveSession(db, sessionId);
     deleteArchivedSession(db, sessionId);
     expect(counterTypesQuery(db, sessionId).all()).toEqual([]);

@@ -15,6 +15,8 @@ export async function createSession(page: Page, name: string, players: string[])
   for (const player of players) {
     await input.fill(player);
     await input.press('Enter');
+    // Espera o campo limpar antes do próximo nome, senão um nome pode se perder.
+    await expect(input).toHaveValue('');
   }
   await page.getByRole('button', { name: 'Começar sessão' }).click();
   await expect(page.getByText('Dados e moeda')).toBeVisible();

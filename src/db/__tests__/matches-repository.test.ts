@@ -12,7 +12,14 @@ import {
   sessionMatchesQuery,
   startMatch,
 } from '../matches-repository';
-import { addPlayer, createSession, deleteArchivedSession, archiveSession, removePlayer, sessionPlayersQuery } from '../sessions-repository';
+import {
+  addPlayer,
+  createSession,
+  deleteArchivedSession,
+  archiveSession,
+  removePlayer,
+  sessionPlayersQuery,
+} from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
 
@@ -66,7 +73,9 @@ it('jogador que sai ou chega ajusta a partida (RF-01.7)', () => {
   removePlayer(db, sessionId, ids[1]);
   addPlayer(db, sessionId, 'Duda', { points: 3 });
   const state = activeMatchQuery(db, sessionId).get()!.state;
-  const duda = sessionPlayersQuery(db, sessionId).all().find((p) => p.name === 'Duda')!.id;
+  const duda = sessionPlayersQuery(db, sessionId)
+    .all()
+    .find((p) => p.name === 'Duda')!.id;
   expect(state.score.competitors).toEqual([...ids.map((id) => `p:${id}`), `p:${duda}`]);
   expect(state.score.frozen).toEqual([`p:${ids[1]}`]);
   expect(state.departed).toEqual({ [ids[1]]: 'Bruno' });
@@ -90,7 +99,9 @@ it('quem chega numa partida por time entra no time escolhido (RF-01.7)', () => {
     teams: [[ids[0], ids[1]], [ids[2]]],
   });
   addPlayer(db, sessionId, 'Duda', { team: 1 });
-  const duda = sessionPlayersQuery(db, sessionId).all().find((p) => p.name === 'Duda')!.id;
+  const duda = sessionPlayersQuery(db, sessionId)
+    .all()
+    .find((p) => p.name === 'Duda')!.id;
   const state = activeMatchQuery(db, sessionId).get()!.state;
   expect(state.turns.members[1]).toEqual([ids[2], duda]);
   expect(state.teams?.[1]).toEqual([ids[2], duda]);
@@ -100,5 +111,9 @@ it('lista as partidas da sessão na ordem (RF-01.8)', () => {
   const first = start();
   applyMatchAction(db, first, { type: 'finish' });
   const second = start();
-  expect(sessionMatchesQuery(db, sessionId).all().map((m) => m.id)).toEqual([first, second]);
+  expect(
+    sessionMatchesQuery(db, sessionId)
+      .all()
+      .map((m) => m.id),
+  ).toEqual([first, second]);
 });

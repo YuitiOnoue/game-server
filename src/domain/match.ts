@@ -81,14 +81,7 @@ type MatchCore = {
 
 /** Ações que podem ser desfeitas (RF-11.1). */
 export type UndoableAction =
-  | 'points'
-  | 'closeRound'
-  | 'pass'
-  | 'skip'
-  | 'reverse'
-  | 'eliminate'
-  | 'shuffle'
-  | 'finish';
+  'points' | 'closeRound' | 'pass' | 'skip' | 'reverse' | 'eliminate' | 'shuffle' | 'finish';
 
 export const undoLabel: Record<UndoableAction, string> = {
   points: 'Desfazer pontos',
@@ -215,7 +208,10 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
       return record(state, 'eliminate', { ...state, turns: eliminate(state.turns, action.seat) });
     case 'shuffleOrder':
       if (!playing) return state;
-      return record(state, 'shuffle', { ...state, turns: shuffleOrder(state.turns, action.random) });
+      return record(state, 'shuffle', {
+        ...state,
+        turns: shuffleOrder(state.turns, action.random),
+      });
     case 'dismissVictory': {
       const winners = pendingVictory(state);
       if (!winners) return state;
@@ -315,7 +311,10 @@ export type MatchSettingsChange = {
 };
 
 /** Aplica a mudança a uma configuração (da partida ou do preset, RF-10.5). */
-export function applySettingsToConfig(config: MatchConfig, change: MatchSettingsChange): MatchConfig {
+export function applySettingsToConfig(
+  config: MatchConfig,
+  change: MatchSettingsChange,
+): MatchConfig {
   const { timer: _timer, ...rest } = config;
   const timer = change.timer === undefined ? config.timer : (change.timer ?? undefined);
   return {
@@ -341,7 +340,10 @@ export function updateMatchSettings(state: MatchState, change: MatchSettingsChan
     config: apply(state.config),
     dismissedVictory: change.end ? null : state.dismissedVictory,
     undo: state.undo
-      ? { ...state.undo, previous: { ...state.undo.previous, config: apply(state.undo.previous.config) } }
+      ? {
+          ...state.undo,
+          previous: { ...state.undo.previous, config: apply(state.undo.previous.config) },
+        }
       : null,
   };
 }

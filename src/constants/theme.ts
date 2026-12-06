@@ -79,3 +79,14 @@ export const Spacing = {
 } as const;
 
 export const MaxContentWidth = 800;
+
+/**
+ * Conteúdo rolável das telas: largura máxima centralizada e margem padrão (RNF-06).
+ * Use com `...ScreenContent` no `contentContainerStyle` e acrescente o `gap` da tela.
+ */
+export const ScreenContent = {
+  width: '100%',
+  maxWidth: MaxContentWidth,
+  alignSelf: 'center',
+  padding: Spacing.four,
+} as const;

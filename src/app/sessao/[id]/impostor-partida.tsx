@@ -12,7 +12,7 @@ import { Round } from '@/components/impostor/round';
 import { KeepAwake } from '@/components/keep-awake';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   answerImpostorGuess,
   cancelImpostorClosedVote,
@@ -96,7 +96,11 @@ export default function ImpostorGameScreen() {
     return (
       <ThemedView style={styles.container}>
         <KeepAwake />
-        <Distribution game={game} nameOf={nameOf} onConfirm={() => confirmImpostorReveal(db, row.id)} />
+        <Distribution
+          game={game}
+          nameOf={nameOf}
+          onConfirm={() => confirmImpostorReveal(db, row.id)}
+        />
       </ThemedView>
     );
   } else if (game.phase === 'guess' || notice) {
@@ -154,10 +158,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
 });

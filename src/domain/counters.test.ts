@@ -41,7 +41,10 @@ describe('contadores (RF-12)', () => {
 
   it('não passa dos limites', () => {
     const entries = createEntries('player', MAX_COUNTER_VALUE, players, []);
-    expect(adjustAll(entries, 1).map((e) => e.value)).toEqual([MAX_COUNTER_VALUE, MAX_COUNTER_VALUE]);
+    expect(adjustAll(entries, 1).map((e) => e.value)).toEqual([
+      MAX_COUNTER_VALUE,
+      MAX_COUNTER_VALUE,
+    ]);
   });
 
   it('zerar volta ao valor inicial (RF-12.5)', () => {
@@ -69,10 +72,14 @@ describe('contadores (RF-12)', () => {
     expect(validateCounterName('vidas', ['Vidas'])).toBe('nameDuplicate');
     expect(validateCounterName('Moedas', ['Vidas'])).toBeNull();
     const counts = { players: 2, teams: 0 };
-    expect(validateNewCounterType({ name: 'Vidas', initialText: 'x', scope: 'player' }, [], counts)).toBe(
-      'initialInvalid',
-    );
-    expect(validateNewCounterType({ name: 'Vidas', initialText: '3', scope: 'team' }, [], counts)).toBe('noTeams');
-    expect(validateNewCounterType({ name: 'Vidas', initialText: '3', scope: 'player' }, [], counts)).toBeNull();
+    expect(
+      validateNewCounterType({ name: 'Vidas', initialText: 'x', scope: 'player' }, [], counts),
+    ).toBe('initialInvalid');
+    expect(
+      validateNewCounterType({ name: 'Vidas', initialText: '3', scope: 'team' }, [], counts),
+    ).toBe('noTeams');
+    expect(
+      validateNewCounterType({ name: 'Vidas', initialText: '3', scope: 'player' }, [], counts),
+    ).toBeNull();
   });
 });

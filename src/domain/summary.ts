@@ -50,7 +50,11 @@ export function buildSessionSummary(
     if ('external' in entry) {
       const result = entry.external;
       for (const { member, kind } of resultCredits(result)) {
-        credit(member.playerId, names[member.playerId] ?? member.name, kind === 'win' ? 'wins' : 'draws');
+        credit(
+          member.playerId,
+          names[member.playerId] ?? member.name,
+          kind === 'win' ? 'wins' : 'draws',
+        );
       }
       return { number, text: `${gameLabel(result)}: ${outcomeText(result)}`, finished: true };
     }

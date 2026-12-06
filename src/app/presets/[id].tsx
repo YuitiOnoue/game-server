@@ -11,12 +11,13 @@ import {
   MatchConfigForm,
   type MatchForm,
 } from '@/components/match-config-form';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   createPreset,
   deletePreset,
@@ -24,11 +25,7 @@ import {
   getPreset,
   updatePreset,
 } from '@/db/presets-repository';
-import {
-  DEFAULT_PRESET_CONFIG,
-  MAX_PRESET_NAME,
-  presetNameErrorMessage,
-} from '@/domain/preset';
+import { DEFAULT_PRESET_CONFIG, MAX_PRESET_NAME, presetNameErrorMessage } from '@/domain/preset';
 import { MAX_WEIGHT, type RankingWeights } from '@/domain/ranking';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -57,11 +54,7 @@ export default function PresetEditorScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (!isNew && !initial) {
-    return (
-      <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Preset não encontrado.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Preset não encontrado." />;
   }
 
   const endValid = endValueOf(form) !== null;
@@ -89,7 +82,9 @@ export default function PresetEditorScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: isNew ? 'Novo preset' : 'Editar preset' }} />
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, bottomInset]}
+        keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Nome do jogo</ThemedText>
           <TextField
@@ -111,7 +106,8 @@ export default function PresetEditorScreen() {
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Pesos do ranking</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Quanto cada critério conta na força dos jogadores ao sortear times ranqueados neste jogo.
+            Quanto cada critério conta na força dos jogadores ao sortear times ranqueados neste
+            jogo.
           </ThemedText>
           {WEIGHT_LABELS.map(({ key, label }) => (
             <View key={key} style={styles.weightRow}>
@@ -138,10 +134,16 @@ export default function PresetEditorScreen() {
             <PrimaryButton
               label="Compartilhar por QR code"
               variant="secondary"
-              onPress={() => router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })}
+              onPress={() =>
+                router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })
+              }
             />
             <PrimaryButton label="Duplicar" variant="secondary" onPress={duplicate} />
-            <PrimaryButton label="Excluir" variant="danger" onPress={() => setConfirmDelete(true)} />
+            <PrimaryButton
+              label="Excluir"
+              variant="danger"
+              onPress={() => setConfirmDelete(true)}
+            />
           </>
         )}
       </ScrollView>
@@ -163,16 +165,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

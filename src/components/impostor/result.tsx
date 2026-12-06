@@ -29,11 +29,11 @@ export function Result({ game, nameOf, onDone, onUndo }: ResultProps) {
   return (
     <>
       <View
-        style={[
-          styles.banner,
-          { backgroundColor: impostorsWon ? theme.danger : theme.accent },
-        ]}>
-        <ThemedText type="subtitle" style={[styles.center, { color: theme.onAccent }]} accessibilityRole="header">
+        style={[styles.banner, { backgroundColor: impostorsWon ? theme.danger : theme.accent }]}>
+        <ThemedText
+          type="subtitle"
+          style={[styles.center, { color: theme.onAccent }]}
+          accessibilityRole="header">
           {impostorsWon
             ? plural
               ? 'Os impostores venceram!'

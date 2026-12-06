@@ -7,7 +7,7 @@ import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   activeImpostorGameQuery,
   cancelImpostorGame,
@@ -40,7 +40,10 @@ export default function ImpostorMenuScreen() {
     sessionId,
   );
   const finished = useDbQuery(
-    () => finishedImpostorGamesQuery(db, sessionId).all().map((g) => g.state),
+    () =>
+      finishedImpostorGamesQuery(db, sessionId)
+        .all()
+        .map((g) => g.state),
     [impostorGames],
     sessionId,
   );
@@ -96,7 +99,9 @@ export default function ImpostorMenuScreen() {
         {canOfferImpostor(players.length) && (
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="smallBold">Palavras dos jogadores</ThemedText>
-            <ThemedText themeColor="textSecondary" accessibilityLabel={`Palavras restantes: ${remaining}`}>
+            <ThemedText
+              themeColor="textSecondary"
+              accessibilityLabel={`Palavras restantes: ${remaining}`}>
               {remaining === 0
                 ? 'Nenhuma palavra guardada.'
                 : `${remaining} ${remaining === 1 ? 'palavra restante' : 'palavras restantes'}.`}
@@ -134,10 +139,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

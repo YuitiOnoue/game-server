@@ -92,7 +92,12 @@ describe('configuração (IMP-01)', () => {
   });
 
   it('ajusta a configuração salva aos jogadores atuais (IMP-01.9)', () => {
-    const saved = { ...multi, masterId: 99, impostorCount: 5, timer: { enabled: true, seconds: 5 } };
+    const saved = {
+      ...multi,
+      masterId: 99,
+      impostorCount: 5,
+      timer: { enabled: true, seconds: 5 },
+    };
     const config = normalizeConfig(saved, PLAYERS);
     expect(config.masterId).toBeNull();
     expect(config.impostorCount).toBe(3);
@@ -139,7 +144,8 @@ describe('distribuição secreta (IMP-02)', () => {
 
   it('sorteio varia com a semente', () => {
     const drawn = new Set<number>();
-    for (let seed = 1; seed <= 50; seed++) drawn.add(drawImpostors([1, 2, 3, 4], 1, seededRandom(seed))[0]);
+    for (let seed = 1; seed <= 50; seed++)
+      drawn.add(drawImpostors([1, 2, 3, 4], 1, seededRandom(seed))[0]);
     expect(drawn.size).toBe(4);
   });
 
@@ -190,8 +196,14 @@ describe('rodada única (IMP-06.6)', () => {
 
   it('eliminar inocente ou ninguém: o impostor escapou', () => {
     const round = inRound(master, [3]);
-    expect(applyVote(round, 2, rnd).result).toEqual({ winner: 'impostors', reason: 'impostorEscaped' });
-    expect(applyVote(round, null, rnd).result).toEqual({ winner: 'impostors', reason: 'impostorEscaped' });
+    expect(applyVote(round, 2, rnd).result).toEqual({
+      winner: 'impostors',
+      reason: 'impostorEscaped',
+    });
+    expect(applyVote(round, null, rnd).result).toEqual({
+      winner: 'impostors',
+      reason: 'impostorEscaped',
+    });
   });
 
   it('palpite durante a rodada: errar elimina e os inocentes vencem (IMP-04.5)', () => {
@@ -199,7 +211,11 @@ describe('rodada única (IMP-06.6)', () => {
     const wrong = guessDuringRound(round, 3, false, rnd);
     expect(wrong.ok && wrong.game.result?.winner).toBe('innocents');
     const right = guessDuringRound(round, 3, true, rnd);
-    expect(right.ok && right.game.result).toEqual({ winner: 'impostors', reason: 'wordGuessed', guesserId: 3 });
+    expect(right.ok && right.game.result).toEqual({
+      winner: 'impostors',
+      reason: 'wordGuessed',
+      guesserId: 3,
+    });
   });
 });
 
@@ -319,7 +335,14 @@ describe('votação fechada (IMP-05.2, IMP-05.3)', () => {
 
   it('o mais votado sai', () => {
     let game = startClosedVote(inRound(closed, [3, 5]));
-    for (const [voter, target] of [[2, 3], [3, 2], [4, 3], [5, 2], [6, 3], [7, 3]]) {
+    for (const [voter, target] of [
+      [2, 3],
+      [3, 2],
+      [4, 3],
+      [5, 2],
+      [6, 3],
+      [7, 3],
+    ]) {
       expect(nextVoter(game)).toBe(voter);
       game = castBallot(game, target, rnd);
     }
@@ -332,7 +355,14 @@ describe('votação fechada (IMP-05.2, IMP-05.3)', () => {
     expect(tallyBallots({ 1: 2, 2: 1, 3: 4, 4: 3 })).toBeNull();
     expect(tallyBallots({ 1: 2, 2: 1, 3: 2 })).toBe(2);
     let game = startClosedVote(inRound(closed, [3, 5]));
-    for (const [, target] of [[2, 3], [3, 2], [4, 3], [5, 2], [6, 4], [7, 6]]) {
+    for (const [, target] of [
+      [2, 3],
+      [3, 2],
+      [4, 3],
+      [5, 2],
+      [6, 4],
+      [7, 6],
+    ]) {
       game = castBallot(game, target, rnd);
     }
     expect(game.eliminated).toEqual([]);
@@ -385,7 +415,13 @@ describe('desfazer (IMP-06.4)', () => {
 describe('pontos na sessão (IMP-07)', () => {
   it('cada um do lado vencedor ganha os pontos do lado', () => {
     const game = answerGuess(applyVote(inRound(master, [3]), 3, rnd), false, rnd);
-    expect([...pointsOf(game)]).toEqual([[2, 1], [4, 1], [5, 1], [6, 1], [7, 1]]);
+    expect([...pointsOf(game)]).toEqual([
+      [2, 1],
+      [4, 1],
+      [5, 1],
+      [6, 1],
+      [7, 1],
+    ]);
     const impostorWin = applyVote(inRound(master, [3]), 2, rnd);
     expect([...pointsOf(impostorWin)]).toEqual([[3, 2]]);
   });
@@ -398,7 +434,12 @@ describe('pontos na sessão (IMP-07)', () => {
     const standings = impostorStandings([a, b, open], names);
     expect(standings[0]).toEqual({ playerId: 3, name: 'Carla', points: 2, wins: 1 });
     expect(standings.find((s) => s.playerId === 1)).toBeUndefined();
-    expect(standings.find((s) => s.playerId === 2)).toEqual({ playerId: 2, name: 'Bruno', points: 1, wins: 1 });
+    expect(standings.find((s) => s.playerId === 2)).toEqual({
+      playerId: 2,
+      name: 'Bruno',
+      points: 1,
+      wins: 1,
+    });
   });
 });
 

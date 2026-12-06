@@ -21,7 +21,11 @@ export function ImpostorScoreboard({
       {standings.map((s) => {
         const text = `${s.points} ${s.points === 1 ? 'ponto' : 'pontos'}`;
         return (
-          <View key={s.playerId} style={styles.row} accessible accessibilityLabel={`${s.name}: ${text}`}>
+          <View
+            key={s.playerId}
+            style={styles.row}
+            accessible
+            accessibilityLabel={`${s.name}: ${text}`}>
             <ThemedText style={styles.grow}>{s.name}</ThemedText>
             <ThemedText themeColor="textSecondary">{text}</ThemedText>
           </View>

@@ -20,7 +20,10 @@ export function Notice({ text, tone = 'info', accessibilityLabel }: NoticeProps)
   if (tone === 'success') {
     return (
       <View
-        style={[styles.strip, { backgroundColor: theme.successSoft, borderLeftColor: theme.success }]}>
+        style={[
+          styles.strip,
+          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
+        ]}>
         <ThemedText
           type="smallBold"
           accessibilityLabel={accessibilityLabel}

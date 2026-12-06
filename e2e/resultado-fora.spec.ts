@@ -38,6 +38,8 @@ test.describe('Resultado de jogo fora do app (RF-02.10)', () => {
     await page.getByRole('button', { name: 'Informar resultado' }).click();
     await page.getByRole('button', { name: 'Empate' }).click();
     await page.getByRole('button', { name: 'Sortear', exact: true }).first().click();
+    // Espera o aviso fechar: durante a animação, o botão dele ainda está na tela.
+    await expect(page.getByText('Sortear novos times?')).toHaveCount(0);
     await drawTeams(page);
     // Novo sorteio: o resultado anterior fica na sessão, e o card aceita outro.
     await expect(page.getByLabel(/^Resultado:/)).toHaveCount(0);

@@ -62,14 +62,20 @@ export function SwipeToReveal({ label = 'Deslize para revelar', onReveal }: Swip
       accessibilityActions={[{ name: 'activate', label: 'Revelar' }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && onReveal()}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.track, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+      style={[
+        styles.track,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+      ]}>
       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
         {label} →
       </ThemedText>
       <Animated.View
         testID="swipe-handle"
         {...responder.panHandlers}
-        style={[styles.handle, { backgroundColor: theme.accent, transform: [{ translateX: offset }] }]}>
+        style={[
+          styles.handle,
+          { backgroundColor: theme.accent, transform: [{ translateX: offset }] },
+        ]}>
         <ThemedText type="subtitle" style={{ color: theme.onAccent }}>
           »
         </ThemedText>
