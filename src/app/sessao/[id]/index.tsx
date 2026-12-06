@@ -169,17 +169,12 @@ export default function SessionMenuScreen() {
                 <PrimaryButton
                   label="Continuar Impostor"
                   icon="incognito"
-                  onPress={() => {
-                    // Por baixo fica o menu do Impostor, para onde a partida volta ao terminar.
-                    router.push({
-                      pathname: '/sessao/[id]/impostor',
-                      params: { id: String(sessionId) },
-                    });
+                  onPress={() =>
                     router.push({
                       pathname: '/sessao/[id]/impostor-partida',
                       params: { id: String(sessionId), gameId: String(activeImpostor.id) },
-                    });
-                  }}
+                    })
+                  }
                 />
               )}
             </View>
