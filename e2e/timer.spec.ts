@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -16,6 +16,7 @@ test.describe('Timer (RF-04)', () => {
   });
 
   test('tempo por turno: inicia, pausa, zera e reinicia', async ({ page }) => {
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Timer').click();
     await expect(page.getByLabel('Tempo restante: 1:00')).toBeVisible();
     await button(page, 'Diminuir duração').click();
@@ -35,6 +36,7 @@ test.describe('Timer (RF-04)', () => {
   });
 
   test('por jogador: passa a vez, desconta de quem joga e avisa quando acaba', async ({ page }) => {
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Timer').click();
     await page.getByRole('radio', { name: 'Por jogador' }).click();
     for (let i = 0; i < 5; i++) await button(page, 'Diminuir duração').click();
@@ -58,6 +60,7 @@ test.describe('Timer (RF-04)', () => {
     // Ao sair e voltar, o relógio volta pausado de onde parou.
     await page.clock.fastForward(1_000);
     await page.goBack();
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Timer').click();
     await expect(page.getByLabel('Ana: 0:05', { exact: true })).toBeVisible();
     await expect(button(page, 'Retomar')).toBeVisible();
@@ -70,6 +73,7 @@ test.describe('Timer (RF-04)', () => {
   test('por jogador com "resetar ao passar": quem passa volta ao tempo inicial (RF-04.11)', async ({
     page,
   }) => {
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Timer').click();
     await page.getByRole('radio', { name: 'Por jogador' }).click();
     await page.getByRole('checkbox', { name: 'Resetar o tempo ao passar a vez' }).click();
@@ -84,6 +88,7 @@ test.describe('Timer (RF-04)', () => {
   test('relógio de xadrez: ritmo, incremento e tempo esgotado (RF-04.10, RF-04.13)', async ({
     page,
   }) => {
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Timer').click();
     await page.getByRole('radio', { name: 'Relógio de xadrez' }).click();
     await page.getByRole('radio', { name: '1 minutos mais 0 segundos' }).click();
@@ -105,6 +110,7 @@ test.describe('Timer (RF-04)', () => {
 
     // Ao sair e voltar, o relógio volta pausado.
     await page.goBack();
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Timer').click();
     await expect(button(page, 'Retomar')).toBeVisible();
     await button(page, 'Retomar').click();

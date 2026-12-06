@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Duda'];
 
@@ -146,9 +146,11 @@ test.describe('Sortear times (RF-02)', () => {
     await page.getByRole('button', { name: 'Confirmar times' }).click();
     await page.getByText('Voltar ao menu').click();
 
+    await openMenuTab(page, 'Sessão');
     await page.getByText('Jogadores', { exact: true }).click();
     await page.getByLabel('Remover Bruno').click();
     await page.goBack();
+    await openMenuTab(page, 'Jogar');
     await expect(page.getByLabel('Time 1: Ana').filter({ visible: true })).toBeVisible();
     await expect(page.getByLabel('Time 2: Carla, Duda').filter({ visible: true })).toBeVisible();
   });

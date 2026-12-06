@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -18,6 +18,7 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
   test.beforeEach(async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
+    await openMenuTab(page, 'Ferramentas');
     await button(page, 'Roleta').click();
   });
 

@@ -9,6 +9,7 @@ import { LastDrawCard } from '@/components/last-draw-card';
 import { PlayerChips } from '@/components/player-chips';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { SessionMenuTabs, type SessionMenuTab } from '@/components/session-menu-tabs';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
@@ -23,19 +24,18 @@ import { matches, players as playersTable, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { canOfferImpostor } from '@/domain/impostor';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'archive' | null;
 
 /** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
 export default function SessionMenuScreen() {
-  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [tab, setTab] = useState<SessionMenuTab>('jogar');
 
   const sessionRows = useDbQuery(
     () => sessionByIdQuery(db, sessionId).all(),
@@ -92,7 +92,8 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
-      | '/sessao/[id]/dedos',
+      | '/sessao/[id]/dedos'
+      | '/sessao/[id]/historico',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
 
   const archive = () => {
@@ -108,75 +109,93 @@ export default function SessionMenuScreen() {
       <Stack.Screen options={{ title: session.name }} />
       {/* Tela ligada enquanto a sessão está aberta (RNF-07). */}
       <KeepAwake />
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
-          <PlayerChips names={players.map((p) => p.name)} />
-        </View>
+      <ScrollView contentContainerStyle={styles.content}>
+        {tab === 'jogar' && (
+          <>
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
+              <PlayerChips names={players.map((p) => p.name)} />
+            </View>
 
-        {/* Último sorteio de times (RF-02.9) e resultado de jogo fora do app (RF-02.10). */}
-        {lastDraw && (
-          <LastDrawCard
-            sessionId={sessionId}
-            draw={lastDraw}
-            hasActiveMatch={activeMatch !== null}
-          />
+            {/* Último sorteio de times (RF-02.9) e resultado de jogo fora do app (RF-02.10). */}
+            {lastDraw && (
+              <LastDrawCard
+                sessionId={sessionId}
+                draw={lastDraw}
+                hasActiveMatch={activeMatch !== null}
+              />
+            )}
+
+            <View style={styles.menu}>
+              {/* Partida (RF-01.3): uma em andamento por vez. */}
+              {activeMatch ? (
+                <PrimaryButton
+                  label="Continuar partida"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/sessao/[id]/partida',
+                      params: { id: String(sessionId), matchId: String(activeMatch.id) },
+                    })
+                  }
+                />
+              ) : (
+                <PrimaryButton
+                  label="Nova partida"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/sessao/[id]/partida-nova',
+                      params: { id: String(sessionId) },
+                    })
+                  }
+                />
+              )}
+              {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
+              {players.length >= 2 && (
+                <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
+              )}
+              {/* Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores. */}
+              {canOfferImpostor(players.length) && (
+                <PrimaryButton label="Impostor" onPress={() => goTo('/sessao/[id]/impostor')} />
+              )}
+            </View>
+          </>
         )}
 
-        <View style={styles.menu}>
-          {/* Partida (RF-01.3): uma em andamento por vez. */}
-          {activeMatch ? (
+        {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1) e histórico (RF-06.11). */}
+        {tab === 'ferramentas' && (
+          <View style={styles.menu}>
+            <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
+            <PrimaryButton label="Roleta" onPress={() => goTo('/sessao/[id]/roleta')} />
+            <PrimaryButton label="Timer" onPress={() => goTo('/sessao/[id]/timer')} />
+            <PrimaryButton label="Contadores" onPress={() => goTo('/sessao/[id]/contadores')} />
+            <PrimaryButton label="Dedos na tela" onPress={() => goTo('/sessao/[id]/dedos')} />
             <PrimaryButton
-              label="Continuar partida"
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/partida',
-                  params: { id: String(sessionId), matchId: String(activeMatch.id) },
-                })
-              }
+              label="Histórico de jogadas"
+              variant="secondary"
+              onPress={() => goTo('/sessao/[id]/historico')}
             />
-          ) : (
+          </View>
+        )}
+
+        {tab === 'sessao' && (
+          <View style={styles.menu}>
+            <PrimaryButton label="Jogadores" onPress={() => goTo('/sessao/[id]/jogadores')} />
             <PrimaryButton
-              label="Nova partida"
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/partida-nova',
-                  params: { id: String(sessionId) },
-                })
-              }
+              label="Trocar sessão"
+              variant="secondary"
+              onPress={() => router.push('/sessoes')}
             />
-          )}
-          {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
-          {players.length >= 2 && (
-            <PrimaryButton label="Sortear times" onPress={() => goTo('/sessao/[id]/sortear')} />
-          )}
-          {/* Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores, terceiro item do menu. */}
-          {canOfferImpostor(players.length) && (
-            <PrimaryButton label="Impostor" onPress={() => goTo('/sessao/[id]/impostor')} />
-          )}
-          <PrimaryButton label="Dados e moeda" onPress={() => goTo('/sessao/[id]/dados')} />
-          {/* Utilitários da Fase 4, depois de "Dados e moeda" (RF-06.3, RF-04, RF-12.1, RF-13.1). */}
-          <PrimaryButton label="Roleta" onPress={() => goTo('/sessao/[id]/roleta')} />
-          <PrimaryButton label="Timer" onPress={() => goTo('/sessao/[id]/timer')} />
-          <PrimaryButton label="Contadores" onPress={() => goTo('/sessao/[id]/contadores')} />
-          <PrimaryButton label="Dedos na tela" onPress={() => goTo('/sessao/[id]/dedos')} />
-          <PrimaryButton
-            label="Jogadores"
-            variant="secondary"
-            onPress={() => goTo('/sessao/[id]/jogadores')}
-          />
-          <PrimaryButton
-            label="Trocar sessão"
-            variant="secondary"
-            onPress={() => router.push('/sessoes')}
-          />
-          <PrimaryButton
-            label="Encerrar sessão"
-            variant="danger"
-            onPress={() => setDialog('archive')}
-          />
-        </View>
+            <PrimaryButton
+              label="Encerrar sessão"
+              variant="danger"
+              onPress={() => setDialog('archive')}
+            />
+          </View>
+        )}
       </ScrollView>
+
+      {/* Menu em abas: Jogar, Ferramentas e Sessão (RF-01.13). */}
+      <SessionMenuTabs value={tab} onChange={setTab} />
 
       <ConfirmDialog
         visible={dialog === 'archive'}
@@ -209,6 +228,7 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.four,
+    paddingBottom: Spacing.four,
   },
   card: {
     padding: Spacing.three,

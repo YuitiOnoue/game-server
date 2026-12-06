@@ -1,11 +1,12 @@
 import { expect, test } from './fixtures';
 
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.describe('Jogadores da sessão (RF-01.7)', () => {
   test.beforeEach(async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Truco', ['Ana', 'Bruno']);
+    await openMenuTab(page, 'Sessão');
     await page.getByText('Jogadores', { exact: true }).click();
     await expect(page.getByLabel('Nome do novo jogador')).toBeVisible();
   });
@@ -30,6 +31,7 @@ test.describe('Jogadores da sessão (RF-01.7)', () => {
     await expect(visibleText(page, 'Jogadores (2)')).toBeVisible();
 
     await page.goBack();
+    await openMenuTab(page, 'Jogar');
     const chips = visibleText(page, /^(Carla|Beto)$/);
     await expect(chips).toHaveText(['Carla', 'Beto']);
     await expect(visibleText(page, 'Jogadores (2)')).toBeVisible();
@@ -40,7 +42,7 @@ test.describe('Jogadores da sessão (RF-01.7)', () => {
     await expect(page.getByLabel('Remover Bruno')).toBeDisabled();
     await expect(visibleText(page, 'A sessão precisa de pelo menos 1 jogador.')).toBeVisible();
     await page.goBack();
-    await expect(page.getByText('Dados e moeda')).toBeVisible();
+    await expect(visibleText(page, 'Trocar sessão')).toBeVisible();
     await expect(visibleText(page, 'Sortear times')).toHaveCount(0);
   });
 });
@@ -70,6 +72,7 @@ test.describe('Ordenar jogadores (RF-01.12)', () => {
     await button(page, 'Encerrar').click();
     await button(page, 'Voltar ao menu').click();
 
+    await openMenuTab(page, 'Sessão');
     await page.getByText('Jogadores', { exact: true }).click();
     await button(page, 'Ordenar').click();
     await button(page, 'Alfabética').click();
@@ -86,12 +89,14 @@ test.describe('Ordenar jogadores (RF-01.12)', () => {
     // A nova ordem aparece no menu.
     await button(page, 'Por colocação').click();
     await page.goBack();
+    await openMenuTab(page, 'Jogar');
     await expect(visibleText(page, /^(Ana|Bruno|Carla)$/)).toHaveText(['Bruno', 'Ana', 'Carla']);
   });
 
   test('"Por colocação" fica desativado sem partida encerrada', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Mesa', ['Ana', 'Bruno']);
+    await openMenuTab(page, 'Sessão');
     await page.getByText('Jogadores', { exact: true }).click();
     await button(page, 'Ordenar').click();
     await expect(button(page, 'Por colocação')).toBeDisabled();
