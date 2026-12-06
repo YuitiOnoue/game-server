@@ -25,6 +25,7 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/contadores" options={{ title: 'Contadores' }} />
           <Stack.Screen name="sessao/[id]/contador" options={{ title: 'Contador' }} />
           <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
+          <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
           <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
           <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
           <Stack.Screen
@@ -57,6 +58,8 @@ export default function RootLayout() {
           <Stack.Screen name="dicionario/adicionar" options={{ title: 'Adicionar palavras' }} />
           <Stack.Screen name="dicionario/palavra" options={{ title: 'Palavra' }} />
           <Stack.Screen name="dicionario/compartilhar" options={{ title: 'Compartilhar' }} />
+          <Stack.Screen name="dicionario/qr" options={{ title: 'QR code' }} />
+          <Stack.Screen name="dicionario/ler-qr" options={{ title: 'Ler QR code' }} />
           <Stack.Screen
             name="sessao/[id]/partida-ajustes"
             options={{ title: 'Ajustes da partida' }}

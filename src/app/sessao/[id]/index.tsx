@@ -110,6 +110,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
       | '/sessao/[id]/dedos'
+      | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/historico',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
@@ -207,7 +208,7 @@ export default function SessionMenuScreen() {
           </>
         )}
 
-        {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1) e histórico (RF-06.11). */}
+        {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1, RF-08.8) e histórico (RF-06.11). */}
         {tab === 'ferramentas' && (
           <View style={styles.menu}>
             <PrimaryButton
@@ -234,6 +235,11 @@ export default function SessionMenuScreen() {
               label="Dedos na tela"
               icon={UTILITY_ICONS.dedos}
               onPress={() => goTo('/sessao/[id]/dedos')}
+            />
+            <PrimaryButton
+              label="Palavras"
+              icon={UTILITY_ICONS.palavras}
+              onPress={() => goTo('/sessao/[id]/palavras')}
             />
             <PrimaryButton
               label="Histórico de jogadas"

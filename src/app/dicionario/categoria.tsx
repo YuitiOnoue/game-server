@@ -83,6 +83,17 @@ export default function DictionaryCategoryScreen() {
             }
           />
         )}
+        {/* RF-08.9: QR code para categorias pequenas; a tela avisa se não couber. */}
+        {words.length > 0 && (
+          <PrimaryButton
+            label="QR code"
+            icon="qrcode"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/dicionario/qr', params: { categoria: label } })
+            }
+          />
+        )}
         {words.length > 0 && (
           <PrimaryButton
             label="Excluir categoria"

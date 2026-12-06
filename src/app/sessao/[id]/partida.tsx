@@ -44,6 +44,7 @@ const SHORTCUT_ROUTES = {
   timer: '/sessao/[id]/timer',
   contadores: '/sessao/[id]/contadores',
   dedos: '/sessao/[id]/dedos',
+  palavras: '/sessao/[id]/palavras',
 } as const satisfies Record<UtilityShortcut, string>;
 
 const shortcutLabel = (shortcut: UtilityShortcut) =>

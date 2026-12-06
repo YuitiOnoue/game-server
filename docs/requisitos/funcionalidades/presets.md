@@ -6,7 +6,7 @@
 Conjuntos salvos de utilitários habilitados e seus parâmetros, reutilizáveis entre sessões e compartilháveis por QR code.
 
 ## RF-10 — Presets / jogos configurados
-- RF-10.1 Criar um preset com o **nome do jogo**, a configuração da partida e os utilitários habilitados (checkboxes). Cada utilitário habilitado (dados e moeda, roleta, timer, contadores, dedos na tela) vira um **atalho** na tela da partida.
+- RF-10.1 Criar um preset com o **nome do jogo**, a configuração da partida e os utilitários habilitados (checkboxes). Cada utilitário habilitado (dados e moeda, roleta, timer, contadores, dedos na tela, palavras) vira um **atalho** na tela da partida.
 - RF-10.2 Parametrizar o preset: tudo o que a "Nova partida" configura (unidade do turno, ordem inicial, regras de turno, timer por turno, placar, condição de vitória, empate) e os **pesos do ranking** (vitórias, posição final e pontos, de 0 a 3 cada, RF-02.3.1).
 - RF-10.3 Salvar, editar, duplicar e excluir presets. O nome é obrigatório e único (sem diferenciar maiúsculas e acentos). A cópia ganha o próximo número livre (ex.: "Truco (2)"). Excluir um preset não apaga as partidas jogadas com ele.
 - RF-10.4 Escolher um preset ao iniciar a partida, ou montar uma configuração **avulsa**. O preset preenche o nome do jogo e a configuração da "Nova partida"; o que for mudado ali vale só para aquela partida. A avulsa não é um preset (existe mesmo sem nenhum preset salvo) e começa por jogador, com fim manual e atalho para dados e moeda. Depois dos presets, o seletor oferece os jogos prontos (Impostor, IMP-01.8).
