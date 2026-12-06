@@ -1,18 +1,18 @@
-import * as Application from "expo-application";
-import Constants from "expo-constants";
-import { router } from "expo-router";
-import { StyleSheet } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import * as Application from 'expo-application';
+import Constants from 'expo-constants';
+import { router } from 'expo-router';
+import { StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useDatabase } from "@/components/database-provider";
-import { PrimaryButton } from "@/components/primary-button";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { MaxContentWidth, Spacing } from "@/constants/theme";
-import { formatAppVersion } from "@/domain/app-version";
-import { sessions } from "@/db/schema";
-import { useDbQuery } from "@/db/use-db-query";
-import { openSessionCountQuery } from "@/db/sessions-repository";
+import { useDatabase } from '@/components/database-provider';
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { formatAppVersion } from '@/domain/app-version';
+import { sessions } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
+import { openSessionCountQuery } from '@/db/sessions-repository';
 
 // Versão do app (RNF-09): no aparelho vem do build nativo; na prévia web, do app.json.
 const appVersion = formatAppVersion(
@@ -39,27 +39,24 @@ export default function HomeScreen() {
         </ThemedView>
 
         <ThemedView style={styles.actions}>
-          <PrimaryButton
-            label="Iniciar sessão"
-            onPress={() => router.push("/sessao/nova")}
-          />
+          <PrimaryButton label="Iniciar sessão" onPress={() => router.push('/sessao/nova')} />
           {/* "Retomar sessão" só aparece se houver sessões abertas (§7.1). */}
           {hasOpenSessions && (
             <PrimaryButton
               label="Retomar sessão"
               variant="secondary"
-              onPress={() => router.push("/sessoes")}
+              onPress={() => router.push('/sessoes')}
             />
           )}
           <PrimaryButton
             label="Sessões arquivadas"
             variant="secondary"
-            onPress={() => router.push("/arquivadas")}
+            onPress={() => router.push('/arquivadas')}
           />
           <PrimaryButton
             label="Presets"
             variant="secondary"
-            onPress={() => router.push("/presets")}
+            onPress={() => router.push('/presets')}
           />
         </ThemedView>
 
@@ -67,8 +64,7 @@ export default function HomeScreen() {
           <ThemedText
             type="small"
             themeColor="textSecondary"
-            style={[styles.center, styles.version]}
-          >
+            style={[styles.center, styles.version]}>
             {appVersion}
           </ThemedText>
         )}
@@ -80,8 +76,8 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    flexDirection: "row",
-    justifyContent: "center",
+    flexDirection: 'row',
+    justifyContent: 'center',
   },
   safeArea: {
     flex: 1,
@@ -91,12 +87,12 @@ const styles = StyleSheet.create({
   },
   hero: {
     flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: Spacing.three,
   },
   center: {
-    textAlign: "center",
+    textAlign: 'center',
   },
   actions: {
     gap: Spacing.three,
