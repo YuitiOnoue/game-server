@@ -1,16 +1,29 @@
-# Banco de palavras/cartas
+# Dicionário de palavras
 
 > Requisitos: RF-08 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
-Listas de palavras para jogos falados, com base inicial em PT-BR e listas próprias.
+Um dicionário de palavras para os jogos falados, com categoria, dica e palavras proibidas. Vem com uma lista inicial em PT-BR e aceita listas próprias.
 
-## RF-08 — Banco de palavras/cartas
-- RF-08.1 O app traz uma **base inicial de palavras em PT-BR**.
-- RF-08.2 O usuário pode **adicionar** palavras e listas próprias.
-- RF-08.3 Sortear palavras sem repetição dentro da partida.
-- RF-08.4 Organização por listas/categorias.
+## RF-08 — Dicionário de palavras
+- RF-08.1 **Um dicionário só, para todas as sessões**, aberto pelo botão **"Dicionário"** da tela inicial. Cada palavra tem:
+  - a **palavra** (obrigatória);
+  - uma **categoria** (opcional; sem categoria, aparece em **"Sem categoria"**);
+  - uma **dica** (opcional);
+  - até **5 palavras proibidas** (opcionais).
 
-## Itens em aberto
+  A mesma palavra não se repete na mesma categoria (sem diferenciar maiúsculas e acentos), mas pode estar em duas categorias. Uma categoria digitada com outra grafia usa a grafia da que já existe.
+- RF-08.2 **Adicionar várias de uma vez:** em **"Adicionar palavras"**, o usuário escolhe a categoria e cola **uma palavra por linha**, no formato `palavra ; dica ; proibida1, proibida2` (dica e proibidas podem ficar de fora). Antes de salvar, a tela mostra quantas são novas e quantas são repetidas; as repetidas ficam de fora. Tocar numa palavra abre o editor, com **"Salvar"** e **"Excluir palavra"**. A tela da categoria tem **"Excluir categoria"**, que apaga todas as palavras dela.
+- RF-08.3 **Sem repetir na sessão:** a palavra sorteada fica marcada na sessão e não sai de novo. Quando todas as palavras da escolha já saíram, elas voltam a valer, e a tela avisa antes do sorteio.
+- RF-08.4 **Lista inicial:** o app já vem com 6 categorias (Animais, Comidas, Objetos, Profissões, Ações para mímica e Lugares), todas as palavras com dica; Animais, Comidas e Objetos também têm palavras proibidas. O usuário pode editar e apagar à vontade. **"Restaurar lista inicial"** devolve as palavras da lista que faltam, sem mexer nas do usuário.
+- RF-08.5 **Compartilhar em texto:** **"Compartilhar"** (numa categoria) e **"Compartilhar tudo"** (na lista de categorias) mostram o texto no formato do RF-08.2, com uma linha `# Categoria` antes de cada categoria, e abrem o compartilhamento do celular. No outro aparelho, colar esse texto em "Adicionar palavras" recria as palavras nas mesmas categorias.
+- RF-08.6 **Impostor:** a origem da palavra **"Dicionário"** sorteia palavra e dica (IMP-01.11). Só entram palavras com dica, porque a dica é obrigatória no Impostor.
+- RF-08.7 **Escolher a categoria em cada jogo:** o jogo que usa o dicionário mostra a escolha **"Categoria"**, com as categorias que têm palavras e a opção **"Todas (aleatório)"** (padrão), que sorteia entre todas as palavras. A escolha fica salva com a configuração do jogo.
+- RF-08.8 **Utilitário "Palavras":** na aba Ferramentas e como atalho de preset (RF-10.1). Sorteia uma palavra da categoria escolhida e a mostra só para quem toca na tela, com as palavras proibidas se a opção estiver ligada. Serve para Mímica, palavra proibida e jogos de descrever, sem um jogo próprio.
+- RF-08.9 **QR code de uma categoria**, como o dos presets (RF-10.7), para categorias pequenas (um QR code comporta poucas dezenas de palavras).
+- RF-08.10 **Local secreto:** a lista de lugares do jogo é a categoria "Lugares" do dicionário.
 
-- **Base inicial de palavras.** Definir as categorias e o volume.
+## Regras confirmadas
+
+- 2026-12-06: dicionário global, uma categoria por palavra, colar uma por linha com prévia, compartilhar em texto (QR depois), lista inicial com 6 categorias e "Restaurar lista inicial", Impostor com origem "Dicionário", Local secreto usa a categoria "Lugares", utilitário "Palavras" para Mímica e palavra proibida, sem repetir na sessão. Ordem: dicionário e Impostor primeiro, depois o utilitário, por último o QR code.
+- 2026-12-06: cada jogo escolhe a categoria, com a opção "Todas (aleatório)" (RF-08.7).

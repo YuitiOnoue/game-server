@@ -9,7 +9,7 @@
 import type { Random } from './random';
 import type { PlayerId } from './teams';
 
-export type WordSource = 'master' | 'players';
+export type WordSource = 'master' | 'players' | 'dictionary';
 export type VoteMode = 'open' | 'closed';
 export type GameLength = 'single' | 'multi';
 
@@ -19,6 +19,8 @@ export type ImpostorConfig = {
   wordSource: WordSource;
   /** IMP-01.1: jogador da sessão que conduz o jogo e não participa (modo mestre). */
   masterId: PlayerId | null;
+  /** IMP-01.11: categoria do dicionário (RF-08); `null` = todas, sorteada ao acaso. */
+  dictionaryCategory: string | null;
   /** IMP-01.10: rodada única (padrão) ou várias rodadas. */
   length: GameLength;
   /** IMP-01.2: só vale no modo várias rodadas; na rodada única há 1 impostor. */
@@ -38,6 +40,7 @@ export type ImpostorConfig = {
 export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
   wordSource: 'master',
   masterId: null,
+  dictionaryCategory: null,
   length: 'single',
   impostorCount: 1,
   impostorGetsHint: true,
