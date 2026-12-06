@@ -75,6 +75,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |
 | RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 7 | Planejado |
+| RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 8 | Planejado |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
 | RNF-01 a RNF-09 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
