@@ -84,8 +84,9 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 8 | Planejado |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
+| LOC-01 a LOC-08 | Jogo Local secreto | [local-secreto.md](jogos/local-secreto.md) | 6 | Planejado |
 | RNF-01 a RNF-09 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
 | RNF-09 | Versão visível na tela inicial | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 
-**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)).
+**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)).
