@@ -19,6 +19,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - **por time com rodízio interno:** a vez alterna entre os times e, dentro de cada time, roda o jogador da vez (ex.: quem desenha no Imagem & Ação).
 - RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno.
 - RF-03.7 **Atalho para sortear times:** em "Nova partida", se a configuração é por time e a sessão ainda não tem times sorteados, aparece o botão "Sortear times". Ele abre o sorteio (RF-02) e o resultado oferece "Voltar para Nova partida", com a configuração preservada.
+- RF-03.8 **Sem turno:** a unidade do turno "Sem turno" é para jogos em que o grupo não quer que o app controle a vez (ex.: Truco). A partida mostra só o placar: sem "Vez de", sem "Passar a vez", sem "Passe o celular". Em "Nova partida" e no editor de presets somem a ordem inicial, as regras de turno e o timer por turno. Os times só são exigidos se o placar for por time.
 
 ## RF-05 — Placar e pontuação
 - RF-05.1 Pontuação por jogador ou por time.
@@ -47,4 +48,5 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - **Jogador que sai no meio da partida (RF-01.7):** sai da ordem de turnos sem contar como eliminação e **continua no placar com os pontos congelados**.
 - **Jogador que chega no meio da partida (RF-01.7):** entra no fim da ordem (ou no fim do time escolhido) e pode começar com **pontos iniciais digitados** (padrão zero). Sem pontuação negativa, um valor abaixo de zero vira zero.
 - **Rodízio interno por time (RF-03.5):** um jogador eliminado sai do time. O time que fica sem jogadores sai da partida.
+- **Sem turno (RF-03.8), pedido do Yuiti em 2026-12-06:** opção na unidade do turno; o preset de exemplo Truco passa a usá-la.
 - **Atalho de sorteio (RF-03.7), pedido do Yuiti em 2026-12-05:** sem times sorteados, "Nova partida" por time leva ao sorteio e volta para a mesma tela.

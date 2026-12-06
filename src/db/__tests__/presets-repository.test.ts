@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { EXAMPLE_PRESETS } from '../../domain/preset';
+import { AVULSA_MATCH_CONFIG, EXAMPLE_PRESETS } from '../../domain/preset';
 import {
   applyMatchAction,
   changeMatchSettings,
@@ -15,6 +15,7 @@ import {
   getPreset,
   importPreset,
   listPresets,
+  setPresetHidden,
   updatePreset,
 } from '../presets-repository';
 import { sessionRankingEntries } from '../ranking-repository';
@@ -33,6 +34,17 @@ beforeEach(() => {
 describe('presets (RF-10)', () => {
   it('o banco novo já vem com os presets de exemplo (RF-10.6)', () => {
     expect(listPresets(db).map(({ name, config }) => ({ name, config }))).toEqual(EXAMPLE_PRESETS);
+    expect(listPresets(db).every((p) => !p.hidden)).toBe(true);
+  });
+
+  it('esconde e mostra um preset na Nova partida (RF-10.8)', () => {
+    const truco = listPresets(db).find((p) => p.name === 'Truco')!;
+    setPresetHidden(db, truco.id, true);
+    expect(getPreset(db, truco.id)?.hidden).toBe(true);
+    // A cópia nasce visível.
+    expect(getPreset(db, duplicatePreset(db, truco.id)!)?.hidden).toBe(false);
+    setPresetHidden(db, truco.id, false);
+    expect(getPreset(db, truco.id)?.hidden).toBe(false);
   });
 
   it('cria, edita, duplica e exclui (RF-10.3)', () => {
@@ -111,11 +123,10 @@ describe('ranking da sessão (RF-02.3)', () => {
     const ids = sessionPlayersQuery(db, sessionId)
       .all()
       .map((p) => p.id);
-    const free = listPresets(db).find((p) => p.name === 'Partida livre')!;
     const matchId = startMatch(
       db,
       sessionId,
-      { config: free.config.match, players: ids, teams: [] },
+      { config: AVULSA_MATCH_CONFIG, players: ids, teams: [] },
       { gameName: ' Truco ' },
     );
     applyMatchAction(db, matchId, { type: 'addPoints', key: `p:${ids[0]}`, delta: 3 });

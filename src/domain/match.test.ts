@@ -45,6 +45,40 @@ describe('criar partida', () => {
   });
 });
 
+describe('sem turno (RF-03.8)', () => {
+  it('ninguém tem a vez e as ações de turno não fazem nada', () => {
+    const s = start({ turnUnit: 'none' });
+    expect(matchTurn(s)).toEqual({ team: null, player: null });
+    const after = run(
+      s,
+      { type: 'pass' },
+      { type: 'eliminate' },
+      { type: 'shuffleOrder', random: () => 0.5 },
+    );
+    expect(after).toBe(s);
+    // O placar continua funcionando.
+    expect(totals(run(s, { type: 'addPoints', key: 'p:1', delta: 2 }).score)['p:1']).toBe(2);
+  });
+
+  it('só exige times quando o placar é por time', () => {
+    expect(createMatch({ config: config({ turnUnit: 'none' }), players: [1], teams: [] }).ok).toBe(
+      true,
+    );
+    const byTeam = config({ turnUnit: 'none', scoring: { ...DEFAULT_SCORING, by: 'team' } });
+    expect(createMatch({ config: byTeam, players: [1, 2], teams: [] })).toEqual({
+      ok: false,
+      error: 'needsTeams',
+    });
+    const ok = createMatch({ config: byTeam, players: [1, 2], teams: [[1], [2]] });
+    if (!ok.ok) throw new Error(ok.error);
+    // Quem chega ou sai não mexe nos turnos.
+    const added = addPlayerToMatch(ok.match, 3, { team: 0 });
+    expect(added.turns).toBe(ok.match.turns);
+    expect(added.teams).toEqual([[1, 3], [2]]);
+    expect(removePlayerFromMatch(added, 1).turns).toBe(ok.match.turns);
+  });
+});
+
 describe('desfazer (RF-11)', () => {
   it('desfaz só a última ação (um nível)', () => {
     let s = run(start(), { type: 'addPoints', key: 'p:1', delta: 1 }, { type: 'pass' });

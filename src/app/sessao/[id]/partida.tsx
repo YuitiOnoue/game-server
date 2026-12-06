@@ -29,6 +29,7 @@ import {
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
+import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -89,7 +90,10 @@ export default function MatchScreen() {
   const victory = pendingVictory(state);
   const tied = needsTieBreak(state);
 
-  const showHandoff = playing && turnNumber > seenTurn && holderText !== '';
+  const turnsOn = hasTurns(config.turnUnit);
+  const showHandoff = playing && turnsOn && turnNumber > seenTurn && holderText !== '';
+  // Sem turno e com fim manual, não há nada para ajustar (RF-10.5).
+  const showSettings = turnsOn || config.scoring.win.end.type !== 'manual';
 
   const finishOrTieBreak = () => {
     if (tied) setDialog('tieBreak');
@@ -128,7 +132,8 @@ export default function MatchScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-        {playing ? (
+        {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
+        {playing && !turnsOn ? null : playing ? (
           <View
             style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="small" themeColor="textSecondary">
@@ -292,18 +297,20 @@ export default function MatchScreen() {
                 }
               />
             ))}
-            <PrimaryButton
-              label="Ajustes"
-              variant="secondary"
-              size="medium"
-              style={styles.shortcut}
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/partida-ajustes',
-                  params: { id: String(sessionId), matchId: String(matchId) },
-                })
-              }
-            />
+            {showSettings && (
+              <PrimaryButton
+                label="Ajustes"
+                variant="secondary"
+                size="medium"
+                style={styles.shortcut}
+                onPress={() =>
+                  router.push({
+                    pathname: '/sessao/[id]/partida-ajustes',
+                    params: { id: String(sessionId), matchId: String(matchId) },
+                  })
+                }
+              />
+            )}
           </View>
         )}
 

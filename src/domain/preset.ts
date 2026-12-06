@@ -34,6 +34,15 @@ export const DEFAULT_MATCH_CONFIG: MatchConfig = {
   scoring: DEFAULT_SCORING,
 };
 
+/**
+ * Partida avulsa (RF-10.4): ponto de partida da "Nova partida" sem preset. Por jogador,
+ * fim manual e atalho para dados e moeda.
+ */
+export const AVULSA_MATCH_CONFIG: MatchConfig = {
+  ...DEFAULT_MATCH_CONFIG,
+  shortcuts: ['dados'],
+};
+
 export const DEFAULT_PRESET_CONFIG: PresetConfig = {
   match: DEFAULT_MATCH_CONFIG,
   order: 'list',
@@ -112,7 +121,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
     name: 'Truco',
     config: {
       match: {
-        turnUnit: 'team',
+        turnUnit: 'none',
         rules: { reverse: false, skip: false, eliminate: false },
         scoring: {
           by: 'team',
@@ -176,24 +185,6 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
         },
         timer: { seconds: 60, onExpire: 'pass', alert: { vibrate: true, sound: true } },
         shortcuts: [],
-      },
-      order: 'list',
-      weights: DEFAULT_WEIGHTS,
-    },
-  },
-  {
-    name: 'Partida livre',
-    config: {
-      match: {
-        turnUnit: 'player',
-        rules: { reverse: false, skip: false, eliminate: false },
-        scoring: {
-          by: 'player',
-          allowNegative: false,
-          win: { winner: 'highest', end: { type: 'manual' } },
-          tie: 'draw',
-        },
-        shortcuts: ['dados'],
       },
       order: 'list',
       weights: DEFAULT_WEIGHTS,

@@ -180,6 +180,8 @@ export const presets = sqliteTable('presets', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   config: text('config', { mode: 'json' }).$type<PresetConfig>().notNull(),
+  /** Escondido da escolha em "Nova partida" (RF-10.8). Continua na lista de presets. */
+  hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),

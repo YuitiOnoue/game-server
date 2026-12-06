@@ -16,6 +16,7 @@ import { changeMatchSettings, matchByIdQuery } from '@/db/matches-repository';
 import { getPreset } from '@/db/presets-repository';
 import type { MatchSettingsChange } from '@/domain/match';
 import type { MatchTimer } from '@/domain/timer';
+import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -52,11 +53,13 @@ export default function MatchSettingsScreen() {
   }
 
   const target = endValueOf({ endType: end.type, endValue });
+  // Sem turno (RF-03.8) não há timer por turno.
+  const turns = hasTurns(config.turnUnit);
 
   const save = () => {
     if (target === null) return;
     const change: MatchSettingsChange = {
-      timer: timerOn ? timer : null,
+      ...(turns ? { timer: timerOn ? timer : null } : {}),
       ...(end.type === 'manual' ? {} : { end: endOf(end.type, target) }),
     };
     changeMatchSettings(db, matchId, change, saveToPreset);
@@ -68,17 +71,19 @@ export default function MatchSettingsScreen() {
       <ScrollView
         contentContainerStyle={[styles.content, bottomInset]}
         keyboardShouldPersistTaps="handled">
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">Timer por turno</ThemedText>
-          <CheckboxRow label="Usar timer por turno" checked={timerOn} onChange={setTimerOn} />
-          {timerOn && (
-            <DurationStepper
-              value={timer.seconds}
-              onChange={(seconds) => setTimer((t) => ({ ...t, seconds }))}
-              label="tempo de cada turno"
-            />
-          )}
-        </View>
+        {turns && (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Timer por turno</ThemedText>
+            <CheckboxRow label="Usar timer por turno" checked={timerOn} onChange={setTimerOn} />
+            {timerOn && (
+              <DurationStepper
+                value={timer.seconds}
+                onChange={(seconds) => setTimer((t) => ({ ...t, seconds }))}
+                label="tempo de cada turno"
+              />
+            )}
+          </View>
+        )}
 
         {end.type !== 'manual' && (
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>

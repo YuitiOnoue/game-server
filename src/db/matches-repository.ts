@@ -143,7 +143,8 @@ export function onPlayerAdded(
 ): void {
   const row = activeMatchQuery(db, sessionId).get();
   if (!row) return;
-  if (row.state.config.turnUnit !== 'player' && options.team == null) return;
+  const { turnUnit } = row.state.config;
+  if ((turnUnit === 'team' || turnUnit === 'teamRotation') && options.team == null) return;
   const next = addPlayerToMatch(row.state, playerId, options);
   if (next !== row.state) saveState(db, row.id, next);
 }

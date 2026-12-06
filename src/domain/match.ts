@@ -32,6 +32,7 @@ import {
   createTurnState,
   currentTurn,
   eliminate,
+  hasTurns,
   passTurn,
   removePlayerFromTurns,
   reverseDirection,
@@ -129,7 +130,9 @@ export const matchSetupErrorMessage: Record<MatchSetupError, string> = {
 
 /** Precisa de times quando a vez ou o placar é por time. */
 export function needsTeams(config: MatchConfig): boolean {
-  return config.turnUnit !== 'player' || config.scoring.by === 'team';
+  return (
+    config.turnUnit === 'team' || config.turnUnit === 'teamRotation' || config.scoring.by === 'team'
+  );
 }
 
 export function createMatch(
@@ -195,19 +198,19 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
       if (!playing) return state;
       return record(state, 'closeRound', { ...state, score: closeRound(state.score) });
     case 'pass':
-      if (!playing) return state;
+      if (!playing || !hasTurns(config.turnUnit)) return state;
       return record(state, 'pass', { ...state, turns: passTurn(state.turns) });
     case 'skip':
-      if (!playing || !config.rules.skip) return state;
+      if (!playing || !hasTurns(config.turnUnit) || !config.rules.skip) return state;
       return record(state, 'skip', { ...state, turns: skipTurn(state.turns) });
     case 'reverse':
-      if (!playing || !config.rules.reverse) return state;
+      if (!playing || !hasTurns(config.turnUnit) || !config.rules.reverse) return state;
       return record(state, 'reverse', { ...state, turns: reverseDirection(state.turns) });
     case 'eliminate':
-      if (!playing || !config.rules.eliminate) return state;
+      if (!playing || !hasTurns(config.turnUnit) || !config.rules.eliminate) return state;
       return record(state, 'eliminate', { ...state, turns: eliminate(state.turns, action.seat) });
     case 'shuffleOrder':
-      if (!playing) return state;
+      if (!playing || !hasTurns(config.turnUnit)) return state;
       return record(state, 'shuffle', {
         ...state,
         turns: shuffleOrder(state.turns, action.random),
@@ -299,7 +302,8 @@ export function addPlayerToMatch(
     state.config.scoring.by === 'player'
       ? addCompetitor(state.score, state.config.scoring, playerKey(playerId), options.points)
       : state.score;
-  if (turns === state.turns && score === state.score) return state;
+  // Sem turno (RF-03.8) e placar por time, só a lista de times muda.
+  if (turns === state.turns && score === state.score && teams === state.teams) return state;
   return { ...state, turns, score, teams, undo: null };
 }
 

@@ -6,8 +6,16 @@
 import type { Random } from './random';
 import type { PlayerId, Teams } from './teams';
 
-/** Unidade do turno (RF-03.5). */
-export type TurnUnit = 'player' | 'team' | 'teamRotation';
+/**
+ * Unidade do turno (RF-03.5). 'none' = sem turno (RF-03.8): o app não controla de quem
+ * é a vez, só o placar.
+ */
+export type TurnUnit = 'player' | 'team' | 'teamRotation' | 'none';
+
+/** O app controla de quem é a vez? (RF-03.8) */
+export function hasTurns(unit: TurnUnit): boolean {
+  return unit !== 'none';
+}
 
 /** Regras opcionais, cada uma habilitável (RF-03.3). */
 export type TurnRules = { reverse: boolean; skip: boolean; eliminate: boolean };
@@ -49,6 +57,19 @@ export type TurnSetup = {
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
 export function createTurnState({ unit, players, teams, order }: TurnSetup): TurnState {
+  if (unit === 'none') {
+    // Sem turno (RF-03.8): ordem vazia, ninguém tem a vez.
+    return {
+      unit,
+      order: [],
+      current: 0,
+      direction: 1,
+      eliminated: [],
+      members: [],
+      memberIndex: [],
+      turnNumber: 0,
+    };
+  }
   const members = unit === 'player' ? [] : teams.map((team) => [...team]);
   const defaultOrder = unit === 'player' ? [...players] : teams.map((_, i) => i);
   return {
@@ -179,6 +200,7 @@ function removeSeat(state: TurnState, seat: number, wasCurrent: boolean): TurnSt
  * Retorna o estado sem mudanças se ele não estava na partida.
  */
 export function removePlayerFromTurns(state: TurnState, playerId: PlayerId): TurnState {
+  if (state.unit === 'none') return state;
   if (state.unit === 'player') {
     return removeSeat(state, playerId, state.order[state.current] === playerId);
   }
@@ -209,6 +231,7 @@ function dropMember(state: TurnState, teamIndex: number, playerId: PlayerId): Tu
  * ou no fim do time indicado. Suposição: quem chega entra por último.
  */
 export function addPlayerToTurns(state: TurnState, playerId: PlayerId, team?: number): TurnState {
+  if (state.unit === 'none') return state;
   if (state.unit === 'player') {
     if (state.order.includes(playerId)) return state;
     // Insere logo "antes" de quem tem a vez no sentido atual, ou seja, no fim da volta.

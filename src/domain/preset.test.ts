@@ -61,13 +61,9 @@ describe('presets (RF-10)', () => {
     for (const example of EXAMPLE_PRESETS) {
       expect(normalizePresetConfig(example.config)).toEqual(example.config);
     }
-    expect(EXAMPLE_PRESETS.map((p) => p.name)).toEqual([
-      'Truco',
-      'Tranca',
-      'Copas',
-      'Mímica',
-      'Partida livre',
-    ]);
+    expect(EXAMPLE_PRESETS.map((p) => p.name)).toEqual(['Truco', 'Tranca', 'Copas', 'Mímica']);
+    // RF-03.8: o Truco não controla turnos.
+    expect(EXAMPLE_PRESETS[0].config.match.turnUnit).toBe('none');
   });
 });
 

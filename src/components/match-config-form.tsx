@@ -11,7 +11,7 @@ import type { MatchConfig } from '@/domain/match';
 import { UTILITY_SHORTCUTS, type StartOrder, type UtilityShortcut } from '@/domain/preset';
 import type { ScoreBy, TieBreak, WinCondition } from '@/domain/scoring';
 import type { MatchTimer } from '@/domain/timer';
-import type { TurnUnit } from '@/domain/turns';
+import { hasTurns, type TurnUnit } from '@/domain/turns';
 import { useTheme } from '@/hooks/use-theme';
 
 type EndType = WinCondition['end']['type'];
@@ -20,6 +20,7 @@ const TURN_UNITS: SegmentOption<TurnUnit>[] = [
   { value: 'player', label: 'Jogador' },
   { value: 'team', label: 'Time' },
   { value: 'teamRotation', label: 'Time com rodízio' },
+  { value: 'none', label: 'Sem turno' },
 ];
 const SCORE_BY: SegmentOption<ScoreBy>[] = [
   { value: 'player', label: 'Por jogador' },
@@ -111,16 +112,20 @@ export function endOf(type: EndType, value: number): WinCondition['end'] {
 
 /** Configuração da partida a partir do formulário. */
 export function configFromForm(form: MatchForm): MatchConfig {
+  // Sem turno (RF-03.8): sem regras de turno nem timer por turno.
+  const turns = hasTurns(form.turnUnit);
   return {
     turnUnit: form.turnUnit,
-    rules: { reverse: form.reverse, skip: form.skip, eliminate: form.eliminate },
+    rules: turns
+      ? { reverse: form.reverse, skip: form.skip, eliminate: form.eliminate }
+      : { reverse: false, skip: false, eliminate: false },
     scoring: {
       by: form.scoreBy,
       allowNegative: form.allowNegative,
       tie: form.tie,
       win: { winner: form.winner, end: endOf(form.endType, endValueOf(form) ?? 1) },
     },
-    ...(form.timerOn ? { timer: form.timer } : {}),
+    ...(turns && form.timerOn ? { timer: form.timer } : {}),
     shortcuts: form.shortcuts,
   };
 }
@@ -140,6 +145,7 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
   const updateTimer = (changes: Partial<MatchTimer>) =>
     update({ timer: { ...form.timer, ...changes } });
   const endValue = endValueOf(form);
+  const turns = hasTurns(form.turnUnit);
 
   const section = (title: string, children: ReactNode) => (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -160,76 +166,86 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
             accessibilityLabel="Unidade do turno"
             wrap
           />
-          <SegmentedControl
-            options={ORDER}
-            value={form.order}
-            onChange={(order) => update({ order })}
-            accessibilityLabel="Ordem inicial"
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            A ordem da lista é a da tela Jogadores ou a dos times do último sorteio.
-          </ThemedText>
-        </>,
-      )}
-
-      {section(
-        'Regras de turno',
-        <>
-          <CheckboxRow
-            label="Inverter sentido"
-            checked={form.reverse}
-            onChange={(reverse) => update({ reverse })}
-          />
-          <CheckboxRow
-            label="Pular a vez"
-            checked={form.skip}
-            onChange={(skip) => update({ skip })}
-          />
-          <CheckboxRow
-            label="Eliminar"
-            checked={form.eliminate}
-            onChange={(eliminate) => update({ eliminate })}
-          />
-        </>,
-      )}
-
-      {/* Timer por turno (RF-04.1, RF-04.3, RF-04.6): recomeça a cada vez. */}
-      {section(
-        'Timer por turno',
-        <>
-          <CheckboxRow
-            label="Usar timer por turno"
-            checked={form.timerOn}
-            onChange={(timerOn) => update({ timerOn })}
-          />
-          {form.timerOn && (
+          {turns ? (
             <>
-              <DurationStepper
-                value={form.timer.seconds}
-                onChange={(seconds) => updateTimer({ seconds })}
-                label="tempo de cada turno"
-              />
               <SegmentedControl
-                options={ON_EXPIRE}
-                value={form.timer.onExpire}
-                onChange={(onExpire) => updateTimer({ onExpire })}
-                accessibilityLabel="Ao zerar o tempo"
-                wrap
+                options={ORDER}
+                value={form.order}
+                onChange={(order) => update({ order })}
+                accessibilityLabel="Ordem inicial"
               />
-              <CheckboxRow
-                label="Vibrar ao zerar"
-                checked={form.timer.alert.vibrate}
-                onChange={(vibrate) => updateTimer({ alert: { ...form.timer.alert, vibrate } })}
-              />
-              <CheckboxRow
-                label="Bipe ao zerar"
-                checked={form.timer.alert.sound}
-                onChange={(sound) => updateTimer({ alert: { ...form.timer.alert, sound } })}
-              />
+              <ThemedText type="small" themeColor="textSecondary">
+                A ordem da lista é a da tela Jogadores ou a dos times do último sorteio.
+              </ThemedText>
             </>
+          ) : (
+            <ThemedText type="small" themeColor="textSecondary">
+              A partida não mostra de quem é a vez: só o placar.
+            </ThemedText>
           )}
         </>,
       )}
+
+      {turns &&
+        section(
+          'Regras de turno',
+          <>
+            <CheckboxRow
+              label="Inverter sentido"
+              checked={form.reverse}
+              onChange={(reverse) => update({ reverse })}
+            />
+            <CheckboxRow
+              label="Pular a vez"
+              checked={form.skip}
+              onChange={(skip) => update({ skip })}
+            />
+            <CheckboxRow
+              label="Eliminar"
+              checked={form.eliminate}
+              onChange={(eliminate) => update({ eliminate })}
+            />
+          </>,
+        )}
+
+      {/* Timer por turno (RF-04.1, RF-04.3, RF-04.6): recomeça a cada vez. */}
+      {turns &&
+        section(
+          'Timer por turno',
+          <>
+            <CheckboxRow
+              label="Usar timer por turno"
+              checked={form.timerOn}
+              onChange={(timerOn) => update({ timerOn })}
+            />
+            {form.timerOn && (
+              <>
+                <DurationStepper
+                  value={form.timer.seconds}
+                  onChange={(seconds) => updateTimer({ seconds })}
+                  label="tempo de cada turno"
+                />
+                <SegmentedControl
+                  options={ON_EXPIRE}
+                  value={form.timer.onExpire}
+                  onChange={(onExpire) => updateTimer({ onExpire })}
+                  accessibilityLabel="Ao zerar o tempo"
+                  wrap
+                />
+                <CheckboxRow
+                  label="Vibrar ao zerar"
+                  checked={form.timer.alert.vibrate}
+                  onChange={(vibrate) => updateTimer({ alert: { ...form.timer.alert, vibrate } })}
+                />
+                <CheckboxRow
+                  label="Bipe ao zerar"
+                  checked={form.timer.alert.sound}
+                  onChange={(sound) => updateTimer({ alert: { ...form.timer.alert, sound } })}
+                />
+              </>
+            )}
+          </>,
+        )}
 
       {section(
         'Placar',
