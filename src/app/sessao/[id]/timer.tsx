@@ -3,44 +3,59 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
-import { DurationStepper } from '@/components/duration-stepper';
 import { useDatabase } from '@/components/database-provider';
+import { DurationStepper } from '@/components/duration-stepper';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
-import { SegmentedControl } from '@/components/segmented-control';
+import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
+import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ChessClockView } from '@/components/timer/chess-clock-view';
+import { PlayerClockView } from '@/components/timer/player-clock-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { getTimer, saveTimer } from '@/db/timer-repository';
+import { createChessClock, type ChessClock } from '@/domain/chess-clock';
+import { shuffle } from '@/domain/random';
 import {
-  clockRemaining,
-  createChessClock,
-  formatRemaining,
+  CHESS_PRESETS,
+  createPlayerClock,
   formatSeconds,
-  nextPlayer,
-  pauseClock,
-  startClock,
-  takeExpired,
-  type ChessClock,
+  formatTimeControl,
+  MAX_CHESS_INCREMENT,
+  MAX_CHESS_MINUTES,
+  MIN_CHESS_MINUTES,
+  stepChessMinutes,
+  type PlayerClock,
+  type PlayerOrder,
   type TimerAlert,
   type TimerMode,
   type TimerSettings,
 } from '@/domain/timer';
-import { useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
-import { useTimerAlert } from '@/hooks/use-timer-alert';
 
-const MODES = [
+const MODES: SegmentOption<TimerMode>[] = [
   { value: 'turn', label: 'Por turno' },
+  { value: 'player', label: 'Por jogador' },
   { value: 'chess', label: 'Relógio de xadrez' },
-] as const;
+];
 
-/** Timer da sessão (RF-04): tempo por turno ou relógio de xadrez. */
+const ORDER: SegmentOption<PlayerOrder>[] = [
+  { value: 'list', label: 'Ordem da lista' },
+  { value: 'shuffle', label: 'Sortear' },
+];
+
+const PRESETS: SegmentOption<string>[] = CHESS_PRESETS.map((control) => ({
+  value: formatTimeControl(control),
+  label: formatTimeControl(control),
+  accessibilityLabel: `${control.baseSeconds / 60} minutos mais ${control.incrementSeconds} segundos`,
+}));
+
+/** Timer da sessão (RF-04): por turno, por jogador ou relógio de xadrez. */
 export default function TimerScreen() {
   const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
@@ -48,7 +63,8 @@ export default function TimerScreen() {
   const sessionId = Number(id);
   const [saved] = useState(() => getTimer(db, sessionId));
   const [settings, setSettings] = useState<TimerSettings>(saved.settings);
-  const [clock, setClock] = useState<ChessClock | null>(saved.clock);
+  const [clock, setClock] = useState<PlayerClock | null>(saved.clock);
+  const [chessClock, setChessClock] = useState<ChessClock | null>(saved.chessClock);
   // Muda a cada alteração da configuração, para o timer por turno recomeçar.
   const [turnKey, setTurnKey] = useState(0);
   const [turnLeftMs, setTurnLeftMs] = useState(saved.turnLeftMs);
@@ -61,10 +77,37 @@ export default function TimerScreen() {
     saveTimer(db, sessionId, { settings: next, turnLeftMs: null });
   };
 
-  const updateClock = (next: ChessClock | null) => {
+  const updateClock = (next: PlayerClock | null) => {
     setClock(next);
     saveTimer(db, sessionId, { clock: next });
   };
+
+  const updateChessClock = (next: ChessClock | null) => {
+    setChessClock(next);
+    saveTimer(db, sessionId, { chessClock: next });
+  };
+
+  const startPlayerClock = () => {
+    const players = sessionPlayersQuery(db, sessionId).all();
+    const ordered = settings.playerOrder === 'shuffle' ? shuffle(players, Math.random) : players;
+    updateClock(createPlayerClock(ordered, settings.seconds, settings.resetOnPass));
+  };
+
+  // RF-04.10: o relógio de xadrez ocupa a tela toda, sem rolagem.
+  if (settings.mode === 'chess' && chessClock) {
+    return (
+      <ThemedView style={[styles.container, bottomInset]}>
+        <Stack.Screen options={{ title: 'Relógio de xadrez' }} />
+        <KeepAwake />
+        <ChessClockView
+          clock={chessClock}
+          alert={settings.alert}
+          onChange={updateChessClock}
+          onNew={() => updateChessClock(null)}
+        />
+      </ThemedView>
+    );
+  }
 
   const settingsCard = <Settings settings={settings} onChange={updateSettings} />;
 
@@ -86,8 +129,16 @@ export default function TimerScreen() {
               onSave={(leftMs) => saveTimer(db, sessionId, { turnLeftMs: leftMs })}
             />
           </>
+        ) : settings.mode === 'chess' ? (
+          <>
+            {settingsCard}
+            <PrimaryButton
+              label="Começar relógio"
+              onPress={() => updateChessClock(createChessClock(settings.chess))}
+            />
+          </>
         ) : clock ? (
-          <ChessClockView
+          <PlayerClockView
             clock={clock}
             alert={settings.alert}
             onChange={updateClock}
@@ -96,11 +147,7 @@ export default function TimerScreen() {
         ) : (
           <>
             {settingsCard}
-            <NewChessClock
-              sessionId={sessionId}
-              seconds={settings.seconds}
-              onStart={(players) => updateClock(createChessClock(players, settings.seconds))}
-            />
+            <NewPlayerClock sessionId={sessionId} settings={settings} onStart={startPlayerClock} />
           </>
         )}
       </ScrollView>
@@ -118,6 +165,8 @@ function Settings({
   const theme = useTheme();
   const setAlert = (changes: Partial<TimerAlert>) =>
     onChange({ alert: { ...settings.alert, ...changes } });
+  const { chess } = settings;
+  const minutes = chess.baseSeconds / 60;
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <SegmentedControl<TimerMode>
@@ -125,11 +174,72 @@ function Settings({
         value={settings.mode}
         onChange={(mode) => onChange({ mode })}
         accessibilityLabel="Modo do timer"
+        wrap
       />
-      <ThemedText type="smallBold">
-        {settings.mode === 'turn' ? 'Tempo de cada turno' : 'Tempo total de cada jogador'}
-      </ThemedText>
-      <DurationStepper value={settings.seconds} onChange={(seconds) => onChange({ seconds })} />
+      {settings.mode === 'chess' ? (
+        <>
+          <ThemedText type="smallBold">Ritmo (minutos | incremento em segundos)</ThemedText>
+          <SegmentedControl<string>
+            options={PRESETS}
+            value={formatTimeControl(chess)}
+            onChange={(value) => {
+              const preset = CHESS_PRESETS.find((c) => formatTimeControl(c) === value);
+              if (preset) onChange({ chess: preset });
+            }}
+            accessibilityLabel="Ritmo"
+            wrap
+          />
+          <ThemedText type="smallBold">Tempo de cada lado</ThemedText>
+          <Stepper
+            value={minutes}
+            min={MIN_CHESS_MINUTES}
+            max={MAX_CHESS_MINUTES}
+            step={1}
+            onChange={(next) =>
+              onChange({
+                chess: {
+                  ...chess,
+                  baseSeconds: stepChessMinutes(minutes, next > minutes ? 1 : -1) * 60,
+                },
+              })
+            }
+            label="tempo de cada lado"
+            format={(value) => `${value} min`}
+          />
+          <ThemedText type="smallBold">Incremento a cada lance</ThemedText>
+          <Stepper
+            value={chess.incrementSeconds}
+            min={0}
+            max={MAX_CHESS_INCREMENT}
+            onChange={(incrementSeconds) => onChange({ chess: { ...chess, incrementSeconds } })}
+            label="incremento"
+            format={(value) => `${value} s`}
+          />
+        </>
+      ) : (
+        <>
+          <ThemedText type="smallBold">
+            {settings.mode === 'turn' ? 'Tempo de cada turno' : 'Tempo total de cada jogador'}
+          </ThemedText>
+          <DurationStepper value={settings.seconds} onChange={(seconds) => onChange({ seconds })} />
+        </>
+      )}
+      {settings.mode === 'player' && (
+        <>
+          <ThemedText type="smallBold">Ordem dos jogadores</ThemedText>
+          <SegmentedControl<PlayerOrder>
+            options={ORDER}
+            value={settings.playerOrder}
+            onChange={(playerOrder) => onChange({ playerOrder })}
+            accessibilityLabel="Ordem dos jogadores"
+          />
+          <CheckboxRow
+            label="Resetar o tempo ao passar a vez"
+            checked={settings.resetOnPass}
+            onChange={(resetOnPass) => onChange({ resetOnPass })}
+          />
+        </>
+      )}
       <CheckboxRow
         label="Vibrar ao zerar"
         checked={settings.alert.vibrate}
@@ -144,148 +254,29 @@ function Settings({
   );
 }
 
-function NewChessClock({
+function NewPlayerClock({
   sessionId,
-  seconds,
+  settings,
   onStart,
 }: {
   sessionId: number;
-  seconds: number;
-  onStart: (players: { id: number; name: string }[]) => void;
+  settings: TimerSettings;
+  onStart: () => void;
 }) {
   const db = useDatabase();
-  const start = () => onStart(sessionPlayersQuery(db, sessionId).all());
   const [count] = useState(() => sessionPlayersQuery(db, sessionId).all().length);
-  if (count < 2)
-    return <Notice text="O relógio de xadrez precisa de pelo menos 2 jogadores na sessão." />;
+  if (count < 2) return <Notice text="O modo por jogador precisa de pelo menos 2 jogadores." />;
+  const order =
+    settings.playerOrder === 'shuffle' ? 'em ordem sorteada' : 'na ordem da tela Jogadores';
+  const reset = settings.resetOnPass
+    ? 'O tempo volta ao início a cada vez.'
+    : 'O tempo que sobra fica para a próxima vez.';
   return (
     <>
       <Notice
-        text={`Cada jogador tem ${formatSeconds(seconds)} no total, na ordem da tela Jogadores. Toque em "Próximo" ao terminar a sua vez.`}
+        text={`Cada jogador tem ${formatSeconds(settings.seconds)}, ${order}. Toque em "Próximo" ao terminar a sua vez. ${reset}`}
       />
-      <PrimaryButton label="Começar relógio" onPress={start} />
-    </>
-  );
-}
-
-/** RF-04.2: relógio de xadrez. Quem fica sem tempo só recebe um aviso (RF-04.7). */
-function ChessClockView({
-  clock,
-  alert,
-  onChange,
-  onNew,
-}: {
-  clock: ChessClock;
-  alert: TimerAlert;
-  onChange: (clock: ChessClock) => void;
-  onNew: () => void;
-}) {
-  const theme = useTheme();
-  const fireAlert = useTimerAlert(alert);
-  const [now, setNow] = useState(() => Date.now());
-  const [confirmNew, setConfirmNew] = useState(false);
-  const running = clock.runningSince !== null;
-
-  // Relógio da tela e aviso de tempo esgotado, uma vez por jogador.
-  useTicker(running, () => {
-    const time = Date.now();
-    setNow(time);
-    const result = takeExpired(clock, time);
-    if (result.expired.length > 0) {
-      fireAlert();
-      onChange(result.clock);
-    }
-  });
-
-  // Ao sair da tela ou minimizar o app, o relógio pausa e fica salvo.
-  useOnLeave(() => {
-    if (clock.runningSince !== null) onChange(pauseClock(clock, Date.now()));
-  });
-
-  const current = clock.players[clock.current];
-  const currentLeft = clockRemaining(clock, clock.current, now);
-  const expiredNames = clock.expired.map((i) => clock.players[i]?.name).filter(Boolean);
-
-  return (
-    <>
-      <View style={[styles.card, styles.currentCard, { backgroundColor: theme.backgroundElement }]}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Vez de
-        </ThemedText>
-        <ThemedText
-          type="title"
-          style={styles.centerText}
-          accessibilityLabel={`Vez de ${current?.name}`}>
-          {current?.name}
-        </ThemedText>
-        <ThemedText
-          type="title"
-          style={[styles.bigTime, currentLeft === 0 && { color: theme.danger }]}
-          accessibilityLabel={`Tempo de ${current?.name}: ${formatRemaining(currentLeft)}`}>
-          {formatRemaining(currentLeft)}
-        </ThemedText>
-        {running ? (
-          <PrimaryButton
-            label="Próximo"
-            style={styles.next}
-            onPress={() => onChange(nextPlayer(clock, Date.now()))}
-          />
-        ) : (
-          <PrimaryButton
-            label={clock.started ? 'Retomar' : 'Iniciar'}
-            style={styles.next}
-            onPress={() => onChange(startClock(clock, Date.now()))}
-          />
-        )}
-      </View>
-
-      {expiredNames.length > 0 && <Notice text={`Tempo esgotado: ${expiredNames.join(', ')}.`} />}
-
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        {clock.players.map((player, index) => {
-          const left = clockRemaining(clock, index, now);
-          const isCurrent = index === clock.current;
-          return (
-            <View key={player.id} style={styles.row}>
-              <ThemedText
-                type={isCurrent ? 'smallBold' : 'default'}
-                style={styles.grow}
-                numberOfLines={1}>
-                {isCurrent ? '▶ ' : ''}
-                {player.name}
-              </ThemedText>
-              <ThemedText
-                type={isCurrent ? 'smallBold' : 'default'}
-                style={[styles.tabular, left === 0 && { color: theme.danger }]}
-                accessibilityLabel={`${player.name}: ${formatRemaining(left)}`}>
-                {formatRemaining(left)}
-              </ThemedText>
-            </View>
-          );
-        })}
-      </View>
-
-      {running && (
-        <PrimaryButton
-          label="Pausar"
-          variant="secondary"
-          onPress={() => onChange(pauseClock(clock, Date.now()))}
-        />
-      )}
-      <PrimaryButton label="Novo relógio" variant="danger" onPress={() => setConfirmNew(true)} />
-
-      <ConfirmDialog
-        visible={confirmNew}
-        title="Começar um novo relógio?"
-        message="O tempo de todos é descartado e você volta para a configuração."
-        confirmLabel="Novo relógio"
-        tone="danger"
-        onConfirm={() => {
-          setConfirmNew(false);
-          onNew();
-        }}
-        onCancel={() => setConfirmNew(false)}
-      />
+      <PrimaryButton label="Começar relógio" onPress={onStart} />
     </>
   );
 }
@@ -302,32 +293,5 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.three,
     gap: Spacing.two,
-  },
-  currentCard: {
-    alignItems: 'stretch',
-  },
-  centerText: {
-    textAlign: 'center',
-  },
-  bigTime: {
-    textAlign: 'center',
-    fontSize: 80,
-    lineHeight: 92,
-    fontVariant: ['tabular-nums'],
-  },
-  next: {
-    minHeight: 96,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  grow: {
-    flex: 1,
-    minWidth: 0,
-  },
-  tabular: {
-    fontVariant: ['tabular-nums'],
   },
 });

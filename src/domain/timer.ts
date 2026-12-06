@@ -1,5 +1,6 @@
 /**
- * Timer (RF-04): tempo fixo por turno e relógio de xadrez (tempo total por jogador).
+ * Timer (RF-04): tempo fixo por turno e tempo total por jogador. O relógio de xadrez
+ * de dois lados fica em `chess-clock.ts`.
  * Regras puras, sem relógio: quem chama informa a hora (`now`, em ms).
  */
 
@@ -30,26 +31,94 @@ export function stepDuration(seconds: number, direction: 1 | -1): number {
 /** RF-04.3: alerta ao zerar, som e vibração configuráveis. */
 export type TimerAlert = { vibrate: boolean; sound: boolean };
 
-export type TimerMode = 'turn' | 'chess';
+/** RF-04.1 por turno, RF-04.2 por jogador, RF-04.10 relógio de xadrez. */
+export type TimerMode = 'turn' | 'player' | 'chess';
+
+/** RF-04.11: ordem dos jogadores no modo por jogador. */
+export type PlayerOrder = 'list' | 'shuffle';
+
+/** RF-04.12: tempo total e incremento (Fischer) de cada lado, em segundos. */
+export type ChessTimeControl = { baseSeconds: number; incrementSeconds: number };
 
 /** Configuração da tela Timer, salva na sessão. */
-export type TimerSettings = { mode: TimerMode; seconds: number; alert: TimerAlert };
+export type TimerSettings = {
+  mode: TimerMode;
+  /** Duração por turno (modo por turno) ou tempo de cada jogador (modo por jogador). */
+  seconds: number;
+  alert: TimerAlert;
+  playerOrder: PlayerOrder;
+  /** RF-04.11: ao passar a vez, o tempo de quem passou volta ao valor inicial. */
+  resetOnPass: boolean;
+  chess: ChessTimeControl;
+};
+
+export const MIN_CHESS_MINUTES = 1;
+export const MAX_CHESS_MINUTES = 180;
+export const MAX_CHESS_INCREMENT = 60;
+
+/**
+ * RF-04.12: ritmos mais jogados (bullet, blitz, rápido e clássico curto), no formato
+ * "minutos | incremento em segundos".
+ */
+export const CHESS_PRESETS: readonly ChessTimeControl[] = [
+  [1, 0],
+  [2, 1],
+  [3, 0],
+  [3, 2],
+  [5, 0],
+  [5, 3],
+  [10, 0],
+  [10, 5],
+  [15, 10],
+  [30, 0],
+].map(([minutes, increment]) => ({ baseSeconds: minutes * 60, incrementSeconds: increment }));
+
+/** Ritmo como "3 | 2". */
+export function formatTimeControl({ baseSeconds, incrementSeconds }: ChessTimeControl): string {
+  return `${Math.round(baseSeconds / 60)} | ${incrementSeconds}`;
+}
+
+/** Passo do + e − dos minutos do relógio de xadrez: 1 até 10, 5 até 60, 15 depois. */
+export function stepChessMinutes(minutes: number, direction: 1 | -1): number {
+  const size = direction === 1 ? minutes : minutes - 1;
+  const step = size < 10 ? 1 : size < 60 ? 5 : 15;
+  return Math.min(MAX_CHESS_MINUTES, Math.max(MIN_CHESS_MINUTES, minutes + direction * step));
+}
 
 export const DEFAULT_TIMER_SETTINGS: TimerSettings = {
   mode: 'turn',
   seconds: 60,
   alert: { vibrate: true, sound: true },
+  playerOrder: 'list',
+  resetOnPass: false,
+  chess: { baseSeconds: 5 * 60, incrementSeconds: 0 },
 };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
 
 /** Completa e corrige uma configuração salva. */
 export function normalizeTimerSettings(
   saved: Partial<TimerSettings> | null | undefined,
 ): TimerSettings {
-  const seconds = Math.round(saved?.seconds ?? DEFAULT_TIMER_SETTINGS.seconds);
+  const d = DEFAULT_TIMER_SETTINGS;
+  const mode = saved?.mode;
+  const minutes = (saved?.chess?.baseSeconds ?? d.chess.baseSeconds) / 60;
   return {
-    mode: saved?.mode === 'chess' ? 'chess' : 'turn',
-    seconds: Math.min(MAX_TIMER_SECONDS, Math.max(MIN_TIMER_SECONDS, seconds)),
-    alert: { ...DEFAULT_TIMER_SETTINGS.alert, ...saved?.alert },
+    mode: mode === 'player' || mode === 'chess' ? mode : 'turn',
+    seconds: clamp(saved?.seconds ?? d.seconds, MIN_TIMER_SECONDS, MAX_TIMER_SECONDS),
+    alert: { ...d.alert, ...saved?.alert },
+    playerOrder: saved?.playerOrder === 'shuffle' ? 'shuffle' : 'list',
+    resetOnPass: saved?.resetOnPass ?? d.resetOnPass,
+    chess: {
+      baseSeconds: clamp(minutes, MIN_CHESS_MINUTES, MAX_CHESS_MINUTES) * 60,
+      incrementSeconds: clamp(
+        saved?.chess?.incrementSeconds ?? d.chess.incrementSeconds,
+        0,
+        MAX_CHESS_INCREMENT,
+      ),
+    },
   };
 }
 
@@ -60,9 +129,9 @@ export function normalizeTimerSettings(
 export type MatchTimer = { seconds: number; onExpire: 'alert' | 'pass'; alert: TimerAlert };
 
 // ---------------------------------------------------------------------------
-// Relógio de xadrez (RF-04.2, RF-04.7)
+// Tempo por jogador (RF-04.2, RF-04.7, RF-04.11)
 
-export type ChessClock = {
+export type PlayerClock = {
   players: { id: number; name: string }[];
   /** Tempo restante de cada jogador, sem contar o trecho que está correndo. */
   remainingMs: number[];
@@ -74,13 +143,18 @@ export type ChessClock = {
   expired: number[];
   /** Já foi iniciado alguma vez (para a tela mostrar "Iniciar" ou "Retomar"). */
   started: boolean;
+  /** Tempo inicial de cada jogador. */
+  totalMs: number;
+  /** RF-04.11: quem passa a vez volta ao tempo inicial. */
+  resetOnPass: boolean;
 };
 
 /** Relógio novo, pausado, com o mesmo tempo para todos, na ordem dada. */
-export function createChessClock(
+export function createPlayerClock(
   players: readonly { id: number; name: string }[],
   seconds: number,
-): ChessClock {
+  resetOnPass = false,
+): PlayerClock {
   return {
     players: players.map((p) => ({ id: p.id, name: p.name })),
     remainingMs: players.map(() => seconds * 1000),
@@ -88,18 +162,20 @@ export function createChessClock(
     runningSince: null,
     expired: [],
     started: false,
+    totalMs: seconds * 1000,
+    resetOnPass,
   };
 }
 
 /** Tempo que falta para o jogador `index` agora. */
-export function clockRemaining(clock: ChessClock, index: number, now: number): number {
+export function clockRemaining(clock: PlayerClock, index: number, now: number): number {
   const base = clock.remainingMs[index] ?? 0;
   if (index !== clock.current || clock.runningSince === null) return base;
   return Math.max(0, base - (now - clock.runningSince));
 }
 
 /** Guarda o tempo gasto pelo jogador da vez até agora. */
-function commit(clock: ChessClock, now: number): ChessClock {
+function commit(clock: PlayerClock, now: number): PlayerClock {
   if (clock.runningSince === null) return clock;
   const remainingMs = clock.remainingMs.map((ms, i) =>
     i === clock.current ? clockRemaining(clock, i, now) : ms,
@@ -107,24 +183,32 @@ function commit(clock: ChessClock, now: number): ChessClock {
   return { ...clock, remainingMs, runningSince: now };
 }
 
-export function startClock(clock: ChessClock, now: number): ChessClock {
+export function startClock(clock: PlayerClock, now: number): PlayerClock {
   if (clock.runningSince !== null || clock.players.length === 0) return clock;
   return { ...clock, runningSince: now, started: true };
 }
 
 /** RF-04.4: pausar. */
-export function pauseClock(clock: ChessClock, now: number): ChessClock {
+export function pauseClock(clock: PlayerClock, now: number): PlayerClock {
   if (clock.runningSince === null) return clock;
   return { ...commit(clock, now), runningSince: null };
 }
 
 /**
  * Passa a vez para o próximo jogador e deixa o relógio correndo. Quem ficou sem
- * tempo continua na roda: o app só avisa (RF-04.7).
+ * tempo continua na roda: o app só avisa (RF-04.7). Com `resetOnPass`, quem passou
+ * volta ao tempo inicial (RF-04.11).
  */
-export function nextPlayer(clock: ChessClock, now: number): ChessClock {
+export function nextPlayer(clock: PlayerClock, now: number): PlayerClock {
   if (clock.players.length === 0) return clock;
-  const committed = commit(clock, now);
+  let committed = commit(clock, now);
+  if (clock.resetOnPass) {
+    committed = {
+      ...committed,
+      remainingMs: committed.remainingMs.map((ms, i) => (i === clock.current ? clock.totalMs : ms)),
+      expired: committed.expired.filter((i) => i !== clock.current),
+    };
+  }
   return {
     ...committed,
     current: (clock.current + 1) % clock.players.length,
@@ -138,9 +222,9 @@ export function nextPlayer(clock: ChessClock, now: number): ChessClock {
  * relógio com eles marcados, para avisar uma vez só.
  */
 export function takeExpired(
-  clock: ChessClock,
+  clock: PlayerClock,
   now: number,
-): { clock: ChessClock; expired: number[] } {
+): { clock: PlayerClock; expired: number[] } {
   const expired = clock.players
     .map((_, i) => i)
     .filter((i) => !clock.expired.includes(i) && clockRemaining(clock, i, now) === 0);

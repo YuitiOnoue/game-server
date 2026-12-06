@@ -1,0 +1,178 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Notice } from '@/components/notice';
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
+import {
+  clockRemaining,
+  formatRemaining,
+  nextPlayer,
+  pauseClock,
+  startClock,
+  takeExpired,
+  type PlayerClock,
+  type TimerAlert,
+} from '@/domain/timer';
+import { useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
+import { useTheme } from '@/hooks/use-theme';
+import { useTimerAlert } from '@/hooks/use-timer-alert';
+
+/**
+ * RF-04.2: tempo total por jogador, na ordem definida ao começar. Quem fica sem tempo
+ * só recebe um aviso (RF-04.7).
+ */
+export function PlayerClockView({
+  clock,
+  alert,
+  onChange,
+  onNew,
+}: {
+  clock: PlayerClock;
+  alert: TimerAlert;
+  onChange: (clock: PlayerClock) => void;
+  onNew: () => void;
+}) {
+  const theme = useTheme();
+  const fireAlert = useTimerAlert(alert);
+  const [now, setNow] = useState(() => Date.now());
+  const [confirmNew, setConfirmNew] = useState(false);
+  const running = clock.runningSince !== null;
+
+  // Relógio da tela e aviso de tempo esgotado, uma vez por jogador.
+  useTicker(running, () => {
+    const time = Date.now();
+    setNow(time);
+    const result = takeExpired(clock, time);
+    if (result.expired.length > 0) {
+      fireAlert();
+      onChange(result.clock);
+    }
+  });
+
+  // Ao sair da tela ou minimizar o app, o relógio pausa e fica salvo.
+  useOnLeave(() => {
+    if (clock.runningSince !== null) onChange(pauseClock(clock, Date.now()));
+  });
+
+  const current = clock.players[clock.current];
+  const currentLeft = clockRemaining(clock, clock.current, now);
+  const expiredNames = clock.expired.map((i) => clock.players[i]?.name).filter(Boolean);
+
+  return (
+    <>
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
+          Vez de
+        </ThemedText>
+        <ThemedText
+          type="title"
+          style={styles.centerText}
+          accessibilityLabel={`Vez de ${current?.name}`}>
+          {current?.name}
+        </ThemedText>
+        <ThemedText
+          type="title"
+          style={[styles.bigTime, currentLeft === 0 && { color: theme.danger }]}
+          accessibilityLabel={`Tempo de ${current?.name}: ${formatRemaining(currentLeft)}`}>
+          {formatRemaining(currentLeft)}
+        </ThemedText>
+        {running ? (
+          <PrimaryButton
+            label="Próximo"
+            style={styles.next}
+            onPress={() => onChange(nextPlayer(clock, Date.now()))}
+          />
+        ) : (
+          <PrimaryButton
+            label={clock.started ? 'Retomar' : 'Iniciar'}
+            style={styles.next}
+            onPress={() => onChange(startClock(clock, Date.now()))}
+          />
+        )}
+      </View>
+
+      {expiredNames.length > 0 && <Notice text={`Tempo esgotado: ${expiredNames.join(', ')}.`} />}
+
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        {clock.players.map((player, index) => {
+          const left = clockRemaining(clock, index, now);
+          const isCurrent = index === clock.current;
+          return (
+            <View key={player.id} style={styles.row}>
+              <ThemedText
+                type={isCurrent ? 'smallBold' : 'default'}
+                style={styles.grow}
+                numberOfLines={1}>
+                {isCurrent ? '▶ ' : ''}
+                {player.name}
+              </ThemedText>
+              <ThemedText
+                type={isCurrent ? 'smallBold' : 'default'}
+                style={[styles.tabular, left === 0 && { color: theme.danger }]}
+                accessibilityLabel={`${player.name}: ${formatRemaining(left)}`}>
+                {formatRemaining(left)}
+              </ThemedText>
+            </View>
+          );
+        })}
+      </View>
+
+      {running && (
+        <PrimaryButton
+          label="Pausar"
+          variant="secondary"
+          onPress={() => onChange(pauseClock(clock, Date.now()))}
+        />
+      )}
+      <PrimaryButton label="Novo relógio" variant="danger" onPress={() => setConfirmNew(true)} />
+
+      <ConfirmDialog
+        visible={confirmNew}
+        title="Começar um novo relógio?"
+        message="O tempo de todos é descartado e você volta para a configuração."
+        confirmLabel="Novo relógio"
+        tone="danger"
+        onConfirm={() => {
+          setConfirmNew(false);
+          onNew();
+        }}
+        onCancel={() => setConfirmNew(false)}
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    gap: Spacing.two,
+  },
+  centerText: {
+    textAlign: 'center',
+  },
+  bigTime: {
+    textAlign: 'center',
+    fontSize: 80,
+    lineHeight: 92,
+    fontVariant: ['tabular-nums'],
+  },
+  next: {
+    minHeight: 96,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  grow: {
+    flex: 1,
+    minWidth: 0,
+  },
+  tabular: {
+    fontVariant: ['tabular-nums'],
+  },
+});
