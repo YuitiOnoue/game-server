@@ -14,16 +14,24 @@ import {
 } from '@/components/match-config-form';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
+import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
 import { applyMatchAction, MatchError, startMatch } from '@/db/matches-repository';
 import { listPresets } from '@/db/presets-repository';
-import { players as playersTable, presets as presetsTable } from '@/db/schema';
+import { fodinhaGames, players as playersTable, presets as presetsTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
+import {
+  canOfferFodinha,
+  DEFAULT_FODINHA_LIVES,
+  MAX_FODINHA_LIVES,
+  MIN_FODINHA_LIVES,
+} from '@/domain/fodinha';
 import { canOfferImpostor } from '@/domain/impostor';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
 import { AVULSA_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
@@ -35,6 +43,8 @@ import { useTheme } from '@/hooks/use-theme';
 const CUSTOM = 0;
 /** Valor da opção do jogo pronto Impostor (IMP-01.8): não é preset nem partida de placar. */
 const IMPOSTOR = -1;
+/** Valor da opção do jogo pronto Fodinha (FOD-01.1): também não é partida de placar. */
+const FODINHA = -2;
 
 /**
  * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
@@ -52,6 +62,12 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
+  const activeFodinha = useDbQuery(
+    () => fodinhaGameQuery(db, sessionId).get() ?? null,
+    [fodinhaGames],
+    sessionId,
+  );
+  const [fodinhaLives, setFodinhaLives] = useState(DEFAULT_FODINHA_LIVES);
   const lastDraw = useLastDraw(db, sessionId);
   const teams = (lastDraw?.teams ?? [])
     .map((team) => team.map((m) => m.playerId))
@@ -66,7 +82,7 @@ export default function NewMatchScreen() {
   const choosePreset = (value: number) => {
     setPresetId(value);
     setError(null);
-    if (value === IMPOSTOR) return;
+    if (value === IMPOSTOR || value === FODINHA) return;
     const preset = presetList.find((p) => p.id === value);
     if (!preset) {
       // Voltar para Avulsa recomeça da configuração avulsa (RF-10.4).
@@ -129,6 +145,8 @@ export default function NewMatchScreen() {
               ...presetList.filter((p) => !p.hidden).map((p) => ({ value: p.id, label: p.name })),
               // Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores.
               ...(canOfferImpostor(players.length) ? [{ value: IMPOSTOR, label: 'Impostor' }] : []),
+              // Jogo pronto Fodinha (FOD-01.1): a partir de 2 jogadores.
+              ...(canOfferFodinha(players.length) ? [{ value: FODINHA, label: 'Fodinha' }] : []),
             ]}
             value={presetId}
             onChange={choosePreset}
@@ -136,7 +154,31 @@ export default function NewMatchScreen() {
             label="Começar de"
             wrap
           />
-          {presetId === IMPOSTOR ? (
+          {presetId === FODINHA ? (
+            <>
+              <ThemedText type="small" themeColor="textSecondary">
+                O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
+                rodadas fechadas. As regras ficam com a mesa, e a Fodinha não entra no placar nem no
+                ranking.
+              </ThemedText>
+              {activeFodinha ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Já tem uma Fodinha em andamento nesta sessão.
+                </ThemedText>
+              ) : (
+                <>
+                  <FieldLabel>Vidas iniciais</FieldLabel>
+                  <Stepper
+                    value={fodinhaLives}
+                    min={MIN_FODINHA_LIVES}
+                    max={MAX_FODINHA_LIVES}
+                    label="vidas iniciais"
+                    onChange={setFodinhaLives}
+                  />
+                </>
+              )}
+            </>
+          ) : presetId === IMPOSTOR ? (
             <ThemedText type="small" themeColor="textSecondary">
               Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz
               alta, o grupo discute e vota em quem acha que é o impostor. O Impostor tem pontos
@@ -160,7 +202,18 @@ export default function NewMatchScreen() {
           )}
         </View>
 
-        {presetId === IMPOSTOR ? (
+        {presetId === FODINHA ? (
+          <PrimaryButton
+            label={activeFodinha ? 'Continuar Fodinha' : 'Começar Fodinha'}
+            onPress={() => {
+              startFodinha(db, sessionId, fodinhaLives);
+              router.replace({
+                pathname: '/sessao/[id]/fodinha',
+                params: { id: String(sessionId) },
+              });
+            }}
+          />
+        ) : presetId === IMPOSTOR ? (
           <>
             {/* IMP-01.8: configura e começa o Impostor aqui mesmo. */}
             <ImpostorSetup sessionId={sessionId} />

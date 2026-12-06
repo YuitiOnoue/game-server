@@ -15,6 +15,8 @@ type StepperProps = {
   step?: number;
   /** Texto exibido para o valor (padrão: o número). */
   format?: (value: number) => string;
+  /** Mais estreito, para dois controles lado a lado numa linha (ex.: Fodinha). */
+  compact?: boolean;
 };
 
 /** Controle numérico com botões − e +. */
@@ -26,9 +28,10 @@ export function Stepper({
   label,
   step = 1,
   format = String,
+  compact,
 }: StepperProps) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, compact && styles.rowCompact]}>
       <IconButton
         icon="−"
         accessibilityLabel={`Diminuir ${label}`}
@@ -37,7 +40,7 @@ export function Stepper({
       />
       <ThemedText
         type="subtitle"
-        style={styles.value}
+        style={[styles.value, compact && styles.valueCompact]}
         accessibilityLabel={`${label}: ${format(value)}`}
         accessibilityLiveRegion="polite">
         {format(value)}
@@ -58,10 +61,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
   },
+  rowCompact: {
+    gap: Spacing.two,
+  },
   value: {
     minWidth: 48,
     textAlign: 'center',
     fontSize: 28,
     lineHeight: 34,
+  },
+  valueCompact: {
+    minWidth: 36,
   },
 });

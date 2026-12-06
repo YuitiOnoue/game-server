@@ -73,7 +73,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-06.4 | Sorteio com ou sem reposição | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.13 | Sortear número de x a y | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.14 | Sortear letra de A a Z | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
-| RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | 6 | Planejado |
+| RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | Futuro | Planejado |
 | RF-08 | Dicionário de palavras | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.8 | Utilitário "Palavras" | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
 | RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
@@ -88,7 +88,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
 | LOC-01 a LOC-08 | Jogo Local secreto | [local-secreto.md](jogos/local-secreto.md) | 6 | Planejado |
-| FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Planejado |
+| FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |
 | RNF-01 a RNF-09 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
 | RNF-09 | Versão visível na tela inicial | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |

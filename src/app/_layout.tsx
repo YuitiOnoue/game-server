@@ -41,6 +41,8 @@ export default function RootLayout() {
             options={{ title: 'Rodada de palavras' }}
           />
           <Stack.Screen name="sessao/[id]/impostor-partida" options={{ title: 'Impostor' }} />
+          <Stack.Screen name="sessao/[id]/fodinha" options={{ title: 'Fodinha' }} />
+          <Stack.Screen name="sessao/[id]/fodinha-rodadas" options={{ title: 'Rodadas' }} />
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
           <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
           <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
