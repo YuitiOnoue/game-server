@@ -35,10 +35,10 @@ export const DEFAULT_MATCH_CONFIG: MatchConfig = {
 };
 
 /**
- * Partida avulsa (RF-10.4): ponto de partida da "Nova partida" sem preset. Por jogador,
+ * Partida livre (RF-10.4): ponto de partida da "Nova partida" sem preset. Por jogador,
  * fim manual e atalho para dados e moeda.
  */
-export const AVULSA_MATCH_CONFIG: MatchConfig = {
+export const FREE_MATCH_CONFIG: MatchConfig = {
   ...DEFAULT_MATCH_CONFIG,
   shortcuts: ['dados'],
 };

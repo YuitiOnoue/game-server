@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { AVULSA_MATCH_CONFIG, EXAMPLE_PRESETS } from '../../domain/preset';
+import { FREE_MATCH_CONFIG, EXAMPLE_PRESETS } from '../../domain/preset';
 import {
   applyMatchAction,
   changeMatchSettings,
@@ -126,7 +126,7 @@ describe('ranking da sessão (RF-02.3)', () => {
     const matchId = startMatch(
       db,
       sessionId,
-      { config: AVULSA_MATCH_CONFIG, players: ids, teams: [] },
+      { config: FREE_MATCH_CONFIG, players: ids, teams: [] },
       { gameName: ' Truco ' },
     );
     applyMatchAction(db, matchId, { type: 'addPoints', key: `p:${ids[0]}`, delta: 3 });

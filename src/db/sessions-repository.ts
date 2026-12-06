@@ -9,7 +9,12 @@ import {
 } from '../domain/session';
 import { placementByPlayer, sortPlayers, type PlayerSort } from '../domain/player-order';
 import type { Random } from '../domain/random';
-import { finishedMatchesQuery, onPlayerAdded, onPlayerRemoved } from './matches-repository';
+import {
+  finishedMatchesQuery,
+  onPlayerAdded,
+  onPlayerRemoved,
+  type NewcomerOptions,
+} from './matches-repository';
 import { players, sessions } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -84,14 +89,14 @@ export function openSessionCountQuery(db: Database) {
 export class PlayerValidationError extends Error {}
 
 /**
- * Adiciona um jogador ao fim da lista da sessão (RF-01.7). Se houver partida em
- * andamento, ele entra nela com o time e os pontos informados.
+ * Adiciona um jogador ao fim da lista da sessão (RF-01.7). Se houver partidas em
+ * andamento, ele entra em cada uma com o time e os pontos informados para ela.
  */
 export function addPlayer(
   db: Database,
   sessionId: number,
   rawName: string,
-  match: { team?: number; points?: number } = {},
+  matchOptions: Record<number, NewcomerOptions> = {},
 ): void {
   db.transaction((tx) => {
     const current = sessionPlayersQuery(tx, sessionId).all();
@@ -106,7 +111,7 @@ export function addPlayer(
       .values({ sessionId, name: normalizeName(rawName), position })
       .returning({ id: players.id })
       .get();
-    onPlayerAdded(tx, sessionId, added.id, match);
+    onPlayerAdded(tx, sessionId, added.id, matchOptions);
   });
 }
 

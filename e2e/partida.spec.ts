@@ -85,6 +85,39 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(page.getByLabel(/^Pontos de Carla: 1/)).toBeVisible();
   });
 
+  test('várias partidas ao mesmo tempo, uma por jogo, com o nome no Continuar (RF-01.3)', async ({
+    page,
+  }) => {
+    // Partida livre sem nome.
+    await page.getByText('Nova partida').click();
+    await expect(page.getByRole('radio', { name: 'Partida livre' })).toBeChecked();
+    await button(page, 'Começar partida').click();
+    await page.getByLabel('Dar 1 ponto a Ana').click();
+    await page.goBack();
+
+    // Com ela aberta, a Nova partida continua no menu e começa outro jogo.
+    await visibleText(page, 'Nova partida').click();
+    await page.getByLabel('Nome do jogo').fill('Uno');
+    await button(page, 'Começar partida').click();
+    await page.getByLabel('Dar 1 ponto a Bruno').click();
+    await page.goBack();
+
+    await expect(button(page, 'Continuar partida')).toBeVisible();
+    await expect(button(page, 'Continuar Uno')).toBeVisible();
+
+    // O mesmo jogo não abre uma segunda partida: oferece continuar a que existe.
+    await visibleText(page, 'Nova partida').click();
+    await page.getByLabel('Nome do jogo').fill('uno');
+    await expect(button(page, 'Começar partida')).toHaveCount(0);
+    await button(page, 'Continuar Uno').click();
+    await expect(page.getByLabel(/^Pontos de Bruno: 1/)).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Ana: 0/)).toBeVisible();
+    await page.goBack();
+
+    await button(page, 'Continuar partida').click();
+    await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
+  });
+
   test('por time exige sorteio de times, com atalho que volta para Nova partida (RF-03.7)', async ({
     page,
   }) => {
@@ -161,12 +194,12 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(visibleText(page, 'O app sorteia a ordem ao começar.')).toBeVisible();
   });
 
-  test('avulsa sem turno mostra só o placar, com atalho de dados (RF-03.8, RF-10.4)', async ({
+  test('partida livre sem turno mostra só o placar, com atalho de dados (RF-03.8, RF-10.4)', async ({
     page,
   }) => {
     await page.getByText('Nova partida').click();
-    // A avulsa começa com fim manual e atalho de dados e moeda.
-    await expect(page.getByRole('radio', { name: 'Avulsa' })).toBeChecked();
+    // A partida livre começa com fim manual e atalho de dados e moeda.
+    await expect(page.getByRole('radio', { name: 'Partida livre' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Manual' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Dados e moeda' })).toBeChecked();
 
