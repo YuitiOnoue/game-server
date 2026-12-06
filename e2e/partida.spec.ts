@@ -164,4 +164,45 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
     await expect(button(page, 'Dados e moeda')).toBeVisible();
   });
+
+  test('mostra a colocação final e a evolução do placar por rodada (RF-05.9, RF-05.10)', async ({
+    page,
+  }) => {
+    await page.getByText('Nova partida').click();
+    await button(page, 'Começar partida').click();
+    await expect(page.getByLabel('Vez de Ana')).toBeVisible();
+
+    // Rodada 1: Carla 2, Bruno 1. Rodada 2: Bruno +3.
+    await page.getByLabel('Dar 1 ponto a Carla').click();
+    await page.getByLabel('Dar 1 ponto a Carla').click();
+    await page.getByLabel('Dar 1 ponto a Bruno').click();
+    await button(page, 'Fechar rodada').click();
+    await page.getByLabel(/^Pontos de Bruno: 1/).click();
+    await page.getByRole('textbox', { name: 'Pontos da rodada' }).fill('3');
+    await button(page, 'Salvar').click();
+
+    await button(page, 'Ver evolução').click();
+    await expect(visibleText(page, 'Total acumulado por rodada')).toBeVisible();
+    await expect(
+      page.getByLabel('Rodada 1: Bruno +1, total 1; Carla +2, total 2; Ana 0, total 0'),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel('Rodada 2: Bruno +3, total 4; Carla 0, total 2; Ana 0, total 0'),
+    ).toBeVisible();
+    await page.goBack();
+
+    // O ícone no topo abre a mesma tela.
+    await button(page, 'Ver evolução do placar').click();
+    await expect(visibleText(page, 'Total acumulado por rodada')).toBeVisible();
+    await page.goBack();
+
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar').click();
+    await expect(visibleText(page, 'Colocação final')).toBeVisible();
+    await expect(visibleText(page, /^(1º Bruno|2º Carla|3º Ana)$/)).toHaveText([
+      '1º Bruno',
+      '2º Carla',
+      '3º Ana',
+    ]);
+  });
 });

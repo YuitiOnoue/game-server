@@ -7,7 +7,9 @@ import {
   playerNameErrorMessage,
   validatePlayerName,
 } from '../domain/session';
-import { onPlayerAdded, onPlayerRemoved } from './matches-repository';
+import { placementByPlayer, sortPlayers, type PlayerSort } from '../domain/player-order';
+import type { Random } from '../domain/random';
+import { finishedMatchesQuery, onPlayerAdded, onPlayerRemoved } from './matches-repository';
 import { players, sessions } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -146,6 +148,29 @@ export function movePlayer(db: Database, sessionId: number, from: number, to: nu
       .all()
       .map((p) => p.id);
     writePositions(tx, moveItem(ids, from, to));
+  });
+}
+
+/**
+ * Ordena os jogadores da sessão e grava a nova ordem (RF-01.12). "Por colocação" usa a
+ * última partida encerrada da sessão; sem nenhuma, a ordem não muda. A partida em
+ * andamento não é alterada: a nova ordem vale a partir da próxima.
+ */
+export function sortSessionPlayers(
+  db: Database,
+  sessionId: number,
+  sort: PlayerSort,
+  random: Random = Math.random,
+): void {
+  db.transaction((tx) => {
+    const current = sessionPlayersQuery(tx, sessionId).all();
+    let placement: Map<number, number> | undefined;
+    if (sort === 'placement') {
+      const last = finishedMatchesQuery(tx, sessionId).get();
+      if (!last) return;
+      placement = placementByPlayer(last.state);
+    }
+    writePositions(tx, sortPlayers(current, sort, { placement, random }));
   });
 }
 

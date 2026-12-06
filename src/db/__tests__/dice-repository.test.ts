@@ -9,6 +9,8 @@ import {
   customDieByIdQuery,
   deleteCustomDie,
   getDiceSelection,
+  getNumberRange,
+  saveNumberRange,
   rollByIdQuery,
   rollHistoryQuery,
   saveDiceSelection,
@@ -100,5 +102,17 @@ describe('histórico de jogadas (RF-06.11)', () => {
     deleteArchivedSession(db, sessionId);
     expect(db.select().from(diceRolls).all()).toEqual([]);
     expect(db.select().from(customDice).all()).toEqual([]);
+  });
+});
+
+describe('intervalo do dado Número (RF-06.13)', () => {
+  it('começa em 1 a 100, fica salvo na sessão e não apaga a seleção', () => {
+    expect(getNumberRange(db, sessionId)).toEqual({ min: 1, max: 100 });
+    saveDiceSelection(db, sessionId, { number: 2 });
+    saveNumberRange(db, sessionId, { min: -5, max: 5 });
+    expect(getNumberRange(db, sessionId)).toEqual({ min: -5, max: 5 });
+    expect(getDiceSelection(db, sessionId)).toEqual({ number: 2 });
+    saveDiceSelection(db, sessionId, { number: 1 });
+    expect(getNumberRange(db, sessionId)).toEqual({ min: -5, max: 5 });
   });
 });

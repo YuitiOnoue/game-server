@@ -19,11 +19,13 @@ import {
   removePlayer,
   renamePlayer,
   sessionPlayersQuery,
+  sortSessionPlayers,
 } from '@/db/sessions-repository';
-import { activeMatchQuery } from '@/db/matches-repository';
+import { activeMatchQuery, finishedMatchesQuery } from '@/db/matches-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { needsTeams } from '@/domain/match';
+import { PLAYER_SORTS } from '@/domain/player-order';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
 import { teamName } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
@@ -62,6 +64,13 @@ export default function SessionPlayersScreen() {
     (best, team, i) => (team.length < matchTeams[best].length ? i : best),
     0,
   );
+  // "Por colocação" usa a última partida encerrada (RF-01.12).
+  const hasFinishedMatch = useDbQuery(
+    () => finishedMatchesQuery(db, sessionId).get() !== undefined,
+    [matches],
+    sessionId,
+  );
+  const [sorting, setSorting] = useState(false);
   const [team, setTeam] = useState<number | null>(null);
   const [points, setPoints] = useState('');
 
@@ -159,6 +168,39 @@ export default function SessionPlayersScreen() {
             </ThemedText>
           )}
 
+          {players.length > 1 && (
+            <PrimaryButton
+              label={sorting ? 'Fechar ordenação' : 'Ordenar'}
+              variant="secondary"
+              size="medium"
+              onPress={() => setSorting(!sorting)}
+            />
+          )}
+          {sorting && players.length > 1 && (
+            <View style={[styles.matchCard, { backgroundColor: theme.backgroundElement }]}>
+              <View style={styles.sortRow}>
+                {PLAYER_SORTS.map((option) => (
+                  <PrimaryButton
+                    key={option.value}
+                    label={option.label}
+                    size="medium"
+                    style={styles.sortButton}
+                    disabled={option.value === 'placement' && !hasFinishedMatch}
+                    onPress={() => run(() => sortSessionPlayers(db, sessionId, option.value))}
+                  />
+                ))}
+              </View>
+              <ThemedText type="small" themeColor="textSecondary">
+                {hasFinishedMatch
+                  ? 'Por colocação usa a última partida encerrada.'
+                  : 'Por colocação fica disponível depois que uma partida for encerrada.'}
+                {activeMatch
+                  ? ' A partida em andamento não muda: a nova ordem vale na próxima.'
+                  : ''}
+              </ThemedText>
+            </View>
+          )}
+
           <View style={styles.list}>
             {players.map((player, index) => (
               <PlayerRow
@@ -207,5 +249,14 @@ const styles = StyleSheet.create({
   list: {
     gap: Spacing.two,
     marginTop: Spacing.two,
+  },
+  sortRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  sortButton: {
+    flexGrow: 1,
+    flexBasis: '45%',
   },
 });

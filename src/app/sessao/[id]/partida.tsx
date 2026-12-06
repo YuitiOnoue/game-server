@@ -1,7 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ChartIcon } from '@/components/chart-icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
@@ -26,6 +27,7 @@ import {
   undoLabel,
   type MatchAction,
 } from '@/domain/match';
+import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
@@ -129,8 +131,26 @@ export default function MatchScreen() {
     setEditing(null);
   };
 
+  const openTimeline = () =>
+    router.push({
+      pathname: '/sessao/[id]/partida-evolucao',
+      params: { id: String(sessionId), matchId: String(matchId) },
+    });
+
   return (
     <ThemedView style={styles.container}>
+      {/* Atalho no topo para a evolução do placar (RF-05.10). */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <IconButton
+              icon={(color) => <ChartIcon color={color} />}
+              accessibilityLabel="Ver evolução do placar"
+              onPress={openTimeline}
+            />
+          ),
+        }}
+      />
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
         {playing && !turnsOn ? null : playing ? (
@@ -215,12 +235,18 @@ export default function MatchScreen() {
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <View style={styles.rowBetween}>
-            <ThemedText type="smallBold">Placar · Rodada {currentRoundNumber(score)}</ThemedText>
+            <ThemedText type="smallBold">
+              {playing ? `Placar · Rodada ${currentRoundNumber(score)}` : 'Colocação final'}
+            </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {endText}, {winnerText}
             </ThemedText>
           </View>
-          {score.competitors.map((key) => {
+          {/* Encerrada, o placar vira a colocação final (RF-05.9). */}
+          {(playing
+            ? score.competitors.map((key) => ({ key, position: null as number | null }))
+            : matchPlacement(state)
+          ).map(({ key, position }) => {
             const frozen = score.frozen.includes(key);
             const name = label(key);
             const roundPoints = currentRound[key] ?? 0;
@@ -228,12 +254,15 @@ export default function MatchScreen() {
               <View key={key} style={styles.scoreRow}>
                 <View style={styles.grow}>
                   <ThemedText type="smallBold">
+                    {position !== null ? `${ordinal(position)} ` : ''}
                     {name}
                     {frozen ? ' (saiu)' : ''}
                   </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Nesta rodada: {roundPoints > 0 ? `+${roundPoints}` : roundPoints}
-                  </ThemedText>
+                  {playing && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Nesta rodada: {roundPoints > 0 ? `+${roundPoints}` : roundPoints}
+                    </ThemedText>
+                  )}
                 </View>
                 {playing && !frozen && (
                   <IconButton
@@ -277,6 +306,13 @@ export default function MatchScreen() {
               {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
             </ThemedText>
           )}
+          {/* Evolução do placar rodada a rodada (RF-05.10). */}
+          <PrimaryButton
+            label="Ver evolução"
+            variant="secondary"
+            size="medium"
+            onPress={openTimeline}
+          />
         </View>
 
         {/* Atalhos de utilitários do preset (RF-10.1) e ajustes durante a partida (RF-10.5). */}

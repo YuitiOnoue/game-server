@@ -99,6 +99,13 @@
       "when": 1796520088245,
       "tag": "0013_presets_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796521473381,
+      "tag": "0014_dice_number_range",
+      "breakpoints": true
     }
   ]
 }

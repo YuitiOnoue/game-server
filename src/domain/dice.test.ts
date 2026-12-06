@@ -3,6 +3,9 @@ import {
   COIN,
   describeSelection,
   formatRoll,
+  LETTER_DIE,
+  MAX_NUMBER_ABS,
+  parseRangeBound,
   MAX_DICE_PER_TYPE,
   numericFace,
   resizeFaces,
@@ -22,7 +25,7 @@ const dice = availableDice([
 ]);
 
 describe('tipos de dado', () => {
-  it('lista moeda, d4, d6, d8, d10, d12, d20, d100 e depois os personalizados', () => {
+  it('lista moeda, d4 a d100, Número, Letra e depois os personalizados', () => {
     expect(dice.map((d) => d.label)).toEqual([
       'Moeda',
       'd4',
@@ -32,6 +35,8 @@ describe('tipos de dado', () => {
       'd12',
       'd20',
       'd100',
+      'Número',
+      'Letra',
       'Cores',
       'Bônus',
     ]);
@@ -41,7 +46,7 @@ describe('tipos de dado', () => {
       Array.from({ length: 12 }, (_, i) => String(i + 1)),
     );
     expect(STANDARD_DICE[7].faces).toHaveLength(100);
-    expect(dice[8].key).toBe('custom:7');
+    expect(dice[10].key).toBe('custom:7');
   });
 });
 
@@ -51,7 +56,7 @@ describe('dado de jogadores', () => {
   it('aparece em primeiro, antes da moeda, com os jogadores como faces', () => {
     const withPlayers = availableDice(custom, ['Ana', 'Bia', 'Caio']);
     expect(withPlayers.map((d) => d.label).slice(0, 2)).toEqual(['Jogadores', 'Moeda']);
-    expect(withPlayers.map((d) => d.label).slice(-2)).toEqual(['d100', 'Cores']);
+    expect(withPlayers.map((d) => d.label).slice(-2)).toEqual(['Letra', 'Cores']);
     expect(withPlayers[0]).toEqual({
       key: 'players',
       label: 'Jogadores',
@@ -231,5 +236,56 @@ describe('summarizeGroup (RF-06.10)', () => {
     expect(
       summarizeGroup({ label: 'Bônus', values: ['+2', 'Nada', '-1'], summable: true }),
     ).toEqual({ sum: 1, counts: null, highest: 2, lowest: -1 });
+  });
+});
+
+describe('dado Número (RF-06.13)', () => {
+  it('sorteia inteiros dentro do intervalo, com os extremos', () => {
+    const all = availableDice([], [], { min: -2, max: 2 });
+    const seen = new Set<string>();
+    const random = seededRandom(5);
+    for (let i = 0; i < 200; i++) {
+      const [group] = rollDice({ number: 1 }, all, random).groups;
+      seen.add(group.values[0]);
+    }
+    expect([...seen].sort()).toEqual(['-1', '-2', '0', '1', '2']);
+  });
+
+  it('entra na soma e "De" maior que "Até" troca os extremos', () => {
+    const all = availableDice([], [], { min: 10, max: 5 });
+    expect(all.find((d) => d.key === 'number')!.range).toEqual({ min: 5, max: 10 });
+    const result = rollDice({ number: 3 }, all, () => 0.999);
+    expect(result.groups[0].values).toEqual(['10', '10', '10']);
+    expect(result.total).toBe(30);
+  });
+
+  it('com De igual a Até sempre sai o mesmo número', () => {
+    const all = availableDice([], [], { min: 7, max: 7 });
+    expect(rollDice({ number: 2 }, all, Math.random).groups[0].values).toEqual(['7', '7']);
+  });
+
+  it('aceita só inteiros dentro do limite', () => {
+    expect(parseRangeBound(' -15 ')).toBe(-15);
+    expect(parseRangeBound('+3')).toBe(3);
+    expect(parseRangeBound('1.5')).toBeNull();
+    expect(parseRangeBound('')).toBeNull();
+    expect(parseRangeBound('-')).toBeNull();
+    expect(parseRangeBound(String(MAX_NUMBER_ABS + 1))).toBeNull();
+  });
+});
+
+describe('dado Letra (RF-06.14)', () => {
+  it('tem as 26 letras, sem Ç, e não entra na soma', () => {
+    expect(LETTER_DIE.faces).toHaveLength(26);
+    expect(LETTER_DIE.faces).not.toContain('Ç');
+    const result = rollDice({ letter: 2, d4: 1 }, availableDice([]), seededRandom(1));
+    const letters = result.groups.find((g) => g.label === 'Letra')!;
+    for (const v of letters.values) expect(v).toMatch(/^[A-Z]$/);
+    expect(result.total).toBe(Number(result.groups.find((g) => g.label === 'd4')!.values[0]));
+  });
+
+  it('Número e Letra são nomes reservados para dados personalizados', () => {
+    expect(validateCustomDie({ name: 'numero', faces: ['1', '2'] }, [])).toBe('nameDuplicate');
+    expect(validateCustomDie({ name: 'Letra', faces: ['1', '2'] }, [])).toBe('nameDuplicate');
   });
 });

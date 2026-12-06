@@ -1,11 +1,12 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
 
 type IconButtonProps = {
-  /** Símbolo exibido (ex.: "↑", "✕"). */
-  icon: string;
+  /** Símbolo exibido (ex.: "↑", "✕") ou um desenho, que recebe a cor do botão. */
+  icon: string | ((color: string) => ReactNode);
   accessibilityLabel: string;
   onPress: () => void;
   disabled?: boolean;
@@ -21,6 +22,7 @@ export function IconButton({
   tone = 'default',
 }: IconButtonProps) {
   const theme = useTheme();
+  const color = tone === 'danger' ? theme.onDangerSoft : theme.onAccentSoft;
   return (
     <Pressable
       accessibilityRole="button"
@@ -36,13 +38,11 @@ export function IconButton({
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      <ThemedText
-        style={[
-          styles.icon,
-          { color: tone === 'danger' ? theme.onDangerSoft : theme.onAccentSoft },
-        ]}>
-        {icon}
-      </ThemedText>
+      {typeof icon === 'string' ? (
+        <ThemedText style={[styles.icon, { color }]}>{icon}</ThemedText>
+      ) : (
+        icon(color)
+      )}
     </Pressable>
   );
 }

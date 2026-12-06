@@ -259,3 +259,40 @@ test.describe('Dado de jogadores', () => {
     await expect(button(page, 'Aumentar quantidade de Jogadores')).toHaveCount(0);
   });
 });
+
+test.describe('Número e Letra (RF-06.13, RF-06.14)', () => {
+  test.beforeEach(async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'RPG', ['Ana']);
+    await button(page, 'Dados e moeda').click();
+    await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
+  });
+
+  test('sorteia número no intervalo escolhido e uma letra (RF-06.13, RF-06.14)', async ({
+    page,
+  }) => {
+    await expect(visibleText(page, 'Sorteia um número de 1 a 100')).toBeVisible();
+    await page.getByLabel('De (dado Número)').fill('-3');
+    await page.getByLabel('Até (dado Número)').fill('-1');
+    await expect(visibleText(page, 'Sorteia um número de -3 a -1')).toBeVisible();
+    await add(page, 'Número', 3);
+    await add(page, 'Letra');
+    await button(page, 'Jogar').click();
+
+    const numbers = await groupValues(page, 'Número');
+    expect(numbers).toHaveLength(3);
+    for (const v of numbers) expect(['-3', '-2', '-1']).toContain(v);
+    const [letter] = await groupValues(page, 'Letra');
+    expect(letter).toMatch(/^[A-Z]$/);
+    // O número entra na soma; a letra não.
+    const total = numbers.reduce((sum, v) => sum + Number(v), 0);
+    await expect(page.getByLabel(`Soma: ${total}`).filter({ visible: true })).toBeVisible();
+
+    // O intervalo fica salvo na sessão.
+    await button(page, 'Voltar').click();
+    await expect(visibleText(page, '3×Número + 1×Letra')).toBeVisible();
+    await page.goBack();
+    await button(page, 'Dados e moeda').click();
+    await expect(visibleText(page, 'Sorteia um número de -3 a -1')).toBeVisible();
+  });
+});
