@@ -82,13 +82,13 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Concluída |
 | **4. Utilitários** | Timer (por turno, por jogador, relógio de xadrez e na partida), roleta com ou sem reposição, sorteio de quem começa, contadores, dedos na tela | Implementada (em validação) |
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
-| **6. Novos jogos** | Funções secretas, dicionário de palavras, histórico de partidas, jogo Local secreto ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)) | Em desenvolvimento |
+| **6. Novos jogos** | Dicionário de palavras, histórico de partidas, jogo Local secreto ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)) | Em desenvolvimento |
 | **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
 | **8. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Planejada |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
-**Futuro / despriorizado:** perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
+**Futuro / despriorizado:** funções secretas ([RF-07](funcionalidades/funcoes-secretas.md)), perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
 
 ## 8. Mapa de navegação
 

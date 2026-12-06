@@ -73,7 +73,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-06.4 | Sorteio com ou sem reposição | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.13 | Sortear número de x a y | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.14 | Sortear letra de A a Z | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
-| RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | 6 | Planejado |
+| RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | Futuro | Planejado |
 | RF-08 | Dicionário de palavras | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.8 | Utilitário "Palavras" | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
 | RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
