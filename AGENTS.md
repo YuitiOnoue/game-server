@@ -40,6 +40,7 @@ npm run lint
 npm run format:check  # se falhar: npm run format
 npm run typecheck
 npm run check:docs
+npm run check:version  # todo PR que muda o app sobe a versão (README, "Versionamento")
 npm test            # Jest: unidade + integração
 npm run test:e2e    # Playwright; sobe o servidor de desenvolvimento na porta 8081 sozinho
 ```

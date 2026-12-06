@@ -1,0 +1,65 @@
+# A cada push na main com versão nova no app.json: cria a tag vX.Y.Z e o Release
+# com as notas dos PRs e, se o segredo EXPO_TOKEN existir, dispara o APK de prévia
+# no EAS e põe o link no Release (README, seção "Versionamento").
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Tag, Release e APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versão nova?
+        id: version
+        run: |
+          version="$(node -p "require('./app.json').expo.version")"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Release v$version já existe; nada a fazer."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Criar tag e Release
+        if: steps.version.outputs.new == 'true'
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.version.outputs.tag }}" \
+            --generate-notes
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.new == 'true' && env.EXPO_TOKEN != ''
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Disparar APK no EAS
+        if: steps.version.outputs.new == 'true' && env.EXPO_TOKEN != ''
+        run: |
+          npm ci
+          id="$(npx eas-cli@latest build --platform android --profile preview \
+            --non-interactive --no-wait --json | node -e \
+            "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s)[0].id))")"
+          url="https://expo.dev/accounts/yuitionoue/projects/auxiliar-de-jogos/builds/$id"
+          tag="${{ steps.version.outputs.tag }}"
+          body="$(gh release view "$tag" --json body --jq .body)"
+          printf '**APK (Android):** %s\n\n%s\n' "$url" "$body" > notes.md
+          gh release edit "$tag" --notes-file notes.md

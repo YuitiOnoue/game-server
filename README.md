@@ -136,6 +136,7 @@ O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest nu
 | `npm test` | Testes unitários e de integração (Jest) |
 | `npm run test:e2e` | Testes de ponta a ponta (Playwright) |
 | `npm run check:docs` | Confere links e IDs de requisitos nos docs |
+| `npm run check:version` | Confere se a versão do app subiu em relação à `main` |
 | `npm run db:generate` | Gera uma nova migração a partir de `src/db/schema.ts` |
 
 ## Versionamento
@@ -146,11 +147,11 @@ O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a 
 - **Build (versionCode):** fica guardado no EAS (`appVersionSource: remote`) e sobe sozinho a cada build dos perfis `preview` e `production`. Não há número de build no repositório.
 - **Na tela inicial:** o rodapé mostra versão e build, ex.: "v0.6.0 (build 12)" (RNF-09).
 
-Para lançar uma versão:
+**Cada PR sobe a versão** no `app.json` e no `package.json`: patch para correção, minor para funcionalidade nova. PR que só mexe em docs (arquivos `.md` e `docs/`) fica na mesma versão. A CI confere isso com `npm run check:version`. Se outro PR entrou antes com a mesma versão, faça merge da `main` e suba de novo.
 
-1. Abra um PR que muda a versão no `app.json` e no `package.json` e faça o merge na `main`.
-2. Gere o APK a partir da `main`: `npx eas-cli@latest build --profile preview --platform android`.
-3. Crie a tag `vX.Y.Z` e o Release no GitHub com as notas geradas a partir dos PRs (botão "Generate release notes") e o link do build no EAS. As notas do Release são o changelog do projeto; não há arquivo `CHANGELOG`.
+No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs. As notas do Release são o changelog do projeto; não há arquivo `CHANGELOG`. Se o segredo `EXPO_TOKEN` estiver cadastrado no repositório (Settings → Secrets and variables → Actions), a Action também dispara o APK de prévia no EAS e põe o link do build no topo do Release.
+
+Para gerar um APK fora desse fluxo: `npx eas-cli@latest build --profile preview --platform android`.
 
 ## Estrutura do projeto
 
