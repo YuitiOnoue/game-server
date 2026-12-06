@@ -325,6 +325,7 @@ export default function MatchScreen() {
                 key={shortcut}
                 label={shortcutLabel(shortcut)}
                 icon={UTILITY_ICONS[shortcut]}
+                iconPosition="top"
                 variant="secondary"
                 size="medium"
                 style={styles.shortcut}
@@ -340,6 +341,7 @@ export default function MatchScreen() {
               <PrimaryButton
                 label="Ajustes"
                 icon="cog-outline"
+                iconPosition="top"
                 variant="secondary"
                 size="medium"
                 style={styles.shortcut}
