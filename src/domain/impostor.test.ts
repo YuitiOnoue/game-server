@@ -1,5 +1,11 @@
 import {
   answerGuess,
+  buildWordList,
+  canOfferSecretPlace,
+  impostorCountOf,
+  isCorrectGuess,
+  maxImpostorsFor,
+  SECRET_PLACE_PRESET,
   canUndo,
   cancelClosedVote,
   castBallot,
@@ -456,5 +462,80 @@ describe('banco de palavras e timer (IMP-03, IMP-08.1)', () => {
     const game = saveTimer(inRound(multi, [3, 5]), 45_000);
     expect(savedTimerMs(game)).toBe(45_000);
     expect(savedTimerMs(applyVote(game, 2, rnd))).toBeNull();
+  });
+});
+
+describe('lista de palavras e rodada única com 2 (IMP-01.2, IMP-01.12, LOC-09)', () => {
+  const seven = [1, 2, 3, 4, 5, 6, 7];
+  const dictionary = {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'dictionary' as const,
+    impostorGetsHint: false,
+  };
+  const word = { text: 'Cinema', hint: '', authorId: null };
+
+  it('rodada única aceita 2 impostores só com 7 ou mais participantes', () => {
+    expect(maxImpostorsFor({ length: 'single' }, 6)).toBe(1);
+    expect(maxImpostorsFor({ length: 'single' }, 7)).toBe(2);
+    expect(impostorCountOf({ ...dictionary, impostorCount: 2 }, 6)).toBe(1);
+    const created = createGame({
+      config: { ...dictionary, impostorCount: 2 },
+      players: seven,
+      word,
+      random: seededRandom(3),
+    });
+    expect(created.ok && created.game.impostors).toHaveLength(2);
+  });
+
+  it('rodada única com 2: pegar um impostor que erra a palavra dá a vitória aos inocentes', () => {
+    const created = createGame({
+      config: { ...dictionary, impostorCount: 2 },
+      players: seven,
+      word,
+      random: seededRandom(3),
+    });
+    if (!created.ok) throw new Error();
+    let game = created.game;
+    while (game.phase === 'distribution') game = confirmReveal(game, seededRandom(1));
+    const voted = applyVote(game, game.impostors[0], seededRandom(1));
+    expect(voted.phase).toBe('guess');
+    expect(answerGuess(voted, false, seededRandom(1)).result?.winner).toBe('innocents');
+  });
+
+  it('guarda a lista só com a opção ligada e confere o palpite', () => {
+    const list = buildWordList('Lugares', ['Padaria', 'cinema', 'Museu'], 'Cinema');
+    expect(list.words).toEqual(['Cinema', 'Museu', 'Padaria']);
+    const on = createGame({
+      config: { ...dictionary, wordList: true },
+      players: seven,
+      word,
+      random: seededRandom(3),
+      wordList: list,
+    });
+    const off = createGame({
+      config: dictionary,
+      players: seven,
+      word,
+      random: seededRandom(3),
+      wordList: list,
+    });
+    expect(on.ok && on.game.wordList).toEqual(list);
+    expect(off.ok && off.game.wordList).toBeNull();
+    if (!on.ok) throw new Error();
+    expect(isCorrectGuess(on.game, 'cinema')).toBe(true);
+    expect(isCorrectGuess(on.game, 'Museu')).toBe(false);
+  });
+
+  it('a lista só vale com a origem Dicionário', () => {
+    expect(normalizeConfig({ wordSource: 'master', wordList: true }, seven).wordList).toBe(false);
+    expect(normalizeConfig({ ...SECRET_PLACE_PRESET }, seven)).toMatchObject({
+      wordSource: 'dictionary',
+      dictionaryCategory: 'Lugares',
+      impostorGetsHint: false,
+      wordList: true,
+      timer: { enabled: true, seconds: 480 },
+    });
+    expect(canOfferSecretPlace(3)).toBe(false);
+    expect(canOfferSecretPlace(4)).toBe(true);
   });
 });

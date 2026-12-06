@@ -22,20 +22,21 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - **Mestre:** um jogador da sessão é escolhido como mestre. Ele **não participa** da partida, informa a palavra e a dica e conduz o jogo.
   - **Jogadores:** cada jogador escreve uma palavra e uma dica (IMP-03).
   - **Dicionário:** o app sorteia palavra e dica do dicionário (IMP-01.11). Não há mestre: todos jogam.
-- IMP-01.2 **Número de impostores** (padrão: 1; só no modo várias rodadas, ver IMP-01.10). O app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes.
+- IMP-01.2 **Número de impostores** (padrão: 1). No modo várias rodadas, o app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes. Na rodada única (IMP-01.10), o máximo é 1, ou **2 com 7 ou mais participantes**.
 - IMP-01.3 **Impostor recebe a dica** (sim/não, padrão: sim).
 - IMP-01.4 **Impostor pode tentar adivinhar a palavra** (sim/não, padrão: sim).
 - IMP-01.5 **Tipo de votação:** aberta ou fechada (IMP-05).
 - IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
 - IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido.
-  - O Impostor é configurado e começa na própria **"Nova partida"**: é a última opção do seletor "Jogo" (depois de Avulsa e dos presets) e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.11), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
+  - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Avulsa e dos presets, ao lado do atalho "Local secreto" (LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
   - A partida do Impostor fica por cima do menu da sessão: voltar dela leva ao menu. Com uma partida em andamento, a aba Jogar mostra **"Continuar Impostor"**.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida.
 - IMP-01.10 **Duração do jogo:**
-  - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Neste modo há **1 impostor** só.
+  - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Com 2 impostores, pegar um deles basta para os inocentes vencerem, a menos que ele acerte a palavra.
   - **Várias rodadas:** eliminações rodada após rodada até um lado vencer (IMP-06.1 e IMP-06.2).
-- IMP-01.11 **Palavra do dicionário:** com a origem "Dicionário", a configuração mostra a escolha **"Categoria"** (RF-08.7), com as categorias que têm palavras com dica e **"Todas (aleatório)"** (padrão), e quantas palavras ainda não saíram na sessão. O botão **"Começar"** sorteia uma palavra com dica que ainda não saiu na sessão (RF-08.3) e vai direto para a distribuição secreta. Sem palavras com dica, o botão fica desabilitado e a tela manda adicionar no Dicionário.
+- IMP-01.11 **Palavra do dicionário:** com a origem "Dicionário", a configuração mostra a escolha **"Categoria"** (RF-08.7), com as categorias que têm palavras e **"Todas (aleatório)"** (padrão), e quantas palavras ainda não saíram na sessão. Com IMP-01.3 ligada, só contam as palavras **com dica**. O botão **"Começar"** sorteia uma palavra que ainda não saiu na sessão (RF-08.3) e vai direto para a distribuição secreta. Sem palavras, o botão fica desabilitado e a tela manda adicionar no Dicionário.
+- IMP-01.12 **Mostrar as palavras possíveis** (sim/não, padrão: não; só com a origem "Dicionário"). A rodada ganha o botão **"Ver palavras possíveis"**, que mostra a todos as palavras da categoria da palavra sorteada, em ordem alfabética, sem destacar a sorteada. O palpite do impostor (IMP-04.5 e IMP-05.4) passa a ser **escolhido nessa lista**, e o app confere sozinho se acertou. A lista é a da categoria no começo da partida.
 
 ### IMP-02 — Distribuição secreta (passa e repassa)
 - IMP-02.1 O app sorteia o(s) impostor(es) entre os participantes, respeitando IMP-03.3.
@@ -65,7 +66,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - **Encerrar rodada**, que leva à acusação e votação (IMP-05).
 - IMP-04.3 Ao zerar o timer, o app **avisa** (vibração e "Tempo esgotado!" na tela) e **não** encerra a rodada sozinho.
 - IMP-04.4 Sem timer, a tela mostra quem começa e o botão "Encerrar rodada".
-- IMP-04.5 Com IMP-01.4 ligada, a tela da rodada tem o botão **"Impostor vai adivinhar"**, para quando um impostor ainda no jogo se revela e arrisca a palavra em voz alta a qualquer momento. O app pergunta quem é o jogador e se ele é mesmo impostor (o app confere) e depois "Acertou a palavra?":
+- IMP-04.5 Com IMP-01.4 ligada, a tela da rodada tem o botão **"Impostor vai adivinhar"**, para quando um impostor ainda no jogo se revela e arrisca a palavra em voz alta a qualquer momento. O app pergunta quem é o jogador e se ele é mesmo impostor (o app confere) e depois "Acertou a palavra?" (com IMP-01.12, o palpite é escolhido na lista e o app confere):
   - **Sim:** os impostores vencem na hora (IMP-06.2).
   - **Não:** esse impostor é eliminado e o jogo segue (ou termina, se era o último impostor).
   - Se o jogador indicado não for impostor, o app avisa e nada muda.
@@ -76,7 +77,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-05.3 **Empate** na votação fechada: **ninguém é eliminado** e o jogo segue para a próxima rodada (no modo rodada única, ver IMP-06.6).
 - IMP-05.4 **Tela de eliminação:** mostra quem a maioria escolheu e se ele **era ou não impostor**.
   - Não era impostor: no modo várias rodadas, o jogo continua com nova rodada de dicas (IMP-04), sem o eliminado. No modo rodada única, os impostores vencem (IMP-06.6).
-  - Era impostor e IMP-01.4 ligada: o impostor tenta adivinhar a palavra **em voz alta**, e o app pergunta "O impostor acertou a palavra?" (sim/não).
+  - Era impostor e IMP-01.4 ligada: o impostor tenta adivinhar a palavra **em voz alta**, e o app pergunta "O impostor acertou a palavra?" (sim/não). Com IMP-01.12, ele escolhe a palavra na lista (ou "Não vai tentar", que conta como erro) e o app confere.
 
 ### IMP-06 — Fim de jogo e resultado
 - IMP-06.1 *(várias rodadas)* **Inocentes vencem** só quando **todos** os impostores forem eliminados (e nenhum acertou a palavra). Eliminar um impostor quando ainda há outros não encerra o jogo.
@@ -149,6 +150,11 @@ Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 20
 
 Decisões de 2026-12-06:
 - Origem "Dicionário" (IMP-01.11), com escolha de categoria e "Todas (aleatório)". Ver [palavras.md](../funcionalidades/palavras.md).
+- O Local secreto não é um jogo separado: é o Impostor com a lista de palavras possíveis (IMP-01.12), 2 impostores na rodada única com 7+ participantes (IMP-01.2) e o atalho "Local secreto" na Nova partida ([local-secreto.md](local-secreto.md)).
+
+Decisões da implementação (2026-12-06), a validar:
+- Sem dica para o impostor (IMP-01.3 desligada), a origem "Dicionário" aceita palavras sem dica.
+- O timer da rodada vai até 15 minutos.
 
 ## Fluxo de telas
 
