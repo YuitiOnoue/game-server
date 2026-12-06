@@ -253,7 +253,7 @@ export default function SessionMenuScreen() {
               onPress={() => goTo('/sessao/[id]/jogadores')}
             />
             <PrimaryButton
-              label="Partidas da sessão"
+              label="Histórico de partidas"
               icon="trophy-outline"
               variant="secondary"
               onPress={() => goTo('/sessao/[id]/partidas')}

@@ -66,16 +66,15 @@ function playMatch(gameName?: string) {
 }
 
 it('sem partidas, o histórico fica vazio', () => {
-  expect(loadHistory(db)).toEqual([]);
+  expect(loadHistory(db, sessionId)).toEqual([]);
 });
 
 it('mostra a partida encerrada com jogo, participantes, resultado e colocação (RF-09.1)', () => {
   playMatch('Uno');
-  const [entry] = loadHistory(db);
+  const [entry] = loadHistory(db, sessionId);
   expect(entry).toMatchObject({
     kind: 'match',
     sessionId,
-    sessionName: 'Noite',
     game: 'Uno',
     result: 'Bruno venceu',
     details: ['1º Bruno (3) · 2º Ana (0)'],
@@ -87,7 +86,7 @@ it('mostra a partida encerrada com jogo, participantes, resultado e colocação 
 it('partida sem nome de jogo aparece como "Partida livre"; em andamento não entra', () => {
   playMatch();
   startMatch(db, sessionId, { config, players: ids, teams: [] });
-  const history = loadHistory(db);
+  const history = loadHistory(db, sessionId);
   expect(history).toHaveLength(1);
   expect(history[0].game).toBe('Partida livre');
 });
@@ -95,7 +94,7 @@ it('partida sem nome de jogo aparece como "Partida livre"; em andamento não ent
 it('quem saiu da sessão continua com o nome guardado na partida', () => {
   playMatch('Uno');
   removePlayer(db, sessionId, ids[1]);
-  expect(loadHistory(db)[0].participants).toEqual(['Ana', 'Bruno']);
+  expect(loadHistory(db, sessionId)[0].participants).toEqual(['Ana', 'Bruno']);
 });
 
 it('inclui Impostor encerrado, mas não o cancelado', () => {
@@ -109,7 +108,7 @@ it('inclui Impostor encerrado, mas não o cancelado', () => {
   const cancelled = startImpostorGame(db, sessionId, word, seededRandom(4));
   cancelImpostorGame(db, cancelled);
 
-  const history = loadHistory(db);
+  const history = loadHistory(db, sessionId);
   expect(history).toHaveLength(1);
   expect(history[0]).toMatchObject({ kind: 'impostor', game: 'Impostor' });
   expect(history[0].result).toMatch(/^Inocentes venceram: /);
@@ -123,7 +122,7 @@ it('inclui o resultado de jogo fora do app (RF-02.10)', () => {
     [ids[2], ids[3]],
   ]);
   registerExternalResult(db, sessionId, { gameName: 'Truco', winnerTeam: 1 });
-  expect(loadHistory(db)[0]).toMatchObject({
+  expect(loadHistory(db, sessionId)[0]).toMatchObject({
     kind: 'external',
     game: 'Truco',
     result: 'Time 2 venceu',
@@ -137,7 +136,7 @@ it('guarda a Fodinha ao encerrar, com a colocação por vidas (RF-09.4)', () => 
   adjustFodinhaValue(db, sessionId, ids[2], 'lives', -1);
   closeFodinhaRound(db, sessionId);
   endFodinha(db, sessionId);
-  expect(loadHistory(db)[0]).toMatchObject({
+  expect(loadHistory(db, sessionId)[0]).toMatchObject({
     kind: 'fodinha',
     game: 'Fodinha',
     result: 'Empate: Bruno e Davi',
@@ -152,35 +151,29 @@ it('guarda a Fodinha ao encerrar, com a colocação por vidas (RF-09.4)', () => 
 it('Fodinha encerrada sem nada jogado não vai para o histórico', () => {
   startFodinha(db, sessionId, 3);
   endFodinha(db, sessionId);
-  expect(loadHistory(db)).toEqual([]);
+  expect(loadHistory(db, sessionId)).toEqual([]);
 });
 
-it('junta as sessões, da mais recente para a mais antiga, e filtra por sessão (RF-09.3)', () => {
+it('mostra só as partidas da sessão, da mais recente para a mais antiga (RF-09.3)', () => {
   playMatch('Uno');
+  playMatch('Truco');
   const other = createSession(db, 'Domingo', ['Eva', 'Fábio']);
   const otherIds = sessionPlayersQuery(db, other)
     .all()
     .map((p) => p.id);
-  const id = startMatch(
-    db,
-    other,
-    { config, players: otherIds, teams: [] },
-    { gameName: 'Dominó' },
-  );
+  const id = startMatch(db, other, { config, players: otherIds, teams: [] }, { gameName: 'Dominó' });
   applyMatchAction(db, id, { type: 'finish' });
 
-  const all = loadHistory(db);
-  expect(all.map((e) => e.sessionName).sort()).toEqual(['Domingo', 'Noite']);
-  for (let i = 1; i < all.length; i++) {
-    expect(all[i - 1].at.getTime()).toBeGreaterThanOrEqual(all[i].at.getTime());
-  }
+  const mine = loadHistory(db, sessionId);
+  expect(mine.map((e) => e.game).sort()).toEqual(['Truco', 'Uno']);
+  expect(mine[0].at.getTime()).toBeGreaterThanOrEqual(mine[1].at.getTime());
   expect(loadHistory(db, other).map((e) => e.game)).toEqual(['Dominó']);
 });
 
 it('sessão arquivada continua no histórico; excluída sai (RF-09.5)', () => {
   playMatch('Uno');
   archiveSession(db, sessionId);
-  expect(loadHistory(db)).toHaveLength(1);
+  expect(loadHistory(db, sessionId)).toHaveLength(1);
   deleteArchivedSession(db, sessionId);
-  expect(loadHistory(db)).toEqual([]);
+  expect(loadHistory(db, sessionId)).toEqual([]);
 });

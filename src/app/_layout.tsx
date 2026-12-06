@@ -47,9 +47,8 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/impostor-partida" options={{ title: 'Impostor' }} />
           <Stack.Screen name="sessao/[id]/fodinha" options={{ title: 'Fodinha' }} />
           <Stack.Screen name="sessao/[id]/fodinha-rodadas" options={{ title: 'Rodadas' }} />
-          <Stack.Screen name="sessao/[id]/partidas" options={{ title: 'Partidas da sessão' }} />
+          <Stack.Screen name="sessao/[id]/partidas" options={{ title: 'Histórico de partidas' }} />
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
-          <Stack.Screen name="historico" options={{ title: 'Histórico de partidas' }} />
           <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
           <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
           <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />

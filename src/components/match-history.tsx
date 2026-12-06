@@ -17,13 +17,13 @@ import { useTheme } from '@/hooks/use-theme';
 const ALL = '';
 
 /**
- * Histórico de partidas (RF-09): de todas as sessões, ou só de uma com `sessionId`
- * (RF-09.3). Filtro por jogo quando há mais de um jogo na lista.
+ * Histórico de partidas da sessão (RF-09.3), com filtro por jogo quando há mais de um
+ * jogo na lista.
  */
-export function MatchHistory({ sessionId }: { sessionId?: number }) {
+export function MatchHistory({ sessionId }: { sessionId: number }) {
   const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
-  const entries = useDbQuery(() => loadHistory(db, sessionId), HISTORY_TABLES, sessionId ?? '');
+  const entries = useDbQuery(() => loadHistory(db, sessionId), HISTORY_TABLES, sessionId);
   const games = historyGames(entries);
   const [game, setGame] = useState(ALL);
   const selected = games.includes(game) ? game : ALL;
@@ -53,16 +53,14 @@ export function MatchHistory({ sessionId }: { sessionId?: number }) {
             </View>
           ) : undefined
         }
-        renderItem={({ item }) => (
-          <HistoryCard entry={item} showSession={sessionId === undefined} />
-        )}
+        renderItem={({ item }) => <HistoryCard entry={item} />}
         ListEmptyComponent={
           <View style={styles.empty}>
             <ThemedText type="subtitle" style={styles.center}>
               Nenhuma partida ainda
             </ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.center}>
-              Partidas encerradas aparecem aqui, com o jogo, quem jogou e o resultado.
+              Partidas encerradas nesta sessão aparecem aqui, com o jogo, quem jogou e o resultado.
             </ThemedText>
           </View>
         }
@@ -71,7 +69,7 @@ export function MatchHistory({ sessionId }: { sessionId?: number }) {
   );
 }
 
-function HistoryCard({ entry, showSession }: { entry: HistoryEntry; showSession: boolean }) {
+function HistoryCard({ entry }: { entry: HistoryEntry }) {
   const theme = useTheme();
   const when = formatDateTime(entry.at);
   return (
@@ -96,7 +94,6 @@ function HistoryCard({ entry, showSession }: { entry: HistoryEntry; showSession:
         </ThemedText>
       ))}
       <ThemedText type="small" themeColor="textSecondary">
-        {showSession ? `${entry.sessionName} · ` : ''}
         {joinNames(entry.participants)}
       </ThemedText>
     </View>

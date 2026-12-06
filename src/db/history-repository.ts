@@ -1,4 +1,4 @@
-import { and, eq, type SQL } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import {
@@ -15,7 +15,6 @@ import {
   impostorGames,
   matches,
   players,
-  sessions,
 } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -25,19 +24,16 @@ export const HISTORY_TABLES = [
   impostorGames,
   externalResults,
   fodinhaResults,
-  sessions,
   players,
 ] as const;
 
 /**
- * Histórico de partidas (RF-09.1): partidas do app e do Impostor encerradas, resultados
- * de jogos fora do app (RF-02.10) e Fodinhas encerradas (RF-09.4), da mais recente para
- * a mais antiga. Com `sessionId`, só as daquela sessão (RF-09.3). Partidas em andamento
- * ou canceladas não entram.
+ * Histórico de partidas da sessão (RF-09.1, RF-09.3): partidas do app e do Impostor
+ * encerradas, resultados de jogos fora do app (RF-02.10) e Fodinhas encerradas (RF-09.4),
+ * da mais recente para a mais antiga. Partidas em andamento ou canceladas não entram.
  */
-export function loadHistory(db: Database, sessionId?: number): HistoryEntry[] {
-  const inSession = (column: SQLiteColumn): SQL | undefined =>
-    sessionId === undefined ? undefined : eq(column, sessionId);
+export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
+  const inSession = (column: SQLiteColumn) => eq(column, sessionId);
 
   const names: Record<number, string> = {};
   for (const p of db
@@ -52,14 +48,12 @@ export function loadHistory(db: Database, sessionId?: number): HistoryEntry[] {
     .select({
       id: matches.id,
       sessionId: matches.sessionId,
-      sessionName: sessions.name,
       state: matches.state,
       gameName: matches.gameName,
       createdAt: matches.createdAt,
       finishedAt: matches.finishedAt,
     })
     .from(matches)
-    .innerJoin(sessions, eq(sessions.id, matches.sessionId))
     .where(and(eq(matches.status, 'finished'), inSession(matches.sessionId)))
     .all();
 
@@ -67,13 +61,11 @@ export function loadHistory(db: Database, sessionId?: number): HistoryEntry[] {
     .select({
       id: impostorGames.id,
       sessionId: impostorGames.sessionId,
-      sessionName: sessions.name,
       state: impostorGames.state,
       createdAt: impostorGames.createdAt,
       finishedAt: impostorGames.finishedAt,
     })
     .from(impostorGames)
-    .innerJoin(sessions, eq(sessions.id, impostorGames.sessionId))
     .where(and(eq(impostorGames.status, 'finished'), inSession(impostorGames.sessionId)))
     .all();
 
@@ -81,14 +73,12 @@ export function loadHistory(db: Database, sessionId?: number): HistoryEntry[] {
     .select({
       id: externalResults.id,
       sessionId: externalResults.sessionId,
-      sessionName: sessions.name,
       gameName: externalResults.gameName,
       winnerTeam: externalResults.winnerTeam,
       teams: externalResults.teams,
       createdAt: externalResults.createdAt,
     })
     .from(externalResults)
-    .innerJoin(sessions, eq(sessions.id, externalResults.sessionId))
     .where(inSession(externalResults.sessionId))
     .all();
 
@@ -96,13 +86,11 @@ export function loadHistory(db: Database, sessionId?: number): HistoryEntry[] {
     .select({
       id: fodinhaResults.id,
       sessionId: fodinhaResults.sessionId,
-      sessionName: sessions.name,
       lives: fodinhaResults.lives,
       rounds: fodinhaResults.rounds,
       createdAt: fodinhaResults.createdAt,
     })
     .from(fodinhaResults)
-    .innerJoin(sessions, eq(sessions.id, fodinhaResults.sessionId))
     .where(inSession(fodinhaResults.sessionId))
     .all();
 

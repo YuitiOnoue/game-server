@@ -1,6 +1,6 @@
 /**
  * Histórico de partidas (docs/requisitos/funcionalidades/historico.md, RF-09): uma
- * linha por partida jogada, de todas as sessões, sem estatística por jogador (RF-09.2).
+ * linha por partida jogada na sessão, sem estatística por jogador (RF-09.2).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
@@ -24,7 +24,6 @@ export type HistoryEntry = {
   key: string;
   kind: HistoryKind;
   sessionId: number;
-  sessionName: string;
   /** Quando a partida terminou. */
   at: Date;
   /** Nome do jogo (RF-09.1). */
@@ -37,7 +36,7 @@ export type HistoryEntry = {
   participants: string[];
 };
 
-type Origin = { id: number; sessionId: number; sessionName: string; at: Date };
+type Origin = { id: number; sessionId: number; at: Date };
 
 const nameOf = (names: Record<PlayerId, string>, id: PlayerId) => names[id] ?? 'Jogador removido';
 
@@ -55,7 +54,6 @@ export function matchHistoryEntry(
     key: `match-${origin.id}`,
     kind: 'match',
     sessionId: origin.sessionId,
-    sessionName: origin.sessionName,
     at: origin.at,
     game: match.gameName ?? FREE_MATCH_LABEL,
     result: text,
@@ -79,7 +77,6 @@ export function impostorHistoryEntry(
     key: `impostor-${origin.id}`,
     kind: 'impostor',
     sessionId: origin.sessionId,
-    sessionName: origin.sessionName,
     at: origin.at,
     game: IMPOSTOR_LABEL,
     result: `${impostorsWon ? 'Impostores' : 'Inocentes'} venceram: ${joinNames(winners)}`,
@@ -98,7 +95,6 @@ export function externalHistoryEntry(origin: Origin, result: ExternalResult): Hi
     key: `external-${origin.id}`,
     kind: 'external',
     sessionId: origin.sessionId,
-    sessionName: origin.sessionName,
     at: origin.at,
     game: gameLabel(result),
     result: outcomeText(result),
@@ -127,7 +123,6 @@ export function fodinhaHistoryEntry(
     key: `fodinha-${origin.id}`,
     kind: 'fodinha',
     sessionId: origin.sessionId,
-    sessionName: origin.sessionName,
     at: origin.at,
     game: FODINHA_LABEL,
     result:

@@ -7,13 +7,7 @@ const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
 test.describe('Histórico de partidas (RF-09)', () => {
-  test('vazio na tela inicial', async ({ page }) => {
-    await openHome(page);
-    await button(page, 'Histórico de partidas').click();
-    await expect(visibleText(page, 'Nenhuma partida ainda')).toBeVisible();
-  });
-
-  test('partida e Fodinha encerradas aparecem na sessão e na tela inicial, com filtro', async ({
+  test('partida e Fodinha encerradas aparecem no histórico da sessão, com filtro', async ({
     page,
   }) => {
     await openHome(page);
@@ -38,20 +32,16 @@ test.describe('Histórico de partidas (RF-09)', () => {
     await button(page, 'Encerrar Fodinha').click();
     await button(page, 'Encerrar').click();
 
-    // Partidas da sessão (aba Sessão).
+    // Histórico da sessão, na aba Sessão (RF-09.3).
     await openMenuTab(page, 'Sessão');
-    await button(page, 'Partidas da sessão').click();
+    await button(page, 'Histórico de partidas').click();
     await expect(page.getByLabel(/^Partida livre, /).filter({ visible: true })).toBeVisible();
     await expect(visibleText(page, 'Bruno venceu')).toBeVisible();
     await expect(visibleText(page, '1º Bruno (2) · 2º Ana (0) · 2º Carla (0)')).toBeVisible();
     await expect(visibleText(page, 'Empate: Bruno e Carla')).toBeVisible();
     await expect(visibleText(page, '1 rodada')).toBeVisible();
 
-    // Tela inicial: todas as sessões, com o nome da sessão e filtro por jogo (RF-09.3).
-    await page.goto('/historico');
-    await expect(visibleText(page, 'Noite · Ana, Bruno e Carla').first()).toBeVisible({
-      timeout: 60_000,
-    });
+    // Filtro por jogo.
     await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();
     await expect(visibleText(page, 'Empate: Bruno e Carla')).toBeVisible();
     await expect(visibleText(page, 'Bruno venceu')).toHaveCount(0);

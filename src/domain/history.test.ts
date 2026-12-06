@@ -10,7 +10,6 @@ import {
 const origin = (id: number, at = new Date(2026, 11, 6, 20, 0)) => ({
   id,
   sessionId: 1,
-  sessionName: 'Noite',
   at,
 });
 
@@ -66,7 +65,6 @@ describe('ordem e filtro (RF-09.3)', () => {
     key,
     kind: 'match',
     sessionId: 1,
-    sessionName: 'Noite',
     at: new Date(2026, 11, day),
     game,
     result: '',
