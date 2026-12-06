@@ -23,6 +23,7 @@ import { players as playersTable, presets as presetsTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
+import { canOfferImpostor } from '@/domain/impostor';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
 import { AVULSA_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
 import { hasTurns } from '@/domain/turns';
@@ -31,6 +32,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 /** Valor da opção "Avulsa" na escolha de preset. */
 const CUSTOM = 0;
+/** Valor da opção do jogo pronto Impostor (IMP-01.8): não é preset nem partida de placar. */
+const IMPOSTOR = -1;
 
 /**
  * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
@@ -62,6 +65,7 @@ export default function NewMatchScreen() {
   const choosePreset = (value: number) => {
     setPresetId(value);
     setError(null);
+    if (value === IMPOSTOR) return;
     const preset = presetList.find((p) => p.id === value);
     if (!preset) {
       // Voltar para Avulsa recomeça da configuração avulsa (RF-10.4).
@@ -122,6 +126,8 @@ export default function NewMatchScreen() {
               { value: CUSTOM, label: 'Avulsa' },
               // Só os presets marcados para aparecer aqui (RF-10.8).
               ...presetList.filter((p) => !p.hidden).map((p) => ({ value: p.id, label: p.name })),
+              // Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores.
+              ...(canOfferImpostor(players.length) ? [{ value: IMPOSTOR, label: 'Impostor' }] : []),
             ]}
             value={presetId}
             onChange={choosePreset}
@@ -129,47 +135,70 @@ export default function NewMatchScreen() {
             label="Começar de"
             wrap
           />
-          <FieldLabel>Nome no ranking</FieldLabel>
-          <TextField
-            value={gameName}
-            onChangeText={setGameName}
-            maxLength={MAX_PRESET_NAME}
-            placeholder="Nome do jogo (opcional)"
-            accessibilityLabel="Nome do jogo"
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para esta
-            partida.
-          </ThemedText>
+          {presetId === IMPOSTOR ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Todos recebem a mesma palavra secreta, menos o impostor. O Impostor tem pontos e
+              configuração próprios e não entra no ranking.
+            </ThemedText>
+          ) : (
+            <>
+              <FieldLabel>Nome no ranking</FieldLabel>
+              <TextField
+                value={gameName}
+                onChangeText={setGameName}
+                maxLength={MAX_PRESET_NAME}
+                placeholder="Nome do jogo (opcional)"
+                accessibilityLabel="Nome do jogo"
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para esta
+                partida.
+              </ThemedText>
+            </>
+          )}
         </View>
 
-        <MatchConfigForm value={form} onChange={setForm} />
-
-        {/* RF-03.7: atalho para sortear os times sem perder a configuração. */}
-        {blockedByTeams && (
+        {presetId === IMPOSTOR ? (
+          <PrimaryButton
+            label="Abrir Impostor"
+            onPress={() =>
+              router.replace({
+                pathname: '/sessao/[id]/impostor',
+                params: { id: String(sessionId) },
+              })
+            }
+          />
+        ) : (
           <>
-            <ThemedText themeColor="danger">{matchSetupErrorMessage.needsTeams}</ThemedText>
-            {players.length >= 2 && (
-              <PrimaryButton
-                label="Sortear times"
-                variant="secondary"
-                onPress={() =>
-                  router.push({
-                    pathname: '/sessao/[id]/sortear',
-                    params: { id: String(sessionId), voltar: 'partida' },
-                  })
-                }
-              />
+            <MatchConfigForm value={form} onChange={setForm} />
+
+            {/* RF-03.7: atalho para sortear os times sem perder a configuração. */}
+            {blockedByTeams && (
+              <>
+                <ThemedText themeColor="danger">{matchSetupErrorMessage.needsTeams}</ThemedText>
+                {players.length >= 2 && (
+                  <PrimaryButton
+                    label="Sortear times"
+                    variant="secondary"
+                    onPress={() =>
+                      router.push({
+                        pathname: '/sessao/[id]/sortear',
+                        params: { id: String(sessionId), voltar: 'partida' },
+                      })
+                    }
+                  />
+                )}
+              </>
             )}
+            {error && <ThemedText themeColor="danger">{error}</ThemedText>}
+
+            <PrimaryButton
+              label="Começar partida"
+              disabled={blockedByTeams || !endValid || players.length === 0}
+              onPress={start}
+            />
           </>
         )}
-        {error && <ThemedText themeColor="danger">{error}</ThemedText>}
-
-        <PrimaryButton
-          label="Começar partida"
-          disabled={blockedByTeams || !endValid || players.length === 0}
-          onPress={start}
-        />
       </ScrollView>
     </ThemedView>
   );
