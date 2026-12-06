@@ -11,6 +11,7 @@ import {
 import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
+import type { FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import type { PresetConfig } from '../domain/preset';
@@ -379,6 +380,19 @@ export const wheelStates = sqliteTable('wheel_states', {
   source: text('source').$type<WheelSource>().notNull().default('players'),
   withoutReplacement: integer('without_replacement', { mode: 'boolean' }).notNull().default(false),
   removed: text('removed', { mode: 'json' }).$type<string[]>().notNull().default([]),
+});
+
+/**
+ * Fodinha em andamento na sessão (FOD-06.1): no máximo uma. O estado inteiro fica em
+ * JSON; `previous` é o estado antes da última ação, para o desfazer (FOD-05).
+ * Encerrar apaga a linha (FOD-06.2).
+ */
+export const fodinhaGames = sqliteTable('fodinha_games', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  state: text('state', { mode: 'json' }).$type<FodinhaState>().notNull(),
+  previous: text('previous', { mode: 'json' }).$type<FodinhaState>(),
 });
 
 /**
