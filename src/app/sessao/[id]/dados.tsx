@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { getDiceSelection, saveDiceSelection, saveRoll } from '@/db/dice-repository';
 import {
   describeSelection,
@@ -146,10 +146,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.two,
   },
   row: {

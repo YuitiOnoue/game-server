@@ -8,7 +8,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { RollResult } from '@/components/roll-result';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { getDiceSelection, rollByIdQuery, saveRoll } from '@/db/dice-repository';
 import { diceRolls } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -76,10 +76,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
   },
   result: {
     gap: Spacing.two,

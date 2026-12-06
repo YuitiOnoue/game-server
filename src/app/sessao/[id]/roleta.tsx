@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedView } from '@/components/themed-view';
 import { SPIN_DURATION_MS, Wheel } from '@/components/wheel';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { saveRoll } from '@/db/dice-repository';
 import { players as playersTable, wheelLists, wheelStates } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -207,10 +207,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   actions: {

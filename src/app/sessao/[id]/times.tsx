@@ -8,7 +8,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { useLastDraw } from '@/db/use-last-draw';
 import { teamName } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
@@ -64,10 +64,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   footer: {

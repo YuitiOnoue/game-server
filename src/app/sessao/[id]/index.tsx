@@ -7,10 +7,11 @@ import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
 import { LastDrawCard } from '@/components/last-draw-card';
 import { PlayerChips } from '@/components/player-chips';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   archiveSession,
   markSessionOpened,
@@ -60,12 +61,7 @@ export default function SessionMenuScreen() {
   }, [db, sessionId]);
 
   if (!session) {
-    return (
-      <ThemedView style={styles.center}>
-        <Stack.Screen options={{ title: 'Sessão' }} />
-        <ThemedText themeColor="textSecondary">Sessão não encontrada.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Sessão não encontrada." title="Sessão" />;
   }
 
   // Sessões encerradas só podem ser consultadas (RF-01.5).
@@ -211,10 +207,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.four,
   },
   card: {

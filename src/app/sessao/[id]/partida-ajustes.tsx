@@ -6,11 +6,12 @@ import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
 import { endOf, endValueOf } from '@/components/match-config-form';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { changeMatchSettings, matchByIdQuery } from '@/db/matches-repository';
 import { getPreset } from '@/db/presets-repository';
 import type { MatchSettingsChange } from '@/domain/match';
@@ -47,11 +48,7 @@ export default function MatchSettingsScreen() {
   const [saveToPreset, setSaveToPreset] = useState(false);
 
   if (!row || !config || !end || row.state.status !== 'playing') {
-    return (
-      <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Partida não encontrada.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Partida não encontrada." />;
   }
 
   const target = endValueOf({ endType: end.type, endValue });
@@ -118,16 +115,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

@@ -6,11 +6,12 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { IconButton } from '@/components/icon-button';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -71,11 +72,7 @@ export default function MatchScreen() {
   const [editValue, setEditValue] = useState('');
 
   if (!row || !state) {
-    return (
-      <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Partida não encontrada.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Partida não encontrada." />;
   }
 
   const names: Record<number, string> = { ...state.departed };
@@ -451,10 +448,7 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

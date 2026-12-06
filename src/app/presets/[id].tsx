@@ -11,12 +11,13 @@ import {
   MatchConfigForm,
   type MatchForm,
 } from '@/components/match-config-form';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   createPreset,
   deletePreset,
@@ -53,11 +54,7 @@ export default function PresetEditorScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (!isNew && !initial) {
-    return (
-      <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Preset não encontrado.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Preset não encontrado." />;
   }
 
   const endValid = endValueOf(form) !== null;
@@ -168,16 +165,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

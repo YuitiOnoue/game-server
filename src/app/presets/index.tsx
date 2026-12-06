@@ -6,7 +6,7 @@ import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { listPresets } from '@/db/presets-repository';
 import { presets as presetsTable } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -53,10 +53,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   footer: {

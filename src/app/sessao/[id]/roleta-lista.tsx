@@ -6,12 +6,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { resizeFaces } from '@/domain/dice';
 import {
   createWheelList,
@@ -50,12 +51,7 @@ export default function WheelListScreen() {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (editingId !== null && !existing) {
-    return (
-      <ThemedView style={styles.center}>
-        <Stack.Screen options={{ title: 'Editar lista' }} />
-        <ThemedText themeColor="textSecondary">Lista não encontrada.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Lista não encontrada." title="Editar lista" />;
   }
 
   const setOption = (index: number, value: string) => {
@@ -168,17 +164,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-  },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.five,
   },
   section: {

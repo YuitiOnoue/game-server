@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { QrCode } from '@/components/qr-code';
 import { ThemedText } from '@/components/themed-text';
@@ -22,11 +23,7 @@ export default function PresetQrScreen() {
   const [preset] = useState(() => getPreset(db, Number(id)));
 
   if (!preset) {
-    return (
-      <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Preset não encontrado.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Preset não encontrado." />;
   }
 
   const size = Math.min(MAX_QR_SIZE, Math.min(width, MaxContentWidth) - Spacing.four * 2);
@@ -52,11 +49,6 @@ export default function PresetQrScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   content: {
     width: '100%',

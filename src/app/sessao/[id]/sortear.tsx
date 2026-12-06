@@ -12,7 +12,7 @@ import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Notice } from '@/components/notice';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { listPresets } from '@/db/presets-repository';
 import { sessionRankingEntries } from '@/db/ranking-repository';
 import {
@@ -348,10 +348,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.five,
   },
   section: {

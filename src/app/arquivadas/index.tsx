@@ -5,7 +5,7 @@ import { useDatabase } from '@/components/database-provider';
 import { SessionCard } from '@/components/session-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { players, sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { archivedSessionsQuery } from '@/db/sessions-repository';
@@ -56,10 +56,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
   },
   separator: {
     height: Spacing.three,
