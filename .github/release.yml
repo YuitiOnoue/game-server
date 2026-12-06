@@ -1,0 +1,9 @@
+# Seções das notas geradas do Release, pelo rótulo que a Action "Versão" põe no PR.
+changelog:
+  categories:
+    - title: Funcionalidades
+      labels: ['tipo: feat']
+    - title: Correções
+      labels: ['tipo: fix', 'tipo: perf', 'tipo: refactor']
+    - title: Outros
+      labels: ['*']

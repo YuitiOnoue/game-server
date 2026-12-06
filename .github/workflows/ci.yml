@@ -25,13 +25,6 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:docs
-      - name: Versão subiu no PR
-        if: github.event_name == 'pull_request'
-        run: |
-          git fetch --depth=1 origin "$GITHUB_BASE_REF"
-          npm run check:version
-        env:
-          BASE_REF: origin/${{ github.base_ref }}
       - run: npm test -- --ci
 
   e2e:

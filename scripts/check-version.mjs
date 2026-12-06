@@ -1,55 +1,74 @@
 #!/usr/bin/env node
-// Confere se o PR sobe a versão do app (README, seção "Versionamento").
-// - app.json (expo.version) e package.json precisam ter a mesma versão.
-// - Se o PR muda algo além de docs (arquivos .md e docs/), a versão precisa ser
-//   maior que a da branch base (padrão: origin/main; outra via BASE_REF).
-import { execFileSync } from 'node:child_process';
+// Confere se a versão do PR bate com o tipo do título (README, seção "Versionamento"):
+// feat sobe o minor; fix, perf e refactor sobem o patch; docs, chore, test e ci
+// não sobem e não podem mexer no app. Título: PR_TITLE (CI) ou o último commit.
 import { readFileSync } from 'node:fs';
 
-const base = process.env.BASE_REF || 'origin/main';
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' });
-
-const appVersion = JSON.parse(readFileSync('app.json', 'utf8')).expo.version;
-const pkgVersion = JSON.parse(readFileSync('package.json', 'utf8')).version;
+import {
+  BUMP_BY_TYPE,
+  TYPES,
+  baseRef,
+  bumpVersion,
+  changesTheApp,
+  git,
+  parseType,
+  prTitle,
+  versionAt,
+} from './lib/version.mjs';
 
 function fail(message) {
   console.error(`check:version: ${message}`);
   process.exit(1);
 }
 
-function parse(version) {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version ?? '');
-  if (!match) fail(`versão "${version}" não está no formato X.Y.Z`);
-  return match.slice(1).map(Number);
+const base = baseRef();
+const title = prTitle();
+const type = parseType(title);
+if (!type) {
+  fail(
+    `o título "${title}" precisa começar com um tipo: ${TYPES.join(', ')} ` +
+      '(ex.: "feat: roleta com pesos", "fix(dedos): círculo fora do lugar").',
+  );
 }
 
-function compare(a, b) {
-  const [pa, pb] = [parse(a), parse(b)];
-  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] - pb[i];
-  return 0;
-}
-
+const appVersion = JSON.parse(readFileSync('app.json', 'utf8')).expo.version;
+const pkgVersion = JSON.parse(readFileSync('package.json', 'utf8')).version;
 if (appVersion !== pkgVersion) {
-  fail(`app.json (${appVersion}) e package.json (${pkgVersion}) têm versões diferentes`);
+  fail(`app.json (${appVersion}) e package.json (${pkgVersion}) têm versões diferentes.`);
 }
 
 let baseVersion;
 try {
-  baseVersion = JSON.parse(git('show', `${base}:app.json`)).expo.version;
+  baseVersion = versionAt(base);
 } catch {
-  fail(`não consegui ler o app.json de ${base}; rode "git fetch origin main"`);
+  fail(`não consegui ler o app.json de ${base}; rode "git fetch origin main".`);
 }
 
-const changed = git('diff', '--name-only', base, 'HEAD').split('\n').filter(Boolean);
-const docsOnly = changed.every((file) => file.endsWith('.md') || file.startsWith('docs/'));
+const bump = BUMP_BY_TYPE[type];
+const expected = bumpVersion(baseVersion, bump);
 
-if (changed.length === 0 || docsOnly) {
-  console.log(`check:version ok: só docs mudaram, a versão pode ficar em ${appVersion}.`);
-} else if (compare(appVersion, baseVersion) <= 0) {
+if (!bump) {
+  const appFiles = git('diff', '--name-only', base, 'HEAD')
+    .split('\n')
+    .filter(Boolean)
+    .filter((file) => changesTheApp(base, file));
+  if (appFiles.length > 0) {
+    fail(
+      `um PR "${type}" não pode mexer no app (${appFiles.slice(0, 5).join(', ')}). ` +
+        'Use "fix" ou "feat" no título e rode "npm run version:bump".',
+    );
+  }
+}
+
+if (appVersion !== expected) {
   fail(
-    `a versão ${appVersion} precisa ser maior que a de ${base} (${baseVersion}). ` +
-      'Suba o patch (correção) ou o minor (funcionalidade nova) no app.json e no package.json.',
+    `um PR "${type}" deve ter a versão ${expected} (a main está em ${baseVersion}), ` +
+      `mas está em ${appVersion}. Rode "npm run version:bump".`,
   );
-} else {
-  console.log(`check:version ok: ${baseVersion} -> ${appVersion}.`);
 }
+
+console.log(
+  bump
+    ? `check:version ok: "${type}" sobe o ${bump}, ${baseVersion} -> ${appVersion}.`
+    : `check:version ok: "${type}" não muda a versão (${appVersion}).`,
+);

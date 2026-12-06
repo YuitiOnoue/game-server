@@ -1,0 +1,43 @@
+# Confere se a versão do PR bate com o tipo do título e põe o rótulo do tipo,
+# usado para separar as notas do Release (README, seção "Versionamento").
+# Roda também quando o título muda.
+name: Versão
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: versao-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  versao:
+    name: Versão bate com o tipo do PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      BASE_REF: origin/${{ github.base_ref }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: git fetch --depth=1 origin "$GITHUB_BASE_REF"
+      - run: node scripts/check-version.mjs
+      - name: Rótulo do tipo
+        if: always()
+        run: |
+          type="$(node -e "import('./scripts/lib/version.mjs').then(m => console.log(m.parseType(process.env.PR_TITLE) ?? ''))")"
+          [ -z "$type" ] && exit 0
+          pr="${{ github.event.pull_request.number }}"
+          for label in $(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/labels" --jq '.[].name' | grep -E '^tipo: ' | sed 's/ /%20/g'); do
+            [ "$label" = "tipo:%20$type" ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$pr/labels/$label" > /dev/null
+          done
+          gh api "repos/$GITHUB_REPOSITORY/issues/$pr/labels" -f "labels[]=tipo: $type" > /dev/null
