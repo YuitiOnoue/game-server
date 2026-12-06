@@ -88,7 +88,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
 | LOC-01 a LOC-08 | Jogo Local secreto | [local-secreto.md](jogos/local-secreto.md) | 6 | Planejado |
-| FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Planejado |
+| FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |
 | RNF-01 a RNF-09 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
 | RNF-09 | Versão visível na tela inicial | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |

@@ -122,6 +122,9 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  └─ Nova partida com "Impostor" (3+ jogadores) ──► "Abrir Impostor" ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
    │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado]
    │      (fluxo completo em jogos/impostor.md)
+   ├─ Nova partida com "Fodinha" (2+ jogadores) ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
+   │      ├─ "Rodadas" ──► [Rodadas da Fodinha]
+   │      └─ "Encerrar Fodinha" ──► [Menu principal]; em andamento, a aba Jogar mostra "Continuar Fodinha"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]

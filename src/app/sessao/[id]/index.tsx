@@ -20,9 +20,16 @@ import {
   sessionByIdQuery,
   sessionPlayersQuery,
 } from '@/db/sessions-repository';
+import { fodinhaGameQuery } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchQuery } from '@/db/matches-repository';
-import { impostorGames, matches, players as playersTable, sessions } from '@/db/schema';
+import {
+  fodinhaGames,
+  impostorGames,
+  matches,
+  players as playersTable,
+  sessions,
+} from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { useTheme } from '@/hooks/use-theme';
@@ -56,6 +63,11 @@ export default function SessionMenuScreen() {
   const activeImpostor = useDbQuery(
     () => activeImpostorGameQuery(db, sessionId).get() ?? null,
     [impostorGames],
+    sessionId,
+  );
+  const activeFodinha = useDbQuery(
+    () => fodinhaGameQuery(db, sessionId).get() ?? null,
+    [fodinhaGames],
     sessionId,
   );
   const session = sessionRows[0];
@@ -98,6 +110,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
       | '/sessao/[id]/dedos'
+      | '/sessao/[id]/fodinha'
       | '/sessao/[id]/historico',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
 
@@ -180,6 +193,14 @@ export default function SessionMenuScreen() {
                       params: { id: String(sessionId), gameId: String(activeImpostor.id) },
                     });
                   }}
+                />
+              )}
+              {/* A Fodinha também começa pela Nova partida (FOD-01.3). */}
+              {activeFodinha && (
+                <PrimaryButton
+                  label="Continuar Fodinha"
+                  icon="cards-outline"
+                  onPress={() => goTo('/sessao/[id]/fodinha')}
                 />
               )}
             </View>
