@@ -109,7 +109,9 @@ export default function NewMatchScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, bottomInset]}
+        keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Jogo</ThemedText>
           <SegmentedControl

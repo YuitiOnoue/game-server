@@ -73,7 +73,9 @@ export function duplicatePreset(db: Database, id: number): number | null {
   return db.transaction((tx) => {
     const original = getPreset(tx, id);
     if (!original) return null;
-    const names = presetsQuery(tx).all().map((p) => p.name);
+    const names = presetsQuery(tx)
+      .all()
+      .map((p) => p.name);
     return tx
       .insert(presets)
       .values({ name: copyName(original.name, names), config: original.config })
@@ -92,7 +94,12 @@ export function importPreset(
   config: PresetConfig,
 ): { id: number; name: string } {
   return db.transaction((tx) => {
-    const finalName = copyName(cleanName(name), presetsQuery(tx).all().map((p) => p.name));
+    const finalName = copyName(
+      cleanName(name),
+      presetsQuery(tx)
+        .all()
+        .map((p) => p.name),
+    );
     const id = tx
       .insert(presets)
       .values({ name: finalName, config: normalizePresetConfig(config) })
@@ -111,11 +118,7 @@ export function deletePreset(db: Database, id: number): void {
 }
 
 /** "Salvar também no preset" (RF-10.5): aplica ao preset a mudança feita na partida. */
-export function applySettingsToPreset(
-  db: Database,
-  id: number,
-  change: MatchSettingsChange,
-): void {
+export function applySettingsToPreset(db: Database, id: number, change: MatchSettingsChange): void {
   db.transaction((tx) => {
     const preset = getPreset(tx, id);
     if (!preset) return;

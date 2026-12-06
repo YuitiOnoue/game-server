@@ -37,6 +37,7 @@ A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/READM
 
 ```bash
 npm run lint
+npm run format:check  # se falhar: npm run format
 npm run typecheck
 npm run check:docs
 npm test            # Jest: unidade + integração

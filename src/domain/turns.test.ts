@@ -112,7 +112,11 @@ describe('turnos por time', () => {
   });
 
   it('quem chega entra no fim do time escolhido', () => {
-    const s = addPlayerToTurns(createTurnState({ unit: 'teamRotation', players: [1, 2, 3, 4, 5], teams }), 9, 0);
+    const s = addPlayerToTurns(
+      createTurnState({ unit: 'teamRotation', players: [1, 2, 3, 4, 5], teams }),
+      9,
+      0,
+    );
     expect(s.members[0]).toEqual([1, 2, 9]);
   });
 });

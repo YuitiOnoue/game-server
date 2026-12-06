@@ -18,7 +18,11 @@ import type { MatchTimer } from '@/domain/timer';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
-const DEFAULT_TIMER: MatchTimer = { seconds: 60, onExpire: 'alert', alert: { vibrate: true, sound: true } };
+const DEFAULT_TIMER: MatchTimer = {
+  seconds: 60,
+  onExpire: 'alert',
+  alert: { vibrate: true, sound: true },
+};
 
 /**
  * Mudar a configuração durante a partida (RF-10.5): tempo do timer e meta de vitória.
@@ -64,7 +68,9 @@ export default function MatchSettingsScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, bottomInset]}
+        keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Timer por turno</ThemedText>
           <CheckboxRow label="Usar timer por turno" checked={timerOn} onChange={setTimerOn} />

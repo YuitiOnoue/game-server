@@ -96,7 +96,11 @@ export default function ImpostorGameScreen() {
     return (
       <ThemedView style={styles.container}>
         <KeepAwake />
-        <Distribution game={game} nameOf={nameOf} onConfirm={() => confirmImpostorReveal(db, row.id)} />
+        <Distribution
+          game={game}
+          nameOf={nameOf}
+          onConfirm={() => confirmImpostorReveal(db, row.id)}
+        />
       </ThemedView>
     );
   } else if (game.phase === 'guess' || notice) {

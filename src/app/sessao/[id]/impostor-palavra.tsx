@@ -99,7 +99,9 @@ export default function ImpostorWordScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
-        <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.content, bottomInset]}
+          keyboardShouldPersistTaps="handled">
           <ThemedText type="subtitle">Palavra secreta</ThemedText>
           <TextField
             value={word}

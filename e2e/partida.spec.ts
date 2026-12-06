@@ -75,14 +75,18 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Carla').click();
     await page.reload();
-    await expect(visibleText(page, 'Continuar partida').or(page.getByLabel(/^Pontos de Carla: 1/))).toBeVisible({ timeout: 60_000 });
+    await expect(
+      visibleText(page, 'Continuar partida').or(page.getByLabel(/^Pontos de Carla: 1/)),
+    ).toBeVisible({ timeout: 60_000 });
     if (await visibleText(page, 'Continuar partida').count()) {
       await visibleText(page, 'Continuar partida').click();
     }
     await expect(page.getByLabel(/^Pontos de Carla: 1/)).toBeVisible();
   });
 
-  test('por time exige sorteio de times, com atalho que volta para Nova partida (RF-03.7)', async ({ page }) => {
+  test('por time exige sorteio de times, com atalho que volta para Nova partida (RF-03.7)', async ({
+    page,
+  }) => {
     await page.getByText('Nova partida').click();
     await page.getByLabel('Nome do jogo').filter({ visible: true }).fill('Truco');
     await page.getByRole('radio', { name: 'Time', exact: true }).click();
@@ -98,19 +102,25 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     // A configuração continua a mesma e agora dá para começar.
     await expect(visibleText(page, 'Sorteie os times antes de jogar por time.')).toHaveCount(0);
     await expect(page.getByLabel('Nome do jogo').filter({ visible: true })).toHaveValue('Truco');
-    await expect(page.getByRole('radio', { name: 'Time', exact: true }).filter({ visible: true })).toBeChecked();
+    await expect(
+      page.getByRole('radio', { name: 'Time', exact: true }).filter({ visible: true }),
+    ).toBeChecked();
     await button(page, 'Começar partida').click();
     await expect(button(page, 'Encerrar partida')).toBeVisible();
   });
 
-  test('quem chega no meio entra com pontos; o resumo aparece ao encerrar a sessão', async ({ page }) => {
+  test('quem chega no meio entra com pontos; o resumo aparece ao encerrar a sessão', async ({
+    page,
+  }) => {
     await page.getByText('Nova partida').click();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Ana').click();
     await page.goBack();
 
     await button(page, 'Jogadores').click();
-    await expect(visibleText(page, 'Há uma partida em andamento: quem entrar agora joga a partida.')).toBeVisible();
+    await expect(
+      visibleText(page, 'Há uma partida em andamento: quem entrar agora joga a partida.'),
+    ).toBeVisible();
     await page.getByLabel('Pontos iniciais de quem entra').fill('4');
     await page.getByLabel('Nome do novo jogador').fill('Duda');
     await button(page, 'Adicionar').click();

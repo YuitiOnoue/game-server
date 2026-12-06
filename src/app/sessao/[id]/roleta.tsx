@@ -15,7 +15,13 @@ import { players as playersTable, wheelLists, wheelStates } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { getWheelState, saveWheelState, wheelListsQuery } from '@/db/wheel-repository';
-import { availableOptions, listSource, sourceListId, spinIndex, type WheelSource } from '@/domain/wheel';
+import {
+  availableOptions,
+  listSource,
+  sourceListId,
+  spinIndex,
+  type WheelSource,
+} from '@/domain/wheel';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 
 /** Roleta (RF-06.3) com os jogadores ou uma lista salva, com ou sem reposição (RF-06.4). */
@@ -25,7 +31,11 @@ export default function WheelScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
 
-  const players = useDbQuery(() => sessionPlayersQuery(db, sessionId).all(), [playersTable], sessionId);
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
   const lists = useDbQuery(() => wheelListsQuery(db, sessionId).all(), [wheelLists], sessionId);
   const state = useDbQuery(() => getWheelState(db, sessionId), [wheelStates], sessionId);
 
@@ -50,9 +60,12 @@ export default function WheelScreen() {
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timeout.current) clearTimeout(timeout.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timeout.current) clearTimeout(timeout.current);
+    },
+    [],
+  );
 
   const resetView = () => {
     setShown(null);
@@ -76,7 +89,8 @@ export default function WheelScreen() {
       groups: [{ label: `Roleta (${sourceName})`, values: [picked], summable: false }],
       total: null,
     });
-    if (state.withoutReplacement) saveWheelState(db, sessionId, { removed: [...state.removed, picked] });
+    if (state.withoutReplacement)
+      saveWheelState(db, sessionId, { removed: [...state.removed, picked] });
     timeout.current = setTimeout(() => {
       setSpinning(false);
       setResult(picked);
@@ -86,7 +100,10 @@ export default function WheelScreen() {
   const editList = (listId?: number) =>
     router.push({
       pathname: '/sessao/[id]/roleta-lista',
-      params: listId === undefined ? { id: String(sessionId) } : { id: String(sessionId), listId: String(listId) },
+      params:
+        listId === undefined
+          ? { id: String(sessionId) }
+          : { id: String(sessionId), listId: String(listId) },
     });
 
   const sourceOptions = [
@@ -113,7 +130,11 @@ export default function WheelScreen() {
             )}
             <Wheel options={shown ?? available} spin={spin} />
             {result !== null && (
-              <Notice tone="success" text={`Saiu: ${result}`} accessibilityLabel={`Resultado da roleta: ${result}`} />
+              <Notice
+                tone="success"
+                text={`Saiu: ${result}`}
+                accessibilityLabel={`Resultado da roleta: ${result}`}
+              />
             )}
             {state.withoutReplacement && (
               <Notice
@@ -162,11 +183,18 @@ export default function WheelScreen() {
               }}
             />
           )}
-          <PrimaryButton label="Nova lista" variant="secondary" disabled={spinning} onPress={() => editList()} />
+          <PrimaryButton
+            label="Nova lista"
+            variant="secondary"
+            disabled={spinning}
+            onPress={() => editList()}
+          />
           <PrimaryButton
             label="Histórico de jogadas"
             variant="secondary"
-            onPress={() => router.push({ pathname: '/sessao/[id]/historico', params: { id: String(sessionId) } })}
+            onPress={() =>
+              router.push({ pathname: '/sessao/[id]/historico', params: { id: String(sessionId) } })
+            }
           />
         </View>
       </ScrollView>

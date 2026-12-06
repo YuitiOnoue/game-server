@@ -17,10 +17,7 @@ import {
 } from '@/db/sessions-repository';
 import { finishedImpostorGamesQuery } from '@/db/impostor-repository';
 import { sessionMatchesQuery } from '@/db/matches-repository';
-import {
-  sessionExternalResultsQuery,
-  toExternalResult,
-} from '@/db/external-results-repository';
+import { sessionExternalResultsQuery, toExternalResult } from '@/db/external-results-repository';
 import {
   externalResults,
   impostorGames,
@@ -70,7 +67,10 @@ export default function ArchivedSessionScreen() {
     sessionId,
   );
   const impostorStates = useDbQuery(
-    () => finishedImpostorGamesQuery(db, sessionId).all().map((g) => g.state),
+    () =>
+      finishedImpostorGamesQuery(db, sessionId)
+        .all()
+        .map((g) => g.state),
     [impostorGames],
     sessionId,
   );

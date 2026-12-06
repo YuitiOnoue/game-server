@@ -24,11 +24,7 @@ import {
   getPreset,
   updatePreset,
 } from '@/db/presets-repository';
-import {
-  DEFAULT_PRESET_CONFIG,
-  MAX_PRESET_NAME,
-  presetNameErrorMessage,
-} from '@/domain/preset';
+import { DEFAULT_PRESET_CONFIG, MAX_PRESET_NAME, presetNameErrorMessage } from '@/domain/preset';
 import { MAX_WEIGHT, type RankingWeights } from '@/domain/ranking';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -89,7 +85,9 @@ export default function PresetEditorScreen() {
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: isNew ? 'Novo preset' : 'Editar preset' }} />
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, bottomInset]}
+        keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Nome do jogo</ThemedText>
           <TextField
@@ -111,7 +109,8 @@ export default function PresetEditorScreen() {
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Pesos do ranking</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Quanto cada critério conta na força dos jogadores ao sortear times ranqueados neste jogo.
+            Quanto cada critério conta na força dos jogadores ao sortear times ranqueados neste
+            jogo.
           </ThemedText>
           {WEIGHT_LABELS.map(({ key, label }) => (
             <View key={key} style={styles.weightRow}>
@@ -138,10 +137,16 @@ export default function PresetEditorScreen() {
             <PrimaryButton
               label="Compartilhar por QR code"
               variant="secondary"
-              onPress={() => router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })}
+              onPress={() =>
+                router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })
+              }
             />
             <PrimaryButton label="Duplicar" variant="secondary" onPress={duplicate} />
-            <PrimaryButton label="Excluir" variant="danger" onPress={() => setConfirmDelete(true)} />
+            <PrimaryButton
+              label="Excluir"
+              variant="danger"
+              onPress={() => setConfirmDelete(true)}
+            />
           </>
         )}
       </ScrollView>

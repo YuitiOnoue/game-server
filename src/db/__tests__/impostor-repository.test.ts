@@ -142,7 +142,9 @@ describe('banco de palavras (IMP-03)', () => {
   });
 
   it('sorteia uma palavra que não volta a sair; o autor nunca é impostor', () => {
-    ids.forEach((authorId, i) => addImpostorWord(db, sessionId, { text: `P${i}`, hint: 'd', authorId }));
+    ids.forEach((authorId, i) =>
+      addImpostorWord(db, sessionId, { text: `P${i}`, hint: 'd', authorId }),
+    );
     expect(remainingWordCount(db, sessionId)).toBe(4);
     const seen = new Set<string>();
     for (let i = 0; i < 4; i++) {
@@ -169,7 +171,9 @@ describe('banco de palavras (IMP-03)', () => {
   it('se a partida não pode começar, a palavra não é gasta', () => {
     addImpostorWord(db, sessionId, { text: 'Praia', hint: 'Verão', authorId: ids[0] });
     startImpostorGame(db, sessionId, word);
-    expect(() => startImpostorGameFromBank(db, sessionId)).toThrow(new ImpostorError('alreadyPlaying'));
+    expect(() => startImpostorGameFromBank(db, sessionId)).toThrow(
+      new ImpostorError('alreadyPlaying'),
+    );
     expect(remainingWordCount(db, sessionId)).toBe(1);
   });
 });
@@ -206,7 +210,8 @@ describe('votação fechada, desfazer, pontos e timer', () => {
 
   it('desfazer reabre a partida encerrada e os pontos acompanham (IMP-06.4, IMP-07)', () => {
     startImpostorClosedVote(db, id);
-    for (const voter of ids.slice(1)) castImpostorBallot(db, id, voter === impostor ? others[0] : impostor);
+    for (const voter of ids.slice(1))
+      castImpostorBallot(db, id, voter === impostor ? others[0] : impostor);
     answerImpostorGuess(db, id, false);
     expect(finishedImpostorGamesQuery(db, sessionId).all()).toHaveLength(1);
     undoImpostor(db, id);

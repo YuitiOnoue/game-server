@@ -48,11 +48,7 @@ export function PrimaryButton({
       {...rest}>
       <ThemedText
         type="subtitle"
-        style={[
-          styles.label,
-          size === 'medium' && styles.labelMedium,
-          { color: colors.fg },
-        ]}>
+        style={[styles.label, size === 'medium' && styles.labelMedium, { color: colors.fg }]}>
         {label}
       </ThemedText>
     </Pressable>

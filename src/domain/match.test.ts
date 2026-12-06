@@ -31,7 +31,9 @@ const run = (s: MatchState, ...actions: MatchAction[]) => actions.reduce(applyAc
 
 describe('criar partida', () => {
   it('exige times quando a vez ou o placar é por time', () => {
-    expect(createMatch({ config: config({ turnUnit: 'team' }), players: [1, 2], teams: [] })).toEqual({
+    expect(
+      createMatch({ config: config({ turnUnit: 'team' }), players: [1, 2], teams: [] }),
+    ).toEqual({
       ok: false,
       error: 'needsTeams',
     });
@@ -146,7 +148,10 @@ describe('mudar a configuração durante a partida (RF-10.5)', () => {
       config: {
         turnUnit: 'player',
         rules: DEFAULT_TURN_RULES,
-        scoring: { ...DEFAULT_SCORING, win: { winner: 'highest', end: { type: 'score', target: 10 } } },
+        scoring: {
+          ...DEFAULT_SCORING,
+          win: { winner: 'highest', end: { type: 'score', target: 10 } },
+        },
         timer: { seconds: 60, onExpire: 'alert', alert: { vibrate: true, sound: true } },
       },
       players: [1, 2],

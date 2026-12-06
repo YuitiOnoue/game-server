@@ -105,8 +105,10 @@ export default function DrawTeamsScreen() {
   };
 
   // Sem histórico, o modo ranqueado não é oferecido (RF-02.3.3).
-  const modeOptions = games.length > 0 ? MODE_OPTIONS : MODE_OPTIONS.filter((o) => o.value !== 'ranked');
-  const mode: DrawMode = settings.mode === 'ranked' && games.length === 0 ? 'random' : settings.mode;
+  const modeOptions =
+    games.length > 0 ? MODE_OPTIONS : MODE_OPTIONS.filter((o) => o.value !== 'ranked');
+  const mode: DrawMode =
+    settings.mode === 'ranked' && games.length === 0 ? 'random' : settings.mode;
   const game = games.find((g) => g.key === settings.rankedGame) ?? games[0];
   // Pesos do preset com o nome do jogo, ou os padrão (RF-02.3.1).
   const gamePreset = game ? presetForGame(presetList, game.key) : undefined;
@@ -211,9 +213,7 @@ export default function DrawTeamsScreen() {
             <Notice
               text={`Força de 0 a 100 (${
                 gamePreset ? `pesos do preset ${gamePreset.name}` : 'pesos padrão'
-              }): ${players
-                .map((p) => `${p.name} ${Math.round(strengths[p.id])}`)
-                .join(' · ')}`}
+              }): ${players.map((p) => `${p.name} ${Math.round(strengths[p.id])}`).join(' · ')}`}
             />
           </View>
         )}
@@ -321,10 +321,7 @@ export default function DrawTeamsScreen() {
             {error}
           </ThemedText>
         )}
-        <PrimaryButton
-          label={mode === 'manual' ? 'Confirmar times' : 'Sortear'}
-          onPress={draw}
-        />
+        <PrimaryButton label={mode === 'manual' ? 'Confirmar times' : 'Sortear'} onPress={draw} />
       </SafeAreaView>
 
       <ConfirmDialog

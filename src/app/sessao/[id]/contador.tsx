@@ -51,7 +51,9 @@ export default function CounterTypeScreen() {
   const [teams] = useState(() => {
     const draw = lastDrawQuery(db, sessionId).get();
     if (!draw) return [];
-    return groupMembersByTeam(draw.teamCount, drawMembersQuery(db, draw.id).all()).filter((t) => t.length > 0);
+    return groupMembersByTeam(draw.teamCount, drawMembersQuery(db, draw.id).all()).filter(
+      (t) => t.length > 0,
+    );
   });
   const existing = others.find((t) => t.id === editingId);
 

@@ -29,13 +29,19 @@ export function createWheelList(db: Database, sessionId: number, input: WheelLis
 }
 
 /** Edita a lista; as opções que já saíram voltam para a roleta. */
-export function updateWheelList(db: Database, sessionId: number, listId: number, input: WheelListInput): void {
+export function updateWheelList(
+  db: Database,
+  sessionId: number,
+  listId: number,
+  input: WheelListInput,
+): void {
   db.transaction((tx) => {
     tx.update(wheelLists)
       .set(normalizeWheelList(input))
       .where(and(eq(wheelLists.sessionId, sessionId), eq(wheelLists.id, listId)))
       .run();
-    if (getWheelState(tx, sessionId).source === listSource(listId)) saveWheelState(tx, sessionId, { removed: [] });
+    if (getWheelState(tx, sessionId).source === listSource(listId))
+      saveWheelState(tx, sessionId, { removed: [] });
   });
 }
 
@@ -67,7 +73,11 @@ export function getWheelState(db: Database, sessionId: number): WheelState {
 }
 
 /** Grava as partes informadas do estado da roleta, mantendo as outras. */
-export function saveWheelState(db: Database, sessionId: number, changes: Partial<WheelState>): void {
+export function saveWheelState(
+  db: Database,
+  sessionId: number,
+  changes: Partial<WheelState>,
+): void {
   const next = { ...getWheelState(db, sessionId), ...changes };
   db.insert(wheelStates)
     .values({ sessionId, ...next })

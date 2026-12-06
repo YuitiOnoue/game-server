@@ -38,7 +38,9 @@ describe('timer (RF-04)', () => {
       seconds: 60,
       alert: { vibrate: true, sound: true },
     });
-    expect(normalizeTimerSettings({ mode: 'chess', seconds: 1, alert: { vibrate: false, sound: true } })).toEqual({
+    expect(
+      normalizeTimerSettings({ mode: 'chess', seconds: 1, alert: { vibrate: false, sound: true } }),
+    ).toEqual({
       mode: 'chess',
       seconds: MIN_TIMER_SECONDS,
       alert: { vibrate: false, sound: true },

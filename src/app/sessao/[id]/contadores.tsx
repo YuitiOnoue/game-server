@@ -36,13 +36,20 @@ export default function CountersScreen() {
   const [reset, setReset] = useState<ResetRequest>(null);
 
   const types = useDbQuery(() => counterTypesQuery(db, sessionId).all(), [counterTypes], sessionId);
-  const players = useDbQuery(() => sessionPlayersQuery(db, sessionId).all(), [playersTable], sessionId);
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
   const names = new Map(players.map((p) => [p.id, p.name]));
 
   const openEditor = (typeId?: number) =>
     router.push({
       pathname: '/sessao/[id]/contador',
-      params: typeId === undefined ? { id: String(sessionId) } : { id: String(sessionId), typeId: String(typeId) },
+      params:
+        typeId === undefined
+          ? { id: String(sessionId) }
+          : { id: String(sessionId), typeId: String(typeId) },
     });
 
   const confirmReset = () => {
@@ -74,7 +81,11 @@ export default function CountersScreen() {
       <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
         <PrimaryButton label="Novo contador" onPress={() => openEditor()} />
         {types.length > 0 && (
-          <PrimaryButton label="Zerar todos" variant="danger" onPress={() => setReset({ type: 'all' })} />
+          <PrimaryButton
+            label="Zerar todos"
+            variant="danger"
+            onPress={() => setReset({ type: 'all' })}
+          />
         )}
       </SafeAreaView>
 

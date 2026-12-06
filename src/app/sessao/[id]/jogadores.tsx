@@ -1,11 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  View,
-  type TextInputInstance,
-} from 'react-native';
+import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
@@ -107,7 +102,9 @@ export default function SessionPlayersScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
-        <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.content, bottomInset]}
+          keyboardShouldPersistTaps="handled">
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
           <View style={styles.addRow}>
             <View style={styles.addInput}>
@@ -178,9 +175,7 @@ export default function SessionPlayersScreen() {
               />
             ))}
           </View>
-          {!canRemove && (
-            <Notice text={`A sessão precisa de pelo menos ${MIN_PLAYERS} jogador.`} />
-          )}
+          {!canRemove && <Notice text={`A sessão precisa de pelo menos ${MIN_PLAYERS} jogador.`} />}
         </ScrollView>
       </KeyboardAvoidingScreen>
     </ThemedView>

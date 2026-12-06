@@ -67,8 +67,10 @@ export function impostorGameByIdQuery(db: Database, gameId: number) {
 export type ImpostorErrorCode = ConfigError | 'alreadyPlaying' | 'noWords';
 
 export function impostorErrorMessage(code: ImpostorErrorCode): string {
-  if (code === 'alreadyPlaying') return 'Já existe uma partida de Impostor em andamento nesta sessão.';
-  if (code === 'noWords') return 'Não há palavras no banco da sessão. Façam uma nova rodada de palavras.';
+  if (code === 'alreadyPlaying')
+    return 'Já existe uma partida de Impostor em andamento nesta sessão.';
+  if (code === 'noWords')
+    return 'Não há palavras no banco da sessão. Façam uma nova rodada de palavras.';
   return configErrorMessage[code];
 }
 
@@ -110,7 +112,11 @@ export function startImpostorGame(
 function saveState(db: Database, gameId: number, state: ImpostorGame): void {
   const finished = state.phase === 'finished';
   db.update(impostorGames)
-    .set({ state, status: finished ? 'finished' : 'playing', finishedAt: finished ? new Date() : null })
+    .set({
+      state,
+      status: finished ? 'finished' : 'playing',
+      finishedAt: finished ? new Date() : null,
+    })
     .where(eq(impostorGames.id, gameId))
     .run();
 }
@@ -190,7 +196,8 @@ export function dismissImpostorNotice(db: Database, gameId: number): ImpostorGam
     if (!row) throw new Error('Partida não encontrada.');
     const next = dismissNotice(row.state);
     // Vale também depois do fim da partida: o aviso antecede o resultado.
-    if (next !== row.state) tx.update(impostorGames).set({ state: next }).where(eq(impostorGames.id, gameId)).run();
+    if (next !== row.state)
+      tx.update(impostorGames).set({ state: next }).where(eq(impostorGames.id, gameId)).run();
     return next;
   });
 }
@@ -256,7 +263,10 @@ export function startImpostorGameFromBank(
       { text: picked.text, hint: picked.hint, authorId: picked.authorId },
       random,
     );
-    tx.update(impostorWords).set({ drawnAt: new Date() }).where(eq(impostorWords.id, picked.id)).run();
+    tx.update(impostorWords)
+      .set({ drawnAt: new Date() })
+      .where(eq(impostorWords.id, picked.id))
+      .run();
     return id;
   });
 }
@@ -294,7 +304,8 @@ export function undoImpostor(db: Database, gameId: number): ImpostorGame {
   return db.transaction((tx) => {
     const row = impostorGameByIdQuery(tx, gameId).get();
     if (!row || row.status === 'cancelled') throw new Error('Partida não encontrada.');
-    if (row.status === 'finished' && activeImpostorGameQuery(tx, row.sessionId).get()) return row.state;
+    if (row.status === 'finished' && activeImpostorGameQuery(tx, row.sessionId).get())
+      return row.state;
     const next = undo(row.state);
     if (next !== row.state) saveState(tx, gameId, next);
     return next;

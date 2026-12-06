@@ -60,7 +60,11 @@ export function createEntries(
 }
 
 /** RF-12.3 e RF-12.6: soma `delta` a um contador; pode ficar negativo. */
-export function adjustEntry(entries: readonly CounterEntry[], entryId: string, delta: number): CounterEntry[] {
+export function adjustEntry(
+  entries: readonly CounterEntry[],
+  entryId: string,
+  delta: number,
+): CounterEntry[] {
   return entries.map((e) => (e.id === entryId ? { ...e, value: clampValue(e.value + delta) } : e));
 }
 
@@ -70,7 +74,10 @@ export function adjustAll(entries: readonly CounterEntry[], delta: number): Coun
 }
 
 /** RF-12.5: volta todos os contadores do tipo ao valor inicial. */
-export function resetEntries(entries: readonly CounterEntry[], initialValue: number): CounterEntry[] {
+export function resetEntries(
+  entries: readonly CounterEntry[],
+  initialValue: number,
+): CounterEntry[] {
   return entries.map((e) => ({ ...e, value: clampValue(initialValue) }));
 }
 
@@ -80,12 +87,7 @@ export function entryLabel(entry: CounterEntry, currentNames: ReadonlyMap<number
 }
 
 export type CounterTypeError =
-  | 'nameEmpty'
-  | 'nameTooLong'
-  | 'nameDuplicate'
-  | 'initialInvalid'
-  | 'noTeams'
-  | 'noPlayers';
+  'nameEmpty' | 'nameTooLong' | 'nameDuplicate' | 'initialInvalid' | 'noTeams' | 'noPlayers';
 
 export const counterTypeErrorMessage: Record<CounterTypeError, string> = {
   nameEmpty: 'Dê um nome ao contador.',
@@ -96,7 +98,10 @@ export const counterTypeErrorMessage: Record<CounterTypeError, string> = {
   noPlayers: 'A sessão não tem jogadores.',
 };
 
-export function validateCounterName(name: string, otherNames: readonly string[]): CounterTypeError | null {
+export function validateCounterName(
+  name: string,
+  otherNames: readonly string[],
+): CounterTypeError | null {
   const normalized = normalizeName(name);
   if (normalized.length === 0) return 'nameEmpty';
   if (normalized.length > MAX_COUNTER_NAME_LENGTH) return 'nameTooLong';

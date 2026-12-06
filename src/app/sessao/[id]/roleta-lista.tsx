@@ -13,7 +13,12 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { resizeFaces } from '@/domain/dice';
-import { createWheelList, deleteWheelList, updateWheelList, wheelListsQuery } from '@/db/wheel-repository';
+import {
+  createWheelList,
+  deleteWheelList,
+  updateWheelList,
+  wheelListsQuery,
+} from '@/db/wheel-repository';
 import {
   MAX_WHEEL_NAME_LENGTH,
   MAX_WHEEL_OPTION_LENGTH,

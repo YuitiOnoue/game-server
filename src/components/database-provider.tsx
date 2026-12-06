@@ -17,9 +17,7 @@ export function useDatabase(): Database {
 }
 
 type State =
-  | { status: 'loading' }
-  | { status: 'ready'; db: Database }
-  | { status: 'error'; message: string };
+  { status: 'loading' } | { status: 'ready'; db: Database } | { status: 'error'; message: string };
 
 /** Abre o banco e aplica as migrações antes de renderizar o app. */
 export function DatabaseProvider({ children }: { children: ReactNode }) {

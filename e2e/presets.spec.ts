@@ -37,14 +37,18 @@ test.describe('Presets (RF-10)', () => {
     await expect(page.getByLabel('QR code do preset Buraco')).toBeVisible();
     await button(page, 'Voltar').click();
     await button(page, 'Duplicar').click();
-    await expect(page.getByLabel('Nome do jogo').filter({ visible: true })).toHaveValue('Buraco (2)');
+    await expect(page.getByLabel('Nome do jogo').filter({ visible: true })).toHaveValue(
+      'Buraco (2)',
+    );
     await button(page, 'Excluir').click();
     await button(page, 'Excluir').last().click();
     await expect(button(page, 'Buraco (2)')).toHaveCount(0);
     await expect(button(page, 'Buraco')).toBeVisible();
   });
 
-  test('partida a partir de um preset, com atalho e ajustes (RF-10.4, RF-10.5)', async ({ page }) => {
+  test('partida a partir de um preset, com atalho e ajustes (RF-10.4, RF-10.5)', async ({
+    page,
+  }) => {
     await createSession(page, 'Noite', ['Ana', 'Bruno']);
     await page.getByText('Nova partida').click();
     await page.getByRole('radio', { name: 'Partida livre' }).click();

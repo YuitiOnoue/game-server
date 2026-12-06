@@ -116,7 +116,8 @@ function Settings({
   onChange: (changes: Partial<TimerSettings>) => void;
 }) {
   const theme = useTheme();
-  const setAlert = (changes: Partial<TimerAlert>) => onChange({ alert: { ...settings.alert, ...changes } });
+  const setAlert = (changes: Partial<TimerAlert>) =>
+    onChange({ alert: { ...settings.alert, ...changes } });
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <SegmentedControl<TimerMode>
@@ -129,8 +130,16 @@ function Settings({
         {settings.mode === 'turn' ? 'Tempo de cada turno' : 'Tempo total de cada jogador'}
       </ThemedText>
       <DurationStepper value={settings.seconds} onChange={(seconds) => onChange({ seconds })} />
-      <CheckboxRow label="Vibrar ao zerar" checked={settings.alert.vibrate} onChange={(vibrate) => setAlert({ vibrate })} />
-      <CheckboxRow label="Bipe ao zerar" checked={settings.alert.sound} onChange={(sound) => setAlert({ sound })} />
+      <CheckboxRow
+        label="Vibrar ao zerar"
+        checked={settings.alert.vibrate}
+        onChange={(vibrate) => setAlert({ vibrate })}
+      />
+      <CheckboxRow
+        label="Bipe ao zerar"
+        checked={settings.alert.sound}
+        onChange={(sound) => setAlert({ sound })}
+      />
     </View>
   );
 }
@@ -147,7 +156,8 @@ function NewChessClock({
   const db = useDatabase();
   const start = () => onStart(sessionPlayersQuery(db, sessionId).all());
   const [count] = useState(() => sessionPlayersQuery(db, sessionId).all().length);
-  if (count < 2) return <Notice text="O relógio de xadrez precisa de pelo menos 2 jogadores na sessão." />;
+  if (count < 2)
+    return <Notice text="O relógio de xadrez precisa de pelo menos 2 jogadores na sessão." />;
   return (
     <>
       <Notice
@@ -202,7 +212,10 @@ function ChessClockView({
         <ThemedText type="small" themeColor="textSecondary">
           Vez de
         </ThemedText>
-        <ThemedText type="title" style={styles.centerText} accessibilityLabel={`Vez de ${current?.name}`}>
+        <ThemedText
+          type="title"
+          style={styles.centerText}
+          accessibilityLabel={`Vez de ${current?.name}`}>
           {current?.name}
         </ThemedText>
         <ThemedText
@@ -212,7 +225,11 @@ function ChessClockView({
           {formatRemaining(currentLeft)}
         </ThemedText>
         {running ? (
-          <PrimaryButton label="Próximo" style={styles.next} onPress={() => onChange(nextPlayer(clock, Date.now()))} />
+          <PrimaryButton
+            label="Próximo"
+            style={styles.next}
+            onPress={() => onChange(nextPlayer(clock, Date.now()))}
+          />
         ) : (
           <PrimaryButton
             label={clock.started ? 'Retomar' : 'Iniciar'}
@@ -230,7 +247,10 @@ function ChessClockView({
           const isCurrent = index === clock.current;
           return (
             <View key={player.id} style={styles.row}>
-              <ThemedText type={isCurrent ? 'smallBold' : 'default'} style={styles.grow} numberOfLines={1}>
+              <ThemedText
+                type={isCurrent ? 'smallBold' : 'default'}
+                style={styles.grow}
+                numberOfLines={1}>
                 {isCurrent ? '▶ ' : ''}
                 {player.name}
               </ThemedText>
@@ -246,7 +266,11 @@ function ChessClockView({
       </View>
 
       {running && (
-        <PrimaryButton label="Pausar" variant="secondary" onPress={() => onChange(pauseClock(clock, Date.now()))} />
+        <PrimaryButton
+          label="Pausar"
+          variant="secondary"
+          onPress={() => onChange(pauseClock(clock, Date.now()))}
+        />
       )}
       <PrimaryButton label="Novo relógio" variant="danger" onPress={() => setConfirmNew(true)} />
 

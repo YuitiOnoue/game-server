@@ -52,7 +52,6 @@ const VOTING: SegmentOption<VoteMode>[] = [
   { value: 'closed', label: 'Fechada' },
 ];
 
-
 /** Configurar a partida de Impostor (IMP-01). Vem preenchida com a última usada (IMP-01.9). */
 export default function ImpostorConfigScreen() {
   const bottomInset = useBottomInsetPadding();
@@ -84,13 +83,19 @@ export default function ImpostorConfigScreen() {
     }
     // IMP-03.7: sem palavras no banco, primeiro todos escrevem.
     if (remaining === 0) {
-      router.push({ pathname: '/sessao/[id]/impostor-palavras', params: { ...params, iniciar: '1' } });
+      router.push({
+        pathname: '/sessao/[id]/impostor-palavras',
+        params: { ...params, iniciar: '1' },
+      });
       return;
     }
     try {
       const gameId = startImpostorGameFromBank(db, sessionId);
       router.dismissTo({ pathname: '/sessao/[id]/impostor', params });
-      router.push({ pathname: '/sessao/[id]/impostor-partida', params: { ...params, gameId: String(gameId) } });
+      router.push({
+        pathname: '/sessao/[id]/impostor-partida',
+        params: { ...params, gameId: String(gameId) },
+      });
     } catch (e) {
       if (e instanceof ImpostorError) {
         setStartError(impostorErrorMessage(e.code));

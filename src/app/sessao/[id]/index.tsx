@@ -143,7 +143,10 @@ export default function SessionMenuScreen() {
             <PrimaryButton
               label="Nova partida"
               onPress={() =>
-                router.push({ pathname: '/sessao/[id]/partida-nova', params: { id: String(sessionId) } })
+                router.push({
+                  pathname: '/sessao/[id]/partida-nova',
+                  params: { id: String(sessionId) },
+                })
               }
             />
           )}

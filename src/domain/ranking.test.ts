@@ -31,7 +31,14 @@ function match(
       win: { winner: opts.winner ?? 'highest', end: { type: 'manual' } },
     },
   };
-  const created = createMatch({ config, players: [1, 2, 3, 4], teams: [[1, 2], [3, 4]] });
+  const created = createMatch({
+    config,
+    players: [1, 2, 3, 4],
+    teams: [
+      [1, 2],
+      [3, 4],
+    ],
+  });
   if (!created.ok) throw new Error(created.error);
   let s = created.match;
   for (const [key, value] of Object.entries(points)) {
@@ -168,7 +175,11 @@ describe('força dos jogadores', () => {
   });
 
   it('quem não tem histórico recebe a média do grupo', () => {
-    const strengths = playerStrengths(entries, 'truco', [1, 2, 5], { wins: 1, position: 0, points: 0 });
+    const strengths = playerStrengths(entries, 'truco', [1, 2, 5], {
+      wins: 1,
+      position: 0,
+      points: 0,
+    });
     expect(strengths[5]).toBe(50);
   });
 
