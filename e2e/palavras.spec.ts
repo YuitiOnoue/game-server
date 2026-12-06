@@ -74,7 +74,9 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await addCategory(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose\nUp ; Balões');
     await button(page, 'Filmes (2)').click();
     await button(page, 'QR code').click();
-    await expect(page.getByLabel('QR code da categoria Filmes').filter({ visible: true })).toBeVisible();
+    await expect(
+      page.getByLabel('QR code da categoria Filmes').filter({ visible: true }),
+    ).toBeVisible();
     await expect(visibleText(page, '2 palavras')).toBeVisible();
 
     // Categoria grande demais: avisa e sugere o texto.
