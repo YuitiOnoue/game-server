@@ -15,12 +15,14 @@ import { useTheme } from '@/hooks/use-theme';
 
 /**
  * Resultado do sorteio. Só oferece "Voltar ao menu": para sortear de novo,
- * o usuário entra outra vez em "Sortear times" pelo menu (§7.1).
+ * o usuário entra outra vez em "Sortear times" pelo menu (§7.1). Quando o sorteio
+ * veio do atalho de "Nova partida", volta para ela (RF-03.7).
  */
 export default function DrawResultScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, voltar } = useLocalSearchParams<{ id: string; voltar?: string }>();
+  const fromMatch = voltar === 'partida';
   const sessionId = Number(id);
   const lastDraw = useLastDraw(db, sessionId);
 
@@ -47,7 +49,11 @@ export default function DrawResultScreen() {
         )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
-        <PrimaryButton label="Voltar ao menu" onPress={backToMenu} />
+        {fromMatch ? (
+          <PrimaryButton label="Voltar para Nova partida" onPress={() => router.back()} />
+        ) : (
+          <PrimaryButton label="Voltar ao menu" onPress={backToMenu} />
+        )}
       </SafeAreaView>
     </ThemedView>
   );

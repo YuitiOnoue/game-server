@@ -72,7 +72,8 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export default function DrawTeamsScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `voltar=partida`: veio do atalho de "Nova partida" (RF-03.7).
+  const { id, voltar } = useLocalSearchParams<{ id: string; voltar?: string }>();
   const sessionId = Number(id);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
@@ -154,7 +155,10 @@ export default function DrawTeamsScreen() {
           }
         : undefined;
     saveDraw(db, sessionId, mode, teams, ranked);
-    router.replace({ pathname: '/sessao/[id]/times', params: { id: String(sessionId) } });
+    router.replace({
+      pathname: '/sessao/[id]/times',
+      params: voltar === 'partida' ? { id: String(sessionId), voltar } : { id: String(sessionId) },
+    });
   };
 
   const draw = () => {

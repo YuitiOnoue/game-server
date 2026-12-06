@@ -198,3 +198,31 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
     },
   },
 ];
+
+/** Prefixo do texto do QR code de um preset (RF-10.7), com a versão do formato. */
+export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
+
+/**
+ * Texto do QR code (RF-10.7): só o nome e a configuração. Listas de palavras
+ * próprias não entram.
+ */
+export function encodePresetShare(name: string, config: PresetConfig): string {
+  return PRESET_QR_PREFIX + JSON.stringify({ n: name, c: normalizePresetConfig(config) });
+}
+
+/** Lê o texto de um QR code de preset, ou null se não for um preset válido. */
+export function decodePresetShare(text: string): { name: string; config: PresetConfig } | null {
+  if (!text.startsWith(PRESET_QR_PREFIX)) return null;
+  try {
+    const data: unknown = JSON.parse(text.slice(PRESET_QR_PREFIX.length));
+    if (typeof data !== 'object' || data === null) return null;
+    const { n, c } = data as { n?: unknown; c?: unknown };
+    if (typeof n !== 'string' || gameKey(n) === '' || typeof c !== 'object' || c === null) return null;
+    return {
+      name: n.trim().slice(0, MAX_PRESET_NAME),
+      config: normalizePresetConfig(c as Partial<PresetConfig>),
+    };
+  } catch {
+    return null;
+  }
+}

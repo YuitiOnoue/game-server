@@ -1,8 +1,11 @@
 import {
   copyName,
+  decodePresetShare,
   DEFAULT_PRESET_CONFIG,
+  encodePresetShare,
   EXAMPLE_PRESETS,
   normalizePresetConfig,
+  PRESET_QR_PREFIX,
   presetForGame,
   validatePresetName,
 } from './preset';
@@ -65,5 +68,27 @@ describe('presets (RF-10)', () => {
       'Mímica',
       'Partida livre',
     ]);
+  });
+});
+
+describe('QR code do preset (RF-10.7)', () => {
+  it('codifica e decodifica nome e configuração', () => {
+    const { name, config } = EXAMPLE_PRESETS[3];
+    const text = encodePresetShare(name, config);
+    expect(text.startsWith(PRESET_QR_PREFIX)).toBe(true);
+    expect(decodePresetShare(text)).toEqual({ name, config });
+  });
+
+  it('recusa textos que não são preset', () => {
+    expect(decodePresetShare('https://exemplo.com')).toBeNull();
+    expect(decodePresetShare(`${PRESET_QR_PREFIX}{quebrado`)).toBeNull();
+    expect(decodePresetShare(`${PRESET_QR_PREFIX}{"n":"  ","c":{}}`)).toBeNull();
+    expect(decodePresetShare(`${PRESET_QR_PREFIX}{"n":"Uno"}`)).toBeNull();
+  });
+
+  it('completa uma configuração parcial com os valores padrão', () => {
+    const decoded = decodePresetShare(`${PRESET_QR_PREFIX}{"n":"Uno","c":{"order":"shuffle"}}`);
+    expect(decoded?.config.order).toBe('shuffle');
+    expect(decoded?.config.match.turnUnit).toBe('player');
   });
 });

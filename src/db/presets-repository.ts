@@ -82,6 +82,26 @@ export function duplicatePreset(db: Database, id: number): number | null {
   });
 }
 
+/**
+ * Importa um preset lido por QR code (RF-10.7). Com nome já existente, vira uma
+ * cópia ("Truco (2)"). Retorna o id e o nome final.
+ */
+export function importPreset(
+  db: Database,
+  name: string,
+  config: PresetConfig,
+): { id: number; name: string } {
+  return db.transaction((tx) => {
+    const finalName = copyName(cleanName(name), presetsQuery(tx).all().map((p) => p.name));
+    const id = tx
+      .insert(presets)
+      .values({ name: finalName, config: normalizePresetConfig(config) })
+      .returning({ id: presets.id })
+      .get().id;
+    return { id, name: finalName };
+  });
+}
+
 /** Exclui um preset (RF-10.3). As partidas que vieram dele deixam de apontar para ele. */
 export function deletePreset(db: Database, id: number): void {
   db.transaction((tx) => {

@@ -137,8 +137,23 @@ export default function NewMatchScreen() {
 
         <MatchConfigForm value={form} onChange={setForm} />
 
+        {/* RF-03.7: atalho para sortear os times sem perder a configuração. */}
         {blockedByTeams && (
-          <ThemedText themeColor="danger">{matchSetupErrorMessage.needsTeams}</ThemedText>
+          <>
+            <ThemedText themeColor="danger">{matchSetupErrorMessage.needsTeams}</ThemedText>
+            {players.length >= 2 && (
+              <PrimaryButton
+                label="Sortear times"
+                variant="secondary"
+                onPress={() =>
+                  router.push({
+                    pathname: '/sessao/[id]/sortear',
+                    params: { id: String(sessionId), voltar: 'partida' },
+                  })
+                }
+              />
+            )}
+          </>
         )}
         {error && <ThemedText themeColor="danger">{error}</ThemedText>}
 

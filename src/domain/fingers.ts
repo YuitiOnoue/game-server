@@ -13,7 +13,7 @@ export type FingersState =
   | { phase: 'waiting' }
   /** RF-13.3/13.4: contando desde `startedAt` com os dedos `ids`. */
   | { phase: 'counting'; startedAt: number; ids: readonly string[] }
-  /** RF-13.7: números na tela até todos tirarem os dedos. */
+  /** RF-13.7: números travados na tela até tocarem em "Jogar de novo". */
   | { phase: 'done'; numbers: Readonly<Record<string, number>> };
 
 export const INITIAL_FINGERS: FingersState = { phase: 'waiting' };
@@ -24,11 +24,12 @@ function sameSet(a: readonly string[], b: readonly string[]): boolean {
 
 /**
  * Atualiza o estado quando o conjunto de dedos apoiados muda (RF-13.4: um dedo que
- * entra ou sai recomeça a contagem). Depois de numerar, só volta ao início quando
- * não sobra nenhum dedo (RF-13.7).
+ * entra ou sai recomeça a contagem). Depois de numerar, o resultado fica travado:
+ * dedos que entram ou saem não mudam nada, e só "Jogar de novo" volta ao início
+ * (RF-13.7, com `INITIAL_FINGERS`).
  */
 export function fingersChanged(state: FingersState, ids: readonly string[], now: number): FingersState {
-  if (state.phase === 'done') return ids.length === 0 ? INITIAL_FINGERS : state;
+  if (state.phase === 'done') return state;
   if (ids.length < MIN_FINGERS) return INITIAL_FINGERS;
   if (state.phase === 'counting' && sameSet(state.ids, ids)) return state;
   return { phase: 'counting', startedAt: now, ids: [...ids] };

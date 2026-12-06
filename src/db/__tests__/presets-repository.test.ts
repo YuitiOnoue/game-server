@@ -8,6 +8,7 @@ import {
   deletePreset,
   duplicatePreset,
   getPreset,
+  importPreset,
   listPresets,
   updatePreset,
 } from '../presets-repository';
@@ -71,6 +72,16 @@ describe('presets (RF-10)', () => {
     // Excluir o preset não apaga a partida.
     deletePreset(db, copas.id);
     expect(matchByIdQuery(db, matchId).get()?.presetId).toBeNull();
+  });
+});
+
+describe('importar por QR code (RF-10.7)', () => {
+  it('cria uma cópia quando o nome já existe', () => {
+    const config = EXAMPLE_PRESETS[0].config;
+    expect(importPreset(db, 'Truco', config).name).toBe('Truco (2)');
+    const imported = importPreset(db, 'Buraco', config);
+    expect(imported.name).toBe('Buraco');
+    expect(getPreset(db, imported.id)?.config).toEqual(config);
   });
 });
 

@@ -135,6 +135,11 @@ export default function PresetEditorScreen() {
         <PrimaryButton label="Salvar" disabled={!endValid} onPress={save} />
         {!isNew && (
           <>
+            <PrimaryButton
+              label="Compartilhar por QR code"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })}
+            />
             <PrimaryButton label="Duplicar" variant="secondary" onPress={duplicate} />
             <PrimaryButton label="Excluir" variant="danger" onPress={() => setConfirmDelete(true)} />
           </>

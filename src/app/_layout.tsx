@@ -35,6 +35,8 @@ export default function RootLayout() {
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
           <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
           <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
+          <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />
+          <Stack.Screen name="presets/importar" options={{ title: 'Importar preset' }} />
           <Stack.Screen name="sessao/[id]/partida-ajustes" options={{ title: 'Ajustes da partida' }} />
           <Stack.Screen name="arquivadas/index" options={{ title: 'Sessões arquivadas' }} />
           <Stack.Screen name="arquivadas/[id]" options={{ title: 'Sessão arquivada' }} />
