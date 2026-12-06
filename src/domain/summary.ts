@@ -63,7 +63,6 @@ export function buildSessionSummary(
     }
     const state = entry;
     const allNames = { ...state.departed, ...names };
-    const label = (key: ScoreKey) => competitorLabel(key, allNames);
     if (state.status !== 'finished' || !state.result) {
       return { number, text: 'Não encerrada', finished: false };
     }
@@ -73,20 +72,35 @@ export function buildSessionSummary(
         credit(id, allNames[id] ?? 'Jogador removido', draw ? 'draws' : 'wins');
       }
     }
-    const text =
-      winners.length === 0
-        ? 'Sem vencedor'
-        : draw
-          ? `Empate: ${joinNames(winners.map(label))}`
-          : `${label(winners[0])} venceu`;
-    const placement = matchPlacement(state)
-      .map((p) => `${ordinal(p.position)} ${label(p.key)} (${p.total})`)
-      .join(' · ');
-    return { number, text, finished: true, placement };
+    return { number, ...matchOutcome(state, names), finished: true };
   });
 
   const standings = [...byPlayer.values()].sort(
     (a, b) => b.wins - a.wins || b.draws - a.draws || a.name.localeCompare(b.name, 'pt-BR'),
   );
   return { matches, standings };
+}
+
+/**
+ * Resultado e colocação final (RF-05.9) de uma partida do app encerrada, em texto.
+ * Usado no resumo da sessão (RF-01.8) e no histórico de partidas (RF-09.1).
+ * `names` traz os jogadores atuais; quem saiu no meio usa o nome guardado na partida.
+ */
+export function matchOutcome(
+  state: MatchState,
+  names: Record<PlayerId, string>,
+): { text: string; placement: string } {
+  const allNames = { ...state.departed, ...names };
+  const label = (key: ScoreKey) => competitorLabel(key, allNames);
+  const winners = state.result?.winners ?? [];
+  const text =
+    winners.length === 0
+      ? 'Sem vencedor'
+      : state.result?.draw
+        ? `Empate: ${joinNames(winners.map(label))}`
+        : `${label(winners[0])} venceu`;
+  const placement = matchPlacement(state)
+    .map((p) => `${ordinal(p.position)} ${label(p.key)} (${p.total})`)
+    .join(' · ');
+  return { text, placement };
 }

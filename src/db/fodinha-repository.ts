@@ -4,11 +4,12 @@ import {
   adjustFodinha,
   closeRound,
   createFodinha,
+  fodinhaFinalLives,
   type FodinhaField,
   type FodinhaPlayer,
   type FodinhaState,
 } from '../domain/fodinha';
-import { fodinhaGames } from './schema';
+import { fodinhaGames, fodinhaResults } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
 import type { AppDatabase as Database } from './types';
 
@@ -79,7 +80,21 @@ export function undoFodinha(db: Database, sessionId: number): void {
   });
 }
 
-/** FOD-06.2: encerrar descarta o jogo. */
+/**
+ * FOD-06.2: encerrar tira o jogo da sessão. As vidas finais vão para o histórico de
+ * partidas (RF-09.4), se algo foi jogado.
+ */
 export function endFodinha(db: Database, sessionId: number): void {
-  db.delete(fodinhaGames).where(eq(fodinhaGames.sessionId, sessionId)).run();
+  db.transaction((tx) => {
+    const row = fodinhaGameQuery(tx, sessionId).get();
+    if (!row) return;
+    const players = sessionPlayersQuery(tx, sessionId)
+      .all()
+      .map((p) => ({ id: p.id, name: p.name }));
+    const lives = fodinhaFinalLives(row.state, players);
+    if (lives) {
+      tx.insert(fodinhaResults).values({ sessionId, lives, rounds: row.state.rounds.length }).run();
+    }
+    tx.delete(fodinhaGames).where(eq(fodinhaGames.sessionId, sessionId)).run();
+  });
 }

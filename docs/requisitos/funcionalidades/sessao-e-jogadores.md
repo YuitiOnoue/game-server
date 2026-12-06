@@ -28,7 +28,7 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
 - RF-01.13 **Menu da sessão em abas:** três abas fixas embaixo da tela, cada uma com ícone desenhado e nome (RNF-06); a escolhida fica em azul, com um traço azul em cima. O menu abre na aba **Jogar**. A aba escolhida continua ao voltar de outra tela.
   - **Jogar:** card de jogadores, último sorteio (RF-02.9), "Nova partida" ou "Continuar partida", "Sortear times" e "Continuar Impostor" quando houver uma partida do Impostor em andamento. Os jogos prontos começam pela "Nova partida" (IMP-01.8).
   - **Ferramentas:** "Dados e moeda", "Roleta", "Timer", "Contadores", "Dedos na tela" e "Histórico de jogadas" (RF-06.11).
-  - **Sessão:** "Jogadores", "Trocar sessão" e "Encerrar sessão".
+  - **Sessão:** "Jogadores", "Histórico de partidas" (RF-09.3), "Trocar sessão" e "Encerrar sessão".
 
 ## Regras confirmadas
 

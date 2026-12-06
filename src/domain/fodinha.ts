@@ -137,3 +137,22 @@ export function formatLivesDelta(delta: number): string {
   if (delta < 0) return `−${-delta}`;
   return '0';
 }
+
+/** Vidas de um jogador quando a Fodinha foi encerrada (RF-09.4). */
+export type FodinhaFinalLives = { playerId: number; name: string; lives: number };
+
+/**
+ * RF-09.4: vidas finais dos jogadores na tela ao encerrar, da mais alta para a mais
+ * baixa (empatados na ordem da sessão). Retorna null se nada foi jogado (nenhuma
+ * rodada fechada e nenhum − ou +), e aí não há o que guardar no histórico.
+ */
+export function fodinhaFinalLives(
+  state: FodinhaState,
+  players: readonly FodinhaPlayer[],
+): FodinhaFinalLives[] | null {
+  if (state.rounds.length === 0 && Object.keys(state.players).length === 0) return null;
+  if (players.length === 0) return null;
+  return fodinhaRows(state, players)
+    .map(({ playerId, name, lives }) => ({ playerId, name, lives }))
+    .sort((a, b) => b.lives - a.lives);
+}
