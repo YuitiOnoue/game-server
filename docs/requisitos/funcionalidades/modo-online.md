@@ -8,7 +8,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 ## RF-14 — Modo online
 - RF-14.1 O modo online é **opcional** e precisa de internet em todos os aparelhos. O passa e repassa continua sendo o padrão e funciona offline (RNF-01).
 - RF-14.2 **Abrir a sala:** o menu da sessão tem **"Sala online"**. O host abre a sala e o app mostra um **código curto** e um **QR code** com o link de entrada.
-- RF-14.3 **Entrar pelo navegador:** os convidados abrem o link (QR code, ou o endereço e o código), sem instalar o app e sem criar conta. A página é a versão web do próprio app.
+- RF-14.3 **Entrar pelo navegador:** os convidados abrem o link (QR code, ou o endereço e o código), sem instalar o app e sem criar conta. A página é a [versão web](versao-web.md) do próprio app (RF-15).
 - RF-14.4 **Escolher quem é:** ao entrar, o convidado escolhe o próprio nome na lista de jogadores da sessão. Só aparecem os nomes que ainda não estão ligados a outro aparelho. O host pode desligar um aparelho de um jogador.
 - RF-14.5 **Modo misto:** o jogador sem aparelho conectado continua usando o celular do host no passa e repassa, como hoje.
 - RF-14.6 **Lobby:** o host vê quem está conectado e quem caiu, ao lado do nome de cada jogador.
@@ -30,5 +30,4 @@ Decisões de Yuiti (2026-12-05):
 ## Itens em aberto
 
 1. **Provedor da sala.** Recomendado: Cloudflare Worker com Durable Object, uma sala por código (ver [geral.md §6](../geral.md#6-stack-recomendada)). Falta confirmar.
-2. **Endereço da página dos convidados.** Onde publicar a versão web do app e se haverá um domínio próprio.
-3. **Telas compartilhadas.** Se os convidados também veem o timer, a vez e o placar, ou só os segredos e a votação.
+2. **Telas compartilhadas.** Se os convidados também veem o timer, a vez e o placar, ou só os segredos e a votação.

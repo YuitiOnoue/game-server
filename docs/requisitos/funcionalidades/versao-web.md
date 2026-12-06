@@ -1,0 +1,38 @@
+# Versão web
+
+> Requisitos: RF-15 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
+> Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
+
+O app completo publicado como página web, para que qualquer pessoa conduza a sessão pelo navegador, inclusive no iPhone, sem instalar nada da loja. É a mesma base de código do app, gerada pelo Expo para a web.
+
+## RF-15 — Versão web
+- RF-15.1 **Página publicada:** o app fica num endereço público, com as mesmas telas e funcionalidades do app instalado. As exceções são só os recursos que o navegador não oferece (RF-15.6).
+- RF-15.2 **Navegadores:** funciona nas versões atuais do Chrome, Edge, Firefox e Safari, no celular e no computador.
+- RF-15.3 **Dados no navegador:** sessões, jogadores, presets e histórico ficam salvos no próprio navegador, como no app (RNF-04). Não há conta nem sincronização entre aparelhos. O app pede ao navegador armazenamento persistente, para reduzir o risco de os dados serem apagados.
+- RF-15.4 **Instalar na tela inicial (PWA):** a página pode ser adicionada à tela inicial, com ícone e nome do app, e abre em tela cheia.
+- RF-15.5 **Offline:** depois da primeira visita, a página abre e funciona sem internet (RNF-01).
+- RF-15.6 **Recursos do aparelho:** a tela ligada (RNF-07) usa a API do navegador quando existe; se o navegador recusar, nada quebra. A vibração funciona onde o navegador permite; onde não permite (ex.: Safari do iPhone), fica só o aviso na tela.
+- RF-15.7 **Aviso no iPhone:** no Safari, sem a página instalada, o app sugere adicionar à tela de início, porque o Safari pode apagar os dados de um site que fica semanas sem ser aberto.
+- RF-15.8 **Nova versão:** quando sai uma versão nova, o app mostra "Nova versão disponível" com o botão **Atualizar**, sem perder os dados.
+- RF-15.9 **Cópia de segurança:** exportar todos os dados num arquivo e importar esse arquivo em outro navegador ou aparelho.
+- RF-15.10 **Publicação automática:** cada merge na `main` publica a versão web nova, depois de a CI passar.
+
+## Regras confirmadas
+
+Decisões de Yuiti (2026-12-06):
+- A versão web serve para conduzir a sessão (o "app do host") no navegador, além do app instalado.
+
+## Plano de entregas
+
+Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; as outras podem ser priorizadas à parte.
+
+1. **Publicar:** gerar a web como página estática, hospedar com os cabeçalhos que o banco SQLite precisa no navegador e publicar a cada merge na `main` (RF-15.1, RF-15.10).
+2. **Compatibilidade:** rodar os testes de ponta a ponta também no Safari (WebKit) e corrigir o que quebrar, incluindo multitoque nos dedos na tela; tela ligada e vibração na web (RF-15.2, RF-15.6).
+3. **PWA e offline:** manifesto, ícone, abrir sem internet, aviso de nova versão e aviso no iPhone (RF-15.4, RF-15.5, RF-15.7, RF-15.8).
+4. **Proteção dos dados:** armazenamento persistente e cópia de segurança em arquivo (RF-15.3, RF-15.9).
+
+## Itens em aberto
+
+1. **Endereço.** Subdomínio grátis do provedor ou domínio próprio. A página dos convidados do modo online (RF-14) usa o mesmo endereço.
+2. **Hospedagem.** Recomendado: Cloudflare, a mesma conta da sala do modo online. Precisa de uma conta e de um token para a publicação automática.
+3. **Prioridade da fase** no roadmap.

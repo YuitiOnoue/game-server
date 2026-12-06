@@ -10,7 +10,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 
 - **Público:** grupos de amigos jogando juntos no mesmo local.
 - **Escala:** de 1 (uso solo dos utilitários) até algumas dezenas de jogadores por sessão.
-- **Hospedagem:** nenhuma no modo standalone, em que tudo roda localmente no aparelho. O modo online usa uma sala na nuvem que só repassa mensagens.
+- **Hospedagem:** nenhuma no modo standalone, em que tudo roda localmente no aparelho. O modo online usa uma sala na nuvem que só repassa mensagens, e a versão web (RF-15) é uma página estática.
 - **Natureza:** o núcleo é **genérico**. O app oferece utilitários configuráveis (as [funcionalidades](funcionalidades/)). Jogos específicos com regras próprias ficam documentados à parte, em [`jogos/`](jogos/), e reaproveitam esses utilitários.
 
 ## 2. Modos de operação
@@ -43,7 +43,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | ID | Requisito |
 |---|---|
 | RNF-01 | **100% offline no modo standalone (must have).** Nenhuma funcionalidade do passa e repassa depende de internet. Só o modo online (RF-14), que é opcional, precisa de rede. |
-| RNF-02 | Plataformas: **Android e iOS**. |
+| RNF-02 | Plataformas: **Android e iOS**, e navegador pela versão web (RF-15). |
 | RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
 | RNF-05 | Sem conta e sem coleta de dados. O único servidor é a sala do modo online (RF-14), que repassa mensagens e não guarda nada depois que a sala fecha. |
@@ -64,6 +64,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | Animações e desenho | **Reanimated** + **react-native-svg** | Giro da roleta (disco desenhado em SVG). |
 | Recursos nativos | `expo-haptics`, `expo-audio`, `expo-keep-awake` | Vibração e som do timer (RF-04.3) e tela ligada (RNF-07). |
 | Build / distribuição | **EAS Build** | Gera builds iOS sem precisar de Mac. Permite atualizações OTA. |
+| Versão web | **Export estático do Expo** | A mesma base de código vira uma página estática, publicada a cada merge na `main` ([versao-web.md](funcionalidades/versao-web.md)). |
 
 **Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
@@ -71,7 +72,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 
 ## 7. Roadmap em fases
 
-A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offline**; a fase 7 acrescenta o modo online, opcional. Os requisitos de cada fase e o status de cada um estão no [registro de IDs](README.md#registro-de-ids).
+A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offline**; a fase 7 acrescenta o modo online, opcional, e a fase 8 publica o app no navegador. Os requisitos de cada fase e o status de cada um estão no [registro de IDs](README.md#registro-de-ids).
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -82,6 +83,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
 | **6. Jogos com segredo** | Funções secretas, banco de palavras, histórico de partidas | Planejada |
 | **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
+| **8. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Planejada |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
