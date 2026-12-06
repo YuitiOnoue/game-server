@@ -1,8 +1,13 @@
-import { Pressable, StyleSheet, type PressableProps } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+
+/** Nome de um ícone do conjunto Material Community Icons. */
+export type ButtonIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
@@ -14,6 +19,13 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   variant?: 'primary' | 'secondary' | 'danger';
   /** `medium` para botões ao lado de campos de texto. */
   size?: 'large' | 'medium';
+  /**
+   * Ícone desenhado à esquerda do texto (RNF-06): botões da tela inicial, do
+   * menu da sessão e da partida têm ícone; o texto continua sempre visível.
+   */
+  icon?: ButtonIconName;
+  /** `top` põe o ícone em cima do texto, para botões estreitos lado a lado. */
+  iconPosition?: 'left' | 'top';
 };
 
 /** Botão grande, pensado para uso em mesa (RNF-06). */
@@ -21,6 +33,8 @@ export function PrimaryButton({
   label,
   variant = 'primary',
   size = 'large',
+  icon,
+  iconPosition = 'left',
   disabled,
   style,
   ...rest
@@ -40,17 +54,42 @@ export function PrimaryButton({
       style={(state) => [
         styles.button,
         size === 'medium' && styles.buttonMedium,
+        size === 'medium' && icon && styles.buttonMediumWithIcon,
+        icon && iconPosition === 'top' && styles.buttonIconTop,
         { backgroundColor: colors.bg },
         state.pressed && styles.pressed,
         disabled && styles.disabled,
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
-      <ThemedText
-        type="subtitle"
-        style={[styles.label, size === 'medium' && styles.labelMedium, { color: colors.fg }]}>
-        {label}
-      </ThemedText>
+      <View
+        style={[
+          styles.row,
+          size === 'medium' && styles.rowMedium,
+          iconPosition === 'top' && styles.column,
+        ]}>
+        {icon && (
+          <MaterialCommunityIcons
+            name={icon}
+            size={size === 'medium' ? 22 : 30}
+            color={colors.fg}
+            // Decorativo: o nome do botão continua sendo só o texto.
+            aria-hidden
+            importantForAccessibility="no-hide-descendants"
+          />
+        )}
+        <ThemedText
+          type="subtitle"
+          style={[
+            styles.label,
+            size === 'medium' && styles.labelMedium,
+            icon && styles.labelWithIcon,
+            iconPosition === 'top' && styles.labelCenter,
+            { color: colors.fg },
+          ]}>
+          {label}
+        </ThemedText>
+      </View>
     </Pressable>
   );
 }
@@ -70,6 +109,30 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     flexShrink: 0,
   },
+  row: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.three,
+  },
+  rowMedium: {
+    gap: Spacing.one + Spacing.half,
+  },
+  // Ícone e texto cabem numa linha nos atalhos lado a lado da partida.
+  buttonMediumWithIcon: {
+    paddingHorizontal: Spacing.two,
+  },
+  buttonIconTop: {
+    paddingVertical: Spacing.two,
+  },
+  column: {
+    flexDirection: 'column',
+    gap: Spacing.half,
+  },
+  labelCenter: {
+    textAlign: 'center',
+  },
   pressed: {
     opacity: 0.75,
   },
@@ -79,6 +142,9 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 22,
     lineHeight: 28,
+  },
+  labelWithIcon: {
+    flexShrink: 1,
   },
   labelMedium: {
     fontSize: 18,

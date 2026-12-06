@@ -38,7 +38,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - empatados dividem a posição (1º, 1º, 3º); quem vence o desempate manual (RF-05.8) fica em 1º e os outros empatados logo depois;
   - quem saiu no meio entra pela pontuação congelada, com a marca "(saiu)";
   - a mesma colocação aparece no resumo da sessão (RF-01.8) e serve para ordenar os jogadores (RF-01.12).
-- RF-05.10 **Evolução do placar:** o botão "Ver evolução" na partida (em andamento ou encerrada), e o ícone de gráfico no topo da tela da partida, para abrir rápido, levam a uma tela com:
+- RF-05.10 **Evolução do placar:** o ícone de gráfico no topo da tela da partida (em andamento ou encerrada) leva a uma tela com:
   - **gráfico de linhas** do total acumulado de cada jogador ou time, do início ao fim de cada rodada; tocar no gráfico mostra os totais da rodada mais próxima; passando de 8, o gráfico mostra os 8 primeiros colocados;
   - **tabela** com os pontos e o total de cada rodada, na ordem da colocação;
   - a evolução é **por rodada** (RF-05.2): a rodada aberta entra se já tem pontos e, sem nenhuma rodada fechada, a tela avisa para usar "Fechar rodada".

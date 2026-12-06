@@ -1,16 +1,18 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type SessionMenuTab = 'jogar' | 'ferramentas' | 'sessao';
 
-const TABS: { key: SessionMenuTab; label: string; icon: string }[] = [
-  { key: 'jogar', label: 'Jogar', icon: '🎲' },
-  { key: 'ferramentas', label: 'Ferramentas', icon: '🧰' },
-  { key: 'sessao', label: 'Sessão', icon: '👥' },
+const TABS: { key: SessionMenuTab; label: string; icon: ButtonIconName }[] = [
+  { key: 'jogar', label: 'Jogar', icon: 'gamepad-variant' },
+  { key: 'ferramentas', label: 'Ferramentas', icon: 'toolbox-outline' },
+  { key: 'sessao', label: 'Sessão', icon: 'account-group' },
 ];
 
 type Props = {
@@ -19,7 +21,7 @@ type Props = {
 };
 
 /**
- * Abas embaixo do menu da sessão (RF-01.13): ícone e nome; a escolhida fica
+ * Abas embaixo do menu da sessão (RF-01.13): ícone desenhado e nome; a escolhida fica
  * em azul, com um traço azul em cima.
  */
 export function SessionMenuTabs({ value, onChange }: Props) {
@@ -51,7 +53,13 @@ export function SessionMenuTabs({ value, onChange }: Props) {
               { borderTopColor: selected ? theme.accent : 'transparent' },
               state.pressed && styles.pressed,
             ]}>
-            <ThemedText style={styles.icon}>{tab.icon}</ThemedText>
+            <MaterialCommunityIcons
+              name={tab.icon}
+              size={28}
+              color={selected ? theme.accent : theme.textSecondary}
+              aria-hidden
+              importantForAccessibility="no-hide-descendants"
+            />
             <ThemedText
               type={selected ? 'smallBold' : 'small'}
               numberOfLines={1}
@@ -82,10 +90,6 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.6,
-  },
-  icon: {
-    fontSize: 22,
-    lineHeight: 28,
   },
   label: {
     fontSize: 16,

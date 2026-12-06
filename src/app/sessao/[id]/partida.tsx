@@ -12,6 +12,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
 import { matches, players as playersTable } from '@/db/schema';
@@ -181,11 +182,16 @@ export default function MatchScreen() {
                 }
               />
             )}
-            <PrimaryButton label="Passar a vez" onPress={() => act({ type: 'pass' })} />
+            <PrimaryButton
+              label="Passar a vez"
+              icon="arrow-right-circle-outline"
+              onPress={() => act({ type: 'pass' })}
+            />
             <View style={styles.row}>
               {config.rules.skip && (
                 <PrimaryButton
                   label="Pular"
+                  icon="skip-next"
                   variant="secondary"
                   size="medium"
                   style={styles.grow}
@@ -195,6 +201,7 @@ export default function MatchScreen() {
               {config.rules.reverse && (
                 <PrimaryButton
                   label="Inverter"
+                  icon="swap-vertical"
                   variant="secondary"
                   size="medium"
                   style={styles.grow}
@@ -204,6 +211,7 @@ export default function MatchScreen() {
               {config.rules.eliminate && (
                 <PrimaryButton
                   label="Eliminar"
+                  icon="account-remove-outline"
                   variant="secondary"
                   size="medium"
                   style={styles.grow}
@@ -295,6 +303,7 @@ export default function MatchScreen() {
           {playing && (
             <PrimaryButton
               label="Fechar rodada"
+              icon="check-circle-outline"
               variant="secondary"
               size="medium"
               onPress={() => act({ type: 'closeRound' })}
@@ -306,13 +315,6 @@ export default function MatchScreen() {
               {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
             </ThemedText>
           )}
-          {/* Evolução do placar rodada a rodada (RF-05.10). */}
-          <PrimaryButton
-            label="Ver evolução"
-            variant="secondary"
-            size="medium"
-            onPress={openTimeline}
-          />
         </View>
 
         {/* Atalhos de utilitários do preset (RF-10.1) e ajustes durante a partida (RF-10.5). */}
@@ -322,6 +324,8 @@ export default function MatchScreen() {
               <PrimaryButton
                 key={shortcut}
                 label={shortcutLabel(shortcut)}
+                icon={UTILITY_ICONS[shortcut]}
+                iconPosition="top"
                 variant="secondary"
                 size="medium"
                 style={styles.shortcut}
@@ -336,6 +340,8 @@ export default function MatchScreen() {
             {showSettings && (
               <PrimaryButton
                 label="Ajustes"
+                icon="cog-outline"
+                iconPosition="top"
                 variant="secondary"
                 size="medium"
                 style={styles.shortcut}
@@ -353,6 +359,7 @@ export default function MatchScreen() {
         {/* Desfazer: um nível só (RF-11.2). */}
         <PrimaryButton
           label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
+          icon="undo"
           variant="secondary"
           disabled={!state.undo}
           onPress={() => act({ type: 'undo' })}
@@ -360,11 +367,12 @@ export default function MatchScreen() {
         {playing ? (
           <PrimaryButton
             label="Encerrar partida"
+            icon="flag-checkered"
             variant="danger"
             onPress={() => setDialog('finish')}
           />
         ) : (
-          <PrimaryButton label="Voltar ao menu" onPress={() => router.back()} />
+          <PrimaryButton label="Voltar ao menu" icon="arrow-left" onPress={() => router.back()} />
         )}
       </ScrollView>
 
