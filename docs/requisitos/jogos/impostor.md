@@ -128,7 +128,7 @@ Decisões de Yuiti na entrevista de 2026-12-04:
 - No modo mestre, o mestre escreve uma palavra nova a cada partida; o banco da sessão (IMP-03.5) é só do modo jogadores.
 - Na votação fechada ninguém vota em si mesmo, e eliminados não votam. Na votação aberta, quem marca o resultado é o mestre (ou quem estiver com o celular, se não houver mestre).
 
-2026-12-06 (Yuiti): o Impostor sai do menu da sessão e passa a ser uma opção da "Nova partida" (IMP-01.8).
+2026-12-06 (Yuiti): o Impostor sai do menu da sessão e passa a ser uma opção da "Nova partida" (IMP-01.8). Com uma partida de placar em andamento, o menu mostra "Continuar partida" no lugar de "Nova partida", então um Impostor novo só começa depois de encerrá-la.
 
 Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 2026-12-05:
 - A dica aparece **só para o impostor**; os inocentes veem apenas a palavra.
