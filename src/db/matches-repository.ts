@@ -14,18 +14,26 @@ import {
   type NewMatch,
 } from '../domain/match';
 import { normalizeGameName } from '../domain/external-result';
+import { findSameGame } from '../domain/active-matches';
 import { applySettingsToPreset } from './presets-repository';
 import { matches } from './schema';
 import type { AppDatabase as Database } from './types';
 
-/** Partida em andamento da sessão, se houver (no máximo uma). */
-export function activeMatchQuery(db: Database, sessionId: number) {
+/**
+ * Partidas de placar em andamento da sessão, da mais antiga para a mais recente
+ * (RF-01.3: várias ao mesmo tempo, uma por jogo).
+ */
+export function activeMatchesQuery(db: Database, sessionId: number) {
   return db
     .select()
     .from(matches)
     .where(and(eq(matches.sessionId, sessionId), eq(matches.status, 'playing')))
-    .orderBy(desc(matches.id))
-    .limit(1);
+    .orderBy(asc(matches.id));
+}
+
+/** Partida em andamento do mesmo jogo (mesmo nome, RF-01.3), se houver. */
+export function activeMatchOfGame(db: Database, sessionId: number, gameName: string) {
+  return findSameGame(activeMatchesQuery(db, sessionId).all(), gameName);
 }
 
 /** Partidas encerradas da sessão, da mais recente para a mais antiga (base do RF-01.8). */
@@ -47,8 +55,8 @@ export class MatchError extends Error {
 export type MatchOrigin = { gameName?: string; presetId?: number | null };
 
 /**
- * Inicia uma partida na sessão (RF-01.3). Falha se já houver uma em andamento
- * (suposição: uma partida por vez). Retorna o id.
+ * Inicia uma partida na sessão (RF-01.3). Falha se já houver uma em andamento do
+ * mesmo jogo (uma por jogo). Retorna o id.
  */
 export function startMatch(
   db: Database,
@@ -57,7 +65,9 @@ export function startMatch(
   origin: MatchOrigin = {},
 ): number {
   return db.transaction((tx) => {
-    if (activeMatchQuery(tx, sessionId).get()) throw new MatchError('alreadyPlaying');
+    if (activeMatchOfGame(tx, sessionId, origin.gameName ?? '')) {
+      throw new MatchError('alreadyPlaying');
+    }
     const created = createMatch(setup);
     if (!created.ok) throw new MatchError(created.error);
     return tx
@@ -116,7 +126,7 @@ export function changeMatchSettings(
 }
 
 /**
- * Ajusta a partida em andamento quando um jogador sai da sessão (RF-01.7).
+ * Ajusta as partidas em andamento quando um jogador sai da sessão (RF-01.7).
  * Chamado dentro da transação que remove o jogador.
  */
 export function onPlayerRemoved(
@@ -135,29 +145,34 @@ export function onPlayerRemoved(
       }
     }
   }
-  const row = activeMatchQuery(db, sessionId).get();
-  if (!row) return;
-  const next = removePlayerFromMatch(row.state, playerId, name);
-  if (next !== row.state) saveState(db, row.id, next);
+  for (const row of activeMatchesQuery(db, sessionId).all()) {
+    const next = removePlayerFromMatch(row.state, playerId, name);
+    if (next !== row.state) saveState(db, row.id, next);
+  }
 }
 
+/** Time e pontos de quem chega numa partida em andamento (RF-01.7). */
+export type NewcomerOptions = { team?: number; points?: number };
+
 /**
- * Coloca na partida em andamento um jogador que chegou (RF-01.7), com os pontos
- * informados. No modo por jogador ele entra sozinho; nos modos por time é preciso
- * informar o time (sem time, fica fora da partida até a tela perguntar).
+ * Coloca nas partidas em andamento um jogador que chegou (RF-01.7), com o time e os
+ * pontos informados para cada partida (pelo id). No modo por jogador ele entra
+ * sozinho; nos modos por time é preciso informar o time (sem time, fica fora daquela
+ * partida até a tela perguntar).
  */
 export function onPlayerAdded(
   db: Database,
   sessionId: number,
   playerId: number,
-  options: { team?: number; points?: number } = {},
+  options: Record<number, NewcomerOptions> = {},
 ): void {
-  const row = activeMatchQuery(db, sessionId).get();
-  if (!row) return;
-  const { turnUnit } = row.state.config;
-  if ((turnUnit === 'team' || turnUnit === 'teamRotation') && options.team == null) return;
-  const next = addPlayerToMatch(row.state, playerId, options);
-  if (next !== row.state) saveState(db, row.id, next);
+  for (const row of activeMatchesQuery(db, sessionId).all()) {
+    const own = options[row.id] ?? {};
+    const { turnUnit } = row.state.config;
+    if ((turnUnit === 'team' || turnUnit === 'teamRotation') && own.team == null) continue;
+    const next = addPlayerToMatch(row.state, playerId, own);
+    if (next !== row.state) saveState(db, row.id, next);
+  }
 }
 
 export function matchByIdQuery(db: Database, matchId: number) {

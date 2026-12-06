@@ -55,7 +55,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 
 > Decisões confirmadas em 2026-12-03 durante a implementação da partida (RF-03, RF-05, RF-11, RF-01.7).
 
-- **Uma partida ativa por sessão.** Para começar outra, a partida em andamento precisa ser encerrada.
+- **Várias partidas em andamento, uma por jogo** (RF-01.3, decisão de 2026-12-06).
 - **Pular (RF-03.3):** quem tem a vez abre mão dela e não joga. A vez vai para o próximo no sentido atual.
 - **Rodadas (RF-05.2):** a rodada é fechada **manualmente**, por um botão. Não há fechamento automático quando todos jogam. *(Comportamento a validar no celular.)*
 - **Jogador que sai no meio da partida (RF-01.7):** sai da ordem de turnos sem contar como eliminação e **continua no placar com os pontos congelados**.

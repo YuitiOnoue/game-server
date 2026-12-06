@@ -22,7 +22,7 @@ import {
 } from '@/db/sessions-repository';
 import { fodinhaGameQuery } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
-import { activeMatchQuery } from '@/db/matches-repository';
+import { activeMatchesQuery } from '@/db/matches-repository';
 import {
   fodinhaGames,
   impostorGames,
@@ -32,6 +32,7 @@ import {
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
+import { continueLabel } from '@/domain/active-matches';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'archive' | null;
@@ -55,8 +56,8 @@ export default function SessionMenuScreen() {
     [playersTable],
     sessionId,
   );
-  const activeMatch = useDbQuery(
-    () => activeMatchQuery(db, sessionId).get() ?? null,
+  const activeMatches = useDbQuery(
+    () => activeMatchesQuery(db, sessionId).all(),
     [matches],
     sessionId,
   );
@@ -142,43 +143,25 @@ export default function SessionMenuScreen() {
               <LastDrawCard
                 sessionId={sessionId}
                 draw={lastDraw}
-                hasActiveMatch={activeMatch !== null}
+                hasActiveMatch={activeMatches.length > 0}
               />
             )}
 
             <View style={styles.menu}>
-              {/* Partida (RF-01.3): uma em andamento por vez. */}
-              {activeMatch ? (
+              {/* Partidas em andamento (RF-01.3): várias ao mesmo tempo, uma por jogo. */}
+              {activeMatches.map((match) => (
                 <PrimaryButton
-                  label="Continuar partida"
+                  key={match.id}
+                  label={continueLabel(match.gameName)}
                   icon="play-circle-outline"
                   onPress={() =>
                     router.push({
                       pathname: '/sessao/[id]/partida',
-                      params: { id: String(sessionId), matchId: String(activeMatch.id) },
+                      params: { id: String(sessionId), matchId: String(match.id) },
                     })
                   }
                 />
-              ) : (
-                <PrimaryButton
-                  label="Nova partida"
-                  icon="cards-playing-outline"
-                  onPress={() =>
-                    router.push({
-                      pathname: '/sessao/[id]/partida-nova',
-                      params: { id: String(sessionId) },
-                    })
-                  }
-                />
-              )}
-              {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
-              {players.length >= 2 && (
-                <PrimaryButton
-                  label="Sortear times"
-                  icon="shuffle-variant"
-                  onPress={() => goTo('/sessao/[id]/sortear')}
-                />
-              )}
+              ))}
               {/* O Impostor começa pela Nova partida (IMP-01.8); a partida em andamento continua daqui. */}
               {activeImpostor && (
                 <PrimaryButton
@@ -198,6 +181,24 @@ export default function SessionMenuScreen() {
                   label="Continuar Fodinha"
                   icon="cards-outline"
                   onPress={() => goTo('/sessao/[id]/fodinha')}
+                />
+              )}
+              <PrimaryButton
+                label="Nova partida"
+                icon="cards-playing-outline"
+                onPress={() =>
+                  router.push({
+                    pathname: '/sessao/[id]/partida-nova',
+                    params: { id: String(sessionId) },
+                  })
+                }
+              />
+              {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
+              {players.length >= 2 && (
+                <PrimaryButton
+                  label="Sortear times"
+                  icon="shuffle-variant"
+                  onPress={() => goTo('/sessao/[id]/sortear')}
                 />
               )}
             </View>

@@ -8,14 +8,17 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
 ## RF-01 — Sessão e jogadores
 - RF-01.1 Criar uma sessão, com **nome opcional**. Se o nome ficar vazio, ela recebe a data e a hora de criação (ex.: "30/11/2026 20:15").
 - RF-01.2 Adicionar, editar, remover e reordenar jogadores digitando nomes.
-- RF-01.3 Iniciar uma ou mais partidas dentro da sessão.
+- RF-01.3 Iniciar uma ou mais partidas dentro da sessão. **Várias podem ficar em andamento ao mesmo tempo, no máximo uma por jogo.**
+  - O jogo de uma partida de placar é o nome dela (o preset ou o "Nome no ranking"), comparado como no ranking (RF-02.3.2); as partidas sem nome ("Partida livre", RF-10.4) contam como um jogo só. Cada jogo pronto (ex.: Impostor) também tem no máximo uma partida em andamento.
+  - A aba Jogar mostra um botão **"Continuar <jogo>"** para cada partida em andamento (ex.: "Continuar Truco", "Continuar Impostor"); a partida sem nome aparece como **"Continuar partida"**. A "Nova partida" fica sempre visível.
+  - Na "Nova partida", escolher (ou digitar) um jogo que já tem partida em andamento troca "Começar partida" por "Continuar <jogo>".
 - RF-01.4 Não há cadastro/perfil persistente de jogador.
 - RF-01.5 A sessão é **encerrada manualmente** pelo usuário. Até lá ela fica aberta e pode ser retomada (inclusive em outro dia).
   - Ao encerrar, a sessão é **arquivada**: fica disponível **apenas para consulta** e **não pode ser reaberta**.
   - **Excluir** só é possível para sessões arquivadas (fluxo: aberta → arquivada → excluída).
 - RF-01.6 **Retomada automática:** o estado da sessão é salvo continuamente. Se o app for fechado ou morto pelo sistema, tudo volta exatamente de onde parou.
   - Vale para tudo o que a sessão guarda: jogadores, último sorteio de times, dados personalizados, seleção atual da tela de dados, histórico de jogadas e partida em andamento (vez, placar e, quando existirem, timer, funções distribuídas e palavras já sorteadas).
-- RF-01.7 Jogadores podem ser **adicionados ou removidos a qualquer momento** pelo menu principal. Se um jogador removido estava no último sorteio, ele **apenas sai do time**; o restante do sorteio é mantido. Isso vale também durante uma partida (ex.: alguém chegou ou foi embora), e a ordem de turnos e o placar se ajustam.
+- RF-01.7 Jogadores podem ser **adicionados ou removidos a qualquer momento** pelo menu principal. Se um jogador removido estava no último sorteio, ele **apenas sai do time**; o restante do sorteio é mantido. Isso vale também durante as partidas (ex.: alguém chegou ou foi embora): a ordem de turnos e o placar de **cada partida em andamento** se ajustam. Com várias partidas que perguntam time ou pontos iniciais, a tela Jogadores pergunta para cada uma, pelo nome do jogo.
 - RF-01.8 **Resumo ao encerrar a sessão:** tela com o resultado de cada partida (com a colocação final, RF-05.9), vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
 - RF-01.9 **Mínimo de 1 jogador** por sessão (uso solo de utilitários como cara ou coroa e dados).
 - RF-01.10 **Nomes de jogadores não podem se repetir** dentro da sessão.
@@ -24,13 +27,14 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
   - A ordenação **muda a ordem da sessão** (a mesma do reordenar, RF-01.2), que vale para a ordem "Lista" da Nova partida, o dado e a roleta "Jogadores" e o timer "Por jogador".
   - **Por colocação** usa a colocação (RF-05.9) da **última partida encerrada**: empatados mantêm a ordem atual, quem não jogou aquela partida vai para o fim e, numa partida por time, cada jogador fica com a posição do time. Fica desativada enquanto nenhuma partida tiver sido encerrada.
   - **Alfabética** ignora maiúsculas e acentos; **Por cadastro** volta à ordem em que os jogadores entraram na sessão; **Aleatória** embaralha todos.
-  - A partida em andamento **não muda** (vez e ordem dos turnos): a nova ordem vale a partir da próxima.
+  - As partidas em andamento **não mudam** (vez e ordem dos turnos): a nova ordem vale a partir da próxima.
 - RF-01.13 **Menu da sessão em abas:** três abas fixas embaixo da tela, cada uma com ícone desenhado e nome (RNF-06); a escolhida fica em azul, com um traço azul em cima. O menu abre na aba **Jogar**. A aba escolhida continua ao voltar de outra tela.
-  - **Jogar:** card de jogadores, último sorteio (RF-02.9), "Nova partida" ou "Continuar partida", "Sortear times" e "Continuar Impostor" quando houver uma partida do Impostor em andamento. Os jogos prontos começam pela "Nova partida" (IMP-01.8).
+  - **Jogar:** card de jogadores, último sorteio (RF-02.9), um "Continuar <jogo>" para cada partida em andamento (RF-01.3), "Nova partida" e "Sortear times". Os jogos prontos começam pela "Nova partida" (IMP-01.8).
   - **Ferramentas:** "Dados e moeda", "Roleta", "Timer", "Contadores", "Dedos na tela" e "Histórico de jogadas" (RF-06.11).
   - **Sessão:** "Jogadores", "Histórico de partidas" (RF-09.3), "Trocar sessão" e "Encerrar sessão".
 
 ## Regras confirmadas
 
+- 2026-12-06 (Yuiti): a sessão pode ter várias partidas em andamento, e o botão de continuar mostra o nome do jogo ("Continuar Impostor"); sem nome, "Continuar partida" (RF-01.3). Limite: uma por jogo.
 - 2026-12-06 (Yuiti): a ordenação da tela Jogadores muda a ordem real da sessão, e "Por colocação" usa a última partida encerrada (RF-01.12).
 - 2026-12-06 (Yuiti): o menu da sessão estava poluído; escolheu as abas embaixo (RF-01.13) em vez de submenu ou seções na mesma tela.
