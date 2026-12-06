@@ -20,6 +20,10 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno.
 - RF-03.7 **Atalho para sortear times:** em "Nova partida", se a configuração é por time e a sessão ainda não tem times sorteados, aparece o botão "Sortear times". Ele abre o sorteio (RF-02) e o resultado oferece "Voltar para Nova partida", com a configuração preservada.
 - RF-03.8 **Sem turno:** a unidade do turno "Sem turno" é para jogos em que o grupo não quer que o app controle a vez (ex.: Truco). A partida mostra só o placar: sem "Vez de", sem "Passar a vez", sem "Passe o celular". Em "Nova partida" e no editor de presets somem a ordem inicial, as regras de turno e o timer por turno. Os times só são exigidos se o placar for por time.
+- RF-03.9 **Exibição da ordem:** no card "Vez de", a partida mostra a ordem a partir de quem tem a vez, no sentido atual, de um de três jeitos, escolhido em "Nova partida", no preset e em "Ajustes" (RF-10.5):
+  - **Próximo** (padrão): "Próximo: Fulano" abaixo do nome da vez;
+  - **Todos:** a ordem inteira numerada, com quem tem a vez em destaque (eliminados não aparecem; no rodízio interno, cada time com o jogador da vez dele);
+  - **Ocultar:** só o nome de quem tem a vez.
 
 ## RF-05 — Placar e pontuação
 - RF-05.1 Pontuação por jogador ou por time.
@@ -32,7 +36,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - RF-05.5 **Entrada de pontos** por botões rápidos (+1/−1) **e** por digitação do valor da rodada.
 - RF-05.6 **Pontuação negativa** configurável por preset (permitir ou não).
 - RF-05.7 Ao atingir a condição de vitória, o app **pergunta** se quer encerrar ("Fulano venceu, encerrar partida?"). O usuário pode confirmar ou continuar jogando.
-- RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar desempate por **decisão manual** (o grupo escolhe o vencedor entre os empatados).
+- RF-05.8 **Empate configurável por preset:** registrar como empate, ou **"Grupo decide"**: ao encerrar empatado, o grupo escolhe o vencedor entre os empatados, **mantém o empate** (registrado como empate) ou encerra **sem vencedor** (ninguém ganha vitória nem empate no resumo; a colocação segue o placar).
 - RF-05.9 **Colocação final:** ao encerrar, o placar da partida vira a "Colocação final", ordenada em 1º, 2º, 3º…
   - segue a condição de vitória (maior ou menor pontuação);
   - empatados dividem a posição (1º, 1º, 3º); quem vence o desempate manual (RF-05.8) fica em 1º e os outros empatados logo depois;
@@ -59,4 +63,5 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - **Rodízio interno por time (RF-03.5):** um jogador eliminado sai do time. O time que fica sem jogadores sai da partida.
 - **Sem turno (RF-03.8), pedido do Yuiti em 2026-12-06:** opção na unidade do turno; o preset de exemplo Truco passa a usá-la.
 - **Colocação e evolução (RF-05.9, RF-05.10), decididas com o Yuiti em 2026-12-06:** a colocação final é a classificação da partida pelo placar, e a evolução é por rodada (não por lançamento de pontos), o que também vale para partidas antigas.
+- **Exibição da ordem e saída do "Grupo decide" (RF-03.9, RF-05.8), pedido do Yuiti em 2026-12-06:** a ordem pode mostrar o próximo (padrão), todos ou nenhum; no "Grupo decide" o empate também pode ser mantido ou ficar sem vencedor.
 - **Atalho de sorteio (RF-03.7), pedido do Yuiti em 2026-12-05:** sem times sorteados, "Nova partida" por time leva ao sorteio e volta para a mesma tela.

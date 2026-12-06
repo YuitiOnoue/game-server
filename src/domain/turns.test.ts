@@ -9,6 +9,7 @@ import {
   reverseDirection,
   shuffleOrder,
   skipTurn,
+  upcomingTurns,
   type TurnState,
 } from './turns';
 
@@ -118,5 +119,34 @@ describe('turnos por time', () => {
       0,
     );
     expect(s.members[0]).toEqual([1, 2, 9]);
+  });
+});
+
+describe('ordem a partir da vez (RF-03.9)', () => {
+  it('começa em quem tem a vez e segue o sentido atual', () => {
+    const s = pass(byPlayer([1, 2, 3, 4]), 1);
+    expect(upcomingTurns(s).map((t) => t.player)).toEqual([2, 3, 4, 1]);
+    expect(upcomingTurns(reverseDirection(s)).map((t) => t.player)).toEqual([2, 1, 4, 3]);
+  });
+
+  it('não mostra eliminados', () => {
+    const s = eliminate(byPlayer([1, 2, 3]));
+    expect(upcomingTurns(s).map((t) => t.player)).toEqual([2, 3]);
+  });
+
+  it('no rodízio interno mostra o jogador da vez de cada time', () => {
+    const teams = [
+      [1, 2],
+      [3, 4, 5],
+    ];
+    const s = pass(createTurnState({ unit: 'teamRotation', players: [1, 2, 3, 4, 5], teams }), 1);
+    expect(upcomingTurns(s)).toEqual([
+      { team: 1, player: 3 },
+      { team: 0, player: 2 },
+    ]);
+  });
+
+  it('sem turno, a ordem fica vazia', () => {
+    expect(upcomingTurns(createTurnState({ unit: 'none', players: [1], teams: [] }))).toEqual([]);
   });
 });

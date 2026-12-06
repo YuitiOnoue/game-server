@@ -92,10 +92,15 @@ export function CountdownTimer({
           Tempo esgotado!
         </ThemedText>
       )}
-      <PrimaryButton label={started ? 'Reiniciar' : 'Iniciar'} onPress={restart} />
+      <PrimaryButton
+        label={started ? 'Reiniciar' : 'Iniciar'}
+        icon={started ? 'restart' : 'play'}
+        onPress={restart}
+      />
       {started && !done && (
         <PrimaryButton
           label={running ? 'Pausar' : 'Retomar'}
+          icon={running ? 'pause' : 'play'}
           variant="secondary"
           onPress={togglePause}
         />

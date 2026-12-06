@@ -32,7 +32,7 @@ import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
-import { hasTurns } from '@/domain/turns';
+import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -106,6 +106,11 @@ export default function MatchScreen() {
     }
   };
 
+  // Exibição da ordem (RF-03.9): a partir de quem tem a vez, no sentido atual.
+  const orderView = config.orderView ?? DEFAULT_ORDER_VIEW;
+  const upcoming = upcomingTurns(turns).map((h) => turnLabel(h, names));
+  const nextText = upcoming.length > 1 ? upcoming[1] : '';
+
   const eliminatedText = turns.eliminated
     .map((seat) => (config.turnUnit === 'team' ? teamName(seat) : (names[seat] ?? '?')))
     .join(', ');
@@ -166,6 +171,31 @@ export default function MatchScreen() {
               accessibilityLabel={`Vez de ${holderText}`}>
               {holderText || 'Ninguém'}
             </ThemedText>
+            {orderView === 'next' && nextText !== '' && (
+              <ThemedText type="default" themeColor="textSecondary" style={styles.turnName}>
+                Próximo: {nextText}
+              </ThemedText>
+            )}
+            {orderView === 'all' && upcoming.length > 1 && (
+              <View style={styles.orderList} accessibilityLabel={`Ordem: ${upcoming.join(', ')}`}>
+                {upcoming.map((name, i) => (
+                  <View
+                    key={`${i}-${name}`}
+                    style={[
+                      styles.orderChip,
+                      {
+                        backgroundColor: i === 0 ? theme.accent : theme.background,
+                      },
+                    ]}>
+                    <ThemedText
+                      type="smallBold"
+                      style={{ color: i === 0 ? theme.onAccent : theme.text }}>
+                      {i + 1}. {name}
+                    </ThemedText>
+                  </View>
+                ))}
+              </View>
+            )}
             {config.rules.reverse && (
               <ThemedText type="small" themeColor="textSecondary">
                 Sentido: {turns.direction === 1 ? 'normal' : 'invertido'}
@@ -392,7 +422,7 @@ export default function MatchScreen() {
         title="Encerrar partida?"
         message={
           tied
-            ? 'Há empate. O grupo vai escolher o vencedor.'
+            ? 'Há empate. O grupo vai decidir o resultado.'
             : 'O resultado é calculado pelo placar atual.'
         }
         confirmLabel="Encerrar"
@@ -408,11 +438,15 @@ export default function MatchScreen() {
         onRequestClose={() => setDialog(null)}>
         <View style={styles.modalContainer}>
           <View style={[styles.dialog, { backgroundColor: theme.background }]}>
-            <ThemedText type="subtitle">Quem venceu o desempate?</ThemedText>
+            <ThemedText type="subtitle">Empate: quem venceu?</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Escolha o vencedor, mantenha o empate ou encerre sem vencedor.
+            </ThemedText>
             {(tied ?? []).map((key) => (
               <PrimaryButton
                 key={key}
                 label={label(key)}
+                icon="trophy-outline"
                 size="medium"
                 onPress={() => {
                   setDialog(null);
@@ -420,8 +454,30 @@ export default function MatchScreen() {
                 }}
               />
             ))}
+            {/* RF-05.8: o grupo também pode manter o empate ou ficar sem vencedor. */}
+            <PrimaryButton
+              label="Manter empate"
+              icon="handshake-outline"
+              variant="secondary"
+              size="medium"
+              onPress={() => {
+                setDialog(null);
+                act({ type: 'finish', tie: 'draw' });
+              }}
+            />
+            <PrimaryButton
+              label="Sem vencedor"
+              icon="close-circle-outline"
+              variant="secondary"
+              size="medium"
+              onPress={() => {
+                setDialog(null);
+                act({ type: 'finish', tie: 'none' });
+              }}
+            />
             <PrimaryButton
               label="Cancelar"
+              icon="arrow-left"
               variant="secondary"
               size="medium"
               onPress={() => setDialog(null)}
@@ -455,9 +511,15 @@ export default function MatchScreen() {
               onSubmitEditing={saveEdit}
               accessibilityLabel="Pontos da rodada"
             />
-            <PrimaryButton label="Salvar" size="medium" onPress={saveEdit} />
+            <PrimaryButton
+              label="Salvar"
+              icon="content-save-outline"
+              size="medium"
+              onPress={saveEdit}
+            />
             <PrimaryButton
               label="Cancelar"
+              icon="close"
               variant="secondary"
               size="medium"
               onPress={() => setEditing(null)}
@@ -478,7 +540,7 @@ export default function MatchScreen() {
           <ThemedText type="title" style={styles.turnName}>
             {holderText}
           </ThemedText>
-          <PrimaryButton label="Pronto" onPress={() => setSeenTurn(turnNumber)} />
+          <PrimaryButton label="Pronto" icon="check" onPress={() => setSeenTurn(turnNumber)} />
         </ThemedView>
       </Modal>
     </ThemedView>
@@ -512,6 +574,17 @@ const styles = StyleSheet.create({
   },
   turnName: {
     textAlign: 'center',
+  },
+  orderList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: Spacing.two,
+  },
+  orderChip: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.four,
   },
   row: {
     flexDirection: 'row',
