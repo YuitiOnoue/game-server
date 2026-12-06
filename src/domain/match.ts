@@ -38,6 +38,7 @@ import {
   reverseDirection,
   shuffleOrder,
   skipTurn,
+  type OrderView,
   type TurnHolder,
   type TurnRules,
   type TurnState,
@@ -52,6 +53,8 @@ export type MatchConfig = {
   timer?: MatchTimer;
   /** Atalhos de utilitários na tela da partida (RF-10.1). */
   shortcuts?: UtilityShortcut[];
+  /** Como mostrar a ordem dos turnos (RF-03.9). Ausente = só o próximo. */
+  orderView?: OrderView;
 };
 
 export type MatchResult = {
@@ -110,8 +113,16 @@ export type MatchAction =
   | { type: 'eliminate'; seat?: number }
   | { type: 'shuffleOrder'; random: Random }
   | { type: 'dismissVictory' }
-  | { type: 'finish'; winners?: ScoreKey[] }
+  /**
+   * Encerra a partida. Com empate e "Grupo decide" (RF-05.8), o grupo escolhe um
+   * vencedor (`winners`), mantém o empate (`tie: 'draw'`) ou fica sem vencedor
+   * (`tie: 'none'`).
+   */
+  | { type: 'finish'; winners?: ScoreKey[]; tie?: TieOutcome }
   | { type: 'undo' };
+
+/** Saída do desempate manual sem escolher um vencedor (RF-05.8). */
+export type TieOutcome = 'draw' | 'none';
 
 export type NewMatch = {
   config: MatchConfig;
@@ -223,7 +234,7 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
     }
     case 'finish': {
       if (!playing) return state;
-      const result = resolveResult(state, action.winners);
+      const result = resolveResult(state, action.winners, action.tie);
       if (!result) return state;
       return record(state, 'finish', { ...state, status: 'finished', result });
     }
@@ -249,12 +260,18 @@ export function needsTieBreak(state: MatchState): ScoreKey[] | null {
 
 /**
  * Resultado ao encerrar. Com empate e desempate manual, `chosen` precisa trazer
- * um vencedor entre os empatados; sem isso, a partida não encerra.
+ * um vencedor entre os empatados, ou `tie` diz se o grupo manteve o empate ou
+ * preferiu ficar sem vencedor; sem isso, a partida não encerra.
  */
-function resolveResult(state: MatchState, chosen?: ScoreKey[]): MatchResult | null {
+function resolveResult(
+  state: MatchState,
+  chosen?: ScoreKey[],
+  tie?: TieOutcome,
+): MatchResult | null {
   const top = leaders(state.score, state.config.scoring.win);
   if (top.length <= 1) return { winners: top, draw: false };
-  if (state.config.scoring.tie === 'draw') return { winners: top, draw: true };
+  if (state.config.scoring.tie === 'draw' || tie === 'draw') return { winners: top, draw: true };
+  if (tie === 'none') return { winners: [], draw: false };
   const picked = (chosen ?? []).filter((k) => top.includes(k));
   return picked.length === 1 ? { winners: picked, draw: false } : null;
 }
@@ -311,6 +328,8 @@ export function addPlayerToMatch(
 export type MatchSettingsChange = {
   /** null desliga o timer. */
   timer?: MatchTimer | null;
+  /** Como mostrar a ordem dos turnos (RF-03.9). */
+  orderView?: OrderView;
   end?: WinCondition['end'];
 };
 
@@ -324,6 +343,7 @@ export function applySettingsToConfig(
   return {
     ...rest,
     ...(timer ? { timer } : {}),
+    ...(change.orderView ? { orderView: change.orderView } : {}),
     scoring: change.end
       ? { ...config.scoring, win: { ...config.scoring.win, end: change.end } }
       : config.scoring,

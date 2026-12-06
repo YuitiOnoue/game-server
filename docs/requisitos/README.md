@@ -63,6 +63,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 5 | Implementado (em validação) |
 | RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Implementado (em validação) |
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-03.9 | Exibição da ordem dos turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.9 | Colocação final | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |

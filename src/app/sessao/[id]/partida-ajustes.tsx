@@ -5,9 +5,10 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
-import { endOf, endValueOf } from '@/components/match-config-form';
+import { endOf, endValueOf, ORDER_VIEW_OPTIONS } from '@/components/match-config-form';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -16,7 +17,7 @@ import { changeMatchSettings, matchByIdQuery } from '@/db/matches-repository';
 import { getPreset } from '@/db/presets-repository';
 import type { MatchSettingsChange } from '@/domain/match';
 import type { MatchTimer } from '@/domain/timer';
-import { hasTurns } from '@/domain/turns';
+import { DEFAULT_ORDER_VIEW, hasTurns, type OrderView } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -27,7 +28,8 @@ const DEFAULT_TIMER: MatchTimer = {
 };
 
 /**
- * Mudar a configuração durante a partida (RF-10.5): tempo do timer e meta de vitória.
+ * Mudar a configuração durante a partida (RF-10.5): exibição da ordem (RF-03.9),
+ * tempo do timer e meta de vitória.
  * Vale para a partida em andamento; salvar no preset é opcional.
  */
 export default function MatchSettingsScreen() {
@@ -46,6 +48,7 @@ export default function MatchSettingsScreen() {
   const [endValue, setEndValue] = useState(
     end?.type === 'score' ? String(end.target) : end?.type === 'rounds' ? String(end.count) : '',
   );
+  const [orderView, setOrderView] = useState<OrderView>(config?.orderView ?? DEFAULT_ORDER_VIEW);
   const [saveToPreset, setSaveToPreset] = useState(false);
 
   if (!row || !config || !end || row.state.status !== 'playing') {
@@ -59,7 +62,7 @@ export default function MatchSettingsScreen() {
   const save = () => {
     if (target === null) return;
     const change: MatchSettingsChange = {
-      ...(turns ? { timer: timerOn ? timer : null } : {}),
+      ...(turns ? { timer: timerOn ? timer : null, orderView } : {}),
       ...(end.type === 'manual' ? {} : { end: endOf(end.type, target) }),
     };
     changeMatchSettings(db, matchId, change, saveToPreset);
@@ -71,6 +74,19 @@ export default function MatchSettingsScreen() {
       <ScrollView
         contentContainerStyle={[styles.content, bottomInset]}
         keyboardShouldPersistTaps="handled">
+        {turns && (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Ordem dos turnos</ThemedText>
+            <SegmentedControl
+              options={ORDER_VIEW_OPTIONS}
+              value={orderView}
+              onChange={setOrderView}
+              accessibilityLabel="Mostrar a ordem"
+              label="Mostrar a ordem"
+            />
+          </View>
+        )}
+
         {turns && (
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="smallBold">Timer por turno</ThemedText>
@@ -109,8 +125,18 @@ export default function MatchSettingsScreen() {
           />
         )}
 
-        <PrimaryButton label="Salvar" disabled={target === null} onPress={save} />
-        <PrimaryButton label="Cancelar" variant="secondary" onPress={() => router.back()} />
+        <PrimaryButton
+          label="Salvar"
+          icon="content-save-outline"
+          disabled={target === null}
+          onPress={save}
+        />
+        <PrimaryButton
+          label="Cancelar"
+          icon="close"
+          variant="secondary"
+          onPress={() => router.back()}
+        />
       </ScrollView>
     </ThemedView>
   );
