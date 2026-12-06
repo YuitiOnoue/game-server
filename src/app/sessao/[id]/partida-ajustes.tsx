@@ -6,11 +6,12 @@ import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
 import { endOf, endValueOf } from '@/components/match-config-form';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { changeMatchSettings, matchByIdQuery } from '@/db/matches-repository';
 import { getPreset } from '@/db/presets-repository';
 import type { MatchSettingsChange } from '@/domain/match';
@@ -18,7 +19,11 @@ import type { MatchTimer } from '@/domain/timer';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
-const DEFAULT_TIMER: MatchTimer = { seconds: 60, onExpire: 'alert', alert: { vibrate: true, sound: true } };
+const DEFAULT_TIMER: MatchTimer = {
+  seconds: 60,
+  onExpire: 'alert',
+  alert: { vibrate: true, sound: true },
+};
 
 /**
  * Mudar a configuração durante a partida (RF-10.5): tempo do timer e meta de vitória.
@@ -43,11 +48,7 @@ export default function MatchSettingsScreen() {
   const [saveToPreset, setSaveToPreset] = useState(false);
 
   if (!row || !config || !end || row.state.status !== 'playing') {
-    return (
-      <ThemedView style={styles.center}>
-        <ThemedText themeColor="textSecondary">Partida não encontrada.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Partida não encontrada." />;
   }
 
   const target = endValueOf({ endType: end.type, endValue });
@@ -64,7 +65,9 @@ export default function MatchSettingsScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, bottomInset]}
+        keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Timer por turno</ThemedText>
           <CheckboxRow label="Usar timer por turno" checked={timerOn} onChange={setTimerOn} />
@@ -112,16 +115,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   card: {

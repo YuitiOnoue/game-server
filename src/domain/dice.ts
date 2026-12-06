@@ -170,7 +170,9 @@ export function summarizeGroup(group: RollGroup): GroupSummary | null {
     for (const value of group.values) counts.set(value, (counts.get(value) ?? 0) + 1);
     return {
       sum: null,
-      counts: [...counts].map(([face, count]) => ({ face, count })).sort((a, b) => b.count - a.count),
+      counts: [...counts]
+        .map(([face, count]) => ({ face, count }))
+        .sort((a, b) => b.count - a.count),
       highest: null,
       lowest: null,
     };
@@ -240,7 +242,9 @@ export function validateCustomDie(
   const name = normalizeName(input.name);
   if (name.length === 0) return 'nameEmpty';
   if (name.length > MAX_DIE_NAME_LENGTH) return 'nameTooLong';
-  const reserved = [...STANDARD_DICE.map((d) => d.label), PLAYERS_DIE_LABEL, ...otherNames].map(nameKey);
+  const reserved = [...STANDARD_DICE.map((d) => d.label), PLAYERS_DIE_LABEL, ...otherNames].map(
+    nameKey,
+  );
   if (reserved.includes(nameKey(name))) return 'nameDuplicate';
   if (input.faces.length < MIN_CUSTOM_FACES) return 'tooFewFaces';
   if (input.faces.length > MAX_CUSTOM_FACES) return 'tooManyFaces';

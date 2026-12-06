@@ -75,10 +75,10 @@ function RoundHeader({ game, nameOf }: Pick<RoundProps, 'game' | 'nameOf'>) {
       </ThemedText>
       {game.starterId != null && (
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText themeColor="textSecondary">Quem começa</ThemedText>
-            <ThemedText type="subtitle" accessibilityLabel={`Quem começa: ${nameOf(game.starterId)}`}>
-              {nameOf(game.starterId)}
-            </ThemedText>
+          <ThemedText themeColor="textSecondary">Quem começa</ThemedText>
+          <ThemedText type="subtitle" accessibilityLabel={`Quem começa: ${nameOf(game.starterId)}`}>
+            {nameOf(game.starterId)}
+          </ThemedText>
         </View>
       )}
     </>
@@ -102,7 +102,13 @@ function RoundStage({
   const card = (children: ReactNode) => (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>{children}</View>
   );
-  const back = <PrimaryButton label="Voltar à rodada" variant="secondary" onPress={() => setStage({ kind: 'tips' })} />;
+  const back = (
+    <PrimaryButton
+      label="Voltar à rodada"
+      variant="secondary"
+      onPress={() => setStage({ kind: 'tips' })}
+    />
+  );
 
   if (stage.kind === 'vote') {
     return (
@@ -195,7 +201,9 @@ function RoundStage({
         label="Encerrar rodada"
         variant={game.config.timer.enabled ? 'secondary' : 'primary'}
         onPress={() =>
-          game.config.voting === 'closed' ? onStartClosedVote() : setStage({ kind: 'vote', choice: null })
+          game.config.voting === 'closed'
+            ? onStartClosedVote()
+            : setStage({ kind: 'vote', choice: null })
         }
       />
       {game.config.impostorCanGuess && (

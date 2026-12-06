@@ -11,7 +11,10 @@ import {
   type ScoringConfig,
 } from './scoring';
 
-const cfg = (partial: Partial<ScoringConfig> = {}): ScoringConfig => ({ ...DEFAULT_SCORING, ...partial });
+const cfg = (partial: Partial<ScoringConfig> = {}): ScoringConfig => ({
+  ...DEFAULT_SCORING,
+  ...partial,
+});
 
 describe('placar', () => {
   it('soma pontos por rodada (RF-05.2, RF-05.5)', () => {
@@ -30,7 +33,9 @@ describe('placar', () => {
     s = closeRound(s);
     const same = addPoints(setRoundPoints(s, cfg(), 'p:1', -10), cfg(), 'p:1', -1);
     expect(totals(same)['p:1']).toBe(0);
-    expect(addPoints(createScoreSheet(['p:1']), cfg(), 'p:1', -1)).toEqual(createScoreSheet(['p:1']));
+    expect(addPoints(createScoreSheet(['p:1']), cfg(), 'p:1', -1)).toEqual(
+      createScoreSheet(['p:1']),
+    );
   });
 
   it('com pontuação negativa, aceita total abaixo de zero', () => {
@@ -56,14 +61,17 @@ describe('placar', () => {
     expect(totals(s)).toEqual({ 'p:1': 0, 'p:2': 6 });
     expect(s.rounds).toEqual([{ 'p:2': 1 }]);
     expect(totals(addCompetitor(createScoreSheet([]), cfg(), 'p:3', -4))).toEqual({ 'p:3': 0 });
-    expect(totals(addCompetitor(createScoreSheet([]), cfg({ allowNegative: true }), 'p:3', -4))).toEqual({ 'p:3': -4 });
+    expect(
+      totals(addCompetitor(createScoreSheet([]), cfg({ allowNegative: true }), 'p:3', -4)),
+    ).toEqual({ 'p:3': -4 });
   });
 });
 
 describe('condição de vitória (RF-05.3)', () => {
   const sheet = (points: Record<string, number>) => {
     let s = createScoreSheet(Object.keys(points));
-    for (const [k, v] of Object.entries(points)) s = setRoundPoints(s, cfg({ allowNegative: true }), k, v);
+    for (const [k, v] of Object.entries(points))
+      s = setRoundPoints(s, cfg({ allowNegative: true }), k, v);
     return s;
   };
 

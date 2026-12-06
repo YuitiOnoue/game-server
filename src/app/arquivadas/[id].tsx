@@ -5,11 +5,12 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { PlayerChips } from '@/components/player-chips';
+import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { SessionSummaryView } from '@/components/session-summary';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   deleteArchivedSession,
   sessionByIdQuery,
@@ -17,10 +18,7 @@ import {
 } from '@/db/sessions-repository';
 import { finishedImpostorGamesQuery } from '@/db/impostor-repository';
 import { sessionMatchesQuery } from '@/db/matches-repository';
-import {
-  sessionExternalResultsQuery,
-  toExternalResult,
-} from '@/db/external-results-repository';
+import { sessionExternalResultsQuery, toExternalResult } from '@/db/external-results-repository';
 import {
   externalResults,
   impostorGames,
@@ -70,7 +68,10 @@ export default function ArchivedSessionScreen() {
     sessionId,
   );
   const impostorStates = useDbQuery(
-    () => finishedImpostorGamesQuery(db, sessionId).all().map((g) => g.state),
+    () =>
+      finishedImpostorGamesQuery(db, sessionId)
+        .all()
+        .map((g) => g.state),
     [impostorGames],
     sessionId,
   );
@@ -78,12 +79,7 @@ export default function ArchivedSessionScreen() {
   const session = sessionRows[0];
 
   if (!session || session.status !== 'archived') {
-    return (
-      <ThemedView style={styles.center}>
-        <Stack.Screen options={{ title: 'Sessão arquivada' }} />
-        <ThemedText themeColor="textSecondary">Sessão não encontrada.</ThemedText>
-      </ThemedView>
-    );
+    return <NotFound message="Sessão não encontrada." title="Sessão arquivada" />;
   }
 
   const remove = () => {
@@ -151,16 +147,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.four,
   },
   card: {

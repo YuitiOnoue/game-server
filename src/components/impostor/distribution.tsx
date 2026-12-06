@@ -47,7 +47,10 @@ export function Distribution({
       {reveal.role === 'innocent' ? (
         <>
           <ThemedText themeColor="textSecondary">A palavra secreta é</ThemedText>
-          <ThemedText type="title" style={styles.secret} accessibilityLabel={`Palavra secreta: ${reveal.word}`}>
+          <ThemedText
+            type="title"
+            style={styles.secret}
+            accessibilityLabel={`Palavra secreta: ${reveal.word}`}>
             {reveal.word}
           </ThemedText>
         </>
@@ -59,7 +62,10 @@ export function Distribution({
           {reveal.hint ? (
             <View style={[styles.hint, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText themeColor="textSecondary">Dica</ThemedText>
-              <ThemedText type="subtitle" style={styles.textCenter} accessibilityLabel={`Dica: ${reveal.hint}`}>
+              <ThemedText
+                type="subtitle"
+                style={styles.textCenter}
+                accessibilityLabel={`Dica: ${reveal.hint}`}>
                 {reveal.hint}
               </ThemedText>
             </View>

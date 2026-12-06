@@ -11,7 +11,14 @@ function match(by: 'player' | 'team', points: Record<string, number>, finish = t
     rules: DEFAULT_TURN_RULES,
     scoring: { ...DEFAULT_SCORING, by },
   };
-  const created = createMatch({ config, players: [1, 2, 3, 4], teams: [[1, 2], [3, 4]] });
+  const created = createMatch({
+    config,
+    players: [1, 2, 3, 4],
+    teams: [
+      [1, 2],
+      [3, 4],
+    ],
+  });
   if (!created.ok) throw new Error(created.error);
   let s = created.match;
   for (const [key, value] of Object.entries(points)) {

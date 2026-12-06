@@ -112,14 +112,14 @@ Passos da rede espelhada:
 | **Integração:** consultas e gravações no banco, contra um SQLite real em memória com as mesmas migrações do app | `src/db/__tests__/` | `npm test` |
 | **Ponta a ponta:** fluxos de tela na prévia web, com o banco do navegador | `e2e/` | `npm run test:e2e` |
 
-- Os testes de ponta a ponta sobem o servidor de desenvolvimento sozinhos (ou reaproveitam um já aberto na porta 8081). Cada teste começa com o banco vazio.
+- Os testes de ponta a ponta sobem o servidor de desenvolvimento sozinhos (ou reaproveitam um já aberto na porta 8081). Cada teste começa com o banco vazio, e rodam 2 por vez.
 - Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`.
 - Na primeira vez, instale o navegador do Playwright: `npx playwright install chromium`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium`.
 - Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.
 
 ## Integração contínua
 
-O GitHub Actions roda lint, typecheck, checagem dos docs e Jest num job, e o Playwright em outro, em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
+O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright em outro, em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
 
 ## Scripts
 
@@ -130,6 +130,8 @@ O GitHub Actions roda lint, typecheck, checagem dos docs e Jest num job, e o Pla
 | `npm run ios` | Abre no simulador iOS (requer macOS) |
 | `npm run web` | Prévia no navegador (apenas para desenvolvimento) |
 | `npm run lint` | Lint com ESLint (`eslint-config-expo`) |
+| `npm run format` | Formata o código com Prettier (`.prettierrc.json`) |
+| `npm run format:check` | Confere se o código está formatado (roda na CI) |
 | `npm run typecheck` | Checagem de tipos com TypeScript |
 | `npm test` | Testes unitários e de integração (Jest) |
 | `npm run test:e2e` | Testes de ponta a ponta (Playwright) |

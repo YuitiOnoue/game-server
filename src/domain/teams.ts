@@ -16,8 +16,7 @@ export type PlayerId = number;
 
 /** Como o tamanho dos times é definido (RF-02.4). */
 export type TeamSizing =
-  | { by: 'teamCount'; value: number }
-  | { by: 'playersPerTeam'; value: number };
+  { by: 'teamCount'; value: number } | { by: 'playersPerTeam'; value: number };
 
 /** Restrições de formação (RF-02.5). Índices de time começam em 0. */
 export type TeamConstraints = {

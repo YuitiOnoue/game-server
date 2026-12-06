@@ -62,7 +62,11 @@ export function RollResult({ groups, total }: RollResultProps) {
                       { backgroundColor: theme.backgroundSelected, borderColor },
                     ]}
                     aria-label={
-                      highest ? `Maior valor: ${value}` : lowest ? `Menor valor: ${value}` : undefined
+                      highest
+                        ? `Maior valor: ${value}`
+                        : lowest
+                          ? `Menor valor: ${value}`
+                          : undefined
                     }>
                     <ThemedText style={styles.valueText}>{value}</ThemedText>
                   </View>

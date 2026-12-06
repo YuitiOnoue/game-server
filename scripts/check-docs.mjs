@@ -22,7 +22,14 @@ const STATUSES = [
 ];
 // Prefixos de ID: RF, RNF e os prefixos de 3 letras dos jogos (ex.: IMP).
 const ID = String.raw`\b(?:RF|RNF|[A-Z]{3})-\d{2}(?:\.\d+)*\b`;
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', '.expo', 'playwright-report', 'test-results']);
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.git',
+  'dist',
+  '.expo',
+  'playwright-report',
+  'test-results',
+]);
 
 const errors = [];
 const rel = (p) => relative(ROOT, p);
@@ -89,7 +96,11 @@ for (const file of mdFiles) {
         fail(file, `linha ${n}: link quebrado "${href}"`);
         continue;
       }
-      if (anchor && target.endsWith('.md') && !anchors(target).has(decodeURIComponent(anchor).toLowerCase())) {
+      if (
+        anchor &&
+        target.endsWith('.md') &&
+        !anchors(target).has(decodeURIComponent(anchor).toLowerCase())
+      ) {
         fail(file, `linha ${n}: âncora inexistente "${href}"`);
       }
     }
@@ -120,10 +131,13 @@ const sources = [
 for (const file of sources) {
   const text = readFileSync(file, 'utf8');
   // Nos .md, exemplos em blocos de código (modelos) não contam.
-  const lines = file.endsWith('.md') ? proseLines(text) : text.split('\n').map((line, i) => ({ n: i + 1, line }));
+  const lines = file.endsWith('.md')
+    ? proseLines(text)
+    : text.split('\n').map((line, i) => ({ n: i + 1, line }));
   for (const { n, line } of lines) {
     for (const [id] of line.matchAll(new RegExp(ID, 'g'))) {
-      if (!defined.has(id)) fail(file, `linha ${n}: cita ${id}, que não existe nos docs de requisitos`);
+      if (!defined.has(id))
+        fail(file, `linha ${n}: cita ${id}, que não existe nos docs de requisitos`);
     }
   }
 }
@@ -135,7 +149,10 @@ const covered = new Set();
 const linkedFiles = new Set();
 for (const line of section.split('\n')) {
   if (!line.startsWith('|') || /^\|\s*(ID|---)/.test(line)) continue;
-  const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+  const cells = line
+    .split('|')
+    .slice(1, -1)
+    .map((c) => c.trim());
   const [idCell, , fileCell, , status] = cells;
   if (!STATUSES.includes(status)) {
     fail(REGISTRY, `status "${status}" inválido em "${idCell}". Use: ${STATUSES.join(', ')}`);
@@ -153,14 +170,17 @@ for (const line of section.split('\n')) {
   }
 }
 for (const id of covered) {
-  if (!defined.has(id)) fail(REGISTRY, `${id} está no registro, mas não está definido em nenhum doc`);
+  if (!defined.has(id))
+    fail(REGISTRY, `${id} está no registro, mas não está definido em nenhum doc`);
 }
 for (const [id, file] of defined) {
-  if (!id.includes('.') && !covered.has(id)) fail(file, `${id} não está no registro de IDs (${rel(REGISTRY)})`);
+  if (!id.includes('.') && !covered.has(id))
+    fail(file, `${id} não está no registro de IDs (${rel(REGISTRY)})`);
 }
 for (const file of reqFiles) {
   const isFeature = /[/\\](funcionalidades|jogos)[/\\]/.test(file) && !file.endsWith('README.md');
-  if (isFeature && !linkedFiles.has(file)) fail(REGISTRY, `${rel(file)} não aparece no registro de IDs`);
+  if (isFeature && !linkedFiles.has(file))
+    fail(REGISTRY, `${rel(file)} não aparece no registro de IDs`);
 }
 
 if (errors.length) {

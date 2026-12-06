@@ -19,5 +19,12 @@ export function RoundTimer({
   /** Chamado ao sair da tela ou minimizar o app, com o tempo que falta. */
   onSave: (leftMs: number) => void;
 }) {
-  return <CountdownTimer seconds={seconds} alert={IMPOSTOR_ALERT} savedLeftMs={savedLeftMs} onSave={onSave} />;
+  return (
+    <CountdownTimer
+      seconds={seconds}
+      alert={IMPOSTOR_ALERT}
+      savedLeftMs={savedLeftMs}
+      onSave={onSave}
+    />
+  );
 }

@@ -36,7 +36,11 @@ export function IconButton({
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
-      <ThemedText style={[styles.icon, { color: tone === 'danger' ? theme.onDangerSoft : theme.onAccentSoft }]}>
+      <ThemedText
+        style={[
+          styles.icon,
+          { color: tone === 'danger' ? theme.onDangerSoft : theme.onAccentSoft },
+        ]}>
         {icon}
       </ThemedText>
     </Pressable>

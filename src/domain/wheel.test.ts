@@ -47,10 +47,14 @@ describe('roleta (RF-06.3, RF-06.4)', () => {
   it('valida as listas', () => {
     expect(validateWheelList({ name: '', options: ['a', 'b'] }, [])).toBe('nameEmpty');
     expect(validateWheelList({ name: 'jogadores', options: ['a', 'b'] }, [])).toBe('nameDuplicate');
-    expect(validateWheelList({ name: 'Comida', options: ['a', 'b'] }, ['comida'])).toBe('nameDuplicate');
+    expect(validateWheelList({ name: 'Comida', options: ['a', 'b'] }, ['comida'])).toBe(
+      'nameDuplicate',
+    );
     expect(validateWheelList({ name: 'Comida', options: ['a'] }, [])).toBe('tooFewOptions');
     expect(validateWheelList({ name: 'Comida', options: ['a', ' '] }, [])).toBe('optionEmpty');
-    expect(validateWheelList({ name: 'Comida', options: ['Pizza', 'pizza'] }, [])).toBe('optionDuplicate');
+    expect(validateWheelList({ name: 'Comida', options: ['Pizza', 'pizza'] }, [])).toBe(
+      'optionDuplicate',
+    );
     expect(validateWheelList({ name: 'Comida', options: ['Pizza', 'Sushi'] }, [])).toBeNull();
   });
 });

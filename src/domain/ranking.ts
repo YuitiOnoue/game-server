@@ -39,12 +39,7 @@ export type MatchNotes = { wins: number; position: number; points: number };
  * sobrando, para "Truco", "truco " e "TRUCO" contarem como o mesmo jogo.
  */
 export function gameKey(name: string): string {
-  return name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
+  return name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 function entryLabel(entry: RankingEntry): string {
@@ -187,7 +182,10 @@ export function playerStrengths(
 }
 
 /** Força média de um time. */
-export function teamStrength(team: readonly PlayerId[], strengths: Record<PlayerId, number>): number {
+export function teamStrength(
+  team: readonly PlayerId[],
+  strengths: Record<PlayerId, number>,
+): number {
   if (team.length === 0) return 0;
   return team.reduce((sum, id) => sum + (strengths[id] ?? 50), 0) / team.length;
 }
@@ -222,5 +220,7 @@ export function drawRankedTeams(
     if (!best || score < best.score) best = { teams: result.teams, score };
     if (score === 0) break;
   }
-  return best ? { ok: true, teams: best.teams } : drawTeams(playerIds, teamCount, constraints, random);
+  return best
+    ? { ok: true, teams: best.teams }
+    : drawTeams(playerIds, teamCount, constraints, random);
 }

@@ -1,6 +1,12 @@
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Vibration, View, type GestureResponderEvent, type ViewInstance } from 'react-native';
+import {
+  StyleSheet,
+  Vibration,
+  View,
+  type GestureResponderEvent,
+  type ViewInstance,
+} from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -18,7 +24,16 @@ import { useTheme } from '@/hooks/use-theme';
 
 const CIRCLE = 96;
 /** Cores dos círculos, uma por dedo, em ordem de chegada. */
-const COLORS = ['#E5484D', '#0090FF', '#30A46C', '#F76B15', '#8E4EC6', '#FFC53D', '#12A594', '#D6409F'];
+const COLORS = [
+  '#E5484D',
+  '#0090FF',
+  '#30A46C',
+  '#F76B15',
+  '#8E4EC6',
+  '#FFC53D',
+  '#12A594',
+  '#D6409F',
+];
 
 type Finger = { x: number; y: number; color: string };
 
@@ -70,7 +85,13 @@ export default function FingersScreen() {
       return next;
     });
     setNow(time);
-    setState((current) => fingersChanged(current, touches.map((t) => String(t.identifier)), time));
+    setState((current) =>
+      fingersChanged(
+        current,
+        touches.map((t) => String(t.identifier)),
+        time,
+      ),
+    );
   };
 
   const playAgain = () => {
@@ -101,7 +122,9 @@ export default function FingersScreen() {
           <PrimaryButton label="Jogar de novo" onPress={playAgain} />
         ) : (
           // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
-          <View style={[styles.track, { backgroundColor: theme.backgroundElement }]} pointerEvents="none">
+          <View
+            style={[styles.track, { backgroundColor: theme.backgroundElement }]}
+            pointerEvents="none">
             <View
               testID="fingers-progress"
               style={[styles.bar, { width: `${progress * 100}%`, backgroundColor: theme.accent }]}

@@ -114,7 +114,10 @@ export function validateConfig(
   config: ImpostorConfig,
   players: readonly PlayerId[],
 ): ConfigError | null {
-  if (config.wordSource === 'master' && (config.masterId == null || !players.includes(config.masterId))) {
+  if (
+    config.wordSource === 'master' &&
+    (config.masterId == null || !players.includes(config.masterId))
+  ) {
     return 'missingMaster';
   }
   const participants = participantsOf(players, config).length;
@@ -399,7 +402,8 @@ function voteOutcome(
   if (eliminatedId == null || !aliveOf(game).includes(eliminatedId)) {
     const notice: ImpostorNotice = { via: 'vote', playerId: null, wasImpostor: false };
     // IMP-06.6: na rodada única, ninguém eliminado = o impostor escapou.
-    if (single) return finish({ ...game, notice }, { winner: 'impostors', reason: 'impostorEscaped' });
+    if (single)
+      return finish({ ...game, notice }, { winner: 'impostors', reason: 'impostorEscaped' });
     return nextRound({ ...game, notice }, random);
   }
   const wasImpostor = isImpostor(game, eliminatedId);
@@ -445,26 +449,33 @@ export function guessDuringRound(
   correct: boolean,
   random: Random,
 ): { ok: true; game: ImpostorGame } | { ok: false; error: GuessError } {
-  if (game.phase !== 'round' || !game.config.impostorCanGuess) return { ok: false, error: 'notAllowed' };
+  if (game.phase !== 'round' || !game.config.impostorCanGuess)
+    return { ok: false, error: 'notAllowed' };
   if (!isImpostor(game, playerId) || game.eliminated.includes(playerId)) {
     return { ok: false, error: 'notImpostor' };
   }
   if (correct) {
     return {
       ok: true,
-      game: withUndo(game, finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: playerId })),
+      game: withUndo(
+        game,
+        finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: playerId }),
+      ),
     };
   }
   return {
     ok: true,
-    game: withUndo(game, afterImpostorOut(
-      {
-        ...game,
-        eliminated: [...game.eliminated, playerId],
-        notice: { via: 'guess', playerId, wasImpostor: true },
-      },
-      random,
-    )),
+    game: withUndo(
+      game,
+      afterImpostorOut(
+        {
+          ...game,
+          eliminated: [...game.eliminated, playerId],
+          notice: { via: 'guess', playerId, wasImpostor: true },
+        },
+        random,
+      ),
+    ),
   };
 }
 
@@ -559,7 +570,9 @@ export function pointsOf(game: ImpostorGame): Map<PlayerId, number> {
   const points = new Map<PlayerId, number>();
   if (!game.result) return points;
   const value =
-    game.result.winner === 'impostors' ? game.config.points.impostors : game.config.points.innocents;
+    game.result.winner === 'impostors'
+      ? game.config.points.impostors
+      : game.config.points.innocents;
   for (const id of winnersOf(game)) points.set(id, value);
   return points;
 }

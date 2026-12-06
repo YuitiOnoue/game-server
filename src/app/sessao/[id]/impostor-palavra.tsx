@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   ImpostorError,
   impostorErrorMessage,
@@ -99,7 +99,9 @@ export default function ImpostorWordScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
-        <ScrollView contentContainerStyle={[styles.content, bottomInset]} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.content, bottomInset]}
+          keyboardShouldPersistTaps="handled">
           <ThemedText type="subtitle">Palavra secreta</ThemedText>
           <TextField
             value={word}
@@ -152,10 +154,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
 });

@@ -34,7 +34,9 @@ test.describe('Timer (RF-04)', () => {
     await expect(page.getByLabel('Tempo restante: 0:50')).toBeVisible();
   });
 
-  test('relógio de xadrez: passa a vez, desconta de quem joga e avisa quando acaba', async ({ page }) => {
+  test('relógio de xadrez: passa a vez, desconta de quem joga e avisa quando acaba', async ({
+    page,
+  }) => {
     await button(page, 'Timer').click();
     await page.getByRole('radio', { name: 'Relógio de xadrez' }).click();
     for (let i = 0; i < 5; i++) await button(page, 'Diminuir duração').click();

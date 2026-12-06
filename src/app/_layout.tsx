@@ -28,16 +28,28 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
           <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
           <Stack.Screen name="sessao/[id]/impostor" options={{ title: 'Impostor' }} />
-          <Stack.Screen name="sessao/[id]/impostor-configurar" options={{ title: 'Configurar Impostor' }} />
-          <Stack.Screen name="sessao/[id]/impostor-palavra" options={{ title: 'Palavra secreta' }} />
-          <Stack.Screen name="sessao/[id]/impostor-palavras" options={{ title: 'Rodada de palavras' }} />
+          <Stack.Screen
+            name="sessao/[id]/impostor-configurar"
+            options={{ title: 'Configurar Impostor' }}
+          />
+          <Stack.Screen
+            name="sessao/[id]/impostor-palavra"
+            options={{ title: 'Palavra secreta' }}
+          />
+          <Stack.Screen
+            name="sessao/[id]/impostor-palavras"
+            options={{ title: 'Rodada de palavras' }}
+          />
           <Stack.Screen name="sessao/[id]/impostor-partida" options={{ title: 'Impostor' }} />
           <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
           <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
           <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
           <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />
           <Stack.Screen name="presets/importar" options={{ title: 'Importar preset' }} />
-          <Stack.Screen name="sessao/[id]/partida-ajustes" options={{ title: 'Ajustes da partida' }} />
+          <Stack.Screen
+            name="sessao/[id]/partida-ajustes"
+            options={{ title: 'Ajustes da partida' }}
+          />
           <Stack.Screen name="arquivadas/index" options={{ title: 'Sessões arquivadas' }} />
           <Stack.Screen name="arquivadas/[id]" options={{ title: 'Sessão arquivada' }} />
         </Stack>

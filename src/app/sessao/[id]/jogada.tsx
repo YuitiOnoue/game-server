@@ -1,24 +1,20 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useDatabase } from "@/components/database-provider";
-import { PrimaryButton } from "@/components/primary-button";
-import { RollResult } from "@/components/roll-result";
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
-import { MaxContentWidth, Spacing } from "@/constants/theme";
-import {
-  getDiceSelection,
-  rollByIdQuery,
-  saveRoll,
-} from "@/db/dice-repository";
-import { diceRolls } from "@/db/schema";
-import { useDbQuery } from "@/db/use-db-query";
-import { rollDice, sanitizeSelection, selectedDiceCount } from "@/domain/dice";
-import { useSessionDice } from "@/hooks/use-session-dice";
-import { useTheme } from "@/hooks/use-theme";
+import { useDatabase } from '@/components/database-provider';
+import { PrimaryButton } from '@/components/primary-button';
+import { RollResult } from '@/components/roll-result';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { getDiceSelection, rollByIdQuery, saveRoll } from '@/db/dice-repository';
+import { diceRolls } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
+import { rollDice, sanitizeSelection, selectedDiceCount } from '@/domain/dice';
+import { useSessionDice } from '@/hooks/use-session-dice';
+import { useTheme } from '@/hooks/use-theme';
 
 /** Resultado da jogada atual, com opção de rolar de novo (RF-06.5, RF-06.10). */
 export default function RollScreen() {
@@ -57,33 +53,19 @@ export default function RollScreen() {
                 type="small"
                 themeColor="textSecondary"
                 style={styles.rollNumber}
-                accessibilityLiveRegion="polite"
-              >
+                accessibilityLiveRegion="polite">
                 {`${rollNumber}ª rolagem`}
               </ThemedText>
             )}
             <RollResult groups={roll.groups} total={roll.total} />
           </View>
         ) : (
-          <ThemedText themeColor="textSecondary">
-            Jogada não encontrada.
-          </ThemedText>
+          <ThemedText themeColor="textSecondary">Jogada não encontrada.</ThemedText>
         )}
       </ScrollView>
-      <SafeAreaView
-        edges={["bottom"]}
-        style={[styles.footer, { borderColor: theme.border }]}
-      >
-        <PrimaryButton
-          label="Rolar novamente"
-          disabled={!canReroll}
-          onPress={reroll}
-        />
-        <PrimaryButton
-          label="Voltar"
-          variant="secondary"
-          onPress={() => router.back()}
-        />
+      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+        <PrimaryButton label="Rolar novamente" disabled={!canReroll} onPress={reroll} />
+        <PrimaryButton label="Voltar" variant="secondary" onPress={() => router.back()} />
       </SafeAreaView>
     </ThemedView>
   );
@@ -94,21 +76,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    width: "100%",
-    maxWidth: MaxContentWidth,
-    alignSelf: "center",
-    padding: Spacing.four,
+    ...ScreenContent,
   },
   result: {
     gap: Spacing.two,
   },
   rollNumber: {
-    textAlign: "center",
+    textAlign: 'center',
   },
   footer: {
-    width: "100%",
+    width: '100%',
     maxWidth: MaxContentWidth,
-    alignSelf: "center",
+    alignSelf: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
     gap: Spacing.two,

@@ -86,7 +86,8 @@ export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm
     allowNegative: match.scoring.allowNegative,
     winner: match.scoring.win.winner,
     endType: end.type,
-    endValue: end.type === 'score' ? String(end.target) : end.type === 'rounds' ? String(end.count) : '12',
+    endValue:
+      end.type === 'score' ? String(end.target) : end.type === 'rounds' ? String(end.count) : '12',
     tie: match.scoring.tie,
     timerOn: !!match.timer,
     timer: match.timer ?? DEFAULT_TIMER,
@@ -174,9 +175,21 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
       {section(
         'Regras de turno',
         <>
-          <CheckboxRow label="Inverter sentido" checked={form.reverse} onChange={(reverse) => update({ reverse })} />
-          <CheckboxRow label="Pular a vez" checked={form.skip} onChange={(skip) => update({ skip })} />
-          <CheckboxRow label="Eliminar" checked={form.eliminate} onChange={(eliminate) => update({ eliminate })} />
+          <CheckboxRow
+            label="Inverter sentido"
+            checked={form.reverse}
+            onChange={(reverse) => update({ reverse })}
+          />
+          <CheckboxRow
+            label="Pular a vez"
+            checked={form.skip}
+            onChange={(skip) => update({ skip })}
+          />
+          <CheckboxRow
+            label="Eliminar"
+            checked={form.eliminate}
+            onChange={(eliminate) => update({ eliminate })}
+          />
         </>,
       )}
 
@@ -258,7 +271,9 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
               keyboardType="number-pad"
               maxLength={4}
               invalid={endValue === null}
-              accessibilityLabel={form.endType === 'score' ? 'Pontos para acabar' : 'Número de rodadas'}
+              accessibilityLabel={
+                form.endType === 'score' ? 'Pontos para acabar' : 'Número de rodadas'
+              }
               placeholder={form.endType === 'score' ? 'Pontos' : 'Rodadas'}
             />
           )}

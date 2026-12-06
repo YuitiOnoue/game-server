@@ -65,7 +65,12 @@ export function createCounterType(db: Database, sessionId: number, input: NewCou
 }
 
 /** RF-12.9: editar o nome do tipo. */
-export function renameCounterType(db: Database, sessionId: number, typeId: number, name: string): void {
+export function renameCounterType(
+  db: Database,
+  sessionId: number,
+  typeId: number,
+  name: string,
+): void {
   db.update(counterTypes)
     .set({ name: normalizeName(name) })
     .where(and(eq(counterTypes.sessionId, sessionId), eq(counterTypes.id, typeId)))
@@ -108,7 +113,12 @@ export function adjustCounter(
 }
 
 /** RF-12.4: + ou − em todos os contadores do tipo. */
-export function adjustCounterType(db: Database, sessionId: number, typeId: number, delta: number): void {
+export function adjustCounterType(
+  db: Database,
+  sessionId: number,
+  typeId: number,
+  delta: number,
+): void {
   updateEntries(db, sessionId, typeId, (t) => adjustAll(t.entries, delta));
 }
 

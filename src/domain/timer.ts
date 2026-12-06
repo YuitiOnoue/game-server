@@ -42,7 +42,9 @@ export const DEFAULT_TIMER_SETTINGS: TimerSettings = {
 };
 
 /** Completa e corrige uma configuração salva. */
-export function normalizeTimerSettings(saved: Partial<TimerSettings> | null | undefined): TimerSettings {
+export function normalizeTimerSettings(
+  saved: Partial<TimerSettings> | null | undefined,
+): TimerSettings {
   const seconds = Math.round(saved?.seconds ?? DEFAULT_TIMER_SETTINGS.seconds);
   return {
     mode: saved?.mode === 'chess' ? 'chess' : 'turn',
@@ -75,7 +77,10 @@ export type ChessClock = {
 };
 
 /** Relógio novo, pausado, com o mesmo tempo para todos, na ordem dada. */
-export function createChessClock(players: readonly { id: number; name: string }[], seconds: number): ChessClock {
+export function createChessClock(
+  players: readonly { id: number; name: string }[],
+  seconds: number,
+): ChessClock {
   return {
     players: players.map((p) => ({ id: p.id, name: p.name })),
     remainingMs: players.map(() => seconds * 1000),
@@ -96,7 +101,9 @@ export function clockRemaining(clock: ChessClock, index: number, now: number): n
 /** Guarda o tempo gasto pelo jogador da vez até agora. */
 function commit(clock: ChessClock, now: number): ChessClock {
   if (clock.runningSince === null) return clock;
-  const remainingMs = clock.remainingMs.map((ms, i) => (i === clock.current ? clockRemaining(clock, i, now) : ms));
+  const remainingMs = clock.remainingMs.map((ms, i) =>
+    i === clock.current ? clockRemaining(clock, i, now) : ms,
+  );
   return { ...clock, remainingMs, runningSince: now };
 }
 
@@ -130,7 +137,10 @@ export function nextPlayer(clock: ChessClock, now: number): ChessClock {
  * RF-04.7: jogadores cujo tempo acabou e que ainda não foram avisados. Devolve o
  * relógio com eles marcados, para avisar uma vez só.
  */
-export function takeExpired(clock: ChessClock, now: number): { clock: ChessClock; expired: number[] } {
+export function takeExpired(
+  clock: ChessClock,
+  now: number,
+): { clock: ChessClock; expired: number[] } {
   const expired = clock.players
     .map((_, i) => i)
     .filter((i) => !clock.expired.includes(i) && clockRemaining(clock, i, now) === 0);

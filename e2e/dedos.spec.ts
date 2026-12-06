@@ -6,7 +6,11 @@ import { createSession, openHome, visibleText } from './helpers';
 type Point = { x: number; y: number; id: number };
 
 /** Toques simultâneos pelo protocolo do Chromium (o Playwright só faz um toque por vez). */
-async function touch(cdp: CDPSession, type: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[]) {
+async function touch(
+  cdp: CDPSession,
+  type: 'touchStart' | 'touchMove' | 'touchEnd',
+  points: Point[],
+) {
   await cdp.send('Input.dispatchTouchEvent', {
     type,
     touchPoints: points.map((p) => ({ x: p.x, y: p.y, id: p.id })),
@@ -19,7 +23,9 @@ async function areaCenter(page: Page) {
 }
 
 test.describe('Dedos na tela (RF-13)', () => {
-  test('numera os dedos depois de 3 segundos, trava o resultado e joga de novo', async ({ page }) => {
+  test('numera os dedos depois de 3 segundos, trava o resultado e joga de novo', async ({
+    page,
+  }) => {
     await openHome(page);
     await createSession(page, '', ['Ana']);
     await page.getByRole('button', { name: 'Dedos na tela', exact: true }).click();
@@ -41,7 +47,9 @@ test.describe('Dedos na tela (RF-13)', () => {
     await page.waitForTimeout(2000);
     await expect(page.getByLabel(/^Dedo número/)).toHaveCount(0);
 
-    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible({ timeout: 5000 });
+    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible({
+      timeout: 5000,
+    });
     for (const n of [1, 2, 3]) await expect(page.getByLabel(`Dedo número ${n}`)).toHaveCount(1);
 
     // Os números ficam travados mesmo depois que todos saem (RF-13.7).

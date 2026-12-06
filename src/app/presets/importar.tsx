@@ -9,7 +9,7 @@ import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { importPreset } from '@/db/presets-repository';
 import { decodePresetShare } from '@/domain/preset';
 import { useTheme } from '@/hooks/use-theme';
@@ -88,10 +88,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   padded: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
   camera: {

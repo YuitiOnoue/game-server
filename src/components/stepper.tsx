@@ -18,7 +18,15 @@ type StepperProps = {
 };
 
 /** Controle numérico com botões − e +. */
-export function Stepper({ value, min, max, onChange, label, step = 1, format = String }: StepperProps) {
+export function Stepper({
+  value,
+  min,
+  max,
+  onChange,
+  label,
+  step = 1,
+  format = String,
+}: StepperProps) {
   return (
     <View style={styles.row}>
       <IconButton

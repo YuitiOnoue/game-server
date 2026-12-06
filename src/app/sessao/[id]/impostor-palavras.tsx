@@ -9,7 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   addImpostorWord,
   ImpostorError,
@@ -19,7 +19,12 @@ import {
 import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { MAX_HINT_LENGTH, MAX_WORD_LENGTH, prepareBankWord, wordErrorMessage } from '@/domain/impostor';
+import {
+  MAX_HINT_LENGTH,
+  MAX_WORD_LENGTH,
+  prepareBankWord,
+  wordErrorMessage,
+} from '@/domain/impostor';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 
@@ -55,7 +60,10 @@ export default function ImpostorWordsRoundScreen() {
     try {
       const gameId = startImpostorGameFromBank(db, sessionId);
       router.dismissTo({ pathname: '/sessao/[id]/impostor', params });
-      router.push({ pathname: '/sessao/[id]/impostor-partida', params: { ...params, gameId: String(gameId) } });
+      router.push({
+        pathname: '/sessao/[id]/impostor-partida',
+        params: { ...params, gameId: String(gameId) },
+      });
     } catch (e) {
       if (e instanceof ImpostorError) {
         setError(impostorErrorMessage(e.code));
@@ -154,10 +162,7 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
   content: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    padding: Spacing.four,
+    ...ScreenContent,
     gap: Spacing.three,
   },
 });
