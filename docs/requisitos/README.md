@@ -77,7 +77,8 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 7 | Planejado |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
-| RNF-01 a RNF-08 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
+| RNF-01 a RNF-09 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
+| RNF-09 | Versão visível na tela inicial | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 
 **Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)).

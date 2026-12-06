@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 
-import { normalizeTimerSettings, type ChessClock, type TimerSettings } from '../domain/timer';
+import type { ChessClock } from '../domain/chess-clock';
+import { normalizeTimerSettings, type PlayerClock, type TimerSettings } from '../domain/timer';
 import { timerStates } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -8,8 +9,21 @@ export type SavedTimer = {
   settings: TimerSettings;
   /** Tempo que faltava no modo por turno; null = timer parado no início. */
   turnLeftMs: number | null;
-  clock: ChessClock | null;
+  /** Relógio do modo por jogador (RF-04.2). */
+  clock: PlayerClock | null;
+  /** Relógio de xadrez de dois lados (RF-04.10). */
+  chessClock: ChessClock | null;
 };
+
+/** Relógio por jogador salvo antes de existirem `totalMs` e `resetOnPass`. */
+function normalizePlayerClock(clock: PlayerClock | null | undefined): PlayerClock | null {
+  if (!clock) return null;
+  return {
+    ...clock,
+    totalMs: clock.totalMs ?? Math.max(0, ...clock.remainingMs),
+    resetOnPass: clock.resetOnPass ?? false,
+  };
+}
 
 /** Timer da sessão (RF-04), com a configuração padrão se nunca foi aberto. */
 export function getTimer(db: Database, sessionId: number): SavedTimer {
@@ -17,7 +31,8 @@ export function getTimer(db: Database, sessionId: number): SavedTimer {
   return {
     settings: normalizeTimerSettings(row?.settings),
     turnLeftMs: row?.turnLeftMs ?? null,
-    clock: row?.clock ?? null,
+    clock: normalizePlayerClock(row?.clock),
+    chessClock: row?.chessClock ?? null,
   };
 }
 

@@ -34,11 +34,9 @@ test.describe('Timer (RF-04)', () => {
     await expect(page.getByLabel('Tempo restante: 0:50')).toBeVisible();
   });
 
-  test('relógio de xadrez: passa a vez, desconta de quem joga e avisa quando acaba', async ({
-    page,
-  }) => {
+  test('por jogador: passa a vez, desconta de quem joga e avisa quando acaba', async ({ page }) => {
     await button(page, 'Timer').click();
-    await page.getByRole('radio', { name: 'Relógio de xadrez' }).click();
+    await page.getByRole('radio', { name: 'Por jogador' }).click();
     for (let i = 0; i < 5; i++) await button(page, 'Diminuir duração').click();
     await expect(page.getByLabel('duração: 0:10')).toBeVisible();
     await button(page, 'Começar relógio').click();
@@ -66,6 +64,58 @@ test.describe('Timer (RF-04)', () => {
 
     await button(page, 'Novo relógio').click();
     await button(page, 'Novo relógio').last().click();
+    await expect(button(page, 'Começar relógio')).toBeVisible();
+  });
+
+  test('por jogador com "resetar ao passar": quem passa volta ao tempo inicial (RF-04.11)', async ({
+    page,
+  }) => {
+    await button(page, 'Timer').click();
+    await page.getByRole('radio', { name: 'Por jogador' }).click();
+    await page.getByRole('checkbox', { name: 'Resetar o tempo ao passar a vez' }).click();
+    await button(page, 'Começar relógio').click();
+    await button(page, 'Iniciar').click();
+    await page.clock.fastForward(20_000);
+    await expect(page.getByLabel('Ana: 0:40', { exact: true })).toBeVisible();
+    await button(page, 'Próximo').click();
+    await expect(page.getByLabel('Ana: 1:00', { exact: true })).toBeVisible();
+  });
+
+  test('relógio de xadrez: ritmo, incremento e tempo esgotado (RF-04.10, RF-04.13)', async ({
+    page,
+  }) => {
+    await button(page, 'Timer').click();
+    await page.getByRole('radio', { name: 'Relógio de xadrez' }).click();
+    await page.getByRole('radio', { name: '1 minutos mais 0 segundos' }).click();
+    await button(page, 'Aumentar incremento').click();
+    await expect(page.getByLabel('incremento: 1 s')).toBeVisible();
+    await button(page, 'Começar relógio').click();
+
+    const top = page.getByRole('button', { name: /^Lado de cima/ });
+    const bottom = page.getByRole('button', { name: /^Lado de baixo/ });
+    await expect(page.getByLabel('Lado de cima: 1:00')).toBeVisible();
+    // O primeiro toque (de quem joga de pretas) começa o tempo do outro lado.
+    await top.click();
+    await page.clock.fastForward(5_000);
+    await expect(page.getByLabel('Lado de baixo: 0:55')).toBeVisible();
+    await bottom.click();
+    await expect(page.getByLabel('Lado de baixo: 0:56')).toBeVisible();
+    await page.clock.fastForward(10_000);
+    await expect(page.getByLabel('Lado de cima: 0:50')).toBeVisible();
+
+    // Ao sair e voltar, o relógio volta pausado.
+    await page.goBack();
+    await button(page, 'Timer').click();
+    await expect(button(page, 'Retomar')).toBeVisible();
+    await button(page, 'Retomar').click();
+    await page.clock.fastForward(51_000);
+    await expect(page.getByLabel('Lado de cima: 0:00.0')).toBeVisible();
+    await expect(visibleText(page, 'Tempo esgotado')).toBeVisible();
+
+    await button(page, 'Reiniciar').click();
+    await button(page, 'Reiniciar').last().click();
+    await expect(page.getByLabel('Lado de cima: 1:00')).toBeVisible();
+    await button(page, 'Mudar ritmo (1 | 1)').click();
     await expect(button(page, 'Começar relógio')).toBeVisible();
   });
 

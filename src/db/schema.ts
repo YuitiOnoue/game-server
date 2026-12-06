@@ -14,7 +14,8 @@ import type { ResultMember } from '../domain/external-result';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import type { PresetConfig } from '../domain/preset';
-import type { ChessClock, TimerSettings } from '../domain/timer';
+import type { ChessClock } from '../domain/chess-clock';
+import type { PlayerClock, TimerSettings } from '../domain/timer';
 import type { WheelSource } from '../domain/wheel';
 import { EMPTY_CONSTRAINTS, type TeamConstraints } from '../domain/teams';
 
@@ -333,8 +334,9 @@ export const counterTypes = sqliteTable(
 export type CounterTypeRow = typeof counterTypes.$inferSelect;
 
 /**
- * Timer da sessão (RF-04): configuração, tempo que faltava no modo por turno e o
- * relógio de xadrez em andamento. Ao reabrir, o timer volta pausado de onde parou.
+ * Timer da sessão (RF-04): configuração, tempo que faltava no modo por turno, o
+ * relógio por jogador e o relógio de xadrez em andamento. Ao reabrir, o timer volta
+ * pausado de onde parou.
  */
 export const timerStates = sqliteTable('timer_states', {
   sessionId: integer('session_id')
@@ -342,7 +344,8 @@ export const timerStates = sqliteTable('timer_states', {
     .references(() => sessions.id, { onDelete: 'cascade' }),
   settings: text('settings', { mode: 'json' }).$type<TimerSettings>().notNull(),
   turnLeftMs: integer('turn_left_ms'),
-  clock: text('clock', { mode: 'json' }).$type<ChessClock>(),
+  clock: text('clock', { mode: 'json' }).$type<PlayerClock>(),
+  chessClock: text('chess_clock', { mode: 'json' }).$type<ChessClock>(),
 });
 
 /** Listas de opções da roleta, salvas na sessão (RF-06.3). */
