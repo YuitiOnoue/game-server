@@ -3,6 +3,9 @@
  */
 import { eq } from 'drizzle-orm';
 
+import { DEFAULT_SCORING } from '../../domain/scoring';
+import { DEFAULT_TURN_RULES } from '../../domain/turns';
+import { applyMatchAction, matchByIdQuery, startMatch } from '../matches-repository';
 import { players, sessions } from '../schema';
 import {
   addPlayer,
@@ -19,6 +22,7 @@ import {
   renamePlayer,
   sessionByIdQuery,
   sessionPlayersQuery,
+  sortSessionPlayers,
 } from '../sessions-repository';
 import type { AppDatabase } from '../types';
 import { createTestDatabase } from '../testing/test-database';
@@ -205,5 +209,49 @@ describe('encerrar e excluir sessões (RF-01.5)', () => {
         .all()
         .map((s) => s.id),
     ).toEqual([a, b]);
+  });
+});
+
+describe('sortSessionPlayers (RF-01.12)', () => {
+  const names = (sessionId: number) =>
+    sessionPlayersQuery(db, sessionId)
+      .all()
+      .map((p) => p.name);
+
+  it('ordena por nome, por cadastro e aleatoriamente', () => {
+    const id = createSession(db, 'Mesa', ['Carla', 'ana', 'Bruno']);
+    sortSessionPlayers(db, id, 'alphabetical');
+    expect(names(id)).toEqual(['ana', 'Bruno', 'Carla']);
+    sortSessionPlayers(db, id, 'added');
+    expect(names(id)).toEqual(['Carla', 'ana', 'Bruno']);
+    sortSessionPlayers(db, id, 'random', () => 0);
+    expect([...names(id)].sort()).toEqual(['Bruno', 'Carla', 'ana']);
+  });
+
+  it('por colocação usa a última partida encerrada e não mexe na partida em andamento', () => {
+    const id = createSession(db, 'Mesa', ['Ana', 'Bruno', 'Carla']);
+    const ids = sessionPlayersQuery(db, id)
+      .all()
+      .map((p) => p.id);
+    // Sem partida encerrada, nada muda.
+    sortSessionPlayers(db, id, 'placement');
+    expect(names(id)).toEqual(['Ana', 'Bruno', 'Carla']);
+
+    const config = {
+      turnUnit: 'player' as const,
+      rules: DEFAULT_TURN_RULES,
+      scoring: DEFAULT_SCORING,
+    };
+    const matchId = startMatch(db, id, { config, players: ids, teams: [] });
+    applyMatchAction(db, matchId, { type: 'addPoints', key: `p:${ids[2]}`, delta: 5 });
+    applyMatchAction(db, matchId, { type: 'addPoints', key: `p:${ids[1]}`, delta: 3 });
+    applyMatchAction(db, matchId, { type: 'finish' });
+
+    const next = startMatch(db, id, { config, players: ids, teams: [] });
+    const before = matchByIdQuery(db, next).get()!.state;
+    sortSessionPlayers(db, id, 'placement');
+    expect(names(id)).toEqual(['Carla', 'Bruno', 'Ana']);
+    // A partida em andamento (vez e ordem dos turnos) continua igual.
+    expect(matchByIdQuery(db, next).get()!.state).toEqual(before);
   });
 });

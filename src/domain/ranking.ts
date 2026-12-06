@@ -6,8 +6,9 @@
 
 import { gameLabel, type ExternalResult } from './external-result';
 import { competitorPlayers, type MatchState } from './match';
+import { matchPlacement } from './placement';
 import type { Random } from './random';
-import { totals, type ScoreKey } from './scoring';
+import { totals } from './scoring';
 import {
   drawTeams,
   EMPTY_CONSTRAINTS,
@@ -80,22 +81,9 @@ export function matchNotes(state: MatchState): Map<PlayerId, MatchNotes> {
   const { competitors } = state.score;
   const sums = totals(state.score);
   const lowestWins = state.config.scoring.win.winner === 'lowest';
-  // Melhor primeiro: vencedores na frente, depois pelo placar.
-  const better = (a: ScoreKey, b: ScoreKey) => (lowestWins ? sums[a] - sums[b] : sums[b] - sums[a]);
   const winners = new Set(result.winners);
-  const ranked = [...competitors].sort(
-    (a, b) => Number(winners.has(b)) - Number(winners.has(a)) || better(a, b),
-  );
-  // Empatados no placar (ou vencedores do empate) dividem a mesma posição.
-  const position = new Map<ScoreKey, number>();
-  ranked.forEach((key, i) => {
-    const previous = ranked[i - 1];
-    const tiedWithPrevious =
-      previous !== undefined &&
-      winners.has(previous) === winners.has(key) &&
-      (winners.has(key) || sums[previous] === sums[key]);
-    position.set(key, tiedWithPrevious ? position.get(previous)! : i);
-  });
+  // Posição a partir de 0, com empatados (ou vencedores do empate) na mesma posição.
+  const position = new Map(matchPlacement(state).map((p) => [p.key, p.position - 1]));
   const values = competitors.map((key) => sums[key]);
   const min = Math.min(...values);
   const max = Math.max(...values);

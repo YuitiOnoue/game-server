@@ -16,7 +16,16 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
 - RF-01.6 **Retomada automática:** o estado da sessão é salvo continuamente. Se o app for fechado ou morto pelo sistema, tudo volta exatamente de onde parou.
   - Vale para tudo o que a sessão guarda: jogadores, último sorteio de times, dados personalizados, seleção atual da tela de dados, histórico de jogadas e partida em andamento (vez, placar e, quando existirem, timer, funções distribuídas e palavras já sorteadas).
 - RF-01.7 Jogadores podem ser **adicionados ou removidos a qualquer momento** pelo menu principal. Se um jogador removido estava no último sorteio, ele **apenas sai do time**; o restante do sorteio é mantido. Isso vale também durante uma partida (ex.: alguém chegou ou foi embora), e a ordem de turnos e o placar se ajustam.
-- RF-01.8 **Resumo ao encerrar a sessão:** tela com o resultado de cada partida, vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
+- RF-01.8 **Resumo ao encerrar a sessão:** tela com o resultado de cada partida (com a colocação final, RF-05.9), vencedores por jogo e placar geral da sessão. Esse resumo não gera estatística persistente por jogador (ver RF-09.2).
 - RF-01.9 **Mínimo de 1 jogador** por sessão (uso solo de utilitários como cara ou coroa e dados).
 - RF-01.10 **Nomes de jogadores não podem se repetir** dentro da sessão.
 - RF-01.11 **Múltiplas sessões:** podem existir várias sessões abertas, mas só uma fica **ativa** por vez. O usuário troca a sessão ativa por uma lista de sessões abertas. A lista **sempre é exibida**, mesmo quando há apenas uma sessão aberta.
+- RF-01.12 **Ordenar jogadores:** o botão "Ordenar" na tela Jogadores oferece **Por colocação**, **Alfabética**, **Aleatória** e **Por cadastro**.
+  - A ordenação **muda a ordem da sessão** (a mesma do reordenar, RF-01.2), que vale para a ordem "Lista" da Nova partida, o dado e a roleta "Jogadores" e o timer "Por jogador".
+  - **Por colocação** usa a colocação (RF-05.9) da **última partida encerrada**: empatados mantêm a ordem atual, quem não jogou aquela partida vai para o fim e, numa partida por time, cada jogador fica com a posição do time. Fica desativada enquanto nenhuma partida tiver sido encerrada.
+  - **Alfabética** ignora maiúsculas e acentos; **Por cadastro** volta à ordem em que os jogadores entraram na sessão; **Aleatória** embaralha todos.
+  - A partida em andamento **não muda** (vez e ordem dos turnos): a nova ordem vale a partir da próxima.
+
+## Regras confirmadas
+
+- 2026-12-06 (Yuiti): a ordenação da tela Jogadores muda a ordem real da sessão, e "Por colocação" usa a última partida encerrada (RF-01.12).

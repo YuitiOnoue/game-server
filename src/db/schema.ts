@@ -147,6 +147,9 @@ export const diceSelections = sqliteTable('dice_selections', {
     .primaryKey()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   counts: text('counts', { mode: 'json' }).$type<DiceSelection>().notNull().default({}),
+  /** Intervalo do dado "Número" (RF-06.13). */
+  numberMin: integer('number_min').notNull().default(1),
+  numberMax: integer('number_max').notNull().default(100),
 });
 
 /**

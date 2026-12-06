@@ -27,6 +27,10 @@ export default function RootLayout() {
           <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
           <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
           <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
+          <Stack.Screen
+            name="sessao/[id]/partida-evolucao"
+            options={{ title: 'Evolução do placar' }}
+          />
           <Stack.Screen name="sessao/[id]/impostor" options={{ title: 'Impostor' }} />
           <Stack.Screen
             name="sessao/[id]/impostor-configurar"

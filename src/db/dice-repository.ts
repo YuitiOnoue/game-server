@@ -2,6 +2,8 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 
 import {
   customDieKey,
+  DEFAULT_NUMBER_RANGE,
+  type NumberRange,
   normalizeCustomDie,
   type DiceSelection,
   type RollResult,
@@ -75,6 +77,24 @@ export function saveDiceSelection(db: Database, sessionId: number, counts: DiceS
   db.insert(diceSelections)
     .values({ sessionId, counts })
     .onConflictDoUpdate({ target: diceSelections.sessionId, set: { counts } })
+    .run();
+}
+
+/** Intervalo do dado "Número" da sessão (RF-06.13). */
+export function getNumberRange(db: Database, sessionId: number): NumberRange {
+  const row = db
+    .select({ min: diceSelections.numberMin, max: diceSelections.numberMax })
+    .from(diceSelections)
+    .where(eq(diceSelections.sessionId, sessionId))
+    .get();
+  return row ?? DEFAULT_NUMBER_RANGE;
+}
+
+export function saveNumberRange(db: Database, sessionId: number, range: NumberRange): void {
+  const set = { numberMin: range.min, numberMax: range.max };
+  db.insert(diceSelections)
+    .values({ sessionId, ...set })
+    .onConflictDoUpdate({ target: diceSelections.sessionId, set })
     .run();
 }
 

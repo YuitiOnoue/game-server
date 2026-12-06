@@ -94,3 +94,14 @@ it('inclui resultados de jogos fora do app como partidas, na ordem (RF-02.10)', 
     { playerId: 2, name: 'Bruno', wins: 0, draws: 1 },
   ]);
 });
+
+it('mostra a colocação final de cada partida encerrada (RF-05.9)', () => {
+  const summary = buildSessionSummary(
+    [match('player', { 'p:2': 5, 'p:3': 2, 'p:4': 2 }), match('team', { 't:1': 3 }, false)],
+    names,
+  );
+  expect(summary.matches[0].placement).toBe(
+    '1º Bruno (5) · 2º Carla (2) · 2º Duda (2) · 4º Ana (0)',
+  );
+  expect(summary.matches[1].placement).toBeUndefined();
+});

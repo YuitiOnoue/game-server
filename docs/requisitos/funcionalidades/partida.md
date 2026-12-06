@@ -33,6 +33,15 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - RF-05.6 **Pontuação negativa** configurável por preset (permitir ou não).
 - RF-05.7 Ao atingir a condição de vitória, o app **pergunta** se quer encerrar ("Fulano venceu, encerrar partida?"). O usuário pode confirmar ou continuar jogando.
 - RF-05.8 **Empate configurável por preset:** registrar como empate, ou aplicar desempate por **decisão manual** (o grupo escolhe o vencedor entre os empatados).
+- RF-05.9 **Colocação final:** ao encerrar, o placar da partida vira a "Colocação final", ordenada em 1º, 2º, 3º…
+  - segue a condição de vitória (maior ou menor pontuação);
+  - empatados dividem a posição (1º, 1º, 3º); quem vence o desempate manual (RF-05.8) fica em 1º e os outros empatados logo depois;
+  - quem saiu no meio entra pela pontuação congelada, com a marca "(saiu)";
+  - a mesma colocação aparece no resumo da sessão (RF-01.8) e serve para ordenar os jogadores (RF-01.12).
+- RF-05.10 **Evolução do placar:** o botão "Ver evolução" na partida (em andamento ou encerrada) abre uma tela com:
+  - **gráfico de linhas** do total acumulado de cada jogador ou time, do início ao fim de cada rodada; tocar no gráfico mostra os totais da rodada mais próxima; passando de 8, o gráfico mostra os 8 primeiros colocados;
+  - **tabela** com os pontos e o total de cada rodada, na ordem da colocação;
+  - a evolução é **por rodada** (RF-05.2): a rodada aberta entra se já tem pontos e, sem nenhuma rodada fechada, a tela avisa para usar "Fechar rodada".
 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
@@ -49,4 +58,5 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - **Jogador que chega no meio da partida (RF-01.7):** entra no fim da ordem (ou no fim do time escolhido) e pode começar com **pontos iniciais digitados** (padrão zero). Sem pontuação negativa, um valor abaixo de zero vira zero.
 - **Rodízio interno por time (RF-03.5):** um jogador eliminado sai do time. O time que fica sem jogadores sai da partida.
 - **Sem turno (RF-03.8), pedido do Yuiti em 2026-12-06:** opção na unidade do turno; o preset de exemplo Truco passa a usá-la.
+- **Colocação e evolução (RF-05.9, RF-05.10), decididas com o Yuiti em 2026-12-06:** a colocação final é a classificação da partida pelo placar, e a evolução é por rodada (não por lançamento de pontos), o que também vale para partidas antigas.
 - **Atalho de sorteio (RF-03.7), pedido do Yuiti em 2026-12-05:** sem times sorteados, "Nova partida" por time leva ao sorteio e volta para a mesma tela.

@@ -108,6 +108,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Nova partida" ──► [Configurar partida] (preset ou avulsa) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │   ou "Continuar partida", se houver uma em andamento
    │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos) e "Ajustes" ──► [Ajustes da partida]
+   │   na partida: "Ver evolução" ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
    ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório, manual ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
    ├─ "Impostor" (3+ jogadores) ──► [Menu do Impostor] ──► [Configurar] ──► [Palavra do mestre ou rodada de palavras] ──► [Distribuição secreta]
@@ -116,13 +117,13 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
    │                       └─ "Histórico" ──► [Histórico da sessão]
-   ├─ "Roleta" ──► [Roleta] ──► "Girar" ──► resultado na mesma tela
+   ├─ "Roleta" ──► [Roleta] (jogadores, letras ou listas) ──► "Girar" ──► resultado na mesma tela
    │                ├─ "Nova lista" / "Editar lista" ──► [Lista da roleta]
    │                └─ "Histórico de jogadas" ──► [Histórico da sessão]
    ├─ "Timer" ──► [Timer] (por turno; por jogador ou relógio de xadrez: "Começar relógio" ──► [Relógio] ou [Relógio de xadrez])
    ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
    ├─ "Dedos na tela" ──► [Dedos na tela]
-   ├─ "Jogadores" (adicionar/editar/remover/reordenar)
+   ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
    ├─ "Trocar sessão" ──► [Lista de sessões abertas]
    └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
 ```

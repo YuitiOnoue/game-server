@@ -7,6 +7,7 @@ import {
   spinIndex,
   targetRotation,
   validateWheelList,
+  WHEEL_LETTERS,
 } from './wheel';
 
 describe('roleta (RF-06.3, RF-06.4)', () => {
@@ -56,5 +57,16 @@ describe('roleta (RF-06.3, RF-06.4)', () => {
       'optionDuplicate',
     );
     expect(validateWheelList({ name: 'Comida', options: ['Pizza', 'Sushi'] }, [])).toBeNull();
+  });
+});
+
+describe('fonte "Letras" (RF-06.14)', () => {
+  it('não é uma lista e tem as 26 letras', () => {
+    expect(sourceListId('letters')).toBeNull();
+    expect(WHEEL_LETTERS).toHaveLength(26);
+  });
+
+  it('"Letras" é nome reservado para listas', () => {
+    expect(validateWheelList({ name: 'letras', options: ['a', 'b'] }, [])).toBe('nameDuplicate');
   });
 });

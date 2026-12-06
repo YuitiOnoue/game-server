@@ -10,10 +10,21 @@ import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
-import { getDiceSelection, saveDiceSelection, saveRoll } from '@/db/dice-repository';
+import { TextField } from '@/components/text-field';
+import {
+  getDiceSelection,
+  getNumberRange,
+  saveDiceSelection,
+  saveNumberRange,
+  saveRoll,
+} from '@/db/dice-repository';
+import type { AppDatabase } from '@/db/types';
 import {
   describeSelection,
+  LETTER_DIE,
   MAX_DICE_PER_TYPE,
+  NUMBER_DIE_KEY,
+  parseRangeBound,
   PLAYERS_DIE_KEY,
   rollDice,
   sanitizeSelection,
@@ -28,8 +39,52 @@ import { useTheme } from '@/hooks/use-theme';
 function describeDie(die: DieType): string {
   if (die.key === 'coin') return 'Cara ou coroa';
   if (die.key === PLAYERS_DIE_KEY) return `Sorteia um jogador: ${die.faces.join(', ')}`;
+  if (die.range) return `Sorteia um número de ${die.range.min} a ${die.range.max}`;
+  if (die.key === LETTER_DIE.key) return 'Sorteia uma letra de A a Z';
   if (!die.key.startsWith('custom:')) return `1 a ${die.faces.length}`;
   return `${die.faces.length} faces: ${die.faces.join(', ')}`;
+}
+
+/**
+ * Campos "De" e "Até" do dado "Número" (RF-06.13). O intervalo é salvo na sessão
+ * assim que os dois valores são inteiros válidos; "De" maior que "Até" é aceito.
+ */
+function NumberRangeFields({ db, sessionId }: { db: AppDatabase; sessionId: number }) {
+  const theme = useTheme();
+  const [initial] = useState(() => getNumberRange(db, sessionId));
+  const [from, setFrom] = useState(String(initial.min));
+  const [to, setTo] = useState(String(initial.max));
+  const min = parseRangeBound(from);
+  const max = parseRangeBound(to);
+
+  useEffect(() => {
+    if (min !== null && max !== null) saveNumberRange(db, sessionId, { min, max });
+  }, [db, sessionId, min, max]);
+
+  const field = (label: string, value: string, onChange: (text: string) => void) => (
+    <View style={styles.rangeField}>
+      <ThemedText type="small" themeColor="textSecondary">
+        {label}
+      </ThemedText>
+      <TextField
+        value={value}
+        onChangeText={onChange}
+        keyboardType="numbers-and-punctuation"
+        accessibilityLabel={`${label} (dado Número)`}
+        invalid={parseRangeBound(value) === null}
+        maxLength={8}
+        selectTextOnFocus
+        style={{ backgroundColor: theme.background }}
+      />
+    </View>
+  );
+
+  return (
+    <View style={styles.rangeRow}>
+      {field('De', from, setFrom)}
+      {field('Até', to, setTo)}
+    </View>
+  );
 }
 
 /** Tela única de dados e moeda (RF-06.9). */
@@ -70,39 +125,42 @@ export default function DiceScreen() {
         {dice.map((die) => {
           const isCustom = die.key.startsWith('custom:');
           return (
-            <View key={die.key} style={[styles.row, { backgroundColor: theme.backgroundElement }]}>
-              <View style={styles.info}>
-                <View style={styles.titleRow}>
-                  <ThemedText type="subtitle" style={styles.label} numberOfLines={1}>
-                    {die.label}
+            <View key={die.key} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <View style={styles.row}>
+                <View style={styles.info}>
+                  <View style={styles.titleRow}>
+                    <ThemedText type="subtitle" style={styles.label} numberOfLines={1}>
+                      {die.label}
+                    </ThemedText>
+                    {isCustom && (
+                      <IconButton
+                        icon="✎"
+                        accessibilityLabel={`Editar dado ${die.label}`}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/sessao/[id]/dado',
+                            params: {
+                              ...params,
+                              dieId: die.key.slice('custom:'.length),
+                            },
+                          })
+                        }
+                      />
+                    )}
+                  </View>
+                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                    {describeDie(die)}
                   </ThemedText>
-                  {isCustom && (
-                    <IconButton
-                      icon="✎"
-                      accessibilityLabel={`Editar dado ${die.label}`}
-                      onPress={() =>
-                        router.push({
-                          pathname: '/sessao/[id]/dado',
-                          params: {
-                            ...params,
-                            dieId: die.key.slice('custom:'.length),
-                          },
-                        })
-                      }
-                    />
-                  )}
                 </View>
-                <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-                  {describeDie(die)}
-                </ThemedText>
+                <Stepper
+                  value={selection[die.key] ?? 0}
+                  min={0}
+                  max={MAX_DICE_PER_TYPE}
+                  onChange={(value) => setCount(die.key, value)}
+                  label={`quantidade de ${die.label}`}
+                />
               </View>
-              <Stepper
-                value={selection[die.key] ?? 0}
-                min={0}
-                max={MAX_DICE_PER_TYPE}
-                onChange={(value) => setCount(die.key, value)}
-                label={`quantidade de ${die.label}`}
-              />
+              {die.key === NUMBER_DIE_KEY && <NumberRangeFields db={db} sessionId={sessionId} />}
             </View>
           );
         })}
@@ -149,14 +207,25 @@ const styles = StyleSheet.create({
     ...ScreenContent,
     gap: Spacing.two,
   },
+  card: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 12,
+    gap: Spacing.two,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    borderRadius: 12,
-    minHeight: 72,
+    minHeight: 56,
+  },
+  rangeRow: {
+    flexDirection: 'row',
+    gap: Spacing.three,
+  },
+  rangeField: {
+    flex: 1,
+    gap: 2,
   },
   info: {
     flex: 1,

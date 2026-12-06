@@ -9,11 +9,12 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - RF-06.1 Sorteio de quem começa: atendido pelo dado "Jogadores" (RF-06.2), pela ordem "Sortear" em "Nova partida" (RF-03.4) e pelo [Dedos na tela](dedos-na-tela.md) (RF-13), sem tela própria.
 - RF-06.2 Dados virtuais, com a quantidade de dados por rolagem configurável:
   - dados padrão: **d4, d6, d8, d10, d12, d20 e d100**;
+  - dados **"Número"** e **"Letra"** (ver RF-06.13 e RF-06.14);
   - **dados personalizados** (ver RF-06.12);
   - dado **"Jogadores"**: as faces são os jogadores atuais da sessão, para sortear um jogador. Aparece só com 2 ou mais jogadores, como primeira opção da lista, acompanha quem entra e sai, não entra na soma, e com quantidade maior que 1 o mesmo jogador pode sair de novo. O nome "Jogadores" fica reservado.
 - RF-06.3 **Roleta**, item próprio no menu da sessão:
-  - as opções são os **jogadores** da sessão (com 2 ou mais, acompanhando quem entra e sai) ou uma **lista** criada pelo usuário;
-  - as listas ficam **salvas na sessão**, como os dados personalizados, e podem ser criadas, editadas e excluídas (de 2 a 30 opções, sem repetir; o nome "Jogadores" é reservado);
+  - as opções são os **jogadores** da sessão (com 2 ou mais, acompanhando quem entra e sai), as **letras de A a Z** (RF-06.14) ou uma **lista** criada pelo usuário;
+  - as listas ficam **salvas na sessão**, como os dados personalizados, e podem ser criadas, editadas e excluídas (de 2 a 30 opções, sem repetir; os nomes "Jogadores" e "Letras" são reservados);
   - "Girar" faz o disco girar por alguns segundos e mostra a opção sorteada;
   - cada giro entra no **histórico de resultados da sessão** (RF-06.11) como "Roleta (lista): opção".
 - RF-06.4 Sorteio **com ou sem reposição**, na caixa "Sem reposição" da roleta (e nos presets, quando existirem, RF-10). Sem reposição, a opção sorteada sai da roleta até tocar em "Reiniciar roleta"; a tela mostra quantas opções restam.
@@ -22,7 +23,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - RF-06.7 **Cara ou coroa.**
 - RF-06.8 **Dados personalizados ficam salvos apenas na sessão** em que foram criados.
 - RF-06.9 **Tela única de dados e moeda:**
-  - lista todas as opções nesta ordem: dado "Jogadores" (quando existe, RF-06.2), moeda, d4, d6, d8, d10, d12, d20, d100 e os dados personalizados da sessão;
+  - lista todas as opções nesta ordem: dado "Jogadores" (quando existe, RF-06.2), moeda, d4, d6, d8, d10, d12, d20, d100, "Número", "Letra" e os dados personalizados da sessão;
   - cada opção tem controles **+ / −** para definir a quantidade;
   - é possível **combinar tipos diferentes** na mesma jogada (ex.: 1×d20 + 2×d6 + 1 moeda);
   - um botão **"Jogar"** rola tudo o que foi selecionado de uma vez;
@@ -43,6 +44,15 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - podem ser **editados e excluídos**;
   - as faces são **apenas texto livre** (sem cores ou imagens);
   - faces **numéricas entram na soma** (RF-06.10). Faces de texto não entram.
+  - os nomes dos dados padrão, "Jogadores", "Número" e "Letra" são reservados.
+- RF-06.13 **Dado "Número"** (sortear um número de x a y), na tela de dados:
+  - campos **"De"** e **"Até"** logo abaixo da opção, com o intervalo **salvo na sessão** (padrão: 1 a 100);
+  - só **inteiros**, de −999.999 a 999.999, e aceita negativos; "De" maior que "Até" é aceito (os extremos são trocados);
+  - os dois extremos podem sair; com quantidade maior que 1, o mesmo número pode sair de novo;
+  - **entra na soma** e funciona com "Rolar novamente" e com o histórico, como os outros dados.
+- RF-06.14 **Sortear letra de A a Z:**
+  - dado **"Letra"** na tela de dados: as **26 letras**, sem Ç, fora da soma; com quantidade maior que 1, a mesma letra pode sair de novo;
+  - fonte **"Letras"** na roleta (RF-06.3), para sortear **sem repetir** com a caixa "Sem reposição" (RF-06.4), como no Stop/Adedonha. O giro entra no histórico como "Roleta (Letras): X".
 
 ## Regras confirmadas
 
@@ -50,6 +60,8 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - 2026-12-05 (Yuiti): a roleta é um item próprio no menu, com os jogadores ou listas salvas na sessão, caixa "Sem reposição", resultado no histórico e animação curta (RF-06.3, RF-06.4).
 - 2026-12-05 (Yuiti): o sorteio de quem começa (RF-06.1) fica atendido pelo dado "Jogadores", pelo "Sortear" da partida e pelo Dedos na tela, sem tela nova.
 - 2026-12-05: com mais de um dado do mesmo tipo, o resultado mostra a soma do tipo, a contagem das moedas e destaca o maior valor em verde e o menor em vermelho, mantendo a soma total (RF-06.10).
+
+- 2026-12-06 (Yuiti): "Número" e "Letra" ficam na tela de dados, e a roleta ganha a fonte "Letras" para sortear letra sem repetir (RF-06.13, RF-06.14). Sortear jogador continua atendido pelo dado "Jogadores", pela roleta e pelo Dedos na tela, sem tela nova.
 
 Decisões da implementação da roleta (2026-12-05), a validar:
 - Trocar de lista, ligar ou desligar "Sem reposição" e editar a lista em uso devolvem todas as opções à roleta.

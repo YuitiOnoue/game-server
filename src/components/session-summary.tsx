@@ -18,12 +18,18 @@ export function SessionSummaryView({ summary }: { summary: SessionSummary }) {
       ) : (
         <>
           {summary.matches.map((m) => (
-            <ThemedText
-              key={m.number}
-              themeColor={m.finished ? 'text' : 'textSecondary'}
-              accessibilityLabel={`Partida ${m.number}: ${m.text}`}>
-              Partida {m.number}: {m.text}
-            </ThemedText>
+            <View key={m.number}>
+              <ThemedText
+                themeColor={m.finished ? 'text' : 'textSecondary'}
+                accessibilityLabel={`Partida ${m.number}: ${m.text}`}>
+                Partida {m.number}: {m.text}
+              </ThemedText>
+              {m.placement ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {m.placement}
+                </ThemedText>
+              ) : null}
+            </View>
           ))}
           {summary.standings.length > 0 && (
             <View style={styles.standings}>
