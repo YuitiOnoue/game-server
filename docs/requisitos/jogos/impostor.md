@@ -29,8 +29,8 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
 - IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido.
-  - O Impostor começa pela **"Nova partida"**: é a última opção do seletor "Jogo" (depois de Partida livre e dos presets) e, escolhido, troca a configuração da partida de placar por uma explicação curta e o botão "Abrir Impostor", que leva ao menu do Impostor. Não tem botão próprio no menu da sessão.
-  - Com uma partida do Impostor em andamento, a aba Jogar do menu da sessão mostra **"Continuar Impostor"**, que volta à partida com o menu do Impostor por baixo.
+  - O Impostor é configurado e começa na própria **"Nova partida"**: é a última opção do seletor "Jogo" (depois de Partida livre e dos presets) e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.11), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
+  - A partida do Impostor fica por cima do menu da sessão: voltar dela leva ao menu. Com uma partida em andamento, a aba Jogar mostra **"Continuar Impostor"**.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida.
 - IMP-01.10 **Duração do jogo:**
   - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Neste modo há **1 impostor** só.
@@ -52,7 +52,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-03.2 O app sorteia **uma** das palavras para a partida.
 - IMP-03.3 O app **memoriza o autor** de cada palavra. O autor da palavra sorteada **nunca pode ser impostor** naquela partida.
 - IMP-03.5 **Banco de palavras da sessão:** as palavras não sorteadas **ficam guardadas** e são reutilizadas nas próximas partidas de Impostor da sessão, sem pedir palavras novas. Uma palavra sorteada não volta a ser sorteada.
-- IMP-03.6 O **menu do Impostor** mostra quantas palavras ainda restam e oferece **"Nova rodada de palavras"**, que passa o celular por todos de novo para escrever palavras novas, somadas às que restam.
+- IMP-03.6 A configuração (origem "Jogadores") e o **placar do Impostor** mostram quantas palavras ainda restam e oferecem **"Nova rodada de palavras"**, que passa o celular por todos de novo para escrever palavras novas, somadas às que restam.
 - IMP-03.7 Se não restar nenhuma palavra ao iniciar uma partida, o app pede uma nova rodada de palavras automaticamente.
 - IMP-03.8 Se um autor sair da sessão, suas palavras continuam no banco (ele não está jogando, então não há risco de ser impostor).
 - IMP-03.4 No modo mestre, só o mestre escreve a palavra e a dica, com o mesmo cuidado de privacidade.
@@ -95,7 +95,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-07 — Pontuação na sessão
 - IMP-07.1 Ao fim de cada partida, os pontos de IMP-01.7 vão para **cada jogador do lado vencedor**, inclusive os já eliminados.
-- IMP-07.2 A pontuação **acumula entre partidas** de Impostor na mesma sessão e aparece no placar e no resumo da sessão (RF-01.8).
+- IMP-07.2 A pontuação **acumula entre partidas** de Impostor na mesma sessão e aparece no placar do Impostor e no resumo da sessão (RF-01.8). O resultado da partida leva ao placar com **"Ver placar do Impostor"**.
 - IMP-07.3 O mestre não pontua na partida em que foi mestre.
 
 ### IMP-08 — Retomada
@@ -132,11 +132,13 @@ Decisões de Yuiti na entrevista de 2026-12-04:
 
 2026-12-06 (Yuiti): o Impostor sai do menu da sessão e passa a ser uma opção da "Nova partida" (IMP-01.8). A "Nova partida" fica sempre no menu, então um Impostor pode começar com uma partida de placar em andamento (RF-01.3).
 
+2026-12-06 (Yuiti): o Impostor é configurado na própria "Nova partida", sem menu do Impostor nem tela de configuração separada (IMP-01.8). Os outros jogos prontos seguem o mesmo caminho.
+
 Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 2026-12-05:
 - A dica aparece **só para o impostor**; os inocentes veem apenas a palavra.
 - A dica é **obrigatória** quando o impostor a recebe (IMP-01.3) e opcional quando não recebe.
-- A configuração é salva ao tocar em "Continuar" na tela de configuração (IMP-01.9).
-- O jogo aparece como opção da "Nova partida" a partir de 3 jogadores; no modo mestre a tela de configuração pede 4 (3 participantes + mestre).
+- A configuração é salva ao tocar em "Começar Impostor" (IMP-01.9).
+- O jogo aparece como opção da "Nova partida" a partir de 3 jogadores; no modo mestre a configuração pede 4 (3 participantes + mestre).
 - "Encerrar partida" termina a partida sem resultado e sem pontos.
 - O alerta do timer ao zerar (IMP-04.3) é **vibração** e o aviso "Tempo esgotado!" na tela, sem som. O timer é o mesmo do utilitário Timer (RF-04), com esse alerta fixo.
 - Na votação aberta, o resultado é escolhido numa lista e confirmado num botão, para evitar toque acidental.
@@ -151,13 +153,13 @@ Decisões de 2026-12-06:
 ## Fluxo de telas
 
 ```
-[Menu principal] ── "Impostor" (3+ participantes)
-   └─► [Menu do Impostor] ("Nova partida", "Nova rodada de palavras" + palavras restantes, "Configurar")
-         └─ "Nova partida" ─► [Configurar partida] (origem da palavra, mestre ou categoria, nº de impostores,
-        dica, adivinhar, votação, timer, pontos)
+[Menu principal] ── "Nova partida" ─► Jogo "Impostor" (3+ participantes)
+   └─► [Nova partida] com a configuração do Impostor (duração, origem da palavra, mestre ou categoria,
+        nº de impostores, dica, adivinhar, votação, timer, pontos), "Placar do Impostor"
+         └─ "Começar Impostor"
          ├─ origem = Jogadores ─► (só se o banco estiver vazio) [Passe para X ► deslizar ► escrever palavra + dica] × N
          ├─ origem = Mestre ───► [Passe para o mestre ► deslizar ► escrever palavra + dica]
-         └─ origem = Dicionário ─► (categoria ou "Todas") "Começar" sorteia palavra + dica
+         └─ origem = Dicionário ─► (categoria ou "Todas") sorteia palavra + dica
          ▼
        [Passe para X ► deslizar ► palavra ou "Você é o impostor" (+ dica) ► Confirmar] × N
          ▼
@@ -168,7 +170,9 @@ Decisões de 2026-12-06:
    │   [Eliminação] (quem saiu, era/não era impostor, "acertou a palavra?")
    └──── jogo continua (só no modo várias rodadas)
          ▼ fim
-       [Resultado] (vencedor, motivo, impostores, palavra, dica, pontos) ─► [Menu do Impostor]
+       [Resultado] (vencedor, motivo, impostores, palavra, dica, pontos) ─► [Placar do Impostor] ─► [Menu principal]
+
+[Placar do Impostor]: pontos acumulados, palavras restantes, "Nova rodada de palavras"
 ```
 
 ## Plano de entregas

@@ -254,4 +254,60 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
       '3º Ana',
     ]);
   });
+  test('mostra o próximo, a ordem toda ou nada além da vez (RF-03.9)', async ({ page }) => {
+    await page.getByText('Nova partida').click();
+    await expect(page.getByRole('radio', { name: 'Próximo' })).toBeChecked();
+    await button(page, 'Começar partida').click();
+
+    await expect(page.getByLabel('Vez de Ana')).toBeVisible();
+    await expect(visibleText(page, 'Próximo: Bruno')).toBeVisible();
+    await button(page, 'Passar a vez').click();
+    await passPhoneTo(page, 'Bruno');
+    await expect(visibleText(page, 'Próximo: Carla')).toBeVisible();
+
+    // Em Ajustes: a ordem inteira, a partir da vez atual.
+    await button(page, 'Ajustes').click();
+    await page.getByRole('radio', { name: 'Todos' }).click();
+    await button(page, 'Salvar').click();
+    await expect(page.getByLabel('Ordem: Bruno, Carla, Ana')).toBeVisible();
+    await expect(visibleText(page, /^Próximo:/)).toHaveCount(0);
+
+    await button(page, 'Ajustes').click();
+    await page.getByRole('radio', { name: 'Ocultar' }).click();
+    await button(page, 'Salvar').click();
+    await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
+    await expect(page.getByLabel(/^Ordem:/)).toHaveCount(0);
+    await expect(visibleText(page, /^Próximo:/)).toHaveCount(0);
+  });
+
+  test('com "Grupo decide", o empate pode ser mantido ou ficar sem vencedor (RF-05.8)', async ({
+    page,
+  }) => {
+    await page.getByText('Nova partida').click();
+    await page.getByRole('radio', { name: 'Grupo decide' }).click();
+    await button(page, 'Começar partida').click();
+
+    await page.getByLabel('Dar 1 ponto a Ana').click();
+    await page.getByLabel('Dar 1 ponto a Bruno').click();
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar').click();
+    await expect(visibleText(page, 'Empate: quem venceu?')).toBeVisible();
+    await expect(button(page, 'Ana')).toBeVisible();
+    await expect(button(page, 'Bruno')).toBeVisible();
+    await button(page, 'Manter empate').click();
+    await expect(visibleText(page, /^Empate: Ana e Bruno$/)).toBeVisible();
+
+    await button(page, 'Desfazer fim da partida').click();
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar').click();
+    await button(page, 'Sem vencedor').click();
+    await expect(visibleText(page, 'Empate: quem venceu?')).toHaveCount(0);
+    await expect(visibleText(page, 'Partida encerrada')).toBeVisible();
+    await expect(visibleText(page, /^Sem vencedor$/)).toBeVisible();
+    await expect(visibleText(page, /^(1º Ana|1º Bruno|3º Carla)$/)).toHaveText([
+      '1º Ana',
+      '1º Bruno',
+      '3º Carla',
+    ]);
+  });
 });

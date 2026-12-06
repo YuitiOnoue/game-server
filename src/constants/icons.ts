@@ -11,4 +11,5 @@ export const UTILITY_ICONS: Record<UtilityShortcut, ButtonIconName> = {
   timer: 'timer-outline',
   contadores: 'counter',
   dedos: 'gesture-tap',
+  palavras: 'card-text-outline',
 };

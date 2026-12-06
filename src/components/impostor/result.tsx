@@ -73,7 +73,7 @@ export function Result({ game, nameOf, onDone, onUndo }: ResultProps) {
         </View>
       )}
 
-      <PrimaryButton label="Voltar ao menu do Impostor" onPress={onDone} />
+      <PrimaryButton label="Ver placar do Impostor" onPress={onDone} />
       {canUndo(game) && (
         <PrimaryButton label="Desfazer última marcação" variant="secondary" onPress={onUndo} />
       )}

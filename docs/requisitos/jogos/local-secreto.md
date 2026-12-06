@@ -81,7 +81,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 ## Fluxo de telas
 
 ```
-[Nova partida] ──► "Local secreto" (4+ jogadores) ──► [Configurar]
+[Nova partida] ──► "Local secreto" (4+ jogadores), configurado ali, como o Impostor (IMP-01.8) ──► "Começar Local secreto"
    ──► [Distribuição secreta] (passa e repassa) ──► [Rodada de perguntas] ("Ver lugares possíveis", "Espião vai adivinhar")
    ──► [Votação aberta ou fechada] ──► [Eliminação] ──► (espião pego: [Palpite do lugar]) ──► [Resultado] ──► [Menu principal]
 ```

@@ -7,9 +7,10 @@
 import type { MatchConfig } from './match';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
+import { ORDER_VIEWS } from './turns';
 
 /** Utilitários que podem aparecer como atalho na tela da partida (RF-10.1). */
-export type UtilityShortcut = 'dados' | 'roleta' | 'contadores' | 'dedos' | 'timer';
+export type UtilityShortcut = 'dados' | 'roleta' | 'contadores' | 'dedos' | 'timer' | 'palavras';
 
 export const UTILITY_SHORTCUTS: { value: UtilityShortcut; label: string }[] = [
   { value: 'dados', label: 'Dados e moeda' },
@@ -17,6 +18,7 @@ export const UTILITY_SHORTCUTS: { value: UtilityShortcut; label: string }[] = [
   { value: 'timer', label: 'Timer' },
   { value: 'contadores', label: 'Contadores' },
   { value: 'dedos', label: 'Dedos na tela' },
+  { value: 'palavras', label: 'Palavras' },
 ];
 
 /** Ordem inicial dos turnos (RF-03.4). */
@@ -58,14 +60,16 @@ export const MAX_PRESET_NAME = 40;
 export function normalizePresetConfig(
   config: Partial<PresetConfig> | null | undefined,
 ): PresetConfig {
-  const match = config?.match;
+  const { orderView, ...match }: Partial<MatchConfig> = config?.match ?? {};
   return {
     match: {
       ...DEFAULT_MATCH_CONFIG,
       ...match,
-      rules: { ...DEFAULT_MATCH_CONFIG.rules, ...match?.rules },
-      scoring: { ...DEFAULT_SCORING, ...match?.scoring },
-      shortcuts: (match?.shortcuts ?? []).filter((s) =>
+      // Modo de exibição da ordem desconhecido volta ao padrão (RF-03.9).
+      ...(orderView && ORDER_VIEWS.includes(orderView) ? { orderView } : {}),
+      rules: { ...DEFAULT_MATCH_CONFIG.rules, ...match.rules },
+      scoring: { ...DEFAULT_SCORING, ...match.scoring },
+      shortcuts: (match.shortcuts ?? []).filter((s) =>
         UTILITY_SHORTCUTS.some((u) => u.value === s),
       ),
     },
