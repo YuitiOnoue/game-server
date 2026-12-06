@@ -130,7 +130,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      (fluxo completo em jogos/impostor.md)
    ├─ Nova partida com "Fodinha" (2+ jogadores) ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
    │      ├─ "Rodadas" ──► [Rodadas da Fodinha]
-   │      └─ "Encerrar Fodinha" ──► [Menu principal]; em andamento, a aba Jogar mostra "Continuar Fodinha"
+   │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
@@ -145,6 +145,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  └─ "Histórico de jogadas" ──► [Histórico da sessão]
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
+      ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo")
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
       └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
 ```

@@ -1,33 +1,9 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "e0c463b5-124f-4660-88e5-8ce0770b39c8",
+  "id": "6ca18d63-02f5-43ac-9f2b-2a41e438d139",
   "prevId": "fc049b37-e61f-4615-9add-66d41b9090e8",
   "tables": {
-    "app_settings": {
-      "name": "app_settings",
-      "columns": {
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "value": {
-          "name": "value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "counter_types": {
       "name": "counter_types",
       "columns": {
@@ -555,6 +531,74 @@
         "fodinha_games_session_id_sessions_id_fk": {
           "name": "fodinha_games_session_id_sessions_id_fk",
           "tableFrom": "fodinha_games",
+          "tableTo": "sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "fodinha_results": {
+      "name": "fodinha_results",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lives": {
+          "name": "lives",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rounds": {
+          "name": "rounds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "(unixepoch() * 1000)"
+        }
+      },
+      "indexes": {
+        "fodinha_results_session_idx": {
+          "name": "fodinha_results_session_idx",
+          "columns": [
+            "session_id"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "fodinha_results_session_id_sessions_id_fk": {
+          "name": "fodinha_results_session_id_sessions_id_fk",
+          "tableFrom": "fodinha_results",
           "tableTo": "sessions",
           "columnsFrom": [
             "session_id"

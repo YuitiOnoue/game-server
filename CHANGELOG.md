@@ -2,9 +2,13 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
-## 0.13.0
+## 0.14.0
 
 - Tela Novidades: toque na versão, no rodapé da tela inicial.
+
+## 0.13.0
+
+- Histórico de partidas da sessão, com filtro por jogo.
 
 ## 0.12.0
 

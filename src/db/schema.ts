@@ -11,7 +11,7 @@ import {
 import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
-import type { FodinhaState } from '../domain/fodinha';
+import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import type { PresetConfig } from '../domain/preset';
@@ -394,6 +394,26 @@ export const fodinhaGames = sqliteTable('fodinha_games', {
   state: text('state', { mode: 'json' }).$type<FodinhaState>().notNull(),
   previous: text('previous', { mode: 'json' }).$type<FodinhaState>(),
 });
+
+/**
+ * Fodinhas encerradas, para o histórico de partidas (RF-09.4). Guarda as vidas finais
+ * de cada jogador (com o nome na hora de encerrar) e quantas rodadas foram fechadas.
+ */
+export const fodinhaResults = sqliteTable(
+  'fodinha_results',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    lives: text('lives', { mode: 'json' }).$type<FodinhaFinalLives[]>().notNull(),
+    rounds: integer('rounds').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('fodinha_results_session_idx').on(table.sessionId)],
+);
 
 /**
  * Dicionário de palavras (RF-08), que vale para todas as sessões. `category` vazia =

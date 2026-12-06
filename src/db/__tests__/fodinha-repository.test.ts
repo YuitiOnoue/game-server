@@ -91,7 +91,7 @@ describe('fodinha-repository', () => {
     expect(game.state.rounds[0].results.map((r) => r.name)).toEqual(['Ana', 'Bia', 'Caio']);
   });
 
-  it('encerrar descarta o jogo (FOD-06.2)', () => {
+  it('encerrar tira o jogo da sessão (FOD-06.2)', () => {
     startFodinha(db, sessionId, 5);
     endFodinha(db, sessionId);
     expect(fodinhaGameQuery(db, sessionId).get()).toBeUndefined();
