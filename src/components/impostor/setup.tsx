@@ -33,7 +33,9 @@ import {
   formatSeconds,
   MAX_POINTS,
   MAX_TIMER_SECONDS,
-  maxImpostors,
+  maxImpostorsFor,
+  MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE,
+  normalizeConfig,
   MIN_TIMER_SECONDS,
   participantsOf,
   TIMER_STEP_SECONDS,
@@ -65,9 +67,18 @@ const VOTING: SegmentOption<VoteMode>[] = [
 
 /**
  * Configuração do Impostor (IMP-01) dentro da Nova partida (IMP-01.8), com o botão que começa
- * a partida. Vem preenchida com a última usada (IMP-01.9).
+ * a partida. Vem preenchida com a última usada (IMP-01.9), ou com `preset` por cima dela no
+ * atalho "Local secreto" (LOC-09).
  */
-export function ImpostorSetup({ sessionId }: { sessionId: number }) {
+export function ImpostorSetup({
+  sessionId,
+  preset,
+  startLabel = 'Começar Impostor',
+}: {
+  sessionId: number;
+  preset?: Partial<ImpostorConfig>;
+  startLabel?: string;
+}) {
   const theme = useTheme();
   const db = useDatabase();
   const players = useDbQuery(
@@ -76,11 +87,15 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
     sessionId,
   );
   const playerIds = players.map((p) => p.id);
-  const [config, setConfig] = useState<ImpostorConfig>(() => loadImpostorConfig(db, sessionId));
+  const [config, setConfig] = useState<ImpostorConfig>(() => {
+    const saved = loadImpostorConfig(db, sessionId);
+    return preset ? normalizeConfig({ ...saved, ...preset }, playerIds) : saved;
+  });
   const update = (patch: Partial<ImpostorConfig>) => setConfig((c) => ({ ...c, ...patch }));
 
   const participants = participantsOf(playerIds, config).length;
-  const max = maxImpostors(participants);
+  const max = maxImpostorsFor(config, participants);
+  const requireHint = config.impostorGetsHint;
   const error = validateConfig(config, playerIds);
   const remaining = useDbQuery(
     () => remainingWordsQuery(db, sessionId).get()?.count ?? 0,
@@ -88,15 +103,16 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
     sessionId,
   );
   const [startError, setStartError] = useState<string | null>(null);
-  // IMP-01.11: categorias do dicionário com palavras que têm dica (RF-08.6).
+  // IMP-01.11: categorias do dicionário; só palavras com dica se o impostor a recebe (RF-08.6).
   const categories = useDbQuery(
     () =>
       categoriesOf(
         dictionaryWordsQuery(db)
           .all()
-          .filter((w) => !!w.hint),
+          .filter((w) => !requireHint || !!w.hint),
       ),
     [dictionaryWords],
+    String(requireHint),
   );
   const category =
     config.dictionaryCategory != null &&
@@ -104,9 +120,9 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
       ? config.dictionaryCategory
       : null;
   const dictionaryCount = useDbQuery(
-    () => dictionaryWordCount(db, sessionId, { category, requireHint: true }),
+    () => dictionaryWordCount(db, sessionId, { category, requireHint }),
     [dictionaryWords, dictionaryDraws],
-    `${sessionId}|${category ?? ''}`,
+    `${sessionId}|${category ?? ''}|${requireHint}`,
   );
 
   const proceed = () => {
@@ -166,15 +182,13 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
             onChange={(length) => update({ length })}
             accessibilityLabel="Duração do jogo"
           />
-          {config.length === 'single' ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              Uma rodada de dicas e uma votação decidem o jogo, com 1 impostor.
-            </ThemedText>
-          ) : (
+          <ThemedText type="small" themeColor="textSecondary">
+            {config.length === 'single'
+              ? 'Uma rodada de dicas e uma votação decidem o jogo.'
+              : 'Eliminações rodada após rodada até um lado vencer.'}
+          </ThemedText>
+          {config.length === 'multi' || max > 1 ? (
             <>
-              <ThemedText type="small" themeColor="textSecondary">
-                Eliminações rodada após rodada até um lado vencer.
-              </ThemedText>
               <ThemedText>Impostores</ThemedText>
               <Stepper
                 value={Math.min(config.impostorCount, max)}
@@ -184,6 +198,12 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
                 label="número de impostores"
               />
             </>
+          ) : (
+            <ThemedText type="small" themeColor="textSecondary">
+              1 impostor.
+              {config.length === 'single' &&
+                ` Com ${MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE} ou mais jogadores, dá para ter 2.`}
+            </ThemedText>
           )}
         </>,
       )}
@@ -213,12 +233,13 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
           ) : config.wordSource === 'dictionary' ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
-                O app sorteia uma palavra com dica do dicionário, sem repetir na sessão. Todos
-                jogam.
+                O app sorteia uma palavra {requireHint ? 'com dica ' : ''}do dicionário, sem repetir
+                na sessão. Todos jogam.
               </ThemedText>
               {categories.length === 0 ? (
                 <ThemedText themeColor="danger">
-                  O dicionário não tem palavras com dica. Adicione na tela inicial, em Dicionário.
+                  O dicionário não tem palavras{requireHint ? ' com dica' : ''}. Adicione na tela
+                  inicial, em Dicionário.
                 </ThemedText>
               ) : (
                 <>
@@ -243,6 +264,18 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
                       ? `Todas as ${dictionaryCount.total} palavras já saíram nesta sessão. Elas voltam a valer.`
                       : `${dictionaryCount.remaining} de ${dictionaryCount.total} ${dictionaryCount.total === 1 ? 'palavra ainda não saiu' : 'palavras ainda não saíram'} nesta sessão.`}
                   </ThemedText>
+                  {/* IMP-01.12 */}
+                  <CheckboxRow
+                    label="Mostrar as palavras possíveis na rodada"
+                    checked={config.wordList}
+                    onChange={(wordList) => update({ wordList })}
+                  />
+                  {config.wordList && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Todos podem ver as palavras da categoria, e o palpite do impostor é escolhido
+                      nessa lista.
+                    </ThemedText>
+                  )}
                 </>
               )}
             </>
@@ -354,7 +387,7 @@ export function ImpostorSetup({ sessionId }: { sessionId: number }) {
       {startError && <ThemedText themeColor="danger">{startError}</ThemedText>}
 
       <PrimaryButton
-        label="Começar Impostor"
+        label={startLabel}
         icon="incognito"
         disabled={!!error || (config.wordSource === 'dictionary' && categories.length === 0)}
         onPress={proceed}

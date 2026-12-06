@@ -32,7 +32,7 @@ import {
   MAX_FODINHA_LIVES,
   MIN_FODINHA_LIVES,
 } from '@/domain/fodinha';
-import { canOfferImpostor } from '@/domain/impostor';
+import { canOfferImpostor, canOfferSecretPlace, SECRET_PLACE_PRESET } from '@/domain/impostor';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
 import { AVULSA_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
 import { hasTurns } from '@/domain/turns';
@@ -45,6 +45,8 @@ const CUSTOM = 0;
 const IMPOSTOR = -1;
 /** Valor da opção do jogo pronto Fodinha (FOD-01.1): também não é partida de placar. */
 const FODINHA = -2;
+/** Valor do atalho Local secreto (LOC-09): o Impostor com lugares, sem dica e com a lista. */
+const SECRET_PLACE = -3;
 
 /**
  * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
@@ -82,7 +84,7 @@ export default function NewMatchScreen() {
   const choosePreset = (value: number) => {
     setPresetId(value);
     setError(null);
-    if (value === IMPOSTOR || value === FODINHA) return;
+    if (value === IMPOSTOR || value === FODINHA || value === SECRET_PLACE) return;
     const preset = presetList.find((p) => p.id === value);
     if (!preset) {
       // Voltar para Avulsa recomeça da configuração avulsa (RF-10.4).
@@ -145,6 +147,10 @@ export default function NewMatchScreen() {
               ...presetList.filter((p) => !p.hidden).map((p) => ({ value: p.id, label: p.name })),
               // Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores.
               ...(canOfferImpostor(players.length) ? [{ value: IMPOSTOR, label: 'Impostor' }] : []),
+              // Atalho Local secreto (LOC-09): a partir de 4 jogadores.
+              ...(canOfferSecretPlace(players.length)
+                ? [{ value: SECRET_PLACE, label: 'Local secreto' }]
+                : []),
               // Jogo pronto Fodinha (FOD-01.1): a partir de 2 jogadores.
               ...(canOfferFodinha(players.length) ? [{ value: FODINHA, label: 'Fodinha' }] : []),
             ]}
@@ -178,6 +184,12 @@ export default function NewMatchScreen() {
                 </>
               )}
             </>
+          ) : presetId === SECRET_PLACE ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              O Impostor com um lugar: todos recebem o mesmo lugar, menos o impostor (o espião), que
+              não ganha dica. Perguntas e respostas revelam quem não sabe onde está. A configuração
+              abaixo já vem pronta e os pontos são os do Impostor.
+            </ThemedText>
           ) : presetId === IMPOSTOR ? (
             <ThemedText type="small" themeColor="textSecondary">
               Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz
@@ -213,10 +225,19 @@ export default function NewMatchScreen() {
               });
             }}
           />
-        ) : presetId === IMPOSTOR ? (
+        ) : presetId === IMPOSTOR || presetId === SECRET_PLACE ? (
           <>
-            {/* IMP-01.8: configura e começa o Impostor aqui mesmo. */}
-            <ImpostorSetup sessionId={sessionId} />
+            {/* IMP-01.8: configura e começa o Impostor aqui mesmo; LOC-09 preenche o Local secreto. */}
+            {presetId === SECRET_PLACE ? (
+              <ImpostorSetup
+                key="local-secreto"
+                sessionId={sessionId}
+                preset={SECRET_PLACE_PRESET}
+                startLabel="Começar Local secreto"
+              />
+            ) : (
+              <ImpostorSetup key="impostor" sessionId={sessionId} />
+            )}
             <PrimaryButton
               label="Placar do Impostor"
               variant="secondary"

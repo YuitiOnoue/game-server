@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
+import { GuessFromList } from '@/components/impostor/word-list';
 import { Spacing } from '@/constants/theme';
 import { canUndo, type ImpostorGame, type ImpostorNotice } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -62,12 +63,33 @@ export function Elimination({
       )}
       {guessing ? (
         <>
-          <ThemedText themeColor="textSecondary">
-            Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou a
-            palavra?
-          </ThemedText>
-          <PrimaryButton label="Acertou" onPress={() => onAnswerGuess(true)} />
-          <PrimaryButton label="Errou" variant="secondary" onPress={() => onAnswerGuess(false)} />
+          {game.wordList ? (
+            <>
+              {/* IMP-01.12: o palpite é escolhido na lista e o app confere. */}
+              <ThemedText themeColor="textSecondary">
+                Antes de sair, o impostor tenta adivinhar a palavra. Qual é a palavra?
+              </ThemedText>
+              <GuessFromList game={game} onAnswer={onAnswerGuess} />
+              <PrimaryButton
+                label="Não vai tentar"
+                variant="secondary"
+                onPress={() => onAnswerGuess(false)}
+              />
+            </>
+          ) : (
+            <>
+              <ThemedText themeColor="textSecondary">
+                Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou
+                a palavra?
+              </ThemedText>
+              <PrimaryButton label="Acertou" onPress={() => onAnswerGuess(true)} />
+              <PrimaryButton
+                label="Errou"
+                variant="secondary"
+                onPress={() => onAnswerGuess(false)}
+              />
+            </>
+          )}
         </>
       ) : (
         <PrimaryButton

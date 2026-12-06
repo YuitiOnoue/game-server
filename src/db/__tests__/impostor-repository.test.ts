@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { DEFAULT_IMPOSTOR_CONFIG, nextToReveal } from '../../domain/impostor';
+import { DEFAULT_IMPOSTOR_CONFIG, nextToReveal, SECRET_PLACE_PRESET } from '../../domain/impostor';
 import { seededRandom } from '../../domain/random';
 import {
   activeImpostorGameQuery,
@@ -261,5 +261,31 @@ describe('Impostor com palavra do dicionário (IMP-01.11, RF-08.6)', () => {
     });
     startImpostorGameFromDictionary(db, sessionId);
     expect(() => startImpostorGameFromDictionary(db, sessionId)).toThrow(ImpostorError);
+  });
+
+  it('sem dica para o impostor, aceita palavra sem dica e guarda a lista (IMP-01.12)', () => {
+    deleteDictionaryCategory(db, 'Animais');
+    addDictionaryWords(db, parseBulkText('Cão\nGato ; Bigode', 'Animais'));
+    saveImpostorConfig(db, sessionId, {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      wordSource: 'dictionary',
+      dictionaryCategory: 'Animais',
+      impostorGetsHint: false,
+      wordList: true,
+    });
+    const { gameId } = startImpostorGameFromDictionary(db, sessionId, seededRandom(1));
+    const state = impostorGameByIdQuery(db, gameId).get()!.state;
+    expect(state.wordList).toEqual({ category: 'Animais', words: ['Cão', 'Gato'] });
+    expect(state.wordList!.words).toContain(state.word.text);
+  });
+
+  it('atalho Local secreto: um lugar da categoria Lugares com os 30 lugares (LOC-09)', () => {
+    saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, ...SECRET_PLACE_PRESET });
+    const { gameId } = startImpostorGameFromDictionary(db, sessionId);
+    const state = impostorGameByIdQuery(db, gameId).get()!.state;
+    expect(state.wordList?.category).toBe('Lugares');
+    expect(state.wordList?.words).toHaveLength(30);
+    expect(state.wordList?.words).toContain(state.word.text);
+    expect(state.impostors).toHaveLength(1);
   });
 });
