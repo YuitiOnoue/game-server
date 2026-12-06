@@ -12,6 +12,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SessionMenuTabs, type SessionMenuTab } from '@/components/session-menu-tabs';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   archiveSession,
@@ -190,27 +191,27 @@ export default function SessionMenuScreen() {
           <View style={styles.menu}>
             <PrimaryButton
               label="Dados e moeda"
-              icon="dice-multiple"
+              icon={UTILITY_ICONS.dados}
               onPress={() => goTo('/sessao/[id]/dados')}
             />
             <PrimaryButton
               label="Roleta"
-              icon="chart-pie"
+              icon={UTILITY_ICONS.roleta}
               onPress={() => goTo('/sessao/[id]/roleta')}
             />
             <PrimaryButton
               label="Timer"
-              icon="timer-outline"
+              icon={UTILITY_ICONS.timer}
               onPress={() => goTo('/sessao/[id]/timer')}
             />
             <PrimaryButton
               label="Contadores"
-              icon="counter"
+              icon={UTILITY_ICONS.contadores}
               onPress={() => goTo('/sessao/[id]/contadores')}
             />
             <PrimaryButton
               label="Dedos na tela"
-              icon="gesture-tap"
+              icon={UTILITY_ICONS.dedos}
               onPress={() => goTo('/sessao/[id]/dedos')}
             />
             <PrimaryButton

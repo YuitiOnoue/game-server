@@ -20,8 +20,8 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   /** `medium` para botões ao lado de campos de texto. */
   size?: 'large' | 'medium';
   /**
-   * Ícone desenhado à esquerda do texto (RNF-06): botões grandes de menu
-   * (tela inicial e menu da sessão) têm ícone; o texto continua sempre visível.
+   * Ícone desenhado à esquerda do texto (RNF-06): botões da tela inicial, do
+   * menu da sessão e da partida têm ícone; o texto continua sempre visível.
    */
   icon?: ButtonIconName;
 };
@@ -57,7 +57,7 @@ export function PrimaryButton({
         typeof style === 'function' ? style(state) : style,
       ]}
       {...rest}>
-      <View style={styles.row}>
+      <View style={[styles.row, size === 'medium' && styles.rowMedium]}>
         {icon && (
           <MaterialCommunityIcons
             name={icon}
@@ -103,6 +103,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.three,
+  },
+  rowMedium: {
+    gap: Spacing.two,
   },
   pressed: {
     opacity: 0.75,

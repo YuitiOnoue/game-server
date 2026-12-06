@@ -201,7 +201,8 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await page.getByRole('textbox', { name: 'Pontos da rodada' }).fill('3');
     await button(page, 'Salvar').click();
 
-    await button(page, 'Ver evolução').click();
+    // A evolução abre pelo ícone de gráfico no topo da partida.
+    await button(page, 'Ver evolução do placar').click();
     await expect(visibleText(page, 'Total acumulado por rodada')).toBeVisible();
     await expect(
       page.getByLabel('Rodada 1: Bruno +1, total 1; Carla +2, total 2; Ana 0, total 0'),
@@ -209,11 +210,6 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(
       page.getByLabel('Rodada 2: Bruno +3, total 4; Carla 0, total 2; Ana 0, total 0'),
     ).toBeVisible();
-    await page.goBack();
-
-    // O ícone no topo abre a mesma tela.
-    await button(page, 'Ver evolução do placar').click();
-    await expect(visibleText(page, 'Total acumulado por rodada')).toBeVisible();
     await page.goBack();
 
     await button(page, 'Encerrar partida').click();
