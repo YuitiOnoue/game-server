@@ -57,8 +57,10 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 ## Regras confirmadas
 
 Decisões do Yuiti (2026-12-06):
-- Como o Impostor, a Fodinha começa pela "Nova partida", que só aparece sem partida de placar em andamento. Uma Fodinha em andamento não impede começar uma partida de placar.
 - O app é só auxiliar e genérico: não trata baralho, manilha, empate de cartas, cartas por rodada, carta na testa, restrição da aposta do último, quem dá as cartas, eliminação, fim nem desempate. Tudo isso fica com a mesa.
 - Vidas e apostas são contadores simples gerenciados à mão pelo mestre.
 - A soma das apostas aparece na tela.
 - "Fechar rodada" registra em qual rodada cada um apostou quanto e perdeu quantas vidas.
+
+Decisão da implementação (2026-12-06), a validar:
+- Como o Impostor, a Fodinha começa pela "Nova partida", que só aparece sem partida de placar em andamento. Uma Fodinha em andamento não impede começar uma partida de placar.
