@@ -12,10 +12,26 @@ import {
 import { matches, presets } from './schema';
 import type { AppDatabase as Database } from './types';
 
-export type Preset = { id: number; name: string; config: PresetConfig };
+export type Preset = {
+  id: number;
+  name: string;
+  config: PresetConfig;
+  /** Escondido da escolha em "Nova partida" (RF-10.8). */
+  hidden: boolean;
+};
 
-function toPreset(row: { id: number; name: string; config: PresetConfig }): Preset {
-  return { id: row.id, name: row.name, config: normalizePresetConfig(row.config) };
+function toPreset(row: {
+  id: number;
+  name: string;
+  config: PresetConfig;
+  hidden: boolean;
+}): Preset {
+  return {
+    id: row.id,
+    name: row.name,
+    config: normalizePresetConfig(row.config),
+    hidden: row.hidden,
+  };
 }
 
 /** Presets salvos, na ordem em que foram criados (RF-10.3). */
@@ -66,6 +82,11 @@ export function updatePreset(
       .run();
     return { ok: true, id } as const;
   });
+}
+
+/** Mostra ou esconde o preset na escolha de "Nova partida" (RF-10.8). */
+export function setPresetHidden(db: Database, id: number, hidden: boolean): void {
+  db.update(presets).set({ hidden }).where(eq(presets.id, id)).run();
 }
 
 /** Duplica um preset com o nome "Truco (2)" (RF-10.3). Retorna o id da cópia. */

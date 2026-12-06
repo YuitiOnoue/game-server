@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
-import { listPresets } from '@/db/presets-repository';
+import { listPresets, setPresetHidden } from '@/db/presets-repository';
 import { presets as presetsTable } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useTheme } from '@/hooks/use-theme';
@@ -34,6 +36,23 @@ export default function PresetsScreen() {
             onPress={() => open(preset.id)}
           />
         ))}
+        {/* RF-10.8: escolher quais presets aparecem em "Nova partida". */}
+        {presetList.length > 0 && (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Aparecem em Nova partida</ThemedText>
+            {presetList.map((preset) => (
+              <CheckboxRow
+                key={preset.id}
+                label={preset.name}
+                checked={!preset.hidden}
+                onChange={(show) => setPresetHidden(db, preset.id, !show)}
+              />
+            ))}
+            <ThemedText type="small" themeColor="textSecondary">
+              Os desmarcados continuam salvos aqui.
+            </ThemedText>
+          </View>
+        )}
       </ScrollView>
       <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
         <PrimaryButton label="Novo preset" onPress={() => open('novo')} />
@@ -55,6 +74,11 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
+  },
+  card: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    gap: Spacing.two,
   },
   footer: {
     width: '100%',

@@ -13,9 +13,10 @@ test.describe('Presets (RF-10)', () => {
 
   test('cria, duplica e exclui um preset; os exemplos já vêm no app', async ({ page }) => {
     await page.getByText('Presets').click();
-    for (const name of ['Truco', 'Tranca', 'Copas', 'Mímica', 'Partida livre']) {
+    for (const name of ['Truco', 'Tranca', 'Copas', 'Mímica']) {
       await expect(button(page, name)).toBeVisible();
     }
+    await expect(button(page, 'Partida livre')).toHaveCount(0);
 
     await button(page, 'Novo preset').click();
     await page.getByLabel('Nome do jogo').fill('truco');
@@ -51,11 +52,12 @@ test.describe('Presets (RF-10)', () => {
   }) => {
     await createSession(page, 'Noite', ['Ana', 'Bruno']);
     await page.getByText('Nova partida').click();
-    await page.getByRole('radio', { name: 'Partida livre' }).click();
-    await expect(page.getByLabel('Nome do jogo')).toHaveValue('Partida livre');
+    await page.getByRole('radio', { name: 'Copas' }).click();
+    await expect(page.getByLabel('Nome do jogo')).toHaveValue('Copas');
+    await page.getByRole('checkbox', { name: 'Dados e moeda' }).click();
     await button(page, 'Começar partida').click();
 
-    // Atalho de dados do preset de exemplo.
+    // Atalho de dados ligado só nesta partida.
     await button(page, 'Dados e moeda').click();
     await expect(button(page, 'Jogar')).toBeVisible();
     await page.goBack();
@@ -63,9 +65,26 @@ test.describe('Presets (RF-10)', () => {
     // Ajustes: liga o timer e salva também no preset.
     await button(page, 'Ajustes').click();
     await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
-    await page.getByRole('checkbox', { name: 'Salvar também no preset Partida livre' }).click();
+    await page.getByRole('checkbox', { name: 'Salvar também no preset Copas' }).click();
     await button(page, 'Salvar').click();
     await expect(page.getByLabel('Vez de Ana')).toBeVisible();
     await expect(page.getByLabel(/^Tempo restante:/).filter({ visible: true })).toBeVisible();
+  });
+
+  test('escolhe quais presets aparecem em Nova partida; Truco é sem turno (RF-10.8, RF-03.8)', async ({
+    page,
+  }) => {
+    await page.getByText('Presets').click();
+    await page.getByRole('checkbox', { name: 'Tranca' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Tranca' })).not.toBeChecked();
+    // Continua na lista de presets.
+    await expect(button(page, 'Tranca')).toBeVisible();
+    await page.goBack();
+
+    await createSession(page, 'Noite', ['Ana', 'Bruno']);
+    await page.getByText('Nova partida').click();
+    await expect(page.getByRole('radio', { name: 'Tranca' })).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Truco' }).click();
+    await expect(page.getByRole('radio', { name: 'Sem turno' })).toBeChecked();
   });
 });

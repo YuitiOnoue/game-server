@@ -23,7 +23,8 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
-import { DEFAULT_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
+import { AVULSA_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
+import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -54,18 +55,19 @@ export default function NewMatchScreen() {
 
   const [presetId, setPresetId] = useState(CUSTOM);
   const [gameName, setGameName] = useState('');
-  // Avulsa começa com "Ao atingir 12 pontos".
-  const [form, setForm] = useState<MatchForm>(() => ({
-    ...formFromConfig(DEFAULT_MATCH_CONFIG, 'list'),
-    endType: 'score',
-  }));
+  const [form, setForm] = useState<MatchForm>(() => formFromConfig(AVULSA_MATCH_CONFIG, 'list'));
   const [error, setError] = useState<string | null>(null);
 
   const choosePreset = (value: number) => {
     setPresetId(value);
     setError(null);
     const preset = presetList.find((p) => p.id === value);
-    if (!preset) return;
+    if (!preset) {
+      // Voltar para Avulsa recomeça da configuração avulsa (RF-10.4).
+      setGameName('');
+      setForm(formFromConfig(AVULSA_MATCH_CONFIG, 'list'));
+      return;
+    }
     setGameName(preset.name);
     setForm(formFromConfig(preset.config.match, preset.config.order));
   };
@@ -87,7 +89,7 @@ export default function NewMatchScreen() {
         { gameName, presetId: presetId === CUSTOM ? null : presetId },
       );
       // Ordem via sorteio (RF-03.4). Fica no desfazer, como os demais sorteios (RF-11.1).
-      if (form.order === 'shuffle') {
+      if (form.order === 'shuffle' && hasTurns(config.turnUnit)) {
         applyMatchAction(db, matchId, { type: 'shuffleOrder', random: Math.random });
       }
       router.replace({
@@ -117,7 +119,8 @@ export default function NewMatchScreen() {
           <SegmentedControl
             options={[
               { value: CUSTOM, label: 'Avulsa' },
-              ...presetList.map((p) => ({ value: p.id, label: p.name })),
+              // Só os presets marcados para aparecer aqui (RF-10.8).
+              ...presetList.filter((p) => !p.hidden).map((p) => ({ value: p.id, label: p.name })),
             ]}
             value={presetId}
             onChange={choosePreset}

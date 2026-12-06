@@ -23,6 +23,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
 
   test('vez, placar, desfazer e vitória', async ({ page }) => {
     await page.getByText('Nova partida').click();
+    await page.getByRole('radio', { name: 'Ao atingir pontos' }).click();
     await page.getByLabel('Pontos para acabar').fill('3');
     await page.getByRole('checkbox', { name: 'Pular a vez' }).click();
     await button(page, 'Começar partida').click();
@@ -138,5 +139,29 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(visibleText(page, 'Resumo da sessão')).toBeVisible();
     await expect(page.getByLabel('Partida 1: Duda venceu')).toBeVisible();
     await expect(page.getByLabel('Duda: 1 vitória')).toBeVisible();
+  });
+
+  test('avulsa sem turno mostra só o placar, com atalho de dados (RF-03.8, RF-10.4)', async ({
+    page,
+  }) => {
+    await page.getByText('Nova partida').click();
+    // A avulsa começa com fim manual e atalho de dados e moeda.
+    await expect(page.getByRole('radio', { name: 'Avulsa' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Manual' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Dados e moeda' })).toBeChecked();
+
+    await page.getByRole('radio', { name: 'Sem turno' }).click();
+    await expect(visibleText(page, 'Regras de turno')).toHaveCount(0);
+    await expect(visibleText(page, 'Timer por turno')).toHaveCount(0);
+    await button(page, 'Começar partida').click();
+
+    await expect(page.getByLabel(/^Pontos de Ana: 0/)).toBeVisible();
+    await expect(button(page, 'Passar a vez')).toHaveCount(0);
+    await expect(page.getByLabel(/^Vez de/)).toHaveCount(0);
+    // Sem turno e fim manual: nada para ajustar.
+    await expect(button(page, 'Ajustes')).toHaveCount(0);
+    await page.getByLabel('Dar 1 ponto a Bruno').click();
+    await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
+    await expect(button(page, 'Dados e moeda')).toBeVisible();
   });
 });
