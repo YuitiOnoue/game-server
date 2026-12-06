@@ -1,6 +1,6 @@
 {
   "name": "auxiliar-de-jogos",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "main": "expo-router/entry",
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -57,6 +57,7 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:version": "node scripts/check-version.mjs",
     "test": "jest",
     "db:generate": "drizzle-kit generate",
     "test:e2e": "playwright test"
