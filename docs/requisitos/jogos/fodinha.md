@@ -63,4 +63,4 @@ Decisões do Yuiti (2026-12-06):
 - "Fechar rodada" registra em qual rodada cada um apostou quanto e perdeu quantas vidas.
 
 Decisão da implementação (2026-12-06), a validar:
-- Como o Impostor, a Fodinha começa pela "Nova partida", que só aparece sem partida de placar em andamento. Uma Fodinha em andamento não impede começar uma partida de placar.
+- Como o Impostor, a Fodinha começa pela "Nova partida" e pode ficar aberta junto com partidas de placar e com o Impostor (uma por jogo, RF-01.3).

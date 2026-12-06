@@ -29,7 +29,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
 - IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido.
-  - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Avulsa e dos presets, ao lado do atalho "Local secreto" (LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
+  - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Partida livre e dos presets, ao lado do atalho "Local secreto" (LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
   - A partida do Impostor fica por cima do menu da sessão: voltar dela leva ao menu. Com uma partida em andamento, a aba Jogar mostra **"Continuar Impostor"**.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida.
 - IMP-01.10 **Duração do jogo:**

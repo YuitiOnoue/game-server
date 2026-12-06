@@ -196,7 +196,7 @@ export type PresetRow = typeof presets.$inferSelect;
 /**
  * Partidas da sessão (RF-01.3). O estado inteiro da partida (vez, placar, desfazer)
  * fica em JSON e é salvo a cada ação, para retomar de onde parou (RF-01.6).
- * Suposição: só uma partida em andamento por sessão.
+ * Várias podem estar em andamento, uma por jogo (RF-01.3).
  */
 export const matches = sqliteTable(
   'matches',

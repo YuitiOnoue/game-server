@@ -114,8 +114,9 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
-   │  ├─ "Nova partida" ──► [Configurar partida] (avulsa, preset ou Impostor) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
-   │  │   ou "Continuar partida", se houver uma em andamento
+   │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
+   │  ├─ "Nova partida" ──► [Configurar partida] (Partida livre, preset ou Impostor) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
    │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos, palavras) e "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
