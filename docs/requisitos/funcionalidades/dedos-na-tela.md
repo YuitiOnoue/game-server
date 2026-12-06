@@ -12,7 +12,7 @@ Sorteio genérico com os dedos de quem está na mesa: o app numera os dedos em o
 - RF-13.4 A contagem dos 3 segundos é visível (ex.: um anel enchendo em volta dos dedos). Se um dedo entra ou sai antes do fim, a contagem recomeça.
 - RF-13.5 Ao numerar, o aparelho vibra, se suportar.
 - RF-13.6 O app não dá significado ao número: a mesa decide para que usar (quem começa, ordem, quem paga etc.).
-- RF-13.7 Os números ficam na tela até **todos tirarem os dedos**. Depois a tela volta ao início para outra rodada.
+- RF-13.7 O resultado fica **travado** na tela, mesmo depois que todos tiram os dedos, até alguém tocar em **"Jogar de novo"**. Aí a tela volta ao início para outra rodada.
 - RF-13.8 O resultado **não** entra no histórico da sessão, já que os dedos não têm nome.
 
 ## Regras confirmadas
@@ -20,4 +20,6 @@ Sorteio genérico com os dedos de quem está na mesa: o app numera os dedos em o
 Decisões da implementação (2026-12-05), a validar:
 - A contagem dos 3 segundos (RF-13.4) é uma barra que enche no topo da tela, com "Segurem… 3, 2, 1", e os círculos crescem um pouco enquanto ela corre.
 - Cada dedo ganha uma cor. Ao numerar, o círculo fica cheio com o número em branco.
-- Depois de numerar, dedos novos são ignorados e os círculos de quem tirou o dedo continuam na tela até todos saírem (RF-13.7).
+- Depois de numerar, toques na área são ignorados e os círculos ficam onde estavam (RF-13.7). O botão "Jogar de novo" aparece no topo, no lugar da barra.
+
+Decidido com o Yuiti (2026-12-05): o resultado não some quando os dedos saem, porque não dava tempo de conferir os números; nova rodada só pelo botão "Jogar de novo" (RF-13.7).

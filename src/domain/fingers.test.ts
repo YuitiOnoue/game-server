@@ -49,10 +49,11 @@ describe('dedos na tela (RF-13)', () => {
     expect(firsts.size).toBe(4);
   });
 
-  it('mantém os números até todos tirarem os dedos (RF-13.7)', () => {
+  it('trava os números mesmo depois que todos tiram os dedos (RF-13.7)', () => {
     const done = fingersTick(fingersChanged(INITIAL_FINGERS, ['a', 'b'], 0), HOLD_MS, seededRandom(2));
     expect(fingersChanged(done, ['a'], HOLD_MS + 10)).toBe(done);
     expect(fingersChanged(done, ['a', 'b', 'c'], HOLD_MS + 10)).toBe(done);
-    expect(fingersChanged(done, [], HOLD_MS + 20)).toEqual(INITIAL_FINGERS);
+    expect(fingersChanged(done, [], HOLD_MS + 20)).toBe(done);
+    expect(fingersChanged(done, ['c', 'd'], HOLD_MS + 30)).toBe(done);
   });
 });
