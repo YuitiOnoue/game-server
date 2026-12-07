@@ -162,7 +162,7 @@ O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a 
 
 No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são técnicas, para quem desenvolve; para quem usa o app, o registro é o `CHANGELOG.md`. Em seguida, a Action `.github/workflows/apk.yml` gera o APK de prévia no próprio runner do GitHub (`eas build --local`, com a chave de assinatura e o versionCode do EAS, sem gastar a cota de builds na nuvem da Expo) e o anexa ao Release como `auxiliar-de-jogos-X.Y.Z.apk`. Ela precisa do segredo `EXPO_TOKEN` no repositório (Settings → Secrets and variables → Actions) e também pode ser disparada à mão na aba Actions.
 
-Para gerar um APK fora desse fluxo: `npx eas-cli@latest build --profile preview --platform android` (na nuvem da Expo, conta na cota mensal do plano).
+Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions (sem Release da versão, o `.apk` fica nos artefatos da execução). O build na nuvem da Expo (`npx eas-cli@latest build --profile preview --platform android`) gasta a cota mensal do plano grátis e não é usado.
 
 ## Estrutura do projeto
 
