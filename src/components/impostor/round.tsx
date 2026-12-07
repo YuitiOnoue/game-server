@@ -6,6 +6,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { RoundTimer } from '@/components/impostor/round-timer';
+import { GuessFromList, PossibleWords } from '@/components/impostor/word-list';
 import { Spacing } from '@/constants/theme';
 import { aliveOf, canUndo, isImpostor, savedTimerMs, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -179,15 +180,25 @@ function RoundStage({
     return (
       <>
         <ThemedText type="subtitle">{nameOf(stage.playerId)} é impostor</ThemedText>
-        <ThemedText themeColor="textSecondary">
-          Peça o palpite em voz alta. O impostor acertou a palavra?
-        </ThemedText>
-        <PrimaryButton label="Acertou" onPress={() => onGuess(stage.playerId, true)} />
-        <PrimaryButton
-          label="Errou"
-          variant="secondary"
-          onPress={() => onGuess(stage.playerId, false)}
-        />
+        {game.wordList ? (
+          <>
+            {/* IMP-01.12: o palpite é escolhido na lista e o app confere. */}
+            <ThemedText themeColor="textSecondary">Qual é a palavra? Escolha na lista.</ThemedText>
+            <GuessFromList game={game} onAnswer={(correct) => onGuess(stage.playerId, correct)} />
+          </>
+        ) : (
+          <>
+            <ThemedText themeColor="textSecondary">
+              Peça o palpite em voz alta. O impostor acertou a palavra?
+            </ThemedText>
+            <PrimaryButton label="Acertou" onPress={() => onGuess(stage.playerId, true)} />
+            <PrimaryButton
+              label="Errou"
+              variant="secondary"
+              onPress={() => onGuess(stage.playerId, false)}
+            />
+          </>
+        )}
         <ThemedText type="small" themeColor="textSecondary">
           Se errar, {nameOf(stage.playerId)} sai do jogo.
         </ThemedText>
@@ -197,6 +208,7 @@ function RoundStage({
 
   return (
     <>
+      <PossibleWords game={game} />
       <PrimaryButton
         label="Encerrar rodada"
         variant={game.config.timer.enabled ? 'secondary' : 'primary'}

@@ -78,7 +78,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-08 | Dicionário de palavras | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.8 | Utilitário "Palavras" | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
-| RF-08.10 | Local secreto usa a categoria "Lugares" | [palavras.md](funcionalidades/palavras.md) | 6 | Planejado |
+| RF-08.10 | Local secreto usa a categoria "Lugares" | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Implementado (em validação) |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Implementado (em validação) |
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
@@ -88,7 +88,8 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 8 | Planejado |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
-| LOC-01 a LOC-08 | Jogo Local secreto | [local-secreto.md](jogos/local-secreto.md) | 6 | Planejado |
+| LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
+| LOC-09 | Atalho "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |
 | RNF-01 a RNF-10 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
