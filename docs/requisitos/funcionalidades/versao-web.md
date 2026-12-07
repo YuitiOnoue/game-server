@@ -22,6 +22,9 @@ O app completo publicado como página web, para que qualquer pessoa conduza a se
 Decisões de Yuiti (2026-12-06):
 - A versão web serve para conduzir a sessão (o "app do host") no navegador, além do app instalado.
 
+Decisões de Yuiti (2026-12-07):
+- A versão web vem antes do modo online (RF-14), porque a página dos convidados é a própria versão web.
+
 ## Plano de entregas
 
 Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; as outras podem ser priorizadas à parte.
@@ -35,4 +38,3 @@ Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; 
 
 1. **Endereço.** Subdomínio grátis do provedor ou domínio próprio. A página dos convidados do modo online (RF-14) usa o mesmo endereço.
 2. **Hospedagem.** Recomendado: Cloudflare, a mesma conta da sala do modo online. Precisa de uma conta e de um token para a publicação automática.
-3. **Prioridade da fase** no roadmap.
