@@ -3,6 +3,7 @@ import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
 import {
   answerGuess,
   applyVote,
+  buildWordList,
   cancelClosedVote,
   configErrorMessage,
   castBallot,
@@ -23,7 +24,7 @@ import {
 } from '../domain/impostor';
 import type { Random } from '../domain/random';
 import type { PlayerId } from '../domain/teams';
-import { drawDictionaryWord } from './dictionary-repository';
+import { dictionaryWordsQuery, drawDictionaryWord } from './dictionary-repository';
 import { impostorGames, impostorSettings, impostorWords } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
 import type { AppDatabase as Database } from './types';
@@ -70,8 +71,7 @@ export type ImpostorErrorCode = ConfigError | 'alreadyPlaying' | 'noWords' | 'no
 export function impostorErrorMessage(code: ImpostorErrorCode): string {
   if (code === 'alreadyPlaying')
     return 'Já existe uma partida de Impostor em andamento nesta sessão.';
-  if (code === 'noDictionaryWords')
-    return 'Não há palavras com dica nessa categoria do dicionário.';
+  if (code === 'noDictionaryWords') return 'Não há palavras nessa categoria do dicionário.';
   if (code === 'noWords')
     return 'Não há palavras no banco da sessão. Façam uma nova rodada de palavras.';
   return configErrorMessage[code];
@@ -92,6 +92,7 @@ export function startImpostorGame(
   sessionId: number,
   word: SecretWord,
   random: Random = Math.random,
+  wordList: { category: string; words: string[] } | null = null,
 ): number {
   return db.transaction((tx) => {
     if (activeImpostorGameQuery(tx, sessionId).get()) throw new ImpostorError('alreadyPlaying');
@@ -101,6 +102,7 @@ export function startImpostorGame(
       players: rows.map((p) => p.id),
       word,
       random,
+      wordList,
       names: Object.fromEntries(rows.map((p) => [p.id, p.name])),
     });
     if (!created.ok) throw new ImpostorError(created.error);
@@ -316,8 +318,10 @@ export function undoImpostor(db: Database, gameId: number): ImpostorGame {
 }
 
 /**
- * Modo dicionário (IMP-01.11, RF-08.6): sorteia uma palavra com dica da categoria
- * escolhida (ou de todas) que ainda não saiu na sessão e começa a partida.
+ * Modo dicionário (IMP-01.11, RF-08.6): sorteia uma palavra da categoria escolhida
+ * (ou de todas) que ainda não saiu na sessão e começa a partida. A dica só é exigida
+ * quando o impostor a recebe (IMP-01.3). Com a lista de palavras (IMP-01.12), guarda
+ * as palavras da categoria da palavra sorteada.
  */
 export function startImpostorGameFromDictionary(
   db: Database,
@@ -326,18 +330,31 @@ export function startImpostorGameFromDictionary(
 ): { gameId: number; restarted: boolean } {
   return db.transaction((tx) => {
     const config = loadImpostorConfig(tx, sessionId);
+    const requireHint = config.impostorGetsHint;
     const drawn = drawDictionaryWord(
       tx,
       sessionId,
-      { category: config.dictionaryCategory, requireHint: true },
+      { category: config.dictionaryCategory, requireHint },
       random,
     );
     if (!drawn) throw new ImpostorError('noDictionaryWords');
+    const category = drawn.word.category;
+    const wordList = config.wordList
+      ? buildWordList(
+          category,
+          dictionaryWordsQuery(tx)
+            .all()
+            .filter((w) => w.category === category && (!requireHint || !!w.hint))
+            .map((w) => w.text),
+          drawn.word.text,
+        )
+      : null;
     const gameId = startImpostorGame(
       tx,
       sessionId,
       { text: drawn.word.text, hint: drawn.word.hint ?? '', authorId: null },
       random,
+      wordList,
     );
     return { gameId, restarted: drawn.restarted };
   });

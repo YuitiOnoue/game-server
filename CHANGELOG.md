@@ -2,6 +2,10 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.15.0
+
+- Local secreto: atalho do Impostor com lugares e palpite na lista.
+
 ## 0.14.0
 
 - Tela Novidades: toque na versão, no rodapé da tela inicial.

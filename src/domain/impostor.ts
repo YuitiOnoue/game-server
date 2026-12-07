@@ -23,7 +23,7 @@ export type ImpostorConfig = {
   dictionaryCategory: string | null;
   /** IMP-01.10: rodada única (padrão) ou várias rodadas. */
   length: GameLength;
-  /** IMP-01.2: só vale no modo várias rodadas; na rodada única há 1 impostor. */
+  /** IMP-01.2: na rodada única, no máximo 2, e 2 só com 7 ou mais participantes. */
   impostorCount: number;
   /** IMP-01.3 */
   impostorGetsHint: boolean;
@@ -35,6 +35,11 @@ export type ImpostorConfig = {
   timer: { enabled: boolean; seconds: number };
   /** IMP-01.7: pontos para cada jogador do lado vencedor. */
   points: { innocents: number; impostors: number };
+  /**
+   * IMP-01.12: só com a origem "Dicionário". A rodada mostra as palavras possíveis
+   * (as da categoria da palavra sorteada) e o palpite é escolhido nessa lista.
+   */
+  wordList: boolean;
 };
 
 export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
@@ -48,14 +53,41 @@ export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
   voting: 'open',
   timer: { enabled: true, seconds: 120 },
   points: { innocents: 1, impostors: 2 },
+  wordList: false,
 };
+
+/**
+ * Atalho "Local secreto" (LOC-09): o Impostor com um lugar do dicionário, sem
+ * dica, com a lista de lugares e palpite escolhido nela, rodada única e 8 minutos.
+ */
+export const SECRET_PLACE_CATEGORY = 'Lugares';
+export const SECRET_PLACE_PRESET: Partial<ImpostorConfig> = {
+  wordSource: 'dictionary',
+  dictionaryCategory: SECRET_PLACE_CATEGORY,
+  length: 'single',
+  impostorCount: 1,
+  impostorGetsHint: false,
+  impostorCanGuess: true,
+  wordList: true,
+  timer: { enabled: true, seconds: 8 * 60 },
+  points: { innocents: 1, impostors: 2 },
+};
+
+/** LOC-09: o Local secreto pede pelo menos 4 jogadores. */
+export const MIN_SECRET_PLACE_PLAYERS = 4;
+
+export function canOfferSecretPlace(playerCount: number): boolean {
+  return playerCount >= MIN_SECRET_PLACE_PLAYERS;
+}
 
 /** IMP-01.8: mínimo de participantes (o mestre não conta). */
 export const MIN_PARTICIPANTS = 3;
 export const MAX_POINTS = 99;
 export const TIMER_STEP_SECONDS = 30;
 export const MIN_TIMER_SECONDS = 30;
-export const MAX_TIMER_SECONDS = 600;
+export const MAX_TIMER_SECONDS = 900;
+/** IMP-01.2: a rodada única aceita 2 impostores a partir deste número de participantes. */
+export const MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE = 7;
 export const MAX_WORD_LENGTH = 40;
 export const MAX_HINT_LENGTH = 60;
 
@@ -70,9 +102,19 @@ export function maxImpostors(participantCount: number): number {
   return Math.max(1, Math.floor((participantCount - 1) / 2));
 }
 
-/** Número de impostores que a partida terá de fato (IMP-01.10: rodada única tem 1). */
-export function impostorCountOf(config: ImpostorConfig): number {
-  return config.length === 'single' ? 1 : config.impostorCount;
+/** IMP-01.2: maior número de impostores para a duração escolhida. */
+export function maxImpostorsFor(config: Pick<ImpostorConfig, 'length'>, participantCount: number) {
+  if (config.length === 'multi') return maxImpostors(participantCount);
+  return participantCount >= MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE ? 2 : 1;
+}
+
+/**
+ * Número de impostores que a partida terá de fato. Na rodada única, o valor salvo é
+ * limitado ao permitido (IMP-01.2); nas várias rodadas, `validateConfig` confere.
+ */
+export function impostorCountOf(config: ImpostorConfig, participantCount: number): number {
+  if (config.length === 'multi') return config.impostorCount;
+  return Math.max(1, Math.min(config.impostorCount, maxImpostorsFor(config, participantCount)));
 }
 
 /** IMP-01.8: o jogo só aparece no menu com participantes suficientes. */
@@ -98,6 +140,7 @@ export function normalizeConfig(
   if (config.masterId != null && !players.includes(config.masterId)) config.masterId = null;
   const participants = participantsOf(players, config).length;
   config.impostorCount = clamp(config.impostorCount, 1, maxImpostors(participants));
+  if (config.wordSource !== 'dictionary') config.wordList = false;
   config.timer.seconds = clamp(config.timer.seconds, MIN_TIMER_SECONDS, MAX_TIMER_SECONDS);
   config.points.innocents = clamp(config.points.innocents, 0, MAX_POINTS);
   config.points.impostors = clamp(config.points.impostors, 0, MAX_POINTS);
@@ -125,7 +168,7 @@ export function validateConfig(
   }
   const participants = participantsOf(players, config).length;
   if (participants < MIN_PARTICIPANTS) return 'tooFewParticipants';
-  const impostors = impostorCountOf(config);
+  const impostors = impostorCountOf(config, participants);
   if (impostors < 1 || impostors >= participants - impostors) return 'tooManyImpostors';
   return null;
 }
@@ -225,7 +268,31 @@ export type ImpostorGame = {
   previous?: ImpostorGame | null;
   /** IMP-08.1: tempo que faltava no timer da rodada, para retomar pausado. */
   timer?: { round: number; leftMs: number } | null;
+  /**
+   * IMP-01.12: palavras possíveis (a categoria da palavra no começo da partida), em
+   * ordem alfabética. `null` sem a opção.
+   */
+  wordList?: { category: string; words: string[] } | null;
 };
+
+/** IMP-01.12: palavras possíveis em ordem alfabética, sem repetir, com a sorteada. */
+export function buildWordList(
+  category: string,
+  words: readonly string[],
+  secret: string,
+): { category: string; words: string[] } {
+  const unique = new Map<string, string>();
+  for (const w of [...words, secret]) unique.set(w.toLocaleLowerCase('pt-BR'), w);
+  return {
+    category,
+    words: [...unique.values()].sort((a, b) => a.localeCompare(b, 'pt-BR')),
+  };
+}
+
+/** IMP-01.12: o palpite escolhido na lista é a palavra secreta? Sem acento nem maiúscula. */
+export function isCorrectGuess(game: ImpostorGame, guess: string): boolean {
+  return guess.localeCompare(game.word.text, 'pt-BR', { sensitivity: 'base' }) === 0;
+}
 
 /** Sorteia os impostores, nunca o autor da palavra (IMP-02.1, IMP-03.3). */
 export function drawImpostors(
@@ -251,12 +318,14 @@ export function createGame(setup: {
   word: SecretWord;
   random: Random;
   names?: Record<PlayerId, string>;
+  /** IMP-01.12 */
+  wordList?: { category: string; words: string[] } | null;
 }): { ok: true; game: ImpostorGame } | { ok: false; error: ConfigError } {
   const { config, players, word, random } = setup;
   const error = validateConfig(config, players);
   if (error) return { ok: false, error };
   const participants = participantsOf(players, config);
-  const count = impostorCountOf(config);
+  const count = impostorCountOf(config, participants.length);
   // O autor que saiu da sessão não está entre os participantes (IMP-03.8): nada a excluir.
   const eligible = participants.filter((id) => id !== word.authorId).length;
   if (eligible < count) return { ok: false, error: 'tooManyImpostors' };
@@ -279,6 +348,7 @@ export function createGame(setup: {
       ballots: null,
       previous: null,
       timer: null,
+      wordList: config.wordList ? (setup.wordList ?? null) : null,
     },
   };
 }
