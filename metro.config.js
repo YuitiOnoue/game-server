@@ -2,8 +2,8 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-// Migrações do Drizzle são arquivos .sql importados pelo bundle.
-config.resolver.sourceExts.push('sql');
+// Migrações do Drizzle (.sql) e o CHANGELOG.md (tela Novidades, RNF-10) são importados pelo bundle.
+config.resolver.sourceExts.push('sql', 'md');
 
 // Prévia web (`npm run web`): o expo-sqlite usa WebAssembly e SharedArrayBuffer.
 if (!config.resolver.assetExts.includes('wasm')) {

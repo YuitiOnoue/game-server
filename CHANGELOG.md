@@ -1,0 +1,56 @@
+# Novidades
+
+O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
+
+## 0.14.0
+
+- Tela Novidades: toque na versão, no rodapé da tela inicial.
+
+## 0.13.0
+
+- Histórico de partidas da sessão, com filtro por jogo.
+
+## 0.12.0
+
+- Várias partidas abertas ao mesmo tempo, uma por jogo.
+- A partida avulsa agora se chama Partida livre.
+
+## 0.11.0
+
+- Ordem dos turnos na partida: só o próximo, todos ou oculta.
+- Empate no "Grupo decide" e ícones no timer da partida.
+- Impostor configurado direto na Nova partida.
+- Ferramenta Palavras e QR code para trocar categorias.
+
+## 0.10.0
+
+- Novo jogo: Fodinha, com vidas e apostas.
+
+## 0.9.0
+
+- Dicionário de palavras, que o Impostor também usa.
+
+## 0.8.0
+
+- Ícones nos botões e na partida.
+
+## 0.7.1
+
+- Dedos na tela: área fixa para os dedos.
+
+## 0.7.0
+
+- Impostor dentro da Nova partida.
+
+## 0.6.0
+
+- Timer por jogador e relógio de xadrez.
+- Partida sem turno e presets na Nova partida.
+- Sorteio de número e letra.
+- Colocação final e evolução do placar.
+- Menu da sessão em abas: Jogar, Ferramentas e Sessão.
+- Correção dos círculos no Dedos na tela.
+
+## 0.5.0
+
+- Primeira versão: sessões, times, dados, placar, Impostor e ferramentas.

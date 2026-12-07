@@ -26,6 +26,15 @@ export function parseVersion(version) {
   return match ? match.slice(1).map(Number) : null;
 }
 
+/** Compara duas versões X.Y.Z: negativo se a < b, zero se iguais, positivo se a > b. */
+export function compareVersions(a, b) {
+  const [pa, pb] = [parseVersion(a), parseVersion(b)];
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  }
+  return 0;
+}
+
 /** Versão esperada a partir da versão da base e do incremento. */
 export function bumpVersion(version, bump) {
   const [major, minor, patch] = parseVersion(version);
@@ -50,7 +59,7 @@ export function versionAt(ref) {
   return JSON.parse(git('show', `${ref}:app.json`)).expo.version;
 }
 
-/** Arquivos que mudam o app instalado (não conta docs, testes, scripts e CI). */
+/** Arquivos que mudam o app instalado (não conta docs, testes, scripts e CI; o CHANGELOG.md aparece no app). */
 export function changesTheApp(base, file) {
   if (file === 'package.json') {
     const deps = (ref) => {
@@ -70,6 +79,6 @@ export function changesTheApp(base, file) {
   }
   return (
     /^(src|assets|drizzle)\//.test(file) ||
-    ['app.json', 'eas.json', 'babel.config.js', 'metro.config.js'].includes(file)
+    ['app.json', 'eas.json', 'babel.config.js', 'metro.config.js', 'CHANGELOG.md'].includes(file)
   );
 }

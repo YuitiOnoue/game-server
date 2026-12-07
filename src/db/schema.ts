@@ -450,3 +450,12 @@ export const dictionaryDraws = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.sessionId, table.wordId] })],
 );
+
+/**
+ * Preferências e marcas do app, fora de qualquer sessão (chave e valor em texto).
+ * Ex.: 'whats_new_seen_version', a última versão cujas novidades foram mostradas (RNF-10).
+ */
+export const appSettings = sqliteTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+});

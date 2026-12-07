@@ -1,30 +1,53 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { StyleSheet } from 'react-native';
+import { useEffect } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { CHANGELOG } from '@/constants/changelog';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { formatAppVersion } from '@/domain/app-version';
+import { whatsNewOnLaunch } from '@/domain/changelog';
 import { sessions } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { openSessionCountQuery } from '@/db/sessions-repository';
+import {
+  getSetting,
+  hasAnySession,
+  setSetting,
+  WHATS_NEW_SEEN_VERSION,
+} from '@/db/settings-repository';
+import { useTheme } from '@/hooks/use-theme';
 
 // Versão do app (RNF-09): no aparelho vem do build nativo; na prévia web, do app.json.
-const appVersion = formatAppVersion(
-  Application.nativeApplicationVersion ?? Constants.expoConfig?.version,
-  Application.nativeBuildVersion,
-);
+const rawVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version;
+const appVersion = formatAppVersion(rawVersion, Application.nativeBuildVersion);
 
 /** Tela inicial (docs/requisitos/geral.md §7.1). */
 export default function HomeScreen() {
   const db = useDatabase();
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
+  const theme = useTheme();
+
+  // Novidades (RNF-10): abre sozinha uma vez depois de cada atualização.
+  useEffect(() => {
+    if (!rawVersion) return;
+    const seen = getSetting(db, WHATS_NEW_SEEN_VERSION);
+    const decision = whatsNewOnLaunch(CHANGELOG, rawVersion, seen, hasAnySession(db));
+    if (decision.save) setSetting(db, WHATS_NEW_SEEN_VERSION, rawVersion);
+    if (decision.open) {
+      router.push({
+        pathname: '/novidades',
+        params: decision.since ? { desde: decision.since } : {},
+      });
+    }
+  }, [db]);
 
   return (
     <ThemedView style={styles.container}>
@@ -73,13 +96,21 @@ export default function HomeScreen() {
           />
         </ThemedView>
 
+        {/* Tocar na versão abre as Novidades (RNF-10). */}
         {appVersion && (
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
-            style={[styles.center, styles.version]}>
-            {appVersion}
-          </ThemedText>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Novidades da versão ${appVersion}`}
+            hitSlop={Spacing.three}
+            onPress={() => router.push('/novidades')}
+            style={({ pressed }) => [styles.version, pressed && styles.pressed]}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+              {appVersion}
+            </ThemedText>
+            <ThemedText type="smallBold" style={[styles.center, { color: theme.accent }]}>
+              Novidades
+            </ThemedText>
+          </Pressable>
         )}
       </SafeAreaView>
     </ThemedView>
@@ -112,5 +143,9 @@ const styles = StyleSheet.create({
   },
   version: {
     marginTop: Spacing.four,
+    alignItems: 'center',
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });

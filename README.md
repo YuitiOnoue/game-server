@@ -145,7 +145,7 @@ O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest nu
 O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a primeira publicação na loja, que será a **1.0.0**. A versão fica em `app.json` (`expo.version`), com o `package.json` acompanhando o mesmo número.
 
 - **Build (versionCode):** fica guardado no EAS (`appVersionSource: remote`) e sobe sozinho a cada build dos perfis `preview` e `production`. Não há número de build no repositório.
-- **Na tela inicial:** o rodapé mostra versão e build, ex.: "v0.6.0 (build 12)" (RNF-09).
+- **Na tela inicial:** o rodapé mostra versão e build, ex.: "v0.6.0 (build 12)" (RNF-09). Tocar nele abre a tela Novidades (RNF-10).
 
 **O tipo do PR decide a versão.** O título do PR começa com um tipo do [Conventional Commits](https://www.conventionalcommits.org/pt-br/), e a versão do PR precisa ser exatamente a da `main` com o incremento do tipo:
 
@@ -156,10 +156,11 @@ O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a 
 | `docs:`, `chore:`, `test:`, `ci:` | Docs, testes, scripts, CI: nada muda no app instalado | Fica igual |
 
 - Escopo opcional entre parênteses: `fix(dedos): círculo fora do lugar`. O número não acompanha o número da fase do roadmap.
-- `npm run version:bump` lê o tipo do último commit (ou `npm run version:bump -- feat`) e grava a versão certa no `app.json`, no `package.json` e no `package-lock.json`. Ele parte da versão da `main`, então, se outro PR entrou antes, faça merge da `main` e rode de novo.
-- A Action `.github/workflows/versao.yml` roda `npm run check:version` em todo PR, inclusive quando o título muda. Ela falha se o título não tiver tipo, se a versão não bater com o tipo ou se um PR `docs`/`chore`/`test`/`ci` mexer no app (`src/` fora dos testes, `assets/`, `drizzle/`, `app.json`, `eas.json`, configs do Babel e do Metro ou as dependências do `package.json`). Ela também põe no PR o rótulo `tipo: …`.
+- **Novidades (`CHANGELOG.md`):** todo PR que sobe a versão traz uma linha curta (até 80 caracteres), em português, para quem usa o app: o que a pessoa vê de diferente, sem IDs nem nomes do código. Ex.: "Roleta com pesos." O app mostra esse arquivo na tela Novidades (RNF-10).
+- `npm run version:bump -- feat "Roleta com pesos."` grava a versão certa no `app.json`, no `package.json` e no `package-lock.json` e a seção da versão no `CHANGELOG.md`, com a frase. Sem o tipo, usa o do último commit. Ele parte da versão e do `CHANGELOG.md` da `main`, então, se outro PR entrou antes, faça merge da `main` e rode `npm run version:bump` de novo: as linhas do PR passam para a versão nova sozinhas. Para mais de uma linha, edite a seção à mão.
+- A Action `.github/workflows/versao.yml` roda `npm run check:version` em todo PR, inclusive quando o título muda. Ela falha se o título não tiver tipo, se a versão não bater com o tipo, se um PR que sobe a versão não trouxer a seção dela no `CHANGELOG.md` (ou trouxer linha com mais de 80 caracteres) ou se um PR `docs`/`chore`/`test`/`ci` mexer no app (`src/` fora dos testes, `assets/`, `drizzle/`, `app.json`, `eas.json`, `CHANGELOG.md`, configs do Babel e do Metro ou as dependências do `package.json`). Ela também põe no PR o rótulo `tipo: …`.
 
-No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são o changelog do projeto; não há arquivo `CHANGELOG`. Se o segredo `EXPO_TOKEN` estiver cadastrado no repositório (Settings → Secrets and variables → Actions), a Action também dispara o APK de prévia no EAS e põe o link do build no topo do Release.
+No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são técnicas, para quem desenvolve; para quem usa o app, o registro é o `CHANGELOG.md`. Se o segredo `EXPO_TOKEN` estiver cadastrado no repositório (Settings → Secrets and variables → Actions), a Action também dispara o APK de prévia no EAS e põe o link do build no topo do Release.
 
 Para gerar um APK fora desse fluxo: `npx eas-cli@latest build --profile preview --platform android`.
 
@@ -173,6 +174,7 @@ Para gerar um APK fora desse fluxo: `npx eas-cli@latest build --profile preview 
 ├── e2e/                     # testes de ponta a ponta (Playwright)
 ├── scripts/                 # scripts do projeto (ex.: checagem dos docs)
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
+├── CHANGELOG.md             # novidades de cada versão, mostradas no app (RNF-10)
 └── src/
     ├── app/                 # telas: cada arquivo é uma rota (Expo Router)
     ├── components/          # componentes de UI reutilizáveis
