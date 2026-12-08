@@ -1,6 +1,8 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * Paleta do app nos modos claro e escuro (RNF-06, RNF-11). Cada cor tem um significado:
+ * `accent` (azul) é a ação principal, `danger` (vermelho) encerra, apaga ou indica erro,
+ * `warning` (âmbar) zera algo que dá para refazer e `success` (verde) mostra resultado.
+ * Texto sobre cor cheia tem contraste de pelo menos 4,5:1 nos dois modos.
  */
 
 import { Platform } from 'react-native';
@@ -12,17 +14,21 @@ export const Colors = {
     backgroundElement: '#F0F0F3',
     backgroundSelected: '#E0E1E6',
     textSecondary: '#60646C',
-    accent: '#208AEF',
+    accent: '#1A73D9',
     onAccent: '#ffffff',
     danger: '#D93036',
+    warning: '#B7791F',
     success: '#18794E',
     border: '#D9D9E0',
-    /** Botão secundário: tem cor, para não se confundir com texto ou aviso. */
+    /** Botão secundário (tem cor, para não se confundir com texto ou aviso) e texto em azul. */
     accentSoft: '#E3F0FD',
-    onAccentSoft: '#1570C9',
+    onAccentSoft: '#1565C0',
     /** Botão de ação que encerra ou apaga algo. */
     dangerSoft: '#FDE8E8',
     onDangerSoft: '#C22B30',
+    /** Botão de ação que zera algo que dá para refazer (ex.: Zerar). */
+    warningSoft: '#FFF4D6',
+    onWarningSoft: '#8A5A00',
     /** Faixa de resultado. */
     successSoft: '#E5F6EA',
     onSuccessSoft: '#123D1F',
@@ -33,17 +39,35 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
-    accent: '#3C9CF5',
+    accent: '#1F6FD1',
     onAccent: '#ffffff',
-    danger: '#FF6369',
+    danger: '#DC3E42',
+    warning: '#F5B83D',
     success: '#3DD68C',
     border: '#3A3D42',
     accentSoft: '#13304D',
     onAccentSoft: '#8EC5FA',
     dangerSoft: '#3D1719',
     onDangerSoft: '#FF8F93',
+    warningSoft: '#3A2C0B',
+    onWarningSoft: '#FFD27A',
     successSoft: '#163323',
     onSuccessSoft: '#C3F0D2',
+  },
+} as const;
+
+/**
+ * Cores de jogador (RNF-11): o mesmo conjunto de 8 matizes, na mesma ordem, em todo o
+ * app (azul, laranja, verde-água, âmbar, rosa, verde, roxo, vermelho), escolhido para
+ * continuar distinguível por quem tem daltonismo.
+ * - `fill`: fundo com texto branco por cima (roleta, dedos na tela), contraste ≥ 4,5:1.
+ * - `line`: linhas sobre o fundo da tela (gráfico da evolução do placar), um tom por modo.
+ */
+export const PlayerColors = {
+  fill: ['#1D4ED8', '#C2410C', '#0F766E', '#A16207', '#BE185D', '#15803D', '#7E22CE', '#B91C1C'],
+  line: {
+    light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+    dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
   },
 } as const;
 

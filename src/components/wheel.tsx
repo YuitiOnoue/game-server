@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Path, Polygon, Text as SvgText } from 'react-native-svg';
 
+import { PlayerColors } from '@/constants/theme';
 import { targetRotation } from '@/domain/wheel';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -15,17 +16,8 @@ export const SPIN_DURATION_MS = 2500;
 const SIZE = 300;
 const C = SIZE / 2;
 const R = C - 4;
-/** Cores escuras o bastante para o texto branco (RNF-06). */
-const COLORS = [
-  '#C2410C',
-  '#1D4ED8',
-  '#15803D',
-  '#7E22CE',
-  '#B91C1C',
-  '#0F766E',
-  '#A16207',
-  '#BE185D',
-];
+/** Cores de jogador escuras o bastante para o texto branco (RNF-06, RNF-11). */
+const COLORS = PlayerColors.fill;
 const MAX_LABEL = 12;
 
 function point(angle: number, radius: number) {

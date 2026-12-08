@@ -56,14 +56,17 @@ export function SessionMenuTabs({ value, onChange }: Props) {
             <MaterialCommunityIcons
               name={tab.icon}
               size={28}
-              color={selected ? theme.accent : theme.textSecondary}
+              color={selected ? theme.onAccentSoft : theme.textSecondary}
               aria-hidden
               importantForAccessibility="no-hide-descendants"
             />
             <ThemedText
               type={selected ? 'smallBold' : 'small'}
               numberOfLines={1}
-              style={[styles.label, { color: selected ? theme.accent : theme.textSecondary }]}>
+              style={[
+                styles.label,
+                { color: selected ? theme.onAccentSoft : theme.textSecondary },
+              ]}>
               {tab.label}
             </ThemedText>
           </Pressable>

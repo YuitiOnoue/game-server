@@ -180,7 +180,7 @@ export default function WheelScreen() {
             <PrimaryButton
               label="Reiniciar roleta"
               icon="restart"
-              variant="secondary"
+              variant="warning"
               disabled={spinning}
               onPress={() => {
                 resetView();

@@ -6,6 +6,9 @@ import type { AppDatabase as Database } from './types';
 /** Chave da última versão cujas novidades foram mostradas (RNF-10). */
 export const WHATS_NEW_SEEN_VERSION = 'whats_new_seen_version';
 
+/** Chave do tema escolhido: system, light ou dark (RNF-11). */
+export const THEME_PREFERENCE = 'theme_preference';
+
 export function getSetting(db: Database, key: string): string | null {
   return db.select().from(appSettings).where(eq(appSettings.key, key)).get()?.value ?? null;
 }
