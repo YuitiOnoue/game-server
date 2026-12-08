@@ -24,17 +24,17 @@ Decisões de Yuiti (2026-12-06):
 
 Decisões de Yuiti (2026-12-07):
 - A versão web vem antes do modo online (RF-14), porque a página dos convidados é a própria versão web.
+- Hospedagem na Cloudflare, como Worker só de arquivos, no subdomínio grátis `auxiliar-jogos.<subdomínio>.workers.dev`. A sala do modo online usa a mesma conta.
 
 ## Plano de entregas
 
 Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; as outras podem ser priorizadas à parte.
 
-1. **Publicar:** gerar a web como página estática, hospedar com os cabeçalhos que o banco SQLite precisa no navegador e publicar a cada merge na `main` (RF-15.1, RF-15.10).
+1. **Publicar:** gerar a web como página estática (aplicativo de página única), hospedar com os cabeçalhos que o banco SQLite precisa no navegador (COOP `same-origin` e COEP `require-corp`) e publicar a cada merge na `main`, depois da CI (RF-15.1, RF-15.10).
 2. **Compatibilidade:** rodar os testes de ponta a ponta também no Safari (WebKit) e corrigir o que quebrar, incluindo multitoque nos dedos na tela; tela ligada e vibração na web (RF-15.2, RF-15.6).
 3. **PWA e offline:** manifesto, ícone, abrir sem internet, aviso de nova versão e aviso no iPhone (RF-15.4, RF-15.5, RF-15.7, RF-15.8).
 4. **Proteção dos dados:** armazenamento persistente e cópia de segurança em arquivo (RF-15.3, RF-15.9).
 
 ## Itens em aberto
 
-1. **Endereço.** Subdomínio grátis do provedor ou domínio próprio. A página dos convidados do modo online (RF-14) usa o mesmo endereço.
-2. **Hospedagem.** Recomendado: Cloudflare, a mesma conta da sala do modo online. Precisa de uma conta e de um token para a publicação automática.
+1. **Domínio próprio.** Fica no subdomínio grátis por enquanto; um domínio próprio pode substituir depois. A página dos convidados do modo online (RF-14) usa o mesmo endereço.
