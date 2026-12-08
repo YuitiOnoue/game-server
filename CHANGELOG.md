@@ -6,6 +6,10 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 
 - Contador por time sem sorteio: atalho para sortear os times.
 
+## 0.17.2
+
+- APK pede menos permissões e a versão web ficou mais protegida.
+
 ## 0.17.1
 
 - Tela inicial: escolha de tema sem frase extra que quebrava a tela.
