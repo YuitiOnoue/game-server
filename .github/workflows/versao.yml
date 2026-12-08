@@ -6,9 +6,15 @@ name: Versão
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
+  # Disparada pela Action "Atualizar PRs" depois de atualizar um PR.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Número do PR
+        required: true
 
 concurrency:
-  group: versao-${{ github.event.pull_request.number }}
+  group: versao-${{ github.event.pull_request.number || inputs.pr }}
   cancel-in-progress: true
 
 permissions:
@@ -23,20 +29,24 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       PR_TITLE: ${{ github.event.pull_request.title }}
-      BASE_REF: origin/${{ github.base_ref }}
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+      BASE_REF: origin/${{ github.base_ref || 'main' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: git fetch --depth=1 origin "$GITHUB_BASE_REF"
+      - name: Título do PR (quando disparada à mão)
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "PR_TITLE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title | tr -d "\n\r")" >> "$GITHUB_ENV"
+      - run: git fetch --depth=1 origin "${BASE_REF#origin/}"
       - run: node scripts/check-version.mjs
       - name: Rótulo do tipo
         if: always()
         run: |
           type="$(node -e "import('./scripts/lib/version.mjs').then(m => console.log(m.parseType(process.env.PR_TITLE) ?? ''))")"
           [ -z "$type" ] && exit 0
-          pr="${{ github.event.pull_request.number }}"
+          pr="$PR_NUMBER"
           for label in $(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/labels" --jq '.[].name' | grep -E '^tipo: ' | sed 's/ /%20/g'); do
             [ "$label" = "tipo:%20$type" ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$pr/labels/$label" > /dev/null
           done
