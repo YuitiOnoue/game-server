@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { listPresets, setPresetHidden } from '@/db/presets-repository';
 import { presets as presetsTable } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -54,7 +54,7 @@ export default function PresetsScreen() {
           </View>
         )}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <PrimaryButton label="Novo preset" onPress={() => open('novo')} />
         {/* Importar de outro aparelho (RF-10.7). */}
         <PrimaryButton
@@ -62,7 +62,7 @@ export default function PresetsScreen() {
           variant="secondary"
           onPress={() => router.push('/presets/importar')}
         />
-      </SafeAreaView>
+      </ScreenFooter>
     </ThemedView>
   );
 }
@@ -79,14 +79,5 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.three,
     gap: Spacing.two,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

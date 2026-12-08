@@ -17,6 +17,7 @@ Cada informação tem **um lugar só**. Os outros docs apontam para ele, sem cop
 | Texto do requisito, regras confirmadas, fluxo de telas e itens em aberto | Arquivo da funcionalidade ou do jogo |
 | Como rodar, testar e fazer build | [README do projeto](../../README.md) |
 | Convenções de código e de documentação | [AGENTS.md](../../AGENTS.md) |
+| Templates de tela, botões, ícones, diálogos e textos da interface | [Guia de interface](../interface.md) |
 
 O histórico (o que mudou e quando) fica no git e nos PRs, não nos docs. Uma decisão tomada com o Yuiti pode levar a data entre parênteses, na regra que ela criou.
 

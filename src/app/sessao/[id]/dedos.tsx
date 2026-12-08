@@ -11,6 +11,7 @@ import {
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { PlayerColors, Spacing } from '@/constants/theme';
 import {
   fingersChanged,
@@ -122,7 +123,7 @@ export default function FingersScreen() {
         </View>
         <View style={styles.actionBox}>
           {state.phase === 'done' ? (
-            <PrimaryButton label="Jogar de novo" icon="replay" onPress={playAgain} />
+            <PrimaryButton label="Jogar de novo" icon={ACTION_ICONS.repetir} onPress={playAgain} />
           ) : (
             // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
             <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
