@@ -2,6 +2,10 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.17.1
+
+- Tela inicial: escolha de tema sem frase extra que quebrava a tela.
+
 ## 0.17.0
 
 - Novo ícone, escolha de tema claro ou escuro e cores mais legíveis.
