@@ -5,7 +5,7 @@ import {
   DEFAULT_SCORING,
   setRoundPoints,
 } from './scoring';
-import { scoreTimeline } from './timeline';
+import { overlapOffsets, scoreTimeline } from './timeline';
 
 const sheetWith = (...rounds: Record<string, number>[]) => {
   let sheet = createScoreSheet(['p:1', 'p:2']);
@@ -55,5 +55,39 @@ describe('evolução do placar (RF-05.10)', () => {
     const timeline = scoreTimeline(sheet, false);
     expect(timeline.start['p:3']).toBe(10);
     expect(timeline.max).toBe(10);
+  });
+});
+
+describe('linhas sobrepostas no gráfico (RF-05.10)', () => {
+  it('afasta quem tem o mesmo total no mesmo ponto', () => {
+    // Bot3 e Bot4 fazem 0, 3, 2 e depois se separam; Bot6 encontra o Bot3 no fim.
+    const offsets = overlapOffsets(
+      [
+        [0, 3, 2, 3],
+        [0, 3, 2, 5],
+        [0, 1, 2, 3],
+      ],
+      4,
+    );
+    expect(offsets).toEqual([
+      [-4, -2, -4, -2],
+      [0, 2, 0, 0],
+      [4, 0, 4, 2],
+    ]);
+  });
+
+  it('não mexe em quem está sozinho no ponto', () => {
+    expect(
+      overlapOffsets(
+        [
+          [0, 1],
+          [0, 2],
+        ],
+        3,
+      ),
+    ).toEqual([
+      [-1.5, 0],
+      [1.5, 0],
+    ]);
   });
 });

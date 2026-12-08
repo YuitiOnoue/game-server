@@ -12,7 +12,7 @@ import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import type { ScoreKey } from '@/domain/scoring';
-import type { ScoreTimeline } from '@/domain/timeline';
+import { overlapOffsets, type ScoreTimeline } from '@/domain/timeline';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -67,6 +67,10 @@ export function ScoreChart({
   const span = timeline.max - timeline.min || 1;
   const x = (i: number) => PAD.left + (steps === 0 ? 0 : (i / steps) * plotWidth);
   const y = (v: number) => PAD.top + ((timeline.max - v) / span) * plotHeight;
+  // Linhas com o mesmo total no mesmo ponto ficam lado a lado, sem esconder ninguém.
+  const offsets = overlapOffsets(series.map((s) => values(s.key)));
+  const sy = (seriesIndex: number, i: number) =>
+    y(values(series[seriesIndex].key)[i]) + offsets[seriesIndex][i];
 
   // Rótulos do eixo X: no máximo uns 6, sempre com o último.
   const every = Math.max(1, Math.ceil(steps / 6));
@@ -164,11 +168,11 @@ export function ScoreChart({
                 strokeWidth={1}
               />
             )}
-            {series.map((s) => (
+            {series.map((s, si) => (
               <Polyline
                 key={s.key}
                 points={values(s.key)
-                  .map((v, i) => `${x(i)},${y(v)}`)
+                  .map((_, i) => `${x(i)},${sy(si, i)}`)
                   .join(' ')}
                 fill="none"
                 stroke={s.color}
@@ -178,11 +182,11 @@ export function ScoreChart({
               />
             ))}
             {selected !== null &&
-              series.map((s) => (
+              series.map((s, si) => (
                 <Circle
                   key={`m${s.key}`}
                   cx={x(selected)}
-                  cy={y(values(s.key)[selected])}
+                  cy={sy(si, selected)}
                   r={4}
                   fill={s.color}
                   stroke={theme.backgroundElement}
