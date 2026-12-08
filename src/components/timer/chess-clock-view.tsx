@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { usePreventRemove } from 'expo-router';
+import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -40,9 +41,18 @@ export function ChessClockView({
 }) {
   const fireAlert = useTimerAlert(alert);
   const [now, setNow] = useState(() => Date.now());
-  const [confirm, setConfirm] = useState<'restart' | 'new' | null>(null);
+  const [confirm, setConfirm] = useState<'restart' | 'back' | null>(null);
   const running = clock.runningSince !== null;
   const started = clock.current !== null;
+  // Marca que o relógio foi descartado, para a pausa ao sair da tela não trazê-lo de volta.
+  const discarded = useRef(false);
+
+  const backToSettings = () => {
+    discarded.current = true;
+    onNew();
+  };
+  // RF-04.14: voltar sai do relógio para a configuração; depois de começar, pede confirmação.
+  const requestBack = () => (started ? setConfirm('back') : backToSettings());
 
   // Décimos de segundo abaixo de 10 s: o relógio atualiza a cada 0,1 s.
   useTicker(
@@ -61,8 +71,13 @@ export function ChessClockView({
 
   // Ao sair da tela ou minimizar o app, o relógio pausa e fica salvo.
   useOnLeave(() => {
-    if (clock.runningSince !== null) onChange(pauseChessClock(clock, Date.now()));
+    if (!discarded.current && clock.runningSince !== null) {
+      onChange(pauseChessClock(clock, Date.now()));
+    }
   });
+
+  // A seta do topo e o voltar do Android também levam para a configuração (RF-04.14).
+  usePreventRemove(true, requestBack);
 
   const side = (index: ChessSide) => (
     <ChessSideButton
@@ -101,31 +116,32 @@ export function ChessClockView({
           }
         />
         <PrimaryButton
-          label="Ritmo"
-          variant="danger"
+          label="Voltar"
+          icon="arrow-left"
+          variant="secondary"
           size="medium"
           style={styles.barButton}
-          accessibilityLabel={`Mudar ritmo (${formatTimeControl(clock.control)})`}
-          onPress={() => (started ? setConfirm('new') : onNew())}
+          accessibilityLabel={`Voltar para a configuração (${formatTimeControl(clock.control)})`}
+          onPress={requestBack}
         />
       </View>
       {side(1)}
 
       <ConfirmDialog
         visible={confirm !== null}
-        title={confirm === 'restart' ? 'Reiniciar o relógio?' : 'Mudar o ritmo?'}
+        title={confirm === 'restart' ? 'Reiniciar o relógio?' : 'Voltar para a configuração?'}
         message={
           confirm === 'restart'
             ? `Os dois lados voltam para ${formatTimeControl(clock.control)}.`
-            : 'O tempo dos dois lados é descartado e você volta para a configuração.'
+            : 'O tempo dos dois lados é descartado.'
         }
-        confirmLabel={confirm === 'restart' ? 'Reiniciar' : 'Mudar ritmo'}
+        confirmLabel={confirm === 'restart' ? 'Reiniciar' : 'Voltar'}
         tone="danger"
         onConfirm={() => {
           const action = confirm;
           setConfirm(null);
           if (action === 'restart') onChange(createChessClock(clock.control));
-          else onNew();
+          else backToSettings();
         }}
         onCancel={() => setConfirm(null)}
       />

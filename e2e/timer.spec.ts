@@ -108,10 +108,7 @@ test.describe('Timer (RF-04)', () => {
     await page.clock.fastForward(10_000);
     await expect(page.getByLabel('Lado de cima: 0:50')).toBeVisible();
 
-    // Ao sair e voltar, o relógio volta pausado.
-    await page.goBack();
-    await openMenuTab(page, 'Ferramentas');
-    await button(page, 'Timer').click();
+    await button(page, 'Pausar').click();
     await expect(button(page, 'Retomar')).toBeVisible();
     await button(page, 'Retomar').click();
     await page.clock.fastForward(51_000);
@@ -121,8 +118,34 @@ test.describe('Timer (RF-04)', () => {
     await button(page, 'Reiniciar').click();
     await button(page, 'Reiniciar').last().click();
     await expect(page.getByLabel('Lado de cima: 1:00')).toBeVisible();
-    await button(page, 'Mudar ritmo (1 | 1)').click();
+    // Antes de começar, "Voltar" leva direto para a configuração (RF-04.14).
+    await button(page, 'Voltar para a configuração (1 | 1)').click();
     await expect(button(page, 'Começar relógio')).toBeVisible();
+  });
+
+  test('relógio de xadrez: voltar com o tempo correndo vai para a configuração (RF-04.14)', async ({
+    page,
+  }) => {
+    await openMenuTab(page, 'Ferramentas');
+    await button(page, 'Timer').click();
+    await page.getByRole('radio', { name: 'Relógio de xadrez' }).click();
+    await button(page, 'Começar relógio').click();
+    await page.getByRole('button', { name: /^Lado de cima/ }).click();
+    await page.clock.fastForward(2_000);
+
+    // A seta do topo também volta para a configuração, pedindo confirmação.
+    await page.goBack();
+    await expect(visibleText(page, 'Voltar para a configuração?')).toBeVisible();
+    await button(page, 'Cancelar').click();
+    await expect(button(page, 'Pausar')).toBeVisible();
+
+    // Um toque em "Voltar" e a confirmação bastam: o relógio não reaparece pausado.
+    await button(page, 'Voltar para a configuração (5 | 0)').click();
+    await button(page, 'Voltar').last().click();
+    await expect(button(page, 'Começar relógio')).toBeVisible();
+    await page.clock.fastForward(1_000);
+    await expect(button(page, 'Começar relógio')).toBeVisible();
+    await expect(button(page, 'Retomar')).toHaveCount(0);
   });
 
   test('timer por turno na partida passa a vez sozinho (RF-04.6)', async ({ page }) => {
