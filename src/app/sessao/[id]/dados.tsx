@@ -197,7 +197,7 @@ export default function DiceScreen() {
             <PrimaryButton
               label="Zerar"
               icon="eraser"
-              variant="danger"
+              variant="warning"
               size="medium"
               onPress={() => setRawSelection({})}
             />

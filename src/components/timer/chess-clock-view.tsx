@@ -110,7 +110,7 @@ export function ChessClockView({
         <PrimaryButton
           label="Reiniciar"
           icon="restart"
-          variant="secondary"
+          variant="warning"
           size="medium"
           style={styles.barButton}
           onPress={() =>
@@ -138,7 +138,7 @@ export function ChessClockView({
             : 'O tempo dos dois lados é descartado.'
         }
         confirmLabel={confirm === 'restart' ? 'Reiniciar' : 'Voltar'}
-        tone="danger"
+        tone={confirm === 'restart' ? 'warning' : 'danger'}
         onConfirm={() => {
           const action = confirm;
           setConfirm(null);

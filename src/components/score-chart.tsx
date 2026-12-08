@@ -10,21 +10,18 @@ import {
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { PlayerColors, Spacing } from '@/constants/theme';
 import type { ScoreKey } from '@/domain/scoring';
 import { overlapOffsets, type ScoreTimeline } from '@/domain/timeline';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
- * Cores das linhas, na ordem fixa de quem pontua (paleta categórica validada para
- * daltonismo, com um tom para o tema claro e outro para o escuro). Passando de 8,
- * o gráfico mostra só os 8 primeiros colocados e a tabela mostra todos.
+ * Cores das linhas, na ordem fixa de quem pontua: as cores de jogador (RNF-11), com um
+ * tom para o tema claro e outro para o escuro. Passando de 8, o gráfico mostra só os
+ * 8 primeiros colocados e a tabela mostra todos.
  */
-export const SERIES_COLORS = {
-  light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
-  dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
-} as const;
+export const SERIES_COLORS = PlayerColors.line;
 export const MAX_SERIES = SERIES_COLORS.light.length;
 
 const HEIGHT = 220;

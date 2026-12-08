@@ -1,71 +1,101 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
 import { DatabaseProvider } from '@/components/database-provider';
+import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
+import { Colors } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
+/** Tema da navegação (cabeçalho, fundo) com as cores do app (RNF-11). */
+const NAVIGATION_THEMES = {
+  light: {
+    ...DefaultTheme,
+    colors: {
+      ...DefaultTheme.colors,
+      primary: Colors.light.accent,
+      background: Colors.light.background,
+    },
+  },
+  dark: {
+    ...DarkTheme,
+    colors: {
+      ...DarkTheme.colors,
+      primary: Colors.dark.accent,
+      background: Colors.dark.background,
+    },
+  },
+};
 
 export default function RootLayout() {
+  return (
+    <DatabaseProvider>
+      <ThemePreferenceProvider>
+        <Navigation />
+      </ThemePreferenceProvider>
+    </DatabaseProvider>
+  );
+}
+
+/** Navegação nas cores do tema escolhido (RNF-11). */
+function Navigation() {
   const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <DatabaseProvider>
-        <Stack>
-          <Stack.Screen name="index" options={{ headerShown: false }} />
-          <Stack.Screen name="sessao/nova" options={{ title: 'Nova sessão' }} />
-          <Stack.Screen name="sessao/[id]/index" options={{ title: 'Sessão' }} />
-          <Stack.Screen name="sessao/[id]/jogadores" options={{ title: 'Jogadores' }} />
-          <Stack.Screen name="sessao/[id]/sortear" options={{ title: 'Sortear times' }} />
-          <Stack.Screen name="sessao/[id]/times" options={{ title: 'Times' }} />
-          <Stack.Screen name="sessao/[id]/dados" options={{ title: 'Dados e moeda' }} />
-          <Stack.Screen name="sessao/[id]/jogada" options={{ title: 'Resultado' }} />
-          <Stack.Screen name="sessao/[id]/historico" options={{ title: 'Histórico de jogadas' }} />
-          <Stack.Screen name="sessao/[id]/dado" options={{ title: 'Dado personalizado' }} />
-          <Stack.Screen name="sessao/[id]/roleta" options={{ title: 'Roleta' }} />
-          <Stack.Screen name="sessao/[id]/roleta-lista" options={{ title: 'Lista da roleta' }} />
-          <Stack.Screen name="sessao/[id]/timer" options={{ title: 'Timer' }} />
-          <Stack.Screen name="sessao/[id]/contadores" options={{ title: 'Contadores' }} />
-          <Stack.Screen name="sessao/[id]/contador" options={{ title: 'Contador' }} />
-          <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
-          <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
-          <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
-          <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
-          <Stack.Screen
-            name="sessao/[id]/partida-evolucao"
-            options={{ title: 'Evolução do placar' }}
-          />
-          <Stack.Screen name="sessao/[id]/impostor" options={{ title: 'Placar do Impostor' }} />
-          <Stack.Screen
-            name="sessao/[id]/impostor-palavra"
-            options={{ title: 'Palavra secreta' }}
-          />
-          <Stack.Screen
-            name="sessao/[id]/impostor-palavras"
-            options={{ title: 'Rodada de palavras' }}
-          />
-          <Stack.Screen name="sessao/[id]/impostor-partida" options={{ title: 'Impostor' }} />
-          <Stack.Screen name="sessao/[id]/fodinha" options={{ title: 'Fodinha' }} />
-          <Stack.Screen name="sessao/[id]/fodinha-rodadas" options={{ title: 'Rodadas' }} />
-          <Stack.Screen name="sessao/[id]/partidas" options={{ title: 'Histórico de partidas' }} />
-          <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
-          <Stack.Screen name="novidades" options={{ title: 'Novidades' }} />
-          <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
-          <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
-          <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />
-          <Stack.Screen name="presets/importar" options={{ title: 'Importar preset' }} />
-          <Stack.Screen name="dicionario/index" options={{ title: 'Dicionário' }} />
-          <Stack.Screen name="dicionario/categoria" options={{ title: 'Categoria' }} />
-          <Stack.Screen name="dicionario/adicionar" options={{ title: 'Adicionar palavras' }} />
-          <Stack.Screen name="dicionario/palavra" options={{ title: 'Palavra' }} />
-          <Stack.Screen name="dicionario/compartilhar" options={{ title: 'Compartilhar' }} />
-          <Stack.Screen name="dicionario/qr" options={{ title: 'QR code' }} />
-          <Stack.Screen name="dicionario/ler-qr" options={{ title: 'Ler QR code' }} />
-          <Stack.Screen
-            name="sessao/[id]/partida-ajustes"
-            options={{ title: 'Ajustes da partida' }}
-          />
-          <Stack.Screen name="arquivadas/index" options={{ title: 'Sessões arquivadas' }} />
-          <Stack.Screen name="arquivadas/[id]" options={{ title: 'Sessão arquivada' }} />
-        </Stack>
-      </DatabaseProvider>
+    <ThemeProvider value={NAVIGATION_THEMES[colorScheme]}>
+      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      <Stack>
+        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="sessao/nova" options={{ title: 'Nova sessão' }} />
+        <Stack.Screen name="sessao/[id]/index" options={{ title: 'Sessão' }} />
+        <Stack.Screen name="sessao/[id]/jogadores" options={{ title: 'Jogadores' }} />
+        <Stack.Screen name="sessao/[id]/sortear" options={{ title: 'Sortear times' }} />
+        <Stack.Screen name="sessao/[id]/times" options={{ title: 'Times' }} />
+        <Stack.Screen name="sessao/[id]/dados" options={{ title: 'Dados e moeda' }} />
+        <Stack.Screen name="sessao/[id]/jogada" options={{ title: 'Resultado' }} />
+        <Stack.Screen name="sessao/[id]/historico" options={{ title: 'Histórico de jogadas' }} />
+        <Stack.Screen name="sessao/[id]/dado" options={{ title: 'Dado personalizado' }} />
+        <Stack.Screen name="sessao/[id]/roleta" options={{ title: 'Roleta' }} />
+        <Stack.Screen name="sessao/[id]/roleta-lista" options={{ title: 'Lista da roleta' }} />
+        <Stack.Screen name="sessao/[id]/timer" options={{ title: 'Timer' }} />
+        <Stack.Screen name="sessao/[id]/contadores" options={{ title: 'Contadores' }} />
+        <Stack.Screen name="sessao/[id]/contador" options={{ title: 'Contador' }} />
+        <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
+        <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
+        <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
+        <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
+        <Stack.Screen
+          name="sessao/[id]/partida-evolucao"
+          options={{ title: 'Evolução do placar' }}
+        />
+        <Stack.Screen name="sessao/[id]/impostor" options={{ title: 'Placar do Impostor' }} />
+        <Stack.Screen name="sessao/[id]/impostor-palavra" options={{ title: 'Palavra secreta' }} />
+        <Stack.Screen
+          name="sessao/[id]/impostor-palavras"
+          options={{ title: 'Rodada de palavras' }}
+        />
+        <Stack.Screen name="sessao/[id]/impostor-partida" options={{ title: 'Impostor' }} />
+        <Stack.Screen name="sessao/[id]/fodinha" options={{ title: 'Fodinha' }} />
+        <Stack.Screen name="sessao/[id]/fodinha-rodadas" options={{ title: 'Rodadas' }} />
+        <Stack.Screen name="sessao/[id]/partidas" options={{ title: 'Histórico de partidas' }} />
+        <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
+        <Stack.Screen name="novidades" options={{ title: 'Novidades' }} />
+        <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
+        <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
+        <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />
+        <Stack.Screen name="presets/importar" options={{ title: 'Importar preset' }} />
+        <Stack.Screen name="dicionario/index" options={{ title: 'Dicionário' }} />
+        <Stack.Screen name="dicionario/categoria" options={{ title: 'Categoria' }} />
+        <Stack.Screen name="dicionario/adicionar" options={{ title: 'Adicionar palavras' }} />
+        <Stack.Screen name="dicionario/palavra" options={{ title: 'Palavra' }} />
+        <Stack.Screen name="dicionario/compartilhar" options={{ title: 'Compartilhar' }} />
+        <Stack.Screen name="dicionario/qr" options={{ title: 'QR code' }} />
+        <Stack.Screen name="dicionario/ler-qr" options={{ title: 'Ler QR code' }} />
+        <Stack.Screen
+          name="sessao/[id]/partida-ajustes"
+          options={{ title: 'Ajustes da partida' }}
+        />
+        <Stack.Screen name="arquivadas/index" options={{ title: 'Sessões arquivadas' }} />
+        <Stack.Screen name="arquivadas/[id]" options={{ title: 'Sessão arquivada' }} />
+      </Stack>
     </ThemeProvider>
   );
 }
