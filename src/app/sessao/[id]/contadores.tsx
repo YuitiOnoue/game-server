@@ -84,7 +84,7 @@ export default function CountersScreen() {
           <PrimaryButton
             label="Zerar todos"
             icon="eraser"
-            variant="danger"
+            variant="warning"
             onPress={() => setReset({ type: 'all' })}
           />
         )}
@@ -99,7 +99,7 @@ export default function CountersScreen() {
             : 'Todos os contadores de todos os tipos voltam ao valor inicial.'
         }
         confirmLabel="Zerar"
-        tone="danger"
+        tone="warning"
         onConfirm={confirmReset}
         onCancel={() => setReset(null)}
       />
@@ -196,7 +196,7 @@ function CounterCard({
         label={`Zerar ${type.name}`}
         icon="eraser"
         size="medium"
-        variant="secondary"
+        variant="warning"
         onPress={onReset}
       />
     </View>

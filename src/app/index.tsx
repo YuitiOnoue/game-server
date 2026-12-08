@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHANGELOG } from '@/constants/changelog';
@@ -22,7 +23,19 @@ import {
   setSetting,
   WHATS_NEW_SEEN_VERSION,
 } from '@/db/settings-repository';
+import type { ThemePreference } from '@/domain/theme-preference';
+import { useThemePreference } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
+
+const THEME_OPTIONS = [
+  {
+    value: 'system',
+    label: 'Automático',
+    description: 'Segue o modo claro ou escuro do aparelho.',
+  },
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Escuro' },
+] as const satisfies readonly { value: ThemePreference; label: string; description?: string }[];
 
 // Versão do app (RNF-09): no aparelho vem do build nativo; na prévia web, do app.json.
 const rawVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version;
@@ -34,6 +47,7 @@ export default function HomeScreen() {
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
   const theme = useTheme();
+  const { preference, setPreference } = useThemePreference();
 
   // Novidades (RNF-10): abre sozinha uma vez depois de cada atualização.
   useEffect(() => {
@@ -96,6 +110,17 @@ export default function HomeScreen() {
           />
         </ThemedView>
 
+        {/* Tema do app (RNF-11). */}
+        <ThemedView style={styles.themeChoice}>
+          <SegmentedControl
+            label="Tema"
+            accessibilityLabel="Tema"
+            options={THEME_OPTIONS}
+            value={preference}
+            onChange={setPreference}
+          />
+        </ThemedView>
+
         {/* Tocar na versão abre as Novidades (RNF-10). */}
         {appVersion && (
           <Pressable
@@ -107,7 +132,7 @@ export default function HomeScreen() {
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               {appVersion}
             </ThemedText>
-            <ThemedText type="smallBold" style={[styles.center, { color: theme.accent }]}>
+            <ThemedText type="smallBold" style={[styles.center, { color: theme.onAccentSoft }]}>
               Novidades
             </ThemedText>
           </Pressable>
@@ -140,6 +165,9 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: Spacing.three,
+  },
+  themeChoice: {
+    marginTop: Spacing.four,
   },
   version: {
     marginTop: Spacing.four,

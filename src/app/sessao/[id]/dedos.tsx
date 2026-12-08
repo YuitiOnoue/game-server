@@ -11,7 +11,7 @@ import {
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { PlayerColors, Spacing } from '@/constants/theme';
 import {
   fingersChanged,
   fingersTick,
@@ -24,17 +24,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const CIRCLE = 96;
-/** Cores dos círculos, uma por dedo, em ordem de chegada. */
-const COLORS = [
-  '#E5484D',
-  '#0090FF',
-  '#30A46C',
-  '#F76B15',
-  '#8E4EC6',
-  '#FFC53D',
-  '#12A594',
-  '#D6409F',
-];
+/** Cores dos círculos, uma por dedo, em ordem de chegada: as cores de jogador (RNF-11). */
+const COLORS = PlayerColors.fill;
 
 type Finger = { x: number; y: number; color: string };
 

@@ -14,9 +14,10 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   /**
    * Todo botão tem cor, para não se confundir com texto ou aviso (RNF-06):
    * `primary` azul cheio, `secondary` azul claro, `danger` vermelho claro para
-   * ações que encerram ou apagam algo.
+   * ações que encerram ou apagam algo, `warning` âmbar claro para ações que zeram
+   * algo que dá para refazer (RNF-11).
    */
-  variant?: 'primary' | 'secondary' | 'danger';
+  variant?: 'primary' | 'secondary' | 'danger' | 'warning';
   /** `medium` para botões ao lado de campos de texto. */
   size?: 'large' | 'medium';
   /**
@@ -44,6 +45,7 @@ export function PrimaryButton({
     primary: { bg: theme.accent, fg: theme.onAccent },
     secondary: { bg: theme.accentSoft, fg: theme.onAccentSoft },
     danger: { bg: theme.dangerSoft, fg: theme.onDangerSoft },
+    warning: { bg: theme.warningSoft, fg: theme.onWarningSoft },
   }[variant];
 
   return (

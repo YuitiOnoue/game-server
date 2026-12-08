@@ -12,8 +12,8 @@ type ConfirmDialogProps = {
   confirmLabel: string;
   /** `null` esconde o botão de cancelar (diálogo apenas informativo). */
   cancelLabel?: string | null;
-  /** `danger` destaca ações irreversíveis (ex.: excluir). */
-  tone?: 'default' | 'danger';
+  /** `danger` destaca ações irreversíveis (ex.: excluir); `warning`, as que zeram algo (RNF-11). */
+  tone?: 'default' | 'danger' | 'warning';
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -54,6 +54,7 @@ export function ConfirmDialog({
             <PrimaryButton
               label={confirmLabel}
               size="medium"
+              variant={tone === 'warning' ? 'warning' : 'primary'}
               onPress={onConfirm}
               style={tone === 'danger' ? { backgroundColor: theme.danger } : undefined}
             />
