@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Disparada pela Action "Atualizar PRs" depois de atualizar um PR.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
