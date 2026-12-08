@@ -321,7 +321,11 @@ export default function DrawTeamsScreen() {
             {error}
           </ThemedText>
         )}
-        <PrimaryButton label={mode === 'manual' ? 'Confirmar times' : 'Sortear'} onPress={draw} />
+        <PrimaryButton
+          label={mode === 'manual' ? 'Confirmar times' : 'Sortear'}
+          icon={mode === 'manual' ? 'check' : 'shuffle-variant'}
+          onPress={draw}
+        />
       </SafeAreaView>
 
       <ConfirmDialog

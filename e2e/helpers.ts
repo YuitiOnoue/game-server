@@ -34,3 +34,10 @@ export function visibleText(page: Page, text: string | RegExp) {
 export async function openMenuTab(page: Page, name: 'Jogar' | 'Ferramentas' | 'Sessão') {
   await page.getByRole('tab', { name, exact: true }).filter({ visible: true }).click();
 }
+
+/** Volta do menu da sessão para a tela inicial, confirmando a pergunta (RF-01.14). */
+export async function leaveSession(page: Page) {
+  await page.goBack();
+  await page.getByRole('button', { name: 'Voltar', exact: true }).filter({ visible: true }).click();
+  await expect(page.getByText('Iniciar sessão').filter({ visible: true })).toBeVisible();
+}

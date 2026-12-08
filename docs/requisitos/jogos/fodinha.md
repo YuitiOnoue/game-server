@@ -32,7 +32,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 - FOD-03.3 Depois de guardar, as apostas voltam a 0 e a rodada atual sobe 1.
 
 ### FOD-04 — Rodadas
-- FOD-04.1 O botão **"Rodadas"** abre as rodadas fechadas, da mais recente para a primeira. Cada rodada é uma tabela com uma linha por jogador: a aposta e a variação de vidas (ex.: "Rodada 3 · Beltrano · apostou 5 · −2").
+- FOD-04.1 O ícone de tabela no canto superior direito (**"Rodadas"**) abre as rodadas fechadas, da mais recente para a primeira. Cada rodada é uma tabela com uma linha por jogador: a aposta e a variação de vidas (ex.: "Rodada 3 · Beltrano · apostou 5 · −2").
 - FOD-04.2 A tabela é só de consulta.
 
 ### FOD-05 — Desfazer
@@ -40,7 +40,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 
 ### FOD-06 — Salvar e encerrar
 - FOD-06.1 O jogo em andamento fica salvo na sessão e volta igual ao reabrir o app (RF-01.6).
-- FOD-06.2 **"Encerrar Fodinha"** pede confirmação e tira o jogo da sessão. As vidas finais vão para o histórico de partidas (RF-09.4); a Fodinha não vai para o placar, a colocação, o ranking nem o resumo da sessão.
+- FOD-06.2 **"Encerrar Fodinha"**, no rodapé fixo ao lado de "Desfazer", pede confirmação e tira o jogo da sessão. As vidas finais vão para o histórico de partidas (RF-09.4); a Fodinha não vai para o placar, a colocação, o ranking nem o resumo da sessão.
 - FOD-06.3 Jogador que entra na sessão durante o jogo aparece com as vidas iniciais e aposta 0. Quem sai some da tela, mas continua nas rodadas já fechadas.
 
 ## Fluxo de telas
@@ -49,9 +49,9 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 [Nova partida] ──► Jogo "Fodinha" ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha]
 [Fodinha]: Vidas e Aposta (− e +) por jogador, rodada e soma das apostas no topo
    ├─ "Fechar rodada" ──► guarda a rodada, zera as apostas, rodada + 1
-   ├─ "Rodadas" ──► [Rodadas] (tabela)
-   ├─ "Desfazer"
-   └─ "Encerrar Fodinha" ──► confirmação ──► [Menu principal]
+   ├─ ícone de tabela no topo ──► [Rodadas] (tabela)
+   ├─ "Desfazer" (rodapé)
+   └─ "Encerrar Fodinha" (rodapé) ──► confirmação ──► [Menu principal]
 ```
 
 ## Regras confirmadas
@@ -61,6 +61,7 @@ Decisões do Yuiti (2026-12-06):
 - Vidas e apostas são contadores simples gerenciados à mão pelo mestre.
 - A soma das apostas aparece na tela.
 - "Fechar rodada" registra em qual rodada cada um apostou quanto e perdeu quantas vidas.
+- 2026-12-08 (Yuiti): "Rodadas" vira ícone no topo, e "Encerrar Fodinha" vai para o rodapé fixo, ao lado de "Desfazer" (FOD-04.1, FOD-06.2).
 
 Decisão da implementação (2026-12-06), a validar:
 - Como o Impostor, a Fodinha começa pela "Nova partida" e pode ficar aberta junto com partidas de placar e com o Impostor (uma por jogo, RF-01.3).

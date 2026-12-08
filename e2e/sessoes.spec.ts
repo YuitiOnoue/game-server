@@ -1,22 +1,22 @@
 import { expect, test } from './fixtures';
 
-import { createSession, openHome, openMenuTab } from './helpers';
+import { createSession, leaveSession, openHome, openMenuTab } from './helpers';
 
 test.describe('Sessões abertas (RF-01.11)', () => {
   test('"Retomar sessão" só aparece quando há sessão aberta', async ({ page }) => {
     await openHome(page);
     await expect(page.getByText('Retomar sessão')).toHaveCount(0);
     await createSession(page, 'Truco', ['Ana']);
-    await page.goBack();
+    await leaveSession(page);
     await expect(page.getByText('Retomar sessão')).toBeVisible();
   });
 
   test('lista sessões, marca a atual e troca a sessão ativa', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Truco', ['Ana', 'Bruno']);
-    await page.goBack();
+    await leaveSession(page);
     await createSession(page, 'Imagem e Ação', ['Carla']);
-    await page.goBack();
+    await leaveSession(page);
 
     await page.getByText('Retomar sessão').click();
     const cards = page.getByRole('button', { name: /criada em/ });
@@ -40,8 +40,7 @@ test.describe('Sessões abertas (RF-01.11)', () => {
     await expect(page).toHaveURL(/\/sessao\/\d+$/);
     await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 
-    // Depois de trocar, "voltar" leva à tela inicial.
-    await page.goBack();
-    await expect(page.getByText('Iniciar sessão')).toBeVisible();
+    // Depois de trocar, "voltar" (com a confirmação do RF-01.14) leva à tela inicial.
+    await leaveSession(page);
   });
 });

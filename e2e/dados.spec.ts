@@ -28,7 +28,7 @@ async function createDie(page: Page, name: string, faces: string[]) {
   for (let i = 6; i < faces.length; i++) await button(page, 'Aumentar quantidade de faces').click();
   for (const [i, face] of faces.entries()) await page.getByLabel(`Face ${i + 1}`).fill(face);
   await button(page, 'Salvar dado').click();
-  await expect(visibleText(page, 'Histórico de jogadas')).toBeVisible();
+  await expect(button(page, 'Adicionar dado personalizado')).toBeVisible();
 }
 
 test.describe('Dados e moeda (RF-06)', () => {

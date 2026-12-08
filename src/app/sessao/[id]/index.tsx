@@ -1,5 +1,12 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import {
+  router,
+  Stack,
+  useIsFocused,
+  useLocalSearchParams,
+  useNavigation,
+  usePreventRemove,
+} from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -35,7 +42,7 @@ import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
 import { useTheme } from '@/hooks/use-theme';
 
-type Dialog = 'archive' | null;
+type Dialog = 'archive' | 'leave' | null;
 
 /** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
 export default function SessionMenuScreen() {
@@ -73,6 +80,30 @@ export default function SessionMenuScreen() {
   );
   const session = sessionRows[0];
   const lastDraw = useLastDraw(db, sessionId);
+
+  // RF-01.14: a seta do topo e o voltar do Android pedem confirmação antes de ir para a
+  // tela inicial. Só vale com o menu em foco: "Trocar sessão" limpa a pilha com o menu
+  // fora de foco e segue direto. A saída confirmada (ou o encerramento da sessão) roda
+  // depois que a trava sai, senão a própria saída cairia na trava de novo.
+  const navigation = useNavigation();
+  type LeaveAction = Parameters<typeof navigation.dispatch>[0];
+  const isFocused = useIsFocused();
+  const pendingLeave = useRef<LeaveAction | null>(null);
+  const [exit, setExit] = useState<LeaveAction | 'archive' | null>(null);
+  usePreventRemove(isFocused && session?.status === 'open' && exit === null, ({ data }) => {
+    pendingLeave.current = data.action;
+    setDialog('leave');
+  });
+  useEffect(() => {
+    if (exit === null) return;
+    if (exit === 'archive') {
+      router.dismissAll();
+      // Mostra o resumo da sessão ao encerrar (RF-01.8).
+      router.push({ pathname: '/arquivadas/[id]', params: { id: String(sessionId) } });
+    } else {
+      navigation.dispatch(exit);
+    }
+  }, [exit, navigation, sessionId]);
 
   // Abrir a sessão a torna a sessão ativa (RF-01.11).
   useEffect(() => {
@@ -120,9 +151,7 @@ export default function SessionMenuScreen() {
   const archive = () => {
     setDialog(null);
     archiveSession(db, sessionId);
-    router.dismissAll();
-    // Mostra o resumo da sessão ao encerrar (RF-01.8).
-    router.push({ pathname: '/arquivadas/[id]', params: { id: String(sessionId) } });
+    setExit('archive');
   };
 
   return (
@@ -286,6 +315,22 @@ export default function SessionMenuScreen() {
         confirmLabel="Encerrar"
         onConfirm={archive}
         onCancel={() => setDialog(null)}
+      />
+      <ConfirmDialog
+        visible={dialog === 'leave'}
+        title="Voltar para a tela inicial?"
+        message="A sessão continua salva e você pode reabrir depois."
+        confirmLabel="Voltar"
+        onConfirm={() => {
+          setDialog(null);
+          const action = pendingLeave.current;
+          pendingLeave.current = null;
+          if (action) setExit(action);
+        }}
+        onCancel={() => {
+          pendingLeave.current = null;
+          setDialog(null);
+        }}
       />
     </ThemedView>
   );

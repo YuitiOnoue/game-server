@@ -84,12 +84,14 @@ export function PlayerClockView({
         {running ? (
           <PrimaryButton
             label="Próximo"
+            icon="skip-next"
             style={styles.next}
             onPress={() => onChange(nextPlayer(clock, Date.now()))}
           />
         ) : (
           <PrimaryButton
             label={clock.started ? 'Retomar' : 'Iniciar'}
+            icon="play"
             style={styles.next}
             onPress={() => onChange(startClock(clock, Date.now()))}
           />
@@ -125,17 +127,25 @@ export function PlayerClockView({
       {running && (
         <PrimaryButton
           label="Pausar"
+          icon="pause"
           variant="secondary"
           onPress={() => onChange(pauseClock(clock, Date.now()))}
         />
       )}
-      <PrimaryButton label="Novo relógio" variant="danger" onPress={() => setConfirmNew(true)} />
+      {/* RF-04.14: "Voltar" descarta o relógio e volta para a configuração, com confirmação. */}
+      <PrimaryButton
+        label="Voltar"
+        icon="arrow-left"
+        variant="secondary"
+        accessibilityLabel="Voltar para a configuração"
+        onPress={() => setConfirmNew(true)}
+      />
 
       <ConfirmDialog
         visible={confirmNew}
-        title="Começar um novo relógio?"
-        message="O tempo de todos é descartado e você volta para a configuração."
-        confirmLabel="Novo relógio"
+        title="Voltar para a configuração?"
+        message="O tempo de todos é descartado."
+        confirmLabel="Voltar"
         tone="danger"
         onConfirm={() => {
           setConfirmNew(false);
