@@ -21,8 +21,8 @@ Um dicionário de palavras para os jogos falados, com categoria, dica e palavras
 - RF-08.7 **Escolher a categoria em cada jogo:** o jogo que usa o dicionário mostra a escolha **"Categoria"**, com as categorias que têm palavras e a opção **"Todas (aleatório)"** (padrão), que sorteia entre todas as palavras. A escolha fica salva com a configuração do jogo.
 - RF-08.8 **Utilitário "Palavras":** na aba Ferramentas e como atalho de preset (RF-10.1). Serve para Mímica, palavra proibida e jogos de descrever, sem um jogo próprio.
   - O usuário escolhe a **"Categoria"** (com "Todas (aleatório)", como no RF-08.7) e liga ou não **"Mostrar palavras proibidas"**. A tela mostra quantas palavras ainda não saíram na sessão (RF-08.3).
-  - **"Sortear palavra"** esconde a palavra atrás de um botão **"Toque para ver a palavra"**; só quem vai jogar olha. Aparecem a categoria, a palavra e, com a opção ligada, as proibidas.
-  - **"Esconder"** cobre a palavra de novo, **"Próxima palavra"** sorteia outra (escondida) e **"Mudar categoria"** volta para as opções.
+  - **"Sortear palavra"** esconde a palavra atrás do cartão **"Segure para ver a palavra"**; só quem vai jogar olha. A palavra aparece **só enquanto o dedo segura o cartão** e some ao soltar. Aparecem a categoria, a palavra e, com a opção ligada, as proibidas. Na web, segurar não abre o menu do navegador nem seleciona o texto. Com leitor de tela, o toque duplo alterna entre mostrar e esconder.
+  - **"Próxima palavra"** sorteia outra (escondida) e **"Mudar categoria"** volta para as opções.
   - O sorteio é secreto: não entra no histórico de jogadas.
 - RF-08.9 **QR code de uma categoria:** o botão **"QR code"** da categoria mostra um QR code com o mesmo texto do "Compartilhar" (RF-08.5). No outro aparelho, **"Ler QR code"** em "Adicionar palavras" abre a câmera e cola o texto lido, para conferir a prévia e salvar. Funciona sem rede.
   - Só para categorias pequenas: até 1.400 bytes de texto (cerca de 30 palavras com dica e proibidas). Acima disso, a tela avisa e sugere o "Compartilhar".
@@ -33,3 +33,4 @@ Um dicionário de palavras para os jogos falados, com categoria, dica e palavras
 
 - 2026-12-06: dicionário global, uma categoria por palavra, colar uma por linha com prévia, compartilhar em texto (QR depois), lista inicial com 6 categorias e "Restaurar lista inicial", Impostor com origem "Dicionário", Local secreto usa a categoria "Lugares", utilitário "Palavras" para Mímica e palavra proibida, sem repetir na sessão. Ordem: dicionário e Impostor primeiro, depois o utilitário, por último o QR code.
 - 2026-12-06: cada jogo escolhe a categoria, com a opção "Todas (aleatório)" (RF-08.7).
+- 2026-12-08: no utilitário Palavras, a palavra aparece só enquanto o dedo segura o cartão, em vez de abrir com um toque (RF-08.8).

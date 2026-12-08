@@ -19,7 +19,9 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await openHome(page);
   });
 
-  test('sorteia escondido, mostra as proibidas e não repete (RF-08.8)', async ({ page }) => {
+  test('mostra a palavra só enquanto segura, com as proibidas, e não repete (RF-08.8)', async ({
+    page,
+  }) => {
     await addCategory(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose\nUp ; Balões');
     await page.goBack();
     await createSession(page, 'Noite', ['Ana', 'Bruno']);
@@ -32,9 +34,10 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await page.getByRole('checkbox', { name: 'Mostrar palavras proibidas' }).click();
     await button(page, 'Sortear palavra').click();
 
-    // A palavra fica escondida até alguém tocar.
+    // A palavra fica escondida e só aparece enquanto alguém segura o cartão.
     await expect(visibleText(page, /Titanic|Up/)).toHaveCount(0);
-    await button(page, 'Toque para ver a palavra').click();
+    await button(page, 'Segure para ver a palavra').hover();
+    await page.mouse.down();
     const word = page
       .getByRole('heading')
       .filter({ visible: true })
@@ -44,11 +47,17 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     if (first === 'Titanic') await expect(visibleText(page, 'gelo · Rose')).toBeVisible();
     else await expect(visibleText(page, 'Esta palavra não tem palavras proibidas.')).toBeVisible();
 
+    // Soltou: a palavra some de novo.
+    await page.mouse.up();
+    await expect(word).toHaveCount(0);
+    await expect(button(page, 'Segure para ver a palavra')).toBeVisible();
+
     // RF-08.3: a próxima é a outra palavra; depois a lista recomeça com aviso.
-    await button(page, 'Esconder').click();
     await button(page, 'Próxima palavra').click();
-    await button(page, 'Toque para ver a palavra').click();
+    await button(page, 'Segure para ver a palavra').hover();
+    await page.mouse.down();
     await expect(word).toHaveText(first === 'Titanic' ? 'Up' : 'Titanic');
+    await page.mouse.up();
     await expect(
       visibleText(
         page,
@@ -100,5 +109,31 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     );
     await expect(page.getByLabel('Prévia')).toHaveText('1 nova');
     await expect(button(page, 'Ler QR code')).toBeVisible();
+  });
+});
+
+test.describe('Palavras no celular (RF-08.8)', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 412, height: 839 } });
+
+  test('com o dedo, mostra enquanto segura e esconde ao soltar', async ({ page, browserName }) => {
+    // O toque segurado é simulado pelo protocolo do Chromium.
+    test.skip(browserName !== 'chromium', 'toque segurado só no Chromium');
+    await openHome(page);
+    await createSession(page, 'Noite', ['Ana', 'Bruno']);
+    await openMenuTab(page, 'Ferramentas');
+    await button(page, 'Palavras').click();
+    await button(page, 'Sortear palavra').click();
+
+    const card = button(page, 'Segure para ver a palavra');
+    const box = (await card.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    // Segura mais que um toque longo: a palavra continua na tela.
+    await page.waitForTimeout(1000);
+    await expect(button(page, 'Palavra sorteada')).toBeVisible();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(card).toBeVisible();
+    await expect(button(page, 'Palavra sorteada')).toHaveCount(0);
   });
 });
