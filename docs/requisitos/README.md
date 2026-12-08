@@ -84,10 +84,10 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |
-| RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 7 | Planejado |
-| RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 8 | Planejado |
+| RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Planejado |
+| RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Planejado |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
-| IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 7 | Planejado |
+| IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Planejado |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Atalho "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |

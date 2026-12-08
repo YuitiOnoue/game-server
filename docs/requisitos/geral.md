@@ -18,7 +18,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 | Modo | Descrição | Prioridade |
 |---|---|---|
 | **Standalone (passa e repassa)** | Um único celular é usado por todos e passado de jogador para jogador. | **Fases 1 a 6** |
-| **Online (opcional)** | O celular do host roda o jogo e os outros jogadores entram pelo navegador, pela internet, para ver os próprios segredos e votar ([modo-online.md](funcionalidades/modo-online.md)). | **Fase 7** |
+| **Online (opcional)** | O celular do host roda o jogo e os outros jogadores entram pelo navegador, pela internet, para ver os próprios segredos e votar ([modo-online.md](funcionalidades/modo-online.md)). | **Fase 8** |
 
 ## 3. Conceitos e fluxo principal
 
@@ -74,7 +74,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 
 ## 7. Roadmap em fases
 
-A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offline**; a fase 7 acrescenta o modo online, opcional, e a fase 8 publica o app no navegador. Os requisitos de cada fase e o status de cada um estão no [registro de IDs](README.md#registro-de-ids).
+A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offline**; a fase 7 publica o app no navegador e a fase 8 acrescenta o modo online, opcional, que usa a página da versão web para os convidados. Os requisitos de cada fase e o status de cada um estão no [registro de IDs](README.md#registro-de-ids).
 
 | Fase | Entrega | Status |
 |---|---|---|
@@ -84,10 +84,10 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **4. Utilitários** | Timer (por turno, por jogador, relógio de xadrez e na partida), roleta com ou sem reposição, sorteio de quem começa, contadores, dedos na tela | Implementada (em validação) |
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
 | **6. Novos jogos** | Dicionário de palavras, histórico de partidas, Local secreto como atalho do Impostor ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)) | Implementada (em validação) |
-| **7. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
-| **8. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Planejada |
+| **7. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Planejada |
+| **8. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Planejada |
 
-**Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
+**Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
 **Futuro / despriorizado:** funções secretas ([RF-07](funcionalidades/funcoes-secretas.md)), perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
 
