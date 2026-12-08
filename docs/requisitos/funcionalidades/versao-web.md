@@ -16,6 +16,7 @@ O app completo publicado como página web, para que qualquer pessoa conduza a se
 - RF-15.8 **Nova versão:** quando sai uma versão nova, o app mostra "Nova versão disponível" com o botão **Atualizar**, sem perder os dados.
 - RF-15.9 **Cópia de segurança:** exportar todos os dados num arquivo e importar esse arquivo em outro navegador ou aparelho.
 - RF-15.10 **Publicação automática:** cada merge na `main` publica a versão web nova, depois de a CI passar.
+- RF-15.11 **Cabeçalhos de segurança:** a página só roda scripts do próprio endereço (Content-Security-Policy), não pode ser aberta dentro de outro site e não envia o endereço visitado a outros sites. A única origem externa liberada é a de onde o leitor de QR baixa o seu leitor em navegadores que não têm um próprio. Os cabeçalhos ficam em `public/_headers`.
 
 ## Regras confirmadas
 
