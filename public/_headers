@@ -1,3 +1,13 @@
+# Cabeçalhos da versão web (RF-15.1), aplicados pela Cloudflare a todos os arquivos.
+# COOP/COEP: o expo-sqlite precisa de isolamento entre origens no navegador.
+# CSP e demais: segurança (RF-15.11). 'wasm-unsafe-eval' é o banco (wa-sqlite) e o leitor de
+# QR; 'unsafe-inline' em style-src é o react-native-web, que injeta estilos em tempo de
+# execução; jsDelivr é de onde o leitor de QR do expo-camera baixa o wasm em navegadores
+# sem leitor nativo.
 /*
   Cross-Origin-Embedder-Policy: require-corp
   Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://fastly.jsdelivr.net; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=(), usb=()
