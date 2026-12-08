@@ -131,7 +131,7 @@ export default function FingersScreen() {
         </View>
         <View style={styles.actionBox}>
           {state.phase === 'done' ? (
-            <PrimaryButton label="Jogar de novo" onPress={playAgain} />
+            <PrimaryButton label="Jogar de novo" icon="replay" onPress={playAgain} />
           ) : (
             // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
             <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>

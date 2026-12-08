@@ -47,7 +47,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
 | RNF-05 | Sem conta e sem coleta de dados. O único servidor é a sala do modo online (RF-14), que repassa mensagens e não guarda nada depois que a sala fecha. |
-| RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. **Botão sempre tem cor** (azul cheio, azul claro ou, para ações que encerram ou apagam, vermelho claro); aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde *(decidido em 2026-12-05)*. Escolha de opção única não parece botão: as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada *(decidido em 2026-12-06)*. Os botões da tela inicial, do menu da sessão e da partida (incluindo o timer por turno e as janelas da partida), e as abas do menu da sessão, têm um **ícone desenhado** à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível. Botão novo nessas telas ganha ícone *(decidido em 2026-12-06)*. |
+| RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. **Botão sempre tem cor** (azul cheio, azul claro ou, para ações que encerram ou apagam, vermelho claro); aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde *(decidido em 2026-12-05)*. Escolha de opção única não parece botão: as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada *(decidido em 2026-12-06)*. Os botões da tela inicial, do menu da sessão, da partida (incluindo o timer por turno e as janelas da partida), da Nova partida, do sorteio de times e dos utilitários, e as abas do menu da sessão, têm um **ícone desenhado** à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível. Botão novo nessas telas ganha ícone *(decidido em 2026-12-06; ampliado em 2026-12-08)*. Atalho para uma tela de consulta (histórico de jogadas dos Dados e da Roleta, rodadas da Fodinha, evolução do placar) fica só como **ícone no canto superior direito** do cabeçalho *(decidido em 2026-12-08)*. |
 | RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 | RNF-09 | **Versão visível.** A tela inicial mostra no rodapé a versão do app e o número do build (ex.: "v0.5.0 (build 12)"), para saber qual APK está instalado. Como a versão é escolhida e publicada está no [README](../../README.md#versionamento) *(decidido em 2026-12-06)*. |
@@ -114,6 +114,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
                         └─ "Restaurar lista inicial"
 
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
+   ├─ seta do topo ou voltar do Android ──► "Voltar para a tela inicial?" ──► [Tela inicial]
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
@@ -130,15 +131,15 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      (fluxo completo em jogos/impostor.md)
    │      Nova partida com "Local secreto" (4+ jogadores) ──► a mesma configuração, já preenchida (LOC-09) ──► "Começar Local secreto" ──► [Distribuição secreta]
    ├─ Nova partida com "Fodinha" (2+ jogadores) ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
-   │      ├─ "Rodadas" ──► [Rodadas da Fodinha]
+   │      ├─ ícone de tabela no topo ──► [Rodadas da Fodinha]
    │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► "Voltar" ──► [Tela de dados]
    │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
-   │  │                       └─ "Histórico" ──► [Histórico da sessão]
+   │  │                       └─ ícone de histórico no topo ──► [Histórico da sessão]
    │  ├─ "Roleta" ──► [Roleta] (jogadores, letras ou listas) ──► "Girar" ──► resultado na mesma tela
    │  │                ├─ "Nova lista" / "Editar lista" ──► [Lista da roleta]
-   │  │                └─ "Histórico de jogadas" ──► [Histórico da sessão]
+   │  │                └─ ícone de histórico no topo ──► [Histórico da sessão]
    │  ├─ "Timer" ──► [Timer] (por turno; por jogador ou relógio de xadrez: "Começar relógio" ──► [Relógio] ou [Relógio de xadrez], que volta para [Timer])
    │  ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
    │  ├─ "Dedos na tela" ──► [Dedos na tela]

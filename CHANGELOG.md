@@ -6,6 +6,10 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 
 - Versão web: o app também abre no navegador.
 
+## 0.15.3
+
+- Mais ícones nos botões e confirmação ao sair da sessão.
+
 ## 0.15.2
 
 - Evolução do placar: nenhuma linha some atrás de outra.

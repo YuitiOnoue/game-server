@@ -1,9 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
+import { HeaderIconButton } from '@/components/header-icon-button';
 import { IconButton } from '@/components/icon-button';
 import { PrimaryButton } from '@/components/primary-button';
 import { Stepper } from '@/components/stepper';
@@ -121,6 +122,18 @@ export default function DiceScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      {/* Histórico de jogadas como ícone no topo (RF-06.11). */}
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderIconButton
+              icon="history"
+              accessibilityLabel="Histórico de jogadas"
+              onPress={() => router.push({ pathname: '/sessao/[id]/historico', params })}
+            />
+          ),
+        }}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         {dice.map((die) => {
           const isCustom = die.key.startsWith('custom:');
@@ -168,13 +181,9 @@ export default function DiceScreen() {
         <View style={styles.actions}>
           <PrimaryButton
             label="Adicionar dado personalizado"
+            icon="plus"
             variant="secondary"
             onPress={() => router.push({ pathname: '/sessao/[id]/dado', params })}
-          />
-          <PrimaryButton
-            label="Histórico de jogadas"
-            variant="secondary"
-            onPress={() => router.push({ pathname: '/sessao/[id]/historico', params })}
           />
         </View>
       </ScrollView>
@@ -187,13 +196,14 @@ export default function DiceScreen() {
           {count > 0 && (
             <PrimaryButton
               label="Zerar"
-              variant="secondary"
+              icon="eraser"
+              variant="danger"
               size="medium"
               onPress={() => setRawSelection({})}
             />
           )}
         </View>
-        <PrimaryButton label="Jogar" disabled={count === 0} onPress={play} />
+        <PrimaryButton label="Jogar" icon="dice-multiple" disabled={count === 0} onPress={play} />
       </SafeAreaView>
     </ThemedView>
   );

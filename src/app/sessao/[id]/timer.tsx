@@ -134,6 +134,7 @@ export default function TimerScreen() {
             {settingsCard}
             <PrimaryButton
               label="Começar relógio"
+              icon="play"
               onPress={() => updateChessClock(createChessClock(settings.chess))}
             />
           </>
@@ -276,7 +277,7 @@ function NewPlayerClock({
       <Notice
         text={`Cada jogador tem ${formatSeconds(settings.seconds)}, ${order}. Toque em "Próximo" ao terminar a sua vez. ${reset}`}
       />
-      <PrimaryButton label="Começar relógio" onPress={onStart} />
+      <PrimaryButton label="Começar relógio" icon="play" onPress={onStart} />
     </>
   );
 }

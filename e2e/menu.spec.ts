@@ -36,4 +36,23 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
   });
+
+  test('a seta do topo pede confirmação antes de voltar para a tela inicial (RF-01.14)', async ({
+    page,
+  }) => {
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno']);
+
+    await page.goBack();
+    await expect(visibleText(page, 'Voltar para a tela inicial?')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar' }).filter({ visible: true }).click();
+    await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
+
+    await page.goBack();
+    await page
+      .getByRole('button', { name: 'Voltar', exact: true })
+      .filter({ visible: true })
+      .click();
+    await expect(visibleText(page, 'Iniciar sessão')).toBeVisible();
+  });
 });

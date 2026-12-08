@@ -1,15 +1,17 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
+import { HeaderIconButton } from '@/components/header-icon-button';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedView } from '@/components/themed-view';
 import { SPIN_DURATION_MS, Wheel } from '@/components/wheel';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
 import { saveRoll } from '@/db/dice-repository';
 import { players as playersTable, wheelLists, wheelStates } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -24,11 +26,11 @@ import {
   WHEEL_LETTERS,
   type WheelSource,
 } from '@/domain/wheel';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useTheme } from '@/hooks/use-theme';
 
 /** Roleta (RF-06.3) com os jogadores ou uma lista salva, com ou sem reposição (RF-06.4). */
 export default function WheelScreen() {
-  const bottomInset = useBottomInsetPadding();
+  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -128,8 +130,25 @@ export default function WheelScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: 'Roleta' }} />
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
+      <Stack.Screen
+        options={{
+          title: 'Roleta',
+          // Histórico de jogadas como ícone no topo (RF-06.11).
+          headerRight: () => (
+            <HeaderIconButton
+              icon="history"
+              accessibilityLabel="Histórico de jogadas"
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/historico',
+                  params: { id: String(sessionId) },
+                })
+              }
+            />
+          ),
+        }}
+      />
+      <ScrollView contentContainerStyle={styles.content}>
         <>
           {sourceOptions.length > 1 && (
             <SegmentedControl
@@ -157,14 +176,10 @@ export default function WheelScreen() {
               }
             />
           )}
-          <PrimaryButton
-            label={spinning ? 'Girando…' : 'Girar'}
-            disabled={spinning || available.length === 0}
-            onPress={spinNow}
-          />
           {state.withoutReplacement && state.removed.length > 0 && (
             <PrimaryButton
               label="Reiniciar roleta"
+              icon="restart"
               variant="secondary"
               disabled={spinning}
               onPress={() => {
@@ -186,6 +201,7 @@ export default function WheelScreen() {
           {sourceListId(source) !== null && current && (
             <PrimaryButton
               label="Editar lista"
+              icon="pencil"
               variant="secondary"
               disabled={spinning}
               onPress={() => {
@@ -196,19 +212,23 @@ export default function WheelScreen() {
           )}
           <PrimaryButton
             label="Nova lista"
+            icon="plus"
             variant="secondary"
             disabled={spinning}
             onPress={() => editList()}
           />
-          <PrimaryButton
-            label="Histórico de jogadas"
-            variant="secondary"
-            onPress={() =>
-              router.push({ pathname: '/sessao/[id]/historico', params: { id: String(sessionId) } })
-            }
-          />
         </View>
       </ScrollView>
+
+      {/* Girar fica fixo embaixo, sempre ao alcance (RF-06.3). */}
+      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+        <PrimaryButton
+          label={spinning ? 'Girando…' : 'Girar'}
+          icon="rotate-right"
+          disabled={spinning || available.length === 0}
+          onPress={spinNow}
+        />
+      </SafeAreaView>
     </ThemedView>
   );
 }
@@ -223,5 +243,13 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: Spacing.two,
+  },
+  footer: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });
