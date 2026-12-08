@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   Vibration,
   View,
@@ -224,6 +225,11 @@ const styles = StyleSheet.create({
   },
   area: {
     flex: 1,
+    // Web (RF-15.2): sem rolar, dar zoom, selecionar texto ou abrir o menu de toque longo
+    // do Safari enquanto os dedos estão na área.
+    ...(Platform.OS === 'web'
+      ? ({ touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' } as object)
+      : null),
   },
   circle: {
     position: 'absolute',
