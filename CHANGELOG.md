@@ -5,6 +5,7 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 ## 0.17.1
 
 - Tela inicial: escolha de tema sem frase extra que quebrava a tela.
+- Dedos na tela no navegador: mexer os dedos não dá mais zoom.
 
 ## 0.17.0
 

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
+  Platform,
   StyleSheet,
   Vibration,
   View,
@@ -54,6 +55,20 @@ export default function FingersScreen() {
     }, 50);
     return () => clearInterval(interval);
   }, [state]);
+
+  // RF-13.10: no Safari do iPhone o gesto de pinça ainda pode dar zoom; bloqueia o gesto
+  // e o arrastar da página enquanto esta tela está aberta.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const node = area.current as unknown as HTMLElement | null;
+    const block = (event: Event) => event.preventDefault();
+    document.addEventListener('gesturestart', block);
+    node?.addEventListener('touchmove', block, { passive: false });
+    return () => {
+      document.removeEventListener('gesturestart', block);
+      node?.removeEventListener('touchmove', block);
+    };
+  }, []);
 
   // RF-13.5: vibra ao numerar.
   useEffect(() => {
@@ -224,6 +239,14 @@ const styles = StyleSheet.create({
   },
   area: {
     flex: 1,
+    // RF-13.10: na web, mexer os dedos não dá zoom, não rola a página nem seleciona texto.
+    ...(Platform.OS === 'web' &&
+      ({
+        touchAction: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+      } as object)),
   },
   circle: {
     position: 'absolute',
