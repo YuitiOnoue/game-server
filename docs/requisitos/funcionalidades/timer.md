@@ -26,9 +26,9 @@ Tempo por turno, tempo total por jogador ou relógio de xadrez de dois lados, co
 - 2026-12-05 (Yuiti): o timer fica no menu da sessão e também como opção em "Nova partida" (RF-04.8, RF-04.9). O comportamento ao zerar (RF-04.6) é escolhido na tela de configuração da partida ou no preset.
 - 2026-12-05 (Yuiti): o alerta é vibração mais um bipe, e cada um pode ser desligado (RF-04.3). No Impostor o alerta continua só com vibração (ver [impostor.md](../jogos/impostor.md#regras-confirmadas)).
 - 2026-12-05 (Yuiti): no modo por jogador, um botão grande "Próximo" passa a vez (RF-04.2).
-- 2026-12-07 (Yuiti): voltar do relógio de xadrez para a tela do timer precisa ser intuitivo e funcionar com um toque (RF-04.14).
-- 2026-12-08 (Yuiti): no modo por jogador, "Novo relógio" passa a se chamar "Voltar" (descarta o relógio e volta para a configuração, com confirmação).
 - 2026-12-06 (Yuiti): o antigo "relógio de xadrez" com todos os jogadores passa a se chamar "Por jogador", com opção de ordenar os jogadores e de resetar o tempo ao passar (RF-04.11). O "Relógio de xadrez" vira um relógio de verdade, só para dois lados e sem nomes, com tempo total, incremento e ritmos populares prontos (RF-04.10, RF-04.12).
+- 2026-12-07 (Yuiti): voltar do relógio de xadrez para a tela do timer precisa ser intuitivo e funcionar com um toque (RF-04.14).
+- 2026-12-08 (Yuiti): no modo por jogador, "Novo relógio" passa a se chamar "Voltar" (descarta o relógio e volta para a configuração, com confirmação) (RF-04.2).
 
 Decisões da implementação (2026-12-05), a validar:
 - Duração de 10 s a 60 min. O + e o − andam de 10 s até 1 min, de 30 s até 10 min e de 1 min depois disso (RF-04.5).
