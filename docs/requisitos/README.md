@@ -86,6 +86,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |
+| RF-13.10 | Dedos na tela sem zoom na web | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 7 | Implementado (em validação) |
 | RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Planejado |
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
 | RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
