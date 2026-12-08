@@ -1,0 +1,10 @@
+// Versão web (RF-15.1): o export estático do Expo (`dist/`) publicado como Worker só de arquivos.
+// Os cabeçalhos COOP/COEP que o expo-sqlite precisa no navegador ficam em `public/_headers`.
+{
+  "name": "auxiliar-jogos",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+}

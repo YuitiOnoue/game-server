@@ -121,6 +121,8 @@ Passos da rede espelhada:
 
 O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright em outro, em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
 
+**Versão web:** em todo push na `main`, depois que os dois jobs passam, o job `deploy-web` gera a web estática (`WEB_EXPORT=1 npx expo export --platform web`, pasta `dist/`, como aplicativo de página única: ver `app.config.js`) e publica na Cloudflare como Worker só de arquivos (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). Ele precisa dos segredos `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `WEB_EXPORT=1 npx expo export --platform web` e `npx wrangler@4 dev`.
+
 ## Scripts
 
 | Comando | Descrição |
@@ -172,9 +174,11 @@ Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions
 ├── docs/requisitos/         # requisitos: índice, geral.md, funcionalidades/ e jogos/
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
+├── public/                  # arquivos copiados como estão na versão web (ex.: _headers)
 ├── scripts/                 # scripts do projeto (ex.: checagem dos docs)
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
 ├── CHANGELOG.md             # novidades de cada versão, mostradas no app (RNF-10)
+├── wrangler.jsonc           # publicação da versão web na Cloudflare (RF-15)
 └── src/
     ├── app/                 # telas: cada arquivo é uma rota (Expo Router)
     ├── components/          # componentes de UI reutilizáveis
