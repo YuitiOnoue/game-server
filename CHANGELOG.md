@@ -2,9 +2,13 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
-## 0.17.2
+## 0.17.3
 
 - Organização interna das telas, sem mudança no visual.
+
+## 0.17.2
+
+- APK pede menos permissões e a versão web ficou mais protegida.
 
 ## 0.17.1
 

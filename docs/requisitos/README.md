@@ -91,6 +91,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
 | RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.10 | Publicação automática | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
+| RF-15.11 | Cabeçalhos de segurança | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Planejado |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
