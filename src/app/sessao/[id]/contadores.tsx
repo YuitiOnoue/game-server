@@ -79,10 +79,11 @@ export default function CountersScreen() {
       </ScrollView>
 
       <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
-        <PrimaryButton label="Novo contador" onPress={() => openEditor()} />
+        <PrimaryButton label="Novo contador" icon="plus" onPress={() => openEditor()} />
         {types.length > 0 && (
           <PrimaryButton
             label="Zerar todos"
+            icon="eraser"
             variant="danger"
             onPress={() => setReset({ type: 'all' })}
           />
@@ -193,6 +194,7 @@ function CounterCard({
       )}
       <PrimaryButton
         label={`Zerar ${type.name}`}
+        icon="eraser"
         size="medium"
         variant="secondary"
         onPress={onReset}

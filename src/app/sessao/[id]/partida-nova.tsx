@@ -241,6 +241,7 @@ export default function NewMatchScreen() {
         {presetId === FODINHA ? (
           <PrimaryButton
             label={activeFodinha ? 'Continuar Fodinha' : 'Começar Fodinha'}
+            icon="play-circle-outline"
             onPress={() => {
               startFodinha(db, sessionId, fodinhaLives);
               router.replace({
@@ -264,6 +265,7 @@ export default function NewMatchScreen() {
             )}
             <PrimaryButton
               label="Placar do Impostor"
+              icon="trophy-outline"
               variant="secondary"
               onPress={() =>
                 router.push({
@@ -284,6 +286,7 @@ export default function NewMatchScreen() {
                 {players.length >= 2 && (
                   <PrimaryButton
                     label="Sortear times"
+                    icon="shuffle-variant"
                     variant="secondary"
                     onPress={() =>
                       router.push({
@@ -311,6 +314,7 @@ export default function NewMatchScreen() {
             ) : (
               <PrimaryButton
                 label="Começar partida"
+                icon="play-circle-outline"
                 disabled={blockedByTeams || !endValid || players.length === 0}
                 onPress={start}
               />

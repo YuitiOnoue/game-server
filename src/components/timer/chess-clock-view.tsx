@@ -96,6 +96,7 @@ export function ChessClockView({
         {started && clock.flagged === null && (
           <PrimaryButton
             label={running ? 'Pausar' : 'Retomar'}
+            icon={running ? 'pause' : 'play'}
             variant="secondary"
             size="medium"
             style={styles.barButton}
@@ -108,6 +109,7 @@ export function ChessClockView({
         )}
         <PrimaryButton
           label="Reiniciar"
+          icon="restart"
           variant="secondary"
           size="medium"
           style={styles.barButton}

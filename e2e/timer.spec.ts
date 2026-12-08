@@ -65,8 +65,10 @@ test.describe('Timer (RF-04)', () => {
     await expect(page.getByLabel('Ana: 0:05', { exact: true })).toBeVisible();
     await expect(button(page, 'Retomar')).toBeVisible();
 
-    await button(page, 'Novo relógio').click();
-    await button(page, 'Novo relógio').last().click();
+    // "Voltar" descarta o relógio e volta para a configuração, com confirmação (RF-04.14).
+    await button(page, 'Voltar para a configuração').click();
+    await expect(visibleText(page, 'Voltar para a configuração?')).toBeVisible();
+    await button(page, 'Voltar').last().click();
     await expect(button(page, 'Começar relógio')).toBeVisible();
   });
 

@@ -32,9 +32,11 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
   - **Jogar:** card de jogadores, último sorteio (RF-02.9), um "Continuar <jogo>" para cada partida em andamento (RF-01.3), "Nova partida" e "Sortear times". Os jogos prontos começam pela "Nova partida" (IMP-01.8).
   - **Ferramentas:** "Dados e moeda", "Roleta", "Timer", "Contadores", "Dedos na tela" e "Histórico de jogadas" (RF-06.11).
   - **Sessão:** "Jogadores", "Histórico de partidas" (RF-09.3), "Trocar sessão" e "Encerrar sessão".
+- RF-01.14 **Confirmar ao sair do menu da sessão:** a seta do topo e o voltar do Android perguntam "Voltar para a tela inicial?" antes de sair do menu. A sessão continua salva e aberta; "Cancelar" fica no menu. "Trocar sessão" e "Encerrar sessão" não perguntam de novo.
 
 ## Regras confirmadas
 
 - 2026-12-06 (Yuiti): a sessão pode ter várias partidas em andamento, e o botão de continuar mostra o nome do jogo ("Continuar Impostor"); sem nome, "Continuar partida" (RF-01.3). Limite: uma por jogo.
 - 2026-12-06 (Yuiti): a ordenação da tela Jogadores muda a ordem real da sessão, e "Por colocação" usa a última partida encerrada (RF-01.12).
 - 2026-12-06 (Yuiti): o menu da sessão estava poluído; escolheu as abas embaixo (RF-01.13) em vez de submenu ou seções na mesma tela.
+- 2026-12-08 (Yuiti): voltar do menu da sessão para a tela inicial pede confirmação (RF-01.14).

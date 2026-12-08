@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { HeaderIconButton } from '@/components/header-icon-button';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { Stepper } from '@/components/stepper';
@@ -59,7 +60,24 @@ export default function FodinhaScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: 'Fodinha' }} />
+      <Stack.Screen
+        options={{
+          title: 'Fodinha',
+          // Rodadas como ícone no topo (FOD-05).
+          headerRight: () => (
+            <HeaderIconButton
+              icon="table"
+              accessibilityLabel="Rodadas"
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/fodinha-rodadas',
+                  params: { id: String(sessionId) },
+                })
+              }
+            />
+          ),
+        }}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         {/* FOD-02.4: rodada atual e soma das apostas, só como informação. */}
         <View style={[styles.summary, { backgroundColor: theme.backgroundElement }]}>
@@ -122,13 +140,6 @@ export default function FodinhaScreen() {
             </View>
           </View>
         ))}
-
-        <PrimaryButton
-          label="Encerrar Fodinha"
-          variant="danger"
-          icon="stop-circle-outline"
-          onPress={() => setConfirmEnd(true)}
-        />
       </ScrollView>
 
       <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
@@ -139,19 +150,6 @@ export default function FodinhaScreen() {
         />
         <View style={styles.footerRow}>
           <PrimaryButton
-            label="Rodadas"
-            variant="secondary"
-            size="medium"
-            icon="table"
-            style={styles.flex}
-            onPress={() =>
-              router.push({
-                pathname: '/sessao/[id]/fodinha-rodadas',
-                params: { id: String(sessionId) },
-              })
-            }
-          />
-          <PrimaryButton
             label="Desfazer"
             variant="secondary"
             size="medium"
@@ -159,6 +157,14 @@ export default function FodinhaScreen() {
             style={styles.flex}
             disabled={!game.previous}
             onPress={() => undoFodinha(db, sessionId)}
+          />
+          <PrimaryButton
+            label="Encerrar Fodinha"
+            variant="danger"
+            size="medium"
+            icon="stop-circle-outline"
+            style={styles.flex}
+            onPress={() => setConfirmEnd(true)}
           />
         </View>
       </SafeAreaView>
