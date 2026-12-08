@@ -64,3 +64,30 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Versão web (RF-15.1, RF-15.10): cada push na main publica o export estático na Cloudflare,
+  # depois que as checagens e o Playwright passam. Precisa dos segredos CLOUDFLARE_API_TOKEN e
+  # CLOUDFLARE_ACCOUNT_ID; a configuração do Worker fica em wrangler.jsonc.
+  deploy-web:
+    name: Publicar versão web
+    needs: [checks, e2e]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo export --platform web
+        env:
+          WEB_EXPORT: '1'
+      - run: npx --yes wrangler@4.171.1 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
