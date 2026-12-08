@@ -57,3 +57,30 @@ export function scoreTimeline(sheet: ScoreSheet, finished: boolean): ScoreTimeli
   });
   return { competitors: [...competitors], start, rounds, min, max };
 }
+
+/** Distância, em pixels, entre linhas que passam pelo mesmo ponto do gráfico. */
+export const OVERLAP_GAP = 4;
+
+/**
+ * Deslocamento vertical de cada linha em cada ponto do gráfico (RF-05.10). Quem
+ * tem o mesmo total no mesmo ponto fica lado a lado, centrado no valor e na ordem
+ * da lista. Assim duas linhas com o mesmo trecho nunca ficam uma escondida embaixo
+ * da outra.
+ */
+export function overlapOffsets(series: readonly (readonly number[])[], gap = OVERLAP_GAP) {
+  const offsets = series.map((values) => values.map(() => 0));
+  const points = Math.max(0, ...series.map((values) => values.length));
+  for (let i = 0; i < points; i++) {
+    const groups = new Map<number, number[]>();
+    series.forEach((values, s) => {
+      if (i >= values.length) return;
+      groups.set(values[i], [...(groups.get(values[i]) ?? []), s]);
+    });
+    for (const members of groups.values()) {
+      members.forEach((s, rank) => {
+        offsets[s][i] = (rank - (members.length - 1) / 2) * gap;
+      });
+    }
+  }
+  return offsets;
+}

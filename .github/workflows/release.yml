@@ -1,6 +1,6 @@
 # A cada push na main com versão nova no app.json: cria a tag vX.Y.Z e o Release
-# com as notas dos PRs e, se o segredo EXPO_TOKEN existir, dispara o APK de prévia
-# no EAS e põe o link no Release (README, seção "Versionamento").
+# com as notas dos PRs e gera o APK de prévia, anexado ao Release (apk.yml; README,
+# seção "Versionamento").
 name: Release
 
 on:
@@ -16,12 +16,13 @@ permissions:
 
 jobs:
   release:
-    name: Tag, Release e APK
+    name: Tag e Release
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      new: ${{ steps.version.outputs.new }}
     env:
       GH_TOKEN: ${{ github.token }}
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,21 +46,8 @@ jobs:
             --title "${{ steps.version.outputs.tag }}" \
             --generate-notes
 
-      - uses: actions/setup-node@v4
-        if: steps.version.outputs.new == 'true' && env.EXPO_TOKEN != ''
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Disparar APK no EAS
-        if: steps.version.outputs.new == 'true' && env.EXPO_TOKEN != ''
-        run: |
-          npm ci
-          id="$(npx eas-cli@latest build --platform android --profile preview \
-            --non-interactive --no-wait --json | node -e \
-            "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s)[0].id))")"
-          url="https://expo.dev/accounts/yuitionoue/projects/auxiliar-de-jogos/builds/$id"
-          tag="${{ steps.version.outputs.tag }}"
-          body="$(gh release view "$tag" --json body --jq .body)"
-          printf '**APK (Android):** %s\n\n%s\n' "$url" "$body" > notes.md
-          gh release edit "$tag" --notes-file notes.md
+  apk:
+    needs: release
+    if: needs.release.outputs.new == 'true'
+    uses: ./.github/workflows/apk.yml
+    secrets: inherit

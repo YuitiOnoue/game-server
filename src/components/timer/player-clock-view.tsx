@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -53,8 +53,10 @@ export function PlayerClockView({
   });
 
   // Ao sair da tela ou minimizar o app, o relógio pausa e fica salvo.
+  // Marca que o relógio foi descartado, para a pausa ao sair da tela não trazê-lo de volta.
+  const discarded = useRef(false);
   useOnLeave(() => {
-    if (clock.runningSince !== null) onChange(pauseClock(clock, Date.now()));
+    if (!discarded.current && clock.runningSince !== null) onChange(pauseClock(clock, Date.now()));
   });
 
   const current = clock.players[clock.current];
@@ -137,6 +139,7 @@ export function PlayerClockView({
         tone="danger"
         onConfirm={() => {
           setConfirmNew(false);
+          discarded.current = true;
           onNew();
         }}
         onCancel={() => setConfirmNew(false)}
