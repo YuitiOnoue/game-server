@@ -60,9 +60,8 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - 2026-12-05 (Yuiti): a roleta é um item próprio no menu, com os jogadores ou listas salvas na sessão, caixa "Sem reposição", resultado no histórico e animação curta (RF-06.3, RF-06.4).
 - 2026-12-05 (Yuiti): o sorteio de quem começa (RF-06.1) fica atendido pelo dado "Jogadores", pelo "Sortear" da partida e pelo Dedos na tela, sem tela nova.
 - 2026-12-05: com mais de um dado do mesmo tipo, o resultado mostra a soma do tipo, a contagem das moedas e destaca o maior valor em verde e o menor em vermelho, mantendo a soma total (RF-06.10).
-
-- 2026-12-08 (Yuiti): o histórico de jogadas vira ícone no topo da tela de dados e da roleta; na roleta, "Girar" fica num rodapé fixo; "Zerar" da tela de dados fica vermelho (RF-06.3, RF-06.11).
 - 2026-12-06 (Yuiti): "Número" e "Letra" ficam na tela de dados, e a roleta ganha a fonte "Letras" para sortear letra sem repetir (RF-06.13, RF-06.14). Sortear jogador continua atendido pelo dado "Jogadores", pela roleta e pelo Dedos na tela, sem tela nova.
+- 2026-12-08 (Yuiti): o histórico de jogadas vira ícone no topo da tela de dados e da roleta; na roleta, "Girar" fica num rodapé fixo; "Zerar" da tela de dados fica vermelho (RF-06.3, RF-06.11).
 
 Decisões da implementação da roleta (2026-12-05), a validar:
 - Trocar de lista, ligar ou desligar "Sem reposição" e editar a lista em uso devolvem todas as opções à roleta.

@@ -28,14 +28,10 @@ import { useThemePreference } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
 const THEME_OPTIONS = [
-  {
-    value: 'system',
-    label: 'Automático',
-    description: 'Segue o modo claro ou escuro do aparelho.',
-  },
+  { value: 'system', label: 'Automático' },
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Escuro' },
-] as const satisfies readonly { value: ThemePreference; label: string; description?: string }[];
+] as const satisfies readonly { value: ThemePreference; label: string }[];
 
 // Versão do app (RNF-09): no aparelho vem do build nativo; na prévia web, do app.json.
 const rawVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version;

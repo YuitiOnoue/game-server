@@ -15,6 +15,7 @@ Sorteio genérico com os dedos de quem está na mesa: o app numera os dedos em o
 - RF-13.7 O resultado fica **travado** na tela, mesmo depois que todos tiram os dedos, até alguém tocar em **"Jogar de novo"**. Aí a tela volta ao início para outra rodada.
 - RF-13.8 O resultado **não** entra no histórico da sessão, já que os dedos não têm nome.
 - RF-13.9 A tela tem duas áreas fixas e separadas: no topo, a das mensagens (texto, barra da contagem e botão "Jogar de novo"); abaixo, a área delimitada para apoiar os dedos. Nada da área de mensagens cobre os círculos, e a área dos dedos não muda de tamanho nem de lugar entre as fases.
+- RF-13.10 Na versão web (RF-15), apoiar e mexer os dedos na área não dá zoom, não rola a página e não seleciona texto.
 
 ## Regras confirmadas
 
@@ -22,6 +23,8 @@ Decisões da implementação (2026-12-05), a validar:
 - A contagem dos 3 segundos (RF-13.4) é uma barra que enche no topo da tela, com "Segurem… 3, 2, 1", e os círculos crescem um pouco enquanto ela corre.
 - Cada dedo ganha uma cor. Ao numerar, o círculo fica cheio com o número em branco.
 - Depois de numerar, toques na área são ignorados e os círculos ficam onde estavam (RF-13.7). O botão "Jogar de novo" aparece no topo, no lugar da barra.
+
+Pedido do Yuiti (2026-12-08): no navegador do celular, mexer os dedos dava zoom na página (RF-13.10).
 
 Decidido com o Yuiti (2026-12-06): área fixa para os dedos, separada da área das mensagens, porque com o botão sobreposto um círculo ficava escondido atrás dele (RF-13.9).
 
