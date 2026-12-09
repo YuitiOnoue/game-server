@@ -7,6 +7,20 @@ import { expect, test as base } from '@playwright/test';
 const IGNORED = [/Download the React DevTools/];
 
 export const test = base.extend<{ consoleErrors: string[] }>({
+  // WebKit (RF-15.2): o contexto padrão do Playwright é efêmero, como uma aba anônima, e nele o
+  // OPFS do WebKit recusa o banco ("unknown transient reason"). No WebKit cada teste usa então
+  // um perfil persistente novo, numa pasta própria: o banco continua começando vazio.
+  context: async ({ context, browserName, playwright }, use, testInfo) => {
+    if (browserName !== 'webkit') return use(context);
+    const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } =
+      testInfo.project.use;
+    const persistent = await playwright.webkit.launchPersistentContext(
+      testInfo.outputPath('perfil-webkit'),
+      { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL },
+    );
+    await use(persistent);
+    await persistent.close();
+  },
   consoleErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];
