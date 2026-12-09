@@ -73,7 +73,7 @@ export default function HomeScreen() {
 
         <ThemedView style={styles.actions}>
           <PrimaryButton
-            label="Iniciar sessão"
+            label="Nova sessão"
             icon="plus-circle-outline"
             onPress={() => router.push('/sessao/nova')}
           />

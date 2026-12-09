@@ -90,7 +90,7 @@ export function PlayerClockView({
           />
         ) : (
           <PrimaryButton
-            label={clock.started ? 'Retomar' : 'Iniciar'}
+            label={clock.started ? 'Retomar' : 'Começar'}
             icon="play"
             style={styles.next}
             onPress={() => onChange(startClock(clock, Date.now()))}

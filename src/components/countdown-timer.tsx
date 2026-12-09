@@ -12,7 +12,7 @@ import { useTimerAlert } from '@/hooks/use-timer-alert';
 type CountdownTimerProps = {
   seconds: number;
   alert: TimerAlert;
-  /** Começa correndo (padrão) ou parado, esperando "Iniciar". */
+  /** Começa correndo (padrão) ou parado, esperando "Começar". */
   autoStart?: boolean;
   /** Tempo salvo; com ele, o timer volta pausado de onde parou (IMP-08.1). */
   savedLeftMs?: number | null;
@@ -48,7 +48,7 @@ export function CountdownTimer({
   const [left, setLeft] = useState(savedLeftMs ?? total);
   const [started, setStarted] = useState(savedLeftMs != null || autoStart);
 
-  // Guarda o tempo ao sair da tela ou minimizar o app. Sem "Iniciar", não há o que
+  // Guarda o tempo ao sair da tela ou minimizar o app. Sem "Começar", não há o que
   // guardar: volta parado no início.
   useOnLeave(() => {
     if (started) onSave?.(endsAt == null ? left : Math.max(0, endsAt - Date.now()));
@@ -93,7 +93,7 @@ export function CountdownTimer({
         </ThemedText>
       )}
       <PrimaryButton
-        label={started ? 'Reiniciar' : 'Iniciar'}
+        label={started ? 'Reiniciar' : 'Começar'}
         icon={started ? 'restart' : 'play'}
         onPress={restart}
       />

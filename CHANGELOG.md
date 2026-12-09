@@ -6,6 +6,10 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 
 - Palavras: segure o cartão para ver a palavra; ela some ao soltar.
 
+## 0.17.4
+
+- Ícones em todos os botões e nomes de botões padronizados.
+
 ## 0.17.3
 
 - Organização interna das telas, sem mudança no visual.

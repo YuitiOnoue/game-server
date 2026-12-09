@@ -11,6 +11,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   deleteDictionaryWord,
@@ -89,8 +90,9 @@ export default function DictionaryWordScreen() {
             />
           </View>
           {error && <ThemedText themeColor="danger">{error}</ThemedText>}
-          <PrimaryButton label="Salvar" onPress={save} />
+          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar" onPress={save} />
           <PrimaryButton
+            icon={ACTION_ICONS.excluir}
             label="Excluir palavra"
             variant="danger"
             onPress={() => setConfirmDelete(true)}

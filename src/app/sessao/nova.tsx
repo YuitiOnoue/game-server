@@ -10,6 +10,7 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { createSession } from '@/db/sessions-repository';
 import {
@@ -115,7 +116,12 @@ export default function NewSessionScreen() {
                   accessibilityLabel="Nome do novo jogador"
                 />
               </View>
-              <PrimaryButton label="Adicionar" size="medium" onPress={addPlayer} />
+              <PrimaryButton
+                icon="account-plus-outline"
+                label="Adicionar"
+                size="medium"
+                onPress={addPlayer}
+              />
             </View>
             {addError && (
               <ThemedText type="small" style={{ color: theme.danger }}>
@@ -154,6 +160,7 @@ export default function NewSessionScreen() {
             </ThemedText>
           )}
           <PrimaryButton
+            icon={ACTION_ICONS.comecar}
             label="Começar sessão"
             onPress={startSession}
             disabled={!canStart || saving}

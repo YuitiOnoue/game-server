@@ -69,6 +69,7 @@ export default function ImpostorScoreScreen() {
               </ThemedText>
             </View>
             <PrimaryButton
+              icon="text-box-plus-outline"
               label="Nova rodada de palavras"
               variant="secondary"
               onPress={() =>

@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TeamList } from '@/components/team-list';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import {
   registerExternalResult,
@@ -66,6 +67,7 @@ export function LastDrawCard({ sessionId, draw, hasActiveMatch }: LastDrawCardPr
             accessibilityLabel={`Resultado: ${gameLabel(result)}, ${outcomeText(result)}`}
           />
           <PrimaryButton
+            icon={ACTION_ICONS.desfazer}
             label="Desfazer resultado"
             variant="secondary"
             size="medium"
@@ -80,6 +82,7 @@ export function LastDrawCard({ sessionId, draw, hasActiveMatch }: LastDrawCardPr
 
       {block === null && !open && (
         <PrimaryButton
+          icon={ACTION_ICONS.vitoria}
           label="Informar resultado"
           variant="secondary"
           size="medium"
@@ -101,14 +104,21 @@ export function LastDrawCard({ sessionId, draw, hasActiveMatch }: LastDrawCardPr
           />
           {selectableTeams(draw.teams).map((index) => (
             <PrimaryButton
+              icon={ACTION_ICONS.vitoria}
               key={index}
               label={`${teamName(index)} venceu`}
               size="medium"
               onPress={() => register(index)}
             />
           ))}
-          <PrimaryButton label="Empate" size="medium" onPress={() => register(null)} />
           <PrimaryButton
+            icon={ACTION_ICONS.empate}
+            label="Empate"
+            size="medium"
+            onPress={() => register(null)}
+          />
+          <PrimaryButton
+            icon={ACTION_ICONS.cancelar}
             label="Cancelar"
             variant="secondary"
             size="medium"
