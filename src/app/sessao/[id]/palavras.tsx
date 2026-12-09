@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewInstance } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
@@ -34,6 +34,21 @@ const remainingText = ({ total, remaining }: { total: number; remaining: number 
     ? `Todas as ${total} palavras já saíram nesta sessão. O próximo sorteio recomeça a lista.`
     : `${remaining} de ${total} ${total === 1 ? 'palavra ainda não saiu' : 'palavras ainda não saíram'} nesta sessão.`;
 
+/** O que o leitor de tela lê com a palavra à mostra: o rótulo do cartão cobre o texto dele. */
+const wordAccessibilityLabel = (
+  word: DictionaryWord,
+  forbidden: string[],
+  showForbidden: boolean,
+) =>
+  [
+    `Palavra sorteada: ${word.text}.`,
+    `Categoria: ${categoryLabel(word.category)}.`,
+    forbidden.length > 0 && `Não pode falar: ${forbidden.join(', ')}.`,
+    showForbidden && forbidden.length === 0 && 'Esta palavra não tem palavras proibidas.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
 /**
  * Utilitário "Palavras" (RF-08.8): sorteia uma palavra do dicionário e a mostra só
  * enquanto alguém segura o cartão, com as palavras proibidas se a opção estiver ligada. Serve
@@ -61,17 +76,9 @@ export default function WordsScreen() {
     `${sessionId}|${category ?? ''}`,
   );
 
-  // Na web, segurar o dedo abre o menu do navegador e seleciona o texto; o cartão bloqueia
-  // os dois para a palavra continuar na tela enquanto o dedo estiver em cima (RF-08.8).
-  const holdCard = useRef<ViewInstance>(null);
-  const hasDrawn = drawn != null;
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !hasDrawn) return;
-    const node = holdCard.current as unknown as HTMLElement | null;
-    const block = (event: Event) => event.preventDefault();
-    node?.addEventListener('contextmenu', block);
-    return () => node?.removeEventListener('contextmenu', block);
-  }, [hasDrawn]);
+  // Toque de dedo ou de tecla em andamento: o "toque" que vem depois de soltar não alterna
+  // a palavra. Sem dedo antes (leitor de tela na web), o toque alterna (RF-08.8).
+  const holding = useRef(false);
 
   const setVisible = (visible: boolean) =>
     setDrawn((current) => current && { ...current, visible });
@@ -103,15 +110,39 @@ export default function WordsScreen() {
           )}
           {/* RF-08.8: a palavra só aparece enquanto o dedo segura o cartão. */}
           <Pressable
-            ref={holdCard}
             accessibilityRole="button"
-            accessibilityLabel={drawn.visible ? 'Palavra sorteada' : 'Segure para ver a palavra'}
-            accessibilityHint="A palavra some quando você solta."
+            accessibilityLabel={
+              drawn.visible
+                ? wordAccessibilityLabel(drawn.word, forbidden, showForbidden)
+                : 'Segure para ver a palavra'
+            }
+            accessibilityHint={
+              drawn.visible
+                ? 'Toque duas vezes para esconder a palavra.'
+                : 'A palavra aparece enquanto você segura. Com leitor de tela, toque duas vezes.'
+            }
+            // Leitor de tela não segura: no app, o toque duplo chega como "activate" e
+            // alterna entre mostrar e esconder.
             accessibilityActions={[{ name: 'activate' }]}
-            // Leitor de tela não segura: o toque duplo alterna entre mostrar e esconder.
-            onAccessibilityAction={() => setVisible(!drawn.visible)}
-            onPressIn={() => setVisible(true)}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === 'activate') setVisible(!drawn.visible);
+            }}
+            onPressIn={() => {
+              holding.current = true;
+              setVisible(true);
+            }}
             onPressOut={() => setVisible(false)}
+            // Na web, o leitor de tela manda só o clique, sem dedo antes: alterna.
+            onPress={() => {
+              if (holding.current) holding.current = false;
+              else setVisible(!drawn.visible);
+            }}
+            // Com onLongPress, a versão web bloqueia o menu de contexto do toque longo e não
+            // cancela o toque por causa dele; sem isso a palavra sumia no meio do toque.
+            // Depois de um toque longo não vem onPress, então o aviso de dedo zera aqui.
+            onLongPress={() => {
+              holding.current = false;
+            }}
             style={[
               styles.revealCard,
               drawn.visible

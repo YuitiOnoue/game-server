@@ -129,11 +129,44 @@ test.describe('Palavras no celular (RF-08.8)', () => {
     const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-    // Segura mais que um toque longo: a palavra continua na tela.
+    // O Chrome do Android dispara o menu de contexto no toque longo: a palavra continua na tela.
     await page.waitForTimeout(1000);
-    await expect(button(page, 'Palavra sorteada')).toBeVisible();
+    await button(page, /^Palavra sorteada:/).dispatchEvent('contextmenu');
+    await expect(button(page, /^Palavra sorteada:/)).toBeVisible();
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect(card).toBeVisible();
-    await expect(button(page, 'Palavra sorteada')).toHaveCount(0);
+    await expect(button(page, /^Palavra sorteada:/)).toHaveCount(0);
+  });
+});
+
+test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
+  test('o clique sem dedo alterna e a tecla segurada mostra', async ({ page }) => {
+    await openHome(page);
+    await addCategory(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose');
+    await page.goBack();
+    await createSession(page, 'Noite', ['Ana', 'Bruno']);
+    await openMenuTab(page, 'Ferramentas');
+    await button(page, 'Palavras').click();
+    await page.getByRole('radio', { name: 'Filmes' }).click();
+    await page.getByRole('checkbox', { name: 'Mostrar palavras proibidas' }).click();
+    await button(page, 'Sortear palavra').click();
+
+    // Leitor de tela na web: só o clique, sem dedo. Mostra, e o rótulo lê a palavra.
+    const card = button(page, 'Segure para ver a palavra');
+    await card.dispatchEvent('click');
+    const shown = button(
+      page,
+      'Palavra sorteada: Titanic. Categoria: Filmes. Não pode falar: gelo, Rose.',
+    );
+    await expect(shown).toBeVisible();
+    await shown.dispatchEvent('click');
+    await expect(card).toBeVisible();
+
+    // Teclado: a palavra fica enquanto a tecla está apertada.
+    await card.focus();
+    await page.keyboard.down('Enter');
+    await expect(shown).toBeVisible();
+    await page.keyboard.up('Enter');
+    await expect(card).toBeVisible();
   });
 });
