@@ -124,6 +124,7 @@ export default function SessionMenuScreen() {
           Esta sessão está arquivada e só pode ser consultada.
         </ThemedText>
         <PrimaryButton
+          icon="archive-outline"
           label="Ver sessão arquivada"
           onPress={() =>
             router.replace({ pathname: '/arquivadas/[id]', params: { id: String(sessionId) } })
@@ -311,6 +312,7 @@ export default function SessionMenuScreen() {
       <ConfirmDialog
         visible={dialog === 'archive'}
         title="Encerrar sessão?"
+        tone="danger"
         message="A sessão será arquivada e ficará disponível apenas para consulta. Não será possível reabri-la."
         confirmLabel="Encerrar"
         onConfirm={archive}

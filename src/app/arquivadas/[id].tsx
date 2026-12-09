@@ -10,6 +10,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SessionSummaryView } from '@/components/session-summary';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   deleteArchivedSession,
@@ -124,6 +125,7 @@ export default function ArchivedSessionScreen() {
         </View>
 
         <PrimaryButton
+          icon={ACTION_ICONS.excluir}
           label="Excluir sessão"
           variant="danger"
           onPress={() => setConfirmDelete(true)}

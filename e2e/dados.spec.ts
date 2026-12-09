@@ -49,7 +49,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
 
     await button(page, 'Jogar').click();
-    await expect(button(page, 'Voltar')).toBeVisible();
+    await expect(button(page, 'Rolar novamente')).toBeVisible();
     const d6 = await groupValues(page, 'd6');
     const d20 = await groupValues(page, 'd20');
     const coin = await groupValues(page, 'Moeda');
@@ -63,7 +63,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(page.getByLabel(`Soma: ${total}`).filter({ visible: true })).toBeVisible();
 
     // Ao voltar, a seleção continua escolhida, inclusive depois de sair da tela.
-    await button(page, 'Voltar').click();
+    await page.goBack();
     await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
     await page.goBack();
     await openMenuTab(page, 'Ferramentas');
@@ -88,7 +88,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(visibleText(page, '3ª rolagem')).toBeVisible();
 
     // Voltar leva direto à tela de dados, com a seleção mantida.
-    await button(page, 'Voltar').click();
+    await page.goBack();
     await expect(visibleText(page, '1×Moeda + 2×d6')).toBeVisible();
     await button(page, 'Histórico de jogadas').click();
     await expect(page.getByLabel(/^Moeda: /).filter({ visible: true })).toHaveCount(3);
@@ -128,7 +128,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await createDie(page, 'Cor', ['Azul', 'Verde']);
     await add(page, 'Cor');
     await button(page, 'Jogar').click();
-    await button(page, 'Voltar').click();
+    await page.goBack();
 
     await button(page, 'Editar dado Cor').click();
     await expect(page.getByLabel('Nome do dado')).toHaveValue('Cor');
@@ -155,11 +155,11 @@ test.describe('Dados e moeda (RF-06)', () => {
 
     await add(page, 'd4');
     await button(page, 'Jogar').click();
-    await button(page, 'Voltar').click();
+    await page.goBack();
     await button(page, 'Zerar').click();
     await add(page, 'Moeda');
     await button(page, 'Jogar').click();
-    await button(page, 'Voltar').click();
+    await page.goBack();
 
     await button(page, 'Histórico de jogadas').click();
     const items = page.getByLabel(/^(d4|Moeda): /).filter({ visible: true });
@@ -296,7 +296,7 @@ test.describe('Número e Letra (RF-06.13, RF-06.14)', () => {
     await expect(page.getByLabel(`Soma: ${total}`).filter({ visible: true })).toBeVisible();
 
     // O intervalo fica salvo na sessão.
-    await button(page, 'Voltar').click();
+    await page.goBack();
     await expect(visibleText(page, '3×Número + 1×Letra')).toBeVisible();
     await page.goBack();
     await button(page, 'Dados e moeda').click();

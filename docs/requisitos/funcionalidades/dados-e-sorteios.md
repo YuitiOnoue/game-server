@@ -34,7 +34,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - mostra a **soma total** dos valores numéricos (dados padrão e faces numéricas de dados personalizados). Moeda e faces de texto não entram na soma;
   - quando um tipo tem **mais de um valor** na jogada: mostra a **soma daquele tipo** (ex.: "Soma do d6: 14"); na moeda e nos dados com faces de texto, mostra a **contagem de cada face** (ex.: "Cara: 2 · Coroa: 1"); e **circula o maior valor em verde e o menor em vermelho** (todos os empatados; sem destaque quando todos os valores são iguais);
   - tem botão **"Rolar novamente"**, que rola de novo a mesma seleção, grava a nova jogada no histórico e mostra só o novo resultado (com a indicação "2ª rolagem", "3ª rolagem"…);
-  - tem botão **"Voltar"** para a tela de dados.
+  - a seta do topo volta para a tela de dados.
 - RF-06.11 **Histórico de resultados da sessão:** um ícone no canto superior direito da tela de dados e da roleta, e o botão "Histórico de jogadas" na aba Ferramentas do menu da sessão, abrem a lista das jogadas feitas na sessão.
 - RF-06.12 **Dados personalizados:**
   - criados pela opção **"Adicionar dado personalizado"** na tela de dados;

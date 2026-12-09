@@ -2,10 +2,10 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { ChartIcon } from '@/components/chart-icon';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
+import { HeaderIconButton } from '@/components/header-icon-button';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
@@ -150,8 +150,8 @@ export default function MatchScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <IconButton
-              icon={(color) => <ChartIcon color={color} />}
+            <HeaderIconButton
+              icon="chart-line"
               accessibilityLabel="Ver evolução do placar"
               onPress={openTimeline}
             />
@@ -421,6 +421,7 @@ export default function MatchScreen() {
       <ConfirmDialog
         visible={dialog === 'finish'}
         title="Encerrar partida?"
+        tone="danger"
         message={
           tied
             ? 'Há empate. O grupo vai decidir o resultado.'

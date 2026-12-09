@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { IconButton } from '@/components/icon-button';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -88,6 +89,7 @@ export function ConstraintGroups({
         })}
       </View>
       <PrimaryButton
+        icon={ACTION_ICONS.criar}
         label="Adicionar grupo"
         size="medium"
         variant="secondary"

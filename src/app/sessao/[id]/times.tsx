@@ -8,6 +8,7 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { useLastDraw } from '@/db/use-last-draw';
 import { teamName } from '@/domain/teams';
@@ -48,9 +49,17 @@ export default function DrawResultScreen() {
       </ScrollView>
       <ScreenFooter>
         {fromMatch ? (
-          <PrimaryButton label="Voltar para Nova partida" onPress={() => router.back()} />
+          <PrimaryButton
+            icon="arrow-left"
+            label="Voltar para Nova partida"
+            onPress={() => router.back()}
+          />
         ) : (
-          <PrimaryButton label="Voltar ao menu" onPress={backToMenu} />
+          <PrimaryButton
+            icon={ACTION_ICONS.voltarAoMenu}
+            label="Voltar ao menu"
+            onPress={backToMenu}
+          />
         )}
       </ScreenFooter>
     </ThemedView>
