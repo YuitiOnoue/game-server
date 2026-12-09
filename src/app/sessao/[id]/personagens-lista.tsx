@@ -18,6 +18,8 @@ import {
   characterListsQuery,
   createCharacterList,
   deleteCharacterList,
+  getCharacterDrawSettings,
+  saveCharacterDrawSettings,
   updateCharacterList,
 } from '@/db/characters-repository';
 import {
@@ -43,7 +45,7 @@ const PLACEHOLDER = 'Yuiti; brimstone, clove, jett\nVitor; 7; jett, sage, omen';
 export default function CharacterListScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  const { listId, faltando } = useLocalSearchParams<{
+  const { id, listId, faltando } = useLocalSearchParams<{
     id: string;
     listId?: string;
     faltando?: string;
@@ -75,8 +77,15 @@ export default function CharacterListScreen() {
     const problem = validateCharacterList(name, parsed, others);
     if (problem) return setError(characterListErrorMessage[problem]);
     const input = { name, entries: parsed.entries };
-    if (editingId === null) createCharacterList(db, input);
-    else updateCharacterList(db, editingId, input);
+    // A lista nova passa a ser a escolhida no sorteio desta sessão.
+    if (editingId === null) {
+      const sessionId = Number(id);
+      const created = createCharacterList(db, input);
+      saveCharacterDrawSettings(db, sessionId, {
+        ...getCharacterDrawSettings(db, sessionId),
+        listId: created,
+      });
+    } else updateCharacterList(db, editingId, input);
     router.back();
   };
 

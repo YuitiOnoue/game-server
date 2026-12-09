@@ -66,6 +66,18 @@ test.describe('Sortear personagens (RF-16)', () => {
 
     await page.getByRole('button', { name: 'Sortear de novo' }).click();
     await expect(page.getByLabel('Bruno: jett')).toBeVisible();
+
+    // A lista recém-criada volta já escolhida no sorteio.
+    await page.getByRole('button', { name: 'Nova lista' }).filter({ visible: true }).click();
+    await page.getByLabel('Nome da lista').filter({ visible: true }).fill('Overwatch');
+    await page
+      .getByLabel('Personagens de cada jogador')
+      .filter({ visible: true })
+      .fill('Ana; mercy\nBruno; mercy\nCarla; mercy\nDuda; mercy');
+    await page.getByRole('button', { name: 'Salvar lista' }).click();
+    await expect(page.getByRole('radio', { name: 'Overwatch' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Valorant' })).not.toBeChecked();
+    await expect(visibleText(page, 'Ana · 1 personagem')).toBeVisible();
   });
 
   test('níveis da lista liberam o ranqueado em Sortear times (RF-02.3.5)', async ({ page }) => {

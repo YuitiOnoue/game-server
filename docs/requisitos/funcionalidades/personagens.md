@@ -6,7 +6,7 @@
 Sorteia para cada jogador um personagem entre os que ele tem liberados (agentes, campeões, heróis, decks…), separado do sorteio de times. Genérico: não depende de nenhum jogo.
 
 ## RF-16 — Sorteio de personagens
-- RF-16.1 **Listas de personagens globais:** valem para todas as sessões (como os presets) e são criadas, editadas e excluídas na tela "Sortear personagens". Cada lista tem um nome único, sem diferenciar maiúsculas e acentos (ex.: o nome do jogo, "Valorant").
+- RF-16.1 **Listas de personagens globais:** valem para todas as sessões (como os presets) e são criadas, editadas e excluídas na tela "Sortear personagens". Cada lista tem um nome único, sem diferenciar maiúsculas e acentos (ex.: o nome do jogo, "Valorant"). Ao salvar uma lista nova, ela passa a ser a escolhida no sorteio da sessão.
 - RF-16.2 **Formato:** uma caixa de texto com uma linha por jogador, `Nome; personagem1, personagem2, …`. Um nível opcional de 1 a 10 fica no meio: `Nome; 7; personagem1, …` (usado no ranqueado por níveis, RF-02.3.5).
   - Linhas vazias são ignoradas; personagem repetido na mesma linha conta uma vez; jogador repetido é erro.
   - Uma prévia embaixo mostra os jogadores, o nível, quantos personagens cada um tem, o total de personagens diferentes e as linhas com erro. Não salva com erro.

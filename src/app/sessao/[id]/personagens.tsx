@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
@@ -22,6 +22,7 @@ import {
   type CharacterDrawSettings,
 } from '@/db/characters-repository';
 import {
+  characterDrawSettings,
   characterDraws,
   characterLists,
   players as playersTable,
@@ -65,18 +66,17 @@ export default function DrawCharactersScreen() {
     sessionId,
   );
 
-  const [settings, setSettings] = useState<CharacterDrawSettings>(() =>
-    getCharacterDrawSettings(db, sessionId),
+  // Lido do banco (não de um estado local): a lista criada no editor já volta escolhida.
+  const settings = useDbQuery(
+    () => getCharacterDrawSettings(db, sessionId),
+    [characterDrawSettings],
+    sessionId,
   );
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    saveCharacterDrawSettings(db, sessionId, settings);
-  }, [db, sessionId, settings]);
-
   const update = (patch: Partial<CharacterDrawSettings>) => {
     setError(null);
-    setSettings((current) => ({ ...current, ...patch }));
+    saveCharacterDrawSettings(db, sessionId, { ...settings, ...patch });
   };
 
   const list = lists.find((l) => l.id === settings.listId) ?? lists[0];
