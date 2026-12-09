@@ -9,6 +9,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { importPreset } from '@/db/presets-repository';
 import { decodePresetShare } from '@/domain/preset';
@@ -50,9 +51,17 @@ export default function ImportPresetScreen() {
           }
         />
         {permission.canAskAgain ? (
-          <PrimaryButton label="Permitir câmera" onPress={requestPermission} />
+          <PrimaryButton
+            icon="camera-outline"
+            label="Permitir câmera"
+            onPress={requestPermission}
+          />
         ) : (
-          <PrimaryButton label="Abrir configurações" onPress={() => Linking.openSettings()} />
+          <PrimaryButton
+            icon="cog-outline"
+            label="Abrir configurações"
+            onPress={() => Linking.openSettings()}
+          />
         )}
       </ThemedView>
     );
@@ -76,7 +85,12 @@ export default function ImportPresetScreen() {
           </ThemedText>
         )}
         <View>
-          <PrimaryButton label="Cancelar" variant="secondary" onPress={() => router.back()} />
+          <PrimaryButton
+            icon={ACTION_ICONS.cancelar}
+            label="Cancelar"
+            variant="secondary"
+            onPress={() => router.back()}
+          />
         </View>
       </ScreenFooter>
     </ThemedView>

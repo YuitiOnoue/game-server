@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { GuessFromList } from '@/components/impostor/word-list';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { canUndo, type ImpostorGame, type ImpostorNotice } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -71,6 +72,7 @@ export function Elimination({
               </ThemedText>
               <GuessFromList game={game} onAnswer={onAnswerGuess} />
               <PrimaryButton
+                icon={ACTION_ICONS.cancelar}
                 label="Não vai tentar"
                 variant="secondary"
                 onPress={() => onAnswerGuess(false)}
@@ -82,8 +84,13 @@ export function Elimination({
                 Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou
                 a palavra?
               </ThemedText>
-              <PrimaryButton label="Acertou" onPress={() => onAnswerGuess(true)} />
               <PrimaryButton
+                icon="check-circle-outline"
+                label="Acertou"
+                onPress={() => onAnswerGuess(true)}
+              />
+              <PrimaryButton
+                icon="close-circle-outline"
                 label="Errou"
                 variant="secondary"
                 onPress={() => onAnswerGuess(false)}
@@ -93,12 +100,14 @@ export function Elimination({
         </>
       ) : (
         <PrimaryButton
+          icon={game.phase === 'finished' ? ACTION_ICONS.vitoria : 'arrow-right-circle'}
           label={game.phase === 'finished' ? 'Ver resultado' : 'Próxima rodada'}
           onPress={onContinue}
         />
       )}
       {canUndo(game) && (
         <PrimaryButton
+          icon={ACTION_ICONS.desfazer}
           label={guessing || playerId != null ? 'Desfazer eliminação' : 'Desfazer votação'}
           variant="secondary"
           onPress={onUndo}

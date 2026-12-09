@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet } from 'react-native';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getDatabase, type Database } from '@/db/client';
 
@@ -48,6 +49,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
           {state.message}
         </ThemedText>
         <PrimaryButton
+          icon={ACTION_ICONS.tentarDeNovo}
           label="Tentar de novo"
           onPress={() => {
             setState({ status: 'loading' });

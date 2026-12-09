@@ -1,11 +1,10 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { NotFound } from '@/components/not-found';
-import { PrimaryButton } from '@/components/primary-button';
 import { QrCode } from '@/components/qr-code';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -40,7 +39,6 @@ export default function PresetQrScreen() {
           accessibilityLabel={`QR code do preset ${preset.name}`}
         />
         <Notice text="No outro aparelho, abra Presets e toque em Importar por QR code. Não precisa de internet." />
-        <PrimaryButton label="Voltar" variant="secondary" onPress={() => router.back()} />
       </ScrollView>
     </ThemedView>
   );

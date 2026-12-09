@@ -5,6 +5,7 @@ import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { aliveOf, nextVoter, voteOptions, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -50,7 +51,12 @@ export function ClosedVote({ game, nameOf, onVote, onCancel }: ClosedVoteProps) 
         />
         {done === 0 && (
           <ScrollView style={styles.footer} contentContainerStyle={[styles.content, bottomInset]}>
-            <PrimaryButton label="Voltar à rodada" variant="secondary" onPress={onCancel} />
+            <PrimaryButton
+              icon="arrow-left"
+              label="Voltar à rodada"
+              variant="secondary"
+              onPress={onCancel}
+            />
           </ScrollView>
         )}
       </>
@@ -69,6 +75,7 @@ export function ClosedVote({ game, nameOf, onVote, onCancel }: ClosedVoteProps) 
         wrap
       />
       <PrimaryButton
+        icon={ACTION_ICONS.confirmar}
         label="Confirmar voto"
         disabled={choice == null}
         onPress={() => {

@@ -5,7 +5,7 @@ import { openHome } from './helpers';
 test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
   test.beforeEach(async ({ page }) => {
     await openHome(page);
-    await page.getByText('Iniciar sessão').click();
+    await page.getByText('Nova sessão').click();
     await expect(page.getByLabel('Nome do novo jogador')).toBeVisible();
   });
 

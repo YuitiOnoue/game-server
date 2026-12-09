@@ -110,7 +110,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Textos
 
-- Verbos fixos: **Começar** (sessão, partida, relógio), **Encerrar** (sessão, partida, jogo), **Fechar** só para rodada, **Salvar** ao editar e **Criar** para algo novo.
+- Verbos fixos: **Novo/Nova …** abre a criação de algo (Nova sessão, Novo preset), **Começar** dá a partida (sessão, partida, relógio), **Encerrar** termina (sessão, partida, jogo), **Fechar** só para rodada, **Salvar** ao editar e **Criar** para confirmar algo novo.
 - Textos em PT-BR (RNF-03).
 
 ## Cores
@@ -121,11 +121,6 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 Telas que ainda não seguem o guia, a alinhar em PRs pequenos:
 
-- Botões sem ícone: formulários, Dicionário, Presets, fluxo do Impostor, Resultado dos dados, Times.
-- Diálogos de Encerrar sessão, Encerrar partida e Encerrar Impostor sem `tone="danger"`.
-- Verbos: "Iniciar sessão" na tela inicial e "Iniciar" no timer por jogador.
-- Botão "Voltar" que repete a seta: Resultado dos dados, QR do preset, QR do dicionário.
-- Evolução do placar com `IconButton` próprio em vez de `HeaderIconButton`.
-- Formulários (T3): Salvar e Excluir em lugares diferentes; sair sem salvar não pergunta.
-- Listas (T6): Presets e categorias do Dicionário usam botões como itens.
+- Formulários (T3): Salvar e Excluir em lugares diferentes; nomes variam (Salvar dado, Salvar lista, Salvar nome); sair sem salvar não pergunta.
+- Listas (T6): Presets e categorias do Dicionário usam botões sem ícone como itens.
 - Jogo (T4): Partida e Impostor com a jogada principal no fim da rolagem; na Fodinha, Desfazer e Encerrar ficam abaixo de Fechar rodada.
