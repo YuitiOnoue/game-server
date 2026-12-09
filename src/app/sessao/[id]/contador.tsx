@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -50,13 +50,20 @@ export default function CounterTypeScreen() {
   // nascem com os jogadores e times deste momento (RF-12.7).
   const [others] = useState(() => counterTypesQuery(db, sessionId).all());
   const [players] = useState(() => sessionPlayersQuery(db, sessionId).all());
-  const [teams] = useState(() => {
+  const readTeams = useCallback(() => {
     const draw = lastDrawQuery(db, sessionId).get();
     if (!draw) return [];
     return groupMembersByTeam(draw.teamCount, drawMembersQuery(db, draw.id).all()).filter(
       (t) => t.length > 0,
     );
-  });
+  }, [db, sessionId]);
+  const [teams, setTeams] = useState(readTeams);
+  // RF-12.10: ao voltar do atalho "Sortear times", usa os times recém-sorteados.
+  useFocusEffect(
+    useCallback(() => {
+      setTeams(readTeams());
+    }, [readTeams]),
+  );
   const existing = others.find((t) => t.id === editingId);
 
   const [name, setName] = useState(existing?.name ?? '');
@@ -64,6 +71,7 @@ export default function CounterTypeScreen() {
   const [scope, setScope] = useState<CounterScope>('player');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [askDraw, setAskDraw] = useState(false);
 
   if (editingId !== null && !existing) {
     return <NotFound message="Contador não encontrado." title="Editar contador" />;
@@ -144,6 +152,10 @@ export default function CounterTypeScreen() {
                   onChange={(value) => {
                     setError(null);
                     setScope(value);
+                    // RF-12.10: sem times sorteados, oferece o atalho para sortear.
+                    if (value === 'team' && teams.length === 0 && players.length >= 2) {
+                      setAskDraw(true);
+                    }
                   }}
                   accessibilityLabel="Para quem"
                 />
@@ -185,6 +197,21 @@ export default function CounterTypeScreen() {
         </ScreenFooter>
       </KeyboardAvoidingScreen>
 
+      <ConfirmDialog
+        visible={askDraw}
+        title="Nenhum time sorteado"
+        message="O contador por time usa os times do último sorteio. Sortear agora? Depois você volta para cá."
+        confirmLabel="Sortear times"
+        cancelLabel="Agora não"
+        onConfirm={() => {
+          setAskDraw(false);
+          router.push({
+            pathname: '/sessao/[id]/sortear',
+            params: { id: String(sessionId), voltar: 'contador' },
+          });
+        }}
+        onCancel={() => setAskDraw(false)}
+      />
       <ConfirmDialog
         visible={confirmDelete}
         title="Excluir contador?"

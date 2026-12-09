@@ -1,6 +1,6 @@
 {
   "name": "auxiliar-de-jogos",
-  "version": "0.17.4",
+  "version": "0.18.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
