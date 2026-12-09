@@ -1,24 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { RollResult } from '@/components/roll-result';
+import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { getDiceSelection, rollByIdQuery, saveRoll } from '@/db/dice-repository';
 import { diceRolls } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { rollDice, sanitizeSelection, selectedDiceCount } from '@/domain/dice';
 import { useSessionDice } from '@/hooks/use-session-dice';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Resultado da jogada atual, com opção de rolar de novo (RF-06.5, RF-06.10). */
 export default function RollScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { id, rollId } = useLocalSearchParams<{ id: string; rollId: string }>();
   const sessionId = Number(id);
@@ -63,10 +61,10 @@ export default function RollScreen() {
           <ThemedText themeColor="textSecondary">Jogada não encontrada.</ThemedText>
         )}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <PrimaryButton label="Rolar novamente" disabled={!canReroll} onPress={reroll} />
         <PrimaryButton label="Voltar" variant="secondary" onPress={() => router.back()} />
-      </SafeAreaView>
+      </ScreenFooter>
     </ThemedView>
   );
 }
@@ -83,14 +81,5 @@ const styles = StyleSheet.create({
   },
   rollNumber: {
     textAlign: 'center',
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

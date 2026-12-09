@@ -32,7 +32,7 @@ A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/READM
 - **Somente rotas em `src/app/`.** Componentes, hooks e utilitários ficam fora dessa pasta.
 - **Banco:** `expo-sqlite` + Drizzle. Altere `src/db/schema.ts` e rode `npm run db:generate` para criar a migração em `drizzle/`. Nunca edite uma migração que já está na `main`. Consulta nova ganha teste de integração em `src/db/__tests__/`, que roda num SQLite em memória com as migrações do app (`src/db/testing/`).
 - **Testes de ponta a ponta** rodam na prévia web com Playwright (`e2e/`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`: a fixture faz o teste falhar em qualquer erro no console do navegador. Cada teste começa com o banco vazio. Fluxo de tela novo ganha teste de ponta a ponta.
-- **Interface:** textos em PT-BR, preparados para internacionalização futura. Botões grandes, alto contraste e leitura à distância (RNF-06).
+- **Interface:** textos em PT-BR, preparados para internacionalização futura. Botões grandes, alto contraste e leitura à distância (RNF-06). Tela nova segue um template do [guia de interface](docs/interface.md) (rodapé fixo com `ScreenFooter`, ícones de `src/constants/icons.ts`); mudou uma regra de tela, atualize o guia no mesmo PR.
 
 ## Checagens antes de dar a tarefa por pronta ou abrir PR
 

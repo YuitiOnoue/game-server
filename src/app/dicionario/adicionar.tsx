@@ -1,17 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ACTION_ICONS } from '@/constants/icons';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { addDictionaryWords, dictionaryWordsQuery } from '@/db/dictionary-repository';
 import { dictionaryWords } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -105,20 +106,20 @@ export default function DictionaryAddScreen() {
             {/* RF-08.9: categoria de outro aparelho pelo QR code. */}
             <PrimaryButton
               label="Ler QR code"
-              icon="qrcode-scan"
+              icon={ACTION_ICONS.lerQrCode}
               variant="secondary"
               size="medium"
               onPress={() => router.push('/dicionario/ler-qr')}
             />
           </View>
         </ScrollView>
-        <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+        <ScreenFooter>
           <ThemedText accessibilityLabel="Prévia">
             {plural(plan.added.length, 'nova', 'novas')}
             {plan.duplicates > 0 && `, ${plural(plan.duplicates, 'repetida', 'repetidas')}`}
           </ThemedText>
           <PrimaryButton label="Salvar" disabled={plan.added.length === 0} onPress={save} />
-        </SafeAreaView>
+        </ScreenFooter>
       </KeyboardAvoidingScreen>
     </ThemedView>
   );
@@ -140,14 +141,5 @@ const styles = StyleSheet.create({
   textArea: {
     minHeight: 200,
     paddingVertical: Spacing.two,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });
