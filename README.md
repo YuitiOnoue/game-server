@@ -172,6 +172,7 @@ Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions
 ```
 .
 ├── .github/                 # CI e modelo de pull request
+├── docs/interface.md        # guia de interface: templates de tela e regras de botões
 ├── docs/requisitos/         # requisitos: índice, geral.md, funcionalidades/ e jogos/
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
@@ -199,6 +200,7 @@ As convenções de código, testes e documentação ficam no [`AGENTS.md`](AGENT
 ## Documentação
 
 - [`docs/requisitos/`](docs/requisitos/README.md): requisitos numerados (RF/RNF), roadmap e registro de IDs com a fase e o status de cada um.
+- [`docs/interface.md`](docs/interface.md): guia de interface, com os templates de tela e as regras de botões, ícones, diálogos e textos.
 - [`AGENTS.md`](AGENTS.md): convenções do projeto e regras para manter os docs atualizados.
 
 ## Licença

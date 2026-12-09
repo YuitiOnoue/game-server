@@ -2,14 +2,14 @@ import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'ex
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { importPreset } from '@/db/presets-repository';
 import { decodePresetShare } from '@/domain/preset';
 import { useTheme } from '@/hooks/use-theme';
@@ -66,7 +66,7 @@ export default function ImportPresetScreen() {
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
         onBarcodeScanned={onScanned}
       />
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <ThemedText type="small" themeColor="textSecondary">
           Aponte a câmera para o QR code do preset no outro aparelho.
         </ThemedText>
@@ -78,7 +78,7 @@ export default function ImportPresetScreen() {
         <View>
           <PrimaryButton label="Cancelar" variant="secondary" onPress={() => router.back()} />
         </View>
-      </SafeAreaView>
+      </ScreenFooter>
     </ThemedView>
   );
 }
@@ -93,14 +93,5 @@ const styles = StyleSheet.create({
   },
   camera: {
     flex: 1,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

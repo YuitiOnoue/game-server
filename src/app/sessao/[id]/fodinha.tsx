@@ -1,17 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ACTION_ICONS } from '@/constants/icons';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   adjustFodinhaValue,
   closeFodinhaRound,
@@ -142,7 +143,7 @@ export default function FodinhaScreen() {
         ))}
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <PrimaryButton
           label="Fechar rodada"
           icon="check-circle-outline"
@@ -153,7 +154,7 @@ export default function FodinhaScreen() {
             label="Desfazer"
             variant="secondary"
             size="medium"
-            icon="undo"
+            icon={ACTION_ICONS.desfazer}
             style={styles.flex}
             disabled={!game.previous}
             onPress={() => undoFodinha(db, sessionId)}
@@ -167,7 +168,7 @@ export default function FodinhaScreen() {
             onPress={() => setConfirmEnd(true)}
           />
         </View>
-      </SafeAreaView>
+      </ScreenFooter>
 
       <ConfirmDialog
         visible={confirmEnd}
@@ -222,15 +223,6 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   footerRow: {
     flexDirection: 'row',

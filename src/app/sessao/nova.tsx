@@ -1,16 +1,16 @@
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PlayerRow } from '@/components/player-row';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { createSession } from '@/db/sessions-repository';
 import {
   MAX_PLAYER_NAME_LENGTH,
@@ -147,7 +147,7 @@ export default function NewSessionScreen() {
           </View>
         </ScrollView>
 
-        <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+        <ScreenFooter>
           {saveError && (
             <ThemedText type="small" style={{ color: theme.danger }}>
               {saveError}
@@ -158,7 +158,7 @@ export default function NewSessionScreen() {
             onPress={startSession}
             disabled={!canStart || saving}
           />
-        </SafeAreaView>
+        </ScreenFooter>
       </KeyboardAvoidingScreen>
     </ThemedView>
   );
@@ -189,15 +189,5 @@ const styles = StyleSheet.create({
   },
   list: {
     gap: Spacing.two,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });
