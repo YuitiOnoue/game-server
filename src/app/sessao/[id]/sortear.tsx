@@ -1,18 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ConstraintGroups } from '@/components/constraint-groups';
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Notice } from '@/components/notice';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { listPresets } from '@/db/presets-repository';
 import { sessionRankingEntries } from '@/db/ranking-repository';
 import {
@@ -315,7 +315,7 @@ export default function DrawTeamsScreen() {
         )}
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         {error && (
           <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
             {error}
@@ -326,7 +326,7 @@ export default function DrawTeamsScreen() {
           icon={mode === 'manual' ? 'check' : 'shuffle-variant'}
           onPress={draw}
         />
-      </SafeAreaView>
+      </ScreenFooter>
 
       <ConfirmDialog
         visible={pendingTeams !== null}
@@ -375,14 +375,5 @@ const styles = StyleSheet.create({
   },
   playerName: {
     fontSize: 18,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

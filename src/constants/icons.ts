@@ -13,3 +13,22 @@ export const UTILITY_ICONS: Record<UtilityShortcut, ButtonIconName> = {
   dedos: 'gesture-tap',
   palavras: 'card-text-outline',
 };
+
+/**
+ * Ícone de cada ação que se repete pelo app (guia de interface, `docs/interface.md`):
+ * a mesma ação usa sempre o mesmo ícone, em qualquer tela.
+ */
+export const ACTION_ICONS = {
+  salvar: 'content-save-outline',
+  criar: 'plus',
+  excluir: 'delete-outline',
+  zerar: 'eraser',
+  desfazer: 'undo',
+  encerrar: 'flag-checkered',
+  repetir: 'replay',
+  compartilhar: 'share-variant',
+  qrCode: 'qrcode',
+  lerQrCode: 'qrcode-scan',
+  voltarAoMenu: 'arrow-left',
+  cancelar: 'close',
+} as const satisfies Record<string, ButtonIconName>;

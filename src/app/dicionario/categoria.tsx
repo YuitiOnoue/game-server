@@ -1,15 +1,16 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ACTION_ICONS } from '@/constants/icons';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { deleteDictionaryCategory, dictionaryWordsQuery } from '@/db/dictionary-repository';
 import { dictionaryWords } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -67,7 +68,7 @@ export default function DictionaryCategoryScreen() {
           );
         })}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <PrimaryButton
           label="Adicionar palavras"
           onPress={() =>
@@ -87,7 +88,7 @@ export default function DictionaryCategoryScreen() {
         {words.length > 0 && (
           <PrimaryButton
             label="QR code"
-            icon="qrcode"
+            icon={ACTION_ICONS.qrCode}
             variant="secondary"
             onPress={() =>
               router.push({ pathname: '/dicionario/qr', params: { categoria: label } })
@@ -101,7 +102,7 @@ export default function DictionaryCategoryScreen() {
             onPress={() => setConfirmDelete(true)}
           />
         )}
-      </SafeAreaView>
+      </ScreenFooter>
       <ConfirmDialog
         visible={confirmDelete}
         title="Excluir categoria?"
@@ -132,14 +133,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
     gap: Spacing.one,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

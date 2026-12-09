@@ -12,7 +12,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { UTILITY_ICONS } from '@/constants/icons';
+import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
 import { matches, players as playersTable } from '@/db/schema';
@@ -390,7 +390,7 @@ export default function MatchScreen() {
         {/* Desfazer: um nível só (RF-11.2). */}
         <PrimaryButton
           label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
-          icon="undo"
+          icon={ACTION_ICONS.desfazer}
           variant="secondary"
           disabled={!state.undo}
           onPress={() => act({ type: 'undo' })}
@@ -398,7 +398,7 @@ export default function MatchScreen() {
         {playing ? (
           <PrimaryButton
             label="Encerrar partida"
-            icon="flag-checkered"
+            icon={ACTION_ICONS.encerrar}
             variant="danger"
             onPress={() => setDialog('finish')}
           />
@@ -514,7 +514,7 @@ export default function MatchScreen() {
             />
             <PrimaryButton
               label="Salvar"
-              icon="content-save-outline"
+              icon={ACTION_ICONS.salvar}
               size="medium"
               onPress={saveEdit}
             />

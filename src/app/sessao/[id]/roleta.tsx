@@ -1,17 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedView } from '@/components/themed-view';
 import { SPIN_DURATION_MS, Wheel } from '@/components/wheel';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ACTION_ICONS } from '@/constants/icons';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { saveRoll } from '@/db/dice-repository';
 import { players as playersTable, wheelLists, wheelStates } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -26,11 +27,9 @@ import {
   WHEEL_LETTERS,
   type WheelSource,
 } from '@/domain/wheel';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Roleta (RF-06.3) com os jogadores ou uma lista salva, com ou sem reposição (RF-06.4). */
 export default function WheelScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -212,7 +211,7 @@ export default function WheelScreen() {
           )}
           <PrimaryButton
             label="Nova lista"
-            icon="plus"
+            icon={ACTION_ICONS.criar}
             variant="secondary"
             disabled={spinning}
             onPress={() => editList()}
@@ -221,14 +220,14 @@ export default function WheelScreen() {
       </ScrollView>
 
       {/* Girar fica fixo embaixo, sempre ao alcance (RF-06.3). */}
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <PrimaryButton
           label={spinning ? 'Girando…' : 'Girar'}
           icon="rotate-right"
           disabled={spinning || available.length === 0}
           onPress={spinNow}
         />
-      </SafeAreaView>
+      </ScreenFooter>
     </ThemedView>
   );
 }
@@ -243,13 +242,5 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: Spacing.two,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -1,18 +1,18 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { resizeFaces } from '@/domain/dice';
 import {
   createWheelList,
@@ -137,14 +137,14 @@ export default function WheelListScreen() {
           )}
         </ScrollView>
 
-        <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+        <ScreenFooter>
           {error && (
             <ThemedText type="small" style={{ color: theme.danger }} accessibilityRole="alert">
               {error}
             </ThemedText>
           )}
           <PrimaryButton label="Salvar lista" onPress={save} />
-        </SafeAreaView>
+        </ScreenFooter>
       </KeyboardAvoidingScreen>
 
       <ConfirmDialog
@@ -183,14 +183,5 @@ const styles = StyleSheet.create({
   optionField: {
     flex: 1,
     minWidth: 0,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });
