@@ -1,3 +1,7 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { expect, test as base } from '@playwright/test';
 
 /**
@@ -15,7 +19,8 @@ export const test = base.extend<{ consoleErrors: string[] }>({
     const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } =
       testInfo.project.use;
     const persistent = await playwright.webkit.launchPersistentContext(
-      testInfo.outputPath('perfil-webkit'),
+      // Pasta só com ASCII: o WebKit não aceita acento no caminho do perfil.
+      mkdtempSync(join(tmpdir(), 'perfil-webkit-')),
       { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL },
     );
     await use(persistent);
