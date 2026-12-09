@@ -8,6 +8,7 @@ import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { dictionaryWordsQuery, restoreDictionarySeed } from '@/db/dictionary-repository';
 import { dictionaryWords } from '@/db/schema';
@@ -54,17 +55,20 @@ export default function DictionaryScreen() {
       </ScrollView>
       <ScreenFooter>
         <PrimaryButton
+          icon={ACTION_ICONS.criar}
           label="Adicionar palavras"
           onPress={() => router.push('/dicionario/adicionar')}
         />
         {categories.length > 0 && (
           <PrimaryButton
+            icon={ACTION_ICONS.compartilhar}
             label="Compartilhar tudo"
             variant="secondary"
             onPress={() => router.push('/dicionario/compartilhar')}
           />
         )}
         <PrimaryButton
+          icon="restore"
           label="Restaurar lista inicial"
           variant="secondary"
           onPress={() => setConfirmRestore(true)}

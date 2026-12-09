@@ -8,6 +8,7 @@ import { RollResult } from '@/components/roll-result';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { getDiceSelection, rollByIdQuery, saveRoll } from '@/db/dice-repository';
 import { diceRolls } from '@/db/schema';
@@ -62,8 +63,12 @@ export default function RollScreen() {
         )}
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton label="Rolar novamente" disabled={!canReroll} onPress={reroll} />
-        <PrimaryButton label="Voltar" variant="secondary" onPress={() => router.back()} />
+        <PrimaryButton
+          icon={ACTION_ICONS.repetir}
+          label="Rolar novamente"
+          disabled={!canReroll}
+          onPress={reroll}
+        />
       </ScreenFooter>
     </ThemedView>
   );

@@ -291,6 +291,7 @@ export function ImpostorSetup({
               {/* IMP-03.6: mais palavras para o banco da sessão. */}
               {remaining > 0 && (
                 <PrimaryButton
+                  icon="text-box-plus-outline"
                   label="Nova rodada de palavras"
                   variant="secondary"
                   onPress={() =>

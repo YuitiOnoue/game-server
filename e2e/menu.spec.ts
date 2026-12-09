@@ -53,6 +53,6 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
       .getByRole('button', { name: 'Voltar', exact: true })
       .filter({ visible: true })
       .click();
-    await expect(visibleText(page, 'Iniciar sessão')).toBeVisible();
+    await expect(visibleText(page, 'Nova sessão')).toBeVisible();
   });
 });

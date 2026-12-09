@@ -5,6 +5,7 @@ import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { categoryLabel } from '@/domain/dictionary';
 import { isCorrectGuess, type ImpostorGame } from '@/domain/impostor';
@@ -62,6 +63,7 @@ export function GuessFromList({
         wrap
       />
       <PrimaryButton
+        icon={ACTION_ICONS.confirmar}
         label="Confirmar palpite"
         disabled={choice == null}
         onPress={() => choice != null && onAnswer(isCorrectGuess(game, choice))}
