@@ -8,7 +8,7 @@ test('tocar na versão abre as Novidades; não abre sozinha na primeira vez (RNF
 }) => {
   await openHome(page);
   // Primeira instalação: a tela Novidades não abre sozinha.
-  await expect(page.getByRole('button', { name: 'Iniciar sessão' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nova sessão' })).toBeVisible();
   await expect(page.getByText('Novo', { exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Novidades da versão/ }).click();

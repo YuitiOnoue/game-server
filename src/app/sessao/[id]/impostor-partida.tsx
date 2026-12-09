@@ -151,6 +151,7 @@ export default function ImpostorGameScreen() {
       <ConfirmDialog
         visible={confirmEnd}
         title="Encerrar partida?"
+        tone="danger"
         message="A partida termina sem resultado e ninguém pontua."
         confirmLabel="Encerrar"
         onConfirm={end}

@@ -70,6 +70,7 @@ export default function DictionaryCategoryScreen() {
       </ScrollView>
       <ScreenFooter>
         <PrimaryButton
+          icon={ACTION_ICONS.criar}
           label="Adicionar palavras"
           onPress={() =>
             router.push({ pathname: '/dicionario/adicionar', params: { categoria: label } })
@@ -77,6 +78,7 @@ export default function DictionaryCategoryScreen() {
         />
         {words.length > 0 && (
           <PrimaryButton
+            icon={ACTION_ICONS.compartilhar}
             label="Compartilhar"
             variant="secondary"
             onPress={() =>
@@ -97,6 +99,7 @@ export default function DictionaryCategoryScreen() {
         )}
         {words.length > 0 && (
           <PrimaryButton
+            icon={ACTION_ICONS.excluir}
             label="Excluir categoria"
             variant="danger"
             onPress={() => setConfirmDelete(true)}

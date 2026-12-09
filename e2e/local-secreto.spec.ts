@@ -93,7 +93,7 @@ test.describe('Local secreto: atalho do Impostor (LOC-09, IMP-01.12)', () => {
     await button(page, 'Esconder palavras possíveis').click();
 
     // Votação aberta: o espião é pego e escolhe um lugar errado na lista.
-    await button(page, 'Encerrar rodada').click();
+    await button(page, 'Fechar rodada').click();
     await radio(page, spy).click();
     await button(page, 'Confirmar votação').click();
     await expect(visibleText(page, 'Era impostor!')).toBeVisible();
