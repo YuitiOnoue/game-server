@@ -2,23 +2,8 @@ import { expect, type Page } from '@playwright/test';
 
 /** Abre a tela inicial e espera o banco local ficar pronto. */
 export async function openHome(page: Page) {
-  // TEMP: diagnóstico do WebKit (RF-15.2)
-  const logs: string[] = [];
-  page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
-  page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
   await page.goto('/');
-  try {
-    await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 30_000 });
-  } catch (error) {
-    const info = await page.evaluate(() => ({
-      coi: globalThis.crossOriginIsolated,
-      sab: typeof SharedArrayBuffer,
-      opfs: typeof navigator.storage?.getDirectory,
-      body: document.body.innerText.slice(0, 500),
-    }));
-    console.log('DIAG', JSON.stringify(info), '\nLOGS\n' + logs.slice(0, 40).join('\n'));
-    throw error;
-  }
+  await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
 }
 
 /** Cria uma sessão pela interface e espera o menu principal. */

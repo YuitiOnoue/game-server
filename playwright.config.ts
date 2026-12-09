@@ -16,7 +16,6 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   retries: process.env.CI ? 1 : 0,
-  maxFailures: process.env.CI ? 2 : 0, // TEMP: diagnóstico do WebKit
   reporter: process.env.CI ? 'line' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
