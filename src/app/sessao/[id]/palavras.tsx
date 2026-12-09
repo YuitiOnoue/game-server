@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
@@ -34,9 +34,24 @@ const remainingText = ({ total, remaining }: { total: number; remaining: number 
     ? `Todas as ${total} palavras já saíram nesta sessão. O próximo sorteio recomeça a lista.`
     : `${remaining} de ${total} ${total === 1 ? 'palavra ainda não saiu' : 'palavras ainda não saíram'} nesta sessão.`;
 
+/** O que o leitor de tela lê com a palavra à mostra: o rótulo do cartão cobre o texto dele. */
+const wordAccessibilityLabel = (
+  word: DictionaryWord,
+  forbidden: string[],
+  showForbidden: boolean,
+) =>
+  [
+    `Palavra sorteada: ${word.text}.`,
+    `Categoria: ${categoryLabel(word.category)}.`,
+    forbidden.length > 0 && `Não pode falar: ${forbidden.join(', ')}.`,
+    showForbidden && forbidden.length === 0 && 'Esta palavra não tem palavras proibidas.',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
 /**
  * Utilitário "Palavras" (RF-08.8): sorteia uma palavra do dicionário e a mostra só
- * para quem toca na tela, com as palavras proibidas se a opção estiver ligada. Serve
+ * enquanto alguém segura o cartão, com as palavras proibidas se a opção estiver ligada. Serve
  * para Mímica, palavra proibida e jogos de descrever. Não repete na sessão (RF-08.3).
  */
 export default function WordsScreen() {
@@ -61,6 +76,13 @@ export default function WordsScreen() {
     `${sessionId}|${category ?? ''}`,
   );
 
+  // Toque de dedo ou de tecla em andamento: o "toque" que vem depois de soltar não alterna
+  // a palavra. Sem dedo antes (leitor de tela na web), o toque alterna (RF-08.8).
+  const holding = useRef(false);
+
+  const setVisible = (visible: boolean) =>
+    setDrawn((current) => current && { ...current, visible });
+
   const draw = () => {
     const result = drawDictionaryWord(db, sessionId, { category });
     setDrawn(result && { ...result, visible: false });
@@ -76,7 +98,7 @@ export default function WordsScreen() {
     );
   }
 
-  // Palavra sorteada: escondida até alguém tocar, para só quem vai jogar ver.
+  // Palavra sorteada: escondida, aparece só enquanto alguém segura o cartão.
   if (drawn) {
     const forbidden = showForbidden ? drawn.word.forbidden : [];
     return (
@@ -86,66 +108,99 @@ export default function WordsScreen() {
           {drawn.restarted && (
             <Notice text="Todas as palavras já tinham saído. A lista recomeçou." />
           )}
-          {drawn.visible ? (
+          {/* RF-08.8: a palavra só aparece enquanto o dedo segura o cartão. */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              drawn.visible
+                ? wordAccessibilityLabel(drawn.word, forbidden, showForbidden)
+                : 'Segure para ver a palavra'
+            }
+            accessibilityHint={
+              drawn.visible
+                ? 'Toque duas vezes para esconder a palavra.'
+                : 'A palavra aparece enquanto você segura. Com leitor de tela, toque duas vezes.'
+            }
+            // Leitor de tela não segura: no app, o toque duplo chega como "activate" e
+            // alterna entre mostrar e esconder.
+            accessibilityActions={[{ name: 'activate' }]}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === 'activate') setVisible(!drawn.visible);
+            }}
+            onPressIn={() => {
+              holding.current = true;
+              setVisible(true);
+            }}
+            onPressOut={() => setVisible(false)}
+            // Na web, o leitor de tela manda só o clique, sem dedo antes: alterna.
+            onPress={() => {
+              if (holding.current) holding.current = false;
+              else setVisible(!drawn.visible);
+            }}
+            // Com onLongPress, a versão web bloqueia o menu de contexto do toque longo e não
+            // cancela o toque por causa dele; sem isso a palavra sumia no meio do toque.
+            // Depois de um toque longo não vem onPress, então o aviso de dedo zera aqui.
+            onLongPress={() => {
+              holding.current = false;
+            }}
+            style={[
+              styles.revealCard,
+              drawn.visible
+                ? { backgroundColor: theme.backgroundElement }
+                : { backgroundColor: theme.accent },
+            ]}>
+            {/* O conteúdo não recebe toques: assim o dedo fica sempre no cartão, mesmo com o
+                texto trocando por baixo dele, e soltar esconde a palavra (no toque da web). */}
             <View
-              style={[styles.wordCard, { backgroundColor: theme.backgroundElement }]}
-              accessibilityLabel="Palavra sorteada">
-              <ThemedText type="small" themeColor="textSecondary">
-                {categoryLabel(drawn.word.category)}
-              </ThemedText>
-              <ThemedText type="title" style={styles.center} accessibilityRole="header">
-                {drawn.word.text}
-              </ThemedText>
-              {forbidden.length > 0 && (
-                <View style={styles.forbidden}>
-                  <ThemedText type="smallBold" style={{ color: theme.danger }}>
-                    Não pode falar:
+              style={[
+                styles.revealContent,
+                drawn.visible ? styles.wordContent : styles.hiddenContent,
+              ]}>
+              {drawn.visible ? (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {categoryLabel(drawn.word.category)}
                   </ThemedText>
-                  <ThemedText style={[styles.center, styles.forbiddenWords]}>
-                    {forbidden.join(' · ')}
+                  <ThemedText type="title" style={styles.center} accessibilityRole="header">
+                    {drawn.word.text}
                   </ThemedText>
-                </View>
-              )}
-              {showForbidden && forbidden.length === 0 && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  Esta palavra não tem palavras proibidas.
-                </ThemedText>
+                  {forbidden.length > 0 && (
+                    <View style={styles.forbidden}>
+                      <ThemedText type="smallBold" style={{ color: theme.danger }}>
+                        Não pode falar:
+                      </ThemedText>
+                      <ThemedText style={[styles.center, styles.forbiddenWords]}>
+                        {forbidden.join(' · ')}
+                      </ThemedText>
+                    </View>
+                  )}
+                  {showForbidden && forbidden.length === 0 && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Esta palavra não tem palavras proibidas.
+                    </ThemedText>
+                  )}
+                </>
+              ) : (
+                <>
+                  <MaterialCommunityIcons
+                    name="eye-outline"
+                    size={48}
+                    color={theme.onAccent}
+                    aria-hidden
+                    importantForAccessibility="no-hide-descendants"
+                  />
+                  <ThemedText type="subtitle" style={[styles.center, { color: theme.onAccent }]}>
+                    Segure para ver a palavra
+                  </ThemedText>
+                  <ThemedText style={[styles.center, { color: theme.onAccent }]}>
+                    Ela some quando você solta. Só quem vai jogar olha.
+                  </ThemedText>
+                </>
               )}
             </View>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Toque para ver a palavra"
-              onPress={() => setDrawn({ ...drawn, visible: true })}
-              style={({ pressed }) => [
-                styles.hiddenCard,
-                { backgroundColor: theme.accent, opacity: pressed ? 0.8 : 1 },
-              ]}>
-              <MaterialCommunityIcons
-                name="eye-outline"
-                size={48}
-                color={theme.onAccent}
-                aria-hidden
-                importantForAccessibility="no-hide-descendants"
-              />
-              <ThemedText type="subtitle" style={[styles.center, { color: theme.onAccent }]}>
-                Toque para ver a palavra
-              </ThemedText>
-              <ThemedText style={[styles.center, { color: theme.onAccent }]}>
-                Só quem vai jogar olha.
-              </ThemedText>
-            </Pressable>
-          )}
+          </Pressable>
 
           <View style={styles.buttons}>
-            {drawn.visible && (
-              <PrimaryButton
-                label="Esconder"
-                icon="eye-off-outline"
-                variant="secondary"
-                onPress={() => setDrawn({ ...drawn, visible: false })}
-              />
-            )}
             <PrimaryButton label="Próxima palavra" icon={UTILITY_ICONS.palavras} onPress={draw} />
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               {remainingText(count)}
@@ -191,7 +246,7 @@ export default function WordsScreen() {
             Para o jogo da palavra proibida: quem descreve não pode falar essas palavras.
           </ThemedText>
         </View>
-        <Notice text="O app sorteia uma palavra e ela fica escondida até alguém tocar na tela. Serve para Mímica, palavra proibida e jogos de descrever." />
+        <Notice text="O app sorteia uma palavra e ela fica escondida: só aparece enquanto alguém segura o dedo no cartão. Serve para Mímica, palavra proibida e jogos de descrever." />
         <PrimaryButton label="Sortear palavra" icon={UTILITY_ICONS.palavras} onPress={draw} />
       </ScrollView>
     </ThemedView>
@@ -215,20 +270,28 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
   },
-  wordCard: {
+  revealCard: {
     minHeight: 240,
     padding: Spacing.four,
     borderRadius: Spacing.four,
     alignItems: 'center',
     justifyContent: 'center',
+    ...(Platform.OS === 'web' &&
+      ({
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+        touchAction: 'none',
+      } as object)),
+  },
+  revealContent: {
+    alignItems: 'center',
+    pointerEvents: 'none',
+  },
+  wordContent: {
     gap: Spacing.three,
   },
-  hiddenCard: {
-    minHeight: 240,
-    padding: Spacing.four,
-    borderRadius: Spacing.four,
-    alignItems: 'center',
-    justifyContent: 'center',
+  hiddenContent: {
     gap: Spacing.two,
   },
   forbidden: {
