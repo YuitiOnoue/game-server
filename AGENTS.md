@@ -1,6 +1,6 @@
 # Auxiliar de Jogos: orientações para quem trabalha no repositório
 
-App mobile em Expo/React Native, 100% offline no passa e repassa (o modo online opcional, RF-14, está planejado), com interface e docs em português (PT-BR). Estas regras valem para pessoas e agentes de IA. O `CLAUDE.md` só importa este arquivo.
+App mobile em Expo/React Native, 100% offline no passa e repassa (o modo online opcional, RF-14, está planejado), com interface e docs em português (PT-BR). Estas regras valem para pessoas e agentes de IA (Claude e Codex trabalham aqui ao mesmo tempo). O Codex lê este arquivo direto; o `CLAUDE.md` só importa este arquivo, então não escreva regras no `CLAUDE.md`.
 
 ## Documentação
 
@@ -47,6 +47,27 @@ npm run test:e2e    # Playwright; sobe o servidor de desenvolvimento na porta 80
 ```
 
 A CI (`.github/workflows/ci.yml`) roda as mesmas checagens em todo pull request e em todo push na `main`. Preencha o modelo de PR (`.github/pull_request_template.md`).
+
+## Trabalho em paralelo (Claude, Codex e pessoas)
+
+Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
+
+- **Um branch e um PR por tarefa**, criado a partir da `main` atualizada (`git fetch origin main`). O prefixo do branch diz quem cuida dele: `claude/…` para o Claude, `codex/…` para o Codex; pessoas usam outro nome.
+- **Não mexa em branch ou PR de outro agente** (push, merge, rebase, fechar, resolver conversa) sem pedido do Yuiti. Só as Actions do repositório atualizam PRs dos outros (veja "Versionamento" no README). Se precisar do trabalho de outro PR, espere o merge e parta da `main`.
+- **Antes de começar, veja os PRs abertos.** Se outro PR já mexe nos mesmos arquivos ou na mesma funcionalidade, diga isso ao Yuiti em vez de trabalhar por cima.
+- **Nada de push na `main`.** A regra do repositório exige PR e commits assinados; também não force push em branch que já tem PR.
+- **Versão e `CHANGELOG.md` só pelo `npm run version:bump`.** Não resolva conflito nesses arquivos à mão: depois de cada merge na `main`, a Action "Atualizar PRs" refaz a versão dos PRs abertos sozinha.
+- **Migração do banco:** o número sai do `drizzle/meta/_journal.json`. Se a `main` ganhou uma migração depois que você gerou a sua, apague a sua (o `.sql`, o snapshot, a entrada no `_journal.json` e o import em `drizzle/migrations.js`), faça merge da `main` e rode `npm run db:generate` de novo. Nunca deixe duas migrações com o mesmo número.
+- **ID de requisito novo:** se outro PR entrou na `main` com o mesmo número, troque o ID do seu PR (ele ainda não existe na `main`) para o maior + 1. `npm run check:docs` acusa o ID repetido.
+- **Decisões ficam nos docs**, em "Regras confirmadas", e não na memória ou nas notas de um agente: o outro agente não as vê.
+
+## Review guidelines
+
+Ao revisar um PR (inclusive com `@codex review`), confira:
+
+- As regras de "Documentação" acima: requisito, status no registro de IDs, mapa de navegação, README e linha no `CHANGELOG.md` no mesmo PR.
+- Regra de jogo em `src/domain/` sem React Native e com teste; tela nova com teste de ponta a ponta; migração nova gerada pelo `db:generate`, sem editar migração que já está na `main`.
+- Textos de interface em PT-BR e seguindo o [guia de interface](docs/interface.md).
 
 ## Expo muda a cada versão: não confie na memória
 
