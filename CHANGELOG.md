@@ -2,9 +2,13 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
-## 0.18.1
+## 0.19.1
 
 - Formulários com Salvar embaixo e aviso antes de sair sem salvar.
+
+## 0.19.0
+
+- Palavras: segure o cartão para ver a palavra; ela some ao soltar.
 
 ## 0.18.0
 
