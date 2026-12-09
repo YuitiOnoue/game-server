@@ -137,6 +137,7 @@ export default function SessionMenuScreen() {
     pathname:
       | '/sessao/[id]/jogadores'
       | '/sessao/[id]/sortear'
+      | '/sessao/[id]/personagens'
       | '/sessao/[id]/dados'
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
@@ -230,6 +231,12 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/sortear')}
                 />
               )}
+              {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
+              <PrimaryButton
+                label="Sortear personagens"
+                icon="drama-masks"
+                onPress={() => goTo('/sessao/[id]/personagens')}
+              />
             </View>
           </>
         )}

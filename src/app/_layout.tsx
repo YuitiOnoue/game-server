@@ -48,6 +48,11 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/index" options={{ title: 'Sessão' }} />
         <Stack.Screen name="sessao/[id]/jogadores" options={{ title: 'Jogadores' }} />
         <Stack.Screen name="sessao/[id]/sortear" options={{ title: 'Sortear times' }} />
+        <Stack.Screen name="sessao/[id]/personagens" options={{ title: 'Sortear personagens' }} />
+        <Stack.Screen
+          name="sessao/[id]/personagens-lista"
+          options={{ title: 'Lista de personagens' }}
+        />
         <Stack.Screen name="sessao/[id]/times" options={{ title: 'Times' }} />
         <Stack.Screen name="sessao/[id]/dados" options={{ title: 'Dados e moeda' }} />
         <Stack.Screen name="sessao/[id]/jogada" options={{ title: 'Resultado' }} />

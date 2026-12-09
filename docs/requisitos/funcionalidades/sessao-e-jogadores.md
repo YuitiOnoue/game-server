@@ -29,7 +29,7 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
   - **Alfabética** ignora maiúsculas e acentos; **Por cadastro** volta à ordem em que os jogadores entraram na sessão; **Aleatória** embaralha todos.
   - As partidas em andamento **não mudam** (vez e ordem dos turnos): a nova ordem vale a partir da próxima.
 - RF-01.13 **Menu da sessão em abas:** três abas fixas embaixo da tela, cada uma com ícone desenhado e nome (RNF-06); a escolhida fica em azul, com um traço azul em cima. O menu abre na aba **Jogar**. A aba escolhida continua ao voltar de outra tela.
-  - **Jogar:** card de jogadores, último sorteio (RF-02.9), um "Continuar <jogo>" para cada partida em andamento (RF-01.3), "Nova partida" e "Sortear times". Os jogos prontos começam pela "Nova partida" (IMP-01.8).
+  - **Jogar:** card de jogadores, último sorteio (RF-02.9), um "Continuar <jogo>" para cada partida em andamento (RF-01.3), "Nova partida", "Sortear times" e "Sortear personagens" (RF-16). Os jogos prontos começam pela "Nova partida" (IMP-01.8).
   - **Ferramentas:** "Dados e moeda", "Roleta", "Timer", "Contadores", "Dedos na tela" e "Histórico de jogadas" (RF-06.11).
   - **Sessão:** "Jogadores", "Histórico de partidas" (RF-09.3), "Trocar sessão" e "Encerrar sessão".
 - RF-01.14 **Confirmar ao sair do menu da sessão:** a seta do topo e o voltar do Android perguntam "Voltar para a tela inicial?" antes de sair do menu. A sessão continua salva e aberta; "Cancelar" fica no menu. "Trocar sessão" e "Encerrar sessão" não perguntam de novo.

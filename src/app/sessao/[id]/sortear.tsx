@@ -13,9 +13,11 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Notice } from '@/components/notice';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { characterListsQuery } from '@/db/characters-repository';
 import { listPresets } from '@/db/presets-repository';
 import { sessionRankingEntries } from '@/db/ranking-repository';
 import {
+  characterLists,
   externalResults,
   matches,
   players as playersTable,
@@ -30,6 +32,7 @@ import {
   type DrawMode,
   type DrawSettings,
 } from '@/db/teams-repository';
+import { hasLevels, levelStrengths } from '@/domain/characters';
 import { presetForGame } from '@/domain/preset';
 import {
   DEFAULT_WEIGHTS,
@@ -89,6 +92,10 @@ export default function DrawTeamsScreen() {
   );
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
   const games = rankedGames(entries);
+  // Listas de personagens com nível servem para o ranqueado por níveis (RF-02.3.5).
+  const levelLists = useDbQuery(() => characterListsQuery(db).all(), [characterLists]).filter((l) =>
+    hasLevels(l.entries),
+  );
 
   // Configuração salva na sessão; restrições ficam guardadas para o próximo sorteio (RF-02.5).
   const [settings, setSettings] = useState<DrawSettings>(() => getDrawSettings(db, sessionId));
@@ -104,12 +111,19 @@ export default function DrawTeamsScreen() {
     setSettings((current) => ({ ...current, ...patch }));
   };
 
-  // Sem histórico, o modo ranqueado não é oferecido (RF-02.3.3).
-  const modeOptions =
-    games.length > 0 ? MODE_OPTIONS : MODE_OPTIONS.filter((o) => o.value !== 'ranked');
-  const mode: DrawMode =
-    settings.mode === 'ranked' && games.length === 0 ? 'random' : settings.mode;
-  const game = games.find((g) => g.key === settings.rankedGame) ?? games[0];
+  // Sem histórico nem lista com níveis, o modo ranqueado não é oferecido (RF-02.3.3).
+  const rankedAvailable = games.length > 0 || levelLists.length > 0;
+  const modeOptions = rankedAvailable
+    ? MODE_OPTIONS
+    : MODE_OPTIONS.filter((o) => o.value !== 'ranked');
+  const mode: DrawMode = settings.mode === 'ranked' && !rankedAvailable ? 'random' : settings.mode;
+  const source: DrawSettings['rankedSource'] =
+    games.length === 0 ? 'levels' : levelLists.length === 0 ? 'results' : settings.rankedSource;
+  const levelList = levelLists.find((l) => l.id === settings.rankedListId) ?? levelLists[0];
+  const game =
+    source === 'results'
+      ? (games.find((g) => g.key === settings.rankedGame) ?? games[0])
+      : undefined;
   // Pesos do preset com o nome do jogo, ou os padrão (RF-02.3.1).
   const gamePreset = game ? presetForGame(presetList, game.key) : undefined;
   const weights = gamePreset?.config.weights ?? DEFAULT_WEIGHTS;
@@ -129,7 +143,14 @@ export default function DrawTeamsScreen() {
   const playerIds = players.map((p) => p.id);
   const constraints = sanitizeConstraints(settings.constraints, playerIds, teamCount);
   const strengths =
-    mode === 'ranked' && game ? playerStrengths(entries, game.key, playerIds, weights) : null;
+    mode !== 'ranked'
+      ? null
+      : game
+        ? playerStrengths(entries, game.key, playerIds, weights)
+        : levelList
+          ? levelStrengths(players, levelList.entries)
+          : null;
+  const rankedLabel = game?.label ?? levelList?.name;
 
   const teamOptions: SegmentOption<number>[] = Array.from({ length: teamCount }, (_, i) => ({
     value: i,
@@ -150,9 +171,9 @@ export default function DrawTeamsScreen() {
   const finish = (teams: Teams) => {
     setPendingTeams(null);
     const ranked =
-      strengths && game
+      strengths && rankedLabel
         ? {
-            game: game.label,
+            game: rankedLabel,
             teamStrengths: teams.map((team) => Math.round(teamStrength(team, strengths))),
           }
         : undefined;
@@ -191,10 +212,44 @@ export default function DrawTeamsScreen() {
             onChange={(value) => update({ mode: value })}
             accessibilityLabel="Modo do sorteio"
           />
-          {games.length === 0 && (
-            <Notice text="O modo ranqueado aparece depois da primeira partida encerrada na sessão." />
+          {!rankedAvailable && (
+            <Notice text="O modo ranqueado aparece depois da primeira partida encerrada na sessão, ou com uma lista de personagens com níveis." />
           )}
         </View>
+
+        {mode === 'ranked' && games.length > 0 && levelLists.length > 0 && (
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Força</ThemedText>
+            <SegmentedControl
+              options={[
+                { value: 'results' as const, label: 'Resultados da sessão' },
+                { value: 'levels' as const, label: 'Níveis da lista' },
+              ]}
+              value={source}
+              onChange={(rankedSource) => update({ rankedSource })}
+              accessibilityLabel="Força do ranqueado"
+              wrap
+            />
+          </View>
+        )}
+
+        {mode === 'ranked' && !game && levelList && strengths && (
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Níveis da lista</ThemedText>
+            <SegmentedControl
+              options={levelLists.map((l) => ({ value: l.id, label: l.name }))}
+              value={levelList.id}
+              onChange={(rankedListId) => update({ rankedListId })}
+              accessibilityLabel="Lista com níveis"
+              wrap
+            />
+            <Notice
+              text={`Nível de 1 a 10 (sem nível = média do grupo), ignorando os resultados da sessão: ${players
+                .map((p) => `${p.name} ${Math.round(strengths[p.id]) / 10}`)
+                .join(' · ')}`}
+            />
+          </View>
+        )}
 
         {mode === 'ranked' && game && strengths && (
           <View style={styles.section}>
