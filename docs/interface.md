@@ -36,12 +36,12 @@ Dados e moeda, Roleta, Contadores, Dedos na tela, Palavras, Timer (configuraçã
 
 ### T3. Formulário
 
-Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida, Palavra secreta.
+Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida. As telas de segredo do Impostor (Palavra secreta, Rodada de palavras) ficam de fora: nelas, sair esconde o segredo e não pergunta nada.
 
 - **Cabeçalho:** o que se edita (ex.: "Dado personalizado"); sem ícones à direita.
 - **Corpo:** campos agrupados em cartões com `FieldLabel`; o erro aparece abaixo do campo. **Excluir** é o último item do corpo, em `danger` com ícone, só ao editar algo que já existe, sempre com confirmação.
 - **Rodapé fixo:** um botão só: **Salvar** ao editar, **Criar …** ao criar, desabilitado enquanto houver erro.
-- **Voltar** com mudança não salva pergunta "Descartar alterações?". Não há botão Cancelar: a seta do cabeçalho já cancela.
+- **Voltar** com mudança não salva (seta do topo, voltar do Android ou do navegador) pergunta "Descartar alterações?", com `useConfirmLeave`. Depois de salvar ou excluir, a tela sai sem perguntar. Não há botão Cancelar: a seta do cabeçalho já cancela.
 
 ### T4. Jogo em andamento
 
@@ -121,6 +121,5 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 Telas que ainda não seguem o guia, a alinhar em PRs pequenos:
 
-- Formulários (T3): Salvar e Excluir em lugares diferentes; nomes variam (Salvar dado, Salvar lista, Salvar nome); sair sem salvar não pergunta.
 - Listas (T6): Presets e categorias do Dicionário usam botões sem ícone como itens.
 - Jogo (T4): Partida e Impostor com a jogada principal no fim da rolagem; na Fodinha, Desfazer e Encerrar ficam abaixo de Fechar rodada.

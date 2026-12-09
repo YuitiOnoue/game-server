@@ -2,6 +2,10 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.17.5
+
+- Formulários com Salvar embaixo e aviso antes de sair sem salvar.
+
 ## 0.17.4
 
 - Ícones em todos os botões e nomes de botões padronizados.

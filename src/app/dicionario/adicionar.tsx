@@ -24,6 +24,7 @@ import {
   planAdd,
   wordKey,
 } from '@/domain/dictionary';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -52,11 +53,12 @@ export default function DictionaryAddScreen() {
     () => planAdd(existing, parseBulkText(text, category)),
     [existing, text, category],
   );
+  const { dialog: leaveDialog, leave } = useConfirmLeave(text.trim() !== '');
   const selected = categories.find((c) => wordKey(c.category) === wordKey(category))?.category;
 
   const save = () => {
     addDictionaryWords(db, plan.added);
-    router.back();
+    leave(() => router.back());
   };
 
   return (
@@ -126,6 +128,7 @@ export default function DictionaryAddScreen() {
           />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
+      {leaveDialog}
     </ThemedView>
   );
 }

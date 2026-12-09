@@ -31,6 +31,7 @@ import {
   validateNewCounterType,
   type CounterScope,
 } from '@/domain/counters';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 const SCOPES = [
@@ -64,6 +65,9 @@ export default function CounterTypeScreen() {
   const [scope, setScope] = useState<CounterScope>('player');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { dialog: leaveDialog, leave } = useConfirmLeave(
+    name !== (existing?.name ?? '') || initialText !== '0' || scope !== 'player',
+  );
 
   if (editingId !== null && !existing) {
     return <NotFound message="Contador não encontrado." title="Editar contador" />;
@@ -90,13 +94,13 @@ export default function CounterTypeScreen() {
         teams,
       });
     }
-    router.back();
+    leave(() => router.back());
   };
 
   const remove = () => {
     setConfirmDelete(false);
     if (existing) deleteCounterType(db, sessionId, existing.id);
-    router.back();
+    leave(() => router.back());
   };
 
   return (
@@ -179,7 +183,7 @@ export default function CounterTypeScreen() {
           )}
           <PrimaryButton
             icon={existing ? ACTION_ICONS.salvar : ACTION_ICONS.criar}
-            label={existing ? 'Salvar nome' : 'Criar contador'}
+            label={existing ? 'Salvar' : 'Criar contador'}
             onPress={save}
           />
         </ScreenFooter>
@@ -194,6 +198,7 @@ export default function CounterTypeScreen() {
         onConfirm={remove}
         onCancel={() => setConfirmDelete(false)}
       />
+      {leaveDialog}
     </ThemedView>
   );
 }
