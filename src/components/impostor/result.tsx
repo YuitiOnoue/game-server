@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { canUndo, pointsOf, winReasonText, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -73,9 +74,14 @@ export function Result({ game, nameOf, onDone, onUndo }: ResultProps) {
         </View>
       )}
 
-      <PrimaryButton label="Ver placar do Impostor" onPress={onDone} />
+      <PrimaryButton icon={ACTION_ICONS.vitoria} label="Ver placar do Impostor" onPress={onDone} />
       {canUndo(game) && (
-        <PrimaryButton label="Desfazer última marcação" variant="secondary" onPress={onUndo} />
+        <PrimaryButton
+          icon={ACTION_ICONS.desfazer}
+          label="Desfazer última marcação"
+          variant="secondary"
+          onPress={onUndo}
+        />
       )}
     </>
   );

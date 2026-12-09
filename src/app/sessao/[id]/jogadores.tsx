@@ -6,7 +6,7 @@ import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PlayerRow } from '@/components/player-row';
 import { Notice } from '@/components/notice';
-import { PrimaryButton } from '@/components/primary-button';
+import { PrimaryButton, type ButtonIconName } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -26,7 +26,7 @@ import { matches, players as playersTable, type MatchRow } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { activeMatchLabel } from '@/domain/active-matches';
 import { needsTeams } from '@/domain/match';
-import { PLAYER_SORTS } from '@/domain/player-order';
+import { PLAYER_SORTS, type PlayerSort } from '@/domain/player-order';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
 import { teamName } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
@@ -55,6 +55,14 @@ function newcomerQuestions(row: MatchRow) {
 }
 
 /** Gerenciar jogadores de uma sessão existente (RF-01.2, RF-01.7, RF-01.9, RF-01.10). */
+/** Ícone de cada ordenação (RF-01.12), em cima do texto nos botões lado a lado. */
+const SORT_ICONS: Record<PlayerSort, ButtonIconName> = {
+  placement: 'podium',
+  alphabetical: 'sort-alphabetical-ascending',
+  random: 'shuffle-variant',
+  added: 'sort-numeric-ascending',
+};
+
 export default function SessionPlayersScreen() {
   const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
@@ -154,7 +162,12 @@ export default function SessionPlayersScreen() {
                 accessibilityLabel="Nome do novo jogador"
               />
             </View>
-            <PrimaryButton label="Adicionar" size="medium" onPress={add} />
+            <PrimaryButton
+              icon="account-plus-outline"
+              label="Adicionar"
+              size="medium"
+              onPress={add}
+            />
           </View>
           {newcomerMatches.length > 0 && (
             <View style={[styles.matchCard, { backgroundColor: theme.backgroundElement }]}>
@@ -214,6 +227,7 @@ export default function SessionPlayersScreen() {
 
           {players.length > 1 && (
             <PrimaryButton
+              icon={sorting ? 'check' : 'sort'}
               label={sorting ? 'Fechar ordenação' : 'Ordenar'}
               variant="secondary"
               size="medium"
@@ -227,6 +241,8 @@ export default function SessionPlayersScreen() {
                   <PrimaryButton
                     key={option.value}
                     label={option.label}
+                    icon={SORT_ICONS[option.value]}
+                    iconPosition="top"
                     size="medium"
                     style={styles.sortButton}
                     disabled={option.value === 'placement' && !hasFinishedMatch}

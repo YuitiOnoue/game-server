@@ -22,7 +22,7 @@ test.describe('Timer (RF-04)', () => {
     await button(page, 'Diminuir duração').click();
     await expect(page.getByLabel('Tempo restante: 0:50')).toBeVisible();
 
-    await button(page, 'Iniciar').click();
+    await button(page, 'Começar').click();
     await page.clock.fastForward(10_000);
     await expect(page.getByLabel('Tempo restante: 0:40')).toBeVisible();
     await button(page, 'Pausar').click();
@@ -44,7 +44,7 @@ test.describe('Timer (RF-04)', () => {
     await button(page, 'Começar relógio').click();
     await expect(page.getByLabel('Vez de Ana')).toBeVisible();
 
-    await button(page, 'Iniciar').click();
+    await button(page, 'Começar').click();
     await page.clock.fastForward(4_000);
     await expect(page.getByLabel('Ana: 0:06', { exact: true })).toBeVisible();
     await button(page, 'Próximo').click();
@@ -80,7 +80,7 @@ test.describe('Timer (RF-04)', () => {
     await page.getByRole('radio', { name: 'Por jogador' }).click();
     await page.getByRole('checkbox', { name: 'Resetar o tempo ao passar a vez' }).click();
     await button(page, 'Começar relógio').click();
-    await button(page, 'Iniciar').click();
+    await button(page, 'Começar').click();
     await page.clock.fastForward(20_000);
     await expect(page.getByLabel('Ana: 0:40', { exact: true })).toBeVisible();
     await button(page, 'Próximo').click();

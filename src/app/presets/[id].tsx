@@ -17,6 +17,7 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   createPreset,
@@ -128,18 +129,30 @@ export default function PresetEditorScreen() {
             {error}
           </ThemedText>
         )}
-        <PrimaryButton label="Salvar" disabled={!endValid} onPress={save} />
+        <PrimaryButton
+          icon={ACTION_ICONS.salvar}
+          label="Salvar"
+          disabled={!endValid}
+          onPress={save}
+        />
         {!isNew && (
           <>
             <PrimaryButton
+              icon={ACTION_ICONS.qrCode}
               label="Compartilhar por QR code"
               variant="secondary"
               onPress={() =>
                 router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })
               }
             />
-            <PrimaryButton label="Duplicar" variant="secondary" onPress={duplicate} />
             <PrimaryButton
+              icon={ACTION_ICONS.duplicar}
+              label="Duplicar"
+              variant="secondary"
+              onPress={duplicate}
+            />
+            <PrimaryButton
+              icon={ACTION_ICONS.excluir}
               label="Excluir"
               variant="danger"
               onPress={() => setConfirmDelete(true)}

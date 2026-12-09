@@ -12,6 +12,7 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { resizeFaces } from '@/domain/dice';
 import {
@@ -130,6 +131,7 @@ export default function WheelListScreen() {
 
           {existing && (
             <PrimaryButton
+              icon={ACTION_ICONS.excluir}
               label="Excluir lista"
               variant="danger"
               onPress={() => setConfirmDelete(true)}
@@ -143,7 +145,7 @@ export default function WheelListScreen() {
               {error}
             </ThemedText>
           )}
-          <PrimaryButton label="Salvar lista" onPress={save} />
+          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar lista" onPress={save} />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
 

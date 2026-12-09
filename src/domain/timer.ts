@@ -141,7 +141,7 @@ export type PlayerClock = {
   runningSince: number | null;
   /** Jogadores cujo tempo acabou e que já foram avisados (RF-04.7). */
   expired: number[];
-  /** Já foi iniciado alguma vez (para a tela mostrar "Iniciar" ou "Retomar"). */
+  /** Já foi iniciado alguma vez (para a tela mostrar "Começar" ou "Retomar"). */
   started: boolean;
   /** Tempo inicial de cada jogador. */
   totalMs: number;

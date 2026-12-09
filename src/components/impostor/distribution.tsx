@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { nextToReveal, revealFor, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -81,6 +82,7 @@ export function Distribution({
       </ThemedText>
       <View style={styles.button}>
         <PrimaryButton
+          icon={ACTION_ICONS.confirmar}
           label="Confirmar"
           onPress={() => {
             setOpenFor(null);

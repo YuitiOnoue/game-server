@@ -8,7 +8,7 @@ export async function openHome(page: Page) {
   page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
   await page.goto('/');
   try {
-    await expect(page.getByText('Iniciar sessão')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 30_000 });
   } catch (error) {
     const info = await page.evaluate(() => ({
       coi: globalThis.crossOriginIsolated,
@@ -23,7 +23,7 @@ export async function openHome(page: Page) {
 
 /** Cria uma sessão pela interface e espera o menu principal. */
 export async function createSession(page: Page, name: string, players: string[]) {
-  await page.getByText('Iniciar sessão').click();
+  await page.getByText('Nova sessão').click();
   const input = page.getByLabel('Nome do novo jogador');
   await expect(input).toBeVisible();
   if (name) await page.getByLabel('Nome da sessão').fill(name);
@@ -54,5 +54,5 @@ export async function openMenuTab(page: Page, name: 'Jogar' | 'Ferramentas' | 'S
 export async function leaveSession(page: Page) {
   await page.goBack();
   await page.getByRole('button', { name: 'Voltar', exact: true }).filter({ visible: true }).click();
-  await expect(page.getByText('Iniciar sessão').filter({ visible: true })).toBeVisible();
+  await expect(page.getByText('Nova sessão').filter({ visible: true })).toBeVisible();
 }
