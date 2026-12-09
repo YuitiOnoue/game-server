@@ -16,12 +16,18 @@ import { teamName } from '@/domain/teams';
 /**
  * Resultado do sorteio. Só oferece "Voltar ao menu": para sortear de novo,
  * o usuário entra outra vez em "Sortear times" pelo menu (§7.1). Quando o sorteio
- * veio do atalho de "Nova partida", volta para ela (RF-03.7).
+ * veio do atalho de "Nova partida" (RF-03.7) ou do contador por time (RF-12.10),
+ * volta para a tela de onde saiu.
  */
 export default function DrawResultScreen() {
   const db = useDatabase();
   const { id, voltar } = useLocalSearchParams<{ id: string; voltar?: string }>();
-  const fromMatch = voltar === 'partida';
+  const backLabel =
+    voltar === 'partida'
+      ? 'Voltar para Nova partida'
+      : voltar === 'contador'
+        ? 'Voltar para o contador'
+        : null;
   const sessionId = Number(id);
   const lastDraw = useLastDraw(db, sessionId);
 
@@ -48,12 +54,8 @@ export default function DrawResultScreen() {
         )}
       </ScrollView>
       <ScreenFooter>
-        {fromMatch ? (
-          <PrimaryButton
-            icon="arrow-left"
-            label="Voltar para Nova partida"
-            onPress={() => router.back()}
-          />
+        {backLabel ? (
+          <PrimaryButton icon="arrow-left" label={backLabel} onPress={() => router.back()} />
         ) : (
           <PrimaryButton
             icon={ACTION_ICONS.voltarAoMenu}

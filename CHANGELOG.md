@@ -2,9 +2,13 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
-## 0.18.0
+## 0.19.0
 
 - Versão web: funciona no iPhone e mantém a tela ligada.
+
+## 0.18.0
+
+- Contador por time sem sorteio: atalho para sortear os times.
 
 ## 0.17.4
 

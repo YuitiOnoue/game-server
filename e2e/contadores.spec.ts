@@ -65,20 +65,25 @@ test.describe('Contadores (RF-12)', () => {
     await button(page, 'Novo contador').click();
     await page.getByLabel('Nome do contador').fill('Moedas');
     await page.getByRole('radio', { name: 'Por time' }).click();
+
+    // Sem times sorteados, a janela oferece o atalho (RF-12.10). "Agora não" mantém a trava.
+    await expect(page.getByText('Nenhum time sorteado').filter({ visible: true })).toBeVisible();
+    await button(page, 'Agora não').click();
     await button(page, 'Criar contador').click();
     await expect(page.getByRole('alert').filter({ hasText: 'Sorteie os times' })).toBeVisible();
-    await page.goBack();
-    await page.goBack();
 
-    await openMenuTab(page, 'Jogar');
+    // Pelo atalho: sorteia e volta para o contador com o nome preenchido.
+    await page.getByRole('radio', { name: 'Por jogador' }).click();
+    await page.getByRole('radio', { name: 'Por time' }).click();
     await button(page, 'Sortear times').click();
     await button(page, 'Sortear').click();
-    await page.getByText('Voltar ao menu').click();
-    await openMenuTab(page, 'Ferramentas');
-    await button(page, 'Contadores').click();
-    await button(page, 'Novo contador').click();
-    await page.getByLabel('Nome do contador').fill('Moedas');
-    await page.getByRole('radio', { name: 'Por time' }).click();
+    await button(page, 'Voltar para o contador').click();
+    await expect(page.getByLabel('Nome do contador').filter({ visible: true })).toHaveValue(
+      'Moedas',
+    );
+    await expect(
+      page.getByText(/Um contador para cada time do último sorteio/).filter({ visible: true }),
+    ).toBeVisible();
     await button(page, 'Criar contador').click();
     await button(page, 'Aumentar Moedas de Time 2').click();
     await expect(value(page, 'Moedas de Time 2')).toHaveText('1');
