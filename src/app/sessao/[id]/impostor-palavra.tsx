@@ -10,6 +10,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   ImpostorError,
@@ -133,7 +134,7 @@ export default function ImpostorWordScreen() {
               : 'O impostor não vai receber a dica nesta partida.'}
           </ThemedText>
           {error && <ThemedText themeColor="danger">{error}</ThemedText>}
-          <PrimaryButton label="Confirmar" onPress={confirm} />
+          <PrimaryButton icon={ACTION_ICONS.confirmar} label="Confirmar" onPress={confirm} />
         </ScrollView>
       </KeyboardAvoidingScreen>
     </ThemedView>

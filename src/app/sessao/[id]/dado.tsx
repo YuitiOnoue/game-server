@@ -12,6 +12,7 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   createCustomDie,
@@ -133,6 +134,7 @@ export default function CustomDieScreen() {
 
           {existing && (
             <PrimaryButton
+              icon={ACTION_ICONS.excluir}
               label="Excluir dado"
               variant="danger"
               onPress={() => setConfirmDelete(true)}
@@ -146,7 +148,7 @@ export default function CustomDieScreen() {
               {error}
             </ThemedText>
           )}
-          <PrimaryButton label="Salvar dado" onPress={save} />
+          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar dado" onPress={save} />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
 

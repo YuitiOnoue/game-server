@@ -19,13 +19,19 @@ export const UTILITY_ICONS: Record<UtilityShortcut, ButtonIconName> = {
  * a mesma ação usa sempre o mesmo ícone, em qualquer tela.
  */
 export const ACTION_ICONS = {
+  comecar: 'play-circle-outline',
+  confirmar: 'check',
   salvar: 'content-save-outline',
   criar: 'plus',
   excluir: 'delete-outline',
+  duplicar: 'content-copy',
   zerar: 'eraser',
   desfazer: 'undo',
   encerrar: 'flag-checkered',
   repetir: 'replay',
+  tentarDeNovo: 'refresh',
+  vitoria: 'trophy-outline',
+  empate: 'handshake-outline',
   compartilhar: 'share-variant',
   qrCode: 'qrcode',
   lerQrCode: 'qrcode-scan',

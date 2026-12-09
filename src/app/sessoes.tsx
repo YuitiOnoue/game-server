@@ -53,7 +53,11 @@ export default function OpenSessionsScreen() {
             <ThemedText themeColor="textSecondary" style={styles.center}>
               Crie uma sessão para começar.
             </ThemedText>
-            <PrimaryButton label="Iniciar sessão" onPress={() => router.replace('/sessao/nova')} />
+            <PrimaryButton
+              label="Nova sessão"
+              icon="plus-circle-outline"
+              onPress={() => router.replace('/sessao/nova')}
+            />
           </View>
         }
       />

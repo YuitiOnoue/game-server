@@ -7,6 +7,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { RoundTimer } from '@/components/impostor/round-timer';
 import { GuessFromList, PossibleWords } from '@/components/impostor/word-list';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { aliveOf, canUndo, isImpostor, savedTimerMs, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -105,6 +106,7 @@ function RoundStage({
   );
   const back = (
     <PrimaryButton
+      icon="arrow-left"
       label="Voltar à rodada"
       variant="secondary"
       onPress={() => setStage({ kind: 'tips' })}
@@ -126,6 +128,7 @@ function RoundStage({
           wrap
         />
         <PrimaryButton
+          icon={ACTION_ICONS.confirmar}
           label="Confirmar votação"
           disabled={stage.choice == null}
           onPress={() => onVote(stage.choice === NOBODY ? null : stage.choice)}
@@ -150,6 +153,7 @@ function RoundStage({
           wrap
         />
         <PrimaryButton
+          icon="eye-outline"
           label="Conferir"
           disabled={stage.choice == null}
           onPress={() => {
@@ -191,8 +195,13 @@ function RoundStage({
             <ThemedText themeColor="textSecondary">
               Peça o palpite em voz alta. O impostor acertou a palavra?
             </ThemedText>
-            <PrimaryButton label="Acertou" onPress={() => onGuess(stage.playerId, true)} />
             <PrimaryButton
+              icon="check-circle-outline"
+              label="Acertou"
+              onPress={() => onGuess(stage.playerId, true)}
+            />
+            <PrimaryButton
+              icon="close-circle-outline"
               label="Errou"
               variant="secondary"
               onPress={() => onGuess(stage.playerId, false)}
@@ -210,7 +219,8 @@ function RoundStage({
     <>
       <PossibleWords game={game} />
       <PrimaryButton
-        label="Encerrar rodada"
+        icon="check-circle-outline"
+        label="Fechar rodada"
         variant={game.config.timer.enabled ? 'secondary' : 'primary'}
         onPress={() =>
           game.config.voting === 'closed'
@@ -220,6 +230,7 @@ function RoundStage({
       />
       {game.config.impostorCanGuess && (
         <PrimaryButton
+          icon="head-question-outline"
           label="Impostor vai adivinhar"
           variant="secondary"
           onPress={() => setStage({ kind: 'pickGuesser', choice: null })}
@@ -233,9 +244,19 @@ function RoundStage({
           </>,
         )}
       {canUndo(game) && (
-        <PrimaryButton label="Desfazer última eliminação" variant="secondary" onPress={onUndo} />
+        <PrimaryButton
+          icon={ACTION_ICONS.desfazer}
+          label="Desfazer última eliminação"
+          variant="secondary"
+          onPress={onUndo}
+        />
       )}
-      <PrimaryButton label="Encerrar partida" variant="danger" onPress={onEndGame} />
+      <PrimaryButton
+        icon={ACTION_ICONS.encerrar}
+        label="Encerrar partida"
+        variant="danger"
+        onPress={onEndGame}
+      />
     </>
   );
 }

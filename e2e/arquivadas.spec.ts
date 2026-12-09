@@ -23,7 +23,7 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
     await expect(page.getByText('Resumo da sessão')).toBeVisible();
     await expect(page.getByText('Nenhuma partida jogada.')).toBeVisible();
     await page.goBack();
-    await expect(page.getByText('Iniciar sessão')).toBeVisible();
+    await expect(page.getByText('Nova sessão')).toBeVisible();
     await expect(page.getByText('Retomar sessão')).toHaveCount(0);
 
     await page.getByText('Sessões arquivadas').click();

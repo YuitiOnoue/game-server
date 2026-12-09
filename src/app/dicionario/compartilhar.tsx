@@ -8,6 +8,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { dictionaryWordsQuery } from '@/db/dictionary-repository';
 import { categoryFromLabel, categoryLabel, exportText } from '@/domain/dictionary';
@@ -55,7 +56,7 @@ export default function DictionaryShareScreen() {
         {failed && <Notice text="Não deu para abrir o compartilhamento. Copie o texto acima." />}
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton label="Compartilhar" onPress={share} />
+        <PrimaryButton icon={ACTION_ICONS.compartilhar} label="Compartilhar" onPress={share} />
       </ScreenFooter>
     </ThemedView>
   );

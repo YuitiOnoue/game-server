@@ -118,7 +118,12 @@ export default function DictionaryAddScreen() {
             {plural(plan.added.length, 'nova', 'novas')}
             {plan.duplicates > 0 && `, ${plural(plan.duplicates, 'repetida', 'repetidas')}`}
           </ThemedText>
-          <PrimaryButton label="Salvar" disabled={plan.added.length === 0} onPress={save} />
+          <PrimaryButton
+            icon={ACTION_ICONS.salvar}
+            label="Salvar"
+            disabled={plan.added.length === 0}
+            onPress={save}
+          />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
     </ThemedView>
