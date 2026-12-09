@@ -1,16 +1,17 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { IconButton } from '@/components/icon-button';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ACTION_ICONS } from '@/constants/icons';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { TextField } from '@/components/text-field';
 import {
   getDiceSelection,
@@ -181,14 +182,14 @@ export default function DiceScreen() {
         <View style={styles.actions}>
           <PrimaryButton
             label="Adicionar dado personalizado"
-            icon="plus"
+            icon={ACTION_ICONS.criar}
             variant="secondary"
             onPress={() => router.push({ pathname: '/sessao/[id]/dado', params })}
           />
         </View>
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <View style={styles.summaryRow}>
           <ThemedText themeColor="textSecondary" style={styles.summary} numberOfLines={2}>
             {count === 0 ? 'Escolha os dados com + e −.' : describeSelection(selection, dice)}
@@ -196,7 +197,7 @@ export default function DiceScreen() {
           {count > 0 && (
             <PrimaryButton
               label="Zerar"
-              icon="eraser"
+              icon={ACTION_ICONS.zerar}
               variant="warning"
               size="medium"
               onPress={() => setRawSelection({})}
@@ -204,7 +205,7 @@ export default function DiceScreen() {
           )}
         </View>
         <PrimaryButton label="Jogar" icon="dice-multiple" disabled={count === 0} onPress={play} />
-      </SafeAreaView>
+      </ScreenFooter>
     </ThemedView>
   );
 }
@@ -255,15 +256,6 @@ const styles = StyleSheet.create({
   actions: {
     marginTop: Spacing.three,
     gap: Spacing.three,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   summaryRow: {
     flexDirection: 'row',

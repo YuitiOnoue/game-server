@@ -6,6 +6,19 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 
 - Versão web: funciona no iPhone e mantém a tela ligada.
 
+## 0.17.3
+
+- Organização interna das telas, sem mudança no visual.
+
+## 0.17.2
+
+- APK pede menos permissões e a versão web ficou mais protegida.
+
+## 0.17.1
+
+- Tela inicial: escolha de tema sem frase extra que quebrava a tela.
+- Dedos na tela no navegador: mexer os dedos não dá mais zoom.
+
 ## 0.17.0
 
 - Novo ícone, escolha de tema claro ou escuro e cores mais legíveis.

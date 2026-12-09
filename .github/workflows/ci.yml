@@ -11,6 +11,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# Nenhum job grava no repositório: o token da Action fica só com leitura.
+permissions:
+  contents: read
+
 jobs:
   checks:
     name: Lint, typecheck, docs e Jest

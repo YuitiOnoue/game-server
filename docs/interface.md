@@ -1,0 +1,131 @@
+# Guia de interface
+
+> Regras de tela do app: templates, botões, ícones, cabeçalho, diálogos e textos. Objetivo de usabilidade: [RNF-06](requisitos/geral.md#5-requisitos-não-funcionais). Significado e valores das cores: [RNF-11](requisitos/geral.md#5-requisitos-não-funcionais) e `src/constants/theme.ts`.
+
+Tela nova segue um dos templates abaixo. O arquivo da funcionalidade diz só qual template a tela usa e o que ela tem de próprio (ex.: "Roleta: T2, ação principal Girar"), sem repetir estas regras. Mudou uma regra? Atualize este guia no mesmo PR. *(Guia aprovado com o Yuiti em 2026-12-08.)*
+
+## Estrutura de toda tela
+
+Toda tela tem três faixas:
+
+| Faixa | O que vai nela | Como fazer |
+|---|---|---|
+| **Cabeçalho** | Seta de voltar, título de até 3 palavras e até 2 ícones de consulta à direita | `Stack.Screen`; ícone com `HeaderIconButton` |
+| **Corpo** | O conteúdo, rolável, com largura máxima | `ScrollView` com `...ScreenContent` no `contentContainerStyle` |
+| **Rodapé fixo** (opcional) | A ação principal, ao alcance do polegar, e no máximo uma linha de ações médias | `ScreenFooter` |
+
+Item que não existe mais (link antigo, já excluído) mostra `NotFound`. Formulário fica dentro de `KeyboardAvoidingScreen`.
+
+## Templates
+
+### T1. Menu
+
+Tela inicial e menu da sessão.
+
+- **Cabeçalho:** nenhum na tela inicial; título "Sessão" no menu.
+- **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
+- **Rodapé:** as abas do menu da sessão; na tela inicial, só a versão.
+
+### T2. Ferramenta
+
+Dados e moeda, Roleta, Contadores, Dedos na tela, Palavras, Timer (configuração), Sortear times.
+
+- **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de jogadas).
+- **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
+- **Rodapé fixo:** a ação da ferramenta em `primary` grande, com o verbo dela (Jogar, Girar, Sortear). Acima, opcional, uma linha de ações médias que mexem no estado (Zerar, Reiniciar), em `warning`.
+
+### T3. Formulário
+
+Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida, Palavra secreta.
+
+- **Cabeçalho:** o que se edita (ex.: "Dado personalizado"); sem ícones à direita.
+- **Corpo:** campos agrupados em cartões com `FieldLabel`; o erro aparece abaixo do campo. **Excluir** é o último item do corpo, em `danger` com ícone, só ao editar algo que já existe, sempre com confirmação.
+- **Rodapé fixo:** um botão só: **Salvar** ao editar, **Criar …** ao criar, desabilitado enquanto houver erro.
+- **Voltar** com mudança não salva pergunta "Descartar alterações?". Não há botão Cancelar: a seta do cabeçalho já cancela.
+
+### T4. Jogo em andamento
+
+Partida, Fodinha, Impostor, Relógio de xadrez, Timer por jogador.
+
+- **Cabeçalho:** nome do jogo; à direita os ícones de consulta (Evolução do placar, Rodadas). A tela fica ligada (`KeepAwake`, RNF-07).
+- **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
+- **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez, Fechar rodada, Próximo) e, acima, a linha **Desfazer** (`secondary`) + **Encerrar** (`danger`), nessa ordem.
+- **Voltar** não pergunta quando o jogo fica salvo (Partida, Fodinha, Impostor) e pergunta quando algo se perde (relógios).
+
+### T5. Resultado
+
+Resultado dos dados, Times, Resultado do Impostor, Colocação final.
+
+- **Cabeçalho:** "Resultado" ou o nome do resultado.
+- **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo.
+- **Rodapé fixo:** repetir em `primary` (Rolar novamente, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
+
+### T6. Lista e consulta
+
+Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placar, Presets, Dicionário, Categoria, Novidades.
+
+- **Cabeçalho:** título da lista.
+- **Corpo:** cada item é uma **linha** (nome, detalhe em cinza, seta ›), não um botão colorido. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
+- **Rodapé fixo:** só quando a lista permite criar: **Novo …** em `primary` com o ícone de criar; outras ações (Importar, Compartilhar) em `secondary`. Tela só de consulta não tem rodapé.
+
+### Passe o celular
+
+Interrompe qualquer template: o nome do jogador em destaque, deslizar para revelar e nenhum outro botão (`PassPhone`).
+
+## Botões
+
+- **Botão sempre tem cor**, para não se confundir com texto ou aviso *(decidido em 2026-12-05)*. Variantes de `PrimaryButton`, com o significado de cada cor no RNF-11:
+
+  | Variante | Uso |
+  |---|---|
+  | `primary` | A ação principal. No máximo uma grande por tela, exceto nos menus (T1) |
+  | `secondary` | As outras ações |
+  | `danger` | Encerra, apaga ou descarta |
+  | `warning` | Zera ou reinicia algo que dá para refazer |
+
+- **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: os botões dos diálogos e as escolhas de opção única.
+- **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
+- Botões lado a lado: no máximo 3, tamanho `medium`, ícone em cima (`iconPosition="top"`) quando o texto não cabe.
+- **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
+
+## Cabeçalho
+
+- Atalho para uma tela de consulta (histórico de jogadas dos Dados e da Roleta, rodadas da Fodinha, evolução do placar) fica só como **ícone no canto superior direito**, com `HeaderIconButton` e nome acessível *(decidido em 2026-12-08)*. No máximo 2 ícones.
+- O título diz onde a pessoa está.
+
+## Avisos e resultados
+
+- Aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde (`Notice`) *(decidido em 2026-12-05)*.
+
+## Diálogos
+
+- `ConfirmDialog`, nunca o `Alert` (não mostra botões na web).
+- Título é uma pergunta com o verbo ("Excluir dado?"); a mensagem diz o que se perde; o botão de confirmar repete o verbo ("Excluir").
+- Encerrar, apagar ou descartar usa `tone="danger"`; zerar ou reiniciar usa `tone="warning"`; confirmar sem perda (ex.: Sortear novos times) usa o padrão.
+
+## Voltar
+
+- A seta do cabeçalho é o único voltar genérico. Botão de saída no rodapé só existe quando leva a outro lugar e diz qual (ex.: "Voltar ao menu").
+- Pergunta antes de sair quando algo se perde: formulário com mudança, relógio rodando, sair da sessão (RF-01.14).
+
+## Textos
+
+- Verbos fixos: **Começar** (sessão, partida, relógio), **Encerrar** (sessão, partida, jogo), **Fechar** só para rodada, **Salvar** ao editar e **Criar** para algo novo.
+- Textos em PT-BR (RNF-03).
+
+## Cores
+
+- O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
+
+## Itens em aberto
+
+Telas que ainda não seguem o guia, a alinhar em PRs pequenos:
+
+- Botões sem ícone: formulários, Dicionário, Presets, fluxo do Impostor, Resultado dos dados, Times.
+- Diálogos de Encerrar sessão, Encerrar partida e Encerrar Impostor sem `tone="danger"`.
+- Verbos: "Iniciar sessão" na tela inicial e "Iniciar" no timer por jogador.
+- Botão "Voltar" que repete a seta: Resultado dos dados, QR do preset, QR do dicionário.
+- Evolução do placar com `IconButton` próprio em vez de `HeaderIconButton`.
+- Formulários (T3): Salvar e Excluir em lugares diferentes; sair sem salvar não pergunta.
+- Listas (T6): Presets e categorias do Dicionário usam botões como itens.
+- Jogo (T4): Partida e Impostor com a jogada principal no fim da rolagem; na Fodinha, Desfazer e Encerrar ficam abaixo de Fechar rodada.

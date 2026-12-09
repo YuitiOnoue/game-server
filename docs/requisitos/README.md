@@ -17,6 +17,7 @@ Cada informação tem **um lugar só**. Os outros docs apontam para ele, sem cop
 | Texto do requisito, regras confirmadas, fluxo de telas e itens em aberto | Arquivo da funcionalidade ou do jogo |
 | Como rodar, testar e fazer build | [README do projeto](../../README.md) |
 | Convenções de código e de documentação | [AGENTS.md](../../AGENTS.md) |
+| Templates de tela, botões, ícones, diálogos e textos da interface | [Guia de interface](../interface.md) |
 
 O histórico (o que mudou e quando) fica no git e nos PRs, não nos docs. Uma decisão tomada com o Yuiti pode levar a data entre parênteses, na regra que ela criou.
 
@@ -85,10 +86,12 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |
+| RF-13.10 | Dedos na tela sem zoom na web | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 7 | Implementado (em validação) |
 | RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Planejado |
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
 | RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.10 | Publicação automática | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
+| RF-15.11 | Cabeçalhos de segurança | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Planejado |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |

@@ -1,16 +1,17 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { IconButton } from '@/components/icon-button';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ACTION_ICONS } from '@/constants/icons';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   adjustCounter,
   adjustCounterType,
@@ -29,7 +30,6 @@ type ResetRequest = { type: 'one'; typeId: number; name: string } | { type: 'all
 
 /** Contadores avulsos da sessão (RF-12). */
 export default function CountersScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -78,17 +78,21 @@ export default function CountersScreen() {
         ))}
       </ScrollView>
 
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
-        <PrimaryButton label="Novo contador" icon="plus" onPress={() => openEditor()} />
+      <ScreenFooter>
+        <PrimaryButton
+          label="Novo contador"
+          icon={ACTION_ICONS.criar}
+          onPress={() => openEditor()}
+        />
         {types.length > 0 && (
           <PrimaryButton
             label="Zerar todos"
-            icon="eraser"
+            icon={ACTION_ICONS.zerar}
             variant="warning"
             onPress={() => setReset({ type: 'all' })}
           />
         )}
-      </SafeAreaView>
+      </ScreenFooter>
 
       <ConfirmDialog
         visible={reset !== null}
@@ -194,7 +198,7 @@ function CounterCard({
       )}
       <PrimaryButton
         label={`Zerar ${type.name}`}
-        icon="eraser"
+        icon={ACTION_ICONS.zerar}
         size="medium"
         variant="warning"
         onPress={onReset}
@@ -240,14 +244,5 @@ const styles = StyleSheet.create({
     fontSize: 28,
     lineHeight: 34,
     fontVariant: ['tabular-nums'],
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

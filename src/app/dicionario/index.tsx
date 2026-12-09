@@ -1,23 +1,21 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedView } from '@/components/themed-view';
-import { MaxContentWidth, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { dictionaryWordsQuery, restoreDictionarySeed } from '@/db/dictionary-repository';
 import { dictionaryWords } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { categoriesOf, categoryLabel } from '@/domain/dictionary';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Dicionário de palavras (RF-08), que vale para todas as sessões. */
 export default function DictionaryScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const categories = useDbQuery(
     () => categoriesOf(dictionaryWordsQuery(db).all()),
@@ -54,7 +52,7 @@ export default function DictionaryScreen() {
           />
         )}
       </ScrollView>
-      <SafeAreaView edges={['bottom']} style={[styles.footer, { borderColor: theme.border }]}>
+      <ScreenFooter>
         <PrimaryButton
           label="Adicionar palavras"
           onPress={() => router.push('/dicionario/adicionar')}
@@ -71,7 +69,7 @@ export default function DictionaryScreen() {
           variant="secondary"
           onPress={() => setConfirmRestore(true)}
         />
-      </SafeAreaView>
+      </ScreenFooter>
       <ConfirmDialog
         visible={confirmRestore}
         title="Restaurar lista inicial?"
@@ -94,14 +92,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  footer: {
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });

@@ -12,6 +12,7 @@ import {
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { PlayerColors, Spacing } from '@/constants/theme';
 import {
   fingersChanged,
@@ -55,6 +56,20 @@ export default function FingersScreen() {
     }, 50);
     return () => clearInterval(interval);
   }, [state]);
+
+  // RF-13.10: no Safari do iPhone o gesto de pinça ainda pode dar zoom; bloqueia o gesto
+  // e o arrastar da página enquanto esta tela está aberta.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const node = area.current as unknown as HTMLElement | null;
+    const block = (event: Event) => event.preventDefault();
+    document.addEventListener('gesturestart', block);
+    node?.addEventListener('touchmove', block, { passive: false });
+    return () => {
+      document.removeEventListener('gesturestart', block);
+      node?.removeEventListener('touchmove', block);
+    };
+  }, []);
 
   // RF-13.5: vibra ao numerar.
   useEffect(() => {
@@ -123,7 +138,7 @@ export default function FingersScreen() {
         </View>
         <View style={styles.actionBox}>
           {state.phase === 'done' ? (
-            <PrimaryButton label="Jogar de novo" icon="replay" onPress={playAgain} />
+            <PrimaryButton label="Jogar de novo" icon={ACTION_ICONS.repetir} onPress={playAgain} />
           ) : (
             // RF-13.4: barra da contagem, recomeça se um dedo entra ou sai.
             <View style={[styles.track, { backgroundColor: theme.backgroundElement }]}>
@@ -225,11 +240,14 @@ const styles = StyleSheet.create({
   },
   area: {
     flex: 1,
-    // Web (RF-15.2): sem rolar, dar zoom, selecionar texto ou abrir o menu de toque longo
-    // do Safari enquanto os dedos estão na área.
-    ...(Platform.OS === 'web'
-      ? ({ touchAction: 'none', userSelect: 'none', WebkitTouchCallout: 'none' } as object)
-      : null),
+    // RF-13.10: na web, mexer os dedos não dá zoom, não rola a página nem seleciona texto.
+    ...(Platform.OS === 'web' &&
+      ({
+        touchAction: 'none',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+      } as object)),
   },
   circle: {
     position: 'absolute',

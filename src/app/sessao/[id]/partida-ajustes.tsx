@@ -12,6 +12,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { changeMatchSettings, matchByIdQuery } from '@/db/matches-repository';
 import { getPreset } from '@/db/presets-repository';
@@ -127,7 +128,7 @@ export default function MatchSettingsScreen() {
 
         <PrimaryButton
           label="Salvar"
-          icon="content-save-outline"
+          icon={ACTION_ICONS.salvar}
           disabled={target === null}
           onPress={save}
         />
