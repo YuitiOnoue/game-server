@@ -36,7 +36,7 @@ test.describe('Presets (RF-10)', () => {
     // Compartilhar por QR code (RF-10.7).
     await button(page, 'Compartilhar por QR code').click();
     await expect(page.getByLabel('QR code do preset Buraco')).toBeVisible();
-    await button(page, 'Voltar').click();
+    await page.goBack();
     await button(page, 'Duplicar').click();
     await expect(page.getByLabel('Nome do jogo').filter({ visible: true })).toHaveValue(
       'Buraco (2)',

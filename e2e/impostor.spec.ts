@@ -168,7 +168,7 @@ async function startGame(
 }
 
 async function vote(page: Page, name: string) {
-  await button(page, 'Encerrar rodada').click();
+  await button(page, 'Fechar rodada').click();
   await page.getByRole('radio', { name, exact: true }).click();
   await button(page, 'Confirmar votação').click();
 }
@@ -189,7 +189,7 @@ test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () =
     // IMP-04.3: ao zerar, avisa e não encerra a rodada.
     await page.clock.fastForward('02:05');
     await expect(visibleText(page, 'Tempo esgotado!')).toBeVisible();
-    await expect(button(page, 'Encerrar rodada')).toBeVisible();
+    await expect(button(page, 'Fechar rodada')).toBeVisible();
     await button(page, 'Reiniciar').click();
     await expect(page.getByLabel(/^Tempo restante: (2:00|1:59)$/)).toBeVisible();
 
@@ -316,7 +316,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     expect(author).not.toBe(impostor);
 
     // IMP-05.2: votação fechada, passa e repassa; ninguém vota em si.
-    await button(page, 'Encerrar rodada').click();
+    await button(page, 'Fechar rodada').click();
     const scapegoat = PLAYERS.find((n) => n !== impostor)!;
     for (const name of PLAYERS) {
       await expectPassTo(page, name);

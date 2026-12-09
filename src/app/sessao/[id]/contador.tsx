@@ -13,6 +13,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   counterTypesQuery,
@@ -174,6 +175,7 @@ export default function CounterTypeScreen() {
 
           {existing && (
             <PrimaryButton
+              icon={ACTION_ICONS.excluir}
               label="Excluir contador"
               variant="danger"
               onPress={() => setConfirmDelete(true)}
@@ -187,7 +189,11 @@ export default function CounterTypeScreen() {
               {error}
             </ThemedText>
           )}
-          <PrimaryButton label={existing ? 'Salvar nome' : 'Criar contador'} onPress={save} />
+          <PrimaryButton
+            icon={existing ? ACTION_ICONS.salvar : ACTION_ICONS.criar}
+            label={existing ? 'Salvar nome' : 'Criar contador'}
+            onPress={save}
+          />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
 

@@ -8,6 +8,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { listPresets, setPresetHidden } from '@/db/presets-repository';
 import { presets as presetsTable } from '@/db/schema';
@@ -55,9 +56,10 @@ export default function PresetsScreen() {
         )}
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton label="Novo preset" onPress={() => open('novo')} />
+        <PrimaryButton icon={ACTION_ICONS.criar} label="Novo preset" onPress={() => open('novo')} />
         {/* Importar de outro aparelho (RF-10.7). */}
         <PrimaryButton
+          icon={ACTION_ICONS.lerQrCode}
           label="Importar por QR code"
           variant="secondary"
           onPress={() => router.push('/presets/importar')}
