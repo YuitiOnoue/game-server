@@ -15,8 +15,11 @@ Contadores avulsos por jogador ou por time (ex.: vidas, moedas), separados do pl
 - RF-12.7 Jogador ou time que entra depois da criação do tipo **não ganha contador**. Para incluí-lo, o usuário recria o tipo.
 - RF-12.8 Os contadores ficam salvos na sessão e voltam ao reabrir o app.
 - RF-12.9 Editar o nome e excluir tipos. Excluir pede confirmação.
+- RF-12.10 **Atalho para sortear:** ao escolher **"Por time"** sem times sorteados (e com 2 ou mais jogadores), uma janela oferece **"Sortear times"**. Depois do sorteio, "Voltar para o contador" volta ao formulário como estava, já com os times novos. "Agora não" fecha a janela, e criar o contador continua pedindo o sorteio.
 
 ## Regras confirmadas
+
+- 2026-12-08 (Yuiti): funcionalidades que precisam de time continuam travadas sem sorteio, mas oferecem um atalho para sortear (RF-12.10).
 
 Decisões da implementação (2026-12-05), a validar:
 - O valor inicial é digitado (padrão 0) e os contadores vão de -9999 a 9999.
