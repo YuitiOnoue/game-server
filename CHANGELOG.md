@@ -4,7 +4,7 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 
 ## 0.21.0
 
-- Versão web: funciona no iPhone e mantém a tela ligada.
+- Versão web: a tela fica ligada durante a sessão.
 
 ## 0.20.0
 
