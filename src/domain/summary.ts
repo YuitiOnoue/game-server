@@ -86,6 +86,9 @@ export function buildSessionSummary(
  * Usado no resumo da sessão (RF-01.8) e no histórico de partidas (RF-09.1).
  * `names` traz os jogadores atuais; quem saiu no meio usa o nome guardado na partida.
  */
+/** Resultado de partida encerrada sem vencedor no meio (RF-05.11). */
+export const STOPPED_TEXT = 'Sem vencedor (interrompida)';
+
 export function matchOutcome(
   state: MatchState,
   names: Record<PlayerId, string>,
@@ -93,14 +96,21 @@ export function matchOutcome(
   const allNames = { ...state.departed, ...names };
   const label = (key: ScoreKey) => competitorLabel(key, allNames);
   const winners = state.result?.winners ?? [];
-  const text =
-    winners.length === 0
+  const stopped = !!state.result?.stopped;
+  const text = stopped
+    ? STOPPED_TEXT
+    : winners.length === 0
       ? 'Sem vencedor'
       : state.result?.draw
         ? `Empate: ${joinNames(winners.map(label))}`
         : `${label(winners[0])} venceu`;
-  const placement = matchPlacement(state)
-    .map((p) => `${ordinal(p.position)} ${label(p.key)} (${p.total})`)
-    .join(' · ');
+  // Encerrada no meio (RF-05.11): o placar de quando parou, sem colocação.
+  const placement = stopped
+    ? `Placar: ${matchPlacement(state)
+        .map((p) => `${label(p.key)} ${p.total}`)
+        .join(' · ')}`
+    : matchPlacement(state)
+        .map((p) => `${ordinal(p.position)} ${label(p.key)} (${p.total})`)
+        .join(' · ');
   return { text, placement };
 }

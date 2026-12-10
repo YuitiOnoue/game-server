@@ -1,0 +1,1 @@
+ALTER TABLE `fodinha_results` ADD `stopped` integer DEFAULT false NOT NULL;

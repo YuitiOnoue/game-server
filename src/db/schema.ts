@@ -415,6 +415,8 @@ export const fodinhaResults = sqliteTable(
       .references(() => sessions.id, { onDelete: 'cascade' }),
     lives: text('lives', { mode: 'json' }).$type<FodinhaFinalLives[]>().notNull(),
     rounds: integer('rounds').notNull(),
+    /** Encerrada sem vencedor (RF-05.11): fica no histórico sem colocação. */
+    stopped: integer('stopped', { mode: 'boolean' }).notNull().default(false),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),

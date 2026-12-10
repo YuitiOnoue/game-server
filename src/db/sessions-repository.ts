@@ -158,7 +158,7 @@ export function movePlayer(db: Database, sessionId: number, from: number, to: nu
 
 /**
  * Ordena os jogadores da sessão e grava a nova ordem (RF-01.12). "Por colocação" usa a
- * última partida encerrada da sessão; sem nenhuma, a ordem não muda. A partida em
+ * última partida encerrada da sessão (fora as encerradas sem vencedor); sem nenhuma, a ordem não muda. A partida em
  * andamento não é alterada: a nova ordem vale a partir da próxima.
  */
 export function sortSessionPlayers(
@@ -171,7 +171,10 @@ export function sortSessionPlayers(
     const current = sessionPlayersQuery(tx, sessionId).all();
     let placement: Map<number, number> | undefined;
     if (sort === 'placement') {
-      const last = finishedMatchesQuery(tx, sessionId).get();
+      // A encerrada sem vencedor no meio não tem colocação que valha (RF-05.11).
+      const last = finishedMatchesQuery(tx, sessionId)
+        .all()
+        .find((m) => !m.state.result?.stopped);
       if (!last) return;
       placement = placementByPlayer(last.state);
     }

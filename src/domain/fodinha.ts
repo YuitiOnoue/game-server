@@ -149,8 +149,10 @@ export type FodinhaFinalLives = { playerId: number; name: string; lives: number 
 export function fodinhaFinalLives(
   state: FodinhaState,
   players: readonly FodinhaPlayer[],
+  /** Encerrada sem vencedor (RF-05.11): guarda mesmo sem nada jogado. */
+  { always = false }: { always?: boolean } = {},
 ): FodinhaFinalLives[] | null {
-  if (state.rounds.length === 0 && Object.keys(state.players).length === 0) return null;
+  if (!always && state.rounds.length === 0 && Object.keys(state.players).length === 0) return null;
   if (players.length === 0) return null;
   return fodinhaRows(state, players)
     .map(({ playerId, name, lives }) => ({ playerId, name, lives }))

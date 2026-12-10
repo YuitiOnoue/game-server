@@ -49,3 +49,33 @@ test.describe('Histórico de partidas (RF-09)', () => {
     await expect(visibleText(page, 'Bruno venceu')).toBeVisible();
   });
 });
+
+test.describe('Encerrar sem vencedor (RF-05.11)', () => {
+  test('partida e Fodinha encerradas no meio ficam no histórico sem vencedor', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
+
+    // Partida: Bruno na frente, mas alguém foi embora.
+    await page.getByText('Nova partida').click();
+    await button(page, 'Começar partida').click();
+    await page.getByLabel('Dar 1 ponto a Bruno').click();
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar sem vencedor').click();
+    await expect(visibleText(page, 'Partida interrompida')).toBeVisible();
+    await expect(visibleText(page, 'Placar ao encerrar')).toBeVisible();
+    await button(page, 'Voltar ao menu').click();
+
+    // Fodinha encerrada sem nenhuma jogada também fica registrada.
+    await button(page, 'Nova partida').click();
+    await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();
+    await button(page, 'Começar Fodinha').click();
+    await button(page, 'Encerrar Fodinha').click();
+    await button(page, 'Encerrar sem vencedor').click();
+
+    await openMenuTab(page, 'Sessão');
+    await button(page, 'Histórico de partidas').click();
+    await expect(visibleText(page, 'Sem vencedor (interrompida)')).toHaveCount(2);
+    await expect(visibleText(page, 'Placar: Bruno 1 · Ana 0 · Carla 0')).toBeVisible();
+    await expect(visibleText(page, '0 rodadas')).toBeVisible();
+  });
+});

@@ -33,6 +33,7 @@ export const ACTION_ICONS = {
   usarAqui: 'open-in-app',
   vitoria: 'trophy-outline',
   empate: 'handshake-outline',
+  semVencedor: 'close-circle-outline',
   compartilhar: 'share-variant',
   qrCode: 'qrcode',
   lerQrCode: 'qrcode-scan',

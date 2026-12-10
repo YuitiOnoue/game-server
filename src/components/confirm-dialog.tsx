@@ -1,6 +1,6 @@
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { PrimaryButton } from '@/components/primary-button';
+import { PrimaryButton, type ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -14,6 +14,8 @@ type ConfirmDialogProps = {
   cancelLabel?: string | null;
   /** `danger` destaca ações irreversíveis (ex.: excluir); `warning`, as que zeram algo (RNF-11). */
   tone?: 'default' | 'danger' | 'warning';
+  /** Segunda ação, entre a confirmação e o cancelar (ex.: "Encerrar sem vencedor"). */
+  secondaryAction?: { label: string; icon?: ButtonIconName; onPress: () => void };
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = 'Cancelar',
   tone = 'default',
+  secondaryAction,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -58,6 +61,15 @@ export function ConfirmDialog({
               onPress={onConfirm}
               style={tone === 'danger' ? { backgroundColor: theme.danger } : undefined}
             />
+            {secondaryAction && (
+              <PrimaryButton
+                label={secondaryAction.label}
+                icon={secondaryAction.icon}
+                size="medium"
+                variant="secondary"
+                onPress={secondaryAction.onPress}
+              />
+            )}
             {cancelLabel !== null && (
               <PrimaryButton
                 label={cancelLabel}

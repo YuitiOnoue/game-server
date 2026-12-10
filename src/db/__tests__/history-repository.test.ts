@@ -97,7 +97,7 @@ it('quem saiu da sessão continua com o nome guardado na partida', () => {
   expect(loadHistory(db, sessionId)[0].participants).toEqual(['Ana', 'Bruno']);
 });
 
-it('inclui Impostor encerrado, mas não o cancelado', () => {
+it('inclui Impostor encerrado e o encerrado no meio como sem vencedor (RF-05.11)', () => {
   saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
   const word = { text: 'Praia', hint: 'Lugar', authorId: null };
   const id = startImpostorGame(db, sessionId, word, seededRandom(3));
@@ -109,11 +109,14 @@ it('inclui Impostor encerrado, mas não o cancelado', () => {
   cancelImpostorGame(db, cancelled);
 
   const history = loadHistory(db, sessionId);
-  expect(history).toHaveLength(1);
-  expect(history[0]).toMatchObject({ kind: 'impostor', game: 'Impostor' });
-  expect(history[0].result).toMatch(/^Inocentes venceram: /);
-  expect(history[0].details).toContain('Palavra: Praia');
-  expect(history[0].participants).toEqual(['Bruno', 'Carla', 'Davi']);
+  expect(history).toHaveLength(2);
+  const won = history.find((e) => e.key === `impostor-${id}`)!;
+  expect(won).toMatchObject({ kind: 'impostor', game: 'Impostor' });
+  expect(won.result).toMatch(/^Inocentes venceram: /);
+  expect(won.details).toContain('Palavra: Praia');
+  expect(won.participants).toEqual(['Bruno', 'Carla', 'Davi']);
+  const stopped = history.find((e) => e.key === `impostor-${cancelled}`)!;
+  expect(stopped).toMatchObject({ kind: 'impostor', result: 'Sem vencedor (interrompida)' });
 });
 
 it('inclui o resultado de jogo fora do app (RF-02.10)', () => {
