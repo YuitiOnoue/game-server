@@ -29,6 +29,7 @@ import {
   resizeFaces,
   validateCustomDie,
 } from '@/domain/dice';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 const DEFAULT_FACE_COUNT = 6;
@@ -50,6 +51,10 @@ export default function CustomDieScreen() {
   );
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [initial] = useState(() => JSON.stringify({ name, faces }));
+  const { dialog: leaveDialog, leave } = useConfirmLeave(
+    JSON.stringify({ name, faces }) !== initial,
+  );
 
   if (editingId !== null && !existing) {
     return <NotFound message="Dado não encontrado." title="Editar dado" />;
@@ -66,13 +71,13 @@ export default function CustomDieScreen() {
     if (problem) return setError(customDieErrorMessage[problem]);
     if (editingId === null) createCustomDie(db, sessionId, { name, faces });
     else updateCustomDie(db, sessionId, editingId, { name, faces });
-    router.back();
+    leave(() => router.back());
   };
 
   const remove = () => {
     setConfirmDelete(false);
     if (editingId !== null) deleteCustomDie(db, sessionId, editingId);
-    router.back();
+    leave(() => router.back());
   };
 
   return (
@@ -148,7 +153,11 @@ export default function CustomDieScreen() {
               {error}
             </ThemedText>
           )}
-          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar dado" onPress={save} />
+          <PrimaryButton
+            icon={existing ? ACTION_ICONS.salvar : ACTION_ICONS.criar}
+            label={existing ? 'Salvar' : 'Criar dado'}
+            onPress={save}
+          />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
 
@@ -161,6 +170,7 @@ export default function CustomDieScreen() {
         onConfirm={remove}
         onCancel={() => setConfirmDelete(false)}
       />
+      {leaveDialog}
     </ThemedView>
   );
 }

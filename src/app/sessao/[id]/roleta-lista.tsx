@@ -29,6 +29,7 @@ import {
   validateWheelList,
   wheelListErrorMessage,
 } from '@/domain/wheel';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 const DEFAULT_OPTION_COUNT = 4;
@@ -50,6 +51,10 @@ export default function WheelListScreen() {
   );
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [initial] = useState(() => JSON.stringify({ name, options }));
+  const { dialog: leaveDialog, leave } = useConfirmLeave(
+    JSON.stringify({ name, options }) !== initial,
+  );
 
   if (editingId !== null && !existing) {
     return <NotFound message="Lista não encontrada." title="Editar lista" />;
@@ -66,13 +71,13 @@ export default function WheelListScreen() {
     if (problem) return setError(wheelListErrorMessage[problem]);
     if (editingId === null) createWheelList(db, sessionId, { name, options });
     else updateWheelList(db, sessionId, editingId, { name, options });
-    router.back();
+    leave(() => router.back());
   };
 
   const remove = () => {
     setConfirmDelete(false);
     if (editingId !== null) deleteWheelList(db, sessionId, editingId);
-    router.back();
+    leave(() => router.back());
   };
 
   return (
@@ -145,7 +150,11 @@ export default function WheelListScreen() {
               {error}
             </ThemedText>
           )}
-          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar lista" onPress={save} />
+          <PrimaryButton
+            icon={existing ? ACTION_ICONS.salvar : ACTION_ICONS.criar}
+            label={existing ? 'Salvar' : 'Criar lista'}
+            onPress={save}
+          />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
 
@@ -158,6 +167,7 @@ export default function WheelListScreen() {
         onConfirm={remove}
         onCancel={() => setConfirmDelete(false)}
       />
+      {leaveDialog}
     </ThemedView>
   );
 }
