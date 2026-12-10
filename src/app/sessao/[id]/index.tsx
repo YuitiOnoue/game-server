@@ -19,7 +19,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SessionMenuTabs, type SessionMenuTab } from '@/components/session-menu-tabs';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { UTILITY_ICONS } from '@/constants/icons';
+import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   archiveSession,
@@ -40,7 +40,9 @@ import {
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
+import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
+import { salaHost } from '@/utils/sala-host';
 
 type Dialog = 'archive' | 'leave' | null;
 
@@ -79,6 +81,17 @@ export default function SessionMenuScreen() {
     sessionId,
   );
   const session = sessionRows[0];
+  const sala = useSalaHost();
+  const salaAberta = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala : null;
+  // Mudou um jogador com a sala aberta: as telas dos convidados acompanham (RF-14.4).
+  useEffect(
+    () =>
+      salaHost.definirJogadores(
+        sessionId,
+        players.map((p) => ({ id: p.id, name: p.name })),
+      ),
+    [sessionId, players],
+  );
   const lastDraw = useLastDraw(db, sessionId);
 
   // RF-01.14: a seta do topo e o voltar do Android pedem confirmação antes de ir para a
@@ -147,11 +160,14 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/historico'
-      | '/sessao/[id]/partidas',
+      | '/sessao/[id]/partidas'
+      | '/sessao/[id]/sala',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
 
   const archive = () => {
     setDialog(null);
+    // Sessão encerrada fecha a sala online dela (RF-14.10).
+    if (salaAberta) salaHost.fechar();
     archiveSession(db, sessionId);
     setExit('archive');
   };
@@ -290,6 +306,12 @@ export default function SessionMenuScreen() {
               label="Jogadores"
               icon="account-group"
               onPress={() => goTo('/sessao/[id]/jogadores')}
+            />
+            {/* Modo online (RF-14.2): com a sala aberta, o código aparece no botão. */}
+            <PrimaryButton
+              label={salaAberta ? `Sala online (${salaAberta.codigo})` : 'Sala online'}
+              icon={ACTION_ICONS.salaOnline}
+              onPress={() => goTo('/sessao/[id]/sala')}
             />
             <PrimaryButton
               label="Histórico de partidas"

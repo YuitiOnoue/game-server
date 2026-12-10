@@ -1,0 +1,243 @@
+import { AppState, type NativeEventSubscription } from 'react-native';
+
+import { enderecoSala } from '@/constants/online';
+import {
+  LOBBY_VAZIO,
+  aplicarAcao,
+  comConectados,
+  comJogadores,
+  desligar,
+  entrou,
+  lerAcaoConvidado,
+  saiu,
+  telaDoLobby,
+  type JogadorLobby,
+  type Lobby,
+} from '@/domain/online/lobby';
+import {
+  FECHAMENTO,
+  PING,
+  PONG,
+  VERSAO_PROTOCOLO,
+  chaveValida,
+  lerMensagemDaSala,
+  normalizarCodigo,
+  type MensagemDaSala,
+  type MensagemParaSala,
+} from '@/domain/online/protocolo';
+
+/** Estado da conexão do host com a sala. */
+export type ConexaoSala = 'conectando' | 'conectada' | 'reconectando';
+
+/** Por que a sala fechou sem o host pedir. */
+export type MotivoFechada = 'indisponivel' | 'encerrada' | 'em-outro-lugar';
+
+export type EstadoSalaHost =
+  | { fase: 'fechada'; motivo?: MotivoFechada; sessionId?: number }
+  | { fase: 'abrindo'; sessionId: number }
+  | {
+      fase: 'aberta';
+      sessionId: number;
+      codigo: string;
+      conexao: ConexaoSala;
+      lobby: Lobby;
+    };
+
+/** "Está vivo?" a cada 25 s: mantém a conexão aberta em redes que derrubam conexão parada. */
+const INTERVALO_PING = 25_000;
+const ESPERA_MAXIMA = 15_000;
+
+/**
+ * Sala online do lado do host (RF-14.2, RF-14.6, RF-14.9, RF-14.10). Uma por vez, ligada a uma
+ * sessão. Fica fora das telas para a sala continuar aberta enquanto o host navega pelo app.
+ */
+class SalaHost {
+  private estado: EstadoSalaHost = { fase: 'fechada' };
+  private ouvintes = new Set<() => void>();
+  private ws: WebSocket | null = null;
+  private chave = '';
+  private jogadores: JogadorLobby[] = [];
+  private tentativas = 0;
+  private timerReconectar: ReturnType<typeof setTimeout> | null = null;
+  private timerPing: ReturnType<typeof setInterval> | null = null;
+  private appState: NativeEventSubscription | null = null;
+
+  subscribe = (ouvinte: () => void) => {
+    this.ouvintes.add(ouvinte);
+    return () => {
+      this.ouvintes.delete(ouvinte);
+    };
+  };
+
+  getSnapshot = () => this.estado;
+
+  private definir(estado: EstadoSalaHost) {
+    this.estado = estado;
+    for (const ouvinte of this.ouvintes) ouvinte();
+  }
+
+  /** Abre uma sala nova para a sessão (RF-14.2). */
+  async abrir(sessionId: number, jogadores: JogadorLobby[]): Promise<void> {
+    if (this.estado.fase !== 'fechada') return;
+    this.definir({ fase: 'abrindo', sessionId });
+    let codigo: string | null = null;
+    try {
+      const resposta = await fetch(`${enderecoSala()}/api/sala`, { method: 'POST' });
+      if (resposta.status !== 201) throw new Error(`HTTP ${resposta.status}`);
+      const corpo = (await resposta.json()) as { codigo?: unknown; chaveHost?: unknown };
+      codigo = typeof corpo.codigo === 'string' ? normalizarCodigo(corpo.codigo) : null;
+      if (!codigo || !chaveValida(corpo.chaveHost)) throw new Error('Resposta inválida');
+      this.chave = corpo.chaveHost;
+    } catch {
+      // Sem internet, limite grátis do dia esgotado ou sala fora do ar (RF-14.1).
+      this.definir({ fase: 'fechada', motivo: 'indisponivel', sessionId });
+      return;
+    }
+    this.jogadores = jogadores;
+    this.tentativas = 0;
+    this.definir({ fase: 'aberta', sessionId, codigo, conexao: 'conectando', lobby: LOBBY_VAZIO });
+    this.appState ??= AppState.addEventListener('change', (s) => {
+      if (s === 'active') this.reconectarAgora();
+    });
+    this.conectar();
+  }
+
+  /** Fecha a sala: os convidados veem "Sala encerrada" (RF-14.10). */
+  fechar(): void {
+    if (this.estado.fase === 'abrindo') return;
+    this.mandar({ t: 'fechar' });
+    this.encerrar({ fase: 'fechada' });
+  }
+
+  /** Solta o aparelho de um jogador e desconecta (RF-14.4). */
+  desligar(aparelho: string): void {
+    if (this.estado.fase !== 'aberta') return;
+    this.mandar({ t: 'desligar', aparelho });
+    this.mudarLobby(desligar(this.estado.lobby, aparelho));
+  }
+
+  /** Jogadores da sessão mudaram (nome, novo, removido): atualiza o lobby e as telas. */
+  definirJogadores(sessionId: number, jogadores: JogadorLobby[]): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    const mesmo =
+      jogadores.length === this.jogadores.length &&
+      jogadores.every((j, i) => j.id === this.jogadores[i].id && j.name === this.jogadores[i].name);
+    if (mesmo) return;
+    this.jogadores = jogadores;
+    this.mudarLobby(comJogadores(this.estado.lobby, jogadores).lobby);
+  }
+
+  /** Volta a conectar na hora (o app voltou ao primeiro plano). */
+  reconectarAgora(): void {
+    if (this.estado.fase !== 'aberta' || this.estado.conexao !== 'reconectando') return;
+    if (this.timerReconectar) clearTimeout(this.timerReconectar);
+    this.timerReconectar = null;
+    this.conectar();
+  }
+
+  private conectar(): void {
+    if (this.estado.fase !== 'aberta') return;
+    const url = `${enderecoSala().replace(/^http/, 'ws')}/api/sala/${this.estado.codigo}`;
+    const ws = new WebSocket(url);
+    this.ws = ws;
+    ws.onopen = () => {
+      ws.send(JSON.stringify({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: this.chave }));
+    };
+    ws.onmessage = (evento) => {
+      if (ws !== this.ws || evento.data === PONG) return;
+      const mensagem = lerMensagemDaSala(String(evento.data));
+      if (mensagem) this.receber(mensagem);
+    };
+    ws.onclose = (evento) => {
+      if (ws !== this.ws) return;
+      this.ws = null;
+      this.pararPing();
+      if (this.estado.fase !== 'aberta') return;
+      const sessionId = this.estado.sessionId;
+      if (evento.code === FECHAMENTO.substituida) {
+        this.encerrar({ fase: 'fechada', motivo: 'em-outro-lugar', sessionId });
+      } else if (
+        evento.code === FECHAMENTO.encerrada ||
+        evento.code === FECHAMENTO.naoExiste ||
+        evento.code === FECHAMENTO.chaveInvalida
+      ) {
+        this.encerrar({ fase: 'fechada', motivo: 'encerrada', sessionId });
+      } else {
+        // Queda de rede: tenta de novo, cada vez esperando mais (RF-14.9).
+        this.definir({ ...this.estado, conexao: 'reconectando' });
+        const espera = Math.min(ESPERA_MAXIMA, 1000 * 2 ** this.tentativas++);
+        this.timerReconectar = setTimeout(() => {
+          this.timerReconectar = null;
+          this.conectar();
+        }, espera);
+      }
+    };
+  }
+
+  private receber(mensagem: MensagemDaSala): void {
+    if (this.estado.fase !== 'aberta') return;
+    const lobby = this.estado.lobby;
+    switch (mensagem.t) {
+      case 'pronto-host':
+        this.tentativas = 0;
+        this.iniciarPing();
+        this.definir({ ...this.estado, conexao: 'conectada' });
+        this.mudarLobby(comConectados(lobby, mensagem.aparelhos), true);
+        return;
+      case 'entrou':
+        this.mudarLobby(entrou(lobby, mensagem.aparelho), true);
+        return;
+      case 'saiu':
+        this.mudarLobby(saiu(lobby, mensagem.aparelho));
+        return;
+      case 'de': {
+        const acao = lerAcaoConvidado(mensagem.dados);
+        if (acao)
+          this.mudarLobby(aplicarAcao(lobby, mensagem.aparelho, acao, this.jogadores), true);
+        return;
+      }
+    }
+  }
+
+  /** Troca o lobby e manda a tela de cada aparelho conectado (RF-14.8). */
+  private mudarLobby(lobby: Lobby, forcarTelas = false): void {
+    if (this.estado.fase !== 'aberta') return;
+    const mudou = lobby !== this.estado.lobby;
+    if (mudou) this.definir({ ...this.estado, lobby });
+    if (!mudou && !forcarTelas) return;
+    for (const aparelho of lobby.conectados) {
+      this.mandar({ t: 'para', aparelho, dados: telaDoLobby(lobby, aparelho, this.jogadores) });
+    }
+  }
+
+  private mandar(mensagem: MensagemParaSala): void {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(mensagem));
+  }
+
+  private iniciarPing(): void {
+    this.pararPing();
+    this.timerPing = setInterval(() => {
+      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(PING);
+    }, INTERVALO_PING);
+  }
+
+  private pararPing(): void {
+    if (this.timerPing) clearInterval(this.timerPing);
+    this.timerPing = null;
+  }
+
+  private encerrar(estado: EstadoSalaHost): void {
+    const ws = this.ws;
+    this.ws = null;
+    this.pararPing();
+    if (this.timerReconectar) clearTimeout(this.timerReconectar);
+    this.timerReconectar = null;
+    this.appState?.remove();
+    this.appState = null;
+    this.chave = '';
+    ws?.close();
+    this.definir(estado);
+  }
+}
+
+export const salaHost = new SalaHost();

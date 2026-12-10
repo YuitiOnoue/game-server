@@ -7,11 +7,11 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
 ## RF-14 — Modo online
 - RF-14.1 O modo online é **opcional** e precisa de internet em todos os aparelhos. O passa e repassa continua sendo o padrão e funciona offline (RNF-01).
-- RF-14.2 **Abrir a sala:** o menu da sessão tem **"Sala online"**. O host abre a sala e o app mostra um **código de 5 caracteres** (sem letras e números que se confundem, como 0 e O, 1 e I) e um **QR code** com o link de entrada. O host pode ser o app instalado ou a [versão web](versao-web.md).
+- RF-14.2 **Abrir a sala:** a aba Sessão do menu tem **"Sala online"**, que abre a tela da sala (template T2 do [guia de interface](../../interface.md), ação principal "Abrir sala"; com a sala aberta, o botão do menu mostra o código). O host abre a sala e o app mostra um **código de 5 caracteres** (sem letras e números que se confundem, como 0 e O, 1 e I) e um **QR code** com o link de entrada. O host pode ser o app instalado ou a [versão web](versao-web.md).
 - RF-14.3 **Entrar pelo navegador:** os convidados abrem o link (QR code, ou o endereço e o código), sem instalar o app e sem criar conta. A página é a [versão web](versao-web.md) do próprio app (RF-15), numa rota de convidado que não abre o banco de dados do navegador.
 - RF-14.4 **Escolher quem é:** ao entrar, o convidado escolhe o próprio nome na lista de jogadores da sessão. Só aparecem os nomes que ainda não estão ligados a outro aparelho. O host pode desligar um aparelho de um jogador.
 - RF-14.5 **Modo misto:** o jogador sem aparelho conectado continua usando o celular do host no passa e repassa, como hoje.
-- RF-14.6 **Lobby:** o host vê quem está conectado e quem caiu, ao lado do nome de cada jogador.
+- RF-14.6 **Lobby:** o host vê quem está conectado e quem caiu, ao lado do nome de cada jogador, e quantos aparelhos ainda estão escolhendo o nome. Sem internet, a tela avisa que está tentando de novo. A sala fica ligada a uma sessão; encerrar a sessão fecha a sala.
 - RF-14.7 **O host manda no jogo:** o estado e as regras ficam no celular do host, com a mesma lógica do modo standalone. A sala na nuvem só repassa mensagens e não guarda o jogo.
 - RF-14.8 **Cada um recebe só o que é seu:** um segredo (palavra, papel, voto) só é enviado ao aparelho do próprio jogador.
 - RF-14.9 **Queda de conexão:** o convidado que recarrega a página ou perde a rede volta como o mesmo jogador, na tela em que estava. Cada aparelho de convidado guarda uma chave própria no navegador, que o identifica ao voltar. Se o host cair, os convidados veem "Aguardando o host". O jogo fica salvo no host (RF-01.6) e continua quando ele voltar.

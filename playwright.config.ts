@@ -34,7 +34,8 @@ export default defineConfig({
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
-      env: { CI: '1', EXPO_OFFLINE: '1' },
+      // A prévia conversa com a sala local (RF-14).
+      env: { CI: '1', EXPO_OFFLINE: '1', EXPO_PUBLIC_SALA_URL: `http://127.0.0.1:${SALA_PORT}` },
     },
     // Versão web exportada, com service worker (RF-15.5): só o e2e/offline.spec.ts usa.
     {

@@ -42,4 +42,5 @@ export const ACTION_ICONS = {
   atualizar: 'update',
   exportar: 'download',
   importar: 'upload',
+  salaOnline: 'access-point',
 } as const satisfies Record<string, ButtonIconName>;

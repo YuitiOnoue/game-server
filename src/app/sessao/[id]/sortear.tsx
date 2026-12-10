@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ConstraintGroups } from '@/components/constraint-groups';
@@ -12,6 +13,7 @@ import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Notice } from '@/components/notice';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { characterListsQuery } from '@/db/characters-repository';
 import { listPresets } from '@/db/presets-repository';
@@ -42,11 +44,9 @@ import {
   teamStrength,
 } from '@/domain/ranking';
 import {
-  buildManualTeams,
   drawErrorMessage,
   drawTeams,
   isUnevenSplit,
-  manualErrorMessage,
   MIN_TEAMS,
   playersPerTeamOptions,
   resolveTeamCount,
@@ -58,9 +58,11 @@ import {
 } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
-const MODE_OPTIONS: SegmentOption<DrawMode>[] = [
+/** Modos oferecidos: montar times à mão é fixar todos os jogadores (RF-02.2). */
+type ScreenMode = Exclude<DrawMode, 'manual'>;
+
+const MODE_OPTIONS: SegmentOption<ScreenMode>[] = [
   { value: 'random', label: 'Aleatório' },
-  { value: 'manual', label: 'Manual' },
   { value: 'ranked', label: 'Ranqueado' },
 ];
 
@@ -102,6 +104,7 @@ export default function DrawTeamsScreen() {
   const [settings, setSettings] = useState<DrawSettings>(() => getDrawSettings(db, sessionId));
   const [error, setError] = useState<string | null>(null);
   const [pendingTeams, setPendingTeams] = useState<Teams | null>(null);
+  const [fixedOpen, setFixedOpen] = useState(false);
 
   useEffect(() => {
     saveDrawSettings(db, sessionId, settings);
@@ -114,10 +117,7 @@ export default function DrawTeamsScreen() {
 
   // Sem histórico nem lista com níveis, o modo ranqueado não é oferecido (RF-02.3.3).
   const rankedAvailable = games.length > 0 || levelLists.length > 0;
-  const modeOptions = rankedAvailable
-    ? MODE_OPTIONS
-    : MODE_OPTIONS.filter((o) => o.value !== 'ranked');
-  const mode: DrawMode = settings.mode === 'ranked' && !rankedAvailable ? 'random' : settings.mode;
+  const mode: ScreenMode = settings.mode === 'ranked' && rankedAvailable ? 'ranked' : 'random';
   const source: DrawSettings['rankedSource'] =
     games.length === 0 ? 'levels' : levelLists.length === 0 ? 'results' : settings.rankedSource;
   const levelList = levelLists.find((l) => l.id === settings.rankedListId) ?? levelLists[0];
@@ -143,6 +143,10 @@ export default function DrawTeamsScreen() {
   // O React Compiler memoriza estes cálculos automaticamente.
   const playerIds = players.map((p) => p.id);
   const constraints = sanitizeConstraints(settings.constraints, playerIds, teamCount);
+  // Fixar jogador fica recolhido: por padrão todos entram no sorteio (RF-02.5).
+  const fixedCount = Object.keys(constraints.fixed).length;
+  const allFixed = fixedCount === playerCount;
+  const showFixed = fixedOpen || fixedCount > 0;
   const strengths =
     mode !== 'ranked'
       ? null
@@ -186,17 +190,12 @@ export default function DrawTeamsScreen() {
   };
 
   const draw = () => {
-    if (mode === 'manual') {
-      const result = buildManualTeams(playerIds, teamCount, settings.manualAssignment);
-      if (!result.ok) return setError(manualErrorMessage[result.error]);
-      return finish(result.teams);
-    }
     const result = strengths
       ? drawRankedTeams(playerIds, teamCount, strengths, constraints)
       : drawTeams(playerIds, teamCount, constraints);
     if (!result.ok) return setError(drawErrorMessage[result.error]);
     // Divisão desigual: avisa antes de mostrar o resultado (RF-02.7).
-    if (isUnevenSplit(playerCount, teamCount)) return setPendingTeams(result.teams);
+    if (isUnevenSplit(result.teams)) return setPendingTeams(result.teams);
     finish(result.teams);
   };
 
@@ -205,18 +204,20 @@ export default function DrawTeamsScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.section}>
-          <ThemedText type="smallBold">Modo</ThemedText>
-          <SegmentedControl
-            options={modeOptions}
-            value={mode}
-            onChange={(value) => update({ mode: value })}
-            accessibilityLabel="Modo do sorteio"
-          />
-          {!rankedAvailable && (
-            <Notice text="O modo ranqueado aparece depois da primeira partida encerrada na sessão, ou com uma lista de personagens com níveis." />
-          )}
-        </View>
+        {rankedAvailable ? (
+          <View style={styles.section}>
+            <ThemedText type="smallBold">Modo</ThemedText>
+            <SegmentedControl
+              options={MODE_OPTIONS}
+              value={mode}
+              onChange={(value) => update({ mode: value })}
+              accessibilityLabel="Modo do sorteio"
+            />
+          </View>
+        ) : (
+          // Só há o sorteio aleatório: o seletor de modo não aparece (RF-02.3.3).
+          <Notice text="O modo ranqueado aparece depois da primeira partida encerrada na sessão, ou com uma lista de personagens com níveis." />
+        )}
 
         {mode === 'ranked' && games.length > 0 && levelLists.length > 0 && (
           <View style={styles.section}>
@@ -298,77 +299,106 @@ export default function DrawTeamsScreen() {
           </View>
         </View>
 
-        {mode === 'manual' ? (
-          <View style={styles.section}>
-            <ThemedText type="smallBold">Escolha o time de cada jogador</ThemedText>
-            {players.map((player) => (
-              <View
-                key={player.id}
-                style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText style={styles.playerName} numberOfLines={1}>
-                  {player.name}
-                </ThemedText>
-                <SegmentedControl
-                  options={teamOptions}
-                  value={settings.manualAssignment[player.id]}
-                  onChange={(team) =>
-                    update({
-                      manualAssignment: { ...settings.manualAssignment, [player.id]: team },
-                    })
-                  }
-                  accessibilityLabel={`Time de ${player.name}`}
-                  wrap
-                />
-              </View>
-            ))}
-          </View>
-        ) : (
-          <>
-            <View style={styles.section}>
-              <ThemedText type="smallBold">Fixar jogador em um time</ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                Jogadores fixos não entram no sorteio. Os demais são sorteados.
-              </ThemedText>
-              {players.map((player) => (
-                <View
-                  key={player.id}
-                  style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
-                  <ThemedText style={styles.playerName} numberOfLines={1}>
-                    {player.name}
-                  </ThemedText>
-                  <SegmentedControl
-                    options={[{ value: -1, label: 'Sorteio' }, ...teamOptions]}
-                    value={constraints.fixed[player.id] ?? -1}
-                    onChange={(team) => {
-                      const fixed = { ...constraints.fixed };
-                      if (team < 0) delete fixed[player.id];
-                      else fixed[player.id] = team;
-                      update({ constraints: { ...constraints, fixed } });
-                    }}
-                    accessibilityLabel={`Fixar ${player.name}`}
-                    wrap
-                  />
-                </View>
-              ))}
-            </View>
-
-            <ConstraintGroups
-              title="Sempre juntos"
-              description="Ficam sempre no mesmo time (ex.: casal)."
-              players={players}
-              groups={constraints.together}
-              onChange={(together) => update({ constraints: { ...constraints, together } })}
+        <View style={styles.section}>
+          <ThemedText type="smallBold">Fixar jogador em um time</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {fixedCount === 0
+              ? 'Todos entram no sorteio.'
+              : allFixed
+                ? 'Todos estão fixos: os times saem como foram escolhidos, sem sorteio.'
+                : 'Jogadores fixos não entram no sorteio. Os demais são sorteados.'}
+          </ThemedText>
+          {showFixed ? (
+            <>
+              {players.map((player) => {
+                const fixedTeam = constraints.fixed[player.id];
+                const setFixed = (team: number | undefined) => {
+                  const fixed = { ...constraints.fixed };
+                  if (team === undefined) delete fixed[player.id];
+                  else fixed[player.id] = team;
+                  update({ constraints: { ...constraints, fixed } });
+                };
+                return (
+                  <View
+                    key={player.id}
+                    style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
+                    <View style={styles.playerHeader}>
+                      <ThemedText style={styles.playerName} numberOfLines={1}>
+                        {player.name}
+                      </ThemedText>
+                      {/* "Sorteio" fica separado dos times, para a escolha de time ficar clara. */}
+                      <Pressable
+                        accessibilityRole="radio"
+                        aria-checked={fixedTeam === undefined}
+                        accessibilityLabel={`${player.name} no sorteio`}
+                        onPress={() => setFixed(undefined)}
+                        style={({ pressed }) => [
+                          styles.drawChip,
+                          {
+                            backgroundColor:
+                              fixedTeam === undefined ? theme.accent : theme.backgroundSelected,
+                          },
+                          pressed && styles.pressed,
+                        ]}>
+                        <MaterialCommunityIcons
+                          name="shuffle-variant"
+                          size={20}
+                          color={fixedTeam === undefined ? theme.onAccent : theme.text}
+                        />
+                        <ThemedText
+                          type="smallBold"
+                          style={{ color: fixedTeam === undefined ? theme.onAccent : theme.text }}>
+                          Sorteio
+                        </ThemedText>
+                      </Pressable>
+                    </View>
+                    <SegmentedControl
+                      options={teamOptions}
+                      value={fixedTeam}
+                      onChange={setFixed}
+                      accessibilityLabel={`Fixar ${player.name}`}
+                      wrap={teamCount > 4}
+                    />
+                  </View>
+                );
+              })}
+              <PrimaryButton
+                icon={ACTION_ICONS.cancelar}
+                label={fixedCount === 0 ? 'Recolher' : 'Soltar todos'}
+                size="medium"
+                variant="secondary"
+                onPress={() => {
+                  update({ constraints: { ...constraints, fixed: {} } });
+                  setFixedOpen(false);
+                }}
+              />
+            </>
+          ) : (
+            <PrimaryButton
+              icon="pin-outline"
+              label="Fixar jogador"
+              size="medium"
+              variant="secondary"
+              onPress={() => setFixedOpen(true)}
             />
+          )}
+        </View>
 
-            <ConstraintGroups
-              title="Sempre separados"
-              description="Ficam sempre em times diferentes (ex.: rivais)."
-              players={players}
-              groups={constraints.apart}
-              onChange={(apart) => update({ constraints: { ...constraints, apart } })}
-            />
-          </>
-        )}
+        <ConstraintGroups
+          title="Sempre juntos"
+          description="Ficam sempre no mesmo time (ex.: casal)."
+          players={players}
+          groups={constraints.together}
+          onChange={(together) => update({ constraints: { ...constraints, together } })}
+        />
+
+        <ConstraintGroups
+          title="Sempre separados"
+          description="Ficam sempre em times diferentes (ex.: rivais)."
+          players={players}
+          groups={constraints.apart}
+          onChange={(apart) => update({ constraints: { ...constraints, apart } })}
+        />
       </ScrollView>
 
       <ScreenFooter>
@@ -378,8 +408,8 @@ export default function DrawTeamsScreen() {
           </ThemedText>
         )}
         <PrimaryButton
-          label={mode === 'manual' ? 'Confirmar times' : 'Sortear'}
-          icon={mode === 'manual' ? 'check' : 'shuffle-variant'}
+          label={allFixed ? 'Confirmar times' : 'Sortear'}
+          icon={allFixed ? ACTION_ICONS.confirmar : 'shuffle-variant'}
           onPress={draw}
         />
       </ScreenFooter>
@@ -387,7 +417,7 @@ export default function DrawTeamsScreen() {
       <ConfirmDialog
         visible={pendingTeams !== null}
         title="Times desiguais"
-        message={`${playerCount} jogadores em ${teamCount} times: ${sizes.join(', ')} jogadores. Deseja continuar?`}
+        message={`${playerCount} jogadores em ${teamCount} times: ${(pendingTeams ?? []).map((t) => t.length).join(', ')} jogadores. Deseja continuar?`}
         confirmLabel="Continuar"
         cancelLabel="Ajustar"
         onConfirm={() => pendingTeams && finish(pendingTeams)}
@@ -429,7 +459,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: Spacing.two,
   },
+  playerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   playerName: {
+    flex: 1,
     fontSize: 18,
+  },
+  drawChip: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 22,
+  },
+  pressed: {
+    opacity: 0.75,
   },
 });

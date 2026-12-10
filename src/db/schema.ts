@@ -83,7 +83,7 @@ export const teamDrawSettings = sqliteTable('team_draw_settings', {
     .$type<TeamConstraints>()
     .notNull()
     .default(EMPTY_CONSTRAINTS),
-  /** Rascunho do modo manual: jogador → índice do time. */
+  /** Sem uso na tela: times à mão saem de fixar todos os jogadores (RF-02.2). */
   manualAssignment: text('manual_assignment', { mode: 'json' })
     .$type<Record<number, number>>()
     .notNull()
