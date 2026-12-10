@@ -87,6 +87,7 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/partidas" options={{ title: 'Histórico de partidas' }} />
         <Stack.Screen name="sessoes" options={{ title: 'Sessões abertas' }} />
         <Stack.Screen name="novidades" options={{ title: 'Novidades' }} />
+        <Stack.Screen name="copia-de-seguranca" options={{ title: 'Cópia de segurança' }} />
         <Stack.Screen name="presets/index" options={{ title: 'Presets' }} />
         <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
         <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />

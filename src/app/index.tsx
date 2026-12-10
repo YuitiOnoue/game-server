@@ -2,7 +2,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
@@ -113,6 +113,15 @@ export default function HomeScreen() {
               variant="secondary"
               onPress={() => router.push('/dicionario')}
             />
+            {/* Cópia de segurança (RF-15.9): por enquanto só na versão web. */}
+            {Platform.OS === 'web' && (
+              <PrimaryButton
+                label="Cópia de segurança"
+                icon="backup-restore"
+                variant="secondary"
+                onPress={() => router.push('/copia-de-seguranca')}
+              />
+            )}
           </ThemedView>
 
           {/* Tema do app (RNF-11). */}

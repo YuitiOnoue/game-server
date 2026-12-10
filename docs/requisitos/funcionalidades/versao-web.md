@@ -8,13 +8,17 @@ O app completo publicado como página web, para que qualquer pessoa conduza a se
 ## RF-15 — Versão web
 - RF-15.1 **Página publicada:** o app fica num endereço público, com as mesmas telas e funcionalidades do app instalado. As exceções são só os recursos que o navegador não oferece (RF-15.6).
 - RF-15.2 **Navegadores:** funciona nas versões atuais do Chrome, Edge, Firefox e Safari, no celular e no computador.
-- RF-15.3 **Dados no navegador:** sessões, jogadores, presets e histórico ficam salvos no próprio navegador, como no app (RNF-04). Não há conta nem sincronização entre aparelhos. O app pede ao navegador armazenamento persistente, para reduzir o risco de os dados serem apagados.
+- RF-15.3 **Dados no navegador:** sessões, jogadores, presets e histórico ficam salvos no próprio navegador, como no app (RNF-04). Não há conta nem sincronização entre aparelhos. O app não pede ao navegador armazenamento persistente; a proteção contra perda é a cópia de segurança (RF-15.9).
 - RF-15.4 **Instalar na tela inicial (PWA):** a página pode ser adicionada à tela inicial, com ícone e nome do app, e abre em tela cheia, sem a barra de endereço. No Android, o Chrome oferece "Instalar app"; no iPhone, é "Adicionar à Tela de Início" no Compartilhar do Safari.
 - RF-15.5 **Offline:** depois da primeira visita, a página abre e funciona sem internet (RNF-01). Na primeira visita o navegador guarda todos os arquivos do app de uma vez; daí em diante a página abre do que foi guardado, com ou sem internet. Só o leitor de QR, em navegadores sem leitor próprio (RF-15.11), precisa de internet.
 - RF-15.6 **Recursos do aparelho:** a tela ligada (RNF-07) usa a API do navegador quando existe; se o navegador recusar, nada quebra. A vibração funciona onde o navegador permite; onde não permite (ex.: Safari do iPhone), fica só o aviso na tela.
 - RF-15.7 **Aviso no iPhone:** no Safari do iPhone ou do iPad, sem a página instalada, a tela inicial sugere adicionar à Tela de Início ("Para não perder os dados, toque em Compartilhar e depois em Adicionar à Tela de Início."), porque o Safari pode apagar os dados de um site que fica semanas sem ser aberto. O botão **Entendi** esconde o aviso de vez naquele navegador.
 - RF-15.8 **Nova versão:** quando sai uma versão nova, o navegador a baixa em segundo plano e a tela inicial mostra "Nova versão disponível." com o botão **Atualizar**, sem perder os dados. Até a pessoa tocar em Atualizar, o app segue na versão que está aberta, então nada muda no meio de uma partida. Ao atualizar, todas as abas abertas do app recarregam juntas na versão nova. Com a página aberta por muito tempo, o app procura versão nova sempre que volta a ficar visível.
-- RF-15.9 **Cópia de segurança:** exportar todos os dados num arquivo e importar esse arquivo em outro navegador ou aparelho.
+- RF-15.9 **Cópia de segurança:** a tela **Cópia de segurança** (T2, ação principal **Exportar**), aberta pela tela inicial, existe só na versão web por enquanto.
+  - RF-15.9.1 **Exportar** baixa um arquivo `auxiliar-de-jogos-AAAA-MM-DD.json` com todos os dados do app (sessões, jogadores, partidas, presets, dicionário, históricos e preferências) e mostra "Cópia salva: <nome do arquivo>". Não pede permissão nenhuma ao aparelho.
+  - RF-15.9.2 **Importar** abre a escolha de arquivo do navegador. Depois de conferir o arquivo, pergunta "Importar cópia?" com a data da cópia e quantas sessões ela tem, avisando que todos os dados do navegador serão trocados pelos dela. Ao confirmar, troca tudo e volta à tela inicial.
+  - RF-15.9.3 **Arquivo só com dados:** o arquivo é texto (JSON), nada nele vira código. Ao importar, o app confere cada tabela e cada campo (nome conhecido, tipo, opções permitidas, obrigatório, tamanho máximo) e recusa o arquivo inteiro se algo estiver fora disso, sem mudar nada: "Esse arquivo não é uma cópia de segurança do Auxiliar de Jogos." ou "O arquivo da cópia está danificado ou foi alterado.". A troca é feita de uma vez: se falhar no meio, os dados ficam como estavam.
+  - RF-15.9.4 **Versões:** uma cópia feita numa versão mais antiga do app pode ser importada nas mais novas; o que veio depois fica com o valor padrão. Uma cópia de versão mais nova é recusada com "Essa cópia foi feita numa versão mais nova do app. Atualize o app e tente de novo."
 - RF-15.10 **Publicação automática:** cada merge na `main` publica a versão web nova, depois de a CI passar.
 - RF-15.11 **Cabeçalhos de segurança:** a página só roda scripts do próprio endereço (Content-Security-Policy), não pode ser aberta dentro de outro site e não envia o endereço visitado a outros sites. A única origem externa liberada é a de onde o leitor de QR baixa o seu leitor em navegadores que não têm um próprio. Os cabeçalhos ficam em `public/_headers`.
 - RF-15.12 **Uma aba por vez:** os dados do navegador só podem ser usados em uma aba (ou no app instalado na tela inicial) por vez. Outra aba do app mostra "O app está aberto em outra aba" com o botão **Usar aqui**; ao tocar, a aba nova passa a usar o app e a anterior fica pausada, com "O app foi aberto em outra aba" e o mesmo botão para pegar a vez de volta. Se a outra aba não responder (ex.: congelada pelo navegador), a tela pede para fechá-la e o app abre sozinho quando ela fecha. Recarregar a aba que está com o app não mostra o aviso.
@@ -30,6 +34,9 @@ Decisões de Yuiti (2026-12-07):
 
 Decisões de Yuiti (2026-12-10):
 - Várias abas: o app funciona em uma aba por vez, com **Usar aqui** para trazer o app para a aba atual (RF-15.12), em vez de várias abas usando os dados ao mesmo tempo.
+- O app não pede armazenamento persistente ao navegador, para não mostrar pergunta de permissão (RF-15.3).
+- A cópia de segurança fica só na versão web por enquanto; no app instalado vem depois (RF-15.9).
+- O arquivo da cópia é um JSON só com dados, conferido campo por campo ao importar, em vez de uma cópia do banco, que poderia trazer comandos escondidos (RF-15.9.3).
 
 ## Plano de entregas
 
@@ -38,7 +45,7 @@ Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; 
 1. **Publicar:** gerar a web como página estática (aplicativo de página única), hospedar com os cabeçalhos que o banco SQLite precisa no navegador (COOP `same-origin` e COEP `require-corp`) e publicar a cada merge na `main`, depois da CI (RF-15.1, RF-15.10).
 2. **Compatibilidade:** rodar os testes de ponta a ponta também no Safari (WebKit) e corrigir o que quebrar, incluindo multitoque nos dedos na tela; tela ligada e vibração na web (RF-15.2, RF-15.6).
 3. **PWA e offline:** manifesto, ícone, abrir sem internet, aviso de nova versão e aviso no iPhone (RF-15.4, RF-15.5, RF-15.7, RF-15.8).
-4. **Proteção dos dados:** armazenamento persistente e cópia de segurança em arquivo (RF-15.3, RF-15.9).
+4. **Proteção dos dados:** cópia de segurança em arquivo (RF-15.9).
 
 ## Itens em aberto
 

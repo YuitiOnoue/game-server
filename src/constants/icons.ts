@@ -39,4 +39,6 @@ export const ACTION_ICONS = {
   voltarAoMenu: 'arrow-left',
   cancelar: 'close',
   atualizar: 'update',
+  exportar: 'download',
+  importar: 'upload',
 } as const satisfies Record<string, ButtonIconName>;

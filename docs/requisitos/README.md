@@ -97,6 +97,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-15.6 | Recursos do aparelho | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.7 | Aviso no iPhone | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.8 | Nova versão | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
+| RF-15.9 | Cópia de segurança (só na web) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.10 | Publicação automática | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.11 | Cabeçalhos de segurança | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.12 | Uma aba por vez | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
