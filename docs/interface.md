@@ -96,6 +96,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Avisos e resultados
 
 - Aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde (`Notice`) *(decidido em 2026-12-05)*.
+- Aviso que pede uma ação (ex.: "Nova versão disponível." na versão web) traz o botão logo abaixo do texto, com o ícone da ação (`ACTION_ICONS`).
 
 ## Diálogos
 

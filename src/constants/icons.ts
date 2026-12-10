@@ -37,4 +37,5 @@ export const ACTION_ICONS = {
   lerQrCode: 'qrcode-scan',
   voltarAoMenu: 'arrow-left',
   cancelar: 'close',
+  atualizar: 'update',
 } as const satisfies Record<string, ButtonIconName>;

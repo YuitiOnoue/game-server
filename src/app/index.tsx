@@ -10,6 +10,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { WebAppNotices } from '@/components/web-app-notices';
 import { CHANGELOG } from '@/constants/changelog';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { formatAppVersion } from '@/domain/app-version';
@@ -70,6 +71,9 @@ export default function HomeScreen() {
             Times, dados e mais para a sua mesa.
           </ThemedText>
         </ThemedView>
+
+        {/* Versão web: versão nova e aviso do iPhone (RF-15.7, RF-15.8). */}
+        <WebAppNotices />
 
         <ThemedView style={styles.actions}>
           <PrimaryButton
