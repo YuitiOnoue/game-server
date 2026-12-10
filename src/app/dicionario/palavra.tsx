@@ -8,6 +8,7 @@ import { FieldLabel } from '@/components/field-label';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -26,6 +27,7 @@ import {
   MAX_WORD_LENGTH,
   splitForbidden,
 } from '@/domain/dictionary';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Editar ou excluir uma palavra do dicionário (RF-08.2). */
@@ -40,6 +42,13 @@ export default function DictionaryWordScreen() {
   const [forbidden, setForbidden] = useState(word?.forbidden.join(', ') ?? '');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { dialog: leaveDialog, leave } = useConfirmLeave(
+    !!word &&
+      (text !== word.text ||
+        category !== word.category ||
+        hint !== (word.hint ?? '') ||
+        forbidden !== word.forbidden.join(', ')),
+  );
 
   if (!word) return <NotFound message="Palavra não encontrada." />;
 
@@ -51,7 +60,7 @@ export default function DictionaryWordScreen() {
       forbidden: splitForbidden(forbidden),
     });
     if (result) setError(dictionaryWordErrorMessage[result]);
-    else router.back();
+    else leave(() => router.back());
   };
 
   return (
@@ -89,8 +98,6 @@ export default function DictionaryWordScreen() {
               accessibilityLabel="Palavras proibidas"
             />
           </View>
-          {error && <ThemedText themeColor="danger">{error}</ThemedText>}
-          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar" onPress={save} />
           <PrimaryButton
             icon={ACTION_ICONS.excluir}
             label="Excluir palavra"
@@ -98,6 +105,14 @@ export default function DictionaryWordScreen() {
             onPress={() => setConfirmDelete(true)}
           />
         </ScrollView>
+        <ScreenFooter>
+          {error && (
+            <ThemedText type="small" themeColor="danger" accessibilityRole="alert">
+              {error}
+            </ThemedText>
+          )}
+          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar" onPress={save} />
+        </ScreenFooter>
       </KeyboardAvoidingScreen>
       <ConfirmDialog
         visible={confirmDelete}
@@ -108,10 +123,11 @@ export default function DictionaryWordScreen() {
         onConfirm={() => {
           setConfirmDelete(false);
           deleteDictionaryWord(db, word.id);
-          router.back();
+          leave(() => router.back());
         }}
         onCancel={() => setConfirmDelete(false)}
       />
+      {leaveDialog}
     </ThemedView>
   );
 }

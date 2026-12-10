@@ -11,8 +11,10 @@ import {
   MatchConfigForm,
   type MatchForm,
 } from '@/components/match-config-form';
+import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -28,7 +30,7 @@ import {
 } from '@/db/presets-repository';
 import { DEFAULT_PRESET_CONFIG, MAX_PRESET_NAME, presetNameErrorMessage } from '@/domain/preset';
 import { MAX_WEIGHT, type RankingWeights } from '@/domain/ranking';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 const WEIGHT_LABELS: { key: keyof RankingWeights; label: string }[] = [
@@ -39,7 +41,6 @@ const WEIGHT_LABELS: { key: keyof RankingWeights; label: string }[] = [
 
 /** Criar ou editar um preset (RF-10.1, RF-10.2, RF-10.3). `id` = "novo" cria um. */
 export default function PresetEditorScreen() {
-  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -53,6 +54,10 @@ export default function PresetEditorScreen() {
   const [weights, setWeights] = useState<RankingWeights>(base.weights);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [snapshot] = useState(() => JSON.stringify({ name, form, weights }));
+  const { dialog: leaveDialog, leave } = useConfirmLeave(
+    JSON.stringify({ name, form, weights }) !== snapshot,
+  );
 
   if (!isNew && !initial) {
     return <NotFound message="Preset não encontrado." />;
@@ -66,7 +71,7 @@ export default function PresetEditorScreen() {
       ? createPreset(db, name, config)
       : updatePreset(db, presetId, name, config);
     if (!result.ok) return setError(presetNameErrorMessage[result.error]);
-    router.back();
+    leave(() => router.back());
   };
 
   const duplicate = () => {
@@ -77,89 +82,92 @@ export default function PresetEditorScreen() {
   const remove = () => {
     setConfirmDelete(false);
     deletePreset(db, presetId);
-    router.back();
+    leave(() => router.back());
   };
 
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: isNew ? 'Novo preset' : 'Editar preset' }} />
-      <ScrollView
-        contentContainerStyle={[styles.content, bottomInset]}
-        keyboardShouldPersistTaps="handled">
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">Nome do jogo</ThemedText>
-          <TextField
-            value={name}
-            onChangeText={(text) => {
-              setError(null);
-              setName(text);
-            }}
-            maxLength={MAX_PRESET_NAME}
-            placeholder="Ex.: Truco"
-            accessibilityLabel="Nome do jogo"
-            invalid={error !== null}
-          />
-        </View>
+      <KeyboardAvoidingScreen>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Nome do jogo</ThemedText>
+            <TextField
+              value={name}
+              onChangeText={(text) => {
+                setError(null);
+                setName(text);
+              }}
+              maxLength={MAX_PRESET_NAME}
+              placeholder="Ex.: Truco"
+              accessibilityLabel="Nome do jogo"
+              invalid={error !== null}
+            />
+          </View>
 
-        <MatchConfigForm value={form} onChange={setForm} />
+          <MatchConfigForm value={form} onChange={setForm} />
 
-        {/* Pesos do modo ranqueado (RF-02.3.1). */}
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">Pesos do ranking</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            Quanto cada critério conta na força dos jogadores ao sortear times ranqueados neste
-            jogo.
-          </ThemedText>
-          {WEIGHT_LABELS.map(({ key, label }) => (
-            <View key={key} style={styles.weightRow}>
-              <ThemedText style={styles.grow}>{label}</ThemedText>
-              <Stepper
-                value={weights[key]}
-                min={0}
-                max={MAX_WEIGHT}
-                onChange={(value) => setWeights((w) => ({ ...w, [key]: value }))}
-                label={`peso de ${label.toLowerCase()}`}
+          {/* Pesos do modo ranqueado (RF-02.3.1). */}
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Pesos do ranking</ThemedText>
+            <ThemedText type="small" themeColor="textSecondary">
+              Quanto cada critério conta na força dos jogadores ao sortear times ranqueados neste
+              jogo.
+            </ThemedText>
+            {WEIGHT_LABELS.map(({ key, label }) => (
+              <View key={key} style={styles.weightRow}>
+                <ThemedText style={styles.grow}>{label}</ThemedText>
+                <Stepper
+                  value={weights[key]}
+                  min={0}
+                  max={MAX_WEIGHT}
+                  onChange={(value) => setWeights((w) => ({ ...w, [key]: value }))}
+                  label={`peso de ${label.toLowerCase()}`}
+                />
+              </View>
+            ))}
+          </View>
+
+          {!isNew && (
+            <>
+              <PrimaryButton
+                icon={ACTION_ICONS.qrCode}
+                label="Compartilhar por QR code"
+                variant="secondary"
+                onPress={() =>
+                  router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })
+                }
               />
-            </View>
-          ))}
-        </View>
+              <PrimaryButton
+                icon={ACTION_ICONS.duplicar}
+                label="Duplicar"
+                variant="secondary"
+                onPress={duplicate}
+              />
+              <PrimaryButton
+                icon={ACTION_ICONS.excluir}
+                label="Excluir"
+                variant="danger"
+                onPress={() => setConfirmDelete(true)}
+              />
+            </>
+          )}
+        </ScrollView>
 
-        {error && (
-          <ThemedText themeColor="danger" accessibilityRole="alert">
-            {error}
-          </ThemedText>
-        )}
-        <PrimaryButton
-          icon={ACTION_ICONS.salvar}
-          label="Salvar"
-          disabled={!endValid}
-          onPress={save}
-        />
-        {!isNew && (
-          <>
-            <PrimaryButton
-              icon={ACTION_ICONS.qrCode}
-              label="Compartilhar por QR code"
-              variant="secondary"
-              onPress={() =>
-                router.push({ pathname: '/presets/qr', params: { id: String(presetId) } })
-              }
-            />
-            <PrimaryButton
-              icon={ACTION_ICONS.duplicar}
-              label="Duplicar"
-              variant="secondary"
-              onPress={duplicate}
-            />
-            <PrimaryButton
-              icon={ACTION_ICONS.excluir}
-              label="Excluir"
-              variant="danger"
-              onPress={() => setConfirmDelete(true)}
-            />
-          </>
-        )}
-      </ScrollView>
+        <ScreenFooter>
+          {error && (
+            <ThemedText type="small" themeColor="danger" accessibilityRole="alert">
+              {error}
+            </ThemedText>
+          )}
+          <PrimaryButton
+            icon={isNew ? ACTION_ICONS.criar : ACTION_ICONS.salvar}
+            label={isNew ? 'Criar preset' : 'Salvar'}
+            disabled={!endValid}
+            onPress={save}
+          />
+        </ScreenFooter>
+      </KeyboardAvoidingScreen>
 
       <ConfirmDialog
         visible={confirmDelete}
@@ -170,6 +178,7 @@ export default function PresetEditorScreen() {
         onConfirm={remove}
         onCancel={() => setConfirmDelete(false)}
       />
+      {leaveDialog}
     </ThemedView>
   );
 }
