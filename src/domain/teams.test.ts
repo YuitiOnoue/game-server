@@ -1,6 +1,6 @@
 import {
-  buildManualTeams,
   drawTeams,
+  EMPTY_CONSTRAINTS,
   isUnevenSplit,
   playersPerTeamOptions,
   resolveTeamCount,
@@ -46,8 +46,13 @@ describe('opções e tamanhos', () => {
   it('calcula tamanhos equilibrados e detecta divisão desigual', () => {
     expect(teamSizes(7, 2)).toEqual([4, 3]);
     expect(teamSizes(10, 3)).toEqual([4, 3, 3]);
-    expect(isUnevenSplit(7, 2)).toBe(true);
-    expect(isUnevenSplit(8, 4)).toBe(false);
+    expect(isUnevenSplit([[1, 2], [3]])).toBe(true);
+    expect(
+      isUnevenSplit([
+        [1, 2],
+        [3, 4],
+      ]),
+    ).toBe(false);
   });
 });
 
@@ -187,19 +192,28 @@ describe('sanitizeConstraints', () => {
   });
 });
 
-describe('buildManualTeams (RF-02.2)', () => {
-  it('monta os times escolhidos', () => {
-    expect(buildManualTeams([1, 2, 3], 2, { 1: 1, 2: 0, 3: 1 })).toEqual({
+describe('drawTeams com todos fixos (RF-02.2)', () => {
+  it('monta os times como foram fixados, mesmo desiguais', () => {
+    const fixed = { 1: 0, 2: 0, 3: 0, 4: 1 };
+    expect(drawTeams([1, 2, 3, 4], 2, { ...EMPTY_CONSTRAINTS, fixed })).toEqual({
       ok: true,
-      teams: [[2], [1, 3]],
+      teams: [[1, 2, 3], [4]],
     });
   });
 
-  it('exige todos atribuídos e nenhum time vazio', () => {
-    expect(buildManualTeams([1, 2], 2, { 1: 0 })).toEqual({ ok: false, error: 'unassigned' });
-    expect(buildManualTeams([1, 2], 2, { 1: 0, 2: 0 })).toEqual({
+  it('não deixa time vazio', () => {
+    const fixed = { 1: 0, 2: 0 };
+    expect(drawTeams([1, 2], 2, { ...EMPTY_CONSTRAINTS, fixed })).toEqual({
       ok: false,
-      error: 'emptyTeam',
+      error: 'notEnoughPlayers',
+    });
+  });
+
+  it('com um jogador sem time fixo, mantém os times equilibrados', () => {
+    const fixed = { 1: 0, 2: 0, 3: 0 };
+    expect(drawTeams([1, 2, 3, 4], 2, { ...EMPTY_CONSTRAINTS, fixed })).toEqual({
+      ok: false,
+      error: 'impossible',
     });
   });
 });

@@ -3,29 +3,29 @@
 > Requisitos: RF-02 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
-Sorteio de times nos modos aleatório, manual e ranqueado, com restrições de formação.
+Sorteio de times nos modos aleatório e ranqueado, com restrições de formação. Times montados à mão saem de fixar todos os jogadores.
 
 ## RF-02 — Divisão de times
 - RF-02.1 Modo **aleatório**.
-- RF-02.2 Modo **manual** (usuário arrasta/atribui jogadores aos times).
+- RF-02.2 **Times escolhidos à mão:** não há um modo à parte. Com **todos os jogadores fixos** (RF-02.5), não há sorteio: o botão vira **"Confirmar times"** e os times saem como foram fixados, de qualquer tamanho, desde que nenhum fique vazio. Times de tamanhos diferentes passam pelo aviso de divisão desigual (RF-02.7).
 - RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão** (partidas do app e resultados de jogo fora do app, RF-02.10). O Impostor não entra.
   - RF-02.3.1 **Critério de força configurável por preset**, combinando: número de vitórias, pontos acumulados e posição final em cada partida.
     - Em cada partida, o jogador ganha uma nota de 0 a 100 em cada critério: **vitória** (venceu 100, empatou 50, perdeu 0), **posição** (1º lugar 100 até o último 0, empatados dividem a posição) e **pontos** (100 para o melhor placar e 0 para o pior, proporcional entre eles; invertido quando a menor pontuação vence). Em partida por time vale a nota do time. Resultado fora do app só tem vencedor, então as três notas seguem a vitória.
     - A **força** do jogador naquele jogo é a média, entre as partidas dele, da média ponderada das três notas. Pesos padrão: **vitórias 2, posição 1, pontos 1**. O preset com o nome do jogo pode mudar cada peso de 0 a 3 (RF-10.2).
     - Jogador **sem histórico** naquele jogo (ex.: entrou no meio da sessão) recebe a força média do grupo.
   - RF-02.3.2 O ranking é **separado por jogo** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação). O jogo é o **nome do jogo** da partida (campo em "Nova partida", vem do preset) ou do resultado fora do app, sem diferenciar maiúsculas e acentos. Partida do app sem nome conta como "Partida sem nome".
-  - RF-02.3.3 Sem histórico (nenhuma partida encerrada na sessão) e sem lista de personagens com níveis (RF-02.3.5), o modo ranqueado fica **indisponível**. Só os modos aleatório e manual são oferecidos.
+  - RF-02.3.3 Sem histórico (nenhuma partida encerrada na sessão) e sem lista de personagens com níveis (RF-02.3.5), o modo ranqueado fica **indisponível** e o seletor de modo não aparece: o sorteio é aleatório, com um aviso de quando o ranqueado aparece.
   - RF-02.3.4 Na tela de sorteio, o modo **"Ranqueado"** pede o jogo (só aparecem jogos com histórico na sessão) e mostra a força de cada jogador. O app testa várias divisões que respeitam as restrições (RF-02.5) e fica com a de força média mais parecida entre os times. O resultado mostra a força média de cada time.
   - RF-02.3.5 **Ranqueado por níveis:** uma lista de personagens ([personagens.md](personagens.md), RF-16.2) pode dar a cada jogador um **nível de 1 a 10**. Com alguma lista assim, o modo Ranqueado oferece **"Força: Resultados da sessão"** ou **"Níveis da lista"** (só o que existir). Pelos níveis, a força é nível × 10, ignorando os resultados da sessão; quem não tem nível recebe a média do grupo. A tela mostra o nível de cada jogador e o resultado leva o nome da lista no lugar do jogo.
 - RF-02.4 Configurar o número de times (**2 ou mais**) ou o número de jogadores por time.
 - RF-02.5 **Restrições de formação**, que valem para os modos aleatório e ranqueado:
-  - **Fixar jogador em um time** ("sentado"): ele não entra no sorteio. Os demais são marcados como aleatórios.
+  - **Fixar jogador em um time** ("sentado"): ele não entra no sorteio. Os demais são marcados como aleatórios. A lista começa **recolhida**, com "Todos entram no sorteio." e o botão **"Fixar jogador"**, que abre, para cada jogador, o botão **"Sorteio"** separado dos times (T1, T2…). Com algum jogador fixo, a lista já aparece aberta; **"Soltar todos"** volta todos para o sorteio e recolhe a lista.
   - **Sempre juntos:** dois ou mais jogadores ficam no mesmo time (ex.: casal).
   - **Sempre separados:** dois ou mais jogadores ficam em times opostos (ex.: rivalidade).
   - Se as restrições forem impossíveis de cumprir (ex.: 3 "sempre separados" em 2 times), o app avisa e não sorteia.
   - As restrições **ficam salvas na sessão** e vêm preenchidas no próximo sorteio. Elas só podem ser configuradas **na tela de sorteio**.
 - RF-02.6 Cada time precisa ter **pelo menos 1 jogador**. O app **não exibe** quantidades de times maiores que o número de jogadores, e **não exibe** "Sortear times" no menu quando a sessão tem menos de 2 jogadores.
-- RF-02.7 **Divisão desigual:** se os jogadores não se dividem igualmente (ex.: 7 em 2 times, 4×3), o app **avisa antes de sortear** e o usuário confirma ou ajusta a configuração.
+- RF-02.7 **Divisão desigual:** se os times saem com tamanhos diferentes (ex.: 7 em 2 times, 4×3), o app **avisa antes de mostrar os times** e o usuário confirma ou ajusta a configuração.
 - RF-02.8 **Nomes de times fixos** ("Time 1", "Time 2", …). Renomear e escolher cores ficam para o futuro.
 - RF-02.9 O **último sorteio** fica salvo na sessão e é **exibido no menu principal**.
 - RF-02.10 **Resultado de jogo fora do app:** para jogos que acontecem fora do app (sem partida, placar ou turnos), o usuário registra quem venceu direto no menu principal.
@@ -38,6 +38,8 @@ Sorteio de times nos modos aleatório, manual e ranqueado, com restrições de f
   - Não é possível registrar resultado enquanto houver alguma partida de placar em andamento na sessão: nesse caso, o vencedor sai do placar da partida (RF-05.7).
 
 ## Regras confirmadas
+
+Decisão de 2026-12-10 (Yuiti): sai o modo Manual, porque fixar jogador cobre o mesmo uso (fixando todos, RF-02.2), e "Fixar jogador" fica recolhido por padrão (RF-02.5).
 
 - A tela de resultado do sorteio **exibe os times** e oferece **apenas "Voltar ao menu principal"**. Não há botão de ressortear nela: para sortear de novo, o usuário volta ao menu e entra em "Sortear times" (ou usa o atalho do RF-02.10).
 
