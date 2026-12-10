@@ -30,6 +30,7 @@ export const ACTION_ICONS = {
   encerrar: 'flag-checkered',
   repetir: 'replay',
   tentarDeNovo: 'refresh',
+  usarAqui: 'open-in-app',
   vitoria: 'trophy-outline',
   empate: 'handshake-outline',
   compartilhar: 'share-variant',
