@@ -1,0 +1,238 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { useDatabase } from '@/components/database-provider';
+import { KeepAwake } from '@/components/keep-awake';
+import { Notice } from '@/components/notice';
+import { PrimaryButton } from '@/components/primary-button';
+import { QrCode } from '@/components/qr-code';
+import { ScreenFooter } from '@/components/screen-footer';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
+import { linkConvite } from '@/constants/online';
+import { ScreenContent, Spacing } from '@/constants/theme';
+import { players as playersTable } from '@/db/schema';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { useDbQuery } from '@/db/use-db-query';
+import { aparelhoDe, escolhendo, situacao, type SituacaoJogador } from '@/domain/online/lobby';
+import { useSalaHost } from '@/hooks/use-sala-host';
+import { useTheme } from '@/hooks/use-theme';
+import { salaHost, type ConexaoSala, type MotivoFechada } from '@/utils/sala-host';
+
+const MOTIVOS: Record<MotivoFechada, string> = {
+  indisponivel:
+    'Não deu para abrir a sala. Confira a internet e tente de novo; se continuar, a sala online pode estar indisponível hoje.',
+  encerrada: 'A sala foi encerrada. Abra uma sala nova para jogar online.',
+  'em-outro-lugar': 'A sala foi aberta em outro aparelho e fechou aqui.',
+};
+
+const CONEXOES: Record<ConexaoSala, string> = {
+  conectando: 'Conectando…',
+  conectada: 'Sala aberta.',
+  reconectando: 'Sem conexão com a sala. Tentando de novo…',
+};
+
+const SITUACOES: Record<SituacaoJogador, string> = {
+  conectado: 'Conectado',
+  caiu: 'Caiu',
+  'sem-aparelho': 'Sem aparelho',
+};
+
+/**
+ * Sala online do host (RF-14.2, RF-14.4, RF-14.6, RF-14.10): abrir a sala, mostrar o código e o
+ * QR code, ver quem está conectado, desligar um aparelho e fechar a sala. Template T2.
+ */
+export default function SalaOnlineScreen() {
+  const theme = useTheme();
+  const db = useDatabase();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const sessionId = Number(id);
+  const sala = useSalaHost();
+  const [confirmar, setConfirmar] = useState(false);
+
+  const rows = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
+  const jogadores = useMemo(() => rows.map((p) => ({ id: p.id, name: p.name })), [rows]);
+  useEffect(() => salaHost.definirJogadores(sessionId, jogadores), [sessionId, jogadores]);
+
+  const outraSessao = sala.fase !== 'fechada' && sala.sessionId !== sessionId;
+  const aberta = sala.fase === 'aberta' && !outraSessao ? sala : null;
+  const motivo =
+    sala.fase === 'fechada' && sala.sessionId === sessionId && sala.motivo
+      ? MOTIVOS[sala.motivo]
+      : null;
+
+  return (
+    <ThemedView style={styles.container}>
+      {aberta && <KeepAwake />}
+      <ScrollView contentContainerStyle={styles.content}>
+        {outraSessao && <Notice text="A sala online está aberta em outra sessão." />}
+
+        {!aberta && !outraSessao && (
+          <>
+            <ThemedText>
+              Cada jogador pode usar o próprio celular para ver os segredos e votar. Os convidados
+              entram pelo navegador, com o QR code ou o código, sem instalar nada.
+            </ThemedText>
+            <ThemedText themeColor="textSecondary">
+              Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
+              neste celular.
+            </ThemedText>
+            {motivo && (
+              <ThemedText style={{ color: theme.danger }} accessibilityRole="alert">
+                {motivo}
+              </ThemedText>
+            )}
+          </>
+        )}
+
+        {aberta && (
+          <>
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Código da sala
+              </ThemedText>
+              <ThemedText
+                type="title"
+                style={styles.codigo}
+                accessibilityLabel={`Código da sala: ${aberta.codigo.split('').join(' ')}`}>
+                {aberta.codigo}
+              </ThemedText>
+              <QrCode
+                value={linkConvite(aberta.codigo)}
+                size={220}
+                accessibilityLabel="QR code para entrar na sala"
+              />
+              <ThemedText type="small" selectable style={styles.center}>
+                {linkConvite(aberta.codigo)}
+              </ThemedText>
+            </View>
+            <ThemedText
+              type="small"
+              themeColor="textSecondary"
+              accessibilityRole={aberta.conexao === 'reconectando' ? 'alert' : undefined}>
+              {CONEXOES[aberta.conexao]}
+            </ThemedText>
+
+            <ThemedText type="smallBold">Jogadores</ThemedText>
+            {jogadores.map((jogador) => {
+              const estado = situacao(aberta.lobby, jogador.id);
+              const aparelho = aparelhoDe(aberta.lobby, jogador.id);
+              return (
+                <View
+                  key={jogador.id}
+                  style={[styles.linha, { borderBottomColor: theme.border }]}
+                  accessibilityLabel={`${jogador.name}: ${SITUACOES[estado]}`}>
+                  <View style={styles.nome}>
+                    <ThemedText>{jogador.name}</ThemedText>
+                    <ThemedText
+                      type="small"
+                      style={{
+                        color:
+                          estado === 'conectado'
+                            ? theme.success
+                            : estado === 'caiu'
+                              ? theme.danger
+                              : theme.textSecondary,
+                      }}>
+                      {SITUACOES[estado]}
+                    </ThemedText>
+                  </View>
+                  {aparelho && (
+                    <PrimaryButton
+                      size="medium"
+                      variant="secondary"
+                      icon="link-variant-off"
+                      label="Desligar"
+                      accessibilityLabel={`Desligar o aparelho de ${jogador.name}`}
+                      onPress={() => salaHost.desligar(aparelho)}
+                    />
+                  )}
+                </View>
+              );
+            })}
+            {escolhendo(aberta.lobby) > 0 && (
+              <Notice
+                text={
+                  escolhendo(aberta.lobby) === 1
+                    ? '1 aparelho escolhendo o nome.'
+                    : `${escolhendo(aberta.lobby)} aparelhos escolhendo o nome.`
+                }
+              />
+            )}
+          </>
+        )}
+      </ScrollView>
+
+      <ScreenFooter>
+        {aberta || outraSessao ? (
+          <PrimaryButton
+            icon={ACTION_ICONS.cancelar}
+            label="Fechar sala"
+            variant="danger"
+            onPress={() => setConfirmar(true)}
+          />
+        ) : (
+          <PrimaryButton
+            icon={ACTION_ICONS.salaOnline}
+            label={sala.fase === 'abrindo' ? 'Abrindo a sala…' : 'Abrir sala'}
+            disabled={sala.fase === 'abrindo'}
+            onPress={() => salaHost.abrir(sessionId, jogadores)}
+          />
+        )}
+      </ScreenFooter>
+
+      <ConfirmDialog
+        visible={confirmar}
+        title="Fechar a sala?"
+        tone="danger"
+        message="Os convidados veem “Sala encerrada”. Para jogar online de novo, abra uma sala nova, com outro código."
+        confirmLabel="Fechar"
+        onConfirm={() => {
+          setConfirmar(false);
+          salaHost.fechar();
+        }}
+        onCancel={() => setConfirmar(false)}
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    ...ScreenContent,
+    gap: Spacing.three,
+    paddingBottom: Spacing.four,
+  },
+  card: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    gap: Spacing.two,
+    alignItems: 'center',
+  },
+  codigo: {
+    letterSpacing: 6,
+  },
+  center: {
+    textAlign: 'center',
+  },
+  linha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  nome: {
+    flex: 1,
+  },
+});
