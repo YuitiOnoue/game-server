@@ -32,6 +32,25 @@ test('tema escolhido na tela inicial vale para o app e fica salvo (RNF-11)', asy
   await expect(title).toHaveCSS('color', 'rgb(0, 0, 0)');
 });
 
+test('tela inicial cabe e rola em celular pequeno, sem o título atrás dos botões', async ({
+  page,
+}) => {
+  // Chrome no Android com barras visíveis: sobra pouca altura.
+  await page.setViewportSize({ width: 360, height: 560 });
+  await openHome(page);
+  const title = await page.getByText('Auxiliar de Jogos', { exact: true }).boundingBox();
+  const subtitle = page.getByText('Times, dados e mais para a sua mesa.');
+  const subtitleBox = await subtitle.boundingBox();
+  const newSession = await page.getByRole('button', { name: 'Nova sessão' }).boundingBox();
+  expect(title!.y).toBeGreaterThanOrEqual(0);
+  expect(subtitleBox!.y + subtitleBox!.height).toBeLessThanOrEqual(newSession!.y);
+
+  // O fim da tela (versão e Novidades) aparece rolando.
+  const novidades = page.getByRole('button', { name: /Novidades da versão/ });
+  await novidades.scrollIntoViewIfNeeded();
+  await expect(novidades).toBeInViewport();
+});
+
 test.describe('aparelho no modo escuro desde o início', () => {
   test.use({ colorScheme: 'dark' });
 

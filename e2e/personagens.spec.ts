@@ -19,7 +19,7 @@ test.describe('Sortear personagens (RF-16)', () => {
     await page.getByLabel('Nome da lista').filter({ visible: true }).fill('Valorant');
     await text.fill('Ana; 8; jett, sage\nbruno; jett\nCarla; omen, sage, jett');
     await expect(visibleText(page, 'Prévia: 3 jogadores · 3 personagens')).toBeVisible();
-    await page.getByRole('button', { name: 'Salvar lista' }).click();
+    await page.getByRole('button', { name: 'Criar lista' }).click();
 
     // Duda não está na lista: o sorteio avisa e pede para informar.
     await expect(visibleText(page, /Sem personagens na lista: Duda/)).toBeVisible();
@@ -37,7 +37,7 @@ test.describe('Sortear personagens (RF-16)', () => {
       .getByLabel('Personagens de cada jogador')
       .filter({ visible: true })
       .fill('Ana; 8; jett, sage\nbruno; jett\nCarla; omen, sage, jett\nDuda; omen, sage, jett');
-    await page.getByRole('button', { name: 'Salvar lista' }).click();
+    await page.getByRole('button', { name: 'Salvar', exact: true }).click();
 
     // Sem sorteio de times, a regra padrão é "Ninguém repete".
     await expect(page.getByRole('radio', { name: 'Ninguém repete' })).toBeChecked();
@@ -74,10 +74,35 @@ test.describe('Sortear personagens (RF-16)', () => {
       .getByLabel('Personagens de cada jogador')
       .filter({ visible: true })
       .fill('Ana; mercy\nBruno; mercy\nCarla; mercy\nDuda; mercy');
-    await page.getByRole('button', { name: 'Salvar lista' }).click();
+    await page.getByRole('button', { name: 'Criar lista' }).click();
     await expect(page.getByRole('radio', { name: 'Overwatch' })).toBeChecked();
     await expect(page.getByRole('radio', { name: 'Valorant' })).not.toBeChecked();
     await expect(visibleText(page, 'Ana · 1 personagem')).toBeVisible();
+  });
+
+  test('pergunta antes de sair da lista com mudança não salva (RF-16.1)', async ({ page }) => {
+    await visibleText(page, 'Sortear personagens').click();
+    await page.getByRole('button', { name: 'Nova lista' }).filter({ visible: true }).click();
+    const name = page.getByLabel('Nome da lista').filter({ visible: true });
+    await expect(name).toBeVisible();
+    // Sem mudança, sai sem perguntar.
+    await page.goBack();
+    await expect(
+      page.getByRole('button', { name: 'Nova lista' }).filter({ visible: true }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Nova lista' }).filter({ visible: true }).click();
+    await name.fill('Valorant');
+    await page.goBack();
+    await expect(visibleText(page, 'Descartar alterações?')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar' }).filter({ visible: true }).click();
+    await expect(name).toHaveValue('Valorant');
+    await page.goBack();
+    await page.getByRole('button', { name: 'Descartar' }).filter({ visible: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'Nova lista' }).filter({ visible: true }),
+    ).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Valorant' })).toHaveCount(0);
   });
 
   test('níveis da lista liberam o ranqueado em Sortear times (RF-02.3.5)', async ({ page }) => {
@@ -93,7 +118,7 @@ test.describe('Sortear personagens (RF-16)', () => {
       .getByLabel('Personagens de cada jogador')
       .filter({ visible: true })
       .fill('Ana; 10; jett\nBruno; 9; jett\nCarla; 2; jett\nDuda; 1; jett');
-    await page.getByRole('button', { name: 'Salvar lista' }).click();
+    await page.getByRole('button', { name: 'Criar lista' }).click();
     await expect(page.getByRole('radio', { name: 'Ninguém repete' })).toBeVisible();
     await page.goBack();
 
