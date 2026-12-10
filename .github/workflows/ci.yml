@@ -96,9 +96,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx expo export --platform web
-        env:
-          WEB_EXPORT: '1'
+      - run: npm run web:export
       - run: npx --yes wrangler@4.171.1 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

@@ -9,6 +9,9 @@ export const WHATS_NEW_SEEN_VERSION = 'whats_new_seen_version';
 /** Chave do tema escolhido: system, light ou dark (RNF-11). */
 export const THEME_PREFERENCE = 'theme_preference';
 
+/** Aviso "adicione à Tela de Início" do iPhone já dispensado (RF-15.7). */
+export const INSTALL_HINT_DISMISSED = 'install_hint_dismissed';
+
 export function getSetting(db: Database, key: string): string | null {
   return db.select().from(appSettings).where(eq(appSettings.key, key)).get()?.value ?? null;
 }

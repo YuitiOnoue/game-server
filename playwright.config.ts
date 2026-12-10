@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 8081;
+const WEB_PORT = 8082;
 
 /**
  * Testes de ponta a ponta na prévia web do app (Expo Router + expo-sqlite web).
@@ -26,11 +27,21 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Pixel 7'] } },
     { name: 'webkit', use: { ...devices['iPhone 15'] } },
   ],
-  webServer: {
-    command: `npx expo start --web --port ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-    env: { CI: '1', EXPO_OFFLINE: '1' },
-  },
+  webServer: [
+    {
+      command: `npx expo start --web --port ${PORT}`,
+      url: `http://localhost:${PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 180_000,
+      env: { CI: '1', EXPO_OFFLINE: '1' },
+    },
+    // Versão web exportada, com service worker (RF-15.5): só o e2e/offline.spec.ts usa.
+    {
+      command: `npm run web:export && npm run web:serve -- ${WEB_PORT}`,
+      url: `http://localhost:${WEB_PORT}`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 300_000,
+      env: { CI: '1', EXPO_OFFLINE: '1' },
+    },
+  ],
 });
