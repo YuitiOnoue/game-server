@@ -1,62 +1,13 @@
 import { expect, test } from './fixtures';
 import { FECHAMENTO, VERSAO_PROTOCOLO } from '../src/domain/online/protocolo';
+import { Conexao, SALA, type Mensagem } from './sala-helpers';
 
 /**
  * Sala do modo online (RF-14) rodando de verdade no `wrangler dev` (porta 8787, ver
  * playwright.config.ts). Conversa direto com a sala por WebSocket, sem abrir o app.
  */
-const SALA = 'http://127.0.0.1:8787/api/sala';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'A sala não depende do navegador.');
-
-type Mensagem = Record<string, unknown>;
-
-/** Conexão de teste: guarda as mensagens recebidas e o código de fechamento. */
-class Conexao {
-  private recebidas: Mensagem[] = [];
-  private esperando: ((m: Mensagem) => void)[] = [];
-  readonly fechou: Promise<number>;
-  private ws: WebSocket;
-
-  constructor(codigo: string) {
-    this.ws = new WebSocket(`${SALA.replace('http', 'ws')}/${codigo}`);
-    this.ws.addEventListener('message', (e) => {
-      const m = e.data === 'pong' ? { t: 'pong' } : (JSON.parse(String(e.data)) as Mensagem);
-      const quem = this.esperando.shift();
-      if (quem) quem(m);
-      else this.recebidas.push(m);
-    });
-    this.fechou = new Promise((resolve) =>
-      this.ws.addEventListener('close', (e) => resolve(e.code)),
-    );
-  }
-
-  aberta(): Promise<void> {
-    return new Promise((resolve) => this.ws.addEventListener('open', () => resolve()));
-  }
-
-  async enviar(m: Mensagem | string): Promise<void> {
-    if (this.ws.readyState !== WebSocket.OPEN) await this.aberta();
-    this.ws.send(typeof m === 'string' ? m : JSON.stringify(m));
-  }
-
-  /** Próxima mensagem recebida. */
-  proxima(): Promise<Mensagem> {
-    const ja = this.recebidas.shift();
-    if (ja) return Promise.resolve(ja);
-    return new Promise((resolve, reject) => {
-      const t = setTimeout(() => reject(new Error('Nenhuma mensagem em 5 s')), 5000);
-      this.esperando.push((m) => {
-        clearTimeout(t);
-        resolve(m);
-      });
-    });
-  }
-
-  fechar(): void {
-    this.ws.close();
-  }
-}
 
 async function abrirSala(): Promise<{ codigo: string; chaveHost: string }> {
   const r = await fetch(SALA, { method: 'POST' });

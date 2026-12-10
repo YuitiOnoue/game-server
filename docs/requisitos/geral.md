@@ -152,6 +152,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  └─ "Histórico de jogadas" ──► [Histórico da sessão]
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
+      ├─ "Sala online" ──► [Sala online] ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desligar") ──► "Fechar sala"
       ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo")
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
       └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]

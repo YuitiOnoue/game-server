@@ -29,7 +29,7 @@ Tela inicial e menu da sessão.
 
 ### T2. Ferramenta
 
-Dados e moeda, Roleta, Contadores, Dedos na tela, Palavras, Timer (configuração), Sortear times, Sortear personagens, Cópia de segurança.
+Dados e moeda, Roleta, Contadores, Dedos na tela, Palavras, Timer (configuração), Sortear times, Sortear personagens, Cópia de segurança, Sala online.
 
 - **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de jogadas).
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
@@ -112,7 +112,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Textos
 
-- Verbos fixos: **Novo/Nova …** abre a criação de algo (Nova sessão, Novo preset), **Começar** dá a partida (sessão, partida, relógio), **Encerrar** termina (sessão, partida, jogo), **Fechar** só para rodada, **Salvar** ao editar e **Criar** para confirmar algo novo.
+- Verbos fixos: **Novo/Nova …** abre a criação de algo (Nova sessão, Novo preset), **Começar** dá a partida (sessão, partida, relógio), **Encerrar** termina (sessão, partida, jogo), **Fechar** só para rodada e para a sala online, **Salvar** ao editar e **Criar** para confirmar algo novo.
 - Textos em PT-BR (RNF-03).
 
 ## Cores
