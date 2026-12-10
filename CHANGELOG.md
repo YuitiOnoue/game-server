@@ -2,9 +2,21 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
-## 0.22.0
+## 0.23.0
 
 - Versão web instalável na tela inicial e abrindo sem internet.
+
+## 0.22.2
+
+- Lista de personagens pergunta antes de sair sem salvar.
+
+## 0.22.1
+
+- Tela inicial não corta mais o título em celular com tela baixa.
+
+## 0.22.0
+
+- Versão web: com o app em outra aba, o botão Usar aqui traz o app para esta.
 
 ## 0.21.0
 
