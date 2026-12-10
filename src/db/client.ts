@@ -15,7 +15,14 @@ async function openAndMigrate(): Promise<Database> {
   const expoDb = await openDatabaseAsync(DATABASE_NAME, { enableChangeListener: true });
   // Ajustes de conexão ficam fora da transação de migração.
   // WAL melhora o desempenho; chaves estrangeiras (ON DELETE CASCADE) precisam ser ligadas por conexão.
-  await expoDb.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  // Na web (RF-15.2) o diário volta ao padrão (DELETE; o modo fica gravado no arquivo, então
+  // precisa ser explícito para bancos criados com WAL): com WAL, depois de recarregar a página
+  // o Safari deixava a conexão nova ler mas não gravar, até a antiga soltar o arquivo.
+  await expoDb.execAsync(
+    Platform.OS === 'web'
+      ? 'PRAGMA journal_mode = DELETE; PRAGMA foreign_keys = ON;'
+      : 'PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;',
+  );
   const db = drizzle(expoDb, { schema });
   await migrate(db, migrations);
   if (Platform.OS === 'web') releaseOnPageHide(expoDb);
