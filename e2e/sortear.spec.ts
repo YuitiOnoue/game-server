@@ -67,7 +67,11 @@ test.describe('Sortear times (RF-02)', () => {
 
   test('respeita restrições, que ficam salvas para o próximo sorteio', async ({ page }) => {
     await page.getByText('Sortear times').click();
+    // Fixar jogador começa recolhido: todos entram no sorteio.
+    await expect(visibleText(page, 'Todos entram no sorteio.')).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Fixar Ana' })).toHaveCount(0);
     // Ana fixa no Time 2; Bruno e Carla sempre juntos.
+    await page.getByRole('button', { name: 'Fixar jogador' }).click();
     await page
       .getByRole('radiogroup', { name: 'Fixar Ana' })
       .getByRole('radio', { name: 'Time 2' })
@@ -106,43 +110,54 @@ test.describe('Sortear times (RF-02)', () => {
     await expect(visibleText(page, 'Voltar ao menu')).toHaveCount(0);
   });
 
-  test('modo manual exige todos atribuídos e monta os times escolhidos', async ({ page }) => {
-    await page.getByText('Sortear times').click();
-    await page.getByRole('radio', { name: 'Manual' }).click();
-    await page.getByRole('button', { name: 'Confirmar times' }).click();
-    await expect(visibleText(page, 'Escolha um time para todos os jogadores.')).toBeVisible();
-
-    const pick = (player: string, team: string) =>
-      page
-        .getByRole('radiogroup', { name: `Time de ${player}` })
+  /** Fixa cada jogador no time indicado, abrindo "Fixar jogador" (RF-02.2). */
+  async function fixAll(page: Page, assignment: [string, string][]) {
+    await page.getByRole('button', { name: 'Fixar jogador' }).click();
+    for (const [player, team] of assignment) {
+      await page
+        .getByRole('radiogroup', { name: `Fixar ${player}` })
         .getByRole('radio', { name: team })
         .click();
-    await pick('Ana', 'Time 1');
-    await pick('Bruno', 'Time 2');
-    await pick('Carla', 'Time 2');
-    await pick('Duda', 'Time 1');
-    await page.getByRole('button', { name: 'Confirmar times' }).click();
+    }
+  }
 
-    expect(await resultTeams(page)).toEqual([
-      ['Ana', 'Duda'],
-      ['Bruno', 'Carla'],
+  test('com todos fixos, monta os times escolhidos sem sorteio (RF-02.2)', async ({ page }) => {
+    await page.getByText('Sortear times').click();
+    await expect(page.getByRole('radio', { name: 'Manual' })).toHaveCount(0);
+    await fixAll(page, [
+      ['Ana', 'Time 1'],
+      ['Bruno', 'Time 1'],
+      ['Carla', 'Time 1'],
+      ['Duda', 'Time 2'],
     ]);
+    // Times de tamanhos diferentes são permitidos, com o aviso de divisão desigual.
+    await page.getByRole('button', { name: 'Confirmar times' }).click();
+    await expect(page.getByText('Times desiguais')).toBeVisible();
+    await page.getByRole('button', { name: 'Continuar' }).click();
+    expect(await resultTeams(page)).toEqual([['Ana', 'Bruno', 'Carla'], ['Duda']]);
+
+    // "Soltar todos" volta a sortear todo mundo e recolhe a lista.
+    await page.getByText('Voltar ao menu').click();
+    await page.getByText('Sortear times').click();
+    // "Sorteio" fica separado dos times e devolve o jogador ao sorteio.
+    await page.getByRole('radio', { name: 'Ana no sorteio' }).click();
+    await expect(page.getByRole('radio', { name: 'Ana no sorteio' })).toBeChecked();
+    await expect(
+      page.getByRole('radiogroup', { name: 'Fixar Ana' }).getByRole('radio', { name: 'Time 1' }),
+    ).not.toBeChecked();
+    await page.getByRole('button', { name: 'Soltar todos' }).click();
+    await expect(visibleText(page, 'Todos entram no sorteio.')).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Fixar Ana' })).toHaveCount(0);
   });
 
   test('remover jogador o tira do último sorteio (RF-01.7)', async ({ page }) => {
     await page.getByText('Sortear times').click();
-    await page.getByRole('radio', { name: 'Manual' }).click();
-    for (const [player, team] of [
+    await fixAll(page, [
       ['Ana', 'Time 1'],
       ['Bruno', 'Time 1'],
       ['Carla', 'Time 2'],
       ['Duda', 'Time 2'],
-    ]) {
-      await page
-        .getByRole('radiogroup', { name: `Time de ${player}` })
-        .getByRole('radio', { name: team })
-        .click();
-    }
+    ]);
     await page.getByRole('button', { name: 'Confirmar times' }).click();
     await page.getByText('Voltar ao menu').click();
 

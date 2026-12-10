@@ -107,7 +107,7 @@ test.describe('Sortear personagens (RF-16)', () => {
 
   test('níveis da lista liberam o ranqueado em Sortear times (RF-02.3.5)', async ({ page }) => {
     await visibleText(page, 'Sortear times').click();
-    await expect(page.getByRole('radio', { name: 'Aleatório' })).toBeVisible();
+    await expect(visibleText(page, 'Fixar jogador em um time')).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Ranqueado' })).toHaveCount(0);
     await page.goBack();
 
