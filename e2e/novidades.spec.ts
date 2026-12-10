@@ -3,10 +3,12 @@ import { expect, test } from './fixtures';
 import appConfig from '../app.json';
 import { createSession, openHome, visibleText } from './helpers';
 
-test('tocar na versão abre as Novidades; não abre sozinha na primeira vez (RNF-10)', async ({
+test('mostra a versão e abre as Novidades ao tocar; não abre sozinha na primeira vez (RNF-09, RNF-10)', async ({
   page,
 }) => {
   await openHome(page);
+  // O rodapé mostra a versão (RNF-09); na prévia web não há número de build.
+  await expect(page.getByText(`v${appConfig.expo.version}`, { exact: true })).toBeVisible();
   // Primeira instalação: a tela Novidades não abre sozinha.
   await expect(page.getByRole('button', { name: 'Nova sessão' })).toBeVisible();
   await expect(page.getByText('Novo', { exact: true })).toHaveCount(0);

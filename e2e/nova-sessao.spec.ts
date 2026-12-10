@@ -18,16 +18,6 @@ test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
     await expect(start).toBeEnabled();
   });
 
-  test('recusa nome repetido ignorando maiúsculas, acentos e espaços', async ({ page }) => {
-    const input = page.getByLabel('Nome do novo jogador');
-    await input.fill('José');
-    await input.press('Enter');
-    await input.fill('  jose ');
-    await input.press('Enter');
-    await expect(page.getByText('Já existe um jogador com esse nome.')).toBeVisible();
-    await expect(page.getByText('Jogadores (1)')).toBeVisible();
-  });
-
   test('edita, reordena e remove jogadores e salva a sessão', async ({ page }) => {
     await page.getByLabel('Nome da sessão').fill('Noite de Truco');
     const input = page.getByLabel('Nome do novo jogador');

@@ -8,6 +8,10 @@ import { createSession, leaveSession, openHome } from './helpers';
  * o arquivo do banco que a página anterior ainda segurava. O tempo de cada etapa vai para
  * o log, para comparar navegadores.
  */
+// Só no Safari (Action "Safari (WebKit)"): no Chrome, a recarga já é conferida em
+// nova-sessao.spec.ts e offline.spec.ts.
+test.skip(({ browserName }) => browserName !== 'webkit', 'Reprodução do problema do Safari.');
+
 test('recarregar várias vezes mantém os dados e continua gravando (RF-15.3)', async ({
   page,
   browserName,
