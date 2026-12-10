@@ -96,6 +96,7 @@ test('convidado volta como o mesmo aparelho e o host pode desligá-lo (RF-14.4, 
   const [a2, pronto2] = await convidado(codigo, CHAVE_A);
   expect(pronto2.aparelho).toBe(id);
   expect(await a1.fechou).toBe(FECHAMENTO.substituida);
+  expect(await h.proxima()).toEqual({ t: 'entrou', aparelho: id });
 
   await h.enviar({ t: 'desligar', aparelho: id });
   expect(await a2.fechou).toBe(FECHAMENTO.desligado);

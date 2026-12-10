@@ -114,7 +114,8 @@ export class Sala extends DurableObject {
         ws.serializeAttachment({ papel: 'convidado', aparelho } satisfies Anexo);
         const host = this.conexoes('host')[0];
         this.enviar(ws, { t: 'pronto-convidado', aparelho, host: Boolean(host) });
-        if (host && antigas.length === 0) this.enviar(host, { t: 'entrou', aparelho });
+        // Mesmo voltando, o host fica sabendo: ele manda de novo a tela desse aparelho.
+        if (host) this.enviar(host, { t: 'entrou', aparelho });
         return;
       }
       case 'para':
