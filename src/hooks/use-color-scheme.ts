@@ -1,4 +1,4 @@
-import { createContext, use } from 'react';
+import { createContext, use, useSyncExternalStore } from 'react';
 import { useColorScheme as useSystemColorScheme } from 'react-native';
 
 import {
@@ -22,8 +22,25 @@ export function useThemePreference(): ThemePreferenceValue {
   return use(ThemePreferenceContext);
 }
 
+const subscribeNever = () => () => {};
+
+/**
+ * Falso só no HTML do servidor e na hidratação dele (servidor de desenvolvimento web),
+ * que não sabem o tema do aparelho; logo depois o React renderiza de novo com o tema certo.
+ * No celular e no site publicado (sem HTML do servidor) é verdadeiro desde o início.
+ */
+function useIsHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+}
+
 /** Modo de cores em uso no app: o escolhido na tela inicial ou o do celular (RNF-11). */
 export function useColorScheme(): ColorScheme {
   const { preference } = use(ThemePreferenceContext);
-  return resolveColorScheme(preference, useSystemColorScheme());
+  const system = useSystemColorScheme();
+  // Na hidratação, usa o mesmo tema do HTML do servidor (claro), para não dar aviso de diferença.
+  return resolveColorScheme(preference, useIsHydrated() ? system : null);
 }
