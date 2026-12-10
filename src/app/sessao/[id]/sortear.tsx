@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ConstraintGroups } from '@/components/constraint-groups';
@@ -309,27 +310,58 @@ export default function DrawTeamsScreen() {
           </ThemedText>
           {showFixed ? (
             <>
-              {players.map((player) => (
-                <View
-                  key={player.id}
-                  style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
-                  <ThemedText style={styles.playerName} numberOfLines={1}>
-                    {player.name}
-                  </ThemedText>
-                  <SegmentedControl
-                    options={[{ value: -1, label: 'Sorteio' }, ...teamOptions]}
-                    value={constraints.fixed[player.id] ?? -1}
-                    onChange={(team) => {
-                      const fixed = { ...constraints.fixed };
-                      if (team < 0) delete fixed[player.id];
-                      else fixed[player.id] = team;
-                      update({ constraints: { ...constraints, fixed } });
-                    }}
-                    accessibilityLabel={`Fixar ${player.name}`}
-                    wrap
-                  />
-                </View>
-              ))}
+              {players.map((player) => {
+                const fixedTeam = constraints.fixed[player.id];
+                const setFixed = (team: number | undefined) => {
+                  const fixed = { ...constraints.fixed };
+                  if (team === undefined) delete fixed[player.id];
+                  else fixed[player.id] = team;
+                  update({ constraints: { ...constraints, fixed } });
+                };
+                return (
+                  <View
+                    key={player.id}
+                    style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
+                    <View style={styles.playerHeader}>
+                      <ThemedText style={styles.playerName} numberOfLines={1}>
+                        {player.name}
+                      </ThemedText>
+                      {/* "Sorteio" fica separado dos times, para a escolha de time ficar clara. */}
+                      <Pressable
+                        accessibilityRole="radio"
+                        aria-checked={fixedTeam === undefined}
+                        accessibilityLabel={`${player.name} no sorteio`}
+                        onPress={() => setFixed(undefined)}
+                        style={({ pressed }) => [
+                          styles.drawChip,
+                          {
+                            backgroundColor:
+                              fixedTeam === undefined ? theme.accent : theme.backgroundSelected,
+                          },
+                          pressed && styles.pressed,
+                        ]}>
+                        <MaterialCommunityIcons
+                          name="shuffle-variant"
+                          size={20}
+                          color={fixedTeam === undefined ? theme.onAccent : theme.text}
+                        />
+                        <ThemedText
+                          type="smallBold"
+                          style={{ color: fixedTeam === undefined ? theme.onAccent : theme.text }}>
+                          Sorteio
+                        </ThemedText>
+                      </Pressable>
+                    </View>
+                    <SegmentedControl
+                      options={teamOptions}
+                      value={fixedTeam}
+                      onChange={setFixed}
+                      accessibilityLabel={`Fixar ${player.name}`}
+                      wrap={teamCount > 4}
+                    />
+                  </View>
+                );
+              })}
               <PrimaryButton
                 icon={ACTION_ICONS.cancelar}
                 label={fixedCount === 0 ? 'Recolher' : 'Soltar todos'}
@@ -427,7 +459,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: Spacing.two,
   },
+  playerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   playerName: {
+    flex: 1,
     fontSize: 18,
+  },
+  drawChip: {
+    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 22,
+  },
+  pressed: {
+    opacity: 0.75,
   },
 });

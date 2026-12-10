@@ -139,6 +139,12 @@ test.describe('Sortear times (RF-02)', () => {
     // "Soltar todos" volta a sortear todo mundo e recolhe a lista.
     await page.getByText('Voltar ao menu').click();
     await page.getByText('Sortear times').click();
+    // "Sorteio" fica separado dos times e devolve o jogador ao sorteio.
+    await page.getByRole('radio', { name: 'Ana no sorteio' }).click();
+    await expect(page.getByRole('radio', { name: 'Ana no sorteio' })).toBeChecked();
+    await expect(
+      page.getByRole('radiogroup', { name: 'Fixar Ana' }).getByRole('radio', { name: 'Time 1' }),
+    ).not.toBeChecked();
     await page.getByRole('button', { name: 'Soltar todos' }).click();
     await expect(visibleText(page, 'Todos entram no sorteio.')).toBeVisible();
     await expect(page.getByRole('radiogroup', { name: 'Fixar Ana' })).toHaveCount(0);
