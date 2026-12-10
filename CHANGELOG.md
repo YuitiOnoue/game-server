@@ -2,6 +2,18 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.22.1
+
+- Tela inicial não corta mais o título em celular com tela baixa.
+
+## 0.22.0
+
+- Versão web: com o app em outra aba, o botão Usar aqui traz o app para esta.
+
+## 0.21.0
+
+- Versão web: a tela fica ligada durante a sessão.
+
 ## 0.20.0
 
 - Sortear personagens por jogador, sem repetir no time.

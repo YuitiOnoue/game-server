@@ -2,7 +2,7 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
@@ -62,77 +62,83 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.hero}>
-          <ThemedText type="title" style={styles.center}>
-            Auxiliar de Jogos
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.center}>
-            Times, dados e mais para a sua mesa.
-          </ThemedText>
-        </ThemedView>
+        {/* Rola em tela baixa: o título nunca fica cortado nem atrás dos botões. */}
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}>
+          <ThemedView style={styles.hero}>
+            <ThemedText type="title" style={styles.center}>
+              Auxiliar de Jogos
+            </ThemedText>
+            <ThemedText themeColor="textSecondary" style={styles.center}>
+              Times, dados e mais para a sua mesa.
+            </ThemedText>
+          </ThemedView>
 
-        <ThemedView style={styles.actions}>
-          <PrimaryButton
-            label="Nova sessão"
-            icon="plus-circle-outline"
-            onPress={() => router.push('/sessao/nova')}
-          />
-          {/* "Retomar sessão" só aparece se houver sessões abertas (§7.1). */}
-          {hasOpenSessions && (
+          <ThemedView style={styles.actions}>
             <PrimaryButton
-              label="Retomar sessão"
-              icon="play-circle-outline"
-              variant="secondary"
-              onPress={() => router.push('/sessoes')}
+              label="Nova sessão"
+              icon="plus-circle-outline"
+              onPress={() => router.push('/sessao/nova')}
             />
+            {/* "Retomar sessão" só aparece se houver sessões abertas (§7.1). */}
+            {hasOpenSessions && (
+              <PrimaryButton
+                label="Retomar sessão"
+                icon="play-circle-outline"
+                variant="secondary"
+                onPress={() => router.push('/sessoes')}
+              />
+            )}
+            <PrimaryButton
+              label="Sessões arquivadas"
+              icon="archive-outline"
+              variant="secondary"
+              onPress={() => router.push('/arquivadas')}
+            />
+            <PrimaryButton
+              label="Presets"
+              icon="bookmark-multiple-outline"
+              variant="secondary"
+              onPress={() => router.push('/presets')}
+            />
+            <PrimaryButton
+              label="Dicionário"
+              icon="book-open-variant"
+              variant="secondary"
+              onPress={() => router.push('/dicionario')}
+            />
+          </ThemedView>
+
+          {/* Tema do app (RNF-11). */}
+          <ThemedView style={styles.themeChoice}>
+            <SegmentedControl
+              label="Tema"
+              accessibilityLabel="Tema"
+              options={THEME_OPTIONS}
+              value={preference}
+              onChange={setPreference}
+            />
+          </ThemedView>
+
+          {/* Tocar na versão abre as Novidades (RNF-10). */}
+          {appVersion && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Novidades da versão ${appVersion}`}
+              hitSlop={Spacing.three}
+              onPress={() => router.push('/novidades')}
+              style={({ pressed }) => [styles.version, pressed && styles.pressed]}>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+                {appVersion}
+              </ThemedText>
+              <ThemedText type="smallBold" style={[styles.center, { color: theme.onAccentSoft }]}>
+                Novidades
+              </ThemedText>
+            </Pressable>
           )}
-          <PrimaryButton
-            label="Sessões arquivadas"
-            icon="archive-outline"
-            variant="secondary"
-            onPress={() => router.push('/arquivadas')}
-          />
-          <PrimaryButton
-            label="Presets"
-            icon="bookmark-multiple-outline"
-            variant="secondary"
-            onPress={() => router.push('/presets')}
-          />
-          <PrimaryButton
-            label="Dicionário"
-            icon="book-open-variant"
-            variant="secondary"
-            onPress={() => router.push('/dicionario')}
-          />
-        </ThemedView>
-
-        {/* Tema do app (RNF-11). */}
-        <ThemedView style={styles.themeChoice}>
-          <SegmentedControl
-            label="Tema"
-            accessibilityLabel="Tema"
-            options={THEME_OPTIONS}
-            value={preference}
-            onChange={setPreference}
-          />
-        </ThemedView>
-
-        {/* Tocar na versão abre as Novidades (RNF-10). */}
-        {appVersion && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Novidades da versão ${appVersion}`}
-            hitSlop={Spacing.three}
-            onPress={() => router.push('/novidades')}
-            style={({ pressed }) => [styles.version, pressed && styles.pressed]}>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              {appVersion}
-            </ThemedText>
-            <ThemedText type="smallBold" style={[styles.center, { color: theme.onAccentSoft }]}>
-              Novidades
-            </ThemedText>
-          </Pressable>
-        )}
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -147,11 +153,20 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     maxWidth: MaxContentWidth,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    flexGrow: 1,
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.five,
   },
+  // Cresce para centralizar o título quando sobra espaço, mas não encolhe
+  // abaixo do próprio texto (com flex: 1 ele encolhia e ficava atrás dos botões).
   hero: {
-    flex: 1,
+    flexGrow: 1,
+    paddingVertical: Spacing.five,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.three,

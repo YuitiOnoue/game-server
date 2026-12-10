@@ -114,12 +114,13 @@ Passos da rede espelhada:
 
 - Os testes de ponta a ponta sobem o servidor de desenvolvimento sozinhos (ou reaproveitam um já aberto na porta 8081). Cada teste começa com o banco vazio, e rodam 2 por vez.
 - Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`.
-- Na primeira vez, instale o navegador do Playwright: `npx playwright install chromium`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium`.
+- Os testes rodam no Chrome (Pixel 7) e no Safari/WebKit (iPhone 15). Para um só: `npm run test:e2e -- --project=chromium`.
+- Na primeira vez, instale os navegadores do Playwright: `npx playwright install chromium webkit`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium webkit`.
 - Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.
 
 ## Integração contínua
 
-O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright em outro, em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
+O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright em outros dois (Chrome e Safari/WebKit), em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). O job do WebKit ainda não é obrigatório: mostra a falha sem deixar a CI vermelha (veja os itens em aberto da [versão web](docs/requisitos/funcionalidades/versao-web.md#itens-em-aberto)). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
 
 **Versão web:** em todo push na `main`, depois que os dois jobs passam, o job `deploy-web` gera a web estática (`WEB_EXPORT=1 npx expo export --platform web`, pasta `dist/`, como aplicativo de página única: ver `app.config.js`) e publica na Cloudflare como Worker só de arquivos (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). Ele precisa dos segredos `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `WEB_EXPORT=1 npx expo export --platform web` e `npx wrangler@4 dev`.
 

@@ -25,10 +25,11 @@ Tela inicial e menu da sessão.
 - **Cabeçalho:** nenhum na tela inicial; título "Sessão" no menu.
 - **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
 - **Rodapé:** as abas do menu da sessão; na tela inicial, só a versão.
+- **Tela baixa:** o corpo rola; o título nunca encolhe para baixo dos botões.
 
 ### T2. Ferramenta
 
-Dados e moeda, Roleta, Contadores, Dedos na tela, Palavras, Timer (configuração), Sortear times.
+Dados e moeda, Roleta, Contadores, Dedos na tela, Palavras, Timer (configuração), Sortear times, Sortear personagens.
 
 - **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de jogadas).
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
@@ -36,7 +37,7 @@ Dados e moeda, Roleta, Contadores, Dedos na tela, Palavras, Timer (configuraçã
 
 ### T3. Formulário
 
-Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida. As telas de segredo do Impostor (Palavra secreta, Rodada de palavras) ficam de fora: nelas, sair esconde o segredo e não pergunta nada.
+Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida, Lista de personagens. As telas de segredo do Impostor (Palavra secreta, Rodada de palavras) ficam de fora: nelas, sair esconde o segredo e não pergunta nada.
 
 - **Cabeçalho:** o que se edita (ex.: "Dado personalizado"); sem ícones à direita.
 - **Corpo:** campos agrupados em cartões com `FieldLabel`; o erro aparece abaixo do campo. **Excluir** é o último item do corpo, em `danger` com ícone, só ao editar algo que já existe, sempre com confirmação.
@@ -116,3 +117,9 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Cores
 
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
+
+## Itens em aberto
+
+Telas que ainda não seguem o guia:
+
+- Lista de personagens (T3, RF-16.1): sair com mudança não salva não pergunta "Descartar alterações?" (falta `useConfirmLeave`) e o botão se chama "Salvar lista" em vez de Salvar / Criar ….

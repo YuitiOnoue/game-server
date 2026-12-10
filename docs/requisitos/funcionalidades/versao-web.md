@@ -17,6 +17,7 @@ O app completo publicado como página web, para que qualquer pessoa conduza a se
 - RF-15.9 **Cópia de segurança:** exportar todos os dados num arquivo e importar esse arquivo em outro navegador ou aparelho.
 - RF-15.10 **Publicação automática:** cada merge na `main` publica a versão web nova, depois de a CI passar.
 - RF-15.11 **Cabeçalhos de segurança:** a página só roda scripts do próprio endereço (Content-Security-Policy), não pode ser aberta dentro de outro site e não envia o endereço visitado a outros sites. A única origem externa liberada é a de onde o leitor de QR baixa o seu leitor em navegadores que não têm um próprio. Os cabeçalhos ficam em `public/_headers`.
+- RF-15.12 **Uma aba por vez:** os dados do navegador só podem ser usados em uma aba (ou no app instalado na tela inicial) por vez. Outra aba do app mostra "O app está aberto em outra aba" com o botão **Usar aqui**; ao tocar, a aba nova passa a usar o app e a anterior fica pausada, com "O app foi aberto em outra aba" e o mesmo botão para pegar a vez de volta. Se a outra aba não responder (ex.: congelada pelo navegador), a tela pede para fechá-la e o app abre sozinho quando ela fecha. Recarregar a aba que está com o app não mostra o aviso.
 
 ## Regras confirmadas
 
@@ -26,6 +27,9 @@ Decisões de Yuiti (2026-12-06):
 Decisões de Yuiti (2026-12-07):
 - A versão web vem antes do modo online (RF-14), porque a página dos convidados é a própria versão web.
 - Hospedagem na Cloudflare, como Worker só de arquivos, no subdomínio grátis `auxiliar-jogos.<subdomínio>.workers.dev`. A sala do modo online usa a mesma conta.
+
+Decisões de Yuiti (2026-12-10):
+- Várias abas: o app funciona em uma aba por vez, com **Usar aqui** para trazer o app para a aba atual (RF-15.12), em vez de várias abas usando os dados ao mesmo tempo.
 
 ## Plano de entregas
 
@@ -38,4 +42,5 @@ Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; 
 
 ## Itens em aberto
 
-1. **Domínio próprio.** Fica no subdomínio grátis por enquanto; um domínio próprio pode substituir depois. A página dos convidados do modo online (RF-14) usa o mesmo endereço.
+1. **Safari ao recarregar a página.** Nos testes no WebKit (motor do Safari), depois de recarregar a página o app lê os dados mas a primeira gravação passa do limite de 15 s das chamadas síncronas do banco na web ("Sync operation timeout"). O teste `e2e/web-recarregar.spec.ts` reproduz. Por isso o job do WebKit na CI ainda não é obrigatório. Falta conferir num iPhone de verdade; uma saída é trocar o acesso ao banco na web por chamadas assíncronas, o que muda o driver do Drizzle.
+2. **Domínio próprio.** Fica no subdomínio grátis por enquanto; um domínio próprio pode substituir depois. A página dos convidados do modo online (RF-14) usa o mesmo endereço.
