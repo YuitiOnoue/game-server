@@ -8,6 +8,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
+import type { CharacterEntry, RepeatRule } from '../domain/characters';
 import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
@@ -68,6 +69,12 @@ export const teamDrawSettings = sqliteTable('team_draw_settings', {
     .default('random'),
   /** Jogo escolhido no modo ranqueado (chave do ranking, RF-02.3.2). */
   rankedGame: text('ranked_game'),
+  /** Força do modo ranqueado: resultados da sessão ou níveis de uma lista (RF-02.3.5). */
+  rankedSource: text('ranked_source', { enum: ['results', 'levels'] })
+    .notNull()
+    .default('results'),
+  /** Lista de personagens cujos níveis equilibram os times (RF-02.3.5). Sem FK: a lista é global. */
+  rankedListId: integer('ranked_list_id'),
   sizingBy: text('sizing_by', { enum: ['teamCount', 'playersPerTeam'] })
     .notNull()
     .default('teamCount'),
@@ -459,3 +466,49 @@ export const appSettings = sqliteTable('app_settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
 });
+
+/** Listas de personagens por jogador, globais como os presets (RF-16.1). */
+export const characterLists = sqliteTable('character_lists', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  entries: text('entries', { mode: 'json' }).$type<CharacterEntry[]>().notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
+export type CharacterListRow = typeof characterLists.$inferSelect;
+
+/** Configuração da tela Sortear personagens na sessão (RF-16.5, RF-16.6). */
+export const characterDrawSettings = sqliteTable('character_draw_settings', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  /** Lista escolhida. Sem FK: a lista é global e pode ser excluída. */
+  listId: integer('list_id'),
+  repeatRule: text('repeat_rule').$type<RepeatRule>().notNull().default('team'),
+  /** Jogadores que não participam do sorteio. */
+  excluded: text('excluded', { mode: 'json' }).$type<number[]>().notNull().default([]),
+});
+
+/** Último sorteio de personagens da sessão (RF-16.6). */
+export const characterDraws = sqliteTable('character_draws', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  listName: text('list_name').notNull(),
+  results: text('results', { mode: 'json' }).$type<CharacterDrawResult[]>().notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
+/** Personagem sorteado para um jogador; guarda o nome para quem sair da sessão. */
+export type CharacterDrawResult = {
+  playerId: number;
+  name: string;
+  character: string;
+  /** Time do último sorteio de times, quando a regra é "Não repete no time". */
+  teamIndex: number | null;
+  repeated: boolean;
+};

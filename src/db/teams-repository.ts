@@ -14,6 +14,9 @@ export type DrawSettings = {
   manualAssignment: Record<number, number>;
   /** Jogo escolhido no modo ranqueado (chave do ranking, RF-02.3.2). */
   rankedGame: string | null;
+  /** Força do ranqueado: resultados da sessão ou níveis de uma lista (RF-02.3.5). */
+  rankedSource: 'results' | 'levels';
+  rankedListId: number | null;
 };
 
 export const DEFAULT_DRAW_SETTINGS: DrawSettings = {
@@ -23,6 +26,8 @@ export const DEFAULT_DRAW_SETTINGS: DrawSettings = {
   constraints: EMPTY_CONSTRAINTS,
   manualAssignment: {},
   rankedGame: null,
+  rankedSource: 'results',
+  rankedListId: null,
 };
 
 /** Configuração salva do sorteio da sessão, ou o padrão se nunca foi salva (RF-02.5). */
