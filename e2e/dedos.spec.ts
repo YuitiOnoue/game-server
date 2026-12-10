@@ -23,6 +23,9 @@ async function areaCenter(page: Page) {
 }
 
 test.describe('Dedos na tela (RF-13)', () => {
+  // Os toques simultâneos usam o protocolo do Chromium (CDP), que o WebKit não tem.
+  test.skip(({ browserName }) => browserName !== 'chromium', 'multitoque só pelo CDP do Chromium');
+
   test('numera os dedos depois de 3 segundos, trava o resultado e joga de novo', async ({
     page,
   }) => {

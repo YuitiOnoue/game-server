@@ -7,7 +7,7 @@ const PORT = 8081;
  * Cada teste roda num contexto de navegador novo, com o banco local vazio, então os
  * testes podem rodar em paralelo. Dois workers dividem o tempo pela metade; mais que
  * isso disputa CPU com o servidor de desenvolvimento e deixa os testes instáveis.
- * Primeira vez na máquina: `npx playwright install chromium`.
+ * Primeira vez na máquina: `npx playwright install chromium webkit`.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -19,9 +19,13 @@ export default defineConfig({
   reporter: process.env.CI ? 'line' : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
-    ...devices['Pixel 7'],
     trace: 'off', // para depurar uma falha: npx playwright test --trace on
   },
+  // Chrome no Android e Safari no iPhone (RF-15.2). Para rodar só um: --project=chromium.
+  projects: [
+    { name: 'chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'webkit', use: { ...devices['iPhone 15'] } },
+  ],
   webServer: {
     command: `npx expo start --web --port ${PORT}`,
     url: `http://localhost:${PORT}`,

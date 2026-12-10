@@ -33,10 +33,18 @@ jobs:
       - run: npm run check:docs
       - run: npm test -- --ci
 
+  # Chrome (obrigatório) e Safari/WebKit (RF-15.2). O WebKit ainda não bloqueia o PR: a
+  # falha aparece no job dele, mas não deixa a CI vermelha, até o Safari ser conferido num
+  # iPhone de verdade (versao-web.md, itens em aberto).
   e2e:
-    name: Playwright (prévia web)
+    name: Playwright (${{ matrix.project == 'webkit' && 'Safari, não obrigatório' || 'prévia web' }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    continue-on-error: ${{ matrix.project == 'webkit' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,18 +60,18 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.project }}
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-      - run: npm run test:e2e
+        run: npx playwright install-deps ${{ matrix.project }}
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
         env:
           CI: 'true'
-      - if: failure()
+      - if: ${{ !success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: |
             playwright-report/
             test-results/
