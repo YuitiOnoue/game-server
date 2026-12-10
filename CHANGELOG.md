@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.20.0
+
+- Sortear personagens por jogador, sem repetir no time.
+- Times ranqueados também por nível de 1 a 10.
+
 ## 0.19.2
 
 - Listas em linhas e jogada principal fixa embaixo nas telas de jogo.
