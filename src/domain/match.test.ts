@@ -172,6 +172,14 @@ describe('vitória e empate (RF-05.7, RF-05.8)', () => {
       draw: false,
     });
   });
+
+  it('encerra sem vencedor a qualquer momento, mesmo com alguém na frente (RF-05.11)', () => {
+    const s = run(start(), { type: 'setRoundPoints', key: 'p:1', value: 5 });
+    const stopped = applyAction(s, { type: 'finish', stopped: true });
+    expect(stopped.status).toBe('finished');
+    expect(stopped.result).toEqual({ winners: [], draw: false, stopped: true });
+    expect(applyAction(stopped, { type: 'undo' }).status).toBe('playing');
+  });
 });
 
 describe('entrada e saída no meio (RF-01.7)', () => {

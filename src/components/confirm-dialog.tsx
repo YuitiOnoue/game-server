@@ -8,7 +8,8 @@ import { useTheme } from '@/hooks/use-theme';
 type ConfirmDialogProps = {
   visible: boolean;
   title: string;
-  message: string;
+  /** Sem texto, o diálogo mostra só o título e os botões. */
+  message?: string;
   confirmLabel: string;
   /** `null` esconde o botão de cancelar (diálogo apenas informativo). */
   cancelLabel?: string | null;
@@ -52,7 +53,7 @@ export function ConfirmDialog({
           <ThemedText type="subtitle" style={styles.title}>
             {title}
           </ThemedText>
-          <ThemedText themeColor="textSecondary">{message}</ThemedText>
+          {message ? <ThemedText themeColor="textSecondary">{message}</ThemedText> : null}
           <View style={styles.actions}>
             <PrimaryButton
               label={confirmLabel}
