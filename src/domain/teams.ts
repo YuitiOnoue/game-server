@@ -81,9 +81,10 @@ export function teamSizes(playerCount: number, teamCount: number): number[] {
   return Array.from({ length: teamCount }, (_, i) => base + (i < extra ? 1 : 0));
 }
 
-/** Divisão desigual exige aviso antes do sorteio (RF-02.7). */
-export function isUnevenSplit(playerCount: number, teamCount: number): boolean {
-  return teamCount > 0 && playerCount % teamCount !== 0;
+/** Divisão desigual exige aviso antes de mostrar os times (RF-02.7). */
+export function isUnevenSplit(teams: Teams): boolean {
+  const sizes = teams.map((team) => team.length);
+  return Math.max(...sizes) !== Math.min(...sizes);
 }
 
 export function teamName(index: number): string {
@@ -140,7 +141,9 @@ function buildGroups(playerIds: readonly PlayerId[], together: PlayerId[][]): Pl
 
 /**
  * Sorteia os times de forma aleatória respeitando as restrições (RF-02.1, RF-02.5).
- * Os times ficam equilibrados: tamanhos diferem em no máximo 1 jogador.
+ * Os times ficam equilibrados: tamanhos diferem em no máximo 1 jogador. Com todos
+ * os jogadores fixos não há sorteio: os times saem como foram fixados, de qualquer
+ * tamanho, desde que nenhum fique vazio (RF-02.2).
  */
 export function drawTeams(
   playerIds: readonly PlayerId[],
@@ -156,8 +159,12 @@ export function drawTeams(
     return { ok: false, error: 'fixedOutOfRange' };
   }
 
-  const maxSize = Math.ceil(n / teamCount);
-  const minSize = Math.floor(n / teamCount);
+  const allFixed = playerIds.every((id) => id in fixed);
+  const maxSize = allFixed ? n : Math.ceil(n / teamCount);
+  const minSize = allFixed ? 1 : Math.floor(n / teamCount);
+  if (allFixed && new Set(Object.values(fixed)).size < teamCount) {
+    return { ok: false, error: 'notEnoughPlayers' };
+  }
 
   // Grupos indivisíveis e o time fixo de cada um (se houver).
   const groups = buildGroups(playerIds, together);
@@ -232,30 +239,5 @@ export function drawTeams(
   const teams: Teams = Array.from({ length: teamCount }, () => []);
   // Mantém a ordem original dos jogadores dentro de cada time.
   for (const id of playerIds) teams[teamOfGroup[groupOf.get(id)!]].push(id);
-  return { ok: true, teams };
-}
-
-export type ManualError = 'unassigned' | 'emptyTeam';
-
-export const manualErrorMessage: Record<ManualError, string> = {
-  unassigned: 'Escolha um time para todos os jogadores.',
-  emptyTeam: 'Cada time precisa de pelo menos 1 jogador.',
-};
-
-/** Monta os times definidos manualmente (RF-02.2). */
-export function buildManualTeams(
-  playerIds: readonly PlayerId[],
-  teamCount: number,
-  assignment: Record<PlayerId, number>,
-): { ok: true; teams: Teams } | { ok: false; error: ManualError } {
-  const teams: Teams = Array.from({ length: teamCount }, () => []);
-  for (const id of playerIds) {
-    const team = assignment[id];
-    if (team === undefined || team < 0 || team >= teamCount) {
-      return { ok: false, error: 'unassigned' };
-    }
-    teams[team].push(id);
-  }
-  if (teams.some((team) => team.length === 0)) return { ok: false, error: 'emptyTeam' };
   return { ok: true, teams };
 }
