@@ -1,16 +1,18 @@
 import { useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { RoundTimer } from '@/components/impostor/round-timer';
 import { GuessFromList, PossibleWords } from '@/components/impostor/word-list';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { aliveOf, canUndo, isImpostor, savedTimerMs, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Valor de "Ninguém foi eliminado" na votação aberta. */
@@ -47,22 +49,26 @@ type RoundProps = {
 export function Round(props: RoundProps) {
   const { game } = props;
   const [stage, setStage] = useState<Stage>({ kind: 'tips' });
+  const bottomInset = useBottomInsetPadding();
   // O timer continua montado durante a votação, para "Voltar à rodada" não zerar o tempo.
   const tips = stage.kind === 'tips';
   return (
     <>
-      {tips && <RoundHeader game={game} nameOf={props.nameOf} />}
-      {game.config.timer.enabled && (
-        <View style={!tips && styles.hidden}>
-          <RoundTimer
-            key={game.round}
-            seconds={game.config.timer.seconds}
-            savedLeftMs={savedTimerMs(game)}
-            onSave={props.onSaveTimer}
-          />
-        </View>
-      )}
-      <RoundStage {...props} stage={stage} setStage={setStage} />
+      <ScrollView contentContainerStyle={[styles.content, !tips && bottomInset]}>
+        {tips && <RoundHeader game={game} nameOf={props.nameOf} />}
+        {game.config.timer.enabled && (
+          <View style={!tips && styles.hidden}>
+            <RoundTimer
+              key={game.round}
+              seconds={game.config.timer.seconds}
+              savedLeftMs={savedTimerMs(game)}
+              onSave={props.onSaveTimer}
+            />
+          </View>
+        )}
+        <RoundStage {...props} stage={stage} setStage={setStage} />
+      </ScrollView>
+      {tips && <RoundFooter {...props} setStage={setStage} />}
     </>
   );
 }
@@ -218,16 +224,6 @@ function RoundStage({
   return (
     <>
       <PossibleWords game={game} />
-      <PrimaryButton
-        icon="check-circle-outline"
-        label="Fechar rodada"
-        variant={game.config.timer.enabled ? 'secondary' : 'primary'}
-        onPress={() =>
-          game.config.voting === 'closed'
-            ? onStartClosedVote()
-            : setStage({ kind: 'vote', choice: null })
-        }
-      />
       {game.config.impostorCanGuess && (
         <PrimaryButton
           icon="head-question-outline"
@@ -243,25 +239,66 @@ function RoundStage({
             <PlayerChips names={alive.map(nameOf)} />
           </>,
         )}
-      {canUndo(game) && (
-        <PrimaryButton
-          icon={ACTION_ICONS.desfazer}
-          label="Desfazer última eliminação"
-          variant="secondary"
-          onPress={onUndo}
-        />
-      )}
-      <PrimaryButton
-        icon={ACTION_ICONS.encerrar}
-        label="Encerrar partida"
-        variant="danger"
-        onPress={onEndGame}
-      />
     </>
   );
 }
 
+/** Rodapé da rodada de dicas (T4): Desfazer + Encerrar e, embaixo, Fechar rodada. */
+function RoundFooter({
+  game,
+  onEndGame,
+  onStartClosedVote,
+  onUndo,
+  setStage,
+}: RoundProps & { setStage: (stage: Stage) => void }) {
+  return (
+    <ScreenFooter>
+      <View style={styles.footerRow}>
+        {canUndo(game) && (
+          <PrimaryButton
+            icon={ACTION_ICONS.desfazer}
+            label="Desfazer eliminação"
+            variant="secondary"
+            size="medium"
+            style={styles.grow}
+            onPress={onUndo}
+          />
+        )}
+        <PrimaryButton
+          icon={ACTION_ICONS.encerrar}
+          label="Encerrar partida"
+          variant="danger"
+          size="medium"
+          style={styles.grow}
+          onPress={onEndGame}
+        />
+      </View>
+      <PrimaryButton
+        icon="check-circle-outline"
+        label="Fechar rodada"
+        variant={game.config.timer.enabled ? 'secondary' : 'primary'}
+        onPress={() =>
+          game.config.voting === 'closed'
+            ? onStartClosedVote()
+            : setStage({ kind: 'vote', choice: null })
+        }
+      />
+    </ScreenFooter>
+  );
+}
+
 const styles = StyleSheet.create({
+  content: {
+    ...ScreenContent,
+    gap: Spacing.three,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  grow: {
+    flex: 1,
+  },
   hidden: {
     display: 'none',
   },

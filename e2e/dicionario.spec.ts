@@ -19,14 +19,14 @@ test.describe('Dicionário (RF-08)', () => {
   test('adiciona várias, edita, compartilha e exclui', async ({ page }) => {
     await button(page, 'Dicionário').click();
     // RF-08.4: a lista inicial já vem pronta.
-    await expect(button(page, 'Animais (30)')).toBeVisible();
+    await expect(button(page, 'Animais. 30 palavras')).toBeVisible();
 
     await button(page, 'Adicionar palavras').click();
     await addWords(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose\nTitanic\nUp ; Balões\n\n');
     await expect(page.getByLabel('Prévia')).toHaveText('2 novas, 1 repetida');
     await button(page, 'Salvar').click();
 
-    await button(page, 'Filmes (2)').click();
+    await button(page, 'Filmes. 2 palavras').click();
     await expect(visibleText(page, 'Dica: Navio · Proibidas: gelo, Rose')).toBeVisible();
 
     // RF-08.2: editar uma palavra.
@@ -44,7 +44,7 @@ test.describe('Dicionário (RF-08)', () => {
 
     await button(page, 'Excluir categoria').click();
     await button(page, 'Excluir').click();
-    await expect(button(page, 'Filmes (2)')).toHaveCount(0);
+    await expect(button(page, 'Filmes. 2 palavras')).toHaveCount(0);
   });
 
   test('o Impostor sorteia da categoria escolhida (IMP-01.11)', async ({ page }) => {

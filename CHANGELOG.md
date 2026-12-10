@@ -6,6 +6,10 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 
 - Versão web: funciona no iPhone e mantém a tela ligada.
 
+## 0.19.2
+
+- Listas em linhas e jogada principal fixa embaixo nas telas de jogo.
+
 ## 0.19.1
 
 - Formulários com Salvar embaixo e aviso antes de sair sem salvar.

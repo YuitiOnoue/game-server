@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { ListRow } from '@/components/list-row';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -31,10 +32,10 @@ export default function DictionaryScreen() {
         <Notice text="Palavras para os jogos, com categoria, dica e palavras proibidas. O Impostor sorteia daqui." />
         {categories.length === 0 && <Notice text="O dicionário está vazio." />}
         {categories.map(({ category, count }) => (
-          <PrimaryButton
+          <ListRow
             key={category}
-            label={`${categoryLabel(category)} (${count})`}
-            variant="secondary"
+            title={categoryLabel(category)}
+            detail={`${count} ${count === 1 ? 'palavra' : 'palavras'}`}
             onPress={() =>
               router.push({
                 pathname: '/dicionario/categoria',
@@ -95,6 +96,6 @@ const styles = StyleSheet.create({
   },
   content: {
     ...ScreenContent,
-    gap: Spacing.three,
+    gap: Spacing.two,
   },
 });
