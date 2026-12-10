@@ -1,10 +1,12 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet } from 'react-native';
 
 import { DatabaseProvider } from '@/components/database-provider';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
 import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { ThemedView } from '@/components/themed-view';
+import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { registerWebApp } from '@/hooks/use-web-app';
 
 // Versão web instalável e offline (RF-15.4, RF-15.5).
@@ -30,7 +32,20 @@ const NAVIGATION_THEMES = {
   },
 };
 
+/** Páginas do convidado do modo online (RF-14.3): `/s` e `/s/<código>`. */
+function ehRotaDeConvidado(pathname: string): boolean {
+  return pathname === '/s' || pathname.startsWith('/s/');
+}
+
 export default function RootLayout() {
+  const pathname = usePathname();
+  const hydrated = useIsHydrated();
+  // O convidado não abre o banco do navegador: entra mais rápido, não disputa o banco com outra
+  // aba (RF-15.12) e evita o problema do Safari com o banco (versao-web.md). Como as outras
+  // telas, só aparece depois de a página ficar pronta para toque (o HTML do servidor não reage).
+  if (ehRotaDeConvidado(pathname)) {
+    return hydrated ? <Navigation /> : <ThemedView style={styles.loading} />;
+  }
   return (
     <DatabaseProvider>
       <ThemePreferenceProvider>
@@ -70,6 +85,8 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
         <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />
+        <Stack.Screen name="s/index" options={{ title: 'Entrar na sala' }} />
+        <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
         <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
         <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
         <Stack.Screen
@@ -110,3 +127,9 @@ function Navigation() {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+  },
+});

@@ -1,0 +1,203 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+
+import { KeepAwake } from '@/components/keep-awake';
+import { Notice } from '@/components/notice';
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
+import { ScreenContent, Spacing } from '@/constants/theme';
+import type { TelaConvidado } from '@/domain/online/lobby';
+import { normalizarCodigo } from '@/domain/online/protocolo';
+import { useSalaConvidado } from '@/hooks/use-sala-convidado';
+import type { SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
+
+const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
+  encerrada: {
+    titulo: 'Sala encerrada',
+    texto: 'O host fechou a sala. Para jogar de novo, peça o código da sala nova.',
+  },
+  'nao-existe': {
+    titulo: 'Sala não encontrada',
+    texto: 'Confira o código com o host. A sala pode ter sido fechada.',
+  },
+  desligado: { titulo: 'Aparelho desligado', texto: 'O host desligou este aparelho da sala.' },
+  'outra-aba': {
+    titulo: 'Sala aberta em outra aba',
+    texto: 'Este navegador entrou na sala em outra aba ou janela.',
+  },
+  cheia: { titulo: 'Sala cheia', texto: 'A sala já tem o máximo de aparelhos.' },
+};
+
+/**
+ * Página do convidado no modo online (RF-14.3, RF-14.4, RF-14.9, RF-14.14): escolher o próprio
+ * nome e esperar os segredos e a votação. Não abre o banco do navegador.
+ */
+export default function ConvidadoScreen() {
+  const params = useLocalSearchParams<{ codigo: string }>();
+  const codigo = normalizarCodigo(params.codigo ?? '');
+  if (!codigo) {
+    return (
+      <Fim
+        titulo="Código inválido"
+        texto="O código da sala tem 5 letras e números. Confira com o host."
+        acao={{ label: 'Digitar o código', onPress: () => router.replace('/s') }}
+      />
+    );
+  }
+  return <Convidado codigo={codigo} />;
+}
+
+function Convidado({ codigo }: { codigo: string }) {
+  const { estado, sala, entrarDeNovo } = useSalaConvidado(codigo);
+
+  if (estado.fase === 'fim') {
+    const fim = FINS[estado.motivo];
+    const podeVoltar = estado.motivo === 'desligado' || estado.motivo === 'outra-aba';
+    return (
+      <Fim
+        titulo={fim.titulo}
+        texto={fim.texto}
+        acao={
+          podeVoltar
+            ? {
+                label: estado.motivo === 'outra-aba' ? 'Usar aqui' : 'Entrar de novo',
+                onPress: entrarDeNovo,
+              }
+            : undefined
+        }
+      />
+    );
+  }
+
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: `Sala ${codigo}` }} />
+      <KeepAwake />
+      <ScrollView contentContainerStyle={styles.content}>
+        {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
+        {estado.fase === 'sem-conexao' && (
+          <Carregando texto="Sem conexão. Tentando de novo…" alerta />
+        )}
+        {estado.fase === 'aguardando-host' && (
+          <>
+            {estado.tela?.tela === 'espera' && <Nome nome={estado.tela.nome} />}
+            <Carregando texto="Aguardando o host…" alerta />
+          </>
+        )}
+        {estado.fase === 'tela' && <Tela tela={estado.tela} sala={sala} />}
+      </ScrollView>
+    </ThemedView>
+  );
+}
+
+function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
+  if (tela.tela === 'escolher') {
+    return (
+      <>
+        <ThemedText type="subtitle">Quem é você?</ThemedText>
+        {tela.jogadores.length === 0 ? (
+          <Notice text="Todos os nomes já estão em uso. Peça ao host para desligar o aparelho que pegou o seu nome." />
+        ) : (
+          tela.jogadores.map((j) => (
+            <PrimaryButton
+              key={j.id}
+              label={j.name}
+              icon="account"
+              variant="secondary"
+              onPress={() => sala.enviar({ acao: 'sou', jogador: j.id })}
+            />
+          ))
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      <Nome nome={tela.nome} />
+      <ThemedText style={styles.center}>
+        Aguarde. Quando um jogo tiver segredo ou votação, ele aparece aqui.
+      </ThemedText>
+      <PrimaryButton
+        label={`Não sou ${tela.nome}`}
+        icon={ACTION_ICONS.cancelar}
+        variant="secondary"
+        size="medium"
+        onPress={() => sala.enviar({ acao: 'nao-sou' })}
+      />
+    </>
+  );
+}
+
+function Nome({ nome }: { nome: string }) {
+  return (
+    <ThemedText type="title" style={styles.center} accessibilityRole="header">
+      {nome}
+    </ThemedText>
+  );
+}
+
+function Carregando({ texto, alerta }: { texto: string; alerta?: boolean }) {
+  return (
+    <View style={styles.carregando}>
+      <ActivityIndicator size="large" />
+      <ThemedText
+        themeColor="textSecondary"
+        style={styles.center}
+        accessibilityRole={alerta ? 'alert' : undefined}>
+        {texto}
+      </ThemedText>
+    </View>
+  );
+}
+
+function Fim({
+  titulo,
+  texto,
+  acao,
+}: {
+  titulo: string;
+  texto: string;
+  acao?: { label: string; onPress: () => void };
+}) {
+  return (
+    <ThemedView style={styles.container}>
+      <Stack.Screen options={{ title: 'Sala online' }} />
+      <View style={styles.content}>
+        <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
+          {titulo}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.center}>
+          {texto}
+        </ThemedText>
+        {acao && (
+          <PrimaryButton
+            label={acao.label}
+            icon={ACTION_ICONS.tentarDeNovo}
+            onPress={acao.onPress}
+          />
+        )}
+      </View>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  content: {
+    ...ScreenContent,
+    gap: Spacing.three,
+    paddingBottom: Spacing.four,
+  },
+  center: {
+    textAlign: 'center',
+  },
+  carregando: {
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.four,
+  },
+});

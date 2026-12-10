@@ -29,7 +29,7 @@ const subscribeNever = () => () => {};
  * que não sabem o tema do aparelho; logo depois o React renderiza de novo com o tema certo.
  * No celular e no site publicado (sem HTML do servidor) é verdadeiro desde o início.
  */
-function useIsHydrated(): boolean {
+export function useIsHydrated(): boolean {
   return useSyncExternalStore(
     subscribeNever,
     () => true,
