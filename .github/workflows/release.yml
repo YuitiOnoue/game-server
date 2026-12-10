@@ -1,6 +1,9 @@
-# A cada push na main com versão nova no app.json: cria a tag vX.Y.Z e o Release
-# com as notas dos PRs e gera o APK de prévia, anexado ao Release (apk.yml; README,
-# seção "Versionamento").
+# A cada push na main:
+# - com versão nova no app.json (merge do PR de release): cria a tag vX.Y.Z e o Release
+#   com as notas dos PRs e gera o APK de prévia, anexado ao Release (apk.yml);
+# - refaz o PR de release (branch release/proxima) com os fragmentos de .changes/ que
+#   estão na main (scripts/release-pr.mjs).
+# README, seção "Versionamento".
 name: Release
 
 on:
@@ -13,6 +16,7 @@ concurrency:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   release:
@@ -51,3 +55,19 @@ jobs:
     if: needs.release.outputs.new == 'true'
     uses: ./.github/workflows/apk.yml
     secrets: inherit
+
+  proxima:
+    name: PR de release
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/release-pr.mjs

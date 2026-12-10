@@ -42,6 +42,6 @@ Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; 
 
 ## Itens em aberto
 
-1. **Safari ao recarregar a página.** Nos testes no WebKit (motor do Safari), depois de recarregar a página o app lê os dados mas a primeira gravação passa do limite de 15 s das chamadas síncronas do banco na web ("Sync operation timeout"). O teste `e2e/web-recarregar.spec.ts` reproduz. Por isso o job do WebKit na CI ainda não é obrigatório. Falta conferir num iPhone de verdade; uma saída é trocar o acesso ao banco na web por chamadas assíncronas, o que muda o driver do Drizzle.
+1. **Safari ao recarregar a página.** Nos testes no WebKit (motor do Safari), depois de recarregar a página o app lê os dados mas a primeira gravação passa do limite de 15 s das chamadas síncronas do banco na web ("Sync operation timeout"). O teste `e2e/web-recarregar.spec.ts` reproduz. Por isso os testes no WebKit ficam fora da CI de cada PR e rodam à mão na Action "Safari (WebKit)". Falta conferir num iPhone de verdade; uma saída é trocar o acesso ao banco na web por chamadas assíncronas, o que muda o driver do Drizzle.
 2. **Instalar e abrir sem internet no celular.** Os testes de ponta a ponta conferem o modo offline e a troca de versão só no Chromium (`e2e/offline.spec.ts`, na versão exportada). Falta instalar a página num Android de verdade e abrir em modo avião; no iPhone, junto com o item 1.
 3. **Domínio próprio.** Fica no subdomínio grátis por enquanto; um domínio próprio pode substituir depois. A página dos convidados do modo online (RF-14) usa o mesmo endereço.

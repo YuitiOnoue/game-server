@@ -14,7 +14,7 @@ A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/READM
 - Atualize a coluna **Status** do registro de IDs (`docs/requisitos/README.md`) e, se a fase inteira mudou de status, o roadmap em `geral.md` §7.
 - Tela nova ou caminho novo entre telas: atualize o mapa de navegação em `geral.md` §8.
 - Comando, script ou pasta nova na raiz: atualize o `README.md`.
-- PR que sobe a versão (`feat`, `fix`, `perf`, `refactor`): uma linha curta para quem usa o app no `CHANGELOG.md`, que o app mostra na tela Novidades (RNF-10). Use `npm run version:bump -- <tipo> "Frase."`; como escrever a linha está no README, "Versionamento".
+- PR `feat`, `fix`, `perf` ou `refactor`: uma linha curta para quem usa o app num fragmento novo em `.changes/`, com `npm run change -- <tipo> "Frase."`. O PR de release leva a linha ao `CHANGELOG.md`, que o app mostra na tela Novidades (RNF-10). Nenhum PR mexe na versão nem no `CHANGELOG.md`; como escrever a linha está no README, "Versionamento".
 
 **Requisito novo:** use o maior número do registro + 1 e adicione a linha no registro no mesmo PR que cria o requisito. Nunca renumere um ID existente; um requisito descartado fica com o status "Descartado". Cite os IDs nos commits e nos comentários do código (ex.: `RF-05.8`).
 
@@ -41,22 +41,22 @@ npm run lint
 npm run format:check  # se falhar: npm run format
 npm run typecheck
 npm run check:docs
-npm run check:version  # título do PR com tipo (feat, fix, docs…) e versão certa: npm run version:bump (README, "Versionamento")
+npm run check:changes  # título do PR com tipo (feat, fix, docs…) e fragmento em .changes/: npm run change (README, "Versionamento")
 npm test            # Jest: unidade + integração
 npm run test:e2e    # Playwright; sobe o servidor de desenvolvimento na porta 8081 sozinho
 ```
 
-A CI (`.github/workflows/ci.yml`) roda as mesmas checagens em todo pull request e em todo push na `main`. Preencha o modelo de PR (`.github/pull_request_template.md`).
+A CI (`.github/workflows/ci.yml` e `versao.yml`) roda as mesmas checagens em todo pull request e em todo push na `main`, com o Playwright só no Chrome e pulado em PR só de docs; o Safari/WebKit roda à mão (README, "Integração contínua"). Preencha o modelo de PR (`.github/pull_request_template.md`).
 
 ## Trabalho em paralelo (Claude, Codex e pessoas)
 
 Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 
 - **Um branch e um PR por tarefa**, criado a partir da `main` atualizada (`git fetch origin main`). O prefixo do branch diz quem cuida dele: `claude/…` para o Claude, `codex/…` para o Codex; pessoas usam outro nome.
-- **Não mexa em branch ou PR de outro agente** (push, merge, rebase, fechar, resolver conversa) sem pedido do Yuiti. Só as Actions do repositório atualizam PRs dos outros (veja "Versionamento" no README). Se precisar do trabalho de outro PR, espere o merge e parta da `main`.
+- **Não mexa em branch ou PR de outro agente** (push, merge, rebase, fechar, resolver conversa) sem pedido do Yuiti. Só a Action Release mexe sozinha num PR: o PR de release (branch `release/proxima`). Se precisar do trabalho de outro PR, espere o merge e parta da `main`.
 - **Antes de começar, veja os PRs abertos.** Se outro PR já mexe nos mesmos arquivos ou na mesma funcionalidade, diga isso ao Yuiti em vez de trabalhar por cima.
 - **Nada de push na `main`.** A regra do repositório exige PR e commits assinados; também não force push em branch que já tem PR.
-- **Versão e `CHANGELOG.md` só pelo `npm run version:bump`.** Não resolva conflito nesses arquivos à mão: depois de cada merge na `main`, a Action "Atualizar PRs" refaz a versão dos PRs abertos sozinha.
+- **Versão e `CHANGELOG.md` só no PR de release.** Cada PR traz o seu fragmento em `.changes/` (arquivo novo, com o nome do branch), então PRs em paralelo não entram em conflito por causa da versão. O Yuiti decide quando fazer o merge do PR de release.
 - **Migração do banco:** o número sai do `drizzle/meta/_journal.json`. Se a `main` ganhou uma migração depois que você gerou a sua, apague a sua (o `.sql`, o snapshot, a entrada no `_journal.json` e o import em `drizzle/migrations.js`), faça merge da `main` e rode `npm run db:generate` de novo. Nunca deixe duas migrações com o mesmo número.
 - **ID de requisito novo:** se outro PR entrou na `main` com o mesmo número, troque o ID do seu PR (ele ainda não existe na `main`) para o maior + 1. `npm run check:docs` acusa o ID repetido.
 - **Decisões ficam nos docs**, em "Regras confirmadas", e não na memória ou nas notas de um agente: o outro agente não as vê.
@@ -65,7 +65,7 @@ Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 
 Ao revisar um PR (inclusive com `@codex review`), confira:
 
-- As regras de "Documentação" acima: requisito, status no registro de IDs, mapa de navegação, README e linha no `CHANGELOG.md` no mesmo PR.
+- As regras de "Documentação" acima: requisito, status no registro de IDs, mapa de navegação, README e fragmento em `.changes/` no mesmo PR.
 - Regra de jogo em `src/domain/` sem React Native e com teste; tela nova com teste de ponta a ponta; migração nova gerada pelo `db:generate`, sem editar migração que já está na `main`.
 - Textos de interface em PT-BR e seguindo o [guia de interface](docs/interface.md).
 
