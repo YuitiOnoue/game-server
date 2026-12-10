@@ -32,6 +32,7 @@ import {
   validateCharacterList,
 } from '@/domain/characters';
 import { nameKey } from '@/domain/session';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -64,6 +65,11 @@ export default function CharacterListScreen() {
   );
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Sair com mudança não salva pergunta antes (guia de interface, T3; RF-16.1).
+  const [initial] = useState(() => JSON.stringify({ name, text }));
+  const { dialog: leaveDialog, leave } = useConfirmLeave(
+    JSON.stringify({ name, text }) !== initial,
+  );
 
   if (editingId !== null && !existing) {
     return <NotFound message="Lista não encontrada." title="Lista de personagens" />;
@@ -86,7 +92,7 @@ export default function CharacterListScreen() {
         listId: created,
       });
     } else updateCharacterList(db, editingId, input);
-    router.back();
+    leave(() => router.back());
   };
 
   const share = async () => {
@@ -100,7 +106,7 @@ export default function CharacterListScreen() {
   const remove = () => {
     setConfirmDelete(false);
     if (editingId !== null) deleteCharacterList(db, editingId);
-    router.back();
+    leave(() => router.back());
   };
 
   return (
@@ -180,7 +186,11 @@ export default function CharacterListScreen() {
               {error}
             </ThemedText>
           )}
-          <PrimaryButton label="Salvar lista" icon={ACTION_ICONS.salvar} onPress={save} />
+          <PrimaryButton
+            label={existing ? 'Salvar' : 'Criar lista'}
+            icon={existing ? ACTION_ICONS.salvar : ACTION_ICONS.criar}
+            onPress={save}
+          />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
 
@@ -193,6 +203,7 @@ export default function CharacterListScreen() {
         onConfirm={remove}
         onCancel={() => setConfirmDelete(false)}
       />
+      {leaveDialog}
     </ThemedView>
   );
 }
