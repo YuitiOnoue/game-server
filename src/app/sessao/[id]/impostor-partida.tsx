@@ -78,6 +78,7 @@ export default function ImpostorGameScreen() {
 
   const undoLast = () => undoImpostor(db, row.id);
   let content;
+  let ownLayout = false;
   if (game.phase === 'voting') {
     // Passa e repassa em tela cheia, como a distribuição.
     return (
@@ -130,6 +131,7 @@ export default function ImpostorGameScreen() {
       />
     );
   } else {
+    ownLayout = true;
     content = (
       <Round
         game={game}
@@ -147,7 +149,12 @@ export default function ImpostorGameScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeepAwake />
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>{content}</ScrollView>
+      {/* A rodada tem rolagem e rodapé próprios (T4); as outras fases só rolam. */}
+      {ownLayout ? (
+        content
+      ) : (
+        <ScrollView contentContainerStyle={[styles.content, bottomInset]}>{content}</ScrollView>
+      )}
       <ConfirmDialog
         visible={confirmEnd}
         title="Encerrar partida?"

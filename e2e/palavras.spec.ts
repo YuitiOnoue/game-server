@@ -81,7 +81,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
 
   test('mostra o QR code de uma categoria pequena e lê o texto (RF-08.9)', async ({ page }) => {
     await addCategory(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose\nUp ; Balões');
-    await button(page, 'Filmes (2)').click();
+    await button(page, 'Filmes. 2 palavras').click();
     await button(page, 'QR code').click();
     await expect(
       page.getByLabel('QR code da categoria Filmes').filter({ visible: true }),
@@ -98,7 +98,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await page.getByLabel('Categoria', { exact: true }).filter({ visible: true }).fill('Grande');
     await page.getByLabel('Palavras, uma por linha').filter({ visible: true }).fill(many);
     await button(page, 'Salvar').click();
-    await button(page, 'Grande (60)').click();
+    await button(page, 'Grande. 60 palavras').click();
     await button(page, 'QR code').click();
     await expect(visibleText(page, /tem palavras demais para um QR code/)).toBeVisible();
 
