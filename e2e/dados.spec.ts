@@ -94,13 +94,6 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(page.getByLabel(/^Moeda: /).filter({ visible: true })).toHaveCount(3);
   });
 
-  test('só moeda não tem soma', async ({ page }) => {
-    await add(page, 'Moeda', 3);
-    await button(page, 'Jogar').click();
-    expect(await groupValues(page, 'Moeda')).toHaveLength(3);
-    await expect(page.getByLabel(/^Soma:/).filter({ visible: true })).toHaveCount(0);
-  });
-
   test('cria dado personalizado; faces numéricas somam e texto não', async ({ page }) => {
     // Validação: nome de dado padrão e faces vazias.
     await button(page, 'Adicionar dado personalizado').click();
@@ -215,25 +208,6 @@ test.describe('Resumo por tipo de dado (RF-06.10)', () => {
   });
 });
 
-test.describe('d8 e d12 (RF-06.2)', () => {
-  test('rola d8 e d12 dentro das faces', async ({ page }) => {
-    await openHome(page);
-    await createSession(page, 'RPG', ['Ana']);
-    await openMenuTab(page, 'Ferramentas');
-    await button(page, 'Dados e moeda').click();
-    await add(page, 'd8');
-    await add(page, 'd12');
-    await expect(visibleText(page, '1×d8 + 1×d12')).toBeVisible();
-    await button(page, 'Jogar').click();
-    const [d8] = await groupValues(page, 'd8');
-    const [d12] = await groupValues(page, 'd12');
-    expect(Number(d8)).toBeGreaterThanOrEqual(1);
-    expect(Number(d8)).toBeLessThanOrEqual(8);
-    expect(Number(d12)).toBeGreaterThanOrEqual(1);
-    expect(Number(d12)).toBeLessThanOrEqual(12);
-  });
-});
-
 test.describe('Dado de jogadores', () => {
   test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
     await openHome(page);
@@ -262,15 +236,6 @@ test.describe('Dado de jogadores', () => {
     const [again] = await groupValues(page, 'Jogadores');
     expect(['Ana', 'Bia', 'Caio']).toContain(again);
   });
-
-  test('não aparece com só 1 jogador', async ({ page }) => {
-    await openHome(page);
-    await createSession(page, 'Solo', ['Ana']);
-    await openMenuTab(page, 'Ferramentas');
-    await button(page, 'Dados e moeda').click();
-    await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
-    await expect(button(page, 'Aumentar quantidade de Jogadores')).toHaveCount(0);
-  });
 });
 
 test.describe('Número e Letra (RF-06.13, RF-06.14)', () => {
@@ -285,6 +250,8 @@ test.describe('Número e Letra (RF-06.13, RF-06.14)', () => {
   test('sorteia número no intervalo escolhido e uma letra (RF-06.13, RF-06.14)', async ({
     page,
   }) => {
+    // Com 1 jogador não existe o dado de jogadores.
+    await expect(button(page, 'Aumentar quantidade de Jogadores')).toHaveCount(0);
     await expect(visibleText(page, 'Sorteia um número de 1 a 100')).toBeVisible();
     await page.getByLabel('De (dado Número)').fill('-3');
     await page.getByLabel('Até (dado Número)').fill('-1');

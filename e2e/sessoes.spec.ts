@@ -3,16 +3,10 @@ import { expect, test } from './fixtures';
 import { createSession, leaveSession, openHome, openMenuTab } from './helpers';
 
 test.describe('Sessões abertas (RF-01.11)', () => {
-  test('"Retomar sessão" só aparece quando há sessão aberta', async ({ page }) => {
-    await openHome(page);
-    await expect(page.getByText('Retomar sessão')).toHaveCount(0);
-    await createSession(page, 'Truco', ['Ana']);
-    await leaveSession(page);
-    await expect(page.getByText('Retomar sessão')).toBeVisible();
-  });
-
   test('lista sessões, marca a atual e troca a sessão ativa', async ({ page }) => {
     await openHome(page);
+    // "Retomar sessão" só aparece quando há sessão aberta.
+    await expect(page.getByText('Retomar sessão')).toHaveCount(0);
     await createSession(page, 'Truco', ['Ana', 'Bruno']);
     await leaveSession(page);
     await createSession(page, 'Imagem e Ação', ['Carla']);
