@@ -27,7 +27,7 @@ async function createDie(page: Page, name: string, faces: string[]) {
   for (let i = 6; i > faces.length; i--) await button(page, 'Diminuir quantidade de faces').click();
   for (let i = 6; i < faces.length; i++) await button(page, 'Aumentar quantidade de faces').click();
   for (const [i, face] of faces.entries()) await page.getByLabel(`Face ${i + 1}`).fill(face);
-  await button(page, 'Salvar dado').click();
+  await button(page, 'Criar dado').click();
   await expect(button(page, 'Adicionar dado personalizado')).toBeVisible();
 }
 
@@ -105,12 +105,19 @@ test.describe('Dados e moeda (RF-06)', () => {
     // Validação: nome de dado padrão e faces vazias.
     await button(page, 'Adicionar dado personalizado').click();
     await page.getByLabel('Nome do dado').fill('D6');
-    await button(page, 'Salvar dado').click();
+    await button(page, 'Criar dado').click();
     await expect(page.getByRole('alert')).toHaveText('Já existe um dado com esse nome.');
     await page.getByLabel('Nome do dado').fill('Vazio');
-    await button(page, 'Salvar dado').click();
+    await button(page, 'Criar dado').click();
     await expect(page.getByRole('alert')).toHaveText('Preencha o valor de todas as faces.');
+    // Sair com mudança não salva pergunta antes (guia de interface, T3).
     await page.goBack();
+    await expect(visibleText(page, 'Descartar alterações?')).toBeVisible();
+    await page.getByRole('button', { name: 'Cancelar' }).filter({ visible: true }).click();
+    await expect(page.getByLabel('Nome do dado')).toHaveValue('Vazio');
+    await page.goBack();
+    await button(page, 'Descartar').click();
+    await expect(button(page, 'Adicionar dado personalizado')).toBeVisible();
 
     await createDie(page, 'Bônus', ['+2', '+2']);
     await createDie(page, 'Cor', ['Azul', 'Azul', 'Azul']);
@@ -133,7 +140,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await button(page, 'Editar dado Cor').click();
     await expect(page.getByLabel('Nome do dado')).toHaveValue('Cor');
     await page.getByLabel('Nome do dado').fill('Cores');
-    await button(page, 'Salvar dado').click();
+    await button(page, 'Salvar').click();
     await expect(page.getByText('Cores', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(visibleText(page, '1×Cores')).toBeVisible();
 

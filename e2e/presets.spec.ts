@@ -20,14 +20,14 @@ test.describe('Presets (RF-10)', () => {
 
     await button(page, 'Novo preset').click();
     await page.getByLabel('Nome do jogo').fill('truco');
-    await button(page, 'Salvar').click();
+    await button(page, 'Criar preset').click();
     await expect(visibleText(page, 'Já existe um preset com esse nome.')).toBeVisible();
 
     await page.getByLabel('Nome do jogo').fill('Buraco');
     await page.getByRole('checkbox', { name: 'Permitir pontuação negativa' }).click();
     await page.getByRole('checkbox', { name: 'Roleta' }).click();
     await page.getByLabel('Aumentar peso de pontos').click();
-    await button(page, 'Salvar').click();
+    await button(page, 'Criar preset').click();
     await expect(button(page, 'Buraco')).toBeVisible();
 
     await button(page, 'Buraco').click();
