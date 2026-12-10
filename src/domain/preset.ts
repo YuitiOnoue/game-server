@@ -107,6 +107,16 @@ export function defaultImpostorPresetConfig(): PresetConfig {
   return { ...DEFAULT_PRESET_CONFIG, impostor: normalizePresetImpostorConfig(null) };
 }
 
+/**
+ * RF-10.11: a configuração da partida é a mesma do preset? A ordem dos atalhos não
+ * conta.
+ */
+export function sameMatchConfig(a: MatchConfig, b: MatchConfig): boolean {
+  const canonical = (c: MatchConfig) =>
+    JSON.stringify({ ...c, shortcuts: [...(c.shortcuts ?? [])].sort() });
+  return canonical(a) === canonical(b);
+}
+
 export type PresetNameError = 'empty' | 'duplicate';
 
 export const presetNameErrorMessage: Record<PresetNameError, string> = {

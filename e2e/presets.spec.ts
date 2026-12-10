@@ -151,4 +151,31 @@ test.describe('Presets (RF-10)', () => {
     await button(page, 'Começar partida').click();
     await expect(button(page, 'Roleta')).toBeVisible();
   });
+
+  test('salva no preset só o que mudou na Nova partida (RF-10.11)', async ({ page }) => {
+    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla', 'Davi']);
+    await page.getByText('Nova partida').click();
+
+    // Preset de placar: sem mudança, sem botão.
+    await page.getByRole('radio', { name: 'Copas' }).click();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await page.getByRole('checkbox', { name: 'Roleta' }).click();
+    await button(page, 'Salvar no preset').click();
+    await expect(visibleText(page, 'Preset "Copas" atualizado.')).toBeVisible();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    // Voltar ao preset mostra a mudança salva.
+    await page.getByRole('radio', { name: 'Truco' }).click();
+    await page.getByRole('radio', { name: 'Copas' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Roleta' })).toBeChecked();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+
+    // Preset do Impostor: mudar o timer mostra o botão.
+    await page.getByRole('radio', { name: 'Local secreto' }).click();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await page.getByLabel('Diminuir duração do timer').click();
+    await button(page, 'Salvar no preset').click();
+    await expect(visibleText(page, 'Preset "Local secreto" atualizado.')).toBeVisible();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await expect(visibleText(page, '7:30')).toBeVisible();
+  });
 });

@@ -5,6 +5,7 @@ import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import {
   ImpostorError,
   impostorErrorMessage,
@@ -29,6 +30,7 @@ import {
   maxImpostorsFor,
   MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE,
   normalizeConfig,
+  normalizePresetImpostorConfig,
   participantsOf,
   validateConfig,
   type ImpostorConfig,
@@ -47,10 +49,16 @@ export function ImpostorSetup({
   sessionId,
   preset,
   startLabel = 'Começar Impostor',
+  onSaveToPreset,
+  notice,
 }: {
   sessionId: number;
   preset?: ImpostorPresetConfig;
   startLabel?: string;
+  /** RF-10.11: "Salvar no preset", que só aparece se a configuração mudou. */
+  onSaveToPreset?: (config: ImpostorPresetConfig) => void;
+  /** Aviso depois de salvar no preset. */
+  notice?: string | null;
 }) {
   const db = useDatabase();
   const players = useDbQuery(
@@ -59,10 +67,16 @@ export function ImpostorSetup({
     sessionId,
   );
   const playerIds = players.map((p) => p.id);
-  const [config, setConfig] = useState<ImpostorConfig>(() => {
-    const saved = loadImpostorConfig(db, sessionId);
-    return preset ? normalizeConfig({ ...saved, ...preset }, playerIds) : saved;
-  });
+  const fromPreset = (saved: ImpostorConfig) =>
+    preset ? normalizeConfig({ ...saved, ...preset }, playerIds) : saved;
+  const [config, setConfig] = useState<ImpostorConfig>(() =>
+    fromPreset(loadImpostorConfig(db, sessionId)),
+  );
+  // RF-10.11: compara com o preset como ele chega à tela (sem contar o mestre).
+  const presetChanged =
+    !!preset &&
+    JSON.stringify(normalizePresetImpostorConfig(config)) !==
+      JSON.stringify(normalizePresetImpostorConfig(fromPreset(config)));
   const update = (patch: Partial<ImpostorConfig>) => setConfig((c) => ({ ...c, ...patch }));
 
   const participants = participantsOf(playerIds, config).length;
@@ -181,6 +195,19 @@ export function ImpostorSetup({
 
       {error && <ThemedText themeColor="danger">{configErrorMessage[error]}</ThemedText>}
       {startError && <ThemedText themeColor="danger">{startError}</ThemedText>}
+      {notice && (
+        <ThemedText themeColor="textSecondary" accessibilityRole="alert">
+          {notice}
+        </ThemedText>
+      )}
+      {presetChanged && onSaveToPreset && (
+        <PrimaryButton
+          label="Salvar no preset"
+          icon={ACTION_ICONS.salvar}
+          variant="secondary"
+          onPress={() => onSaveToPreset(normalizePresetImpostorConfig(config))}
+        />
+      )}
 
       <PrimaryButton
         label={startLabel}

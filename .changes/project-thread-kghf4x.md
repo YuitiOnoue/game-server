@@ -1,3 +1,3 @@
 tipo: feat
 
-- Presets do Impostor, Local secreto editável e Partida livre salva como preset.
+- Presets do Impostor e Nova partida salva como preset novo ou no preset.

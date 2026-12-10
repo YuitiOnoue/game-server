@@ -9,7 +9,7 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
 - RF-10.1 Criar um preset com o **nome do jogo**, a configuração da partida e os utilitários habilitados (checkboxes). Cada utilitário habilitado (dados e moeda, roleta, timer, contadores, dedos na tela, palavras) vira um **atalho** na tela da partida.
 - RF-10.2 Parametrizar o preset: tudo o que a "Nova partida" configura (unidade do turno, ordem inicial, regras de turno, timer por turno, placar, condição de vitória, empate) e os **pesos do ranking** (vitórias, posição final e pontos, de 0 a 3 cada, RF-02.3.1).
 - RF-10.3 Salvar, editar, duplicar e excluir presets. O nome é obrigatório e único (sem diferenciar maiúsculas e acentos). A cópia ganha o próximo número livre (ex.: "Truco (2)"). Excluir um preset não apaga as partidas jogadas com ele.
-- RF-10.4 Escolher um preset ao iniciar a partida, ou começar uma **"Partida livre"**. O preset preenche o nome do jogo e a configuração da "Nova partida"; o que for mudado ali vale só para aquela partida. A Partida livre não é um preset (existe mesmo sem nenhum preset salvo) e começa por jogador, com fim manual e atalho para dados e moeda. Depois dos presets, o seletor oferece os jogos prontos (Impostor, IMP-01.8). Um preset do Impostor (RF-10.9) aparece entre os presets.
+- RF-10.4 Escolher um preset ao iniciar a partida, ou começar uma **"Partida livre"**. O preset preenche o nome do jogo e a configuração da "Nova partida"; o que for mudado ali vale só para aquela partida, a não ser que se toque em "Salvar no preset" (RF-10.11). A Partida livre não é um preset (existe mesmo sem nenhum preset salvo) e começa por jogador, com fim manual e atalho para dados e moeda. Depois dos presets, o seletor oferece os jogos prontos (Impostor, IMP-01.8). Um preset do Impostor (RF-10.9) aparece entre os presets.
 - RF-10.5 **Alterar a configuração durante a partida:** o botão **"Ajustes"** na partida muda a exibição da ordem (RF-03.9), o timer por turno (ligar, desligar, tempo) e a meta de vitória (pontos ou rodadas). A mudança vale para a partida em andamento; a caixa **"Salvar também no preset"** leva a mudança para o preset de onde a partida veio.
 - RF-10.6 **Presets de exemplo:** o app já vem com presets prontos, que o usuário pode editar, duplicar ou excluir:
   - **Truco:** sem turno (RF-03.8), placar por time, até 12 pontos.
@@ -28,9 +28,10 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
   - O preset do Impostor guarda a configuração do jogo (IMP-01.1 a IMP-01.7, IMP-01.10 a IMP-01.12): origem da palavra, categoria do dicionário, duração, número de impostores, dica, palpite, votação, timer, pontos e lista de palavras possíveis. Não tem pesos do ranking nem atalhos, porque o Impostor não entra no ranking.
   - O **mestre** não fica no preset: depende de quem está na sessão e é escolhido na Nova partida.
   - O número de impostores vai até 2 na rodada única e até 5 em várias rodadas; ao começar, é ajustado aos jogadores (IMP-01.2).
-  - Em "Nova partida", o preset aparece a partir de **3 jogadores**, ou **4** se a lista de palavras possíveis (IMP-01.12) estiver ligada. Escolhido, a tela mostra a configuração do Impostor (IMP-01.8) preenchida com o preset e o botão **"Começar <nome do preset>"**. O que mudar ali vale só para essa partida.
+  - Em "Nova partida", o preset aparece a partir de **3 jogadores**, ou **4** se a lista de palavras possíveis (IMP-01.12) estiver ligada. Escolhido, a tela mostra a configuração do Impostor (IMP-01.8) preenchida com o preset e o botão **"Começar <nome do preset>"**. O que mudar ali vale só para essa partida, a não ser que se toque em "Salvar no preset" (RF-10.11).
   - Começar por um preset **não troca** a última configuração do Impostor (IMP-01.9). A partida, o "Continuar Impostor" e o placar são os do Impostor.
 - RF-10.10 **Salvar a Partida livre como preset:** em "Nova partida" com "Partida livre", o botão **"Salvar como preset"**, antes de "Começar partida", cria um preset com o nome do jogo e a configuração da tela, com os pesos do ranking padrão. Sem nome, ou com um nome que já existe, a tela avisa e não salva. Depois de salvar, a escolha "Começar de" passa para o preset novo e a partida que começar vem dele.
+- RF-10.11 **Salvar as mudanças no preset pela Nova partida:** com um preset escolhido em "Nova partida" (de placar ou do Impostor), o botão **"Salvar no preset"** aparece antes do botão de começar **só se a configuração da tela for diferente da do preset**. Ele grava a configuração da tela no preset (o nome e os pesos do ranking continuam), e a tela avisa "Preset <nome> atualizado". No Impostor, o mestre não conta como mudança e não vai para o preset. Sem tocar no botão, as mudanças valem só para aquela partida (RF-10.4).
 
 ## Regras confirmadas
 
@@ -48,5 +49,5 @@ Decisões de 2026-12-10 (Yuiti):
 - O preset ganha o tipo "Impostor" (RF-10.9), editável na tela "Presets". O Local secreto deixa de ser um atalho fixo e vira um preset de exemplo, que dá para editar, duplicar e excluir.
 - Começar por um preset do Impostor não troca a última configuração do Impostor.
 - Preset do Impostor com a lista de palavras possíveis pede 4 jogadores; os outros, 3.
-- "Salvar também no preset" na configuração do Impostor fica para depois.
+- "Salvar no preset" na Nova partida (RF-10.11) vale para todos os presets, inclusive os do Impostor, e só aparece se algo mudou.
 - A Partida livre ganha "Salvar como preset" antes de "Começar partida" (RF-10.10).

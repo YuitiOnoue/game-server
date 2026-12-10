@@ -27,7 +27,7 @@ import {
   MatchError,
   startMatch,
 } from '@/db/matches-repository';
-import { createPreset, listPresets } from '@/db/presets-repository';
+import { createPreset, listPresets, updatePreset } from '@/db/presets-repository';
 import {
   fodinhaGames,
   matches,
@@ -51,6 +51,7 @@ import {
   FREE_MATCH_CONFIG,
   MAX_PRESET_NAME,
   presetNameErrorMessage,
+  sameMatchConfig,
 } from '@/domain/preset';
 import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
@@ -100,12 +101,12 @@ export default function NewMatchScreen() {
   const [gameName, setGameName] = useState('');
   const [form, setForm] = useState<MatchForm>(() => formFromConfig(FREE_MATCH_CONFIG, 'list'));
   const [error, setError] = useState<string | null>(null);
-  const [savedPreset, setSavedPreset] = useState<string | null>(null);
+  const [presetNotice, setPresetNotice] = useState<string | null>(null);
 
   const choosePreset = (value: number) => {
     setPresetId(value);
     setError(null);
-    setSavedPreset(null);
+    setPresetNotice(null);
     if (value === IMPOSTOR || value === FODINHA) return;
     const preset = presetList.find((p) => p.id === value);
     // Preset do Impostor (RF-10.9): a configuração vai para o ImpostorSetup.
@@ -154,8 +155,29 @@ export default function NewMatchScreen() {
     }
     setError(null);
     setPresetId(result.id);
-    setGameName(gameName.trim().replace(/\s+/g, ' '));
-    setSavedPreset(gameName.trim().replace(/\s+/g, ' '));
+    const name = gameName.trim().replace(/\s+/g, ' ');
+    setGameName(name);
+    setPresetNotice(`Preset "${name}" salvo. Ele fica em Presets, na tela inicial.`);
+  };
+
+  // RF-10.11: preset de placar escolhido e mudado aqui pode receber as mudanças.
+  const matchPreset = presetList.find((p) => p.id === presetId && !p.config.impostor);
+  const presetChanged =
+    !!matchPreset &&
+    (form.order !== matchPreset.config.order ||
+      !sameMatchConfig(
+        configFromForm(formFromConfig(matchPreset.config.match, matchPreset.config.order)),
+        config,
+      ));
+
+  const saveToPreset = () => {
+    if (!matchPreset) return;
+    updatePreset(db, matchPreset.id, matchPreset.name, {
+      ...matchPreset.config,
+      match: config,
+      order: form.order,
+    });
+    setPresetNotice(`Preset "${matchPreset.name}" atualizado.`);
   };
 
   const start = () => {
@@ -248,8 +270,9 @@ export default function NewMatchScreen() {
             </>
           ) : impostorPreset ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Preset do Impostor: a configuração abaixo vem do preset e o que mudar aqui vale só
-              para esta partida. Os pontos são os do Impostor.
+              Preset do Impostor: a configuração abaixo vem do preset. O que mudar aqui vale só para
+              esta partida, a não ser que você toque em &quot;Salvar no preset&quot;. Os pontos são
+              os do Impostor.
             </ThemedText>
           ) : presetId === IMPOSTOR ? (
             <ThemedText type="small" themeColor="textSecondary">
@@ -269,7 +292,7 @@ export default function NewMatchScreen() {
               />
               <ThemedText type="small" themeColor="textSecondary">
                 Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para esta
-                partida.
+                partida, a não ser que você toque em &quot;Salvar no preset&quot;.
               </ThemedText>
             </>
           )}
@@ -296,6 +319,14 @@ export default function NewMatchScreen() {
                 sessionId={sessionId}
                 preset={impostorPreset.config.impostor}
                 startLabel={`Começar ${impostorPreset.name}`}
+                onSaveToPreset={(impostor) => {
+                  updatePreset(db, impostorPreset.id, impostorPreset.name, {
+                    ...impostorPreset.config,
+                    impostor,
+                  });
+                  setPresetNotice(`Preset "${impostorPreset.name}" atualizado.`);
+                }}
+                notice={presetNotice}
               />
             ) : (
               <ImpostorSetup key="impostor" sessionId={sessionId} />
@@ -336,10 +367,20 @@ export default function NewMatchScreen() {
               </>
             )}
             {error && <ThemedText themeColor="danger">{error}</ThemedText>}
-            {savedPreset && (
+            {presetNotice && (
               <ThemedText themeColor="textSecondary" accessibilityRole="alert">
-                {`Preset "${savedPreset}" salvo. Ele fica em Presets, na tela inicial.`}
+                {presetNotice}
               </ThemedText>
+            )}
+            {/* RF-10.11: só aparece se a configuração mudou em relação ao preset. */}
+            {presetChanged && (
+              <PrimaryButton
+                label="Salvar no preset"
+                icon={ACTION_ICONS.salvar}
+                variant="secondary"
+                disabled={!endValid}
+                onPress={saveToPreset}
+              />
             )}
 
             {/* RF-10.10: salvar a Partida livre como preset antes de começar. */}
