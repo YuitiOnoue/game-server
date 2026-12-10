@@ -51,7 +51,7 @@ test.describe('Contadores (RF-12)', () => {
     // Renomear e excluir (RF-12.9).
     await button(page, 'Editar Vidas').click();
     await page.getByLabel('Nome do contador').fill('Corações');
-    await button(page, 'Salvar nome').click();
+    await button(page, 'Salvar').click();
     await expect(value(page, 'Corações de Ana')).toHaveText('3');
     await button(page, 'Editar Corações').click();
     await button(page, 'Excluir contador').click();

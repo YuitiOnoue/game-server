@@ -24,6 +24,7 @@ import {
   resolveSessionName,
   validatePlayerName,
 } from '@/domain/session';
+import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Nova sessão: nome opcional + cadastro de jogadores (RF-01.1, RF-01.2, RF-01.9, RF-01.10). */
@@ -39,6 +40,10 @@ export default function NewSessionScreen() {
   const [addError, setAddError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const { dialog: leaveDialog, leave } = useConfirmLeave(
+    players.length > 0 || sessionName.trim() !== '' || newPlayer.trim() !== '',
+    { message: 'O nome e os jogadores digitados não vão ser guardados.' },
+  );
 
   const addPlayer = () => {
     const error = validatePlayerName(newPlayer, players);
@@ -65,7 +70,7 @@ export default function NewSessionScreen() {
     setSaveError(null);
     try {
       const id = createSession(db, resolveSessionName(sessionName, new Date()), players);
-      router.replace({ pathname: '/sessao/[id]', params: { id: String(id) } });
+      leave(() => router.replace({ pathname: '/sessao/[id]', params: { id: String(id) } }));
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Não foi possível salvar a sessão.');
       setSaving(false);
@@ -167,6 +172,7 @@ export default function NewSessionScreen() {
           />
         </ScreenFooter>
       </KeyboardAvoidingScreen>
+      {leaveDialog}
     </ThemedView>
   );
 }
