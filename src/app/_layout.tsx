@@ -5,6 +5,10 @@ import { DatabaseProvider } from '@/components/database-provider';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { registerWebApp } from '@/hooks/use-web-app';
+
+// Versão web instalável e offline (RF-15.4, RF-15.5).
+registerWebApp();
 
 /** Tema da navegação (cabeçalho, fundo) com as cores do app (RNF-11). */
 const NAVIGATION_THEMES = {

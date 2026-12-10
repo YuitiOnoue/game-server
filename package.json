@@ -1,6 +1,6 @@
 {
   "name": "auxiliar-de-jogos",
-  "version": "0.22.2",
+  "version": "0.23.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -53,6 +53,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "web:export": "node scripts/web-export.mjs",
+    "web:serve": "node scripts/serve-web.mjs",
     "lint": "expo lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
