@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 8081;
 const WEB_PORT = 8082;
+const SALA_PORT = 8787;
 
 /**
  * Testes de ponta a ponta na prévia web do app (Expo Router + expo-sqlite web).
@@ -42,6 +43,14 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 300_000,
       env: { CI: '1', EXPO_OFFLINE: '1' },
+    },
+    // Sala do modo online (RF-14) no runtime local da Cloudflare: só o e2e/sala.spec.ts usa.
+    {
+      command: `node -e "require('fs').mkdirSync('dist',{recursive:true})" && npx wrangler dev --port ${SALA_PORT} --ip 127.0.0.1 --var SEM_LIMITE:1`,
+      url: `http://127.0.0.1:${SALA_PORT}/api/sala`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: { WRANGLER_SEND_METRICS: 'false' },
     },
   ],
 });

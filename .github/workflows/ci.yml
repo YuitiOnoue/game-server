@@ -127,7 +127,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run web:export
-      - run: npx --yes wrangler@4.171.1 deploy
+      - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
