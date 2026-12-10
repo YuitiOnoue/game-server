@@ -25,6 +25,7 @@ Tela inicial e menu da sessão.
 - **Cabeçalho:** nenhum na tela inicial; título "Sessão" no menu.
 - **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
 - **Rodapé:** as abas do menu da sessão; na tela inicial, só a versão.
+- **Tela baixa:** o corpo rola; o título nunca encolhe para baixo dos botões.
 
 ### T2. Ferramenta
 
