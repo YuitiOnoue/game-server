@@ -124,7 +124,7 @@ O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest nu
 
 O Playwright no Safari/WebKit fica fora de cada PR enquanto testes conhecidos falham nele (veja os itens em aberto da [versão web](docs/requisitos/funcionalidades/versao-web.md#itens-em-aberto)): rode à mão a Action **Safari (WebKit)** (`.github/workflows/safari.yml`) na aba Actions.
 
-**Versão web:** em todo push na `main`, depois que os dois jobs passam, o job `deploy-web` gera a web estática com `npm run web:export` (pasta `dist/`, como aplicativo de página única: ver `app.config.js`; o script também liga o manifesto e gera o service worker `dist/sw.js` a partir de `scripts/web/sw.js`, para instalar na tela inicial e abrir sem internet) e publica na Cloudflare como Worker só de arquivos (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). Ele precisa dos segredos `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `npm run web:export` e `npm run web:serve` (abre em `localhost:8082` com os mesmos cabeçalhos) ou `npx wrangler@4 dev`.
+**Versão web:** em todo push na `main`, depois que os dois jobs passam, o job `deploy-web` gera a web estática com `npm run web:export` (pasta `dist/`, como aplicativo de página única: ver `app.config.js`; o script também liga o manifesto e gera o service worker `dist/sw.js` a partir de `scripts/web/sw.js`, para instalar na tela inicial e abrir sem internet) e publica na Cloudflare (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). O mesmo Worker tem a sala do modo online (RF-14): os arquivos são servidos direto, e só as rotas `/api/*` passam pelo script `worker/index.ts`, com um Durable Object por sala (`worker/sala.ts`). Ele precisa dos segredos `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `npm run web:export` e `npm run web:serve` (abre em `localhost:8082` com os mesmos cabeçalhos) ou `npm run sala` (página e sala juntas em `localhost:8787`).
 
 ## Scripts
 
@@ -136,6 +136,7 @@ O Playwright no Safari/WebKit fica fora de cada PR enquanto testes conhecidos fa
 | `npm run web` | Prévia no navegador (apenas para desenvolvimento) |
 | `npm run web:export` | Gera a versão web publicada em `dist/`, com manifesto e service worker |
 | `npm run web:serve` | Serve o `dist/` em `localhost:8082` com os cabeçalhos da Cloudflare |
+| `npm run sala` | Sala do modo online no runtime local da Cloudflare, em `localhost:8787` (também serve o `dist/`) |
 | `npm run lint` | Lint com ESLint (`eslint-config-expo`) |
 | `npm run format` | Formata o código com Prettier (`.prettierrc.json`) |
 | `npm run format:check` | Confere se o código está formatado (roda na CI) |
@@ -185,7 +186,8 @@ Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
 ├── .changes/                # fragmentos de novidades dos PRs, juntados pelo PR de release
 ├── CHANGELOG.md             # novidades de cada versão, mostradas no app (RNF-10)
-├── wrangler.jsonc           # publicação da versão web na Cloudflare (RF-15)
+├── worker/                  # sala do modo online na Cloudflare: Worker + Durable Object (RF-14)
+├── wrangler.jsonc           # publicação da versão web e da sala na Cloudflare (RF-15, RF-14)
 └── src/
     ├── app/                 # telas: cada arquivo é uma rota (Expo Router)
     ├── components/          # componentes de UI reutilizáveis

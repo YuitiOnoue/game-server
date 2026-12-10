@@ -1,10 +1,23 @@
-// Versão web (RF-15.1): o export estático do Expo (`dist/`) publicado como Worker só de arquivos.
+// Versão web (RF-15.1): o export estático do Expo (`dist/`) publicado no Worker "auxiliar-jogos".
 // Os cabeçalhos COOP/COEP que o expo-sqlite precisa no navegador ficam em `public/_headers`.
+// Modo online (RF-14): só as rotas `/api/*` passam pelo script `worker/index.ts`; a sala é o
+// Durable Object `Sala` (worker/sala.ts), um por código, guardado em SQLite (plano grátis).
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "auxiliar-jogos",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
   },
+  "durable_objects": {
+    "bindings": [{ "name": "SALA", "class_name": "Sala" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  // Até 60 pedidos por minuto por endereço nas rotas da sala (RF-14.13).
+  "ratelimits": [
+    { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+  ],
 }
