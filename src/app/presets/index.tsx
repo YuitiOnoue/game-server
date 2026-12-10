@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
+import { ListRow } from '@/components/list-row';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -30,12 +31,7 @@ export default function PresetsScreen() {
         <Notice text="Um preset guarda a configuração da partida de um jogo. Escolha-o em Nova partida, dentro da sessão." />
         {presetList.length === 0 && <Notice text="Nenhum preset salvo." />}
         {presetList.map((preset) => (
-          <PrimaryButton
-            key={preset.id}
-            label={preset.name}
-            variant="secondary"
-            onPress={() => open(preset.id)}
-          />
+          <ListRow key={preset.id} title={preset.name} onPress={() => open(preset.id)} />
         ))}
         {/* RF-10.8: escolher quais presets aparecem em "Nova partida". */}
         {presetList.length > 0 && (

@@ -49,7 +49,7 @@ Partida, Fodinha, Impostor, Relógio de xadrez, Timer por jogador.
 
 - **Cabeçalho:** nome do jogo; à direita os ícones de consulta (Evolução do placar, Rodadas). A tela fica ligada (`KeepAwake`, RNF-07).
 - **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
-- **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez, Fechar rodada, Próximo) e, acima, a linha **Desfazer** (`secondary`) + **Encerrar** (`danger`), nessa ordem.
+- **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo) e, acima, a linha **Desfazer** (`secondary`) + **Encerrar** (`danger`), nessa ordem, em botões médios. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
 - **Voltar** não pergunta quando o jogo fica salvo (Partida, Fodinha, Impostor) e pergunta quando algo se perde (relógios).
 
 ### T5. Resultado
@@ -65,7 +65,7 @@ Resultado dos dados, Times, Resultado do Impostor, Colocação final.
 Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placar, Presets, Dicionário, Categoria, Novidades.
 
 - **Cabeçalho:** título da lista.
-- **Corpo:** cada item é uma **linha** (nome, detalhe em cinza, seta ›), não um botão colorido. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
+- **Corpo:** cada item é uma **linha** (`ListRow`: nome, detalhe em cinza, seta ›), não um botão colorido. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
 - **Rodapé fixo:** só quando a lista permite criar: **Novo …** em `primary` com o ícone de criar; outras ações (Importar, Compartilhar) em `secondary`. Tela só de consulta não tem rodapé.
 
 ### Passe o celular
@@ -116,10 +116,3 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Cores
 
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
-
-## Itens em aberto
-
-Telas que ainda não seguem o guia, a alinhar em PRs pequenos:
-
-- Listas (T6): Presets e categorias do Dicionário usam botões sem ícone como itens.
-- Jogo (T4): Partida e Impostor com a jogada principal no fim da rolagem; na Fodinha, Desfazer e Encerrar ficam abaixo de Fechar rodada.
