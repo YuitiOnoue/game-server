@@ -31,3 +31,15 @@ test('tema escolhido na tela inicial vale para o app e fica salvo (RNF-11)', asy
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(title).toHaveCSS('color', 'rgb(0, 0, 0)');
 });
+
+test.describe('aparelho no modo escuro desde o início', () => {
+  test.use({ colorScheme: 'dark' });
+
+  test('abre escuro sem aviso de hidratação no console (RNF-11)', async ({ page }) => {
+    // O HTML do servidor de desenvolvimento sai no tema claro; a fixture falha se a
+    // hidratação reclamar da diferença ("A tree hydrated but some attributes…").
+    await openHome(page);
+    const title = page.getByText('Auxiliar de Jogos', { exact: true });
+    await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
+  });
+});
