@@ -1,0 +1,73 @@
+import type { ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+
+type RemoteWaitProps = {
+  title: string;
+  /** Ex.: "2 de 5 já viram". */
+  progress: string;
+  /** Quem ainda falta, no próprio celular. */
+  waitingFor: string[];
+  /** Mostrar neste celular, no passa e repassa, para quem falta (aparelho sem bateria etc.). */
+  onUseThisPhone: () => void;
+  children?: ReactNode;
+};
+
+/**
+ * Host esperando os jogadores conectados responderem no próprio aparelho (IMP-10.1, IMP-10.4).
+ * Não mostra segredo nem voto, só quem falta.
+ */
+export function RemoteWait({
+  title,
+  progress,
+  waitingFor,
+  onUseThisPhone,
+  children,
+}: RemoteWaitProps) {
+  return (
+    <View style={styles.container}>
+      <ActivityIndicator size="large" />
+      <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
+        {title}
+      </ThemedText>
+      <ThemedText themeColor="textSecondary" style={styles.center}>
+        {progress}
+      </ThemedText>
+      <ThemedText style={styles.center}>Faltam: {waitingFor.join(', ')}</ThemedText>
+      <View style={styles.buttons}>
+        <PrimaryButton
+          icon={ACTION_ICONS.mostrarNesteCelular}
+          label="Mostrar neste celular"
+          variant="secondary"
+          onPress={onUseThisPhone}
+        />
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: Spacing.four,
+    gap: Spacing.three,
+  },
+  center: {
+    textAlign: 'center',
+  },
+  buttons: {
+    alignSelf: 'stretch',
+    gap: Spacing.three,
+    marginTop: Spacing.three,
+  },
+});

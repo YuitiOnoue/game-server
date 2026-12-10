@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { KeepAwake } from '@/components/keep-awake';
+import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -93,6 +94,10 @@ function Convidado({ codigo }: { codigo: string }) {
 }
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
+  // Telas dos jogos (Impostor, IMP-10).
+  if (tela.tela !== 'escolher' && tela.tela !== 'espera') {
+    return <ImpostorConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
+  }
   if (tela.tela === 'escolher') {
     return (
       <>

@@ -103,7 +103,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-15.12 | Uma aba por vez | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-16 | Sorteio de personagens | [personagens.md](funcionalidades/personagens.md) | — | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
-| IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Planejado |
+| IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Em desenvolvimento |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Atalho "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |

@@ -1,3 +1,3 @@
 tipo: feat
 
-- Base da sala online, ainda sem tela.
+- Impostor online: cada um vê o papel e vota no próprio celular.

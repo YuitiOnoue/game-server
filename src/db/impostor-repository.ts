@@ -22,6 +22,7 @@ import {
   type ImpostorGame,
   type SecretWord,
 } from '../domain/impostor';
+import { aplicarAcaoImpostor, type AcaoImpostor } from '../domain/online/impostor';
 import type { Random } from '../domain/random';
 import type { PlayerId } from '../domain/teams';
 import { dictionaryWordsQuery, drawDictionaryWord } from './dictionary-repository';
@@ -144,13 +145,27 @@ export function updateImpostorGame(
   });
 }
 
-/** "Confirmar" na tela de revelação (IMP-02.2). */
+/** "Confirmar" na tela de revelação (IMP-02.2) do jogador mostrado (o próximo, sem `playerId`). */
 export function confirmImpostorReveal(
   db: Database,
   gameId: number,
+  playerId?: PlayerId,
   random: Random = Math.random,
 ): ImpostorGame {
-  return updateImpostorGame(db, gameId, (game) => confirmReveal(game, random));
+  return updateImpostorGame(db, gameId, (game) => confirmReveal(game, random, playerId));
+}
+
+/** Resposta do aparelho de um jogador no modo online (IMP-10.1, IMP-10.4). Salva na hora. */
+export function applyImpostorOnline(
+  db: Database,
+  gameId: number,
+  playerId: PlayerId,
+  acao: AcaoImpostor,
+  random: Random = Math.random,
+): ImpostorGame {
+  return updateImpostorGame(db, gameId, (game) =>
+    aplicarAcaoImpostor(game, playerId, acao, random),
+  );
 }
 
 /** Resultado da votação aberta: o eliminado ou `null` para ninguém (IMP-05.1). */
@@ -286,14 +301,15 @@ export function cancelImpostorClosedVote(db: Database, gameId: number): Impostor
   return updateImpostorGame(db, gameId, cancelClosedVote);
 }
 
-/** Voto secreto do eleitor da vez (IMP-05.2). Salvo na hora (IMP-08.1). */
+/** Voto secreto do eleitor mostrado (IMP-05.2; o da vez, sem `voterId`). Salvo na hora (IMP-08.1). */
 export function castImpostorBallot(
   db: Database,
   gameId: number,
   targetId: PlayerId,
+  voterId?: PlayerId,
   random: Random = Math.random,
 ): ImpostorGame {
-  return updateImpostorGame(db, gameId, (game) => castBallot(game, targetId, random));
+  return updateImpostorGame(db, gameId, (game) => castBallot(game, targetId, random, voterId));
 }
 
 /** IMP-08.1: guarda quanto falta no timer, para retomar pausado. */

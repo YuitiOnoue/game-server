@@ -6,7 +6,7 @@ import {
   useNavigation,
   usePreventRemove,
 } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -40,6 +40,7 @@ import {
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
+import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
@@ -93,6 +94,15 @@ export default function SessionMenuScreen() {
     [sessionId, players],
   );
   const lastDraw = useLastDraw(db, sessionId);
+  // Impostor no modo online (IMP-10): segredos e votos nos aparelhos conectados.
+  const impostorNameOf = useCallback(
+    (playerId: number) =>
+      players.find((p) => p.id === playerId)?.name ??
+      activeImpostor?.state.names?.[playerId] ??
+      'Jogador removido',
+    [players, activeImpostor],
+  );
+  useImpostorOnline(db, sessionId, activeImpostor, impostorNameOf);
 
   // RF-01.14: a seta do topo e o voltar do Android pedem confirmação antes de ir para a
   // tela inicial. Só vale com o menu em foco: "Trocar sessão" limpa a pilha com o menu

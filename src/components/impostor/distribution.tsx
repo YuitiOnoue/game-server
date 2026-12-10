@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { RemoteWait } from '@/components/impostor/remote-wait';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { nextToReveal, revealFor, type ImpostorGame } from '@/domain/impostor';
+import {
+  nextToReveal,
+  pendingReveals,
+  revealFor,
+  seenOf,
+  type ImpostorGame,
+} from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 import { useTheme } from '@/hooks/use-theme';
@@ -15,27 +22,44 @@ import { useTheme } from '@/hooks/use-theme';
  * Distribuição secreta (IMP-02.2): passe o celular, deslize, veja a palavra ou o
  * papel de impostor e confirme. O segredo nunca fica salvo como "aberto": ao
  * voltar ou minimizar, a tela volta para "Passe o celular" (IMP-08.2, IMP-09.1).
+ * Com a sala online, quem tem aparelho conectado vê o papel nele (IMP-10.1): o host só espera.
  */
 export function Distribution({
   game,
   nameOf,
   onConfirm,
+  remote = [],
 }: {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
-  onConfirm: () => void;
+  onConfirm: (playerId: PlayerId) => void;
+  /** Jogadores com aparelho conectado na sala online (IMP-10.1). */
+  remote?: PlayerId[];
 }) {
   const theme = useTheme();
   const [openFor, setOpenFor] = useState<PlayerId | null>(null);
+  const [allHere, setAllHere] = useState(false);
   useHideSecret(() => setOpenFor(null));
-  const playerId = nextToReveal(game);
-  if (playerId == null) return null;
+  const seen = seenOf(game).length;
+  const playerId = nextToReveal(game, allHere ? [] : remote);
+  if (playerId == null) {
+    const pending = pendingReveals(game);
+    if (pending.length === 0) return null;
+    return (
+      <RemoteWait
+        title="Cada um vê o papel no próprio celular"
+        progress={`${seen} de ${game.participants.length} já viram`}
+        waitingFor={pending.map(nameOf)}
+        onUseThisPhone={() => setAllHere(true)}
+      />
+    );
+  }
 
   if (openFor !== playerId) {
     return (
       <PassPhone
         name={nameOf(playerId)}
-        note={`${game.revealed + 1} de ${game.participants.length}`}
+        note={`${seen + 1} de ${game.participants.length}`}
         onReveal={() => setOpenFor(playerId)}
       />
     );
@@ -86,7 +110,7 @@ export function Distribution({
           label="Confirmar"
           onPress={() => {
             setOpenFor(null);
-            onConfirm();
+            onConfirm(playerId);
           }}
         />
       </View>
