@@ -71,7 +71,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 
 **Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
-**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma da prévia dos testes de ponta a ponta). A sala recomendada é um **Cloudflare Worker com Durable Object** por código de sala, via WebSocket, que só repassa mensagens entre o host e os convidados. Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
+**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma da prévia dos testes de ponta a ponta). A sala é um **Durable Object da Cloudflare** por código de sala, no mesmo Worker da versão web, via WebSocket, que só repassa mensagens entre o host e os convidados. Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
 
 ## 7. Roadmap em fases
 
@@ -159,6 +159,6 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 
 ## 9. Itens em aberto / decisões futuras
 
-Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela (provedor da sala online em [modo-online.md](funcionalidades/modo-online.md#itens-em-aberto)).
+Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela.
 
 1. **Identidade.** Nome do app e identidade visual.
