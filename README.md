@@ -114,13 +114,15 @@ Passos da rede espelhada:
 
 - Os testes de ponta a ponta sobem o servidor de desenvolvimento sozinhos (ou reaproveitam um já aberto na porta 8081). Cada teste começa com o banco vazio, e rodam 2 por vez.
 - Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`.
-- Os testes rodam no Chrome (Pixel 7) e no Safari/WebKit (iPhone 15). Para um só: `npm run test:e2e -- --project=chromium`.
+- Os testes rodam no Chrome (Pixel 7) e no Safari/WebKit (iPhone 15). Para um só: `npm run test:e2e -- --project=chromium`. Na CI, só o Chrome roda em cada PR.
 - Na primeira vez, instale os navegadores do Playwright: `npx playwright install chromium webkit`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium webkit`.
 - Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.
 
 ## Integração contínua
 
-O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright em outros dois (Chrome e Safari/WebKit), em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). O job do WebKit ainda não é obrigatório: mostra a falha sem deixar a CI vermelha (veja os itens em aberto da [versão web](docs/requisitos/funcionalidades/versao-web.md#itens-em-aberto)). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
+O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome em outro, em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). PR ou push que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
+
+O Playwright no Safari/WebKit fica fora de cada PR enquanto testes conhecidos falham nele (veja os itens em aberto da [versão web](docs/requisitos/funcionalidades/versao-web.md#itens-em-aberto)): rode à mão a Action **Safari (WebKit)** (`.github/workflows/safari.yml`) na aba Actions.
 
 **Versão web:** em todo push na `main`, depois que os dois jobs passam, o job `deploy-web` gera a web estática (`WEB_EXPORT=1 npx expo export --platform web`, pasta `dist/`, como aplicativo de página única: ver `app.config.js`) e publica na Cloudflare como Worker só de arquivos (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). Ele precisa dos segredos `CLOUDFLARE_API_TOKEN` (modelo "Edit Cloudflare Workers") e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `WEB_EXPORT=1 npx expo export --platform web` e `npx wrangler@4 dev`.
 
@@ -139,8 +141,8 @@ O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest nu
 | `npm test` | Testes unitários e de integração (Jest) |
 | `npm run test:e2e` | Testes de ponta a ponta (Playwright) |
 | `npm run check:docs` | Confere links e IDs de requisitos nos docs |
-| `npm run check:version` | Confere se a versão do app bate com o tipo do PR (`feat`, `fix`…) |
-| `npm run version:bump` | Grava a versão certa para o tipo do PR |
+| `npm run check:changes` | Confere o tipo do PR (`feat`, `fix`…) e o fragmento de novidades em `.changes/` |
+| `npm run change` | Grava o fragmento de novidades do PR em `.changes/` |
 | `npm run db:generate` | Gera uma nova migração a partir de `src/db/schema.ts` |
 
 ## Versionamento
@@ -150,21 +152,20 @@ O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a 
 - **Build (versionCode):** fica guardado no EAS (`appVersionSource: remote`) e sobe sozinho a cada build dos perfis `preview` e `production`. Não há número de build no repositório.
 - **Na tela inicial:** o rodapé mostra versão e build, ex.: "v0.6.0 (build 12)" (RNF-09). Tocar nele abre a tela Novidades (RNF-10).
 
-**O tipo do PR decide a versão.** O título do PR começa com um tipo do [Conventional Commits](https://www.conventionalcommits.org/pt-br/), e a versão do PR precisa ser exatamente a da `main` com o incremento do tipo:
+**O tipo do PR decide a versão, mas nenhum PR mexe nela.** O título do PR começa com um tipo do [Conventional Commits](https://www.conventionalcommits.org/pt-br/). A versão e o `CHANGELOG.md` só mudam no **PR de release**, montado por uma Action; assim, PRs em paralelo não entram em conflito por causa da versão.
 
-| Tipo no título | Quando usar | Versão (a partir de 0.8.0) |
+| Tipo no título | Quando usar | No próximo PR de release |
 |---|---|---|
-| `feat:` | Funcionalidade nova | Sobe o minor: 0.9.0 |
-| `fix:`, `perf:`, `refactor:` | Correção, desempenho, refatoração, atualização de biblioteca | Sobe o patch: 0.8.1 |
-| `docs:`, `chore:`, `test:`, `ci:` | Docs, testes, scripts, CI: nada muda no app instalado | Fica igual |
+| `feat:` | Funcionalidade nova | Sobe o minor: 0.8.0 → 0.9.0 |
+| `fix:`, `perf:`, `refactor:` | Correção, desempenho, refatoração, atualização de biblioteca | Sobe o patch: 0.8.0 → 0.8.1 |
+| `docs:`, `chore:`, `test:`, `ci:` | Docs, testes, scripts, CI: nada muda no app instalado | Nada |
 
 - Escopo opcional entre parênteses: `fix(dedos): círculo fora do lugar`. O número não acompanha o número da fase do roadmap.
-- **Novidades (`CHANGELOG.md`):** todo PR que sobe a versão traz uma linha curta (até 80 caracteres), em português, para quem usa o app: o que a pessoa vê de diferente, sem IDs nem nomes do código. Ex.: "Roleta com pesos." O app mostra esse arquivo na tela Novidades (RNF-10).
-- `npm run version:bump -- feat "Roleta com pesos."` grava a versão certa no `app.json`, no `package.json` e no `package-lock.json` e a seção da versão no `CHANGELOG.md`, com a frase. Sem o tipo, usa o do último commit. Ele parte da versão e do `CHANGELOG.md` da `main`, então, se outro PR entrou antes, faça merge da `main` e rode `npm run version:bump` de novo: as linhas do PR passam para a versão nova sozinhas. Para mais de uma linha, edite a seção à mão.
-- **PRs abertos se atualizam sozinhos:** a cada push na `main`, a Action `.github/workflows/atualizar-prs.yml` (`scripts/update-prs.mjs`) procura os PRs abertos que ficaram com a versão velha ou com conflito só na versão e no `CHANGELOG.md`. Em cada um, faz o merge da `main` e roda o `version:bump`, num commit feito pela API (assinado pelo GitHub), e dispara a CI de novo. Conflito em outro arquivo fica para quem cuida do PR. Também dá para rodar à mão na aba Actions, com o número de um PR.
-- A Action `.github/workflows/versao.yml` roda `npm run check:version` em todo PR, inclusive quando o título muda. Ela falha se o título não tiver tipo, se a versão não bater com o tipo, se um PR que sobe a versão não trouxer a seção dela no `CHANGELOG.md` (ou trouxer linha com mais de 80 caracteres) ou se um PR `docs`/`chore`/`test`/`ci` mexer no app (`src/` fora dos testes, `assets/`, `drizzle/`, `app.json`, `eas.json`, `CHANGELOG.md`, configs do Babel e do Metro ou as dependências do `package.json`). Ela também põe no PR o rótulo `tipo: …`.
+- **Fragmento de novidades:** todo PR `feat`, `fix`, `perf` ou `refactor` traz um arquivo novo em `.changes/` com o tipo e uma linha curta (até 80 caracteres), em português, para quem usa o app: o que a pessoa vê de diferente, sem IDs nem nomes do código. Ex.: "Roleta com pesos." `npm run change -- feat "Roleta com pesos."` grava `.changes/<branch>.md`; rodar de novo acrescenta outra linha no mesmo arquivo.
+- A Action `.github/workflows/versao.yml` roda `npm run check:changes` em todo PR, inclusive quando o título muda. Ela falha se o título não tiver tipo, se um PR que muda o app não trouxer fragmento com o mesmo incremento do título (ou trouxer linha com mais de 80 caracteres), se um PR mexer na versão ou no `CHANGELOG.md` ou se um PR `docs`/`chore`/`test`/`ci` mexer no app (`src/` fora dos testes, `assets/`, `drizzle/`, `app.json`, `eas.json`, `CHANGELOG.md`, configs do Babel e do Metro ou as dependências do `package.json`). Ela também põe no PR o rótulo `tipo: …`.
+- **PR de release:** a cada push na `main`, a Action `.github/workflows/release.yml` (`scripts/release-pr.mjs`) junta os fragmentos que estão na `main`, sobe a versão pelo maior tipo (algum `feat` sobe o minor; senão, o patch), põe a seção da versão no topo do `CHANGELOG.md` e apaga os fragmentos. Tudo vai num commit feito pela API (assinado pelo GitHub) no branch `release/proxima`, refeito sempre a partir da `main`, e no PR "chore(release): versão X.Y.Z", aberto para o Yuiti. Ninguém edita esse PR à mão: para mudar uma linha, edite o fragmento num PR normal. Ele não roda a CI (o GitHub não dispara Actions para PRs abertos pela própria Action); a CI roda na `main` depois do merge, antes de publicar a versão web. Para a Action abrir o PR, fica ligada a opção "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General).
 
-No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são técnicas, para quem desenvolve; para quem usa o app, o registro é o `CHANGELOG.md`. Em seguida, a Action `.github/workflows/apk.yml` gera o APK de prévia no próprio runner do GitHub (`eas build --local`, com a chave de assinatura e o versionCode do EAS, sem gastar a cota de builds na nuvem da Expo) e o anexa ao Release como `auxiliar-de-jogos-X.Y.Z.apk`. Ela precisa do segredo `EXPO_TOKEN` no repositório (Settings → Secrets and variables → Actions) e também pode ser disparada à mão na aba Actions.
+**Publicar uma versão é fazer o merge (squash) do PR de release**, quando quiser: várias funcionalidades podem sair juntas. Até lá, a `main` e a versão web continuam com o número da última versão. No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são técnicas, para quem desenvolve; para quem usa o app, o registro é o `CHANGELOG.md`. Em seguida, a Action `.github/workflows/apk.yml` gera o APK de prévia no próprio runner do GitHub (`eas build --local`, com a chave de assinatura e o versionCode do EAS, sem gastar a cota de builds na nuvem da Expo) e o anexa ao Release como `auxiliar-de-jogos-X.Y.Z.apk`. Ela precisa do segredo `EXPO_TOKEN` no repositório (Settings → Secrets and variables → Actions) e também pode ser disparada à mão na aba Actions.
 
 Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions (sem Release da versão, o `.apk` fica nos artefatos da execução). O build na nuvem da Expo (`npx eas-cli@latest build --profile preview --platform android`) gasta a cota mensal do plano grátis e não é usado.
 
@@ -180,6 +181,7 @@ Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions
 ├── public/                  # arquivos copiados como estão na versão web (ex.: _headers)
 ├── scripts/                 # scripts do projeto (ex.: checagem dos docs)
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
+├── .changes/                # fragmentos de novidades dos PRs, juntados pelo PR de release
 ├── CHANGELOG.md             # novidades de cada versão, mostradas no app (RNF-10)
 ├── wrangler.jsonc           # publicação da versão web na Cloudflare (RF-15)
 └── src/

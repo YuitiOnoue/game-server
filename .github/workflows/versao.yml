@@ -1,20 +1,14 @@
-# Confere se a versão do PR bate com o tipo do título e põe o rótulo do tipo,
-# usado para separar as notas do Release (README, seção "Versionamento").
-# Roda também quando o título muda.
+# Confere o tipo do título do PR e o fragmento de novidades em .changes/ (npm run
+# check:changes) e põe o rótulo do tipo, usado para separar as notas do Release
+# (README, seção "Versionamento"). Roda também quando o título muda.
 name: Versão
 
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
-  # Disparada pela Action "Atualizar PRs" depois de atualizar um PR.
-  workflow_dispatch:
-    inputs:
-      pr:
-        description: Número do PR
-        required: true
 
 concurrency:
-  group: versao-${{ github.event.pull_request.number || inputs.pr }}
+  group: versao-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -23,24 +17,22 @@ permissions:
 
 jobs:
   versao:
-    name: Versão bate com o tipo do PR
+    name: Tipo do PR e novidades
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       GH_TOKEN: ${{ github.token }}
       PR_TITLE: ${{ github.event.pull_request.title }}
-      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-      BASE_REF: origin/${{ github.base_ref || 'main' }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      HEAD_REF: ${{ github.head_ref }}
+      BASE_REF: origin/${{ github.base_ref }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Título do PR (quando disparada à mão)
-        if: github.event_name == 'workflow_dispatch'
-        run: echo "PR_TITLE=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .title | tr -d "\n\r")" >> "$GITHUB_ENV"
       - run: git fetch --depth=1 origin "${BASE_REF#origin/}"
-      - run: node scripts/check-version.mjs
+      - run: node scripts/check-changes.mjs
       - name: Rótulo do tipo
         if: always()
         run: |

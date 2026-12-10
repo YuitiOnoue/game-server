@@ -4,7 +4,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Disparada pela Action "Atualizar PRs" depois de atualizar um PR.
   workflow_dispatch:
 
 concurrency:
@@ -14,6 +13,7 @@ concurrency:
 # Nenhum job grava no repositório: o token da Action fica só com leitura.
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   checks:
@@ -33,18 +33,47 @@ jobs:
       - run: npm run check:docs
       - run: npm test -- --ci
 
-  # Chrome (obrigatório) e Safari/WebKit (RF-15.2). O WebKit ainda não bloqueia o PR: a
-  # falha aparece no job dele, mas não deixa a CI vermelha, até o Safari ser conferido num
-  # iPhone de verdade (versao-web.md, itens em aberto).
+  # PR ou push só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app:
+  # pula o Playwright e, na main, a publicação da versão web.
+  changes:
+    name: O que mudou
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.files.outputs.app }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          files=""
+          if [ -n "$PR" ]; then
+            for page in 1 2 3; do
+              files+="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" --jq '.[].filename' || echo ERRO)"$'\n'
+            done
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ]; then
+            files="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --jq '.files[].filename' || echo ERRO)"
+          fi
+          files="$(printf '%s\n' "$files" | sed '/^$/d')"
+          echo "$files"
+          if [ -z "$files" ] || printf '%s\n' "$files" | grep -qvE '\.md$' || printf '%s\n' "$files" | grep -qx 'CHANGELOG.md'; then
+            echo "app=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Só docs: o Playwright fica de fora."
+            echo "app=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Só no Chrome. O Safari/WebKit (RF-15.2) roda à mão na Action "Safari (WebKit)"
+  # (safari.yml) até os testes passarem nele (versao-web.md, itens em aberto).
   e2e:
-    name: Playwright (${{ matrix.project == 'webkit' && 'Safari, não obrigatório' || 'prévia web' }})
+    name: Playwright (prévia web)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    continue-on-error: ${{ matrix.project == 'webkit' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chromium, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -60,26 +89,27 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps ${{ matrix.project }}
+        run: npx playwright install --with-deps chromium
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps ${{ matrix.project }}
-      - run: npm run test:e2e -- --project=${{ matrix.project }}
+        run: npx playwright install-deps chromium
+      - run: npm run test:e2e -- --project=chromium
         env:
           CI: 'true'
       - if: ${{ !success() }}
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report
           path: |
             playwright-report/
             test-results/
           retention-days: 7
 
   # Versão web (RF-15.1, RF-15.10): cada push na main publica o export estático na Cloudflare,
-  # depois que as checagens e o Playwright passam. Precisa dos segredos CLOUDFLARE_API_TOKEN e
-  # CLOUDFLARE_ACCOUNT_ID; a configuração do Worker fica em wrangler.jsonc.
+  # depois que as checagens e o Playwright passam; push só de docs não publica. Precisa dos
+  # segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID; a configuração do Worker fica em
+  # wrangler.jsonc.
   deploy-web:
     name: Publicar versão web
     needs: [checks, e2e]

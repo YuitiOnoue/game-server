@@ -58,8 +58,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
     "check:docs": "node scripts/check-docs.mjs",
-    "check:version": "node scripts/check-version.mjs",
-    "version:bump": "node scripts/version-bump.mjs",
+    "check:changes": "node scripts/check-changes.mjs",
+    "change": "node scripts/change.mjs",
     "test": "jest",
     "db:generate": "drizzle-kit generate",
     "test:e2e": "playwright test"
