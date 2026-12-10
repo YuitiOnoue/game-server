@@ -1,0 +1,278 @@
+import { getTableColumns, getTableName, type Column } from 'drizzle-orm';
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
+
+import journal from '../../drizzle/meta/_journal.json';
+import * as schema from './schema';
+import type { AppDatabase as Database } from './types';
+
+/**
+ * Cópia de segurança em arquivo (RF-15.9). O arquivo é um JSON só com dados: nada nele vira
+ * código ou SQL. Ao importar, cada tabela e cada campo é conferido contra o schema do app
+ * (nome, tipo, opções permitidas, obrigatório, tamanho) antes de gravar; qualquer coisa fora
+ * disso recusa o arquivo inteiro, e o banco fica como estava.
+ */
+
+/** Tabelas na ordem de gravação: quem é referenciado vem antes de quem referencia. */
+export const BACKUP_TABLES: readonly SQLiteTable[] = [
+  schema.sessions,
+  schema.players,
+  schema.teamDrawSettings,
+  schema.teamDraws,
+  schema.teamDrawMembers,
+  schema.customDice,
+  schema.diceSelections,
+  schema.diceRolls,
+  schema.presets,
+  schema.matches,
+  schema.impostorSettings,
+  schema.impostorGames,
+  schema.impostorWords,
+  schema.externalResults,
+  schema.counterTypes,
+  schema.timerStates,
+  schema.wheelLists,
+  schema.wheelStates,
+  schema.fodinhaGames,
+  schema.fodinhaResults,
+  schema.dictionaryWords,
+  schema.dictionaryDraws,
+  schema.appSettings,
+  schema.characterLists,
+  schema.characterDrawSettings,
+  schema.characterDraws,
+];
+
+const APP_ID = 'auxiliar-de-jogos';
+const FILE_TYPE = 'copia-de-seguranca';
+/** Versão do formato do arquivo; muda só se a estrutura do JSON mudar. */
+const FORMAT_VERSION = 1;
+/** Quantas migrações o banco do app tem: diz de que versão do banco a cópia veio. */
+export const DATABASE_VERSION = journal.entries.length;
+
+/** Limites contra arquivos montados para travar o app. */
+export const MAX_FILE_CHARS = 20_000_000;
+const MAX_TEXT_CHARS = 20_000;
+const MAX_ROWS_PER_TABLE = 100_000;
+const MAX_JSON_DEPTH = 32;
+
+export class BackupError extends Error {
+  constructor(
+    message: string,
+    /** Detalhe técnico, para testes e depuração; não aparece na tela. */
+    readonly detail?: string,
+  ) {
+    super(message);
+    this.name = 'BackupError';
+  }
+}
+
+const NOT_A_BACKUP = 'Esse arquivo não é uma cópia de segurança do Auxiliar de Jogos.';
+const NEWER_BACKUP =
+  'Essa cópia foi feita numa versão mais nova do app. Atualize o app e tente de novo.';
+const DAMAGED = 'O arquivo da cópia está danificado ou foi alterado.';
+
+type Row = Record<string, unknown>;
+
+export type BackupFile = {
+  app: typeof APP_ID;
+  tipo: typeof FILE_TYPE;
+  formato: number;
+  banco: number;
+  versaoApp: string | null;
+  criadaEm: string;
+  tabelas: Record<string, Row[]>;
+};
+
+/** Cópia validada, pronta para gravar. */
+export type ParsedBackup = {
+  criadaEm: string;
+  versaoApp: string | null;
+  rows: Map<SQLiteTable, Row[]>;
+  /** Quantas sessões a cópia tem, para a confirmação. */
+  sessionCount: number;
+};
+
+/** Lê todas as tabelas e monta o arquivo. Datas viram milissegundos. */
+export function createBackup(
+  db: Database,
+  appVersion: string | null,
+  now = new Date(),
+): BackupFile {
+  const tabelas: Record<string, Row[]> = {};
+  for (const table of BACKUP_TABLES) {
+    const rows = db.select().from(table).all() as Row[];
+    tabelas[getTableName(table)] = rows.map((row) => {
+      const out: Row = {};
+      for (const [key, value] of Object.entries(row)) {
+        out[key] = value instanceof Date ? value.getTime() : value;
+      }
+      return out;
+    });
+  }
+  return {
+    app: APP_ID,
+    tipo: FILE_TYPE,
+    formato: FORMAT_VERSION,
+    banco: DATABASE_VERSION,
+    versaoApp: appVersion,
+    criadaEm: now.toISOString(),
+    tabelas,
+  };
+}
+
+/** Nome do arquivo baixado: auxiliar-de-jogos-AAAA-MM-DD.json, no dia local. */
+export function backupFileName(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${APP_ID}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+}
+
+function isPlainObject(value: unknown): value is Row {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function jsonDepth(value: unknown, depth = 0): number {
+  if (depth > MAX_JSON_DEPTH) return depth;
+  if (Array.isArray(value)) {
+    return value.reduce<number>((max, item) => Math.max(max, jsonDepth(item, depth + 1)), depth);
+  }
+  if (isPlainObject(value)) {
+    return Object.values(value).reduce<number>(
+      (max, item) => Math.max(max, jsonDepth(item, depth + 1)),
+      depth,
+    );
+  }
+  return depth;
+}
+
+/** Confere um campo contra a coluna do schema e devolve o valor como o Drizzle espera. */
+function convertValue(column: Column, value: unknown, where: string): unknown {
+  if (value === null) {
+    if (column.notNull) throw new BackupError(DAMAGED, `${where}: obrigatório`);
+    return null;
+  }
+  switch (column.columnType) {
+    case 'SQLiteInteger':
+      if (typeof value === 'number' && Number.isSafeInteger(value)) return value;
+      break;
+    case 'SQLiteTimestamp':
+      if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+        return new Date(value);
+      }
+      break;
+    case 'SQLiteBoolean':
+      if (typeof value === 'boolean') return value;
+      break;
+    case 'SQLiteText': {
+      if (typeof value !== 'string' || value.length > MAX_TEXT_CHARS) break;
+      const allowed = column.enumValues;
+      if (allowed && allowed.length > 0 && !allowed.includes(value)) break;
+      return value;
+    }
+    case 'SQLiteTextJson':
+      if (jsonDepth(value) <= MAX_JSON_DEPTH) return value;
+      break;
+    default:
+      // Tipo de coluna novo no schema: a cópia precisa aprender a conferir antes de aceitar.
+      throw new BackupError(DAMAGED, `${where}: tipo ${column.columnType} sem conferência`);
+  }
+  throw new BackupError(DAMAGED, `${where}: valor inválido`);
+}
+
+function convertRow(table: SQLiteTable, raw: unknown, where: string): Row {
+  if (!isPlainObject(raw)) throw new BackupError(DAMAGED, `${where}: linha não é objeto`);
+  const columns = getTableColumns(table) as Record<string, Column>;
+  for (const key of Object.keys(raw)) {
+    if (!Object.hasOwn(columns, key)) throw new BackupError(DAMAGED, `${where}: campo ${key}`);
+  }
+  const row: Row = {};
+  for (const [key, column] of Object.entries(columns)) {
+    if (!Object.hasOwn(raw, key)) {
+      // Campo criado depois da versão da cópia: fica com o padrão do banco.
+      if (column.notNull && !column.hasDefault) {
+        throw new BackupError(DAMAGED, `${where}.${key}: faltando`);
+      }
+      continue;
+    }
+    row[key] = convertValue(column, raw[key], `${where}.${key}`);
+  }
+  return row;
+}
+
+/** Lê o texto do arquivo e confere tudo. Lança `BackupError` com a frase para a tela. */
+export function parseBackup(text: string): ParsedBackup {
+  if (text.length > MAX_FILE_CHARS) throw new BackupError(NOT_A_BACKUP, 'arquivo grande demais');
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new BackupError(NOT_A_BACKUP, 'não é JSON');
+  }
+  if (!isPlainObject(data) || data.app !== APP_ID || data.tipo !== FILE_TYPE) {
+    throw new BackupError(NOT_A_BACKUP, 'identificação');
+  }
+  const { formato, banco, versaoApp, criadaEm, tabelas } = data;
+  if (typeof formato !== 'number' || typeof banco !== 'number' || !Number.isInteger(banco)) {
+    throw new BackupError(DAMAGED, 'cabeçalho');
+  }
+  if (formato > FORMAT_VERSION || banco > DATABASE_VERSION) {
+    throw new BackupError(NEWER_BACKUP, `formato ${formato}, banco ${banco}`);
+  }
+  if (formato !== FORMAT_VERSION || banco < 1) throw new BackupError(DAMAGED, 'cabeçalho');
+  if (typeof criadaEm !== 'string' || Number.isNaN(Date.parse(criadaEm))) {
+    throw new BackupError(DAMAGED, 'criadaEm');
+  }
+  if (versaoApp !== null && (typeof versaoApp !== 'string' || versaoApp.length > 50)) {
+    throw new BackupError(DAMAGED, 'versaoApp');
+  }
+  if (!isPlainObject(tabelas)) throw new BackupError(DAMAGED, 'tabelas');
+
+  const byName = new Map(BACKUP_TABLES.map((table) => [getTableName(table), table]));
+  for (const name of Object.keys(tabelas)) {
+    if (!byName.has(name)) throw new BackupError(DAMAGED, `tabela ${name}`);
+  }
+
+  const rows = new Map<SQLiteTable, Row[]>();
+  for (const [name, table] of byName) {
+    // Tabela que não existia na versão da cópia: fica vazia.
+    const list = Object.hasOwn(tabelas, name) ? tabelas[name] : [];
+    if (!Array.isArray(list) || list.length > MAX_ROWS_PER_TABLE) {
+      throw new BackupError(DAMAGED, `tabela ${name}`);
+    }
+    rows.set(
+      table,
+      list.map((raw, index) => convertRow(table, raw, `${name}[${index}]`)),
+    );
+  }
+
+  return {
+    criadaEm,
+    versaoApp: versaoApp as string | null,
+    rows,
+    sessionCount: rows.get(schema.sessions)?.length ?? 0,
+  };
+}
+
+/** Linhas por comando INSERT: bem abaixo do limite de parâmetros do SQLite. */
+const INSERT_CHUNK = 50;
+
+/**
+ * Troca todos os dados do app pelos da cópia, numa transação só: se algo falhar (ex.: um
+ * jogador de uma sessão que não está no arquivo), nada muda.
+ */
+export function restoreBackup(db: Database, backup: ParsedBackup): void {
+  try {
+    db.transaction((tx) => {
+      for (const table of [...BACKUP_TABLES].reverse()) tx.delete(table).run();
+      for (const table of BACKUP_TABLES) {
+        const list = backup.rows.get(table) ?? [];
+        for (let i = 0; i < list.length; i += INSERT_CHUNK) {
+          tx.insert(table)
+            .values(list.slice(i, i + INSERT_CHUNK) as never)
+            .run();
+        }
+      }
+    });
+  } catch (error) {
+    throw new BackupError(DAMAGED, error instanceof Error ? error.message : String(error));
+  }
+}

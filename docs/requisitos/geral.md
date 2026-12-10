@@ -104,6 +104,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
+   ├─ "Cópia de segurança" (só na versão web) ──► [Exportar / Importar] ──► "Importar": confirmação ──► [Tela inicial]
    ├─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
    └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
                         │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
