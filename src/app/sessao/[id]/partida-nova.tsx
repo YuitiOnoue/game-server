@@ -18,6 +18,7 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
 import {
@@ -26,7 +27,7 @@ import {
   MatchError,
   startMatch,
 } from '@/db/matches-repository';
-import { listPresets } from '@/db/presets-repository';
+import { createPreset, listPresets } from '@/db/presets-repository';
 import {
   fodinhaGames,
   matches,
@@ -43,9 +44,14 @@ import {
   MAX_FODINHA_LIVES,
   MIN_FODINHA_LIVES,
 } from '@/domain/fodinha';
-import { canOfferImpostor, canOfferSecretPlace, SECRET_PLACE_PRESET } from '@/domain/impostor';
+import { canOfferImpostor, canOfferImpostorPreset } from '@/domain/impostor';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
-import { FREE_MATCH_CONFIG, MAX_PRESET_NAME } from '@/domain/preset';
+import {
+  DEFAULT_PRESET_CONFIG,
+  FREE_MATCH_CONFIG,
+  MAX_PRESET_NAME,
+  presetNameErrorMessage,
+} from '@/domain/preset';
 import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -56,8 +62,6 @@ const CUSTOM = 0;
 const IMPOSTOR = -1;
 /** Valor da opção do jogo pronto Fodinha (FOD-01.1): também não é partida de placar. */
 const FODINHA = -2;
-/** Valor do atalho Local secreto (LOC-09): o Impostor com lugares, sem dica e com a lista. */
-const SECRET_PLACE = -3;
 
 /**
  * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
@@ -96,12 +100,16 @@ export default function NewMatchScreen() {
   const [gameName, setGameName] = useState('');
   const [form, setForm] = useState<MatchForm>(() => formFromConfig(FREE_MATCH_CONFIG, 'list'));
   const [error, setError] = useState<string | null>(null);
+  const [savedPreset, setSavedPreset] = useState<string | null>(null);
 
   const choosePreset = (value: number) => {
     setPresetId(value);
     setError(null);
-    if (value === IMPOSTOR || value === FODINHA || value === SECRET_PLACE) return;
+    setSavedPreset(null);
+    if (value === IMPOSTOR || value === FODINHA) return;
     const preset = presetList.find((p) => p.id === value);
+    // Preset do Impostor (RF-10.9): a configuração vai para o ImpostorSetup.
+    if (preset?.config.impostor) return;
     if (!preset) {
       // Voltar para Partida livre recomeça da configuração dela (RF-10.4).
       setGameName('');
@@ -112,6 +120,8 @@ export default function NewMatchScreen() {
     setForm(formFromConfig(preset.config.match, preset.config.order));
   };
 
+  // RF-10.9: preset do Impostor escolhido (ex.: Local secreto, LOC-09).
+  const impostorPreset = presetList.find((p) => p.id === presetId && p.config.impostor);
   const endValid = endValueOf(form) !== null;
   const config = configFromForm(form);
   const blockedByTeams = needsTeams(config) && !hasTeams;
@@ -123,6 +133,30 @@ export default function NewMatchScreen() {
       pathname: '/sessao/[id]/partida',
       params: { id: String(sessionId), matchId: String(matchId) },
     });
+
+  /**
+   * RF-10.10: guarda a configuração da Partida livre como um preset novo, com o nome
+   * do jogo, e passa a partida a vir dele.
+   */
+  const saveAsPreset = () => {
+    const result = createPreset(db, gameName, {
+      ...DEFAULT_PRESET_CONFIG,
+      match: config,
+      order: form.order,
+    });
+    if (!result.ok) {
+      setError(
+        result.error === 'empty'
+          ? 'Escreva o nome do jogo para salvar o preset.'
+          : presetNameErrorMessage[result.error],
+      );
+      return;
+    }
+    setError(null);
+    setPresetId(result.id);
+    setGameName(gameName.trim().replace(/\s+/g, ' '));
+    setSavedPreset(gameName.trim().replace(/\s+/g, ' '));
+  };
 
   const start = () => {
     try {
@@ -168,13 +202,17 @@ export default function NewMatchScreen() {
             options={[
               { value: CUSTOM, label: 'Partida livre' },
               // Só os presets marcados para aparecer aqui (RF-10.8).
-              ...presetList.filter((p) => !p.hidden).map((p) => ({ value: p.id, label: p.name })),
+              // Presets do Impostor só com jogadores suficientes (RF-10.9).
+              ...presetList
+                .filter(
+                  (p) =>
+                    !p.hidden &&
+                    (!p.config.impostor ||
+                      canOfferImpostorPreset(p.config.impostor, players.length)),
+                )
+                .map((p) => ({ value: p.id, label: p.name })),
               // Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores.
               ...(canOfferImpostor(players.length) ? [{ value: IMPOSTOR, label: 'Impostor' }] : []),
-              // Atalho Local secreto (LOC-09): a partir de 4 jogadores.
-              ...(canOfferSecretPlace(players.length)
-                ? [{ value: SECRET_PLACE, label: 'Local secreto' }]
-                : []),
               // Jogo pronto Fodinha (FOD-01.1): a partir de 2 jogadores.
               ...(canOfferFodinha(players.length) ? [{ value: FODINHA, label: 'Fodinha' }] : []),
             ]}
@@ -208,11 +246,10 @@ export default function NewMatchScreen() {
                 </>
               )}
             </>
-          ) : presetId === SECRET_PLACE ? (
+          ) : impostorPreset ? (
             <ThemedText type="small" themeColor="textSecondary">
-              O Impostor com um lugar: todos recebem o mesmo lugar, menos o impostor (o espião), que
-              não ganha dica. Perguntas e respostas revelam quem não sabe onde está. A configuração
-              abaixo já vem pronta e os pontos são os do Impostor.
+              Preset do Impostor: a configuração abaixo vem do preset e o que mudar aqui vale só
+              para esta partida. Os pontos são os do Impostor.
             </ThemedText>
           ) : presetId === IMPOSTOR ? (
             <ThemedText type="small" themeColor="textSecondary">
@@ -250,15 +287,15 @@ export default function NewMatchScreen() {
               });
             }}
           />
-        ) : presetId === IMPOSTOR || presetId === SECRET_PLACE ? (
+        ) : presetId === IMPOSTOR || impostorPreset?.config.impostor ? (
           <>
-            {/* IMP-01.8: configura e começa o Impostor aqui mesmo; LOC-09 preenche o Local secreto. */}
-            {presetId === SECRET_PLACE ? (
+            {/* IMP-01.8: configura e começa o Impostor aqui mesmo; RF-10.9 preenche com o preset. */}
+            {impostorPreset?.config.impostor ? (
               <ImpostorSetup
-                key="local-secreto"
+                key={`preset-${impostorPreset.id}`}
                 sessionId={sessionId}
-                preset={SECRET_PLACE_PRESET}
-                startLabel="Começar Local secreto"
+                preset={impostorPreset.config.impostor}
+                startLabel={`Começar ${impostorPreset.name}`}
               />
             ) : (
               <ImpostorSetup key="impostor" sessionId={sessionId} />
@@ -299,6 +336,22 @@ export default function NewMatchScreen() {
               </>
             )}
             {error && <ThemedText themeColor="danger">{error}</ThemedText>}
+            {savedPreset && (
+              <ThemedText themeColor="textSecondary" accessibilityRole="alert">
+                {`Preset "${savedPreset}" salvo. Ele fica em Presets, na tela inicial.`}
+              </ThemedText>
+            )}
+
+            {/* RF-10.10: salvar a Partida livre como preset antes de começar. */}
+            {presetId === CUSTOM && (
+              <PrimaryButton
+                label="Salvar como preset"
+                icon={ACTION_ICONS.salvar}
+                variant="secondary"
+                disabled={!endValid}
+                onPress={saveAsPreset}
+              />
+            )}
 
             {sameGameMatch ? (
               <>

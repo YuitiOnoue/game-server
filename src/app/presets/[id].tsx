@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { ImpostorConfigFields, useImpostorCategories } from '@/components/impostor/config-fields';
 import {
   configFromForm,
   endValueOf,
@@ -15,6 +16,7 @@ import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
+import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -28,7 +30,21 @@ import {
   getPreset,
   updatePreset,
 } from '@/db/presets-repository';
-import { DEFAULT_PRESET_CONFIG, MAX_PRESET_NAME, presetNameErrorMessage } from '@/domain/preset';
+import {
+  maxPresetImpostors,
+  MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE,
+  minPlayersForPreset,
+  normalizePresetImpostorConfig,
+  type ImpostorPresetConfig,
+} from '@/domain/impostor';
+import {
+  DEFAULT_PRESET_CONFIG,
+  MAX_PRESET_NAME,
+  presetKindOf,
+  presetNameErrorMessage,
+  type PresetConfig,
+  type PresetKind,
+} from '@/domain/preset';
 import { MAX_WEIGHT, type RankingWeights } from '@/domain/ranking';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
@@ -39,7 +55,15 @@ const WEIGHT_LABELS: { key: keyof RankingWeights; label: string }[] = [
   { key: 'points', label: 'Pontos' },
 ];
 
-/** Criar ou editar um preset (RF-10.1, RF-10.2, RF-10.3). `id` = "novo" cria um. */
+const KINDS: SegmentOption<PresetKind>[] = [
+  { value: 'match', label: 'Partida com placar' },
+  { value: 'impostor', label: 'Impostor' },
+];
+
+/**
+ * Criar ou editar um preset (RF-10.1, RF-10.2, RF-10.3), de partida com placar ou do
+ * Impostor (RF-10.9). `id` = "novo" cria um.
+ */
 export default function PresetEditorScreen() {
   const theme = useTheme();
   const db = useDatabase();
@@ -52,21 +76,30 @@ export default function PresetEditorScreen() {
   const [name, setName] = useState(initial?.name ?? '');
   const [form, setForm] = useState<MatchForm>(() => formFromConfig(base.match, base.order));
   const [weights, setWeights] = useState<RankingWeights>(base.weights);
+  // RF-10.9: o tipo só é escolhido ao criar; depois fica fixo.
+  const [kind, setKind] = useState<PresetKind>(presetKindOf(base));
+  const [impostor, setImpostor] = useState<ImpostorPresetConfig>(() =>
+    normalizePresetImpostorConfig(base.impostor),
+  );
+  const categories = useImpostorCategories(impostor.impostorGetsHint);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [snapshot] = useState(() => JSON.stringify({ name, form, weights }));
-  const { dialog: leaveDialog, leave } = useConfirmLeave(
-    JSON.stringify({ name, form, weights }) !== snapshot,
-  );
+  const editing = () =>
+    JSON.stringify(kind === 'impostor' ? { name, kind, impostor } : { name, kind, form, weights });
+  const [snapshot] = useState(editing);
+  const { dialog: leaveDialog, leave } = useConfirmLeave(editing() !== snapshot);
 
   if (!isNew && !initial) {
     return <NotFound message="Preset não encontrado." />;
   }
 
-  const endValid = endValueOf(form) !== null;
+  const endValid = kind === 'impostor' || endValueOf(form) !== null;
 
   const save = () => {
-    const config = { match: configFromForm(form), order: form.order, weights };
+    const config: PresetConfig =
+      kind === 'impostor'
+        ? { ...DEFAULT_PRESET_CONFIG, impostor }
+        : { match: configFromForm(form), order: form.order, weights };
     const result = isNew
       ? createPreset(db, name, config)
       : updatePreset(db, presetId, name, config);
@@ -105,28 +138,76 @@ export default function PresetEditorScreen() {
             />
           </View>
 
-          <MatchConfigForm value={form} onChange={setForm} />
+          {isNew && (
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">Tipo</ThemedText>
+              <SegmentedControl
+                options={KINDS}
+                value={kind}
+                onChange={setKind}
+                accessibilityLabel="Tipo do preset"
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {kind === 'impostor'
+                  ? 'Guarda a configuração do Impostor para começar mais rápido, como no Local secreto.'
+                  : 'Guarda turnos, placar e atalhos de uma partida com placar.'}
+              </ThemedText>
+            </View>
+          )}
 
-          {/* Pesos do modo ranqueado (RF-02.3.1). */}
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="smallBold">Pesos do ranking</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              Quanto cada critério conta na força dos jogadores ao sortear times ranqueados neste
-              jogo.
-            </ThemedText>
-            {WEIGHT_LABELS.map(({ key, label }) => (
-              <View key={key} style={styles.weightRow}>
-                <ThemedText style={styles.grow}>{label}</ThemedText>
-                <Stepper
-                  value={weights[key]}
-                  min={0}
-                  max={MAX_WEIGHT}
-                  onChange={(value) => setWeights((w) => ({ ...w, [key]: value }))}
-                  label={`peso de ${label.toLowerCase()}`}
-                />
+          {kind === 'impostor' ? (
+            <>
+              <ImpostorConfigFields
+                config={impostor}
+                onChange={(patch) => setImpostor((c) => ({ ...c, ...patch }))}
+                categories={categories}
+                maxImpostors={maxPresetImpostors(impostor.length)}
+                master={
+                  <ThemedText type="small" themeColor="textSecondary">
+                    O mestre é escolhido em Nova partida, ao começar.
+                  </ThemedText>
+                }
+                players={
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Cada jogador escreve uma palavra e uma dica em segredo. O app sorteia uma, e
+                    quem a escreveu nunca é o impostor.
+                  </ThemedText>
+                }
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {`Aparece em Nova partida a partir de ${minPlayersForPreset(impostor)} jogadores.`}
+                {impostor.impostorCount > 1 && impostor.length === 'single'
+                  ? ` Na rodada única, 2 impostores só com ${MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE} ou mais jogadores.`
+                  : ''}
+                {' O número de impostores se ajusta aos jogadores ao começar.'}
+              </ThemedText>
+            </>
+          ) : (
+            <>
+              <MatchConfigForm value={form} onChange={setForm} />
+
+              {/* Pesos do modo ranqueado (RF-02.3.1). */}
+              <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                <ThemedText type="smallBold">Pesos do ranking</ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Quanto cada critério conta na força dos jogadores ao sortear times ranqueados
+                  neste jogo.
+                </ThemedText>
+                {WEIGHT_LABELS.map(({ key, label }) => (
+                  <View key={key} style={styles.weightRow}>
+                    <ThemedText style={styles.grow}>{label}</ThemedText>
+                    <Stepper
+                      value={weights[key]}
+                      min={0}
+                      max={MAX_WEIGHT}
+                      onChange={(value) => setWeights((w) => ({ ...w, [key]: value }))}
+                      label={`peso de ${label.toLowerCase()}`}
+                    />
+                  </View>
+                ))}
               </View>
-            ))}
-          </View>
+            </>
+          )}
 
           {!isNew && (
             <>

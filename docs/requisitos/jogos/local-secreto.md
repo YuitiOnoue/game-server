@@ -9,21 +9,21 @@ Jogo de perguntas com segredo: todos recebem o mesmo **lugar**, menos o **espiã
 
 ## Requisitos
 
-### LOC-09 — Atalho "Local secreto" na Nova partida
-- LOC-09.1 O seletor "Jogo" da Nova partida tem a opção **"Local secreto"** a partir de **4 jogadores**, ao lado do Impostor.
-- LOC-09.2 Escolhida, a tela mostra a configuração do Impostor (IMP-01) já preenchida, que a mesa ainda pode mudar:
+### LOC-09 — Preset "Local secreto"
+- LOC-09.1 O Local secreto é um **preset de exemplo do Impostor** ([RF-10.9](../funcionalidades/presets.md#rf-10--presets--jogos-configurados)), na tela "Presets": dá para editar, duplicar e excluir, como os outros presets. Em "Nova partida", ele aparece entre os presets a partir de **4 jogadores**, porque usa a lista de palavras possíveis.
+- LOC-09.2 Escolhido, a tela mostra a configuração do Impostor (IMP-01) já preenchida, que a mesa ainda pode mudar:
   - origem **"Dicionário"**, categoria **"Lugares"** (RF-08.10), com "Todas (aleatório)" disponível;
   - **rodada única**, 1 impostor (2 com 7 ou mais jogadores, IMP-01.2);
   - impostor **sem dica** e **pode adivinhar**;
   - **mostrar as palavras possíveis** ligado (IMP-01.12): "Ver palavras possíveis" na rodada e palpite escolhido na lista;
   - timer de **8 minutos**; pontos 1 (inocentes) e 2 (impostor).
-- LOC-09.3 O botão **"Começar Local secreto"** salva essa configuração como a última do Impostor (IMP-01.9) e começa a partida do Impostor. A partida, o "Continuar Impostor" e o placar são os do Impostor.
+- LOC-09.3 O botão **"Começar Local secreto"** começa a partida do Impostor com essa configuração, sem trocar a última configuração do Impostor (IMP-01.9). A partida, o "Continuar Impostor" e o placar são os do Impostor.
 
 A categoria "Lugares" do dicionário já vem com 30 lugares (RF-08.4): Padaria, Pastelaria, Churrascaria, Sorveteria, Feira livre, Festa junina, Desfile de escola de samba, Casamento, Aniversário infantil, Campinho de futebol, Estádio em dia de clássico, Quiosque na praia, Cachoeira, Fazenda, Acampamento, Zoológico, Aquário, Parque de diversões, Cinema, Museu, Biblioteca, Shopping, Rodoviária, Metrô na hora do rush, Academia, Salão de beleza, Farmácia, Consultório do dentista, Pet shop, Corpo de bombeiros.
 
 ### Requisitos descartados
 
-Cobertos pelo Impostor com o atalho LOC-09:
+Cobertos pelo Impostor com o preset LOC-09:
 
 - LOC-01 Configuração própria da partida.
 - LOC-02 Sorteio do lugar.
@@ -37,7 +37,7 @@ Cobertos pelo Impostor com o atalho LOC-09:
 ## Fluxo de telas
 
 ```
-[Nova partida] ──► "Local secreto" (4+ jogadores): configuração do Impostor já preenchida ──► "Começar Local secreto"
+[Nova partida] ──► preset "Local secreto" (4+ jogadores): configuração do Impostor já preenchida ──► "Começar Local secreto"
    ──► fluxo do Impostor (jogos/impostor.md): distribuição secreta, rodada com "Ver palavras possíveis",
        votação, palpite na lista, resultado
 ```
@@ -51,8 +51,7 @@ Decisões de Yuiti em 2026-12-06:
 - Cada jogador recebe **só o lugar**, sem função ou personagem.
 - O espião pode adivinhar **a qualquer momento**, escolhendo o lugar numa lista, e o app confere sozinho.
 - Rodada única, votação aberta ou fechada, pontos 1 (inocentes) e 2 (espião).
-- O Local secreto **não é um jogo novo**: é o Impostor com ajustes de configuração, e a Nova partida tem o atalho "Local secreto" que já preenche essa configuração.
+- O Local secreto **não é um jogo novo**: é o Impostor com ajustes de configuração, guardados no preset "Local secreto" (2026-12-10: preset de exemplo editável, RF-10.9).
 
 Decisões da implementação (2026-12-06), a validar:
-- O atalho usa os textos do Impostor ("impostor", "palavra") na partida.
-- Começar pelo atalho troca a última configuração salva do Impostor.
+- O preset usa os textos do Impostor ("impostor", "palavra") na partida.

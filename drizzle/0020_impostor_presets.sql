@@ -1,0 +1,3 @@
+ALTER TABLE `impostor_settings` ADD `next_config` text;--> statement-breakpoint
+-- Preset de exemplo "Local secreto" (LOC-09, RF-10.9): o mesmo de EXAMPLE_PRESETS (src/domain/preset.ts).
+INSERT INTO `presets` (`name`, `config`) SELECT 'Local secreto', '{"order":"list","impostor":{"wordSource":"dictionary","dictionaryCategory":"Lugares","length":"single","impostorCount":1,"impostorGetsHint":false,"impostorCanGuess":true,"voting":"open","timer":{"enabled":true,"seconds":480},"points":{"innocents":1,"impostors":2},"wordList":true}}' WHERE NOT EXISTS (SELECT 1 FROM `presets` WHERE lower(`name`) = 'local secreto');

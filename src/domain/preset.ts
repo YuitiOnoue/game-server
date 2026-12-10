@@ -1,9 +1,16 @@
 /**
  * Presets / jogos configurados (docs/requisitos/funcionalidades/presets.md, RF-10):
  * configuração da partida, atalhos de utilitários e pesos do ranking, salvos com o
- * nome do jogo. TypeScript puro: sem dependência de React Native ou do banco.
+ * nome do jogo, ou a configuração do Impostor (RF-10.9). TypeScript puro: sem
+ * dependência de React Native ou do banco.
  */
 
+import {
+  normalizePresetImpostorConfig,
+  SECRET_PLACE_CATEGORY,
+  type ImpostorConfig,
+  type ImpostorPresetConfig,
+} from './impostor';
 import type { MatchConfig } from './match';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
@@ -28,7 +35,19 @@ export type PresetConfig = {
   match: MatchConfig;
   order: StartOrder;
   weights: RankingWeights;
+  /**
+   * RF-10.9: com este campo, o preset é do Impostor e começa uma partida do Impostor
+   * com esta configuração; `match`, `order` e `weights` ficam no padrão e não valem.
+   */
+  impostor?: ImpostorPresetConfig;
 };
+
+/** Tipo do preset (RF-10.9): partida de placar ou Impostor. */
+export type PresetKind = 'match' | 'impostor';
+
+export function presetKindOf(config: Pick<PresetConfig, 'impostor'>): PresetKind {
+  return config.impostor ? 'impostor' : 'match';
+}
 
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
   turnUnit: 'player',
@@ -75,7 +94,17 @@ export function normalizePresetConfig(
     },
     order: config?.order === 'shuffle' ? 'shuffle' : 'list',
     weights: normalizeWeights(config?.weights),
+    ...(typeof config?.impostor === 'object' && config.impostor !== null
+      ? {
+          impostor: normalizePresetImpostorConfig(config.impostor as Partial<ImpostorConfig>),
+        }
+      : {}),
   };
+}
+
+/** Configuração nova de preset do Impostor (RF-10.9), com o padrão do jogo. */
+export function defaultImpostorPresetConfig(): PresetConfig {
+  return { ...DEFAULT_PRESET_CONFIG, impostor: normalizePresetImpostorConfig(null) };
 }
 
 export type PresetNameError = 'empty' | 'duplicate';
@@ -194,24 +223,54 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
       weights: DEFAULT_WEIGHTS,
     },
   },
+  {
+    // LOC-09: o Impostor com um lugar do dicionário, sem dica, com a lista de lugares e
+    // o palpite escolhido nela, rodada única e 8 minutos.
+    name: 'Local secreto',
+    config: {
+      match: { ...DEFAULT_MATCH_CONFIG, shortcuts: [] },
+      order: 'list',
+      weights: DEFAULT_WEIGHTS,
+      impostor: {
+        wordSource: 'dictionary',
+        dictionaryCategory: SECRET_PLACE_CATEGORY,
+        length: 'single',
+        impostorCount: 1,
+        impostorGetsHint: false,
+        impostorCanGuess: true,
+        voting: 'open',
+        timer: { enabled: true, seconds: 8 * 60 },
+        points: { innocents: 1, impostors: 2 },
+        wordList: true,
+      },
+    },
+  },
 ];
 
 /** Prefixo do texto do QR code de um preset (RF-10.7), com a versão do formato. */
 export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
+/**
+ * Prefixo do preset do Impostor (RF-10.9). Versão própria para que um app antigo
+ * recuse o QR code em vez de importá-lo como partida de placar.
+ */
+export const IMPOSTOR_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:2:';
 
 /**
  * Texto do QR code (RF-10.7): só o nome e a configuração. Listas de palavras
  * próprias não entram.
  */
 export function encodePresetShare(name: string, config: PresetConfig): string {
-  return PRESET_QR_PREFIX + JSON.stringify({ n: name, c: normalizePresetConfig(config) });
+  const normalized = normalizePresetConfig(config);
+  const prefix = normalized.impostor ? IMPOSTOR_PRESET_QR_PREFIX : PRESET_QR_PREFIX;
+  return prefix + JSON.stringify({ n: name, c: normalized });
 }
 
 /** Lê o texto de um QR code de preset, ou null se não for um preset válido. */
 export function decodePresetShare(text: string): { name: string; config: PresetConfig } | null {
-  if (!text.startsWith(PRESET_QR_PREFIX)) return null;
+  const prefix = [PRESET_QR_PREFIX, IMPOSTOR_PRESET_QR_PREFIX].find((p) => text.startsWith(p));
+  if (!prefix) return null;
   try {
-    const data: unknown = JSON.parse(text.slice(PRESET_QR_PREFIX.length));
+    const data: unknown = JSON.parse(text.slice(prefix.length));
     if (typeof data !== 'object' || data === null) return null;
     const { n, c } = data as { n?: unknown; c?: unknown };
     if (typeof n !== 'string' || gameKey(n) === '' || typeof c !== 'object' || c === null)

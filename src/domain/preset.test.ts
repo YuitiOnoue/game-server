@@ -6,6 +6,8 @@ import {
   EXAMPLE_PRESETS,
   normalizePresetConfig,
   PRESET_QR_PREFIX,
+  IMPOSTOR_PRESET_QR_PREFIX,
+  presetKindOf,
   presetForGame,
   validatePresetName,
 } from './preset';
@@ -71,7 +73,16 @@ describe('presets (RF-10)', () => {
     for (const example of EXAMPLE_PRESETS) {
       expect(normalizePresetConfig(example.config)).toEqual(example.config);
     }
-    expect(EXAMPLE_PRESETS.map((p) => p.name)).toEqual(['Truco', 'Tranca', 'Copas', 'Mímica']);
+    expect(EXAMPLE_PRESETS.map((p) => p.name)).toEqual([
+      'Truco',
+      'Tranca',
+      'Copas',
+      'Mímica',
+      'Local secreto',
+    ]);
+    // LOC-09: o Local secreto é um preset do Impostor.
+    expect(presetKindOf(EXAMPLE_PRESETS[4].config)).toBe('impostor');
+    expect(presetKindOf(EXAMPLE_PRESETS[0].config)).toBe('match');
     // RF-03.8: o Truco não controla turnos.
     expect(EXAMPLE_PRESETS[0].config.match.turnUnit).toBe('none');
   });
@@ -83,6 +94,18 @@ describe('QR code do preset (RF-10.7)', () => {
     const text = encodePresetShare(name, config);
     expect(text.startsWith(PRESET_QR_PREFIX)).toBe(true);
     expect(decodePresetShare(text)).toEqual({ name, config });
+  });
+
+  it('preset do Impostor usa a versão 2 do formato (RF-10.9)', () => {
+    const { name, config } = EXAMPLE_PRESETS[4];
+    const text = encodePresetShare(name, config);
+    expect(text.startsWith(IMPOSTOR_PRESET_QR_PREFIX)).toBe(true);
+    expect(decodePresetShare(text)).toEqual({ name, config });
+    // O mestre nunca vai no QR code.
+    const withMaster = { ...config, impostor: { ...config.impostor!, masterId: 7 } as never };
+    expect(
+      decodePresetShare(encodePresetShare(name, withMaster))?.config.impostor,
+    ).not.toHaveProperty('masterId');
   });
 
   it('recusa textos que não são preset', () => {

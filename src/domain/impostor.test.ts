@@ -1,11 +1,11 @@
 import {
   answerGuess,
   buildWordList,
-  canOfferSecretPlace,
+  canOfferImpostorPreset,
   impostorCountOf,
   isCorrectGuess,
   maxImpostorsFor,
-  SECRET_PLACE_PRESET,
+  normalizePresetImpostorConfig,
   canUndo,
   cancelClosedVote,
   castBallot,
@@ -528,14 +528,40 @@ describe('lista de palavras e rodada única com 2 (IMP-01.2, IMP-01.12, LOC-09)'
 
   it('a lista só vale com a origem Dicionário', () => {
     expect(normalizeConfig({ wordSource: 'master', wordList: true }, seven).wordList).toBe(false);
-    expect(normalizeConfig({ ...SECRET_PLACE_PRESET }, seven)).toMatchObject({
-      wordSource: 'dictionary',
-      dictionaryCategory: 'Lugares',
-      impostorGetsHint: false,
-      wordList: true,
-      timer: { enabled: true, seconds: 480 },
+  });
+});
+
+describe('preset do Impostor (RF-10.9)', () => {
+  it('guarda a configuração sem o mestre e dentro dos limites', () => {
+    const config = normalizePresetImpostorConfig({
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      masterId: 3,
+      impostorCount: 9,
+      timer: { enabled: true, seconds: 5 },
+      voting: 'secreta' as never,
     });
-    expect(canOfferSecretPlace(3)).toBe(false);
-    expect(canOfferSecretPlace(4)).toBe(true);
+    expect(config).not.toHaveProperty('masterId');
+    expect(config.impostorCount).toBe(2);
+    expect(config.timer.seconds).toBe(30);
+    expect(config.voting).toBe('open');
+    expect(normalizePresetImpostorConfig({ length: 'multi', impostorCount: 9 }).impostorCount).toBe(
+      5,
+    );
+    expect(normalizePresetImpostorConfig(null)).toEqual(
+      (({ masterId, ...rest }) => rest)(DEFAULT_IMPOSTOR_CONFIG),
+    );
+  });
+
+  it('com a lista de palavras pede 4 jogadores; sem ela, 3', () => {
+    expect(canOfferImpostorPreset({ wordList: true }, 3)).toBe(false);
+    expect(canOfferImpostorPreset({ wordList: true }, 4)).toBe(true);
+    expect(canOfferImpostorPreset({ wordList: false }, 3)).toBe(true);
+    expect(canOfferImpostorPreset({ wordList: false }, 2)).toBe(false);
+  });
+
+  it('ao começar, os impostores se ajustam aos jogadores', () => {
+    const preset = normalizePresetImpostorConfig({ impostorCount: 2 });
+    expect(impostorCountOf(normalizeConfig(preset, [1, 2, 3, 4, 5, 6, 7]), 7)).toBe(2);
+    expect(impostorCountOf(normalizeConfig(preset, [1, 2, 3, 4]), 4)).toBe(1);
   });
 });
