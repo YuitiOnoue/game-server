@@ -1,13 +1,13 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { ListRow } from '@/components/list-row';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
-import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
@@ -15,11 +15,9 @@ import { deleteDictionaryCategory, dictionaryWordsQuery } from '@/db/dictionary-
 import { dictionaryWords } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { categoryFromLabel, categoryLabel } from '@/domain/dictionary';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Palavras de uma categoria do dicionário (RF-08.2). Tocar numa palavra abre o editor. */
 export default function DictionaryCategoryScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { nome } = useLocalSearchParams<{ nome: string }>();
   const category = categoryFromLabel(nome);
@@ -45,26 +43,15 @@ export default function DictionaryCategoryScreen() {
             word.forbidden.length > 0 ? `Proibidas: ${word.forbidden.join(', ')}` : null,
           ].filter(Boolean);
           return (
-            <Pressable
+            <ListRow
               key={word.id}
-              accessibilityRole="button"
+              title={word.text}
+              detail={details.join(' · ')}
               accessibilityLabel={`Editar ${word.text}`}
               onPress={() =>
                 router.push({ pathname: '/dicionario/palavra', params: { id: String(word.id) } })
               }
-              style={({ pressed }) => [
-                styles.row,
-                { backgroundColor: theme.accentSoft, opacity: pressed ? 0.7 : 1 },
-              ]}>
-              <ThemedText type="smallBold" style={{ color: theme.onAccentSoft }}>
-                {word.text}
-              </ThemedText>
-              {details.length > 0 && (
-                <ThemedText type="small" style={{ color: theme.onAccentSoft }}>
-                  {details.join(' · ')}
-                </ThemedText>
-              )}
-            </Pressable>
+            />
           );
         })}
       </ScrollView>
@@ -130,11 +117,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.two,
-  },
-  row: {
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.one,
   },
 });

@@ -7,6 +7,10 @@ O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra
 - Sortear personagens por jogador, sem repetir no time.
 - Times ranqueados também por nível de 1 a 10.
 
+## 0.19.2
+
+- Listas em linhas e jogada principal fixa embaixo nas telas de jogo.
+
 ## 0.19.1
 
 - Formulários com Salvar embaixo e aviso antes de sair sem salvar.

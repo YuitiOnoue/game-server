@@ -144,11 +144,6 @@ export default function FodinhaScreen() {
       </ScrollView>
 
       <ScreenFooter>
-        <PrimaryButton
-          label="Fechar rodada"
-          icon="check-circle-outline"
-          onPress={() => closeFodinhaRound(db, sessionId)}
-        />
         <View style={styles.footerRow}>
           <PrimaryButton
             label="Desfazer"
@@ -168,6 +163,11 @@ export default function FodinhaScreen() {
             onPress={() => setConfirmEnd(true)}
           />
         </View>
+        <PrimaryButton
+          label="Fechar rodada"
+          icon="check-circle-outline"
+          onPress={() => closeFodinhaRound(db, sessionId)}
+        />
       </ScreenFooter>
 
       <ConfirmDialog

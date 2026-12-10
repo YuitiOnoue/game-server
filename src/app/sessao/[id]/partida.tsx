@@ -9,6 +9,7 @@ import { HeaderIconButton } from '@/components/header-icon-button';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -33,7 +34,6 @@ import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
 import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns } from '@/domain/turns';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
 type Dialog = 'finish' | 'tieBreak' | null;
@@ -52,7 +52,6 @@ const shortcutLabel = (shortcut: UtilityShortcut) =>
 
 /** Partida em andamento: vez (RF-03), placar (RF-05) e desfazer (RF-11). */
 export default function MatchScreen() {
-  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
@@ -158,7 +157,7 @@ export default function MatchScreen() {
           ),
         }}
       />
-      <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
+      <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
         {playing && !turnsOn ? null : playing ? (
           <View
@@ -213,11 +212,6 @@ export default function MatchScreen() {
                 }
               />
             )}
-            <PrimaryButton
-              label="Passar a vez"
-              icon="arrow-right-circle-outline"
-              onPress={() => act({ type: 'pass' })}
-            />
             <View style={styles.row}>
               {config.rules.skip && (
                 <PrimaryButton
@@ -331,7 +325,8 @@ export default function MatchScreen() {
               </View>
             );
           })}
-          {playing && (
+          {/* Sem turno, Fechar rodada é a jogada principal e vai para o rodapé (T4). */}
+          {playing && turnsOn && (
             <PrimaryButton
               label="Fechar rodada"
               icon="check-circle-outline"
@@ -386,26 +381,52 @@ export default function MatchScreen() {
             )}
           </View>
         )}
+      </ScrollView>
 
-        {/* Desfazer: um nível só (RF-11.2). */}
-        <PrimaryButton
-          label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
-          icon={ACTION_ICONS.desfazer}
-          variant="secondary"
-          disabled={!state.undo}
-          onPress={() => act({ type: 'undo' })}
-        />
-        {playing ? (
+      {/* Rodapé do jogo (T4): Desfazer + Encerrar e, embaixo, a jogada principal. */}
+      <ScreenFooter>
+        <View style={styles.row}>
+          {/* Desfazer: um nível só (RF-11.2). */}
           <PrimaryButton
-            label="Encerrar partida"
-            icon={ACTION_ICONS.encerrar}
-            variant="danger"
-            onPress={() => setDialog('finish')}
+            label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
+            icon={ACTION_ICONS.desfazer}
+            variant="secondary"
+            size="medium"
+            style={styles.grow}
+            disabled={!state.undo}
+            onPress={() => act({ type: 'undo' })}
+          />
+          {playing && (
+            <PrimaryButton
+              label="Encerrar partida"
+              icon={ACTION_ICONS.encerrar}
+              variant="danger"
+              size="medium"
+              style={styles.grow}
+              onPress={() => setDialog('finish')}
+            />
+          )}
+        </View>
+        {!playing ? (
+          <PrimaryButton
+            label="Voltar ao menu"
+            icon={ACTION_ICONS.voltarAoMenu}
+            onPress={() => router.back()}
+          />
+        ) : turnsOn ? (
+          <PrimaryButton
+            label="Passar a vez"
+            icon="arrow-right-circle-outline"
+            onPress={() => act({ type: 'pass' })}
           />
         ) : (
-          <PrimaryButton label="Voltar ao menu" icon="arrow-left" onPress={() => router.back()} />
+          <PrimaryButton
+            label="Fechar rodada"
+            icon="check-circle-outline"
+            onPress={() => act({ type: 'closeRound' })}
+          />
         )}
-      </ScrollView>
+      </ScreenFooter>
 
       {/* "Fulano venceu, encerrar partida?" (RF-05.7). */}
       <ConfirmDialog
