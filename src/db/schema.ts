@@ -240,6 +240,11 @@ export const impostorSettings = sqliteTable('impostor_settings', {
     .primaryKey()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   config: text('config', { mode: 'json' }).$type<ImpostorConfig>().notNull(),
+  /**
+   * Configuração da próxima partida quando ela vem de um preset do Impostor (RF-10.9).
+   * Vale só para essa partida e não troca a última usada (`config`, IMP-01.9).
+   */
+  nextConfig: text('next_config', { mode: 'json' }).$type<ImpostorConfig>(),
 });
 
 /**

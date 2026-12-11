@@ -7,15 +7,19 @@ function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).filter({ visible: true });
 }
 
+/** Gira e adianta o relógio falso até o fim da animação (2,5 s). */
 async function spin(page: Page): Promise<string> {
   await button(page, 'Girar').click();
+  await page.clock.runFor(3000);
   const result = page.getByLabel(/^Resultado da roleta: /).filter({ visible: true });
-  await expect(result).toBeVisible({ timeout: 10_000 });
+  await expect(result).toBeVisible();
   return ((await result.getAttribute('aria-label')) ?? '').replace('Resultado da roleta: ', '');
 }
 
 test.describe('Roleta (RF-06.3, RF-06.4)', () => {
   test.beforeEach(async ({ page }) => {
+    // Relógio falso: o teste não espera a animação do giro.
+    await page.clock.install();
     await openHome(page);
     await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
     await openMenuTab(page, 'Ferramentas');

@@ -28,10 +28,16 @@ export default function PresetsScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Notice text="Um preset guarda a configuração da partida de um jogo. Escolha-o em Nova partida, dentro da sessão." />
+        <Notice text="Um preset guarda a configuração da partida de um jogo, ou do Impostor. Escolha-o em Nova partida, dentro da sessão." />
         {presetList.length === 0 && <Notice text="Nenhum preset salvo." />}
         {presetList.map((preset) => (
-          <ListRow key={preset.id} title={preset.name} onPress={() => open(preset.id)} />
+          <ListRow
+            key={preset.id}
+            title={preset.name}
+            // RF-10.9: o preset do Impostor se distingue na lista.
+            detail={preset.config.impostor ? 'Impostor' : undefined}
+            onPress={() => open(preset.id)}
+          />
         ))}
         {/* RF-10.8: escolher quais presets aparecem em "Nova partida". */}
         {presetList.length > 0 && (

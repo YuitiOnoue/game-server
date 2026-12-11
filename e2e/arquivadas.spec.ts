@@ -43,10 +43,4 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
 
     await expect(visibleText(page, 'Nenhuma sessão arquivada')).toBeVisible();
   });
-
-  test('lista vazia de arquivadas', async ({ page }) => {
-    await openHome(page);
-    await page.getByText('Sessões arquivadas').click();
-    await expect(visibleText(page, 'Nenhuma sessão arquivada')).toBeVisible();
-  });
 });

@@ -25,6 +25,10 @@ async function areaCenter(page: Page) {
 test.describe('Dedos na tela (RF-13)', () => {
   // Os toques simultâneos usam o protocolo do Chromium (CDP), que o WebKit não tem.
   test.skip(({ browserName }) => browserName !== 'chromium', 'multitoque só pelo CDP do Chromium');
+  // Relógio falso: os 3 s com os dedos apoiados passam sem esperar.
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install();
+  });
 
   test('numera os dedos depois de 3 segundos, trava o resultado e joga de novo', async ({
     page,
@@ -46,24 +50,23 @@ test.describe('Dedos na tela (RF-13)', () => {
     await touch(cdp, 'touchStart', [a, b]);
     await expect(visibleText(page, /Segurem…/)).toBeVisible();
     // Um dedo novo recomeça a contagem (RF-13.4).
-    await page.waitForTimeout(1500);
+    await page.clock.runFor(1500);
     await touch(cdp, 'touchStart', [a, b, d]);
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(2000);
     await expect(page.getByLabel(/^Dedo número/)).toHaveCount(0);
 
-    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible({
-      timeout: 5000,
-    });
+    await page.clock.runFor(1500);
+    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible();
     for (const n of [1, 2, 3]) await expect(page.getByLabel(`Dedo número ${n}`)).toHaveCount(1);
 
     // Os números ficam travados mesmo depois que todos saem (RF-13.7).
     await touch(cdp, 'touchEnd', [a, b]);
     await touch(cdp, 'touchEnd', []);
-    await page.waitForTimeout(500);
+    await page.clock.runFor(500);
     await expect(page.getByLabel(/^Dedo número/)).toHaveCount(3);
     // Dedos novos não mudam o resultado.
     await touch(cdp, 'touchStart', [a, b]);
-    await page.waitForTimeout(3500);
+    await page.clock.runFor(3500);
     await touch(cdp, 'touchEnd', []);
     for (const n of [1, 2, 3]) await expect(page.getByLabel(`Dedo número ${n}`)).toHaveCount(1);
 
@@ -87,9 +90,8 @@ test.describe('Dedos na tela (RF-13)', () => {
     const b = { x: box.x + 80, y: box.y + box.height / 2, id: 2 };
 
     await touch(cdp, 'touchStart', [a, b]);
-    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible({
-      timeout: 5000,
-    });
+    await page.clock.runFor(3500);
+    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible();
 
     // RF-13.9: a área dos dedos fica no mesmo lugar e abaixo do botão "Jogar de novo".
     const after = (await page.getByTestId('fingers-area').filter({ visible: true }).boundingBox())!;
