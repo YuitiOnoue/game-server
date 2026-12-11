@@ -73,6 +73,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.9 | Colocação final | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.10 | Evolução do placar | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-05.11 | Encerrar sem vencedor | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.12 | Acertou ao passar a vez | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-06 | Sorteios e aleatoriedade (dados, moeda, roleta) | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 1 | Implementado (em validação) |
 | RF-06.1 | Sorteio de quem começa | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |

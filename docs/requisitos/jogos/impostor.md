@@ -140,7 +140,7 @@ Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 20
 - A dica é **obrigatória** quando o impostor a recebe (IMP-01.3) e opcional quando não recebe.
 - A configuração é salva ao tocar em "Começar Impostor" (IMP-01.9).
 - O jogo aparece como opção da "Nova partida" a partir de 3 jogadores; no modo mestre a configuração pede 4 (3 participantes + mestre).
-- "Encerrar partida" termina a partida sem resultado e sem pontos.
+- "Encerrar partida" termina a partida sem vencedor e sem pontos; ela fica no histórico como "Sem vencedor (interrompida)" (RF-05.11).
 - O alerta do timer ao zerar (IMP-04.3) é **vibração** e o aviso "Tempo esgotado!" na tela, sem som. O timer é o mesmo do utilitário Timer (RF-04), com esse alerta fixo.
 - Na votação aberta, o resultado é escolhido numa lista e confirmado num botão, para evitar toque acidental.
 - No modo jogadores, a **dica é sempre pedida** ao escrever a palavra, porque o banco serve a várias partidas com configurações diferentes.

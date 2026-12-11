@@ -134,6 +134,8 @@ export default function MatchScreen() {
       : `${label(victory[0])} venceu, encerrar partida?`
     : '';
 
+  const stopped = !!state.result?.stopped;
+
   const endText =
     config.scoring.win.end.type === 'score'
       ? `Até ${config.scoring.win.end.target} pontos`
@@ -265,14 +267,16 @@ export default function MatchScreen() {
           <View
             style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="small" themeColor="textSecondary">
-              Partida encerrada
+              {stopped ? 'Partida interrompida' : 'Partida encerrada'}
             </ThemedText>
             <ThemedText type="title" style={styles.turnName}>
-              {state.result?.draw
-                ? `Empate: ${joinNames(state.result.winners.map(label))}`
-                : state.result?.winners.length
-                  ? `${label(state.result.winners[0])} venceu`
-                  : 'Sem vencedor'}
+              {state.result?.stopped
+                ? 'Sem vencedor'
+                : state.result?.draw
+                  ? `Empate: ${joinNames(state.result.winners.map(label))}`
+                  : state.result?.winners.length
+                    ? `${label(state.result.winners[0])} venceu`
+                    : 'Sem vencedor'}
             </ThemedText>
           </View>
         )}
@@ -280,16 +284,23 @@ export default function MatchScreen() {
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <View style={styles.rowBetween}>
             <ThemedText type="smallBold">
-              {playing ? `Placar · Rodada ${currentRoundNumber(score)}` : 'Colocação final'}
+              {playing
+                ? `Placar · Rodada ${currentRoundNumber(score)}`
+                : stopped
+                  ? 'Placar ao encerrar'
+                  : 'Colocação final'}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               {endText}, {winnerText}
             </ThemedText>
           </View>
           {/* Encerrada, o placar vira a colocação final (RF-05.9). */}
+          {/* Encerrada sem vencedor (RF-05.11): o placar de quando parou, sem posição. */}
           {(playing
             ? score.competitors.map((key) => ({ key, position: null as number | null }))
-            : matchPlacement(state)
+            : stopped
+              ? matchPlacement(state).map(({ key }) => ({ key, position: null }))
+              : matchPlacement(state)
           ).map(({ key, position }) => {
             const frozen = score.frozen.includes(key);
             const name = label(key);
@@ -461,6 +472,15 @@ export default function MatchScreen() {
         }
         confirmLabel="Encerrar"
         onConfirm={finishOrTieBreak}
+        secondaryAction={{
+          // RF-05.11: alguém foi embora, acabou o tempo… fica no histórico, fora do ranking.
+          label: 'Encerrar sem vencedor',
+          icon: ACTION_ICONS.semVencedor,
+          onPress: () => {
+            setDialog(null);
+            act({ type: 'finish', stopped: true });
+          },
+        }}
         onCancel={() => setDialog(null)}
       />
 
@@ -515,7 +535,7 @@ export default function MatchScreen() {
             />
             <PrimaryButton
               label="Sem vencedor"
-              icon="close-circle-outline"
+              icon={ACTION_ICONS.semVencedor}
               variant="secondary"
               size="medium"
               onPress={() => {

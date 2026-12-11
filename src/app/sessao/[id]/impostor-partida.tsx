@@ -159,7 +159,7 @@ export default function ImpostorGameScreen() {
         visible={confirmEnd}
         title="Encerrar partida?"
         tone="danger"
-        message="A partida termina sem resultado e ninguém pontua."
+        message="A partida fica no histórico sem vencedor, e ninguém pontua."
         confirmLabel="Encerrar"
         onConfirm={end}
         onCancel={() => setConfirmEnd(false)}

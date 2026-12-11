@@ -9,7 +9,7 @@ import type { FodinhaFinalLives } from './fodinha';
 import { winnersOf, winReasonText, type ImpostorGame } from './impostor';
 import { competitorPlayers, joinNames, type MatchState } from './match';
 import { ordinal } from './placement';
-import { matchOutcome } from './summary';
+import { matchOutcome, STOPPED_TEXT } from './summary';
 import { teamName, type PlayerId } from './teams';
 
 /** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Nova partida). */
@@ -62,7 +62,7 @@ export function matchHistoryEntry(
   };
 }
 
-/** Partida do Impostor encerrada (IMP-06): lado vencedor, motivo e palavra. */
+/** Partida do Impostor encerrada (IMP-06): lado vencedor, motivo e palavra; ou interrompida. */
 export function impostorHistoryEntry(
   origin: Origin,
   game: ImpostorGame,
@@ -71,7 +71,10 @@ export function impostorHistoryEntry(
   const allNames = { ...names, ...game.names };
   const label = (id: PlayerId) => nameOf(allNames, id);
   const impostorsWon = game.result?.winner === 'impostors';
-  const winners = winnersOf(game).map(label);
+  // Sem resultado = encerrada no meio pelo "Encerrar partida" (RF-05.11).
+  const outcome = game.result
+    ? `${impostorsWon ? 'Impostores' : 'Inocentes'} venceram: ${joinNames(winnersOf(game).map(label))}`
+    : STOPPED_TEXT;
   const impostors = game.impostors.map(label);
   return {
     key: `impostor-${origin.id}`,
@@ -79,7 +82,7 @@ export function impostorHistoryEntry(
     sessionId: origin.sessionId,
     at: origin.at,
     game: IMPOSTOR_LABEL,
-    result: `${impostorsWon ? 'Impostores' : 'Inocentes'} venceram: ${joinNames(winners)}`,
+    result: outcome,
     details: [
       ...(game.result ? [winReasonText(game.result, label)] : []),
       `${impostors.length > 1 ? 'Impostores' : 'Impostor'}: ${joinNames(impostors)}`,
@@ -105,12 +108,33 @@ export function externalHistoryEntry(origin: Origin, result: ExternalResult): Hi
   };
 }
 
-/** Fodinha encerrada (RF-09.4): quem ficou com mais vidas vence; colocação por vidas. */
+/**
+ * Fodinha encerrada (RF-09.4): quem ficou com mais vidas vence; colocação por vidas.
+ * Encerrada sem vencedor (RF-05.11): só as vidas de quando parou.
+ */
 export function fodinhaHistoryEntry(
   origin: Origin,
-  result: { lives: FodinhaFinalLives[]; rounds: number },
+  result: { lives: FodinhaFinalLives[]; rounds: number; stopped?: boolean },
 ): HistoryEntry {
   const { lives } = result;
+  const roundsText = result.rounds === 1 ? '1 rodada' : `${result.rounds} rodadas`;
+  if (result.stopped) {
+    return {
+      key: `fodinha-${origin.id}`,
+      kind: 'fodinha',
+      sessionId: origin.sessionId,
+      at: origin.at,
+      game: FODINHA_LABEL,
+      result: STOPPED_TEXT,
+      details: [
+        ...(lives.length > 0
+          ? [`Vidas: ${lives.map((p) => `${p.name} ${p.lives}`).join(' · ')}`]
+          : []),
+        roundsText,
+      ],
+      participants: [...lives].sort((a, b) => a.playerId - b.playerId).map((p) => p.name),
+    };
+  }
   const best = lives[0]?.lives;
   const leaders = lives.filter((p) => p.lives === best).map((p) => p.name);
   const placement = lives
@@ -131,10 +155,7 @@ export function fodinhaHistoryEntry(
         : leaders.length === 1
           ? `${leaders[0]} venceu`
           : `Empate: ${joinNames(leaders)}`,
-    details: [
-      ...(placement ? [placement] : []),
-      result.rounds === 1 ? '1 rodada' : `${result.rounds} rodadas`,
-    ],
+    details: [...(placement ? [placement] : []), roundsText],
     participants: [...lives].sort((a, b) => a.playerId - b.playerId).map((p) => p.name),
   };
 }

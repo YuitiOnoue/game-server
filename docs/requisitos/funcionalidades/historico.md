@@ -8,11 +8,12 @@ Registro das partidas jogadas na sessão, sem estatísticas por jogador.
 ## RF-09 — Histórico de partidas
 - RF-09.1 **Uma linha por partida encerrada**, com data e hora, jogo, participantes e resultado.
   - Entram as partidas de placar (com a colocação final, RF-05.9), o Impostor (lado vencedor, motivo, impostores e palavra), a Fodinha (RF-09.4) e os resultados de jogo fora do app (RF-02.10, com os times).
-  - Partida sem nome de jogo aparece como **"Partida livre"**. Partidas em andamento ou canceladas não entram.
+  - Partida encerrada sem vencedor (RF-05.11), inclusive o Impostor encerrado pelo "Encerrar partida", aparece como **"Sem vencedor (interrompida)"**, com o placar ou as vidas de quando parou.
+  - Partida sem nome de jogo aparece como **"Partida livre"**. Partidas em andamento não entram.
   - Quem saiu da sessão continua com o nome que tinha na partida.
 - RF-09.2 **Sem** estatísticas persistentes por jogador, já que não há perfil.
 - RF-09.3 **Onde fica:** só dentro da sessão, no botão **"Histórico de partidas"** da aba Sessão. Mostra as partidas da sessão atual, da mais recente para a mais antiga. Com mais de um jogo na lista, um filtro **"Jogo"** (Todos ou um jogo) fica no topo. Sessões arquivadas continuam com o resumo (RF-01.8).
-- RF-09.4 **Fodinha:** ao encerrar (FOD-06.2), as vidas finais de quem está na tela vão para o histórico. Quem ficou com mais vidas vence (empatados dividem a posição), e a linha mostra a colocação por vidas e quantas rodadas foram fechadas. Uma Fodinha encerrada sem nenhuma rodada fechada e sem nenhum − ou + não entra.
+- RF-09.4 **Fodinha:** ao encerrar (FOD-06.2), as vidas finais de quem está na tela vão para o histórico. Quem ficou com mais vidas vence (empatados dividem a posição), e a linha mostra a colocação por vidas e quantas rodadas foram fechadas. Uma Fodinha encerrada sem nenhuma rodada fechada e sem nenhum − ou + não entra, a não ser por "Encerrar sem vencedor" (RF-05.11).
 
 ## Fluxo de telas
 

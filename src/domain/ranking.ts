@@ -48,9 +48,12 @@ function entryLabel(entry: RankingEntry): string {
   return entry.gameName?.trim() || UNNAMED_MATCH_LABEL;
 }
 
-/** Só partidas encerradas (com resultado) contam. */
+/** Só partidas encerradas com resultado contam; encerrada sem vencedor no meio fica fora (RF-05.11). */
 function counts(entry: RankingEntry): boolean {
-  return entry.kind === 'external' || (entry.state.status === 'finished' && !!entry.state.result);
+  return (
+    entry.kind === 'external' ||
+    (entry.state.status === 'finished' && !!entry.state.result && !entry.state.result.stopped)
+  );
 }
 
 export type RankedGame = { key: string; label: string; count: number };
@@ -77,7 +80,7 @@ export function rankedGames(entries: readonly RankingEntry[]): RankedGame[] {
 export function matchNotes(state: MatchState): Map<PlayerId, MatchNotes> {
   const notes = new Map<PlayerId, MatchNotes>();
   const result = state.result;
-  if (state.status !== 'finished' || !result) return notes;
+  if (state.status !== 'finished' || !result || result.stopped) return notes;
   const { competitors } = state.score;
   const sums = totals(state.score);
   const lowestWins = state.config.scoring.win.winner === 'lowest';
