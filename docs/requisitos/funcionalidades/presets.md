@@ -23,7 +23,7 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
   - O QR code carrega **apenas a configuração** (utilitários, parâmetros e funções secretas). Listas de palavras próprias **não** são incluídas.
   - Ao importar um preset com nome já existente, o app cria uma **cópia** (ex.: "Truco (2)").
   - O preset do Impostor (RF-10.9) vai num formato próprio, que uma versão antiga do app recusa como "não é de preset" em vez de importar como partida com placar. O mestre nunca vai no QR code.
-- RF-10.8 **Escolher quais presets aparecem em "Nova partida":** na tela "Presets" (tela inicial), o quadro "Aparecem em Nova partida" tem uma caixa por preset. Um preset desmarcado some da escolha em "Nova partida", mas continua salvo e editável na lista. Presets novos, cópias e importados nascem marcados.
+- RF-10.8 **Escolher quais presets aparecem em "Nova partida":** na tela "Presets" (aba Ferramentas do menu da sessão), o quadro "Aparecem em Nova partida" tem uma caixa por preset. Um preset desmarcado some da escolha em "Nova partida", mas continua salvo e editável na lista. Presets novos, cópias e importados nascem marcados.
 - RF-10.9 **Preset do Impostor:** ao criar um preset, a escolha **"Tipo"** oferece "Partida com placar" (RF-10.1 e RF-10.2) ou **"Impostor"**. O tipo não muda depois de criado.
   - O preset do Impostor guarda a configuração do jogo (IMP-01.1 a IMP-01.7, IMP-01.10 a IMP-01.12): origem da palavra, categoria do dicionário, duração, número de impostores, dica, palpite, votação, timer, pontos e lista de palavras possíveis. Não tem pesos do ranking nem atalhos, porque o Impostor não entra no ranking.
   - O **mestre** não fica no preset: depende de quem está na sessão e é escolhido na Nova partida.
@@ -36,7 +36,7 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
 ## Regras confirmadas
 
 Decisões de 2026-12-05 (Yuiti):
-- Os presets valem para **todas as sessões**. Ficam em **"Presets"** na tela inicial e são escolhidos em "Nova partida".
+- Os presets valem para **todas as sessões**. Ficam em **"Presets"**, no fim da aba Ferramentas do menu da sessão (RF-01.13), e são escolhidos em "Nova partida".
 - Os presets de exemplo são os do RF-10.6.
 - O QR code (RF-10.7) usa a câmera, uma dependência nativa: precisa de APK novo.
 

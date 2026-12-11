@@ -21,6 +21,10 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     for (const label of ['Dados e moeda', 'Roleta', 'Timer', 'Contadores', 'Dedos na tela']) {
       await expect(visibleText(page, label)).toBeVisible();
     }
+    // Presets e Dicionário ficam no fim da aba Ferramentas (RF-01.13).
+    for (const label of ['Presets', 'Dicionário']) {
+      await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
+    }
     await expect(visibleText(page, 'Nova partida')).toHaveCount(0);
 
     // O histórico de jogadas (RF-06.11) também abre pelo menu.
@@ -32,27 +36,45 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await expect(page.getByRole('tab', { name: 'Ferramentas', selected: true })).toBeVisible();
 
     await openMenuTab(page, 'Sessão');
-    for (const label of ['Jogadores', 'Trocar sessão', 'Encerrar sessão']) {
+    for (const label of ['Jogadores', 'Trocar sessão', 'Sair da sessão', 'Encerrar sessão']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
   });
 
-  test('a seta do topo pede confirmação antes de voltar para a tela inicial (RF-01.14)', async ({
+  test('sem seta no topo: sai pelo "Sair da sessão" e o voltar pergunta (RF-01.14)', async ({
     page,
   }) => {
     await openHome(page);
+    // A tela inicial não tem mais Presets nem Dicionário (RF-01.13).
+    await expect(visibleText(page, 'Presets')).toHaveCount(0);
+    await expect(visibleText(page, 'Dicionário')).toHaveCount(0);
     await createSession(page, 'Domingo', ['Ana', 'Bruno']);
+    await expect(
+      page.getByRole('button', { name: /voltar|back/i }).filter({ visible: true }),
+    ).toHaveCount(0);
 
+    // O voltar do celular (aqui, o do navegador) pergunta antes de sair.
     await page.goBack();
-    await expect(visibleText(page, 'Voltar para a tela inicial?')).toBeVisible();
+    await expect(visibleText(page, 'Sair da sessão?')).toBeVisible();
     await page.getByRole('button', { name: 'Cancelar' }).filter({ visible: true }).click();
     await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 
     await page.goBack();
+    await page.getByRole('button', { name: 'Sair', exact: true }).filter({ visible: true }).click();
+    await expect(visibleText(page, 'Nova sessão')).toBeVisible();
+
+    // "Sair da sessão" vai direto, e a sessão continua aberta para retomar.
+    await page.getByRole('button', { name: 'Retomar sessão' }).click();
     await page
-      .getByRole('button', { name: 'Voltar', exact: true })
+      .getByRole('button', { name: /Domingo/ })
+      .filter({ visible: true })
+      .click();
+    await openMenuTab(page, 'Sessão');
+    await page
+      .getByRole('button', { name: 'Sair da sessão', exact: true })
       .filter({ visible: true })
       .click();
     await expect(visibleText(page, 'Nova sessão')).toBeVisible();
+    await expect(visibleText(page, 'Sair da sessão?')).toHaveCount(0);
   });
 });

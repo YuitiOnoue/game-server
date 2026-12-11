@@ -1,13 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
 
+/** Cria a sessão "Noite" e adiciona uma categoria pelo Dicionário da aba Ferramentas. */
 async function addCategory(page: Page, category: string, text: string) {
-  await button(page, 'Dicionário').click();
+  await createSession(page, 'Noite', ['Ana', 'Bruno']);
+  await openAppList(page, 'Dicionário');
   await button(page, 'Adicionar palavras').click();
   await page.getByLabel('Categoria', { exact: true }).filter({ visible: true }).fill(category);
   await page.getByLabel('Palavras, uma por linha').filter({ visible: true }).fill(text);
@@ -24,7 +26,6 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
   }) => {
     await addCategory(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose\nUp ; Balões');
     await page.goBack();
-    await createSession(page, 'Noite', ['Ana', 'Bruno']);
     await openMenuTab(page, 'Ferramentas');
     await button(page, 'Palavras').click();
 
@@ -144,7 +145,6 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     await openHome(page);
     await addCategory(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose');
     await page.goBack();
-    await createSession(page, 'Noite', ['Ana', 'Bruno']);
     await openMenuTab(page, 'Ferramentas');
     await button(page, 'Palavras').click();
     await page.getByRole('radio', { name: 'Filmes' }).click();
