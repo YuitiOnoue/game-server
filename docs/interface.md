@@ -69,6 +69,14 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 - **Corpo:** cada item é uma **linha** (`ListRow`: nome, detalhe em cinza, seta ›), não um botão colorido. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
 - **Rodapé fixo:** só quando a lista permite criar: **Novo …** em `primary` com o ícone de criar; outras ações (Importar, Compartilhar) em `secondary`. Tela só de consulta não tem rodapé.
 
+### Aparelho do convidado
+
+Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
+
+- **Cabeçalho:** "Sala" e o código.
+- **Corpo:** uma coisa por vez, em letra grande: a lista de nomes como botões `secondary` ("Quem é você?"), ou o nome do jogador em destaque com o que esperar. Esperando a rede ou o host, um indicador girando e o aviso.
+- **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
+
 ### Passe o celular
 
 Interrompe qualquer template: o nome do jogador em destaque, deslizar para revelar e nenhum outro botão (`PassPhone`).
