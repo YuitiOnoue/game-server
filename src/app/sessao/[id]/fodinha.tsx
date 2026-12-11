@@ -58,6 +58,11 @@ export default function FodinhaScreen() {
     endFodinha(db, sessionId);
     router.back();
   };
+  const endStopped = () => {
+    setConfirmEnd(false);
+    endFodinha(db, sessionId, { stopped: true });
+    router.back();
+  };
 
   return (
     <ThemedView style={styles.container}>
@@ -173,10 +178,15 @@ export default function FodinhaScreen() {
       <ConfirmDialog
         visible={confirmEnd}
         title="Encerrar a Fodinha?"
-        message="As vidas finais vão para o histórico de partidas, e esta Fodinha sai da sessão."
         confirmLabel="Encerrar"
         tone="danger"
         onConfirm={end}
+        secondaryAction={{
+          // RF-05.11: fica no histórico sem vencedor.
+          label: 'Encerrar sem vencedor',
+          icon: ACTION_ICONS.semVencedor,
+          onPress: endStopped,
+        }}
         onCancel={() => setConfirmEnd(false)}
       />
     </ThemedView>

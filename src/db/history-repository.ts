@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import {
@@ -60,7 +60,13 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
       finishedAt: impostorGames.finishedAt,
     })
     .from(impostorGames)
-    .where(and(eq(impostorGames.status, 'finished'), inSession(impostorGames.sessionId)))
+    .where(
+      // Encerrada pelo "Encerrar partida" fica como sem vencedor (RF-05.11).
+      and(
+        inArray(impostorGames.status, ['finished', 'cancelled']),
+        inSession(impostorGames.sessionId),
+      ),
+    )
     .all();
 
   const externalRows = db
@@ -82,6 +88,7 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
       sessionId: fodinhaResults.sessionId,
       lives: fodinhaResults.lives,
       rounds: fodinhaResults.rounds,
+      stopped: fodinhaResults.stopped,
       createdAt: fodinhaResults.createdAt,
     })
     .from(fodinhaResults)

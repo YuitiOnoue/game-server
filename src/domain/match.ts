@@ -61,6 +61,11 @@ export type MatchResult = {
   winners: ScoreKey[];
   /** Registrado como empate (RF-05.8). */
   draw: boolean;
+  /**
+   * Encerrada sem vencedor no meio (RF-05.11): ninguém vence, fica no histórico e
+   * fica fora do ranking.
+   */
+  stopped?: boolean;
 };
 
 type MatchCore = {
@@ -116,9 +121,9 @@ export type MatchAction =
   /**
    * Encerra a partida. Com empate e "Grupo decide" (RF-05.8), o grupo escolhe um
    * vencedor (`winners`), mantém o empate (`tie: 'draw'`) ou fica sem vencedor
-   * (`tie: 'none'`).
+   * (`tie: 'none'`). `stopped` encerra sem vencedor a qualquer momento (RF-05.11).
    */
-  | { type: 'finish'; winners?: ScoreKey[]; tie?: TieOutcome }
+  | { type: 'finish'; winners?: ScoreKey[]; tie?: TieOutcome; stopped?: boolean }
   | { type: 'undo' };
 
 /** Saída do desempate manual sem escolher um vencedor (RF-05.8). */
@@ -234,7 +239,9 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
     }
     case 'finish': {
       if (!playing) return state;
-      const result = resolveResult(state, action.winners, action.tie);
+      const result: MatchResult | null = action.stopped
+        ? { winners: [], draw: false, stopped: true }
+        : resolveResult(state, action.winners, action.tie);
       if (!result) return state;
       return record(state, 'finish', { ...state, status: 'finished', result });
     }

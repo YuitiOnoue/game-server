@@ -226,3 +226,15 @@ describe('sorteio ranqueado (RF-02.3)', () => {
     expect(teamStrength([], strengths)).toBe(0);
   });
 });
+
+describe('partida encerrada sem vencedor (RF-05.11)', () => {
+  it('fica fora dos jogos ranqueados e da força', () => {
+    const stopped = applyAction(match({ 'p:1': 9 }, { finish: false }), {
+      type: 'finish',
+      stopped: true,
+    });
+    expect(matchNotes(stopped).size).toBe(0);
+    expect(rankedGames([entry('Uno', stopped)])).toEqual([]);
+    expect(playerStrengths([entry('Uno', stopped)], 'uno', [1, 2])).toEqual({ 1: 50, 2: 50 });
+  });
+});

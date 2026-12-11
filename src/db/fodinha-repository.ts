@@ -82,18 +82,24 @@ export function undoFodinha(db: Database, sessionId: number): void {
 
 /**
  * FOD-06.2: encerrar tira o jogo da sessão. As vidas finais vão para o histórico de
- * partidas (RF-09.4), se algo foi jogado.
+ * partidas (RF-09.4), se algo foi jogado; sem vencedor (RF-05.11), sempre.
  */
-export function endFodinha(db: Database, sessionId: number): void {
+export function endFodinha(
+  db: Database,
+  sessionId: number,
+  { stopped = false }: { stopped?: boolean } = {},
+): void {
   db.transaction((tx) => {
     const row = fodinhaGameQuery(tx, sessionId).get();
     if (!row) return;
     const players = sessionPlayersQuery(tx, sessionId)
       .all()
       .map((p) => ({ id: p.id, name: p.name }));
-    const lives = fodinhaFinalLives(row.state, players);
+    const lives = fodinhaFinalLives(row.state, players, { always: stopped });
     if (lives) {
-      tx.insert(fodinhaResults).values({ sessionId, lives, rounds: row.state.rounds.length }).run();
+      tx.insert(fodinhaResults)
+        .values({ sessionId, lives, rounds: row.state.rounds.length, stopped })
+        .run();
     }
     tx.delete(fodinhaGames).where(eq(fodinhaGames.sessionId, sessionId)).run();
   });
