@@ -4,9 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
+import { MAX_HINT_LENGTH, MAX_WORD_LENGTH } from '@/domain/impostor';
 import type { TelaImpostor } from '@/domain/online/impostor';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 import { useTheme } from '@/hooks/use-theme';
@@ -19,6 +21,18 @@ type Props = {
 /** Telas do Impostor no aparelho do convidado (IMP-10.1, IMP-10.4). */
 export function ImpostorConvidado({ tela, enviar }: Props) {
   if (tela.tela === 'impostor-revelar') return <Revelar tela={tela} enviar={enviar} />;
+  if (tela.tela === 'impostor-escrever') {
+    // `key`: cada recusa do host é uma resposta nova; o texto digitado fica.
+    return <Escrever key={tela.nome} tela={tela} enviar={enviar} />;
+  }
+  if (tela.tela === 'impostor-escreveu') {
+    return (
+      <>
+        <Nome nome={tela.nome} />
+        <ThemedText style={styles.center}>Palavra guardada. Esperando os outros.</ThemedText>
+      </>
+    );
+  }
   if (tela.tela === 'impostor-votar') {
     // `key`: um voto novo (outra rodada) começa sem escolha marcada.
     return <Votar key={tela.opcoes.map((o) => o.id).join()} tela={tela} enviar={enviar} />;
@@ -156,6 +170,72 @@ function Votar({
           setEnviado(true);
           enviar({ acao: 'impostor-voto', jogador: escolha });
         }}
+      />
+    </>
+  );
+}
+
+/**
+ * IMP-10.2, IMP-10.3: escrever a palavra e a dica no próprio aparelho, sem passar o celular.
+ * O host confere a palavra; se recusar, a mensagem aparece aqui e dá para corrigir.
+ */
+function Escrever({
+  tela,
+  enviar,
+}: {
+  tela: Extract<TelaImpostor, { tela: 'impostor-escrever' }>;
+  enviar: Props['enviar'];
+}) {
+  const [palavra, setPalavra] = useState('');
+  const [dica, setDica] = useState('');
+  const [enviadoEm, setEnviadoEm] = useState<number | null>(null);
+  // Enviado e o host ainda não respondeu (a tentativa não mudou).
+  const enviando = enviadoEm === tela.tentativa;
+  const erro = enviando ? null : tela.erro;
+
+  const confirmar = () => {
+    if (enviando) return;
+    setEnviadoEm(tela.tentativa);
+    enviar({ acao: 'impostor-palavra', palavra, dica });
+  };
+
+  return (
+    <>
+      <ThemedText type="subtitle">
+        {tela.quem === 'mestre' ? `${tela.nome}, a palavra secreta` : `${tela.nome}, sua palavra`}
+      </ThemedText>
+      <ThemedText themeColor="textSecondary">Só você vê o que escrever aqui.</ThemedText>
+      <TextField
+        value={palavra}
+        onChangeText={setPalavra}
+        maxLength={MAX_WORD_LENGTH}
+        autoCorrect={false}
+        accessibilityLabel="Palavra secreta"
+        placeholder="Ex.: Praia"
+      />
+      <ThemedText type="smallBold">
+        {tela.dicaObrigatoria ? 'Dica para o impostor' : 'Dica (opcional)'}
+      </ThemedText>
+      <TextField
+        value={dica}
+        onChangeText={setDica}
+        maxLength={MAX_HINT_LENGTH}
+        autoCorrect={false}
+        onSubmitEditing={confirmar}
+        accessibilityLabel="Dica"
+        placeholder="Ex.: Verão"
+      />
+      {tela.quem === 'jogador' && (
+        <ThemedText type="small" themeColor="textSecondary">
+          Se a sua palavra for sorteada, você nunca vai ser o impostor nessa partida.
+        </ThemedText>
+      )}
+      {erro && <ThemedText themeColor="danger">{erro}</ThemedText>}
+      <PrimaryButton
+        icon={tela.quem === 'mestre' ? ACTION_ICONS.confirmar : ACTION_ICONS.salvar}
+        label={tela.quem === 'mestre' ? 'Confirmar' : 'Salvar palavra'}
+        disabled={enviando}
+        onPress={confirmar}
       />
     </>
   );
