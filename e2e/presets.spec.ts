@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -12,7 +12,8 @@ test.describe('Presets (RF-10)', () => {
   });
 
   test('cria, duplica e exclui um preset; os exemplos já vêm no app', async ({ page }) => {
-    await page.getByText('Presets').click();
+    await createSession(page, 'Noite', ['Ana']);
+    await openAppList(page, 'Presets');
     for (const name of ['Truco', 'Tranca', 'Copas', 'Mímica']) {
       await expect(button(page, name)).toBeVisible();
     }
@@ -76,15 +77,16 @@ test.describe('Presets (RF-10)', () => {
   test('escolhe quais presets aparecem em Nova partida; Truco é sem turno (RF-10.8, RF-03.8)', async ({
     page,
   }) => {
-    await page.getByText('Presets').click();
+    await createSession(page, 'Noite', ['Ana', 'Bruno']);
+    await openAppList(page, 'Presets');
     await page.getByRole('checkbox', { name: 'Tranca' }).click();
     await expect(page.getByRole('checkbox', { name: 'Tranca' })).not.toBeChecked();
     // Continua na lista de presets.
     await expect(button(page, 'Tranca')).toBeVisible();
     await page.goBack();
 
-    await createSession(page, 'Noite', ['Ana', 'Bruno']);
-    await page.getByText('Nova partida').click();
+    await openMenuTab(page, 'Jogar');
+    await button(page, 'Nova partida').click();
     await expect(page.getByRole('radio', { name: 'Tranca' })).toHaveCount(0);
     await page.getByRole('radio', { name: 'Truco' }).click();
     await expect(page.getByRole('radio', { name: 'Sem turno' })).toBeChecked();
@@ -93,7 +95,8 @@ test.describe('Presets (RF-10)', () => {
   test('preset do Impostor: cria na tela Presets e começa sem trocar a última configuração (RF-10.9)', async ({
     page,
   }) => {
-    await page.getByText('Presets').click();
+    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
+    await openAppList(page, 'Presets');
     await button(page, 'Novo preset').click();
     await page.getByRole('radio', { name: 'Impostor' }).click();
     await page.getByLabel('Nome do jogo').fill('Impostor relâmpago');
@@ -115,8 +118,8 @@ test.describe('Presets (RF-10)', () => {
     await page.goBack();
     await page.goBack();
 
-    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
-    await page.getByText('Nova partida').click();
+    await openMenuTab(page, 'Jogar');
+    await button(page, 'Nova partida').click();
     // Com 3 jogadores: o preset sem lista aparece; o Local secreto (com lista) pede 4.
     await expect(page.getByRole('radio', { name: 'Local secreto' })).toHaveCount(0);
     await page.getByRole('radio', { name: 'Impostor relâmpago' }).click();
@@ -144,7 +147,7 @@ test.describe('Presets (RF-10)', () => {
     await page.getByLabel('Nome do jogo').fill('Uno');
     await button(page, 'Salvar como preset').click();
     await expect(
-      visibleText(page, 'Preset "Uno" salvo. Ele fica em Presets, na tela inicial.'),
+      visibleText(page, 'Preset "Uno" salvo. Ele fica em Presets, na aba Ferramentas.'),
     ).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Uno' })).toBeChecked();
     await expect(button(page, 'Salvar como preset')).toHaveCount(0);

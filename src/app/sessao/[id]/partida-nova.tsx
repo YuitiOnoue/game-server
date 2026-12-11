@@ -157,7 +157,7 @@ export default function NewMatchScreen() {
     setPresetId(result.id);
     const name = gameName.trim().replace(/\s+/g, ' ');
     setGameName(name);
-    setPresetNotice(`Preset "${name}" salvo. Ele fica em Presets, na tela inicial.`);
+    setPresetNotice(`Preset "${name}" salvo. Ele fica em Presets, na aba Ferramentas.`);
   };
 
   // RF-10.11: preset de placar escolhido e mudado aqui pode receber as mudanças.

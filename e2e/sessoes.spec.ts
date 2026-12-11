@@ -34,7 +34,9 @@ test.describe('Sessões abertas (RF-01.11)', () => {
     await expect(page).toHaveURL(/\/sessao\/\d+$/);
     await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 
-    // Depois de trocar, "voltar" (com a confirmação do RF-01.14) leva à tela inicial.
-    await leaveSession(page);
+    // Depois de trocar, o voltar (com a pergunta do RF-01.14) leva à tela inicial.
+    await page.goBack();
+    await page.getByRole('button', { name: 'Sair', exact: true }).filter({ visible: true }).click();
+    await expect(page.getByText('Nova sessão').filter({ visible: true })).toBeVisible();
   });
 });

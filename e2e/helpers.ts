@@ -35,9 +35,18 @@ export async function openMenuTab(page: Page, name: 'Jogar' | 'Ferramentas' | 'S
   await page.getByRole('tab', { name, exact: true }).filter({ visible: true }).click();
 }
 
-/** Volta do menu da sessão para a tela inicial, confirmando a pergunta (RF-01.14). */
+/** Sai do menu da sessão para a tela inicial pelo botão "Sair da sessão" (RF-01.14). */
 export async function leaveSession(page: Page) {
-  await page.goBack();
-  await page.getByRole('button', { name: 'Voltar', exact: true }).filter({ visible: true }).click();
+  await openMenuTab(page, 'Sessão');
+  await page
+    .getByRole('button', { name: 'Sair da sessão', exact: true })
+    .filter({ visible: true })
+    .click();
   await expect(page.getByText('Nova sessão').filter({ visible: true })).toBeVisible();
+}
+
+/** Abre Presets ou Dicionário, no fim da aba Ferramentas do menu da sessão (RF-01.13). */
+export async function openAppList(page: Page, name: 'Presets' | 'Dicionário') {
+  await openMenuTab(page, 'Ferramentas');
+  await page.getByRole('button', { name, exact: true }).filter({ visible: true }).click();
 }

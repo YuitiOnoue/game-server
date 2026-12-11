@@ -101,22 +101,11 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Nova sessão" ──► [Nome da sessão (opcional) + cadastro de jogadores] ──► [Menu principal]
    ├─ "Retomar sessão" (se houver sessões abertas) ──► [Lista de sessões abertas] ──► [Menu principal]
    ├─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
-   ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar ou Impostor) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
-   │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
-   │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
    ├─ "Cópia de segurança" (só na versão web) ──► [Exportar / Importar] ──► "Importar": confirmação ──► [Tela inicial]
-   ├─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
-   └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
-                        │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
-                        │                                        ├─ "QR code" ──► [QR code da categoria] (ou aviso se for grande demais)
-                        │                                        └─ "Excluir categoria"
-                        ├─ "Adicionar palavras" ──► [Colar uma por linha]
-                        │                            └─ "Ler QR code" ──► [Câmera] ──► [Colar uma por linha] (com o texto lido)
-                        ├─ "Compartilhar tudo" ──► [Texto para compartilhar]
-                        └─ "Restaurar lista inicial"
+   └─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
 
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
-   ├─ seta do topo ou voltar do Android ──► "Voltar para a tela inicial?" ──► [Tela inicial]
+   ├─ sem seta no topo; voltar do Android ou do navegador ──► "Sair da sessão?" ──► [Tela inicial]
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
@@ -151,12 +140,24 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │                   "Por time" sem sorteio ──► "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para o contador"
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Próxima palavra"
-   │  └─ "Histórico de jogadas" ──► [Histórico da sessão]
+   │  ├─ "Histórico de jogadas" ──► [Histórico da sessão]
+   │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar ou Impostor) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
+   │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
+   │  │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
+   │  └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
+   │                           │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
+   │                           │                                        ├─ "QR code" ──► [QR code da categoria] (ou aviso se for grande demais)
+   │                           │                                        └─ "Excluir categoria"
+   │                           ├─ "Adicionar palavras" ──► [Colar uma por linha]
+   │                           │                            └─ "Ler QR code" ──► [Câmera] ──► [Colar uma por linha] (com o texto lido)
+   │                           ├─ "Compartilhar tudo" ──► [Texto para compartilhar]
+   │                           └─ "Restaurar lista inicial"
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
       ├─ "Sala online" ──► [Sala online] ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desligar") ──► "Fechar sala"
       ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo")
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
+      ├─ "Sair da sessão" ──► [Tela inicial] (a sessão continua aberta)
       └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
 ```
 

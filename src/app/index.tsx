@@ -101,18 +101,6 @@ export default function HomeScreen() {
               variant="secondary"
               onPress={() => router.push('/arquivadas')}
             />
-            <PrimaryButton
-              label="Presets"
-              icon="bookmark-multiple-outline"
-              variant="secondary"
-              onPress={() => router.push('/presets')}
-            />
-            <PrimaryButton
-              label="Dicionário"
-              icon="book-open-variant"
-              variant="secondary"
-              onPress={() => router.push('/dicionario')}
-            />
             {/* Cópia de segurança (RF-15.9): por enquanto só na versão web. */}
             {Platform.OS === 'web' && (
               <PrimaryButton

@@ -22,7 +22,7 @@ Item que não existe mais (link antigo, já excluído) mostra `NotFound`. Formul
 
 Tela inicial e menu da sessão.
 
-- **Cabeçalho:** nenhum na tela inicial; título "Sessão" no menu.
+- **Cabeçalho:** nenhum na tela inicial; no menu da sessão, o nome da sessão, sem seta (sair é pelo botão "Sair da sessão", RF-01.14).
 - **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
 - **Rodapé:** as abas do menu da sessão; na tela inicial, só a versão.
 - **Tela baixa:** o corpo rola; o título nunca encolhe para baixo dos botões.
@@ -116,7 +116,8 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Voltar
 
 - A seta do cabeçalho é o único voltar genérico. Botão de saída no rodapé só existe quando leva a outro lugar e diz qual (ex.: "Voltar ao menu").
-- Pergunta antes de sair quando algo se perde: formulário com mudança, relógio rodando, sair da sessão (RF-01.14).
+- O menu da sessão é a exceção: não tem seta, e quem quer ir à tela inicial usa "Sair da sessão" na aba Sessão (RF-01.14).
+- Pergunta antes de sair quando algo se perde: formulário com mudança, relógio rodando, voltar do Android no menu da sessão (RF-01.14).
 
 ## Textos
 

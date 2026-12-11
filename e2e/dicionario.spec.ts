@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
@@ -17,7 +17,8 @@ test.describe('Dicionário (RF-08)', () => {
   });
 
   test('adiciona várias, edita, compartilha e exclui', async ({ page }) => {
-    await button(page, 'Dicionário').click();
+    await createSession(page, 'Noite', ['Ana']);
+    await openAppList(page, 'Dicionário');
     // RF-08.4: a lista inicial já vem pronta.
     await expect(button(page, 'Animais. 30 palavras')).toBeVisible();
 
@@ -48,13 +49,14 @@ test.describe('Dicionário (RF-08)', () => {
   });
 
   test('o Impostor sorteia da categoria escolhida (IMP-01.11)', async ({ page }) => {
-    await button(page, 'Dicionário').click();
+    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
+    await openAppList(page, 'Dicionário');
     await button(page, 'Adicionar palavras').click();
     await addWords(page, 'Teste', 'Abacate ; Verde\nSem dica');
     await button(page, 'Salvar').click();
     await page.goBack();
 
-    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
+    await openMenuTab(page, 'Jogar');
     // IMP-01.8: o Impostor é configurado na Nova partida.
     await button(page, 'Nova partida').click();
     await page.getByRole('radio', { name: 'Impostor', exact: true }).click();

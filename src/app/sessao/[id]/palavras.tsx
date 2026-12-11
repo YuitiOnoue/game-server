@@ -92,7 +92,7 @@ export default function WordsScreen() {
     return (
       <ThemedView style={styles.container}>
         <ScrollView contentContainerStyle={styles.content}>
-          <Notice text="O dicionário está vazio. Adicione palavras na tela inicial, em Dicionário." />
+          <Notice text="O dicionário está vazio. Adicione palavras em Dicionário, no fim da aba Ferramentas." />
         </ScrollView>
       </ThemedView>
     );

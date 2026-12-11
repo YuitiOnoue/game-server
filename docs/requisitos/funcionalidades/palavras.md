@@ -6,7 +6,7 @@
 Um dicionário de palavras para os jogos falados, com categoria, dica e palavras proibidas. Vem com uma lista inicial em PT-BR e aceita listas próprias.
 
 ## RF-08 — Dicionário de palavras
-- RF-08.1 **Um dicionário só, para todas as sessões**, aberto pelo botão **"Dicionário"** da tela inicial. Cada palavra tem:
+- RF-08.1 **Um dicionário só, para todas as sessões**, aberto pelo botão **"Dicionário"** no fim da aba Ferramentas do menu da sessão (RF-01.13). Cada palavra tem:
   - a **palavra** (obrigatória);
   - uma **categoria** (opcional; sem categoria, aparece em **"Sem categoria"**);
   - uma **dica** (opcional);

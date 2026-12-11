@@ -11,6 +11,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { FieldLabel } from '@/components/field-label';
 import { KeepAwake } from '@/components/keep-awake';
 import { LastDrawCard } from '@/components/last-draw-card';
 import { PlayerChips } from '@/components/player-chips';
@@ -104,22 +105,25 @@ export default function SessionMenuScreen() {
   );
   useImpostorOnline(db, sessionId, activeImpostor, impostorNameOf);
 
-  // RF-01.14: a seta do topo e o voltar do Android pedem confirmação antes de ir para a
-  // tela inicial. Só vale com o menu em foco: "Trocar sessão" limpa a pilha com o menu
-  // fora de foco e segue direto. A saída confirmada (ou o encerramento da sessão) roda
-  // depois que a trava sai, senão a própria saída cairia na trava de novo.
+  // RF-01.14: o menu não tem seta no topo; o voltar do Android (ou do navegador) pergunta
+  // "Sair da sessão?". Só vale com o menu em foco: "Trocar sessão" limpa a pilha com o
+  // menu fora de foco e segue direto. A saída confirmada, o "Sair da sessão" e o
+  // encerramento rodam depois que a trava sai, senão a própria saída cairia na trava.
   const navigation = useNavigation();
   type LeaveAction = Parameters<typeof navigation.dispatch>[0];
   const isFocused = useIsFocused();
   const pendingLeave = useRef<LeaveAction | null>(null);
-  const [exit, setExit] = useState<LeaveAction | 'archive' | null>(null);
+  const [exit, setExit] = useState<LeaveAction | 'archive' | 'home' | null>(null);
   usePreventRemove(isFocused && session?.status === 'open' && exit === null, ({ data }) => {
     pendingLeave.current = data.action;
     setDialog('leave');
   });
   useEffect(() => {
     if (exit === null) return;
-    if (exit === 'archive') {
+    if (exit === 'home') {
+      // "Sair da sessão" (RF-01.14): a sessão continua aberta.
+      router.dismissAll();
+    } else if (exit === 'archive') {
       router.dismissAll();
       // Mostra o resumo da sessão ao encerrar (RF-01.8).
       router.push({ pathname: '/arquivadas/[id]', params: { id: String(sessionId) } });
@@ -184,7 +188,9 @@ export default function SessionMenuScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: session.name }} />
+      <Stack.Screen
+        options={{ title: session.name, headerBackVisible: false, headerLeft: () => null }}
+      />
       {/* Tela ligada enquanto a sessão está aberta (RNF-07). */}
       <KeepAwake />
       <ScrollView contentContainerStyle={styles.content}>
@@ -307,6 +313,22 @@ export default function SessionMenuScreen() {
               variant="secondary"
               onPress={() => goTo('/sessao/[id]/historico')}
             />
+            {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
+            <View style={styles.sectionLabel}>
+              <FieldLabel>Listas do app</FieldLabel>
+            </View>
+            <PrimaryButton
+              label="Presets"
+              icon="bookmark-multiple-outline"
+              variant="secondary"
+              onPress={() => router.push('/presets')}
+            />
+            <PrimaryButton
+              label="Dicionário"
+              icon="book-open-variant"
+              variant="secondary"
+              onPress={() => router.push('/dicionario')}
+            />
           </View>
         )}
 
@@ -336,6 +358,12 @@ export default function SessionMenuScreen() {
               onPress={() => router.push('/sessoes')}
             />
             <PrimaryButton
+              label="Sair da sessão"
+              icon="exit-to-app"
+              variant="secondary"
+              onPress={() => setExit('home')}
+            />
+            <PrimaryButton
               label="Encerrar sessão"
               icon="archive-arrow-down-outline"
               variant="danger"
@@ -359,9 +387,9 @@ export default function SessionMenuScreen() {
       />
       <ConfirmDialog
         visible={dialog === 'leave'}
-        title="Voltar para a tela inicial?"
-        message="A sessão continua salva e você pode reabrir depois."
-        confirmLabel="Voltar"
+        title="Sair da sessão?"
+        message="A sessão continua salva e você pode retomar depois."
+        confirmLabel="Sair"
         onConfirm={() => {
           setDialog(null);
           const action = pendingLeave.current;
@@ -405,5 +433,8 @@ const styles = StyleSheet.create({
   },
   menu: {
     gap: Spacing.three,
+  },
+  sectionLabel: {
+    marginTop: Spacing.two,
   },
 });
