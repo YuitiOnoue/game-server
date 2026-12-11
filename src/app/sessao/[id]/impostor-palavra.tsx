@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { openImpostorGame } from '@/components/impostor/navigation';
+import { RemoteWait } from '@/components/impostor/remote-wait';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
@@ -28,12 +29,15 @@ import {
   prepareWord,
   wordErrorMessage,
 } from '@/domain/impostor';
+import { lerPalavraOnline } from '@/domain/online/impostor';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
+import { usePalavrasOnline } from '@/hooks/use-palavras-online';
 
 /**
  * O mestre escreve a palavra e a dica em segredo (IMP-03.4), depois de deslizar
  * para revelar. Confirmar sorteia os impostores e começa a distribuição (IMP-02).
+ * Com o mestre conectado na sala online, ele escreve no próprio aparelho (IMP-10.3).
  */
 export default function ImpostorWordScreen() {
   const bottomInset = useBottomInsetPadding();
@@ -52,7 +56,45 @@ export default function ImpostorWordScreen() {
   const [word, setWord] = useState('');
   const [hint, setHint] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [aqui, setAqui] = useState(false);
+  const [remoto, setRemoto] = useState({ erro: null as string | null, tentativa: 0 });
   useHideSecret(() => setOpen(false));
+
+  /** Começa a partida com a palavra; devolve a mensagem de erro, se houver. */
+  const start = (text: string, hintText: string): string | null => {
+    const prepared = prepareWord(config, text, hintText);
+    if (!prepared.ok) return wordErrorMessage[prepared.error];
+    let gameId: number;
+    try {
+      gameId = startImpostorGame(db, sessionId, prepared.word);
+    } catch (e) {
+      if (e instanceof ImpostorError) return impostorErrorMessage(e.code);
+      throw e;
+    }
+    setOpen(false);
+    openImpostorGame(sessionId, gameId);
+    return null;
+  };
+
+  const conectados = usePalavrasOnline(
+    sessionId,
+    (jogador) =>
+      master && jogador === master.id && !aqui
+        ? {
+            tela: 'impostor-escrever',
+            nome: master.name,
+            quem: 'mestre',
+            dicaObrigatoria: config.impostorGetsHint,
+            ...remoto,
+          }
+        : null,
+    (jogador, dados) => {
+      const palavra = lerPalavraOnline(dados);
+      if (!master || jogador !== master.id || aqui || !palavra) return;
+      const erro = start(palavra.palavra, palavra.dica);
+      if (erro) setRemoto((r) => ({ erro, tentativa: r.tentativa + 1 }));
+    },
+  );
 
   if (!master) {
     return (
@@ -62,25 +104,21 @@ export default function ImpostorWordScreen() {
     );
   }
 
-  const confirm = () => {
-    const prepared = prepareWord(config, word, hint);
-    if (!prepared.ok) {
-      setError(wordErrorMessage[prepared.error]);
-      return;
-    }
-    let gameId: number;
-    try {
-      gameId = startImpostorGame(db, sessionId, prepared.word);
-    } catch (e) {
-      if (e instanceof ImpostorError) {
-        setError(impostorErrorMessage(e.code));
-        return;
-      }
-      throw e;
-    }
-    setOpen(false);
-    openImpostorGame(sessionId, gameId);
-  };
+  const confirm = () => setError(start(word, hint));
+
+  if (!aqui && conectados.includes(master.id)) {
+    return (
+      <ThemedView style={styles.container}>
+        <RemoteWait
+          title="O mestre escreve a palavra no próprio celular"
+          progress="Ninguém mais vê a palavra."
+          waitingFor={[master.name]}
+          onUseThisPhone={() => setAqui(true)}
+          useThisPhoneLabel="Escrever neste celular"
+        />
+      </ThemedView>
+    );
+  }
 
   if (!open) {
     return (

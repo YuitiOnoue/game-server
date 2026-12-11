@@ -6,7 +6,13 @@ import {
   type ImpostorGame,
 } from '../impostor';
 import { seededRandom } from '../random';
-import { aplicarAcaoImpostor, lerAcaoImpostor, lerTelaImpostor, telaImpostor } from './impostor';
+import {
+  aplicarAcaoImpostor,
+  lerAcaoImpostor,
+  lerPalavraOnline,
+  lerTelaImpostor,
+  telaImpostor,
+} from './impostor';
 
 const rnd = seededRandom(3);
 const nomes: Record<number, string> = { 1: 'Ana', 2: 'Bruno', 3: 'Carla', 4: 'Davi' };
@@ -82,5 +88,37 @@ describe('telas do Impostor no aparelho (IMP-10.1, IMP-10.4, IMP-10.5)', () => {
     expect(
       lerTelaImpostor({ tela: 'impostor-votar', nome: 'X', opcoes: [{ id: 'a', name: 'Y' }] }),
     ).toBeNull();
+  });
+});
+
+describe('palavra escrita no aparelho (IMP-10.2, IMP-10.3)', () => {
+  it('lê a palavra mandada, dentro dos limites', () => {
+    expect(lerPalavraOnline({ acao: 'impostor-palavra', palavra: 'Praia', dica: '' })).toEqual({
+      palavra: 'Praia',
+      dica: '',
+    });
+    expect(lerPalavraOnline({ acao: 'impostor-palavra', palavra: 'x'.repeat(41), dica: '' })).toBe(
+      null,
+    );
+    expect(lerPalavraOnline({ acao: 'impostor-palavra', palavra: 3, dica: '' })).toBeNull();
+    expect(lerPalavraOnline({ acao: 'impostor-vi' })).toBeNull();
+  });
+
+  it('lê as telas de escrever e de espera', () => {
+    const escrever = {
+      tela: 'impostor-escrever',
+      nome: 'Bruno',
+      quem: 'mestre',
+      dicaObrigatoria: true,
+      erro: null,
+      tentativa: 0,
+    } as const;
+    expect(lerTelaImpostor({ ...escrever })).toEqual(escrever);
+    expect(lerTelaImpostor({ ...escrever, quem: 'chefe' })).toBeNull();
+    expect(lerTelaImpostor({ ...escrever, tentativa: '1' })).toBeNull();
+    expect(lerTelaImpostor({ tela: 'impostor-escreveu', nome: 'Bruno' })).toEqual({
+      tela: 'impostor-escreveu',
+      nome: 'Bruno',
+    });
   });
 });
