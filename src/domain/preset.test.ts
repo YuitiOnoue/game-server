@@ -6,6 +6,9 @@ import {
   EXAMPLE_PRESETS,
   normalizePresetConfig,
   PRESET_QR_PREFIX,
+  IMPOSTOR_PRESET_QR_PREFIX,
+  presetKindOf,
+  sameMatchConfig,
   presetForGame,
   validatePresetName,
 } from './preset';
@@ -71,9 +74,28 @@ describe('presets (RF-10)', () => {
     for (const example of EXAMPLE_PRESETS) {
       expect(normalizePresetConfig(example.config)).toEqual(example.config);
     }
-    expect(EXAMPLE_PRESETS.map((p) => p.name)).toEqual(['Truco', 'Tranca', 'Copas', 'Mímica']);
+    expect(EXAMPLE_PRESETS.map((p) => p.name)).toEqual([
+      'Truco',
+      'Tranca',
+      'Copas',
+      'Mímica',
+      'Local secreto',
+    ]);
+    // LOC-09: o Local secreto é um preset do Impostor.
+    expect(presetKindOf(EXAMPLE_PRESETS[4].config)).toBe('impostor');
+    expect(presetKindOf(EXAMPLE_PRESETS[0].config)).toBe('match');
     // RF-03.8: o Truco não controla turnos.
     expect(EXAMPLE_PRESETS[0].config.match.turnUnit).toBe('none');
+  });
+});
+
+describe('mudanças em relação ao preset (RF-10.11)', () => {
+  it('compara a configuração sem contar a ordem dos atalhos', () => {
+    const base = { ...EXAMPLE_PRESETS[2].config.match, shortcuts: ['dados', 'roleta'] as const };
+    const a = { ...base, shortcuts: [...base.shortcuts] };
+    expect(sameMatchConfig(a, { ...base, shortcuts: ['roleta', 'dados'] })).toBe(true);
+    expect(sameMatchConfig(a, { ...base, shortcuts: ['dados'] })).toBe(false);
+    expect(sameMatchConfig(a, { ...a, turnUnit: 'team' })).toBe(false);
   });
 });
 
@@ -83,6 +105,18 @@ describe('QR code do preset (RF-10.7)', () => {
     const text = encodePresetShare(name, config);
     expect(text.startsWith(PRESET_QR_PREFIX)).toBe(true);
     expect(decodePresetShare(text)).toEqual({ name, config });
+  });
+
+  it('preset do Impostor usa a versão 2 do formato (RF-10.9)', () => {
+    const { name, config } = EXAMPLE_PRESETS[4];
+    const text = encodePresetShare(name, config);
+    expect(text.startsWith(IMPOSTOR_PRESET_QR_PREFIX)).toBe(true);
+    expect(decodePresetShare(text)).toEqual({ name, config });
+    // O mestre nunca vai no QR code.
+    const withMaster = { ...config, impostor: { ...config.impostor!, masterId: 7 } as never };
+    expect(
+      decodePresetShare(encodePresetShare(name, withMaster))?.config.impostor,
+    ).not.toHaveProperty('masterId');
   });
 
   it('recusa textos que não são preset', () => {

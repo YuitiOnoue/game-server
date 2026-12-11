@@ -57,27 +57,29 @@ export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
 };
 
 /**
- * Atalho "Local secreto" (LOC-09): o Impostor com um lugar do dicionário, sem
- * dica, com a lista de lugares e palpite escolhido nela, rodada única e 8 minutos.
+ * Configuração do Impostor guardada num preset (RF-10.9): a mesma da partida, sem o
+ * mestre, que depende de quem está na sessão e é escolhido ao começar.
  */
+export type ImpostorPresetConfig = Omit<ImpostorConfig, 'masterId'>;
+
+/** Categoria do dicionário com os lugares do preset de exemplo "Local secreto" (LOC-09). */
 export const SECRET_PLACE_CATEGORY = 'Lugares';
-export const SECRET_PLACE_PRESET: Partial<ImpostorConfig> = {
-  wordSource: 'dictionary',
-  dictionaryCategory: SECRET_PLACE_CATEGORY,
-  length: 'single',
-  impostorCount: 1,
-  impostorGetsHint: false,
-  impostorCanGuess: true,
-  wordList: true,
-  timer: { enabled: true, seconds: 8 * 60 },
-  points: { innocents: 1, impostors: 2 },
-};
 
-/** LOC-09: o Local secreto pede pelo menos 4 jogadores. */
-export const MIN_SECRET_PLACE_PLAYERS = 4;
+/**
+ * RF-10.9: um preset do Impostor com a lista de palavras possíveis (IMP-01.12), como o
+ * Local secreto (LOC-09), pede pelo menos 4 jogadores; os outros, 3 (IMP-01.8).
+ */
+export const MIN_WORD_LIST_PRESET_PLAYERS = 4;
 
-export function canOfferSecretPlace(playerCount: number): boolean {
-  return playerCount >= MIN_SECRET_PLACE_PLAYERS;
+export function minPlayersForPreset(config: Pick<ImpostorConfig, 'wordList'>): number {
+  return config.wordList ? MIN_WORD_LIST_PRESET_PLAYERS : MIN_PARTICIPANTS;
+}
+
+export function canOfferImpostorPreset(
+  config: Pick<ImpostorConfig, 'wordList'>,
+  playerCount: number,
+): boolean {
+  return playerCount >= minPlayersForPreset(config);
 }
 
 /** IMP-01.8: mínimo de participantes (o mestre não conta). */
@@ -131,19 +133,54 @@ export function normalizeConfig(
   saved: Partial<ImpostorConfig> | null | undefined,
   players: readonly PlayerId[],
 ): ImpostorConfig {
+  const config = withDefaults(saved);
+  if (config.masterId != null && !players.includes(config.masterId)) config.masterId = null;
+  const participants = participantsOf(players, config).length;
+  config.impostorCount = clamp(config.impostorCount, 1, maxImpostors(participants));
+  return config;
+}
+
+/** Completa uma configuração salva com o padrão e põe os números dentro dos limites. */
+function withDefaults(saved: Partial<ImpostorConfig> | null | undefined): ImpostorConfig {
   const config: ImpostorConfig = {
     ...DEFAULT_IMPOSTOR_CONFIG,
     ...saved,
     timer: { ...DEFAULT_IMPOSTOR_CONFIG.timer, ...saved?.timer },
     points: { ...DEFAULT_IMPOSTOR_CONFIG.points, ...saved?.points },
   };
-  if (config.masterId != null && !players.includes(config.masterId)) config.masterId = null;
-  const participants = participantsOf(players, config).length;
-  config.impostorCount = clamp(config.impostorCount, 1, maxImpostors(participants));
+  if (!WORD_SOURCES.includes(config.wordSource)) config.wordSource = 'master';
+  if (config.length !== 'multi') config.length = 'single';
+  if (config.voting !== 'closed') config.voting = 'open';
+  if (typeof config.dictionaryCategory !== 'string') config.dictionaryCategory = null;
   if (config.wordSource !== 'dictionary') config.wordList = false;
+  config.impostorGetsHint = config.impostorGetsHint !== false;
+  config.impostorCanGuess = config.impostorCanGuess !== false;
+  config.wordList = config.wordList === true;
+  config.timer.enabled = config.timer.enabled !== false;
   config.timer.seconds = clamp(config.timer.seconds, MIN_TIMER_SECONDS, MAX_TIMER_SECONDS);
   config.points.innocents = clamp(config.points.innocents, 0, MAX_POINTS);
   config.points.impostors = clamp(config.points.impostors, 0, MAX_POINTS);
+  return config;
+}
+
+const WORD_SOURCES: readonly WordSource[] = ['master', 'players', 'dictionary'];
+
+/**
+ * RF-10.9: maior número de impostores num preset, que não sabe quantos vão jogar. Ao
+ * começar, o número é ajustado aos jogadores (IMP-01.2).
+ */
+export function maxPresetImpostors(length: GameLength): number {
+  return length === 'multi' ? MAX_PRESET_IMPOSTORS_MULTI : 2;
+}
+
+export const MAX_PRESET_IMPOSTORS_MULTI = 5;
+
+/** RF-10.9: configuração do Impostor de um preset salvo ou importado, sem o mestre. */
+export function normalizePresetImpostorConfig(
+  saved: Partial<ImpostorConfig> | null | undefined,
+): ImpostorPresetConfig {
+  const { masterId, ...config } = withDefaults(saved);
+  config.impostorCount = clamp(config.impostorCount, 1, maxPresetImpostors(config.length));
   return config;
 }
 

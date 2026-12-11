@@ -52,7 +52,7 @@ async function distribute(page: Page): Promise<{ spy: string; place: string }> {
   return { spy, place };
 }
 
-test.describe('Local secreto: atalho do Impostor (LOC-09, IMP-01.12)', () => {
+test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
   test('não aparece com menos de 4 jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Trio', ['Ana', 'Bruno', 'Carla']);
