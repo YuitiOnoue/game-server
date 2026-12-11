@@ -132,3 +132,22 @@ describe('QR code do preset (RF-10.7)', () => {
     expect(decoded?.config.match.turnUnit).toBe('player');
   });
 });
+
+describe('acertou ao passar a vez no preset (RF-05.12, RF-03.10)', () => {
+  it('guarda pontos válidos e descarta valores estranhos', () => {
+    const ok = normalizePresetConfig({
+      match: { ...DEFAULT_PRESET_CONFIG.match, hitPoints: 2, offerCloseRound: true },
+    });
+    expect(ok.match.hitPoints).toBe(2);
+    expect(ok.match.offerCloseRound).toBe(true);
+    const bad = normalizePresetConfig({
+      match: {
+        ...DEFAULT_PRESET_CONFIG.match,
+        hitPoints: -1,
+        offerCloseRound: 'sim' as unknown as boolean,
+      },
+    });
+    expect(bad.match).not.toHaveProperty('hitPoints');
+    expect(bad.match).not.toHaveProperty('offerCloseRound');
+  });
+});

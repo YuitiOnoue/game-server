@@ -182,8 +182,11 @@ test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () =
     await createSession(page, 'Noite', PLAYERS);
     const [impostor] = await startGame(page, ['Bruno', 'Carla', 'Davi']);
 
-    // IMP-04.2: timer começa sozinho, pausa e retoma.
+    // IMP-04.2 e RF-04.15: o timer espera "Começar", depois pausa e retoma.
     await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
+    await page.clock.runFor('00:05');
+    await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
+    await button(page, 'Começar').click();
     await button(page, 'Pausar').click();
     await button(page, 'Retomar').click();
     // IMP-04.3: ao zerar, avisa e não encerra a rodada.
@@ -372,6 +375,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
       await button(page, 'Confirmar').click();
     }
     await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
+    await button(page, 'Começar').click();
     await page.clock.runFor('00:30');
     await expect(page.getByLabel('Tempo restante: 1:30')).toBeVisible();
 

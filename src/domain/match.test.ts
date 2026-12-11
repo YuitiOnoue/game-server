@@ -1,7 +1,10 @@
 import {
   addPlayerToMatch,
   applyAction,
+  asksHit,
   createMatch,
+  hitScoreKey,
+  isLastTurnOfRound,
   matchTurn,
   needsTieBreak,
   pendingVictory,
@@ -252,5 +255,106 @@ describe('rememberDepartedName (RF-01.7)', () => {
     expect(next.departed).toEqual({ 2: 'Bia' });
     expect(rememberDepartedName(next, 2, 'Outro')).toBe(next);
     expect(rememberDepartedName(s, 9, 'Zé')).toBe(s);
+  });
+});
+
+describe('acertou ao passar a vez (RF-05.12)', () => {
+  const mimica = (partial: Partial<MatchConfig> = {}) =>
+    start(
+      {
+        turnUnit: 'teamRotation',
+        scoring: { ...DEFAULT_SCORING, by: 'team' },
+        hitPoints: 1,
+        ...partial,
+      },
+      [[1, 2], [3]],
+    );
+
+  it('soma os pontos ao time da vez e passa a vez num só desfazer', () => {
+    const s = mimica({ hitPoints: 2 });
+    expect(asksHit(s)).toBe(true);
+    const after = run(s, { type: 'pass', hit: true });
+    expect(totals(after.score)).toEqual({ 't:0': 2, 't:1': 0 });
+    expect(matchTurn(after)).toEqual({ team: 1, player: 3 });
+    expect(after.undo?.action).toBe('pass');
+    expect(run(after, { type: 'undo' }).score).toEqual(s.score);
+  });
+
+  it('não acertou só passa a vez', () => {
+    const after = run(mimica(), { type: 'pass', hit: false });
+    expect(totals(after.score)).toEqual({ 't:0': 0, 't:1': 0 });
+    expect(matchTurn(after).team).toBe(1);
+  });
+
+  it('sem pontos por acerto não pergunta nem soma', () => {
+    const s = mimica({ hitPoints: undefined });
+    expect(asksHit(s)).toBe(false);
+    expect(totals(run(s, { type: 'pass', hit: true }).score)).toEqual({ 't:0': 0, 't:1': 0 });
+  });
+
+  it('placar por jogador dá o ponto a quem tinha a vez', () => {
+    const s = start({ hitPoints: 1 });
+    expect(hitScoreKey(s)).toBe('p:1');
+    expect(totals(run(s, { type: 'pass', hit: true }).score)['p:1']).toBe(1);
+  });
+
+  it('vez por jogador com placar por time dá o ponto ao time do jogador', () => {
+    const s = start({ scoring: { ...DEFAULT_SCORING, by: 'team' }, hitPoints: 1 }, [[3], [1, 2]]);
+    expect(hitScoreKey(s)).toBe('t:1');
+  });
+
+  it('vez por time com placar por jogador não tem a quem dar o ponto', () => {
+    const s = start({ turnUnit: 'team', hitPoints: 1 }, [[1, 2], [3]]);
+    expect(hitScoreKey(s)).toBeNull();
+    expect(asksHit(s)).toBe(false);
+  });
+});
+
+describe('última vez da rodada (RF-03.10)', () => {
+  it('por jogador, a rodada tem uma vez de cada um', () => {
+    let s = start();
+    expect(isLastTurnOfRound(s)).toBe(false);
+    s = run(s, { type: 'pass' }, { type: 'pass' });
+    expect(isLastTurnOfRound(s)).toBe(true);
+    // Sem fechar, volta a perguntar no fim da próxima volta.
+    s = run(s, { type: 'pass' });
+    expect(isLastTurnOfRound(s)).toBe(false);
+    s = run(s, { type: 'pass' }, { type: 'pass' });
+    expect(isLastTurnOfRound(s)).toBe(true);
+  });
+
+  it('passar fechando a rodada começa a contagem de novo', () => {
+    let s = run(start({ hitPoints: 1 }), { type: 'pass' }, { type: 'pass' });
+    s = run(s, { type: 'pass', hit: true, closeRound: true });
+    expect(s.score.rounds).toHaveLength(2);
+    // O ponto entra na rodada que fechou.
+    expect(s.score.rounds[0]['p:3']).toBe(1);
+    expect(isLastTurnOfRound(s)).toBe(false);
+    s = run(s, { type: 'pass' }, { type: 'pass' });
+    expect(isLastTurnOfRound(s)).toBe(true);
+    // Desfazer volta a vez, o ponto e a rodada.
+    const before = run(start({ hitPoints: 1 }), { type: 'pass' }, { type: 'pass' });
+    const undone = run(before, { type: 'pass', hit: true, closeRound: true }, { type: 'undo' });
+    expect(undone.score).toEqual(before.score);
+    expect(isLastTurnOfRound(undone)).toBe(true);
+  });
+
+  it('fechar a rodada pelo botão também recomeça a contagem', () => {
+    let s = run(start(), { type: 'pass' }, { type: 'closeRound' });
+    expect(isLastTurnOfRound(s)).toBe(false);
+    s = run(s, { type: 'pass' });
+    expect(isLastTurnOfRound(s)).toBe(false);
+    s = run(s, { type: 'pass' });
+    expect(isLastTurnOfRound(s)).toBe(true);
+  });
+
+  it('no rodízio interno, a rodada acaba quando todos do maior time jogaram', () => {
+    let s = start({ turnUnit: 'teamRotation' }, [[1, 2], [3]]);
+    // Ordem: 1, 3, 2, 3. Quatro vezes.
+    s = run(s, { type: 'pass' }, { type: 'pass' });
+    expect(isLastTurnOfRound(s)).toBe(false);
+    s = run(s, { type: 'pass' });
+    expect(matchTurn(s).player).toBe(3);
+    expect(isLastTurnOfRound(s)).toBe(true);
   });
 });

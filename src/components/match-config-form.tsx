@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { DurationStepper } from '@/components/duration-stepper';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
+import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -94,8 +95,22 @@ export type MatchForm = {
   tie: TieBreak;
   timerOn: boolean;
   timer: MatchTimer;
+  /** Perguntar se acertou ao passar a vez (RF-05.12). */
+  hitOn: boolean;
+  hitPoints: number;
+  /** Oferecer fechar a rodada na última vez (RF-03.10). */
+  offerCloseRound: boolean;
   shortcuts: UtilityShortcut[];
 };
+
+export const MAX_HIT_POINTS = 99;
+
+/**
+ * Dá para perguntar se acertou (RF-05.12)? Na vez por time com placar por jogador
+ * não há a quem dar o ponto.
+ */
+export const canAskHit = (form: Pick<MatchForm, 'turnUnit' | 'scoreBy'>) =>
+  hasTurns(form.turnUnit) && !(form.turnUnit === 'team' && form.scoreBy === 'player');
 
 /** Formulário a partir de uma configuração (partida livre ou preset, RF-10.4). */
 export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm {
@@ -116,6 +131,9 @@ export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm
     tie: match.scoring.tie,
     timerOn: !!match.timer,
     timer: match.timer ?? DEFAULT_TIMER,
+    hitOn: !!match.hitPoints,
+    hitPoints: match.hitPoints ?? 1,
+    offerCloseRound: !!match.offerCloseRound,
     shortcuts: match.shortcuts ?? [],
   };
 }
@@ -151,6 +169,8 @@ export function configFromForm(form: MatchForm): MatchConfig {
     },
     ...(turns && form.timerOn ? { timer: form.timer } : {}),
     ...(turns && form.orderView !== DEFAULT_ORDER_VIEW ? { orderView: form.orderView } : {}),
+    ...(canAskHit(form) && form.hitOn ? { hitPoints: form.hitPoints } : {}),
+    ...(turns && form.offerCloseRound ? { offerCloseRound: true } : {}),
     shortcuts: form.shortcuts,
   };
 }
@@ -275,6 +295,40 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
           </>,
         )}
 
+      {/* Ao passar a vez (RF-05.12, RF-03.10): perguntar se acertou e fechar a rodada. */}
+      {turns &&
+        section(
+          'Ao passar a vez',
+          <>
+            {canAskHit(form) && (
+              <CheckboxRow
+                label="Perguntar se acertou"
+                checked={form.hitOn}
+                onChange={(hitOn) => update({ hitOn })}
+              />
+            )}
+            {canAskHit(form) && form.hitOn && (
+              <View style={styles.stepperRow}>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.grow}>
+                  Pontos por acerto
+                </ThemedText>
+                <Stepper
+                  value={form.hitPoints}
+                  min={1}
+                  max={MAX_HIT_POINTS}
+                  onChange={(hitPoints) => update({ hitPoints })}
+                  label="pontos por acerto"
+                />
+              </View>
+            )}
+            <CheckboxRow
+              label="Oferecer fechar a rodada quando todos jogarem"
+              checked={form.offerCloseRound}
+              onChange={(offerCloseRound) => update({ offerCloseRound })}
+            />
+          </>,
+        )}
+
       {section(
         'Placar',
         <>
@@ -372,5 +426,13 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.three,
     gap: Spacing.two,
+  },
+  stepperRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  grow: {
+    flex: 1,
   },
 });

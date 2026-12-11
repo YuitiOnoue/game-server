@@ -35,6 +35,7 @@ import {
   hasTurns,
   passTurn,
   removePlayerFromTurns,
+  roundLength,
   reverseDirection,
   shuffleOrder,
   skipTurn,
@@ -55,6 +56,13 @@ export type MatchConfig = {
   shortcuts?: UtilityShortcut[];
   /** Como mostrar a ordem dos turnos (RF-03.9). Ausente = só o próximo. */
   orderView?: OrderView;
+  /**
+   * Pontos por acerto ao passar a vez (RF-05.12): o app pergunta se quem tinha a vez
+   * acertou e soma os pontos. Ausente = não pergunta.
+   */
+  hitPoints?: number;
+  /** Na última vez da rodada, oferecer fechar a rodada ao passar a vez (RF-03.10). */
+  offerCloseRound?: boolean;
 };
 
 export type MatchResult = {
@@ -81,6 +89,8 @@ type MatchCore = {
    * creditar vitórias de time aos jogadores no resumo da sessão (RF-01.8).
    */
   teams?: Teams;
+  /** Número da vez em que a rodada atual começou (RF-03.10). Ausente = 0. */
+  roundStartTurn?: number;
 };
 
 /** Ações que podem ser desfeitas (RF-11.1). */
@@ -107,7 +117,11 @@ export type MatchAction =
   | { type: 'addPoints'; key: ScoreKey; delta: number }
   | { type: 'setRoundPoints'; key: ScoreKey; value: number }
   | { type: 'closeRound' }
-  | { type: 'pass' }
+  /**
+   * Passa a vez. Com `hit`, soma antes os pontos por acerto (RF-05.12); com
+   * `closeRound`, fecha a rodada (RF-03.10). Tudo vira um só passo de desfazer.
+   */
+  | { type: 'pass'; hit?: boolean; closeRound?: boolean }
   | { type: 'skip' }
   | { type: 'reverse' }
   | { type: 'eliminate'; seat?: number }
@@ -207,10 +221,30 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
       });
     case 'closeRound':
       if (!playing) return state;
-      return record(state, 'closeRound', { ...state, score: closeRound(state.score) });
-    case 'pass':
+      return record(state, 'closeRound', {
+        ...state,
+        score: closeRound(state.score),
+        roundStartTurn: state.turns.turnNumber,
+      });
+    case 'pass': {
       if (!playing || !hasTurns(config.turnUnit)) return state;
-      return record(state, 'pass', { ...state, turns: passTurn(state.turns) });
+      const key = action.hit ? hitScoreKey(state) : null;
+      let score = state.score;
+      if (key && config.hitPoints) {
+        score = addPoints(score, config.scoring, key, config.hitPoints);
+      }
+      const turns = passTurn(state.turns);
+      if (action.closeRound) {
+        return record(state, 'pass', {
+          ...state,
+          score: closeRound(score),
+          turns,
+          // A próxima rodada começa com quem recebe a vez.
+          roundStartTurn: turns.turnNumber,
+        });
+      }
+      return record(state, 'pass', { ...state, score, turns });
+    }
     case 'skip':
       if (!playing || !hasTurns(config.turnUnit) || !config.rules.skip) return state;
       return record(state, 'skip', { ...state, turns: skipTurn(state.turns) });
@@ -278,6 +312,39 @@ function resolveResult(
 
 export function matchTurn(state: MatchState): TurnHolder {
   return currentTurn(state.turns);
+}
+
+/**
+ * Quem recebe os pontos por acerto (RF-05.12): no placar por jogador, o jogador da
+ * vez; no placar por time, o time da vez (ou o time do jogador da vez). Null quando
+ * não há a quem dar, ex.: vez por time com placar por jogador.
+ */
+export function hitScoreKey(state: MatchState): ScoreKey | null {
+  const holder = matchTurn(state);
+  if (state.config.scoring.by === 'player') {
+    return holder.player != null ? playerKey(holder.player) : null;
+  }
+  if (holder.team != null) return teamKey(holder.team);
+  if (holder.player == null) return null;
+  const team = (state.teams ?? []).findIndex((t) => t.includes(holder.player as PlayerId));
+  return team >= 0 ? teamKey(team) : null;
+}
+
+/** A partida pergunta se acertou ao passar a vez? (RF-05.12) */
+export function asksHit(state: MatchState): boolean {
+  return !!state.config.hitPoints && hitScoreKey(state) !== null;
+}
+
+/**
+ * É a última vez da rodada (RF-03.10)? Conta as vezes desde que a rodada começou: a
+ * rodada completa tem `roundLength` vezes. Se o grupo não fechar a rodada, a pergunta
+ * volta no fim da próxima volta.
+ */
+export function isLastTurnOfRound(state: MatchState): boolean {
+  const length = roundLength(state.turns);
+  if (state.status !== 'playing' || length === 0) return false;
+  const played = state.turns.turnNumber - (state.roundStartTurn ?? 0);
+  return played >= 0 && (played + 1) % length === 0;
 }
 
 /**

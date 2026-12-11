@@ -14,12 +14,13 @@ Tempo por turno, tempo total por jogador ou relógio de xadrez de dois lados, co
 - RF-04.6 **Comportamento ao zerar o tempo por turno na partida:** só alertar, ou alertar e passar a vez automaticamente. Configurado em "Nova partida" e nos presets (RF-10.2).
 - RF-04.7 No modo por jogador, quando o tempo de um jogador acaba, o app **apenas avisa**, sem eliminar nem penalizar.
 - RF-04.8 Item **"Timer"** no menu da sessão, com os modos por turno, por jogador e relógio de xadrez. A configuração e o tempo ficam salvos na sessão.
-- RF-04.9 **Timer por turno na partida:** opção em "Nova partida". A contagem recomeça a cada vez, depois da tela "Passe o celular" (RF-03.6).
+- RF-04.9 **Timer por turno na partida:** opção em "Nova partida". A cada vez, depois da tela "Passe o celular" (RF-03.6), o timer volta ao tempo cheio e espera "Começar" (RF-04.15).
 - RF-04.10 Modo **relógio de xadrez**: dois lados, sem nomes. A tela fica dividida em dois botões grandes com o tempo de cada lado; o de cima fica de cabeça para baixo, virado para o adversário. Tocar no seu lado passa a vez. Antes de começar, o primeiro toque inicia o tempo do outro lado (quem joga de pretas aperta primeiro).
 - RF-04.11 Opções do modo por jogador: **ordem dos jogadores** ("Ordem da lista" ou "Sortear", sorteada ao começar o relógio) e **"Resetar o tempo ao passar a vez"** (quem passa volta ao tempo inicial).
 - RF-04.12 Ritmo do relógio de xadrez: **tempo de cada lado** (1 a 180 min) e **incremento** por lance (0 a 60 s, somado a quem acabou de jogar, estilo Fischer). Atalhos com os ritmos mais jogados: 1 \| 0, 2 \| 1, 3 \| 0, 3 \| 2, 5 \| 0, 5 \| 3, 10 \| 0, 10 \| 5, 15 \| 10 e 30 \| 0 (minutos \| segundos de incremento).
 - RF-04.13 No relógio de xadrez, quando o tempo de um lado acaba, o relógio **para**, o lado fica vermelho com "Tempo esgotado" e toca o alerta (RF-04.3). Abaixo de 10 s o tempo aparece com décimos.
 - RF-04.14 **Voltar do relógio de xadrez** leva para a configuração do timer: pelo botão "Voltar" entre os dois lados, pela seta do topo ou pelo voltar do Android. Antes do primeiro toque volta direto; depois, pede confirmação, porque o tempo dos dois lados é descartado. Um toque e a confirmação bastam.
+- RF-04.15 **Timer por turno espera "Começar":** na partida (RF-04.9), no Timer da sessão e na rodada do Impostor (IMP-04.2), a contagem começa parada, com o botão "Começar". Depois de começar, os botões são "Reiniciar" e "Pausar"/"Retomar". Na partida, a cada vez nova o timer volta parado no tempo cheio.
 
 ## Regras confirmadas
 
@@ -28,6 +29,7 @@ Tempo por turno, tempo total por jogador ou relógio de xadrez de dois lados, co
 - 2026-12-05 (Yuiti): no modo por jogador, um botão grande "Próximo" passa a vez (RF-04.2).
 - 2026-12-06 (Yuiti): o antigo "relógio de xadrez" com todos os jogadores passa a se chamar "Por jogador", com opção de ordenar os jogadores e de resetar o tempo ao passar (RF-04.11). O "Relógio de xadrez" vira um relógio de verdade, só para dois lados e sem nomes, com tempo total, incremento e ritmos populares prontos (RF-04.10, RF-04.12).
 - 2026-12-07 (Yuiti): voltar do relógio de xadrez para a tela do timer precisa ser intuitivo e funcionar com um toque (RF-04.14).
+- 2026-12-10 (Yuiti): todo timer por turno (partida, Timer da sessão e Impostor) espera o botão "Começar", sem configuração (RF-04.15).
 - 2026-12-08 (Yuiti): no modo por jogador, "Novo relógio" passa a se chamar "Voltar" (descarta o relógio e volta para a configuração, com confirmação) (RF-04.2).
 
 Decisões da implementação (2026-12-05), a validar:

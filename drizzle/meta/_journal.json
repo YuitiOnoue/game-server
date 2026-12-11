@@ -148,6 +148,13 @@
       "when": 1796936881055,
       "tag": "0020_impostor_presets",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796962963225,
+      "tag": "0021_mimica_acerto",
+      "breakpoints": true
     }
   ]
 }

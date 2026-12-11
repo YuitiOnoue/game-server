@@ -24,6 +24,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - **Próximo** (padrão): "Próximo: Fulano" abaixo do nome da vez;
   - **Todos:** a ordem inteira numerada, com quem tem a vez em destaque (eliminados não aparecem; no rodízio interno, cada time com o jogador da vez dele);
   - **Ocultar:** só o nome de quem tem a vez.
+- RF-03.10 **Fechar a rodada na última vez:** opção "Oferecer fechar a rodada quando todos jogarem", em "Nova partida" e no preset. A rodada completa termina quando todos jogaram pelo menos uma vez desde o último fechamento: por jogador ou por time, uma vez de cada posição da ordem; no rodízio interno, até o maior time passar por todos os seus jogadores (os times menores podem repetir alguém). Na última vez, "Passar a vez" oferece fechar a rodada: com a pergunta do acerto (RF-05.12), como a caixa "Fechar a rodada N", já marcada; sem ela, com "Fechar rodada e passar" ou "Só passar a vez". Se o grupo não fechar, a oferta volta no fim da volta seguinte. O botão "Fechar rodada" do placar continua valendo a qualquer momento e recomeça a contagem.
 
 ## RF-05 — Placar e pontuação
 - RF-05.1 Pontuação por jogador ou por time.
@@ -42,6 +43,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - empatados dividem a posição (1º, 1º, 3º); quem vence o desempate manual (RF-05.8) fica em 1º e os outros empatados logo depois;
   - quem saiu no meio entra pela pontuação congelada, com a marca "(saiu)";
   - a mesma colocação aparece no resumo da sessão (RF-01.8) e serve para ordenar os jogadores (RF-01.12).
+- RF-05.12 **Acertou ao passar a vez:** opção "Perguntar se acertou", com os "Pontos por acerto" (padrão 1), em "Nova partida" e no preset, para jogos como Mímica. "Passar a vez" pergunta "Time 2 acertou?" (ou "Fulano acertou?" no placar por jogador) com **Acertou (+N pontos)**, **Não acertou** e **Cancelar**. Os pontos vão para quem tinha a vez: o jogador no placar por jogador, o time (ou o time do jogador da vez) no placar por time. Com "Avisar e passar a vez" (RF-04.6), a mesma pergunta aparece quando o tempo zera. Os pontos, a passagem de vez e o fechamento da rodada (RF-03.10) são desfeitos juntos (RF-11). A opção não aparece na vez por time com placar por jogador, que não tem a quem dar o ponto.
 - RF-05.10 **Evolução do placar:** o ícone de gráfico no topo da tela da partida (em andamento ou encerrada) leva a uma tela com:
   - **gráfico de linhas** do total acumulado de cada jogador ou time, do início ao fim de cada rodada; linhas com o mesmo total no mesmo ponto ficam lado a lado, para nenhuma ficar escondida; tocar no gráfico mostra os totais da rodada mais próxima; passando de 8, o gráfico mostra os 8 primeiros colocados;
   - **tabela** com os pontos e o total de cada rodada, na ordem da colocação;
@@ -57,11 +59,12 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 
 - **Várias partidas em andamento, uma por jogo** (RF-01.3, decisão de 2026-12-06).
 - **Pular (RF-03.3):** quem tem a vez abre mão dela e não joga. A vez vai para o próximo no sentido atual.
-- **Rodadas (RF-05.2):** a rodada é fechada **manualmente**, por um botão. Não há fechamento automático quando todos jogam. *(Comportamento a validar no celular.)*
+- **Rodadas (RF-05.2):** a rodada é fechada **manualmente**, pelo botão "Fechar rodada" ou pela oferta da última vez (RF-03.10). Não há fechamento automático quando todos jogam.
 - **Jogador que sai no meio da partida (RF-01.7):** sai da ordem de turnos sem contar como eliminação e **continua no placar com os pontos congelados**.
 - **Jogador que chega no meio da partida (RF-01.7):** entra no fim da ordem (ou no fim do time escolhido) e pode começar com **pontos iniciais digitados** (padrão zero). Sem pontuação negativa, um valor abaixo de zero vira zero.
 - **Rodízio interno por time (RF-03.5):** um jogador eliminado sai do time. O time que fica sem jogadores sai da partida.
 - **Sem turno (RF-03.8), pedido do Yuiti em 2026-12-06:** opção na unidade do turno; o preset de exemplo Truco passa a usá-la.
 - **Colocação e evolução (RF-05.9, RF-05.10), decididas com o Yuiti em 2026-12-06:** a colocação final é a classificação da partida pelo placar, e a evolução é por rodada (não por lançamento de pontos), o que também vale para partidas antigas.
 - **Exibição da ordem e saída do "Grupo decide" (RF-03.9, RF-05.8), pedido do Yuiti em 2026-12-06:** a ordem pode mostrar o próximo (padrão), todos ou nenhum; no "Grupo decide" o empate também pode ser mantido ou ficar sem vencedor.
+- **Acertou ao passar a vez e fechar a rodada (RF-05.12, RF-03.10), pedido do Yuiti em 2026-12-10:** em jogos de turno com placar, como Mímica, "Passar a vez" pergunta se acertou e soma o ponto; na última vez da rodada oferece fechar a rodada. Viram opções da "Nova partida" e do preset, e o preset de exemplo Mímica já vem com as duas ligadas.
 - **Atalho de sorteio (RF-03.7), pedido do Yuiti em 2026-12-05:** sem times sorteados, "Nova partida" por time leva ao sorteio e volta para a mesma tela.

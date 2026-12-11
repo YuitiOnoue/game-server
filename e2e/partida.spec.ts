@@ -311,3 +311,60 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     ]);
   });
 });
+
+test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-04.15)', () => {
+  test('timer espera Começar, pergunta se acertou e oferece fechar a rodada', async ({ page }) => {
+    await page.clock.install();
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    await page.getByText('Nova partida').click();
+    await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
+    await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
+    await page.getByRole('checkbox', { name: 'Perguntar se acertou' }).click();
+    await page
+      .getByRole('checkbox', { name: 'Oferecer fechar a rodada quando todos jogarem' })
+      .click();
+    await button(page, 'Começar partida').click();
+
+    // RF-04.15: o timer só corre depois de "Começar".
+    await expect(page.getByLabel('Tempo restante: 1:00')).toBeVisible();
+    await page.clock.runFor('00:05');
+    await expect(page.getByLabel('Tempo restante: 1:00')).toBeVisible();
+    await button(page, 'Começar').click();
+    await page.clock.runFor('00:05');
+    await expect(page.getByLabel('Tempo restante: 0:55')).toBeVisible();
+
+    // RF-05.12: acertou soma o ponto de quem tinha a vez e passa a vez.
+    await button(page, 'Passar a vez').click();
+    await expect(visibleText(page, 'Ana acertou?')).toBeVisible();
+    await button(page, 'Acertou (+1 ponto)').click();
+    await passPhoneTo(page, 'Bruno');
+    await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
+
+    // Cancelar não passa a vez; não acertou passa sem ponto.
+    await button(page, 'Passar a vez').click();
+    await button(page, 'Cancelar').click();
+    await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
+    await button(page, 'Passar a vez').click();
+    await button(page, 'Não acertou').click();
+    await passPhoneTo(page, 'Carla');
+    await expect(page.getByLabel(/^Pontos de Bruno: 0/)).toBeVisible();
+
+    // RF-03.10: Carla é a última da rodada. O tempo zera e a pergunta aparece com
+    // "Fechar a rodada 1" já marcada.
+    await button(page, 'Começar').click();
+    await page.clock.fastForward('01:01');
+    await expect(visibleText(page, 'Carla acertou?')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Fechar a rodada 1' })).toBeChecked();
+    await button(page, 'Acertou (+1 ponto)').click();
+    await passPhoneTo(page, 'Ana');
+    await expect(visibleText(page, 'Placar · Rodada 2')).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Carla: 1/)).toBeVisible();
+
+    // Desfazer volta o ponto, a rodada e a vez num passo só.
+    await button(page, 'Desfazer passagem de vez').click();
+    await expect(page.getByLabel('Vez de Carla')).toBeVisible();
+    await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();
+  });
+});

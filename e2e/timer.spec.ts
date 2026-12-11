@@ -159,6 +159,8 @@ test.describe('Timer (RF-04)', () => {
 
     await expect(page.getByLabel('Vez de Ana')).toBeVisible();
     await expect(page.getByLabel('Tempo restante: 0:10')).toBeVisible();
+    // RF-04.15: só corre depois de "Começar".
+    await button(page, 'Começar').click();
     await page.clock.fastForward(11_000);
     await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
     await button(page, 'Pronto').click();
