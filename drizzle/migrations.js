@@ -1,3 +1,5 @@
+// This file is required for Expo/React Native SQLite migrations - https://orm.drizzle.team/quick-sqlite/expo
+
 import journal from './meta/_journal.json';
 import m0000 from './0000_init.sql';
 import m0001 from './0001_session_last_opened.sql';
@@ -20,7 +22,7 @@ import m0017 from './0017_fodinha_results.sql';
 import m0018 from './0018_app_settings.sql';
 import m0019 from './0019_characters.sql';
 import m0020 from './0020_impostor_presets.sql';
-import m0021 from './0021_mimica_acerto.sql';
+import m0021 from './0021_fodinha_stopped.sql';
 
   export default {
     journal,
