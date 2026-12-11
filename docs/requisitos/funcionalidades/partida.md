@@ -43,7 +43,6 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - empatados dividem a posição (1º, 1º, 3º); quem vence o desempate manual (RF-05.8) fica em 1º e os outros empatados logo depois;
   - quem saiu no meio entra pela pontuação congelada, com a marca "(saiu)";
   - a mesma colocação aparece no resumo da sessão (RF-01.8) e serve para ordenar os jogadores (RF-01.12).
-- RF-05.12 **Acertou ao passar a vez:** opção "Perguntar se acertou", com os "Pontos por acerto" (padrão 1), em "Nova partida" e no preset, para jogos como Mímica. "Passar a vez" pergunta "Time 2 acertou?" (ou "Fulano acertou?" no placar por jogador) com **Acertou (+N pontos)**, **Não acertou** e **Cancelar**. Os pontos vão para quem tinha a vez: o jogador no placar por jogador, o time (ou o time do jogador da vez) no placar por time. Com "Avisar e passar a vez" (RF-04.6), a mesma pergunta aparece quando o tempo zera. Os pontos, a passagem de vez e o fechamento da rodada (RF-03.10) são desfeitos juntos (RF-11). A opção não aparece na vez por time com placar por jogador, que não tem a quem dar o ponto.
 - RF-05.10 **Evolução do placar:** o ícone de gráfico no topo da tela da partida (em andamento ou encerrada) leva a uma tela com:
   - **gráfico de linhas** do total acumulado de cada jogador ou time, do início ao fim de cada rodada; linhas com o mesmo total no mesmo ponto ficam lado a lado, para nenhuma ficar escondida; tocar no gráfico mostra os totais da rodada mais próxima; passando de 8, o gráfico mostra os 8 primeiros colocados;
   - **tabela** com os pontos e o total de cada rodada, na ordem da colocação;
@@ -53,6 +52,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - Fica no histórico (RF-09.1) e no resumo da sessão (RF-01.8) como **"Sem vencedor (interrompida)"**, ninguém ganha vitória nem empate.
   - Fica **fora do ranqueado** (RF-02.3) e não serve para ordenar por colocação (RF-01.12).
   - Vale também para a Fodinha (FOD-06.2) e para o "Encerrar partida" do Impostor.
+- RF-05.12 **Acertou ao passar a vez:** opção "Perguntar se acertou", com os "Pontos por acerto" (padrão 1), em "Nova partida" e no preset, para jogos como Mímica. "Passar a vez" pergunta "Time 2 acertou?" (ou "Fulano acertou?" no placar por jogador) com **Acertou (+N pontos)**, **Não acertou** e **Cancelar**. Os pontos vão para quem tinha a vez: o jogador no placar por jogador, o time (ou o time do jogador da vez) no placar por time. Com "Avisar e passar a vez" (RF-04.6), a mesma pergunta aparece quando o tempo zera. Os pontos, a passagem de vez e o fechamento da rodada (RF-03.10) são desfeitos juntos (RF-11). A opção não aparece na vez por time com placar por jogador, que não tem a quem dar o ponto.
 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).

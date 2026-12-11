@@ -1,0 +1,2 @@
+-- Preset de exemplo "Mímica" (RF-05.12, RF-03.10): pergunta se o time acertou ao passar a vez (1 ponto) e oferece fechar a rodada. O mesmo de EXAMPLE_PRESETS (src/domain/preset.ts).
+UPDATE `presets` SET `config` = json_set(`config`, '$.match.hitPoints', 1, '$.match.offerCloseRound', json('true')) WHERE `name` = 'Mímica' AND json_extract(`config`, '$.match.turnUnit') = 'teamRotation' AND json_extract(`config`, '$.match.hitPoints') IS NULL;
