@@ -1,0 +1,127 @@
+import type { Browser, Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+
+/**
+ * Impostor no modo online (IMP-10): Bruno e Carla entram pelo navegador e veem o papel e votam
+ * no próprio aparelho; Davi segue no passa e repassa no celular do host (RF-14.5).
+ */
+test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
+
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+
+/** Arrasta a alça "Deslize para revelar" até o fim do trilho. */
+async function swipe(page: Page) {
+  const handle = page.getByTestId('swipe-handle').filter({ visible: true });
+  const track = page.getByTestId('swipe-track').filter({ visible: true });
+  const h = (await handle.boundingBox())!;
+  const t = (await track.boundingBox())!;
+  const y = h.y + h.height / 2;
+  await page.mouse.move(h.x + h.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2 + (t.width - h.width), y, { steps: 10 });
+  await page.mouse.up();
+}
+
+async function convidado(browser: Browser, baseURL: string, codigo: string, nome: string) {
+  const contexto = await browser.newContext({ baseURL });
+  const pagina = await contexto.newPage();
+  await pagina.goto(`/s/${codigo}`);
+  await pagina.getByRole('button', { name: nome, exact: true }).click();
+  await expect(pagina.getByRole('heading', { name: nome })).toBeVisible();
+  return pagina;
+}
+
+/** Revela o papel no aparelho e confirma; devolve se é o impostor. */
+async function verPapel(pagina: Page): Promise<boolean> {
+  await expect(pagina.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
+  await expect(pagina.getByText('Praia')).toHaveCount(0);
+  await swipe(pagina);
+  await expect(pagina.getByText(/^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
+  const impostor = await pagina.getByText('Você é o impostor').isVisible();
+  if (!impostor) await expect(pagina.getByLabel('Palavra secreta: Praia')).toBeVisible();
+  await pagina.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(pagina.getByText('Aguarde os outros verem o papel.')).toBeVisible();
+  return impostor;
+}
+
+test('papel e voto no aparelho de cada um, com passa e repassa para quem não tem', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Online', ['Ana', 'Bruno', 'Carla', 'Davi']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await button(page, 'Abrir sala').click();
+  const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
+  await expect(codigoTexto).toBeVisible();
+  const codigo = (await codigoTexto.textContent()) as string;
+
+  const bruno = await convidado(browser, baseURL!, codigo, 'Bruno');
+  const carla = await convidado(browser, baseURL!, codigo, 'Carla');
+  await expect(page.getByLabel('Carla: Conectado')).toBeVisible();
+
+  // Impostor com mestre (Ana) e votação fechada.
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Ana' }).click();
+  await page.getByRole('radio', { name: 'Fechada' }).click();
+  await button(page, 'Começar Impostor').click();
+  await swipe(page);
+  await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+  await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await button(page, 'Confirmar').click();
+
+  // IMP-10.1: o host só passa o celular para Davi; Bruno e Carla veem no próprio aparelho.
+  await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
+  const papeis: Record<string, boolean> = {};
+  await swipe(page);
+  await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
+  papeis.Davi = await visibleText(page, 'Você é o impostor').isVisible();
+  await button(page, 'Confirmar').click();
+  await expect(visibleText(page, 'Cada um vê o papel no próprio celular')).toBeVisible();
+  await expect(visibleText(page, '1 de 3 já viram')).toBeVisible();
+  papeis.Bruno = await verPapel(bruno);
+  papeis.Carla = await verPapel(carla);
+  expect(Object.values(papeis).filter(Boolean)).toHaveLength(1);
+
+  // Rodada de dicas no host; os aparelhos voltam à espera (IMP-10.5).
+  await expect(button(page, 'Fechar rodada')).toBeVisible();
+  await expect(bruno.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+
+  // IMP-10.4: votação fechada. Bruno e Carla votam no aparelho; Davi no celular do host.
+  const impostor = Object.keys(papeis).find((n) => papeis[n])!;
+  const inocente = Object.keys(papeis).find((n) => !papeis[n])!;
+  const alvo = (nome: string) => (nome === impostor ? inocente : impostor);
+  await button(page, 'Fechar rodada').click();
+  await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
+  await swipe(page);
+  await page.getByRole('radio', { name: alvo('Davi'), exact: true }).click();
+  await button(page, 'Confirmar voto').click();
+  await expect(visibleText(page, '1 de 3 já votaram')).toBeVisible();
+
+  for (const [nome, pagina] of [
+    ['Bruno', bruno],
+    ['Carla', carla],
+  ] as const) {
+    await expect(pagina.getByText(`${nome}, em quem você vota?`)).toBeVisible();
+    await expect(pagina.getByRole('radio', { name: nome, exact: true })).toHaveCount(0);
+    await pagina.getByRole('radio', { name: alvo(nome), exact: true }).click();
+    await pagina.getByRole('button', { name: 'Confirmar voto' }).click();
+    await expect(pagina.getByText('Voto registrado. Esperando os outros votarem.')).toBeVisible();
+  }
+
+  // O mais votado é o impostor: sai do jogo (IMP-05.4).
+  await expect(visibleText(page, `${impostor} saiu do jogo`)).toBeVisible();
+  await expect(visibleText(page, 'Era impostor!')).toBeVisible();
+  await expect(bruno.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+
+  await bruno.context().close();
+  await carla.context().close();
+});

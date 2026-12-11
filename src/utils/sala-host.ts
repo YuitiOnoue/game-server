@@ -13,6 +13,7 @@ import {
   telaDoLobby,
   type JogadorLobby,
   type Lobby,
+  type TelaConvidado,
 } from '@/domain/online/lobby';
 import {
   FECHAMENTO,
@@ -25,6 +26,15 @@ import {
   type MensagemDaSala,
   type MensagemParaSala,
 } from '@/domain/online/protocolo';
+
+/**
+ * Jogo em andamento com suporte ao modo online (RF-14.12): diz a tela de cada jogador e recebe
+ * as respostas dos aparelhos. Sem tela do jogo para um jogador, vale a do lobby.
+ */
+export type JogoOnline = {
+  telaDe: (jogador: number) => TelaConvidado | null;
+  aoReceber: (jogador: number, dados: unknown) => void;
+};
 
 /** Estado da conexão do host com a sala. */
 export type ConexaoSala = 'conectando' | 'conectada' | 'reconectando';
@@ -61,6 +71,7 @@ class SalaHost {
   private timerReconectar: ReturnType<typeof setTimeout> | null = null;
   private timerPing: ReturnType<typeof setInterval> | null = null;
   private appState: NativeEventSubscription | null = null;
+  private jogo: JogoOnline | null = null;
 
   subscribe = (ouvinte: () => void) => {
     this.ouvintes.add(ouvinte);
@@ -125,6 +136,20 @@ class SalaHost {
     if (mesmo) return;
     this.jogadores = jogadores;
     this.mudarLobby(comJogadores(this.estado.lobby, jogadores).lobby);
+  }
+
+  /**
+   * Liga ou desliga o jogo da sessão (ex.: Impostor, IMP-10). Chamado a cada mudança do jogo,
+   * para os aparelhos receberem a tela nova.
+   */
+  definirJogo(sessionId: number, jogo: JogoOnline | null): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) {
+      this.jogo = null;
+      return;
+    }
+    if (!jogo && !this.jogo) return;
+    this.jogo = jogo;
+    this.mandarTelas(this.estado.lobby);
   }
 
   /** Volta a conectar na hora (o app voltou ao primeiro plano). */
@@ -192,8 +217,13 @@ class SalaHost {
         return;
       case 'de': {
         const acao = lerAcaoConvidado(mensagem.dados);
-        if (acao)
+        if (acao) {
           this.mudarLobby(aplicarAcao(lobby, mensagem.aparelho, acao, this.jogadores), true);
+          return;
+        }
+        // Resposta do jogo (ex.: voto): só de aparelho ligado a um jogador.
+        const jogador = lobby.ligacoes[mensagem.aparelho];
+        if (jogador !== undefined) this.jogo?.aoReceber(jogador, mensagem.dados);
         return;
       }
     }
@@ -205,8 +235,17 @@ class SalaHost {
     const mudou = lobby !== this.estado.lobby;
     if (mudou) this.definir({ ...this.estado, lobby });
     if (!mudou && !forcarTelas) return;
+    this.mandarTelas(lobby);
+  }
+
+  /** Tela de cada aparelho conectado: a do jogo, se houver, ou a do lobby (RF-14.8). */
+  private mandarTelas(lobby: Lobby): void {
     for (const aparelho of lobby.conectados) {
-      this.mandar({ t: 'para', aparelho, dados: telaDoLobby(lobby, aparelho, this.jogadores) });
+      const jogador = lobby.ligacoes[aparelho];
+      const tela =
+        (jogador !== undefined && this.jogo?.telaDe(jogador)) ||
+        telaDoLobby(lobby, aparelho, this.jogadores);
+      this.mandar({ t: 'para', aparelho, dados: tela });
     }
   }
 
@@ -235,6 +274,7 @@ class SalaHost {
     this.appState?.remove();
     this.appState = null;
     this.chave = '';
+    this.jogo = null;
     ws?.close();
     this.definir(estado);
   }

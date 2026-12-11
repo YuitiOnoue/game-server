@@ -43,4 +43,6 @@ export const ACTION_ICONS = {
   exportar: 'download',
   importar: 'upload',
   salaOnline: 'access-point',
+  /** Mostrar neste celular o que ia para o aparelho de um jogador da sala online (IMP-10). */
+  mostrarNesteCelular: 'cellphone',
 } as const satisfies Record<string, ButtonIconName>;

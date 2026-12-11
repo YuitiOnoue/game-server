@@ -287,6 +287,11 @@ export type ImpostorGame = {
   phase: ImpostorPhase;
   /** IMP-02.2: quantos participantes já viram e confirmaram o seu papel. */
   revealed: number;
+  /**
+   * Quem já viu o papel, na ordem em que confirmou. No modo online (IMP-10.1) a ordem não é a
+   * da sessão. Partidas salvas antes do campo usam os `revealed` primeiros participantes.
+   */
+  seen?: PlayerId[];
   /** Rodada atual, a partir de 1. */
   round: number;
   eliminated: PlayerId[];
@@ -394,10 +399,26 @@ export function isImpostor(game: ImpostorGame, playerId: PlayerId): boolean {
   return game.impostors.includes(playerId);
 }
 
-/** Quem deve receber o celular na distribuição (IMP-02.2), ou `null` se acabou. */
-export function nextToReveal(game: ImpostorGame): PlayerId | null {
+/** Participantes que já viram o papel (IMP-02.2, IMP-10.1). */
+export function seenOf(game: ImpostorGame): PlayerId[] {
+  return game.seen ?? game.participants.slice(0, game.revealed);
+}
+
+/**
+ * Quem deve receber o celular na distribuição (IMP-02.2), ou `null` se acabou. `skip` são os
+ * jogadores que veem o papel no próprio aparelho (IMP-10.1).
+ */
+export function nextToReveal(game: ImpostorGame, skip: readonly PlayerId[] = []): PlayerId | null {
   if (game.phase !== 'distribution') return null;
-  return game.participants[game.revealed] ?? null;
+  const seen = seenOf(game);
+  return game.participants.find((id) => !seen.includes(id) && !skip.includes(id)) ?? null;
+}
+
+/** Quem ainda não viu o papel (IMP-02.2). */
+export function pendingReveals(game: ImpostorGame): PlayerId[] {
+  if (game.phase !== 'distribution') return [];
+  const seen = seenOf(game);
+  return game.participants.filter((id) => !seen.includes(id));
 }
 
 export type Reveal =
@@ -417,11 +438,16 @@ export function revealFor(game: ImpostorGame, playerId: PlayerId): Reveal {
  * "Confirmar" na tela de revelação (IMP-02.2, passo 4): passa para o próximo.
  * Depois do último, começa a rodada de dicas. Não há como voltar (IMP-02.4).
  */
-export function confirmReveal(game: ImpostorGame, random: Random): ImpostorGame {
-  if (game.phase !== 'distribution') return game;
-  const revealed = game.revealed + 1;
-  if (revealed < game.participants.length) return { ...game, revealed };
-  return { ...game, revealed, phase: 'round', starterId: drawStarter(game, random) };
+export function confirmReveal(
+  game: ImpostorGame,
+  random: Random,
+  playerId: PlayerId | null = nextToReveal(game),
+): ImpostorGame {
+  if (playerId == null || !pendingReveals(game).includes(playerId)) return game;
+  const seen = [...seenOf(game), playerId];
+  const revealed = seen.length;
+  if (revealed < game.participants.length) return { ...game, seen, revealed };
+  return { ...game, seen, revealed, phase: 'round', starterId: drawStarter(game, random) };
 }
 
 /** IMP-04.1: sorteia quem começa a rodada entre quem ainda está no jogo. */
@@ -630,11 +656,19 @@ export function cancelClosedVote(game: ImpostorGame): ImpostorGame {
   return { ...game, phase: 'round', ballots: null };
 }
 
-/** Quem vota agora: os que estão no jogo, na ordem da sessão (IMP-05.2). */
-export function nextVoter(game: ImpostorGame): PlayerId | null {
-  if (game.phase !== 'voting') return null;
+/** Quem ainda não votou na votação fechada (IMP-05.2). */
+export function pendingVoters(game: ImpostorGame): PlayerId[] {
+  if (game.phase !== 'voting') return [];
   const ballots = game.ballots ?? {};
-  return aliveOf(game).find((id) => ballots[id] == null) ?? null;
+  return aliveOf(game).filter((id) => ballots[id] == null);
+}
+
+/**
+ * Quem vota agora no celular do host: os que estão no jogo, na ordem da sessão (IMP-05.2).
+ * `skip` são os que votam no próprio aparelho (IMP-10.4).
+ */
+export function nextVoter(game: ImpostorGame, skip: readonly PlayerId[] = []): PlayerId | null {
+  return pendingVoters(game).find((id) => !skip.includes(id)) ?? null;
 }
 
 /** Em quem o eleitor pode votar: os outros que estão no jogo (ninguém vota em si). */
@@ -665,12 +699,17 @@ export function tallyBallots(ballots: Record<PlayerId, PlayerId>): PlayerId | nu
  * Registra o voto secreto do eleitor da vez. Depois do último voto, apura e
  * aplica a eliminação; desfazer volta para a rodada, antes da votação.
  */
-export function castBallot(game: ImpostorGame, targetId: PlayerId, random: Random): ImpostorGame {
-  const voter = nextVoter(game);
-  if (voter == null || !voteOptions(game, voter).includes(targetId)) return game;
+export function castBallot(
+  game: ImpostorGame,
+  targetId: PlayerId,
+  random: Random,
+  voter: PlayerId | null = nextVoter(game),
+): ImpostorGame {
+  if (voter == null || !pendingVoters(game).includes(voter)) return game;
+  if (!voteOptions(game, voter).includes(targetId)) return game;
   const ballots = { ...game.ballots, [voter]: targetId };
   const voted = { ...game, ballots };
-  if (nextVoter(voted) != null) return voted;
+  if (pendingVoters(voted).length > 0) return voted;
   const round: ImpostorGame = { ...game, phase: 'round', ballots: null };
   return applyVote(round, tallyBallots(ballots), random);
 }

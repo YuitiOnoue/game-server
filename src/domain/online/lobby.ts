@@ -5,6 +5,8 @@
  * A sala na nuvem só conhece aparelhos (id público). Quem liga aparelho a jogador é o host.
  */
 
+import { lerTelaImpostor, type TelaImpostor } from './impostor';
+
 /** Jogador da sessão, como o host conhece. */
 export type JogadorLobby = { id: number; name: string };
 
@@ -15,9 +17,9 @@ export type Lobby = {
   ligacoes: Record<string, number>;
 };
 
-/** O que o aparelho de um convidado mostra (RF-14.14). Jogos acrescentam telas próprias. */
+/** O que o aparelho de um convidado mostra (RF-14.14): o lobby e as telas de cada jogo. */
 export type TelaConvidado =
-  { tela: 'escolher'; jogadores: JogadorLobby[] } | { tela: 'espera'; nome: string };
+  { tela: 'escolher'; jogadores: JogadorLobby[] } | { tela: 'espera'; nome: string } | TelaImpostor;
 
 /** O que o convidado pode pedir ao host. */
 export type AcaoConvidado = { acao: 'sou'; jogador: number } | { acao: 'nao-sou' };
@@ -112,6 +114,11 @@ export function situacao(lobby: Lobby, jogador: number): SituacaoJogador {
   return lobby.conectados.includes(aparelho) ? 'conectado' : 'caiu';
 }
 
+/** Jogadores com aparelho conectado agora: os que veem segredos e votam no próprio aparelho. */
+export function jogadoresConectados(lobby: Lobby): number[] {
+  return lobby.conectados.map((a) => lobby.ligacoes[a]).filter((j): j is number => j !== undefined);
+}
+
 /** Aparelhos conectados que ainda não escolheram o nome. */
 export function escolhendo(lobby: Lobby): number {
   return lobby.conectados.filter((a) => lobby.ligacoes[a] === undefined).length;
@@ -133,6 +140,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (typeof dados !== 'object' || dados === null) return null;
   const d = dados as Record<string, unknown>;
   if (d.tela === 'espera' && typeof d.nome === 'string') return { tela: 'espera', nome: d.nome };
+  if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
   if (
     d.tela === 'escolher' &&
     Array.isArray(d.jogadores) &&

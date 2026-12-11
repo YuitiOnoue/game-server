@@ -32,6 +32,9 @@ import {
   guessDuringRound,
   maxImpostors,
   nextToReveal,
+  pendingReveals,
+  pendingVoters,
+  seenOf,
   normalizeConfig,
   participantsOf,
   prepareWord,
@@ -386,6 +389,44 @@ describe('votação fechada (IMP-05.2, IMP-05.3)', () => {
   it('não começa no modo aberto', () => {
     const game = inRound(multi, [3, 5]);
     expect(startClosedVote(game)).toBe(game);
+  });
+});
+
+describe('fora da ordem, no modo online (IMP-10.1, IMP-10.4)', () => {
+  const closed: ImpostorConfig = { ...multi, voting: 'closed' };
+
+  it('cada um confirma o papel quando quiser; o host pula quem vê no aparelho', () => {
+    let game = start(master, [1, 2, 3, 4]);
+    expect(pendingReveals(game)).toEqual([2, 3, 4]);
+    expect(nextToReveal(game, [2, 3])).toBe(4);
+    game = confirmReveal(game, rnd, 3);
+    expect(seenOf(game)).toEqual([3]);
+    expect(game.revealed).toBe(1);
+    expect(nextToReveal(game)).toBe(2);
+    expect(confirmReveal(game, rnd, 3)).toBe(game);
+    expect(confirmReveal(game, rnd, 1)).toBe(game);
+    game = confirmReveal(game, rnd, 4);
+    expect(nextToReveal(game, [2])).toBeNull();
+    game = confirmReveal(game, rnd, 2);
+    expect(game.phase).toBe('round');
+    expect(pendingReveals(game)).toEqual([]);
+  });
+
+  it('partida salva sem a lista de quem viu usa a contagem', () => {
+    const game = { ...start(master, [1, 2, 3, 4]), revealed: 1 };
+    expect(seenOf(game)).toEqual([2]);
+    expect(nextToReveal(game)).toBe(3);
+  });
+
+  it('cada um vota no aparelho, em qualquer ordem, uma vez só', () => {
+    let game = startClosedVote(inRound(closed, [3, 5]));
+    expect(nextVoter(game, [2, 3])).toBe(4);
+    game = castBallot(game, 2, rnd, 7);
+    expect(pendingVoters(game)).toEqual([2, 3, 4, 5, 6]);
+    expect(castBallot(game, 3, rnd, 7)).toBe(game);
+    expect(castBallot(game, 6, rnd, 6)).toBe(game);
+    for (const voter of [2, 3, 4, 5, 6]) game = castBallot(game, voter === 3 ? 2 : 3, rnd, voter);
+    expect(game.eliminated).toEqual([3]);
   });
 });
 

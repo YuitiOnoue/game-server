@@ -31,7 +31,9 @@ import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import type { PlayerId } from '@/domain/teams';
+import { jogadoresConectados } from '@/domain/online/lobby';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useSalaHost } from '@/hooks/use-sala-host';
 
 /**
  * Partida de Impostor: distribuição secreta (IMP-02), rodada de dicas (IMP-04),
@@ -55,6 +57,10 @@ export default function ImpostorGameScreen() {
     gameId,
   );
   const [confirmEnd, setConfirmEnd] = useState(false);
+  // IMP-10: com a sala online, quem tem aparelho conectado vê o papel e vota nele.
+  const sala = useSalaHost();
+  const remote =
+    sala.fase === 'aberta' && sala.sessionId === sessionId ? jogadoresConectados(sala.lobby) : [];
   const nameOf = (playerId: PlayerId) =>
     players.find((p) => p.id === playerId)?.name ??
     row?.state.names?.[playerId] ??
@@ -87,7 +93,8 @@ export default function ImpostorGameScreen() {
         <ClosedVote
           game={game}
           nameOf={nameOf}
-          onVote={(targetId) => castImpostorBallot(db, row.id, targetId)}
+          onVote={(targetId, voterId) => castImpostorBallot(db, row.id, targetId, voterId)}
+          remote={remote}
           onCancel={() => cancelImpostorClosedVote(db, row.id)}
         />
       </ThemedView>
@@ -100,7 +107,8 @@ export default function ImpostorGameScreen() {
         <Distribution
           game={game}
           nameOf={nameOf}
-          onConfirm={() => confirmImpostorReveal(db, row.id)}
+          onConfirm={(playerId) => confirmImpostorReveal(db, row.id, playerId)}
+          remote={remote}
         />
       </ThemedView>
     );
