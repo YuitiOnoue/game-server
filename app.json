@@ -3,7 +3,7 @@
     "name": "Auxiliar de Jogos",
     "slug": "auxiliar-de-jogos",
     "owner": "yuitionoue",
-    "version": "0.23.1",
+    "version": "0.24.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "auxiliardejogos",

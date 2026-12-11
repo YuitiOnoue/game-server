@@ -2,6 +2,18 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.24.0
+
+- Versão web: nova tela Cópia de segurança, para exportar e importar os dados.
+- Impostor online: cada um vê o papel e vota no próprio celular.
+- Sortear times sem modo Manual e com Fixar jogador recolhido.
+- Sala online: código e QR code para os outros celulares entrarem.
+- Presets do Impostor e Nova partida salva como preset novo ou no preset.
+- Convidados entram na sala online pelo navegador e escolhem o próprio nome.
+- Opção "Encerrar sem vencedor" na partida e na Fodinha, que fica no histórico.
+- Presets e Dicionário na aba Ferramentas; menu sem seta, com "Sair da sessão".
+- Timer espera Começar e a Mímica pergunta se o time acertou ao passar a vez.
+
 ## 0.23.1
 
 - Ajuste interno no tema escuro da versão web.
