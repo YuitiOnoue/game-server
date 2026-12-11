@@ -84,7 +84,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **3. Jogo Impostor** | Primeiro jogo pronto: palavra secreta no passa e repassa, rodadas de dicas com timer, votação aberta ou fechada, pontos na sessão ([impostor.md](jogos/impostor.md)) | Concluída |
 | **4. Utilitários** | Timer (por turno, por jogador, relógio de xadrez e na partida), roleta com ou sem reposição, sorteio de quem começa, contadores, dedos na tela | Implementada (em validação) |
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
-| **6. Novos jogos** | Dicionário de palavras, histórico de partidas, Local secreto como atalho do Impostor ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)) | Implementada (em validação) |
+| **6. Novos jogos** | Dicionário de palavras, histórico de partidas, Local secreto como preset do Impostor ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)) | Implementada (em validação) |
 | **7. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Em desenvolvimento |
 | **8. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Em desenvolvimento |
 
@@ -101,7 +101,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Nova sessão" ──► [Nome da sessão (opcional) + cadastro de jogadores] ──► [Menu principal]
    ├─ "Retomar sessão" (se houver sessões abertas) ──► [Lista de sessões abertas] ──► [Menu principal]
    ├─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
-   ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
+   ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar ou Impostor) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
    ├─ "Cópia de segurança" (só na versão web) ──► [Exportar / Importar] ──► "Importar": confirmação ──► [Tela inicial]
@@ -122,6 +122,8 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
    │  ├─ "Nova partida" ──► [Configurar partida] (Partida livre, preset ou Impostor) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
+   │  │   Partida livre: "Salvar como preset" (RF-10.10) cria o preset e continua na mesma tela
+   │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
    │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos, palavras) e "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
@@ -133,7 +135,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► [Placar do Impostor] ──► [Menu principal]
    │      "Placar do Impostor" na Nova partida ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
    │      (fluxo completo em jogos/impostor.md)
-   │      Nova partida com "Local secreto" (4+ jogadores) ──► a mesma configuração, já preenchida (LOC-09) ──► "Começar Local secreto" ──► [Distribuição secreta]
+   │      Nova partida com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
    ├─ Nova partida com "Fodinha" (2+ jogadores) ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
    │      ├─ ícone de tabela no topo ──► [Rodadas da Fodinha]
    │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"

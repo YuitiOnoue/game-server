@@ -1,7 +1,8 @@
 /**
  * @jest-environment node
  */
-import { DEFAULT_IMPOSTOR_CONFIG, nextToReveal, SECRET_PLACE_PRESET } from '../../domain/impostor';
+import { DEFAULT_IMPOSTOR_CONFIG, nextToReveal } from '../../domain/impostor';
+import { EXAMPLE_PRESETS } from '../../domain/preset';
 import { seededRandom } from '../../domain/random';
 import {
   activeImpostorGameQuery,
@@ -13,7 +14,9 @@ import {
   impostorGameByIdQuery,
   ImpostorError,
   loadImpostorConfig,
+  loadStartConfig,
   saveImpostorConfig,
+  saveNextImpostorConfig,
   startImpostorGame,
   voteImpostor,
   addImpostorWord,
@@ -55,6 +58,32 @@ it('salva a última configuração na sessão (IMP-01.9)', () => {
   expect(loadImpostorConfig(db, sessionId)).toEqual(config);
   saveImpostorConfig(db, sessionId, { ...config, voting: 'closed' });
   expect(loadImpostorConfig(db, sessionId).voting).toBe('closed');
+});
+
+it('preset do Impostor vale só para a próxima partida e não troca a última (RF-10.9)', () => {
+  const last = { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0], voting: 'closed' as const };
+  saveImpostorConfig(db, sessionId, last);
+  const preset = {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    masterId: ids[1],
+    timer: { enabled: false, seconds: 60 },
+  };
+  saveNextImpostorConfig(db, sessionId, preset);
+  expect(loadImpostorConfig(db, sessionId)).toEqual(last);
+  expect(loadStartConfig(db, sessionId)).toEqual(preset);
+  const id = startImpostorGame(db, sessionId, word, seededRandom(3));
+  expect(impostorGameByIdQuery(db, id).get()!.state.config).toEqual(preset);
+  // Depois de começar, volta a valer a última usada.
+  expect(loadStartConfig(db, sessionId)).toEqual(last);
+});
+
+it('preset do Impostor numa sessão sem configuração salva (RF-10.9)', () => {
+  saveNextImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+  expect(loadImpostorConfig(db, sessionId)).toEqual(DEFAULT_IMPOSTOR_CONFIG);
+  expect(loadStartConfig(db, sessionId).masterId).toBe(ids[0]);
+  // Começar pelo Impostor (sem preset) descarta a configuração do preset.
+  saveImpostorConfig(db, sessionId, DEFAULT_IMPOSTOR_CONFIG);
+  expect(loadStartConfig(db, sessionId).masterId).toBeNull();
 });
 
 it('o mestre que sai da sessão deixa de ser mestre', () => {
@@ -279,8 +308,9 @@ describe('Impostor com palavra do dicionário (IMP-01.11, RF-08.6)', () => {
     expect(state.wordList!.words).toContain(state.word.text);
   });
 
-  it('atalho Local secreto: um lugar da categoria Lugares com os 30 lugares (LOC-09)', () => {
-    saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, ...SECRET_PLACE_PRESET });
+  it('preset Local secreto: um lugar da categoria Lugares com os 30 lugares (LOC-09)', () => {
+    const preset = EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')!.config.impostor!;
+    saveNextImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, ...preset });
     const { gameId } = startImpostorGameFromDictionary(db, sessionId);
     const state = impostorGameByIdQuery(db, gameId).get()!.state;
     expect(state.wordList?.category).toBe('Lugares');

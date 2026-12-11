@@ -29,9 +29,9 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
 - IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido.
-  - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Partida livre e dos presets, ao lado do atalho "Local secreto" (LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
+  - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Partida livre e dos presets (entre eles os presets do Impostor, como o Local secreto, RF-10.9 e LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
   - A partida do Impostor fica por cima do menu da sessão: voltar dela leva ao menu. Com uma partida em andamento, a aba Jogar mostra **"Continuar Impostor"**.
-- IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida.
+- IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida. Uma partida começada por um preset do Impostor (RF-10.9) não troca essa configuração.
 - IMP-01.10 **Duração do jogo:**
   - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Com 2 impostores, pegar um deles basta para os inocentes vencerem, a menos que ele acerte a palavra.
   - **Várias rodadas:** eliminações rodada após rodada até um lado vencer (IMP-06.1 e IMP-06.2).
@@ -150,7 +150,7 @@ Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 20
 
 Decisões de 2026-12-06:
 - Origem "Dicionário" (IMP-01.11), com escolha de categoria e "Todas (aleatório)". Ver [palavras.md](../funcionalidades/palavras.md).
-- O Local secreto não é um jogo separado: é o Impostor com a lista de palavras possíveis (IMP-01.12), 2 impostores na rodada única com 7+ participantes (IMP-01.2) e o atalho "Local secreto" na Nova partida ([local-secreto.md](local-secreto.md)).
+- O Local secreto não é um jogo separado: é o Impostor com a lista de palavras possíveis (IMP-01.12), 2 impostores na rodada única com 7+ participantes (IMP-01.2) e o preset "Local secreto" ([local-secreto.md](local-secreto.md)).
 
 Decisões da implementação (2026-12-06), a validar:
 - Sem dica para o impostor (IMP-01.3 desligada), a origem "Dicionário" aceita palavras sem dica.

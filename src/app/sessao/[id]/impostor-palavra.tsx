@@ -15,7 +15,7 @@ import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   ImpostorError,
   impostorErrorMessage,
-  loadImpostorConfig,
+  loadStartConfig,
   startImpostorGame,
 } from '@/db/impostor-repository';
 import { players as playersTable } from '@/db/schema';
@@ -45,7 +45,7 @@ export default function ImpostorWordScreen() {
     [playersTable],
     sessionId,
   );
-  const [config] = useState(() => loadImpostorConfig(db, sessionId));
+  const [config] = useState(() => loadStartConfig(db, sessionId));
   const master = players.find((p) => p.id === config.masterId);
 
   const [open, setOpen] = useState(false);

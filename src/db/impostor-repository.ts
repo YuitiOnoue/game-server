@@ -30,27 +30,57 @@ import { impostorGames, impostorSettings, impostorWords } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
 import type { AppDatabase as Database } from './types';
 
+function settingsRow(db: Database, sessionId: number) {
+  return db.select().from(impostorSettings).where(eq(impostorSettings.sessionId, sessionId)).get();
+}
+
+function sessionPlayerIds(db: Database, sessionId: number): number[] {
+  return sessionPlayersQuery(db, sessionId)
+    .all()
+    .map((p) => p.id);
+}
+
 /**
  * Última configuração usada na sessão, já ajustada aos jogadores atuais (IMP-01.9).
  * Sem configuração salva, devolve o padrão.
  */
 export function loadImpostorConfig(db: Database, sessionId: number): ImpostorConfig {
-  const row = db
-    .select()
-    .from(impostorSettings)
-    .where(eq(impostorSettings.sessionId, sessionId))
-    .get();
-  const players = sessionPlayersQuery(db, sessionId)
-    .all()
-    .map((p) => p.id);
-  return normalizeConfig(row?.config, players);
+  return normalizeConfig(settingsRow(db, sessionId)?.config, sessionPlayerIds(db, sessionId));
 }
 
+/**
+ * Configuração com que a próxima partida começa: a de um preset do Impostor escolhido
+ * na Nova partida (RF-10.9) ou, sem ele, a última usada (IMP-01.9).
+ */
+export function loadStartConfig(db: Database, sessionId: number): ImpostorConfig {
+  const row = settingsRow(db, sessionId);
+  return normalizeConfig(row?.nextConfig ?? row?.config, sessionPlayerIds(db, sessionId));
+}
+
+/** Salva a configuração como a última usada (IMP-01.9) e começa com ela. */
 export function saveImpostorConfig(db: Database, sessionId: number, config: ImpostorConfig): void {
   db.insert(impostorSettings)
-    .values({ sessionId, config })
-    .onConflictDoUpdate({ target: impostorSettings.sessionId, set: { config } })
+    .values({ sessionId, config, nextConfig: null })
+    .onConflictDoUpdate({ target: impostorSettings.sessionId, set: { config, nextConfig: null } })
     .run();
+}
+
+/**
+ * Começar por um preset do Impostor (RF-10.9): a próxima partida usa esta configuração,
+ * e a última usada (IMP-01.9) continua a mesma.
+ */
+export function saveNextImpostorConfig(
+  db: Database,
+  sessionId: number,
+  config: ImpostorConfig,
+): void {
+  db.transaction((tx) => {
+    const last = loadImpostorConfig(tx, sessionId);
+    tx.insert(impostorSettings)
+      .values({ sessionId, config: last, nextConfig: config })
+      .onConflictDoUpdate({ target: impostorSettings.sessionId, set: { nextConfig: config } })
+      .run();
+  });
 }
 
 /** Partida de Impostor em andamento na sessão, se houver (no máximo uma). */
@@ -85,7 +115,8 @@ export class ImpostorError extends Error {
 }
 
 /**
- * Começa uma partida com a configuração salva da sessão e a palavra informada
+ * Começa uma partida com a configuração da sessão (a do preset escolhido, RF-10.9, ou a
+ * última usada, IMP-01.9) e a palavra informada
  * (IMP-02.1). Falha se já houver uma em andamento. Retorna o id.
  */
 export function startImpostorGame(
@@ -99,7 +130,7 @@ export function startImpostorGame(
     if (activeImpostorGameQuery(tx, sessionId).get()) throw new ImpostorError('alreadyPlaying');
     const rows = sessionPlayersQuery(tx, sessionId).all();
     const created = createGame({
-      config: loadImpostorConfig(tx, sessionId),
+      config: loadStartConfig(tx, sessionId),
       players: rows.map((p) => p.id),
       word,
       random,
@@ -107,6 +138,11 @@ export function startImpostorGame(
       names: Object.fromEntries(rows.map((p) => [p.id, p.name])),
     });
     if (!created.ok) throw new ImpostorError(created.error);
+    // A configuração do preset (RF-10.9) vale só para esta partida.
+    tx.update(impostorSettings)
+      .set({ nextConfig: null })
+      .where(eq(impostorSettings.sessionId, sessionId))
+      .run();
     return tx
       .insert(impostorGames)
       .values({ sessionId, state: created.game })
@@ -345,7 +381,7 @@ export function startImpostorGameFromDictionary(
   random: Random = Math.random,
 ): { gameId: number; restarted: boolean } {
   return db.transaction((tx) => {
-    const config = loadImpostorConfig(tx, sessionId);
+    const config = loadStartConfig(tx, sessionId);
     const requireHint = config.impostorGetsHint;
     const drawn = drawDictionaryWord(
       tx,
