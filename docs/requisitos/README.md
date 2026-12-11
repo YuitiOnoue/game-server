@@ -67,11 +67,14 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Implementado (em validação) |
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-03.9 | Exibição da ordem dos turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-03.10 | Fechar a rodada na última vez | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
+| RF-04.15 | Timer por turno espera "Começar" | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.9 | Colocação final | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.10 | Evolução do placar | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.11 | Encerrar sem vencedor | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
+| RF-05.12 | Acertou ao passar a vez | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-06 | Sorteios e aleatoriedade (dados, moeda, roleta) | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 1 | Implementado (em validação) |
 | RF-06.1 | Sorteio de quem começa | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.3 | Roleta | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |

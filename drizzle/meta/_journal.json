@@ -155,6 +155,13 @@
       "when": 1796962563185,
       "tag": "0021_fodinha_stopped",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796964106565,
+      "tag": "0022_mimica_acerto",
+      "breakpoints": true
     }
   ]
 }

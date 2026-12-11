@@ -123,7 +123,6 @@ export default function TimerScreen() {
               key={turnKey}
               seconds={settings.seconds}
               alert={settings.alert}
-              autoStart={false}
               savedLeftMs={turnLeftMs}
               size="large"
               onSave={(leftMs) => saveTimer(db, sessionId, { turnLeftMs: leftMs })}

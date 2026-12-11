@@ -60,8 +60,8 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-04 — Rodada de dicas
 - IMP-04.1 O app sorteia e exibe **quem começa**. A ordem das dicas a partir daí é combinada pelo grupo (fora do app).
-- IMP-04.2 Se o timer estiver ligado (IMP-01.6), a tela da rodada exibe a contagem com:
-  - **Reiniciar** (botão principal);
+- IMP-04.2 Se o timer estiver ligado (IMP-01.6), a tela da rodada exibe a contagem, parada até tocar em **Começar** (RF-04.15), com:
+  - **Reiniciar** (botão principal, depois de começar);
   - **Pausar / retomar**;
   - **Fechar rodada**, que leva à acusação e votação (IMP-05).
 - IMP-04.3 Ao zerar o timer, o app **avisa** (vibração e "Tempo esgotado!" na tela) e **não** encerra a rodada sozinho.

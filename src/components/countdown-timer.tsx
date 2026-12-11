@@ -12,7 +12,7 @@ import { useTimerAlert } from '@/hooks/use-timer-alert';
 type CountdownTimerProps = {
   seconds: number;
   alert: TimerAlert;
-  /** Começa correndo (padrão) ou parado, esperando "Começar". */
+  /** Começa parado, esperando "Começar" (padrão, RF-04.15), ou já correndo. */
   autoStart?: boolean;
   /** Tempo salvo; com ele, o timer volta pausado de onde parou (IMP-08.1). */
   savedLeftMs?: number | null;
@@ -25,14 +25,15 @@ type CountdownTimerProps = {
 };
 
 /**
- * Contagem regressiva com Reiniciar e Pausar/Retomar (RF-04.1, RF-04.4). Ao zerar,
+ * Contagem regressiva que espera "Começar" (RF-04.15) e depois tem Reiniciar e
+ * Pausar/Retomar (RF-04.1, RF-04.4). Ao zerar,
  * dispara o alerta (RF-04.3) e mostra "Tempo esgotado!", sem fazer mais nada sozinho.
  * Usado no timer da sessão, na partida e na rodada de dicas do Impostor.
  */
 export function CountdownTimer({
   seconds,
   alert,
-  autoStart = true,
+  autoStart = false,
   savedLeftMs = null,
   onSave,
   onExpire,

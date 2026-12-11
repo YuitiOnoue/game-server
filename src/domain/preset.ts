@@ -79,13 +79,17 @@ export const MAX_PRESET_NAME = 40;
 export function normalizePresetConfig(
   config: Partial<PresetConfig> | null | undefined,
 ): PresetConfig {
-  const { orderView, ...match }: Partial<MatchConfig> = config?.match ?? {};
+  const { orderView, hitPoints, offerCloseRound, ...match }: Partial<MatchConfig> =
+    config?.match ?? {};
   return {
     match: {
       ...DEFAULT_MATCH_CONFIG,
       ...match,
       // Modo de exibição da ordem desconhecido volta ao padrão (RF-03.9).
       ...(orderView && ORDER_VIEWS.includes(orderView) ? { orderView } : {}),
+      // Pontos por acerto (RF-05.12): inteiro positivo; outro valor desliga a pergunta.
+      ...(Number.isInteger(hitPoints) && (hitPoints as number) > 0 ? { hitPoints } : {}),
+      ...(offerCloseRound === true ? { offerCloseRound } : {}),
       rules: { ...DEFAULT_MATCH_CONFIG.rules, ...match.rules },
       scoring: { ...DEFAULT_SCORING, ...match.scoring },
       shortcuts: (match.shortcuts ?? []).filter((s) =>
@@ -227,6 +231,9 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
           tie: 'draw',
         },
         timer: { seconds: 60, onExpire: 'pass', alert: { vibrate: true, sound: true } },
+        // RF-05.12, RF-03.10: "Time 2 acertou?" ao passar a vez e fechar a rodada.
+        hitPoints: 1,
+        offerCloseRound: true,
         shortcuts: [],
       },
       order: 'list',

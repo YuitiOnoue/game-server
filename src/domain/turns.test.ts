@@ -7,6 +7,7 @@ import {
   passTurn,
   removePlayerFromTurns,
   reverseDirection,
+  roundLength,
   shuffleOrder,
   skipTurn,
   upcomingTurns,
@@ -148,5 +149,18 @@ describe('ordem a partir da vez (RF-03.9)', () => {
 
   it('sem turno, a ordem fica vazia', () => {
     expect(upcomingTurns(createTurnState({ unit: 'none', players: [1], teams: [] }))).toEqual([]);
+  });
+});
+
+describe('tamanho da rodada (RF-03.10)', () => {
+  it('uma vez por posição, e no rodízio o maior time define', () => {
+    expect(roundLength(createTurnState({ unit: 'player', players: [1, 2, 3], teams: [] }))).toBe(3);
+    expect(roundLength(createTurnState({ unit: 'team', players: [], teams: [[1, 2], [3]] }))).toBe(
+      2,
+    );
+    expect(
+      roundLength(createTurnState({ unit: 'teamRotation', players: [], teams: [[1, 2, 4], [3]] })),
+    ).toBe(6);
+    expect(roundLength(createTurnState({ unit: 'none', players: [1], teams: [] }))).toBe(0);
   });
 });

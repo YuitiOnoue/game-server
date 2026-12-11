@@ -130,6 +130,19 @@ export function upcomingTurns(state: TurnState): TurnHolder[] {
 }
 
 /**
+ * Quantas vezes a vez passa numa rodada completa (RF-03.10): todos jogam pelo menos
+ * uma vez. Por jogador ou por time, cada posição da ordem joga uma vez. No rodízio
+ * interno, a rodada só acaba quando o maior time passou por todos os jogadores dele,
+ * então os times menores podem repetir alguém. Zero sem turno.
+ */
+export function roundLength(state: TurnState): number {
+  const n = state.order.length;
+  if (state.unit !== 'teamRotation') return n;
+  const biggest = Math.max(1, ...state.order.map((seat) => state.members[seat]?.length ?? 0));
+  return n * biggest;
+}
+
+/**
  * Passa a vez `steps` posições no sentido atual (RF-03.2). No rodízio interno,
  * o time que acabou de jogar avança para o próximo jogador dele.
  */

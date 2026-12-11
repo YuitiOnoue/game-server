@@ -8,6 +8,7 @@ import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
+import { PassTurnDialog } from '@/components/pass-turn-dialog';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
@@ -20,7 +21,10 @@ import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import {
+  asksHit,
   competitorLabel,
+  hitScoreKey,
+  isLastTurnOfRound,
   joinNames,
   matchTurn,
   needsTieBreak,
@@ -36,7 +40,7 @@ import { teamName } from '@/domain/teams';
 import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns } from '@/domain/turns';
 import { useTheme } from '@/hooks/use-theme';
 
-type Dialog = 'finish' | 'tieBreak' | null;
+type Dialog = 'finish' | 'tieBreak' | 'pass' | null;
 
 const SHORTCUT_ROUTES = {
   dados: '/sessao/[id]/dados',
@@ -97,6 +101,15 @@ export default function MatchScreen() {
   const showHandoff = playing && turnsOn && turnNumber > seenTurn && holderText !== '';
   // Sem turno e com fim manual, não há nada para ajustar (RF-10.5).
   const showSettings = turnsOn || config.scoring.win.end.type !== 'manual';
+
+  // Ao passar a vez (RF-05.12, RF-03.10): pergunta se acertou e, na última vez da
+  // rodada, oferece fechar a rodada. Sem nada a perguntar, passa direto.
+  const hitKey = asksHit(state) ? hitScoreKey(state) : null;
+  const lastOfRound = !!config.offerCloseRound && isLastTurnOfRound(state);
+  const requestPass = () => {
+    if (hitKey !== null || lastOfRound) setDialog('pass');
+    else act({ type: 'pass' });
+  };
 
   const finishOrTieBreak = () => {
     if (tied) setDialog('tieBreak');
@@ -209,9 +222,7 @@ export default function MatchScreen() {
                 key={turnNumber}
                 seconds={config.timer.seconds}
                 alert={config.timer.alert}
-                onExpire={
-                  config.timer.onExpire === 'pass' ? () => act({ type: 'pass' }) : undefined
-                }
+                onExpire={config.timer.onExpire === 'pass' ? requestPass : undefined}
               />
             )}
             <View style={styles.row}>
@@ -428,7 +439,7 @@ export default function MatchScreen() {
           <PrimaryButton
             label="Passar a vez"
             icon="arrow-right-circle-outline"
-            onPress={() => act({ type: 'pass' })}
+            onPress={requestPass}
           />
         ) : (
           <PrimaryButton
@@ -469,6 +480,20 @@ export default function MatchScreen() {
             setDialog(null);
             act({ type: 'finish', stopped: true });
           },
+        }}
+        onCancel={() => setDialog(null)}
+      />
+
+      <PassTurnDialog
+        visible={playing && dialog === 'pass'}
+        scorer={hitKey !== null ? label(hitKey) : null}
+        points={config.hitPoints ?? 1}
+        holder={holderText}
+        next={nextText}
+        roundToClose={lastOfRound ? currentRoundNumber(score) : null}
+        onChoose={(choice) => {
+          setDialog(null);
+          act({ type: 'pass', ...choice });
         }}
         onCancel={() => setDialog(null)}
       />
