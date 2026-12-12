@@ -211,11 +211,81 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(page.getByLabel(/^Pontos de Ana: 0/)).toBeVisible();
     await expect(button(page, 'Passar a vez')).toHaveCount(0);
     await expect(page.getByLabel(/^Vez de/)).toHaveCount(0);
-    // Sem turno e fim manual: nada para ajustar.
-    await expect(button(page, 'Ajustes')).toHaveCount(0);
+    // Mesmo sem turno e com fim manual, é possível ligar o ajuste no fechamento.
+    await button(page, 'Ajustes').click();
+    const option = page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' });
+    await expect(option).not.toBeChecked();
+    await option.click();
+    await button(page, 'Salvar').click();
+    await button(page, 'Fechar rodada').click();
+    await page.getByLabel('Aumentar ajuste de Ana').click();
+    await button(page, 'Fechar sem alterar pontos').click();
+    await expect(page.getByLabel(/^Pontos de Ana: 0/)).toBeVisible();
+    await expect(visibleText(page, 'Placar · Rodada 2')).toBeVisible();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
     await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
     await expect(button(page, 'Dados e moeda')).toBeVisible();
+  });
+
+  test('ajustes no fechamento preservam os pontos já lançados (RF-05.13)', async ({ page }) => {
+    await page.getByText('Nova partida').click();
+    await page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' }).click();
+    await button(page, 'Começar partida').click();
+    await page.getByLabel('Dar 1 ponto a Ana').click();
+    await button(page, 'Fechar rodada').click();
+    const ana = page.getByLabel('Ajuste de Ana', { exact: true });
+    await expect(ana).toHaveValue('0');
+    await ana.fill('-2');
+    await expect(button(page, 'Confirmar e fechar')).toBeDisabled();
+    await button(page, 'Cancelar').click();
+    await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
+    await button(page, 'Fechar rodada').click();
+    await expect(ana).toHaveValue('0');
+    await page.getByLabel('Diminuir ajuste de Ana').click();
+    await page.getByLabel('Ajuste de Bruno', { exact: true }).fill('5');
+    await expect(page.getByLabel('Total de Bruno: 5')).toBeVisible();
+    await button(page, 'Confirmar e fechar').click();
+    await expect(page.getByLabel(/^Pontos de Ana: 0/)).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Bruno: 5/)).toBeVisible();
+    await button(page, 'Desfazer fim da rodada').click();
+    await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Bruno: 0/)).toBeVisible();
+  });
+
+  test('ajustes no fechamento pela última vez incluem o acerto uma vez (RF-05.13)', async ({
+    page,
+  }) => {
+    await page.getByText('Nova partida').click();
+    for (const name of [
+      'Alterar pontuação ao fechar rodada',
+      'Perguntar se acertou',
+      'Oferecer fechar a rodada quando todos jogarem',
+    ]) {
+      await page.getByRole('checkbox', { name }).click();
+    }
+    await button(page, 'Começar partida').click();
+    for (const next of ['Bruno', 'Carla']) {
+      await button(page, 'Passar a vez').click();
+      await button(page, 'Não acertou').click();
+      await passPhoneTo(page, next);
+    }
+    await button(page, 'Passar a vez').click();
+    await button(page, 'Acertou (+1 ponto)').click();
+    await expect(page.getByLabel('Total de Carla: 1')).toBeVisible();
+    await button(page, 'Cancelar').click();
+    await expect(page.getByLabel('Vez de Carla')).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();
+    await button(page, 'Passar a vez').click();
+    await button(page, 'Acertou (+1 ponto)').click();
+    await page.getByLabel('Aumentar ajuste de Carla').click();
+    await button(page, 'Confirmar e fechar').click();
+    await passPhoneTo(page, 'Ana');
+    await expect(page.getByLabel(/^Pontos de Carla: 2/)).toBeVisible();
+    await button(page, 'Desfazer passagem de vez').click();
+    await expect(page.getByLabel('Vez de Carla')).toBeVisible();
+    await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();
+    await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
   });
 
   test('mostra a colocação final e a evolução do placar por rodada (RF-05.9, RF-05.10)', async ({

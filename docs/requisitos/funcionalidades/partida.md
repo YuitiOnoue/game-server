@@ -53,12 +53,18 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - Fica **fora do ranqueado** (RF-02.3) e não serve para ordenar por colocação (RF-01.12).
   - Vale também para a Fodinha (FOD-06.2) e para o "Encerrar partida" do Impostor.
 - RF-05.12 **Acertou ao passar a vez:** opção "Perguntar se acertou", com os "Pontos por acerto" (padrão 1), em "Nova partida" e no preset, para jogos como Mímica. "Passar a vez" pergunta "Time 2 acertou?" (ou "Fulano acertou?" no placar por jogador) com **Acertou (+N pontos)**, **Não acertou** e **Cancelar**. Os pontos vão para quem tinha a vez: o jogador no placar por jogador, o time (ou o time do jogador da vez) no placar por time. Com "Avisar e passar a vez" (RF-04.6), a mesma pergunta aparece quando o tempo zera. Os pontos, a passagem de vez e o fechamento da rodada (RF-03.10) são desfeitos juntos (RF-11). A opção não aparece na vez por time com placar por jogador, que não tem a quem dar o ponto.
+- RF-05.13 **Alterar pontuação ao fechar rodada:** caixa desmarcada por padrão em "Nova partida", no preset e em "Ajustes" (RF-10.5), inclusive sem turno. Ao fechar pelo placar ou pela oferta da última vez (RF-03.10), o diálogo mostra o placar atual, o ajuste iniciado em zero (botões −/+ ou digitação) e o total previsto de cada jogador ou time ativo.
+  - O placar inclui o acerto pendente (RF-05.12). O ajuste soma ou desconta pontos na rodada aberta. Se a pontuação negativa estiver desligada, o total não pode ficar abaixo de zero.
+  - "Confirmar e fechar" aplica todos os ajustes antes de verificar a vitória. "Fechar sem alterar pontos" ignora os ajustes e mantém o acerto. "Cancelar" não grava nada e mantém a vez e a rodada.
+  - O fechamento, os ajustes e, quando houver, o acerto e a passagem de vez são desfeitos juntos (RF-11).
 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
 - RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
 
 ## Regras confirmadas
+
+- **Pontuação ao fechar a rodada (RF-05.13), decidido com o Yuiti em 2026-12-12:** a edição do placar durante a rodada continua disponível. No fechamento, o grupo informa só a diferença que ainda falta lançar.
 
 > Decisões confirmadas em 2026-12-03 durante a implementação da partida (RF-03, RF-05, RF-11, RF-01.7).
 

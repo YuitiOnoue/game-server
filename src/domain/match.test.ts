@@ -366,3 +366,51 @@ describe('última vez da rodada (RF-03.10)', () => {
     expect(isLastTurnOfRound(s)).toBe(true);
   });
 });
+
+describe('ajustes ao fechar rodada (RF-05.13)', () => {
+  it('soma ao que foi lançado, respeita o piso e congela quem saiu', () => {
+    const before = removePlayerFromMatch(
+      run(start({ adjustOnClose: true }), { type: 'addPoints', key: 'p:1', delta: 2 }),
+      3,
+    );
+    const after = run(before, {
+      type: 'closeRound',
+      adjustments: { 'p:1': -5, 'p:2': 4, 'p:3': 6 },
+    });
+    expect(totals(after.score)).toEqual({ 'p:1': 0, 'p:2': 4, 'p:3': 0 });
+    expect(after.score.rounds[1]).toEqual({});
+    expect(pendingVictory(after)).toEqual(['p:2']);
+    expect(run(after, { type: 'undo' }).score).toEqual(before.score);
+  });
+  it('avalia a vitória só pelo resultado conjunto, inclusive no empate', () => {
+    const s = run(start({ adjustOnClose: true }), {
+      type: 'closeRound',
+      adjustments: { 'p:1': 3, 'p:2': 3 },
+    });
+    expect(pendingVictory(s)).toEqual(['p:1', 'p:2']);
+  });
+  it('por time, inclui o acerto, permite negativos e desfaz a passagem inteira', () => {
+    const before = run(
+      start(
+        {
+          turnUnit: 'team',
+          scoring: { ...DEFAULT_SCORING, by: 'team', allowNegative: true },
+          hitPoints: 2,
+          adjustOnClose: true,
+        },
+        [[1], [2, 3]],
+      ),
+      { type: 'pass' },
+    );
+    const after = run(before, {
+      type: 'pass',
+      hit: true,
+      closeRound: true,
+      adjustments: { 't:0': -4, 't:1': 1 },
+    });
+    expect(after.score.rounds).toEqual([{ 't:0': -4, 't:1': 3 }, {}]);
+    const undone = run(after, { type: 'undo' });
+    expect(undone.score).toEqual(before.score);
+    expect(undone.turns).toEqual(before.turns);
+  });
+});

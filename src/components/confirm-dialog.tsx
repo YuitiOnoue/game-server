@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, ScrollView, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { PrimaryButton, type ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -8,7 +9,9 @@ import { useTheme } from '@/hooks/use-theme';
 type ConfirmDialogProps = {
   visible: boolean;
   title: string;
-  /** Sem texto, o diálogo mostra só o título e os botões. */
+  /** Formulário opcional. Com campos, o conteúdo rola acima do teclado. */
+  children?: ReactNode;
+  confirmDisabled?: boolean;
   message?: string;
   confirmLabel: string;
   /** `null` esconde o botão de cancelar (diálogo apenas informativo). */
@@ -28,6 +31,8 @@ export function ConfirmDialog({
   visible,
   title,
   message,
+  children,
+  confirmDisabled,
   confirmLabel,
   cancelLabel = 'Cancelar',
   tone = 'default',
@@ -36,9 +41,43 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const theme = useTheme();
+  const content = (
+    <>
+      <ThemedText type="subtitle" style={styles.title}>
+        {title}
+      </ThemedText>
+      {message ? <ThemedText themeColor="textSecondary">{message}</ThemedText> : null}
+      {children}
+      <View style={styles.actions}>
+        <PrimaryButton
+          label={confirmLabel}
+          size="medium"
+          variant={tone === 'warning' ? 'warning' : 'primary'}
+          disabled={confirmDisabled}
+          onPress={onConfirm}
+          style={tone === 'danger' ? { backgroundColor: theme.danger } : undefined}
+        />
+        {secondaryAction && (
+          <PrimaryButton
+            label={secondaryAction.label}
+            icon={secondaryAction.icon}
+            size="medium"
+            variant="secondary"
+            onPress={secondaryAction.onPress}
+          />
+        )}
+        {cancelLabel !== null && (
+          <PrimaryButton label={cancelLabel} size="medium" variant="secondary" onPress={onCancel} />
+        )}
+      </View>
+    </>
+  );
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <View style={styles.container}>
+      <KeyboardAvoidingView
+        enabled={!!children}
+        behavior="padding"
+        style={[styles.container, children ? styles.compact : null]}>
         {/* Fundo escurecido: tocar fora do diálogo cancela. Fica atrás do diálogo, não em volta. */}
         <Pressable
           style={[StyleSheet.absoluteFill, styles.backdrop]}
@@ -47,41 +86,22 @@ export function ConfirmDialog({
           accessibilityRole="button"
         />
         <View
-          style={[styles.dialog, { backgroundColor: theme.background }]}
+          style={[
+            styles.dialog,
+            children ? styles.form : null,
+            { backgroundColor: theme.background },
+          ]}
           accessibilityRole="alert"
           accessibilityLabel={title}>
-          <ThemedText type="subtitle" style={styles.title}>
-            {title}
-          </ThemedText>
-          {message ? <ThemedText themeColor="textSecondary">{message}</ThemedText> : null}
-          <View style={styles.actions}>
-            <PrimaryButton
-              label={confirmLabel}
-              size="medium"
-              variant={tone === 'warning' ? 'warning' : 'primary'}
-              onPress={onConfirm}
-              style={tone === 'danger' ? { backgroundColor: theme.danger } : undefined}
-            />
-            {secondaryAction && (
-              <PrimaryButton
-                label={secondaryAction.label}
-                icon={secondaryAction.icon}
-                size="medium"
-                variant="secondary"
-                onPress={secondaryAction.onPress}
-              />
-            )}
-            {cancelLabel !== null && (
-              <PrimaryButton
-                label={cancelLabel}
-                size="medium"
-                variant="secondary"
-                onPress={onCancel}
-              />
-            )}
-          </View>
+          {children ? (
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+              {content}
+            </ScrollView>
+          ) : (
+            content
+          )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -93,6 +113,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: Spacing.four,
   },
+  compact: { padding: Spacing.three },
+  form: { padding: Spacing.three, flexShrink: 1 },
+  content: { gap: Spacing.three },
   backdrop: {
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
   },
