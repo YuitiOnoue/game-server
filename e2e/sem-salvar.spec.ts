@@ -10,7 +10,12 @@ const SAFARI_ERROR = 'The operation failed for an unknown transient reason (e.g.
  * avisa que nada fica salvo. No Safari isso acontece na navegação privada; aqui o Chromium
  * recusa o OPFS no worker do banco do mesmo jeito.
  */
-test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({ page }) => {
+test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({
+  page,
+  browserName,
+}) => {
+  // No WebKit, interceptar o worker falha ao carregar; lá o teste abaixo usa a recusa de verdade.
+  test.skip(browserName === 'webkit', 'O WebKit tem o teste da navegação privada.');
   // O worker do banco é um script à parte: a página não consegue mexer no OPFS dele.
   await page.route(/worker/, async (route) => {
     const response = await route.fetch();
