@@ -195,7 +195,8 @@ Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions
     ├── db/                  # schema, conexão, repositórios e hooks de consulta (Drizzle)
     ├── domain/              # regras de negócio em TypeScript puro + testes
     ├── hooks/               # hooks de UI
-    └── types/               # declarações de tipos
+    ├── types/               # declarações de tipos
+    └── utils/               # utilitários fora da UI (ex.: conexão com a sala online, arquivos na web)
 ```
 
 As telas e o caminho entre elas estão no [mapa de navegação](docs/requisitos/geral.md#8-mapa-de-navegação).

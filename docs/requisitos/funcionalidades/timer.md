@@ -29,8 +29,8 @@ Tempo por turno, tempo total por jogador ou relógio de xadrez de dois lados, co
 - 2026-12-05 (Yuiti): no modo por jogador, um botão grande "Próximo" passa a vez (RF-04.2).
 - 2026-12-06 (Yuiti): o antigo "relógio de xadrez" com todos os jogadores passa a se chamar "Por jogador", com opção de ordenar os jogadores e de resetar o tempo ao passar (RF-04.11). O "Relógio de xadrez" vira um relógio de verdade, só para dois lados e sem nomes, com tempo total, incremento e ritmos populares prontos (RF-04.10, RF-04.12).
 - 2026-12-07 (Yuiti): voltar do relógio de xadrez para a tela do timer precisa ser intuitivo e funcionar com um toque (RF-04.14).
-- 2026-12-10 (Yuiti): todo timer por turno (partida, Timer da sessão e Impostor) espera o botão "Começar", sem configuração (RF-04.15).
 - 2026-12-08 (Yuiti): no modo por jogador, "Novo relógio" passa a se chamar "Voltar" (descarta o relógio e volta para a configuração, com confirmação) (RF-04.2).
+- 2026-12-10 (Yuiti): todo timer por turno (partida, Timer da sessão e Impostor) espera o botão "Começar", sem configuração (RF-04.15).
 
 Decisões da implementação (2026-12-05), a validar:
 - Duração de 10 s a 60 min. O + e o − andam de 10 s até 1 min, de 30 s até 10 min e de 1 min depois disso (RF-04.5).
@@ -38,7 +38,7 @@ Decisões da implementação (2026-12-05), a validar:
 - Sair da tela Timer ou minimizar o app pausa o modo por jogador e o relógio de xadrez; ao voltar eles estão pausados de onde pararam. Do relógio de xadrez, a seta do topo leva para a configuração (RF-04.14), então ele só fica pausado e salvo ao minimizar ou fechar o app. No modo por turno, o tempo também volta pausado.
 - O modo por jogador só começa a contar ao tocar em "Começar"; "Próximo" sempre deixa o relógio correndo.
 - Decisões de 2026-12-06, a validar: "ordenar os jogadores" virou a escolha entre ordem da lista e sorteio (a mesma da "Nova partida"), sem arrastar nomes. No relógio de xadrez, o lado de fora da vez e o relógio pausado não respondem ao toque; "Reiniciar" volta os dois lados ao ritmo escolhido. O ritmo é sempre o mesmo para os dois lados.
-- Na partida, o timer por turno recomeça do zero ao sair e voltar para a tela da partida.
+- Na partida, sair e voltar para a tela da partida traz o timer por turno de volta ao tempo cheio, parado em "Começar" (RF-04.15).
 
 ## Fluxo de telas
 
