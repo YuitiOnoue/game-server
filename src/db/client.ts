@@ -9,9 +9,12 @@ export type Database = ExpoSQLiteDatabase<typeof schema>;
 
 const DATABASE_NAME = 'auxiliar-de-jogos.db';
 
-async function openAndMigrate(): Promise<Database> {
+/** Banco só na memória, quando o navegador não deixa abrir os dados salvos (RF-15.13). */
+const TEMPORARY_DATABASE_NAME = ':memory:';
+
+async function openAndMigrate(name: string): Promise<Database> {
   // `enableChangeListener` habilita o useLiveQuery do Drizzle.
-  const expoDb = await openDatabaseAsync(DATABASE_NAME, { enableChangeListener: true });
+  const expoDb = await openDatabaseAsync(name, { enableChangeListener: true });
   // Ajustes de conexão ficam fora da transação de migração.
   // WAL melhora o desempenho; chaves estrangeiras (ON DELETE CASCADE) precisam ser ligadas por conexão.
   await expoDb.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
@@ -28,10 +31,26 @@ let databasePromise: Promise<Database> | null = null;
  */
 export function getDatabase(): Promise<Database> {
   if (!databasePromise) {
-    databasePromise = openAndMigrate().catch((error: unknown) => {
+    databasePromise = openAndMigrate(DATABASE_NAME).catch((error: unknown) => {
       databasePromise = null; // permite tentar de novo
       throw error;
     });
   }
   return databasePromise;
+}
+
+let temporaryPromise: Promise<Database> | null = null;
+
+/**
+ * Banco vazio só na memória da página, para usar o app quando o navegador não deixa abrir
+ * os dados salvos (RF-15.13). Tudo some ao fechar ou recarregar a página.
+ */
+export function getTemporaryDatabase(): Promise<Database> {
+  if (!temporaryPromise) {
+    temporaryPromise = openAndMigrate(TEMPORARY_DATABASE_NAME).catch((error: unknown) => {
+      temporaryPromise = null;
+      throw error;
+    });
+  }
+  return temporaryPromise;
 }

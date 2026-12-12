@@ -1,12 +1,12 @@
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
-import { getDatabase, type Database } from '@/db/client';
+import { getDatabase, getTemporaryDatabase, type Database } from '@/db/client';
 import {
   askOtherTabToRelease,
   claimTab,
@@ -16,6 +16,7 @@ import {
 } from '@/db/single-tab';
 
 const DatabaseContext = createContext<Database | null>(null);
+const TemporaryContext = createContext(false);
 
 /** Banco já aberto e migrado. Só pode ser usado abaixo do DatabaseProvider. */
 export function useDatabase(): Database {
@@ -24,9 +25,17 @@ export function useDatabase(): Database {
   return db;
 }
 
+/**
+ * O navegador não deixou abrir os dados salvos e o app está usando um banco só na memória
+ * (RF-15.13): nada fica salvo ao fechar a página.
+ */
+export function useTemporaryDatabase(): boolean {
+  return use(TemporaryContext);
+}
+
 type State =
   | { status: 'loading' }
-  | { status: 'ready'; db: Database }
+  | { status: 'ready'; db: Database; temporary: boolean }
   | { status: 'error'; message: string }
   // Versão web, uma aba por vez (RF-15.12):
   | { status: 'busy' } // outra aba está com o app
@@ -44,13 +53,22 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback(() => {
     setState({ status: 'loading' });
+    const showError = (error: unknown) =>
+      setState({
+        status: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      });
     retryWhileFileBusy(getDatabase).then(
-      (db) => setState({ status: 'ready', db }),
-      (error: unknown) =>
-        setState({
-          status: 'error',
-          message: error instanceof Error ? error.message : String(error),
-        }),
+      (db) => setState({ status: 'ready', db, temporary: false }),
+      (error: unknown) => {
+        // Na web, um navegador sem acesso aos arquivos do banco (ex.: Safari de alguns iPhones)
+        // ainda abre o app, sem salvar (RF-15.13).
+        if (Platform.OS !== 'web') return showError(error);
+        getTemporaryDatabase().then(
+          (db) => setState({ status: 'ready', db, temporary: true }),
+          () => showError(error),
+        );
+      },
     );
   }, []);
 
@@ -129,7 +147,11 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
     );
   }
 
-  return <DatabaseContext value={state.db}>{children}</DatabaseContext>;
+  return (
+    <DatabaseContext value={state.db}>
+      <TemporaryContext value={state.temporary}>{children}</TemporaryContext>
+    </DatabaseContext>
+  );
 }
 
 const styles = StyleSheet.create({
