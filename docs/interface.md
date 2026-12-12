@@ -110,6 +110,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Diálogos
 
 - `ConfirmDialog`, nunca o `Alert` (não mostra botões na web).
+- Diálogos com campos usam `ConfirmDialog` com o formulário em `children`. O conteúdo rola acima do teclado e `confirmDisabled` bloqueia a confirmação enquanto houver valores inválidos.
 - Título é uma pergunta com o verbo ("Excluir dado?"); a mensagem diz o que se perde; o botão de confirmar repete o verbo ("Excluir").
 - Encerrar, apagar ou descartar usa `tone="danger"`; zerar ou reiniciar usa `tone="warning"`; confirmar sem perda (ex.: Sortear novos times) usa o padrão.
 

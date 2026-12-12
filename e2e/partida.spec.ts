@@ -383,6 +383,64 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
 });
 
 test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-04.15)', () => {
+  test('timer zerado durante a edição aguarda salvar e passa uma única vez (RF-04.6)', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    await page.getByText('Nova partida').click();
+    await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
+    await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
+    await button(page, 'Começar partida').click();
+    await button(page, 'Começar').click();
+    await page.getByLabel(/^Pontos de Ana: 0/).click();
+    const points = page.getByRole('textbox', { name: 'Pontos da rodada' });
+    await points.fill('3');
+    await page.clock.fastForward('01:01');
+    await expect(points).toHaveValue('3');
+    await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
+    await button(page, 'Salvar').click();
+    await passPhoneTo(page, 'Bruno');
+    await expect(page.getByLabel(/^Pontos de Ana: 3/)).toBeVisible();
+    await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
+    await expect(page.getByLabel('Tempo restante: 1:00')).toBeVisible();
+  });
+
+  test('timer aguarda o fechamento manual e não repete a pergunta de acerto (RF-04.6, RF-05.13)', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    await page.getByText('Nova partida').click();
+    for (const name of [
+      'Usar timer por turno',
+      'Perguntar se acertou',
+      'Alterar pontuação ao fechar rodada',
+    ]) {
+      await page.getByRole('checkbox', { name }).click();
+    }
+    await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
+    await button(page, 'Começar partida').click();
+    await button(page, 'Começar').click();
+    await button(page, 'Fechar rodada').click();
+    await page.getByLabel('Aumentar ajuste de Ana').click();
+    await page.clock.fastForward('01:01');
+    await expect(page.getByLabel('Total de Ana: 1')).toBeVisible();
+    await button(page, 'Confirmar e fechar').click();
+    await expect(visibleText(page, 'Ana acertou?')).toBeVisible();
+    await button(page, 'Não acertou').click();
+    await passPhoneTo(page, 'Bruno');
+    await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
+    await button(page, 'Começar').click();
+    await button(page, 'Passar a vez').click();
+    await page.clock.fastForward('01:01');
+    await button(page, 'Cancelar').click();
+    await expect(visibleText(page, 'Bruno acertou?')).toHaveCount(0);
+    await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
+  });
+
   test('timer espera Começar, pergunta se acertou e oferece fechar a rodada', async ({ page }) => {
     await page.clock.install();
     await openHome(page);

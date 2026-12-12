@@ -117,8 +117,9 @@ export default function MatchScreen() {
   // rodada, oferece fechar a rodada. Sem nada a perguntar, passa direto.
   const hitKey = asksHit(state) ? hitScoreKey(state) : null;
   const lastOfRound = !!config.offerCloseRound && isLastTurnOfRound(state);
+  // Se o grupo já está passando a vez, o timer não deve pedir outra passagem (RF-04.6).
+  const passing = dialog === 'pass' || (typeof dialog === 'object' && dialog?.type === 'pass');
   const requestPass = () => {
-    if (dialog !== null || editing !== null) return;
     if (hitKey !== null || lastOfRound) setDialog('pass');
     else act({ type: 'pass' });
   };
@@ -234,7 +235,8 @@ export default function MatchScreen() {
                 key={turnNumber}
                 seconds={config.timer.seconds}
                 alert={config.timer.alert}
-                onExpire={config.timer.onExpire === 'pass' ? requestPass : undefined}
+                onExpire={config.timer.onExpire === 'pass' && !passing ? requestPass : undefined}
+                deferExpire={dialog !== null || editing !== null || !!victory}
               />
             )}
             <View style={styles.row}>
