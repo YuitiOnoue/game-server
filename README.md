@@ -181,6 +181,7 @@ Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions
 ├── docs/requisitos/         # requisitos: índice, geral.md, funcionalidades/ e jogos/
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
+├── patches/                # ajustes em dependências, aplicados pelo patch-package no npm install
 ├── public/                  # arquivos copiados como estão na versão web (_headers, manifesto, ícones)
 ├── scripts/                 # scripts do projeto (ex.: checagem dos docs, export da web)
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
