@@ -112,8 +112,8 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado. O resto do jogo (configuração, rodada de dicas, timer, eliminação e resultado) continua no celular do host.
 
 - IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho, com o mesmo gesto de deslizar (IMP-09.1). O passa e repassa (IMP-02.2) só passa pelos jogadores sem aparelho. Depois deles, o host mostra quantos já viram e quem falta, com "Mostrar neste celular" para quem ficou sem conexão.
-- IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros.
-- IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4).
+- IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros. O celular do host passa só por quem não tem aparelho, depois mostra quantos já escreveram e quem falta, com "Escrever neste celular". A partida começa quando todos escreveram.
+- IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4), e o host espera, com "Escrever neste celular". O host confere a palavra e, se faltar algo (como a dica obrigatória), o aviso aparece no aparelho do mestre.
 - IMP-10.4 **Votação fechada:** cada jogador ainda no jogo vota no próprio aparelho (IMP-05.2). O host vê quantos já votaram, mas não em quem, e o resultado sai quando todos votarem. Quem não tem aparelho vota no celular do host, e "Mostrar neste celular" também serve para quem caiu.
 - IMP-10.5 Enquanto não há segredo para mostrar, o aparelho do convidado mostra uma tela de espera com o nome dele, sem a palavra.
 

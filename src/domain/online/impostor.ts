@@ -11,6 +11,8 @@ import {
   pendingVoters,
   revealFor,
   voteOptions,
+  MAX_HINT_LENGTH,
+  MAX_WORD_LENGTH,
   type ImpostorGame,
 } from '../impostor';
 import type { Random } from '../random';
@@ -30,7 +32,34 @@ export type TelaImpostor =
   /** IMP-10.4: votação fechada no próprio aparelho. */
   | { tela: 'impostor-votar'; nome: string; opcoes: JogadorLobby[] }
   /** IMP-10.4: já votou, esperando os outros. */
-  | { tela: 'impostor-votou'; nome: string };
+  | { tela: 'impostor-votou'; nome: string }
+  /**
+   * IMP-10.2, IMP-10.3: escrever a palavra e a dica no próprio aparelho. `erro` vem do host
+   * quando a palavra não serve; `tentativa` muda a cada recusa, para o aparelho saber que é
+   * uma resposta nova.
+   */
+  | {
+      tela: 'impostor-escrever';
+      nome: string;
+      quem: 'mestre' | 'jogador';
+      dicaObrigatoria: boolean;
+      erro: string | null;
+      tentativa: number;
+    }
+  /** IMP-10.2: palavra guardada, esperando os outros. */
+  | { tela: 'impostor-escreveu'; nome: string };
+
+/** Palavra e dica mandadas pelo aparelho (IMP-10.2, IMP-10.3). O host ainda valida. */
+export type PalavraOnline = { palavra: string; dica: string };
+
+/** Lê a palavra mandada pelo aparelho; texto acima do limite é recusado. */
+export function lerPalavraOnline(dados: unknown): PalavraOnline | null {
+  if (typeof dados !== 'object' || dados === null) return null;
+  const d = dados as Record<string, unknown>;
+  if (d.acao !== 'impostor-palavra' || !ehTexto(d.palavra) || !ehTexto(d.dica)) return null;
+  if (d.palavra.length > MAX_WORD_LENGTH || d.dica.length > MAX_HINT_LENGTH) return null;
+  return { palavra: d.palavra, dica: d.dica };
+}
 
 export type AcaoImpostor = { acao: 'impostor-vi' } | { acao: 'impostor-voto'; jogador: PlayerId };
 
@@ -97,7 +126,25 @@ export function lerTelaImpostor(dados: Record<string, unknown>): TelaImpostor | 
   ) {
     return { tela: d.tela, nome: d.nome, papel: d.papel, palavra: d.palavra, dica: d.dica };
   }
-  if (d.tela === 'impostor-votou') return { tela: d.tela, nome: d.nome };
+  if (d.tela === 'impostor-votou' || d.tela === 'impostor-escreveu') {
+    return { tela: d.tela, nome: d.nome };
+  }
+  if (
+    d.tela === 'impostor-escrever' &&
+    (d.quem === 'mestre' || d.quem === 'jogador') &&
+    typeof d.dicaObrigatoria === 'boolean' &&
+    ehTextoOuNulo(d.erro) &&
+    Number.isInteger(d.tentativa)
+  ) {
+    return {
+      tela: d.tela,
+      nome: d.nome,
+      quem: d.quem,
+      dicaObrigatoria: d.dicaObrigatoria,
+      erro: d.erro,
+      tentativa: d.tentativa as number,
+    };
+  }
   if (
     d.tela === 'impostor-votar' &&
     Array.isArray(d.opcoes) &&

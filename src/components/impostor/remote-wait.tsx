@@ -14,6 +14,8 @@ type RemoteWaitProps = {
   waitingFor: string[];
   /** Mostrar neste celular, no passa e repassa, para quem falta (aparelho sem bateria etc.). */
   onUseThisPhone: () => void;
+  /** Texto do botão; padrão "Mostrar neste celular". */
+  useThisPhoneLabel?: string;
   children?: ReactNode;
 };
 
@@ -26,6 +28,7 @@ export function RemoteWait({
   progress,
   waitingFor,
   onUseThisPhone,
+  useThisPhoneLabel = 'Mostrar neste celular',
   children,
 }: RemoteWaitProps) {
   return (
@@ -41,7 +44,7 @@ export function RemoteWait({
       <View style={styles.buttons}>
         <PrimaryButton
           icon={ACTION_ICONS.mostrarNesteCelular}
-          label="Mostrar neste celular"
+          label={useThisPhoneLabel}
           variant="secondary"
           onPress={onUseThisPhone}
         />

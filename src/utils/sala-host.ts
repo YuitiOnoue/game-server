@@ -71,7 +71,8 @@ class SalaHost {
   private timerReconectar: ReturnType<typeof setTimeout> | null = null;
   private timerPing: ReturnType<typeof setInterval> | null = null;
   private appState: NativeEventSubscription | null = null;
-  private jogo: JogoOnline | null = null;
+  /** Jogos ligados à sala, por tela que os ligou (ex.: 'partida', 'palavras'). */
+  private jogos = new Map<string, JogoOnline>();
 
   subscribe = (ouvinte: () => void) => {
     this.ouvintes.add(ouvinte);
@@ -140,15 +141,17 @@ class SalaHost {
 
   /**
    * Liga ou desliga o jogo da sessão (ex.: Impostor, IMP-10). Chamado a cada mudança do jogo,
-   * para os aparelhos receberem a tela nova.
+   * para os aparelhos receberem a tela nova. `chave` separa quem liga: a partida em andamento e
+   * a tela que pede as palavras (IMP-10.2) não se desligam uma à outra.
    */
-  definirJogo(sessionId: number, jogo: JogoOnline | null): void {
+  definirJogo(sessionId: number, jogo: JogoOnline | null, chave = 'partida'): void {
     if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) {
-      this.jogo = null;
+      this.jogos.clear();
       return;
     }
-    if (!jogo && !this.jogo) return;
-    this.jogo = jogo;
+    if (!jogo && !this.jogos.has(chave)) return;
+    if (jogo) this.jogos.set(chave, jogo);
+    else this.jogos.delete(chave);
     this.mandarTelas(this.estado.lobby);
   }
 
@@ -223,7 +226,8 @@ class SalaHost {
         }
         // Resposta do jogo (ex.: voto): só de aparelho ligado a um jogador.
         const jogador = lobby.ligacoes[mensagem.aparelho];
-        if (jogador !== undefined) this.jogo?.aoReceber(jogador, mensagem.dados);
+        if (jogador === undefined) return;
+        for (const jogo of this.jogos.values()) jogo.aoReceber(jogador, mensagem.dados);
         return;
       }
     }
@@ -243,10 +247,18 @@ class SalaHost {
     for (const aparelho of lobby.conectados) {
       const jogador = lobby.ligacoes[aparelho];
       const tela =
-        (jogador !== undefined && this.jogo?.telaDe(jogador)) ||
+        (jogador !== undefined && this.telaDoJogo(jogador)) ||
         telaDoLobby(lobby, aparelho, this.jogadores);
       this.mandar({ t: 'para', aparelho, dados: tela });
     }
+  }
+
+  private telaDoJogo(jogador: number): TelaConvidado | null {
+    for (const jogo of this.jogos.values()) {
+      const tela = jogo.telaDe(jogador);
+      if (tela) return tela;
+    }
+    return null;
   }
 
   private mandar(mensagem: MensagemParaSala): void {
@@ -274,7 +286,7 @@ class SalaHost {
     this.appState?.remove();
     this.appState = null;
     this.chave = '';
-    this.jogo = null;
+    this.jogos.clear();
     ws?.close();
     this.definir(estado);
   }

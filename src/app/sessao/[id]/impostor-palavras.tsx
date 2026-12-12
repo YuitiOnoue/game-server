@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { openImpostorGame } from '@/components/impostor/navigation';
+import { RemoteWait } from '@/components/impostor/remote-wait';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
@@ -27,13 +28,18 @@ import {
   prepareBankWord,
   wordErrorMessage,
 } from '@/domain/impostor';
+import { lerPalavraOnline } from '@/domain/online/impostor';
+import type { PlayerId } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
+import { usePalavrasOnline } from '@/hooks/use-palavras-online';
 
 /**
  * Rodada de palavras (IMP-03.1, IMP-03.6): o celular passa por todos os jogadores da
  * sessão, e cada um escreve uma palavra e uma dica em segredo. Cada palavra vai para
  * o banco da sessão assim que é salva. Com `iniciar=1`, começa a partida no fim.
+ * Com a sala online, quem está conectado escreve no próprio aparelho, ao mesmo tempo que os
+ * outros, e o celular só passa por quem não tem aparelho (IMP-10.2).
  */
 export default function ImpostorWordsRoundScreen() {
   const bottomInset = useBottomInsetPadding();
@@ -45,14 +51,63 @@ export default function ImpostorWordsRoundScreen() {
     [playersTable],
     sessionId,
   );
-  const [index, setIndex] = useState(0);
-  const [open, setOpen] = useState(false);
+  /** Quem já escreveu a palavra nesta rodada. */
+  const [done, setDone] = useState<PlayerId[]>([]);
+  const [openFor, setOpenFor] = useState<PlayerId | null>(null);
   const [word, setWord] = useState('');
   const [hint, setHint] = useState('');
   const [error, setError] = useState<string | null>(null);
-  useHideSecret(() => setOpen(false));
-  const player = players[index];
+  const [aqui, setAqui] = useState(false);
+  /** Recusas da palavra mandada por cada aparelho (IMP-10.2). */
+  const [remoto, setRemoto] = useState<Record<PlayerId, { erro: string; tentativa: number }>>({});
+  useHideSecret(() => setOpenFor(null));
 
+  /** Guarda a palavra do jogador no banco; devolve a mensagem de erro, se houver. */
+  const stored = useRef(new Set<PlayerId>());
+  const store = (playerId: PlayerId, text: string, hintText: string): string | null => {
+    if (stored.current.has(playerId)) return null;
+    const prepared = prepareBankWord(text, hintText, playerId);
+    if (!prepared.ok) return wordErrorMessage[prepared.error];
+    addImpostorWord(db, sessionId, prepared.word);
+    stored.current.add(playerId);
+    setDone((d) => (d.includes(playerId) ? d : [...d, playerId]));
+    return null;
+  };
+
+  const conectados = usePalavrasOnline(
+    sessionId,
+    (jogador) => {
+      const p = players.find((x) => x.id === jogador);
+      if (!p || aqui) return null;
+      if (done.includes(jogador)) return { tela: 'impostor-escreveu', nome: p.name };
+      return {
+        tela: 'impostor-escrever',
+        nome: p.name,
+        quem: 'jogador',
+        dicaObrigatoria: true,
+        erro: remoto[jogador]?.erro ?? null,
+        tentativa: remoto[jogador]?.tentativa ?? 0,
+      };
+    },
+    (jogador, dados) => {
+      const palavra = lerPalavraOnline(dados);
+      if (!palavra || aqui || done.includes(jogador) || openFor === jogador) return;
+      if (!players.some((p) => p.id === jogador)) return;
+      const erro = store(jogador, palavra.palavra, palavra.dica);
+      if (erro) {
+        setRemoto((r) => ({
+          ...r,
+          [jogador]: { erro, tentativa: (r[jogador]?.tentativa ?? 0) + 1 },
+        }));
+      }
+    },
+  );
+  const remote = aqui ? [] : conectados;
+  const pending = players.filter((p) => !done.includes(p.id));
+  const player =
+    players.find((p) => p.id === openFor) ?? pending.find((p) => !remote.includes(p.id));
+
+  const finished = useRef(false);
   const finish = () => {
     if (iniciar !== '1') {
       router.back();
@@ -68,22 +123,39 @@ export default function ImpostorWordsRoundScreen() {
       throw e;
     }
   };
+  // Fim da rodada: todos escreveram, aqui ou no próprio aparelho.
+  useEffect(() => {
+    if (finished.current || players.length === 0 || done.length < players.length) return;
+    finished.current = true;
+    finish();
+  });
 
   const save = () => {
     if (!player) return;
-    const prepared = prepareBankWord(word, hint, player.id);
-    if (!prepared.ok) {
-      setError(wordErrorMessage[prepared.error]);
+    const erro = store(player.id, word, hint);
+    if (erro) {
+      setError(erro);
       return;
     }
-    addImpostorWord(db, sessionId, prepared.word);
     setWord('');
     setHint('');
     setError(null);
-    setOpen(false);
-    if (index + 1 >= players.length) finish();
-    else setIndex(index + 1);
+    setOpenFor(null);
   };
+
+  if (!player && pending.length > 0) {
+    return (
+      <ThemedView style={styles.container}>
+        <RemoteWait
+          title="Cada um escreve a palavra no próprio celular"
+          progress={`${done.length} de ${players.length} já escreveram`}
+          waitingFor={pending.map((p) => p.name)}
+          onUseThisPhone={() => setAqui(true)}
+          useThisPhoneLabel="Escrever neste celular"
+        />
+      </ThemedView>
+    );
+  }
 
   if (!player) {
     return (
@@ -93,13 +165,13 @@ export default function ImpostorWordsRoundScreen() {
     );
   }
 
-  if (!open) {
+  if (openFor !== player.id) {
     return (
       <ThemedView style={styles.container}>
         <PassPhone
           name={player.name}
-          note={`Palavra ${index + 1} de ${players.length}. Escreva sem que ninguém veja.`}
-          onReveal={() => setOpen(true)}
+          note={`Palavra ${done.length + 1} de ${players.length}. Escreva sem que ninguém veja.`}
+          onReveal={() => setOpenFor(player.id)}
         />
       </ThemedView>
     );
