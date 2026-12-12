@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.25.0
+
+- Impostor online: cada um escreve a palavra no próprio celular.
+- Corrige vulnerabilidades nas dependências da versão web.
+
 ## 0.24.0
 
 - Versão web: nova tela Cópia de segurança, para exportar e importar os dados.
