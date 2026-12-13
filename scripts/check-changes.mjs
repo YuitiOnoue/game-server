@@ -37,7 +37,9 @@ if (!branch) {
     branch = '';
   }
 }
-if (branch === RELEASE_BRANCH) {
+const { HEAD_REPO, GITHUB_REPOSITORY } = process.env;
+const isReleaseRepository = !GITHUB_REPOSITORY || HEAD_REPO === GITHUB_REPOSITORY;
+if (branch === RELEASE_BRANCH && isReleaseRepository) {
   console.log('check:changes: PR de release, montado pela Action (scripts/release-pr.mjs).');
   process.exit(0);
 }
