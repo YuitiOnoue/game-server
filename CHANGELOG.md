@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.28.0
+
+- No computador, o deslize para revelar acompanha o mouse.
+- A tela inicial sorteia uma piada a cada abertura do app.
+
 ## 0.27.0
 
 - Identifique jogadores e times pela cor no placar e ao fechar a rodada.
