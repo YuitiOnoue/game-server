@@ -2,7 +2,7 @@
 
 > Nome provisório. A identidade do app ainda está em aberto (ver [requisitos gerais §9](docs/requisitos/geral.md#9-itens-em-aberto--decisões-futuras)).
 
-App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo, é a "mesa de apoio": organiza a sessão, sorteia times, rola dados, controla turnos e placar e, nas próximas fases, oferece jogos prontos, timer e mais.
+App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo, é a "mesa de apoio": organiza a sessão, sorteia times, rola dados, controla turnos, placar e timer e oferece jogos prontos, como o Impostor e a Fodinha.
 
 - **Modo local offline.** Na web, funciona sem internet depois do primeiro acesso.
 - **Um celular para todos.** O aparelho é passado de mão em mão (modo *passa e repassa*).
@@ -181,7 +181,7 @@ Para testar na nuvem da Expo, use `npx eas-cli@latest build --profile preview --
 ├── docs/requisitos/         # requisitos: índice, geral.md, funcionalidades/ e jogos/
 ├── drizzle/                 # migrações SQL geradas (não editar à mão)
 ├── e2e/                     # testes de ponta a ponta (Playwright)
-├── patches/                # ajustes em dependências, aplicados pelo patch-package no npm install
+├── patches/                 # ajustes em dependências, aplicados pelo patch-package no npm install
 ├── public/                  # arquivos copiados como estão na versão web (_headers, manifesto, ícones)
 ├── scripts/                 # scripts do projeto (ex.: checagem dos docs, export da web)
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
