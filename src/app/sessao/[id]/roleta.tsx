@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -12,12 +13,13 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedView } from '@/components/themed-view';
 import { SPIN_DURATION_MS, Wheel } from '@/components/wheel';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { PlayerColors, ScreenContent, Spacing } from '@/constants/theme';
 import { saveRoll } from '@/db/dice-repository';
 import { players as playersTable, wheelLists, wheelStates } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { getWheelState, saveWheelState, wheelListsQuery } from '@/db/wheel-repository';
+import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import {
   availableOptions,
   LETTERS_SOURCE_LABEL,
@@ -39,6 +41,8 @@ export default function WheelScreen() {
     [playersTable],
     sessionId,
   );
+  const slots = usePlayerColorSlots(sessionId);
+  const colorAt = usePlayerPalette();
   const lists = useDbQuery(() => wheelListsQuery(db, sessionId).all(), [wheelLists], sessionId);
   const state = useDbQuery(() => getWheelState(db, sessionId), [wheelStates], sessionId);
 
@@ -69,11 +73,18 @@ export default function WheelScreen() {
         : (current?.name ?? '');
   const available = state.withoutReplacement ? availableOptions(options, state.removed) : options;
 
+  const byName = new Map(players.map((p) => [p.name, p.id]));
+  type Option = { name: string; id?: number };
+  const entries: Option[] = available.map((name) => ({
+    name,
+    id: source === 'players' ? byName.get(name) : undefined,
+  }));
+
   // Opções do último giro: o disco continua com elas até o próximo giro.
-  const [shown, setShown] = useState<string[] | null>(null);
+  const [shown, setShown] = useState<Option[] | null>(null);
   const [spin, setSpin] = useState<{ key: number; index: number } | null>(null);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState<string | null>(null);
+  const [result, setResult] = useState<Option | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -94,18 +105,25 @@ export default function WheelScreen() {
 
   const spinNow = () => {
     const index = spinIndex(available.length, Math.random);
-    const picked = available[index];
-    setShown(available);
+    const picked = entries[index];
+    setShown(entries);
     setSpin({ key: (spin?.key ?? 0) + 1, index });
     setSpinning(true);
     setResult(null);
     // O resultado vai para o histórico da sessão (RF-06.11) e, sem reposição, sai da roleta.
     saveRoll(db, sessionId, {
-      groups: [{ label: `Roleta (${sourceName})`, values: [picked], summable: false }],
+      groups: [
+        {
+          label: `Roleta (${sourceName})`,
+          values: [picked.name],
+          summable: false,
+          ...(picked.id !== undefined && { playerIds: [picked.id] }),
+        },
+      ],
       total: null,
     });
     if (state.withoutReplacement)
-      saveWheelState(db, sessionId, { removed: [...state.removed, picked] });
+      saveWheelState(db, sessionId, { removed: [...state.removed, picked.name] });
     timeout.current = setTimeout(() => {
       setSpinning(false);
       setResult(picked);
@@ -126,6 +144,16 @@ export default function WheelScreen() {
     { value: 'letters' as WheelSource, label: LETTERS_SOURCE_LABEL },
     ...lists.map((l) => ({ value: listSource(l.id), label: l.name })),
   ];
+
+  const display = shown ?? entries;
+  const fills = display.map(({ id }) => {
+    if (id === undefined) return undefined;
+    const slot = slots[id];
+    return slot === undefined
+      ? PlayerColors.neutralFill
+      : PlayerColors.fill[slot % PlayerColors.fill.length];
+  });
+  const pickedSlot = result?.id === undefined ? undefined : slots[result.id];
 
   return (
     <ThemedView style={styles.container}>
@@ -158,12 +186,24 @@ export default function WheelScreen() {
               wrap
             />
           )}
-          <Wheel options={shown ?? available} spin={spin} />
+          <Wheel options={display.map(({ name }) => name)} fills={fills} spin={spin} />
           {result !== null && (
             <Notice
               tone="success"
-              text={`Saiu: ${result}`}
-              accessibilityLabel={`Resultado da roleta: ${result}`}
+              text={
+                result.id === undefined ? (
+                  `Saiu: ${result.name}`
+                ) : (
+                  <>
+                    Saiu:{' '}
+                    <InlinePlayerName
+                      name={result.name}
+                      color={pickedSlot === undefined ? undefined : colorAt(pickedSlot)}
+                    />
+                  </>
+                )
+              }
+              accessibilityLabel={`Resultado da roleta: ${result.name}`}
             />
           )}
           {state.withoutReplacement && (

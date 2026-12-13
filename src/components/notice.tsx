@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -5,7 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type NoticeProps = {
-  text: string;
+  text: ReactNode;
   /**
    * `info`: aviso em texto cinza e itálico, sem fundo, para nunca parecer botão.
    * `success`: faixa verde para resultados (ex.: "Time 2 venceu").

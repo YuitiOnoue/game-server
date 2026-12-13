@@ -23,6 +23,7 @@ export type CounterEntry = {
   playerId?: number;
   /** Nomes do time no momento da criação (RF-12.2, por time). */
   members?: string[];
+  memberIds?: (number | null)[];
 };
 
 export type CounterType = {
@@ -45,7 +46,7 @@ export function createEntries(
   scope: CounterScope,
   initialValue: number,
   players: readonly { id: number; name: string }[],
-  teams: readonly (readonly { name: string }[])[],
+  teams: readonly (readonly { name: string; playerId?: number }[])[],
 ): CounterEntry[] {
   const value = clampValue(initialValue);
   if (scope === 'player') {
@@ -55,6 +56,9 @@ export function createEntries(
     id: `t${index}`,
     label: teamName(index),
     members: members.map((m) => m.name),
+    ...(members.some((m) => m.playerId !== undefined) && {
+      memberIds: members.map((m) => m.playerId ?? null),
+    }),
     value,
   }));
 }

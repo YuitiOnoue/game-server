@@ -5,9 +5,15 @@
  */
 
 import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
-import { competitorLabel, competitorPlayers, joinNames, type MatchState } from './match';
+import { competitorLabel, competitorPlayers, type MatchState } from './match';
 import { matchPlacement, ordinal } from './placement';
-import type { ScoreKey } from './scoring';
+import { teamKey, type ScoreKey } from './scoring';
+import {
+  joinParticipantText,
+  participantTextValue,
+  type ParticipantText,
+} from './participant-text';
+import { teamName } from './teams';
 import type { PlayerId } from './teams';
 
 export type MatchOutcome = {
@@ -15,6 +21,8 @@ export type MatchOutcome = {
   number: number;
   /** Ex.: "Ana venceu", "Empate: Time 1 e Time 2", "Não encerrada". */
   text: string;
+  textParts?: ParticipantText;
+  placementParts?: ParticipantText;
   finished: boolean;
   /** Colocação final da partida do app (RF-05.9), ex.: "1º Ana (12) · 2º Bruno (8)". */
   placement?: string;
@@ -59,7 +67,12 @@ export function buildSessionSummary(
           kind === 'win' ? 'wins' : 'draws',
         );
       }
-      return { number, text: `${gameLabel(result)}: ${outcomeText(result)}`, finished: true };
+      return {
+        number,
+        text: `${gameLabel(result)}: ${outcomeText(result)}`,
+        finished: true,
+        textParts: [`${gameLabel(result)}: `, ...externalOutcomeParts(result)],
+      };
     }
     const state = entry;
     const allNames = { ...state.departed, ...names };
@@ -92,25 +105,46 @@ export const STOPPED_TEXT = 'Sem vencedor (interrompida)';
 export function matchOutcome(
   state: MatchState,
   names: Record<PlayerId, string>,
-): { text: string; placement: string } {
+): {
+  text: string;
+  placement: string;
+  textParts: ParticipantText;
+  placementParts: ParticipantText;
+} {
   const allNames = { ...state.departed, ...names };
-  const label = (key: ScoreKey) => competitorLabel(key, allNames);
+  const participant = (key: ScoreKey) => ({ key, name: competitorLabel(key, allNames) });
   const winners = state.result?.winners ?? [];
   const stopped = !!state.result?.stopped;
-  const text = stopped
-    ? STOPPED_TEXT
+  const textParts: ParticipantText = stopped
+    ? [STOPPED_TEXT]
     : winners.length === 0
-      ? 'Sem vencedor'
+      ? ['Sem vencedor']
       : state.result?.draw
-        ? `Empate: ${joinNames(winners.map(label))}`
-        : `${label(winners[0])} venceu`;
-  // Encerrada no meio (RF-05.11): o placar de quando parou, sem colocação.
-  const placement = stopped
-    ? `Placar: ${matchPlacement(state)
-        .map((p) => `${label(p.key)} ${p.total}`)
-        .join(' · ')}`
-    : matchPlacement(state)
-        .map((p) => `${ordinal(p.position)} ${label(p.key)} (${p.total})`)
-        .join(' · ');
-  return { text, placement };
+        ? [
+            'Empate: ',
+            ...joinParticipantText(
+              winners.map((key) => [participant(key)]),
+              ', ',
+              ' e ',
+            ),
+          ]
+        : [participant(winners[0]), ' venceu'];
+  const rows = matchPlacement(state).map((p): ParticipantText =>
+    stopped
+      ? [participant(p.key), ` ${p.total}`]
+      : [`${ordinal(p.position)} `, participant(p.key), ` (${p.total})`],
+  );
+  const placementParts = [...(stopped ? ['Placar: '] : []), ...joinParticipantText(rows, ' · ')];
+  return {
+    text: participantTextValue(textParts),
+    placement: participantTextValue(placementParts),
+    textParts,
+    placementParts,
+  };
+}
+
+export function externalOutcomeParts(result: ExternalResult): ParticipantText {
+  return result.winnerTeam === null
+    ? [outcomeText(result)]
+    : [{ key: teamKey(result.winnerTeam), name: teamName(result.winnerTeam) }, ' venceu'];
 }

@@ -42,7 +42,30 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
 
     // Os giros entram no histórico da sessão.
     await button(page, 'Histórico de jogadas').click();
-    await expect(visibleText(page, `Roleta (Jogadores): ${first}`).first()).toBeVisible();
+    await expect(
+      page
+        .getByLabel(`Roleta (Jogadores): ${first}`, { exact: true })
+        .filter({ visible: true })
+        .first(),
+    ).toBeVisible();
+  });
+
+  test('a última fatia conserva a cor de quem ainda não saiu (RF-01.15)', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    const disc = page.getByLabel(/^Roleta com \d+ opções$/);
+    await expect(disc.locator('svg path')).toHaveCount(3);
+    await page.getByRole('checkbox', { name: /Sem reposição/ }).click();
+    await page.evaluate(() => {
+      Math.random = () => 0;
+    });
+    expect(await spin(page)).toBe('Ana');
+    expect(await spin(page)).toBe('Bia');
+    await expect(disc.locator('svg path').first()).toHaveAttribute('fill', '#C2410C');
+    expect(await spin(page)).toBe('Caio');
+    await expect(disc.locator('svg circle').first()).toHaveAttribute('fill', '#0F766E');
+    await expect(
+      page.getByLabel('Resultado da roleta: Caio').getByTestId('inline-player-color-mark'),
+    ).toHaveCSS('color', 'rgb(0, 184, 148)');
   });
 
   test('cria, usa, edita e exclui uma lista', async ({ page }) => {

@@ -9,6 +9,8 @@ import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
+import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -51,6 +53,7 @@ export default function DrawCharactersScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   const players = useDbQuery(
@@ -172,7 +175,7 @@ export default function DrawCharactersScreen() {
                     key={row.playerId}
                     style={styles.resultRow}
                     accessibilityLabel={`${row.name}: ${row.character}${row.repeated ? ', repetido' : ''}`}>
-                    {row.name}:{' '}
+                    <InlinePlayerName name={row.name} color={colors[row.playerId]} />:{' '}
                     <ThemedText type="smallBold" style={styles.character}>
                       {row.character}
                     </ThemedText>
@@ -261,6 +264,7 @@ export default function DrawCharactersScreen() {
                   <CheckboxRow
                     key={player.id}
                     label={`${player.name} · ${entry ? plural(entry.characters.length, 'personagem', 'personagens') : 'sem lista'}`}
+                    markerColor={colors[player.id] ?? theme.textSecondary}
                     checked={checked}
                     onChange={(value) =>
                       update({
@@ -275,7 +279,16 @@ export default function DrawCharactersScreen() {
               {missing.length > 0 && (
                 <>
                   <Notice
-                    text={`Sem personagens na lista: ${missing.map((p) => p.name).join(', ')}. Informe na lista ou desmarque.`}
+                    accessibilityLabel={`Sem personagens na lista: ${missing.map((p) => p.name).join(', ')}. Informe na lista ou desmarque.`}
+                    text={
+                      <>
+                        Sem personagens na lista:{' '}
+                        <InlinePlayerNames
+                          names={missing.map((p) => ({ name: p.name, color: colors[p.id] }))}
+                        />
+                        . Informe na lista ou desmarque.
+                      </>
+                    }
                   />
                   <PrimaryButton
                     label="Informar na lista"

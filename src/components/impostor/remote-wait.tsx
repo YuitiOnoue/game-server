@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { InlinePlayerNames } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -11,7 +12,7 @@ type RemoteWaitProps = {
   /** Ex.: "2 de 5 já viram". */
   progress: string;
   /** Quem ainda falta, no próprio celular. */
-  waitingFor: string[];
+  waitingFor: readonly { name: string; color?: string }[];
   /** Mostrar neste celular, no passa e repassa, para quem falta (aparelho sem bateria etc.). */
   onUseThisPhone: () => void;
   /** Texto do botão; padrão "Mostrar neste celular". */
@@ -40,7 +41,11 @@ export function RemoteWait({
       <ThemedText themeColor="textSecondary" style={styles.center}>
         {progress}
       </ThemedText>
-      <ThemedText style={styles.center}>Faltam: {waitingFor.join(', ')}</ThemedText>
+      <ThemedText
+        style={styles.center}
+        accessibilityLabel={`Faltam: ${waitingFor.map((p) => p.name).join(', ')}`}>
+        Faltam: <InlinePlayerNames names={waitingFor} />
+      </ThemedText>
       <View style={styles.buttons}>
         <PrimaryButton
           icon={ACTION_ICONS.mostrarNesteCelular}

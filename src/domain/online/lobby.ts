@@ -5,10 +5,10 @@
  * A sala na nuvem só conhece aparelhos (id público). Quem liga aparelho a jogador é o host.
  */
 
-import { lerTelaImpostor, type TelaImpostor } from './impostor';
+import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
 
 /** Jogador da sessão, como o host conhece. */
-export type JogadorLobby = { id: number; name: string };
+export type JogadorLobby = { id: number; name: string; cor?: number };
 
 export type Lobby = {
   /** Aparelhos conectados agora. */
@@ -19,7 +19,9 @@ export type Lobby = {
 
 /** O que o aparelho de um convidado mostra (RF-14.14): o lobby e as telas de cada jogo. */
 export type TelaConvidado =
-  { tela: 'escolher'; jogadores: JogadorLobby[] } | { tela: 'espera'; nome: string } | TelaImpostor;
+  | { tela: 'escolher'; jogadores: JogadorLobby[] }
+  | { tela: 'espera'; nome: string; cor?: number }
+  | TelaImpostor;
 
 /** O que o convidado pode pedir ao host. */
 export type AcaoConvidado = { acao: 'sou'; jogador: number } | { acao: 'nao-sou' };
@@ -104,7 +106,7 @@ export function telaDoLobby(
   jogadores: JogadorLobby[],
 ): TelaConvidado {
   const jogador = jogadores.find((j) => j.id === lobby.ligacoes[aparelho]);
-  if (jogador) return { tela: 'espera', nome: jogador.name };
+  if (jogador) return { tela: 'espera', nome: jogador.name, ...corDoLobby(jogador.cor) };
   return { tela: 'escolher', jogadores: jogadoresLivres(lobby, jogadores) };
 }
 
@@ -139,7 +141,8 @@ export function lerAcaoConvidado(dados: unknown): AcaoConvidado | null {
 export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (typeof dados !== 'object' || dados === null) return null;
   const d = dados as Record<string, unknown>;
-  if (d.tela === 'espera' && typeof d.nome === 'string') return { tela: 'espera', nome: d.nome };
+  if (d.tela === 'espera' && typeof d.nome === 'string')
+    return { tela: 'espera', nome: d.nome, ...corDoLobby(d.cor) };
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
   if (
     d.tela === 'escolher' &&
@@ -154,7 +157,11 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   ) {
     return {
       tela: 'escolher',
-      jogadores: (d.jogadores as JogadorLobby[]).map((j) => ({ id: j.id, name: j.name })),
+      jogadores: (d.jogadores as JogadorLobby[]).map((j) => ({
+        id: j.id,
+        name: j.name,
+        ...corDoLobby(j.cor),
+      })),
     };
   }
   return null;

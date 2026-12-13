@@ -22,7 +22,7 @@ test.describe('Sortear personagens (RF-16)', () => {
     await page.getByRole('button', { name: 'Criar lista' }).click();
 
     // Duda não está na lista: o sorteio avisa e pede para informar.
-    await expect(visibleText(page, /Sem personagens na lista: Duda/)).toBeVisible();
+    await expect(page.getByLabel(/Sem personagens na lista: Duda/)).toBeVisible();
     await page
       .getByRole('button', { name: 'Sortear personagens' })
       .filter({ visible: true })
@@ -124,7 +124,7 @@ test.describe('Sortear personagens (RF-16)', () => {
 
     await visibleText(page, 'Sortear times').click();
     await page.getByRole('radio', { name: 'Ranqueado' }).click();
-    await expect(visibleText(page, /Ana 10 · Bruno 9 · Carla 2 · Duda 1/)).toBeVisible();
+    await expect(page.getByLabel(/Ana 10 · Bruno 9 · Carla 2 · Duda 1/)).toBeVisible();
     await page.getByRole('button', { name: 'Sortear', exact: true }).click();
     await expect(visibleText(page, 'Voltar ao menu')).toBeVisible();
     const team1 = await page

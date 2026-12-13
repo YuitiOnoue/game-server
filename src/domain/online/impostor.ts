@@ -19,35 +19,43 @@ import type { Random } from '../random';
 import type { PlayerId } from '../teams';
 import type { JogadorLobby } from './lobby';
 
+export function corDoLobby(value: unknown): { cor?: number } {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+    ? { cor: value }
+    : {};
+}
+
 /** Telas do Impostor no aparelho do convidado. */
 export type TelaImpostor =
   /** IMP-10.1: deslizar para ver a palavra, ou "Você é o impostor" e a dica. */
-  | {
-      tela: 'impostor-revelar';
-      nome: string;
-      papel: 'inocente' | 'impostor';
-      palavra: string | null;
-      dica: string | null;
-    }
-  /** IMP-10.4: votação fechada no próprio aparelho. */
-  | { tela: 'impostor-votar'; nome: string; opcoes: JogadorLobby[] }
-  /** IMP-10.4: já votou, esperando os outros. */
-  | { tela: 'impostor-votou'; nome: string }
-  /**
-   * IMP-10.2, IMP-10.3: escrever a palavra e a dica no próprio aparelho. `erro` vem do host
-   * quando a palavra não serve; `tentativa` muda a cada recusa, para o aparelho saber que é
-   * uma resposta nova.
-   */
-  | {
-      tela: 'impostor-escrever';
-      nome: string;
-      quem: 'mestre' | 'jogador';
-      dicaObrigatoria: boolean;
-      erro: string | null;
-      tentativa: number;
-    }
-  /** IMP-10.2: palavra guardada, esperando os outros. */
-  | { tela: 'impostor-escreveu'; nome: string };
+  (
+    | {
+        tela: 'impostor-revelar';
+        nome: string;
+        papel: 'inocente' | 'impostor';
+        palavra: string | null;
+        dica: string | null;
+      }
+    /** IMP-10.4: votação fechada no próprio aparelho. */
+    | { tela: 'impostor-votar'; nome: string; opcoes: JogadorLobby[] }
+    /** IMP-10.4: já votou, esperando os outros. */
+    | { tela: 'impostor-votou'; nome: string }
+    /**
+     * IMP-10.2, IMP-10.3: escrever a palavra e a dica no próprio aparelho. `erro` vem do host
+     * quando a palavra não serve; `tentativa` muda a cada recusa, para o aparelho saber que é
+     * uma resposta nova.
+     */
+    | {
+        tela: 'impostor-escrever';
+        nome: string;
+        quem: 'mestre' | 'jogador';
+        dicaObrigatoria: boolean;
+        erro: string | null;
+        tentativa: number;
+      }
+    /** IMP-10.2: palavra guardada, esperando os outros. */
+    | { tela: 'impostor-escreveu'; nome: string }
+  ) & { cor?: number };
 
 /** Palavra e dica mandadas pelo aparelho (IMP-10.2, IMP-10.3). O host ainda valida. */
 export type PalavraOnline = { palavra: string; dica: string };
@@ -124,10 +132,17 @@ export function lerTelaImpostor(dados: Record<string, unknown>): TelaImpostor | 
     ehTextoOuNulo(d.palavra) &&
     ehTextoOuNulo(d.dica)
   ) {
-    return { tela: d.tela, nome: d.nome, papel: d.papel, palavra: d.palavra, dica: d.dica };
+    return {
+      tela: d.tela,
+      nome: d.nome,
+      ...corDoLobby(d.cor),
+      papel: d.papel,
+      palavra: d.palavra,
+      dica: d.dica,
+    };
   }
   if (d.tela === 'impostor-votou' || d.tela === 'impostor-escreveu') {
-    return { tela: d.tela, nome: d.nome };
+    return { tela: d.tela, nome: d.nome, ...corDoLobby(d.cor) };
   }
   if (
     d.tela === 'impostor-escrever' &&
@@ -139,6 +154,7 @@ export function lerTelaImpostor(dados: Record<string, unknown>): TelaImpostor | 
     return {
       tela: d.tela,
       nome: d.nome,
+      ...corDoLobby(d.cor),
       quem: d.quem,
       dicaObrigatoria: d.dicaObrigatoria,
       erro: d.erro,
@@ -159,7 +175,12 @@ export function lerTelaImpostor(dados: Record<string, unknown>): TelaImpostor | 
     return {
       tela: d.tela,
       nome: d.nome,
-      opcoes: (d.opcoes as JogadorLobby[]).map((o) => ({ id: o.id, name: o.name })),
+      ...corDoLobby(d.cor),
+      opcoes: (d.opcoes as JogadorLobby[]).map((o) => ({
+        id: o.id,
+        name: o.name,
+        ...corDoLobby(o.cor),
+      })),
     };
   }
   return null;

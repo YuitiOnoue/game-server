@@ -28,15 +28,19 @@ test('host abre a sala, vê o convidado escolher o nome, desliga e fecha', async
   // O convidado entra e recebe a lista de nomes livres.
   const [convidado] = await entrarComoConvidado(codigo, 'c'.repeat(32));
   const escolher = (await convidado.proxima()) as {
-    dados: { tela: string; jogadores: { id: number; name: string }[] };
+    dados: { tela: string; jogadores: { id: number; name: string; cor: number }[] };
   };
   expect(escolher.dados.tela).toBe('escolher');
   expect(escolher.dados.jogadores.map((j) => j.name)).toEqual(['Ana', 'Bia']);
+  expect(escolher.dados.jogadores.map((j) => j.cor)).toEqual([0, 1]);
   await expect(visibleText(page, '1 aparelho escolhendo o nome.')).toBeVisible();
 
   const ana = escolher.dados.jogadores[0];
   await convidado.enviar({ t: 'enviar', dados: { acao: 'sou', jogador: ana.id } });
-  expect(await convidado.proxima()).toEqual({ t: 'dados', dados: { tela: 'espera', nome: 'Ana' } });
+  expect(await convidado.proxima()).toEqual({
+    t: 'dados',
+    dados: { tela: 'espera', nome: 'Ana', cor: ana.cor },
+  });
   await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
 
   // O botão do menu mostra o código com a sala aberta.

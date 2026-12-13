@@ -5,6 +5,7 @@ import { useDatabase } from '@/components/database-provider';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
 import { MAX_SERIES, ScoreChart, type ChartSeries } from '@/components/score-chart';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
@@ -16,6 +17,7 @@ import { competitorLabel } from '@/domain/match';
 import { matchPlacement } from '@/domain/placement';
 import { scoreTimeline } from '@/domain/timeline';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -37,7 +39,8 @@ export default function MatchTimelineScreen() {
     sessionId,
   );
   const state = row?.state ?? null;
-  const colors = useScoreColors(state?.score.competitors);
+  const playerColors = usePlayerColors(sessionId);
+  const colors = useScoreColors(playerColors, state?.score.competitors);
   if (!state) return <NotFound message="Partida não encontrada." />;
 
   const names: Record<number, string> = { ...state.departed };
@@ -78,7 +81,7 @@ export default function MatchTimelineScreen() {
                 </ThemedText>
                 {ranked.map((key) => (
                   <ThemedText key={key} type="smallBold" style={styles.cell} numberOfLines={1}>
-                    {competitorLabel(key, names)}
+                    <InlinePlayerName name={competitorLabel(key, names)} color={colors[key]} />
                   </ThemedText>
                 ))}
               </View>

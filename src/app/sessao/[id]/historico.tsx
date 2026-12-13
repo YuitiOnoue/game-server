@@ -1,6 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
+import { RollHistoryText } from '@/components/roll-result';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useDatabase } from '@/components/database-provider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -20,6 +22,7 @@ export default function RollHistoryScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const rolls = useDbQuery(() => rollHistoryQuery(db, sessionId).all(), [diceRolls], sessionId);
 
   return (
@@ -44,7 +47,7 @@ export default function RollHistoryScreen() {
               </ThemedText>
               {item.total !== null && <ThemedText type="smallBold">Soma: {item.total}</ThemedText>}
             </View>
-            <ThemedText>{formatRoll(item.groups)}</ThemedText>
+            <RollHistoryText groups={item.groups} colors={colors} />
           </View>
         )}
       />

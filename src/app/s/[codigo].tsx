@@ -5,6 +5,9 @@ import { KeepAwake } from '@/components/keep-awake';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { InlinePlayerName } from '@/components/player-color-mark';
+import { usePlayerPalette } from '@/hooks/use-player-colors';
+import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -83,7 +86,9 @@ function Convidado({ codigo }: { codigo: string }) {
         )}
         {estado.fase === 'aguardando-host' && (
           <>
-            {estado.tela?.tela === 'espera' && <Nome nome={estado.tela.nome} />}
+            {estado.tela?.tela === 'espera' && (
+              <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
+            )}
             <Carregando texto="Aguardando o host…" alerta />
           </>
         )}
@@ -94,6 +99,8 @@ function Convidado({ codigo }: { codigo: string }) {
 }
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
+  const colorAt = usePlayerPalette();
+  const theme = useTheme();
   // Telas dos jogos (Impostor, IMP-10).
   if (tela.tela !== 'escolher' && tela.tela !== 'espera') {
     return <ImpostorConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
@@ -109,6 +116,7 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
             <PrimaryButton
               key={j.id}
               label={j.name}
+              markerColor={j.cor === undefined ? theme.textSecondary : colorAt(j.cor)}
               icon="account"
               variant="secondary"
               onPress={() => sala.enviar({ acao: 'sou', jogador: j.id })}
@@ -120,12 +128,13 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
   }
   return (
     <>
-      <Nome nome={tela.nome} />
+      <Nome nome={tela.nome} slot={tela.cor} />
       <ThemedText style={styles.center}>
         Aguarde. Quando um jogo tiver segredo ou votação, ele aparece aqui.
       </ThemedText>
       <PrimaryButton
         label={`Não sou ${tela.nome}`}
+        markerColor={tela.cor === undefined ? theme.textSecondary : colorAt(tela.cor)}
         icon={ACTION_ICONS.cancelar}
         variant="secondary"
         size="medium"
@@ -135,10 +144,15 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
   );
 }
 
-function Nome({ nome }: { nome: string }) {
+function Nome({ nome, slot }: { nome: string; slot?: number }) {
+  const colorAt = usePlayerPalette();
   return (
-    <ThemedText type="title" style={styles.center} accessibilityRole="header">
-      {nome}
+    <ThemedText
+      type="title"
+      style={styles.center}
+      accessibilityRole="header"
+      accessibilityLabel={nome}>
+      <InlinePlayerName name={nome} color={slot === undefined ? undefined : colorAt(slot)} />
     </ThemedText>
   );
 }

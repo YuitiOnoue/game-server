@@ -42,7 +42,7 @@ type NewCounterType = {
   scope: CounterScope;
   initialValue: number;
   players: readonly { id: number; name: string }[];
-  teams: readonly (readonly { name: string }[])[];
+  teams: readonly (readonly { name: string; playerId?: number }[])[];
 };
 
 /**

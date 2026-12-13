@@ -162,6 +162,13 @@
       "when": 1796964106565,
       "tag": "0022_mimica_acerto",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1797165469447,
+      "tag": "0023_player_colors",
+      "breakpoints": true
     }
   ]
 }

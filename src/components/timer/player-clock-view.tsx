@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -26,11 +28,13 @@ import { useTimerAlert } from '@/hooks/use-timer-alert';
  */
 export function PlayerClockView({
   clock,
+  colors,
   alert,
   onChange,
   onNew,
 }: {
   clock: PlayerClock;
+  colors: PlayerColorMap;
   alert: TimerAlert;
   onChange: (clock: PlayerClock) => void;
   onNew: () => void;
@@ -61,7 +65,10 @@ export function PlayerClockView({
 
   const current = clock.players[clock.current];
   const currentLeft = clockRemaining(clock, clock.current, now);
-  const expiredNames = clock.expired.map((i) => clock.players[i]?.name).filter(Boolean);
+  const expired = clock.expired.flatMap((i) => {
+    const player = clock.players[i];
+    return player ? [{ name: player.name, color: colors[player.id] }] : [];
+  });
 
   return (
     <>
@@ -73,7 +80,7 @@ export function PlayerClockView({
           type="title"
           style={styles.centerText}
           accessibilityLabel={`Vez de ${current?.name}`}>
-          {current?.name}
+          {current && <InlinePlayerName name={current.name} color={colors[current.id]} />}
         </ThemedText>
         <ThemedText
           type="title"
@@ -98,7 +105,16 @@ export function PlayerClockView({
         )}
       </View>
 
-      {expiredNames.length > 0 && <Notice text={`Tempo esgotado: ${expiredNames.join(', ')}.`} />}
+      {expired.length > 0 && (
+        <Notice
+          accessibilityLabel={`Tempo esgotado: ${expired.map((p) => p.name).join(', ')}.`}
+          text={
+            <>
+              Tempo esgotado: <InlinePlayerNames names={expired} />.
+            </>
+          }
+        />
+      )}
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         {clock.players.map((player, index) => {
@@ -111,7 +127,7 @@ export function PlayerClockView({
                 style={styles.grow}
                 numberOfLines={1}>
                 {isCurrent ? '▶ ' : ''}
-                {player.name}
+                <InlinePlayerName name={player.name} color={colors[player.id]} />
               </ThemedText>
               <ThemedText
                 type={isCurrent ? 'smallBold' : 'default'}

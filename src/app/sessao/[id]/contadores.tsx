@@ -23,6 +23,8 @@ import { counterTypes, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { entryLabel, type CounterType } from '@/domain/counters';
+import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
+import { usePlayerColors, usePlayerPalette, type PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Pedido de zerar que espera confirmação (RF-12.5): um tipo ou todos. */
@@ -33,6 +35,7 @@ export default function CountersScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const [reset, setReset] = useState<ResetRequest>(null);
 
   const types = useDbQuery(() => counterTypesQuery(db, sessionId).all(), [counterTypes], sessionId);
@@ -70,6 +73,7 @@ export default function CountersScreen() {
             key={type.id}
             type={type}
             names={names}
+            colors={colors}
             onAdjust={(entryId, delta) => adjustCounter(db, sessionId, type.id, entryId, delta)}
             onAdjustAll={(delta) => adjustCounterType(db, sessionId, type.id, delta)}
             onReset={() => setReset({ type: 'one', typeId: type.id, name: type.name })}
@@ -114,6 +118,7 @@ export default function CountersScreen() {
 function CounterCard({
   type,
   names,
+  colors,
   onAdjust,
   onAdjustAll,
   onReset,
@@ -121,12 +126,14 @@ function CounterCard({
 }: {
   type: CounterType;
   names: ReadonlyMap<number, string>;
+  colors: PlayerColorMap;
   onAdjust: (entryId: string, delta: number) => void;
   onAdjustAll: (delta: number) => void;
   onReset: () => void;
   onEdit: () => void;
 }) {
   const theme = useTheme();
+  const teamColor = usePlayerPalette();
   return (
     <View
       style={[styles.card, { backgroundColor: theme.backgroundElement }]}
@@ -147,11 +154,23 @@ function CounterCard({
           <View key={entry.id} style={styles.row}>
             <View style={styles.flex}>
               <ThemedText type="smallBold" numberOfLines={1}>
-                {label}
+                <InlinePlayerName
+                  name={label}
+                  color={
+                    entry.playerId !== undefined
+                      ? colors[entry.playerId]
+                      : teamColor(Number(entry.id.slice(1)))
+                  }
+                />
               </ThemedText>
               {entry.members && entry.members.length > 0 && (
                 <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-                  {entry.members.join(', ')}
+                  <InlinePlayerNames
+                    names={entry.members.map((name, i) => ({
+                      name,
+                      color: colors[entry.memberIds?.[i] ?? -1],
+                    }))}
+                  />
                 </ThemedText>
               )}
             </View>

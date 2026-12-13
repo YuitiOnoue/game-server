@@ -1,13 +1,23 @@
+import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { InlinePlayerName, PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { formatRoll, numericFace, summarizeGroup, type RollGroup } from '@/domain/dice';
+import {
+  formatRoll,
+  isPlayerRoll,
+  numericFace,
+  summarizeGroup,
+  type RollGroup,
+} from '@/domain/dice';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type RollResultProps = {
   groups: readonly RollGroup[];
   total: number | null;
+  colors: PlayerColorMap;
 };
 
 /**
@@ -15,7 +25,7 @@ type RollResultProps = {
  * valor do mesmo tipo, mostra a soma do tipo (ou a contagem das faces, na moeda e nos dados
  * de texto) e circula o maior valor em verde e o menor em vermelho.
  */
-export function RollResult({ groups, total }: RollResultProps) {
+export function RollResult({ groups, total, colors }: RollResultProps) {
   const theme = useTheme();
   return (
     <View style={styles.container}>
@@ -31,6 +41,7 @@ export function RollResult({ groups, total }: RollResultProps) {
         </View>
       )}
       {groups.map((group, index) => {
+        const playerRoll = isPlayerRoll(group);
         const summary = summarizeGroup(group);
         const summaryText = summary
           ? summary.counts
@@ -50,7 +61,7 @@ export function RollResult({ groups, total }: RollResultProps) {
             </ThemedText>
             <View style={styles.values}>
               {group.values.map((value, i) => {
-                const n = numericFace(value);
+                const n = playerRoll ? null : numericFace(value);
                 const highest = n !== null && n === summary?.highest;
                 const lowest = n !== null && n === summary?.lowest;
                 const borderColor = highest ? theme.success : lowest ? theme.danger : 'transparent';
@@ -59,6 +70,7 @@ export function RollResult({ groups, total }: RollResultProps) {
                     key={i}
                     style={[
                       styles.value,
+                      playerRoll && styles.playerValue,
                       { backgroundColor: theme.backgroundSelected, borderColor },
                     ]}
                     aria-label={
@@ -68,6 +80,9 @@ export function RollResult({ groups, total }: RollResultProps) {
                           ? `Menor valor: ${value}`
                           : undefined
                     }>
+                    {playerRoll && (
+                      <PlayerColorMark dot color={colors[group.playerIds?.[i] ?? -1]} />
+                    )}
                     <ThemedText style={styles.valueText}>{value}</ThemedText>
                   </View>
                 );
@@ -75,13 +90,51 @@ export function RollResult({ groups, total }: RollResultProps) {
             </View>
             {summaryText && (
               <ThemedText type="smallBold" themeColor="textSecondary">
-                {summaryText}
+                {playerRoll && summary?.counts
+                  ? summary.counts.map(({ face, count }, i) => (
+                      <Fragment key={face}>
+                        {i > 0 ? ' · ' : ''}
+                        <InlinePlayerName
+                          name={face}
+                          color={colors[group.playerIds?.[group.values.indexOf(face)] ?? -1]}
+                        />
+                        {': '}
+                        {count}
+                      </Fragment>
+                    ))
+                  : summaryText}
               </ThemedText>
             )}
           </View>
         );
       })}
     </View>
+  );
+}
+
+export function RollHistoryText({ groups, colors }: Pick<RollResultProps, 'groups' | 'colors'>) {
+  return (
+    <ThemedText>
+      {groups.map((group, index) => (
+        <Fragment key={index}>
+          {index > 0 ? ' · ' : ''}
+          {isPlayerRoll(group) ? (
+            <>
+              {group.label}
+              {': '}
+              {group.values.map((name, i) => (
+                <Fragment key={i}>
+                  {i > 0 ? ', ' : ''}
+                  <InlinePlayerName name={name} color={colors[group.playerIds?.[i] ?? -1]} />
+                </Fragment>
+              ))}
+            </>
+          ) : (
+            formatRoll([group])
+          )}
+        </Fragment>
+      ))}
+    </ThemedText>
   );
 }
 
@@ -122,4 +175,5 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     fontWeight: 700,
   },
+  playerValue: { flexDirection: 'row', gap: Spacing.two },
 });

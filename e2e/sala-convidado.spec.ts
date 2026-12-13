@@ -22,7 +22,7 @@ test('convidado entra pelo link, escolhe o nome, volta ao recarregar e vê a sal
   await expect(codigoTexto).toBeVisible();
   const codigo = (await codigoTexto.textContent()) as string;
 
-  const outro = await browser.newContext({ baseURL });
+  const outro = await browser.newContext({ baseURL, colorScheme: 'light' });
   const convidado = await outro.newPage();
   const erros: string[] = [];
   convidado.on('pageerror', (e) => erros.push(e.message));
@@ -36,7 +36,15 @@ test('convidado entra pelo link, escolhe o nome, volta ao recarregar e vê a sal
   }).toPass();
   await convidado.getByRole('button', { name: 'Entrar' }).click();
   await expect(convidado.getByText('Quem é você?')).toBeVisible();
-  await convidado.getByRole('button', { name: 'Ana', exact: true }).click();
+  const ana = convidado.getByRole('button', { name: 'Ana', exact: true });
+  await expect(ana.getByTestId('player-color-mark')).toHaveCSS(
+    'background-color',
+    'rgb(37, 125, 224)',
+  );
+  await ana.click();
+  await expect(
+    convidado.getByRole('heading', { name: 'Ana' }).getByTestId('inline-player-color-mark'),
+  ).toHaveCSS('color', 'rgb(37, 125, 224)');
   await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
   await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
 

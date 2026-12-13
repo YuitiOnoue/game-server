@@ -75,7 +75,7 @@ export default function SessionPlayersScreen() {
     [playersTable],
     sessionId,
   );
-  const playerColors = usePlayerColors(players);
+  const playerColors = usePlayerColors(sessionId);
 
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),

@@ -133,10 +133,15 @@ class SalaHost {
     if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
     const mesmo =
       jogadores.length === this.jogadores.length &&
-      jogadores.every((j, i) => j.id === this.jogadores[i].id && j.name === this.jogadores[i].name);
+      jogadores.every(
+        (j, i) =>
+          j.id === this.jogadores[i].id &&
+          j.name === this.jogadores[i].name &&
+          j.cor === this.jogadores[i].cor,
+      );
     if (mesmo) return;
     this.jogadores = jogadores;
-    this.mudarLobby(comJogadores(this.estado.lobby, jogadores).lobby);
+    this.mudarLobby(comJogadores(this.estado.lobby, jogadores).lobby, true);
   }
 
   /**
@@ -249,7 +254,12 @@ class SalaHost {
       const tela =
         (jogador !== undefined && this.telaDoJogo(jogador)) ||
         telaDoLobby(lobby, aparelho, this.jogadores);
-      this.mandar({ t: 'para', aparelho, dados: tela });
+      const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
+      const dados = 'nome' in tela ? { ...tela, cor: corDoJogador(jogador) } : tela;
+      if (dados.tela === 'impostor-votar') {
+        dados.opcoes = dados.opcoes.map((o) => ({ ...o, cor: corDoJogador(o.id) }));
+      }
+      this.mandar({ t: 'para', aparelho, dados });
     }
   }
 

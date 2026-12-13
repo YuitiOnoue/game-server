@@ -42,9 +42,11 @@ function shortLabel(text: string) {
  */
 export function Wheel({
   options,
+  fills,
   spin,
 }: {
   options: readonly string[];
+  fills?: readonly (string | undefined)[];
   spin: { key: number; index: number } | null;
 }) {
   const theme = useTheme();
@@ -68,10 +70,14 @@ export function Wheel({
       <Animated.View style={[styles.disc, animated]}>
         <Svg width={SIZE} height={SIZE}>
           {count === 1 ? (
-            <Circle cx={C} cy={C} r={R} fill={COLORS[0]} />
+            <Circle cx={C} cy={C} r={R} fill={fills?.[0] ?? COLORS[0]} />
           ) : (
             options.map((_, i) => (
-              <Path key={i} d={slicePath(i, count)} fill={COLORS[i % COLORS.length]} />
+              <Path
+                key={i}
+                d={slicePath(i, count)}
+                fill={fills?.[i] ?? COLORS[i % COLORS.length]}
+              />
             ))
           )}
           {options.map((option, i) => {

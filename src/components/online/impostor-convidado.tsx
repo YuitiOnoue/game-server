@@ -5,6 +5,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
+import { InlinePlayerName } from '@/components/player-color-mark';
+import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
@@ -28,7 +30,7 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
   if (tela.tela === 'impostor-escreveu') {
     return (
       <>
-        <Nome nome={tela.nome} />
+        <Nome nome={tela.nome} slot={tela.cor} />
         <ThemedText style={styles.center}>Palavra guardada. Esperando os outros.</ThemedText>
       </>
     );
@@ -39,7 +41,7 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
   }
   return (
     <>
-      <Nome nome={tela.nome} />
+      <Nome nome={tela.nome} slot={tela.cor} />
       <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
     </>
   );
@@ -64,7 +66,7 @@ function Revelar({
   if (confirmado) {
     return (
       <>
-        <Nome nome={tela.nome} />
+        <Nome nome={tela.nome} slot={tela.cor} />
         <ThemedText style={styles.center}>Aguarde os outros verem o papel.</ThemedText>
       </>
     );
@@ -72,7 +74,7 @@ function Revelar({
   if (!aberto) {
     return (
       <>
-        <Nome nome={tela.nome} />
+        <Nome nome={tela.nome} slot={tela.cor} />
         <ThemedText themeColor="textSecondary" style={styles.center}>
           Só você pode ver. Deslize quando ninguém estiver olhando.
         </ThemedText>
@@ -140,22 +142,30 @@ function Votar({
   tela: Extract<TelaImpostor, { tela: 'impostor-votar' }>;
   enviar: Props['enviar'];
 }) {
+  const colorAt = usePlayerPalette();
+  const theme = useTheme();
   const [escolha, setEscolha] = useState<number | null>(null);
   const [enviado, setEnviado] = useState(false);
   if (enviado) {
     return (
       <>
-        <Nome nome={tela.nome} />
+        <Nome nome={tela.nome} slot={tela.cor} />
         <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
       </>
     );
   }
   return (
     <>
-      <ThemedText type="subtitle">{tela.nome}, em quem você vota?</ThemedText>
+      <ThemedText type="subtitle">
+        <Nome nome={tela.nome} slot={tela.cor} inline />, em quem você vota?
+      </ThemedText>
       <ThemedText themeColor="textSecondary">Ninguém mais vê o seu voto.</ThemedText>
       <SegmentedControl
-        options={tela.opcoes.map((o) => ({ value: o.id, label: o.name }))}
+        options={tela.opcoes.map((o) => ({
+          value: o.id,
+          label: o.name,
+          markerColor: o.cor === undefined ? theme.textSecondary : colorAt(o.cor),
+        }))}
         value={escolha ?? undefined}
         onChange={setEscolha}
         accessibilityLabel="Votar em"
@@ -202,7 +212,8 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        {tela.quem === 'mestre' ? `${tela.nome}, a palavra secreta` : `${tela.nome}, sua palavra`}
+        <Nome nome={tela.nome} slot={tela.cor} inline />
+        {tela.quem === 'mestre' ? ', a palavra secreta' : ', sua palavra'}
       </ThemedText>
       <ThemedText themeColor="textSecondary">Só você vê o que escrever aqui.</ThemedText>
       <TextField
@@ -241,10 +252,19 @@ function Escrever({
   );
 }
 
-function Nome({ nome }: { nome: string }) {
+function Nome({ nome, slot, inline = false }: { nome: string; slot?: number; inline?: boolean }) {
+  const colorAt = usePlayerPalette();
+  const marked = (
+    <InlinePlayerName name={nome} color={slot === undefined ? undefined : colorAt(slot)} />
+  );
+  if (inline) return marked;
   return (
-    <ThemedText type="title" style={styles.center} accessibilityRole="header">
-      {nome}
+    <ThemedText
+      type="title"
+      style={styles.center}
+      accessibilityRole="header"
+      accessibilityLabel={nome}>
+      {marked}
     </ThemedText>
   );
 }

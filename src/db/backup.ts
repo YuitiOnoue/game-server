@@ -1,4 +1,4 @@
-import { getTableColumns, getTableName, type Column } from 'drizzle-orm';
+import { getTableColumns, getTableName, sql, type Column } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import journal from '../../drizzle/meta/_journal.json';
@@ -15,6 +15,7 @@ import type { AppDatabase as Database } from './types';
 /** Tabelas na ordem de gravação: quem é referenciado vem antes de quem referencia. */
 export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.sessions,
+  schema.playerColors,
   schema.players,
   schema.teamDrawSettings,
   schema.teamDraws,
@@ -264,13 +265,20 @@ export function restoreBackup(db: Database, backup: ParsedBackup): void {
     db.transaction((tx) => {
       for (const table of [...BACKUP_TABLES].reverse()) tx.delete(table).run();
       for (const table of BACKUP_TABLES) {
-        const list = backup.rows.get(table) ?? [];
+        const rows = backup.rows.get(table) ?? [];
+        // Cópias anteriores à tabela de cores recebem a paleta na ordem de cadastro.
+        const list =
+          table === schema.players ? [...rows].sort((a, b) => Number(a.id) - Number(b.id)) : rows;
         for (let i = 0; i < list.length; i += INSERT_CHUNK) {
           tx.insert(table)
             .values(list.slice(i, i + INSERT_CHUNK) as never)
             .run();
         }
       }
+      // Uma cópia pode conter cores de IDs maiores que os dos jogadores ainda presentes.
+      tx.run(sql`UPDATE sqlite_sequence
+        SET seq = MAX(seq, COALESCE((SELECT MAX(player_id) FROM player_colors), 0))
+        WHERE name = 'players'`);
     });
   } catch (error) {
     throw new BackupError(DAMAGED, error instanceof Error ? error.message : String(error));

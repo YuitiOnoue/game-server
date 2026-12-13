@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 type ConfirmDialogProps = {
   visible: boolean;
   title: string;
+  titleContent?: ReactNode;
   /** Formulário opcional. Com campos, o conteúdo rola acima do teclado. */
   children?: ReactNode;
   confirmDisabled?: boolean;
@@ -30,6 +31,7 @@ type ConfirmDialogProps = {
 export function ConfirmDialog({
   visible,
   title,
+  titleContent,
   message,
   children,
   confirmDisabled,
@@ -44,7 +46,7 @@ export function ConfirmDialog({
   const content = (
     <>
       <ThemedText type="subtitle" style={styles.title}>
-        {title}
+        {titleContent ?? title}
       </ThemedText>
       {message ? <ThemedText themeColor="textSecondary">{message}</ThemedText> : null}
       {children}

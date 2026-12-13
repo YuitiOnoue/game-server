@@ -365,7 +365,9 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(button(page, 'Ana')).toBeVisible();
     await expect(button(page, 'Bruno')).toBeVisible();
     await button(page, 'Manter empate').click();
-    await expect(visibleText(page, /^Empate: Ana e Bruno$/)).toBeVisible();
+    await expect(
+      page.getByLabel('Empate: Ana e Bruno', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
 
     await button(page, 'Desfazer fim da partida').click();
     await button(page, 'Encerrar partida').click();

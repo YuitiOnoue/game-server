@@ -217,7 +217,9 @@ test.describe('Dado de jogadores', () => {
     await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
     await openMenuTab(page, 'Ferramentas');
     await button(page, 'Dados e moeda').click();
-    await expect(visibleText(page, 'Sorteia um jogador: Ana, Bia, Caio')).toBeVisible();
+    await expect(
+      page.getByLabel('Sorteia um jogador: Ana, Bia, Caio', { exact: true }),
+    ).toBeVisible();
     // É a primeira opção da lista, antes da moeda (RF-06.9).
     const increase = page
       .getByRole('button', { name: /^Aumentar quantidade de / })
@@ -230,6 +232,14 @@ test.describe('Dado de jogadores', () => {
     await button(page, 'Jogar').click();
     const [drawn] = await groupValues(page, 'Jogadores');
     expect(['Ana', 'Bia', 'Caio']).toContain(drawn);
+    const colors: Record<string, string> = {
+      Ana: 'rgb(37, 125, 224)',
+      Bia: 'rgb(244, 114, 48)',
+      Caio: 'rgb(0, 184, 148)',
+    };
+    await expect(
+      page.getByLabel(`Jogadores: ${drawn}`, { exact: true }).getByTestId('player-color-mark'),
+    ).toHaveCSS('background-color', colors[drawn]);
     // Nomes não entram na soma.
     await expect(page.getByLabel(/^Soma:/).filter({ visible: true })).toHaveCount(0);
 

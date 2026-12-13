@@ -17,6 +17,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - as listas ficam **salvas na sessão**, como os dados personalizados, e podem ser criadas, editadas e excluídas (de 2 a 30 opções, sem repetir; os nomes "Jogadores" e "Letras" são reservados);
   - "Girar", fixo no rodapé da tela, faz o disco girar por alguns segundos e mostra a opção sorteada; "Nova lista" e "Editar lista" ficam no corpo da tela;
   - cada giro entra no **histórico de resultados da sessão** (RF-06.11) como "Roleta (lista): opção".
+  - Na roleta de jogadores, a cor acompanha a pessoa na fatia e no resultado, inclusive sem reposição (RF-01.15). O dado de jogadores também mostra essa cor ao lado de cada nome sorteado.
 - RF-06.4 Sorteio **com ou sem reposição**, na caixa "Sem reposição" da roleta (e nos presets, quando existirem, RF-10). Sem reposição, a opção sorteada sai da roleta até tocar em "Reiniciar roleta"; a tela mostra quantas opções restam.
 - RF-06.5 A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de resultados da sessão** (RF-06.11).
 - RF-06.6 Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
