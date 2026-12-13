@@ -4,11 +4,20 @@
 
 App mobile para **Android e iOS** que ajuda a conduzir **jogos presenciais em grupo** (tabuleiro, cartas ou jogos falados). Ele não é o jogo, é a "mesa de apoio": organiza a sessão, sorteia times, rola dados, controla turnos e placar e, nas próximas fases, oferece jogos prontos, timer e mais.
 
-- **100% offline.** Não precisa de internet, servidor nem conta.
+- **Modo local offline.** Na web, funciona sem internet depois do primeiro acesso.
 - **Um celular para todos.** O aparelho é passado de mão em mão (modo *passa e repassa*).
 - **Genérico.** Utilitários configuráveis que servem para qualquer jogo.
 
 ---
+
+## Instalar no celular
+
+A [versão web do Auxiliar de Jogos](https://auxiliar-jogos.yuiti-onoue.workers.dev) é o canal principal de distribuição.
+
+- **Android:** abra no Chrome e toque em **Instalar app**.
+- **iPhone:** abra no Safari, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
+
+Abra uma vez com internet antes de usar em modo avião. Quando aparecer **Nova versão disponível**, toque em **Atualizar**. Para guardar seus dados fora do navegador, use **Cópia de segurança** na tela inicial. Os dados de uma instalação anterior do APK ficam no app Android. Mantenha essa instalação enquanto precisar dos dados que estão nela.
 
 ## Status
 
@@ -24,7 +33,7 @@ O status de cada fase está no [roadmap](docs/requisitos/geral.md#7-roadmap-em-f
 | Persistência | `expo-sqlite` + [Drizzle ORM](https://orm.drizzle.team/) (migrações com `drizzle-kit`) |
 | Estado global *(a adicionar, se necessário)* | Zustand |
 | Testes | Jest (`jest-expo`) para unidade e integração · [Playwright](https://playwright.dev/) para ponta a ponta |
-| Build / distribuição | EAS Build |
+| Build / distribuição | Export web do Expo na Cloudflare · EAS Build sob demanda |
 
 ## Como rodar
 
@@ -53,22 +62,9 @@ npx expo start
 
 > **Celular e computador precisam estar na mesma rede Wi-Fi.** A rede só é usada para enviar o código durante o desenvolvimento. O app em si é offline. Se não conectar (firewall, rede corporativa), use `npx expo start --tunnel`.
 
-### Testar o modo offline de verdade
+### Testar o modo offline
 
-O Expo Go depende do computador para carregar o código. Para testar o app como o usuário final vai usar, gere um build instalável. O repositório já traz o `eas.json` com o perfil `preview` (gera um `.apk` para instalar direto no Android) e o identificador do app (`com.yuitionoue.auxiliardejogos`). É preciso ter uma conta Expo (gratuita), e o build roda na nuvem da Expo:
-
-```bash
-npx eas-cli@latest login   # só na primeira vez
-npx eas-cli@latest init    # só na primeira vez: cria o projeto no expo.dev e grava o projectId no app.json (faça commit)
-npx eas-cli@latest build --profile preview --platform android
-```
-
-- No primeiro build, aceite quando o EAS oferecer gerar a chave de assinatura (keystore). Ela fica guardada na conta Expo.
-- No fim, o terminal mostra um link e um QR code para baixar o `.apk`. O Android pede permissão para instalar apps de fontes desconhecidas.
-- Instale o `.apk` e use o app em modo avião.
-- **iPhone:** instalar um build num aparelho real exige conta Apple Developer paga. Sem ela, use o Expo Go.
-
-> Se o Expo Go da loja não abrir o projeto por diferença de versão do SDK, use o `.apk` acima no Android.
+Siga as instruções de [instalação no celular](#instalar-no-celular), ligue o modo avião e reabra o app pela tela inicial. Crie uma sessão, feche o app e abra de novo para conferir os dados. Para testar especificamente o app nativo no Android, veja [APK sob demanda](#apk-sob-demanda).
 
 ### Windows com WSL
 
@@ -168,9 +164,13 @@ O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a 
 - A Action `.github/workflows/versao.yml` roda `npm run check:changes` em todo PR, inclusive quando o título muda. Ela falha se o título não tiver tipo, se um PR que muda o app não trouxer fragmento com o mesmo incremento do título (ou trouxer linha com mais de 80 caracteres), se um PR mexer na versão ou no `CHANGELOG.md` ou se um PR `docs`/`chore`/`test`/`ci` mexer no app (`src/` fora dos testes, `assets/`, `drizzle/`, `app.json`, `eas.json`, `CHANGELOG.md`, configs do Babel e do Metro ou as dependências do `package.json`). Ela também põe no PR o rótulo `tipo: …`.
 - **PR de release:** a cada push na `main`, a Action `.github/workflows/release.yml` (`scripts/release-pr.mjs`) junta os fragmentos que estão na `main`, sobe a versão pelo maior tipo (algum `feat` sobe o minor; senão, o patch), põe a seção da versão no topo do `CHANGELOG.md` e apaga os fragmentos. Tudo vai num commit feito pela API (assinado pelo GitHub) no branch `release/proxima`, refeito sempre a partir da `main`, e no PR "chore(release): versão X.Y.Z", aberto para o Yuiti. Ninguém edita esse PR à mão: para mudar uma linha, edite o fragmento num PR normal. Ele não roda a CI (o GitHub não dispara Actions para PRs abertos pela própria Action); a CI roda na `main` depois do merge, antes de publicar a versão web. Para a Action abrir o PR, fica ligada a opção "Allow GitHub Actions to create and approve pull requests" (Settings → Actions → General).
 
-**Publicar uma versão é fazer o merge (squash) do PR de release**, quando quiser: várias funcionalidades podem sair juntas. Até lá, a `main` e a versão web continuam com o número da última versão. No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são técnicas, para quem desenvolve; para quem usa o app, o registro é o `CHANGELOG.md`. Em seguida, a Action `.github/workflows/apk.yml` gera o APK de prévia no próprio runner do GitHub (`eas build --local`, com a chave de assinatura e o versionCode do EAS, sem gastar a cota de builds na nuvem da Expo) e o anexa ao Release como `auxiliar-de-jogos-X.Y.Z.apk`. Ela precisa do segredo `EXPO_TOKEN` no repositório (Settings → Secrets and variables → Actions) e também pode ser disparada à mão na aba Actions.
+**Publicar uma versão é fazer o merge (squash) do PR de release**, quando quiser: várias funcionalidades podem sair juntas. Até lá, a `main` e a versão web continuam com o número da última versão. No merge, a Action `.github/workflows/release.yml` cria sozinha a tag `vX.Y.Z` e o Release com as notas geradas a partir dos PRs, separadas em Funcionalidades, Correções e Outros pelo rótulo do tipo (`.github/release.yml`). As notas do Release são técnicas, para quem desenvolve; para quem usa o app, o registro é o `CHANGELOG.md`.
 
-Para gerar um APK fora desse fluxo, rode a Action **APK** à mão na aba Actions (sem Release da versão, o `.apk` fica nos artefatos da execução). O build na nuvem da Expo (`npx eas-cli@latest build --profile preview --platform android`) gasta a cota mensal do plano grátis e não é usado.
+### APK sob demanda
+
+Para gerar um APK da versão atual, abra **Actions → APK → Run workflow** e selecione `main`. A Action usa o perfil `preview` do `eas.json` e o segredo `EXPO_TOKEN` do repositório. O build roda no GitHub com `eas build --local` e usa a chave de assinatura e o `versionCode` guardados no EAS. O arquivo `auxiliar-de-jogos-X.Y.Z.apk` fica nos artefatos da execução e também é anexado ao Release `vX.Y.Z` quando ele existe.
+
+Para testar na nuvem da Expo, use `npx eas-cli@latest build --profile preview --platform android`. Esse build usa a cota do EAS. Se houver uma publicação na Play Store, use o perfil `production` para gerar um Android App Bundle (`.aab`).
 
 ## Estrutura do projeto
 
