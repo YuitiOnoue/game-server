@@ -61,7 +61,7 @@ export const Colors = {
  * app (azul, laranja, verde-água, âmbar, rosa, verde, roxo, vermelho), escolhido para
  * continuar distinguível por quem tem daltonismo.
  * - `fill`: fundo com texto branco por cima (roleta, dedos na tela), contraste ≥ 4,5:1.
- * - `line`: linhas sobre o fundo da tela (gráfico da evolução do placar), um tom por modo.
+ * - `line`: faixas do placar e do fechamento da rodada, e linhas do gráfico, um tom por modo.
  */
 export const PlayerColors = {
   fill: ['#1D4ED8', '#C2410C', '#0F766E', '#A16207', '#BE185D', '#15803D', '#7E22CE', '#B91C1C'],

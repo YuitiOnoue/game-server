@@ -128,6 +128,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Cores
 
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
+- No placar e no diálogo de fechamento da rodada, uma faixa vertical ao lado do nome usa a cor de identificação do gráfico da evolução (RF-05.14). O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
 
 ## Itens em aberto
 

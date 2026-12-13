@@ -13,16 +13,10 @@ import { ThemedText } from '@/components/themed-text';
 import { PlayerColors, Spacing } from '@/constants/theme';
 import type { ScoreKey } from '@/domain/scoring';
 import { overlapOffsets, type ScoreTimeline } from '@/domain/timeline';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
-/**
- * Cores das linhas, na ordem fixa de quem pontua: as cores de jogador (RNF-11), com um
- * tom para o tema claro e outro para o escuro. Passando de 8, o gráfico mostra só os
- * 8 primeiros colocados e a tabela mostra todos.
- */
-export const SERIES_COLORS = PlayerColors.line;
-export const MAX_SERIES = SERIES_COLORS.light.length;
+/** Passando de 8, o gráfico mostra só os primeiros colocados e a tabela mostra todos. */
+export const MAX_SERIES = PlayerColors.line.light.length;
 
 const HEIGHT = 220;
 const PAD = { top: 12, bottom: 24, left: 36 };
@@ -31,10 +25,6 @@ const LABEL_SPACE = 76;
 const MAX_DIRECT_LABELS = 4;
 
 export type ChartSeries = { key: ScoreKey; name: string; color: string };
-
-export function useSeriesColors(): readonly string[] {
-  return useColorScheme() === 'dark' ? SERIES_COLORS.dark : SERIES_COLORS.light;
-}
 
 /**
  * Gráfico de linhas do total acumulado por rodada (RF-05.10). Tocar no gráfico
@@ -50,6 +40,14 @@ export function ScoreChart({
   const theme = useTheme();
   const [width, setWidth] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+
+  // Quando a paleta se repete, diferencie as linhas da mesma cor pelo traço.
+  const colorCounts = new Map<string, number>();
+  const dashes = series.map(({ color }) => {
+    const count = colorCounts.get(color) ?? 0;
+    colorCounts.set(color, count + 1);
+    return count > 0 ? [count * 3, 3] : undefined;
+  });
 
   const directLabels = series.length <= MAX_DIRECT_LABELS;
   const right = directLabels ? LABEL_SPACE : 12;
@@ -174,6 +172,7 @@ export function ScoreChart({
                 fill="none"
                 stroke={s.color}
                 strokeWidth={2}
+                strokeDasharray={dashes[si]}
                 strokeLinejoin="round"
                 strokeLinecap="round"
               />
@@ -206,12 +205,25 @@ export function ScoreChart({
       </Pressable>
       {/* Legenda: a cor nunca é a única pista de quem é quem. */}
       <View style={styles.legend}>
-        {series.map((s) => (
-          <View key={s.key} style={styles.legendItem}>
-            <View style={[styles.swatch, { backgroundColor: s.color }]} />
-            <ThemedText type="small">{s.name}</ThemedText>
-          </View>
-        ))}
+        {series.map((s, i) => {
+          const swatchWidth = dashes[i] ? 28 : 14;
+          return (
+            <View key={s.key} style={styles.legendItem}>
+              <Svg width={swatchWidth} height={4} aria-hidden>
+                <Line
+                  x1={0}
+                  x2={swatchWidth}
+                  y1={2}
+                  y2={2}
+                  stroke={s.color}
+                  strokeWidth={4}
+                  strokeDasharray={dashes[i]}
+                />
+              </Svg>
+              <ThemedText type="small">{s.name}</ThemedText>
+            </View>
+          );
+        })}
       </View>
     </View>
   );
@@ -230,10 +242,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
-  },
-  swatch: {
-    width: 14,
-    height: 4,
-    borderRadius: 2,
   },
 });
