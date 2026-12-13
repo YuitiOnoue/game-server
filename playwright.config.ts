@@ -21,7 +21,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['line'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: process.env.CI ? 'retain-on-failure' : 'off',
+    trace: process.env.CI ? 'on-first-retry' : 'off',
   },
   // Chrome no Android e Safari no iPhone (RF-15.2). Para rodar só um: --project=chromium.
   projects: [
