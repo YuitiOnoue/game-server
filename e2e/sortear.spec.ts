@@ -79,7 +79,9 @@ test.describe('Sortear times (RF-02)', () => {
     await page.getByRole('checkbox', { name: 'Sempre juntos: Bruno' }).click();
     await page.getByRole('checkbox', { name: 'Sempre juntos: Carla' }).click();
     await page.getByRole('button', { name: 'Adicionar grupo em Sempre juntos' }).click();
-    await expect(visibleText(page, 'Bruno + Carla')).toBeVisible();
+    await expect(
+      page.getByLabel('Bruno + Carla', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
 
     for (let round = 0; round < 3; round++) {
       await page.getByRole('button', { name: 'Sortear', exact: true }).click();
@@ -90,7 +92,9 @@ test.describe('Sortear times (RF-02)', () => {
       await page.getByText('Voltar ao menu').click();
       await page.getByText('Sortear times').click();
       // Restrições continuam preenchidas.
-      await expect(visibleText(page, 'Bruno + Carla')).toBeVisible();
+      await expect(
+        page.getByLabel('Bruno + Carla', { exact: true }).filter({ visible: true }),
+      ).toBeVisible();
       await expect(
         page.getByRole('radiogroup', { name: 'Fixar Ana' }).getByRole('radio', { name: 'Time 2' }),
       ).toBeChecked();

@@ -1,14 +1,15 @@
 import { StyleSheet, View } from 'react-native';
 
-import { PlayerColorMark } from '@/components/player-color-mark';
+import { InlinePlayerName, PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { teamName } from '@/domain/teams';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type TeamListProps = {
   teams: readonly { playerId: number; name: string }[][];
-  playerColors: Readonly<Record<number, string>>;
+  playerColors: PlayerColorMap;
   /** `compact` mostra cada time numa linha, para o menu principal. */
   variant?: 'full' | 'compact';
 };
@@ -28,10 +29,7 @@ export function TeamList({ teams, playerColors, variant = 'full' }: TeamListProp
               : team.map(({ playerId, name }, i) => (
                   <ThemedText key={playerId}>
                     {i > 0 ? ', ' : ''}
-                    <ThemedText aria-hidden style={{ color: playerColors[playerId] }}>
-                      ●{' '}
-                    </ThemedText>
-                    {name}
+                    <InlinePlayerName name={name} color={playerColors[playerId]} />
                   </ThemedText>
                 ))}
           </ThemedText>

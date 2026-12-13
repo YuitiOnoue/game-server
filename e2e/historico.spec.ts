@@ -37,13 +37,21 @@ test.describe('Histórico de partidas (RF-09)', () => {
     await button(page, 'Histórico de partidas').click();
     await expect(page.getByLabel(/^Partida livre, /).filter({ visible: true })).toBeVisible();
     await expect(visibleText(page, 'Bruno venceu')).toBeVisible();
-    await expect(visibleText(page, '1º Bruno (2) · 2º Ana (0) · 2º Carla (0)')).toBeVisible();
-    await expect(visibleText(page, 'Empate: Bruno e Carla')).toBeVisible();
+    await expect(
+      page
+        .getByLabel('1º Bruno (2) · 2º Ana (0) · 2º Carla (0)', { exact: true })
+        .filter({ visible: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByLabel('Empate: Bruno e Carla', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
     await expect(visibleText(page, '1 rodada')).toBeVisible();
 
     // Filtro por jogo.
     await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();
-    await expect(visibleText(page, 'Empate: Bruno e Carla')).toBeVisible();
+    await expect(
+      page.getByLabel('Empate: Bruno e Carla', { exact: true }).filter({ visible: true }),
+    ).toBeVisible();
     await expect(visibleText(page, 'Bruno venceu')).toHaveCount(0);
     await page.getByRole('radio', { name: 'Todos', exact: true }).click();
     await expect(visibleText(page, 'Bruno venceu')).toBeVisible();
@@ -75,7 +83,11 @@ test.describe('Encerrar sem vencedor (RF-05.11)', () => {
     await openMenuTab(page, 'Sessão');
     await button(page, 'Histórico de partidas').click();
     await expect(visibleText(page, 'Sem vencedor (interrompida)')).toHaveCount(2);
-    await expect(visibleText(page, 'Placar: Bruno 1 · Ana 0 · Carla 0')).toBeVisible();
+    await expect(
+      page
+        .getByLabel('Placar: Bruno 1 · Ana 0 · Carla 0', { exact: true })
+        .filter({ visible: true }),
+    ).toBeVisible();
     await expect(visibleText(page, '0 rodadas')).toBeVisible();
   });
 });

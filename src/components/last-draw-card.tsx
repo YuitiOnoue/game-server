@@ -21,12 +21,13 @@ import type { DrawMember } from '@/db/teams-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { gameLabel, outcomeText, registerBlock, selectableTeams } from '@/domain/external-result';
 import { teamName } from '@/domain/teams';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type LastDrawCardProps = {
   sessionId: number;
   draw: { id: number; teams: DrawMember[][] };
-  playerColors: Readonly<Record<number, string>>;
+  playerColors: PlayerColorMap;
   hasActiveMatch: boolean;
 };
 

@@ -42,7 +42,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
-import { usePlayerColors } from '@/hooks/use-player-colors';
+import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
@@ -68,7 +68,8 @@ export default function SessionMenuScreen() {
     [playersTable],
     sessionId,
   );
-  const playerColors = usePlayerColors(players);
+  const playerColors = usePlayerColors(sessionId);
+  const slots = usePlayerColorSlots(sessionId);
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
     [matches],
@@ -92,9 +93,9 @@ export default function SessionMenuScreen() {
     () =>
       salaHost.definirJogadores(
         sessionId,
-        players.map((p) => ({ id: p.id, name: p.name })),
+        players.map((p) => ({ id: p.id, name: p.name, cor: slots[p.id] })),
       ),
-    [sessionId, players],
+    [sessionId, players, slots, salaAberta?.sessionId],
   );
   const lastDraw = useLastDraw(db, sessionId);
   // Impostor no modo online (IMP-10): segredos e votos nos aparelhos conectados.

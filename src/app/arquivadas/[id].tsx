@@ -53,7 +53,7 @@ export default function ArchivedSessionScreen() {
     [playersTable],
     sessionId,
   );
-  const playerColors = usePlayerColors(players);
+  const playerColors = usePlayerColors(sessionId);
   // Partidas do app e resultados de jogos fora do app (RF-02.10), na ordem em que aconteceram.
   const summaryEntries = useDbQuery(
     () =>
@@ -108,6 +108,7 @@ export default function ArchivedSessionScreen() {
         </View>
 
         <SessionSummaryView
+          colors={playerColors}
           summary={buildSessionSummary(
             summaryEntries,
             Object.fromEntries(players.map((p) => [p.id, p.name])),
@@ -115,6 +116,7 @@ export default function ArchivedSessionScreen() {
         />
         {/* IMP-07.2: pontos do Impostor no resumo da sessão. */}
         <ImpostorScoreboard
+          colors={playerColors}
           standings={impostorStandings(
             impostorStates,
             Object.fromEntries(players.map((p) => [p.id, p.name])),

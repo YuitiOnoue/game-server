@@ -6,6 +6,7 @@ import { useDatabase } from '@/components/database-provider';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
@@ -44,6 +45,7 @@ export default function ImpostorWordScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -112,7 +114,7 @@ export default function ImpostorWordScreen() {
         <RemoteWait
           title="O mestre escreve a palavra no próprio celular"
           progress="Ninguém mais vê a palavra."
-          waitingFor={[master.name]}
+          waitingFor={[{ name: master.name, color: colors[master.id] }]}
           onUseThisPhone={() => setAqui(true)}
           useThisPhoneLabel="Escrever neste celular"
         />
@@ -125,6 +127,7 @@ export default function ImpostorWordScreen() {
       <ThemedView style={styles.container}>
         <PassPhone
           name={master.name}
+          color={colors[master.id]}
           note="O mestre escreve a palavra secreta sem que ninguém veja."
           onReveal={() => setOpen(true)}
         />

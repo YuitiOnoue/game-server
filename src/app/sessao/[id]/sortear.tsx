@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ConstraintGroups } from '@/components/constraint-groups';
 import { useDatabase } from '@/components/database-provider';
-import { PlayerColorMark } from '@/components/player-color-mark';
+import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
@@ -88,7 +88,7 @@ export default function DrawTeamsScreen() {
     [playersTable],
     sessionId,
   );
-  const playerColors = usePlayerColors(players);
+  const playerColors = usePlayerColors(sessionId);
   const playerCount = players.length;
   // Histórico da sessão para o modo ranqueado (RF-02.3).
   const entries = useDbQuery(
@@ -204,6 +204,27 @@ export default function DrawTeamsScreen() {
 
   const summary = `${teamCount} times · ${sizes.join(' / ')} jogadores`;
 
+  function rankedNames(divisor: number) {
+    return players.map((p) => ({
+      name: `${p.name} ${Math.round(strengths?.[p.id] ?? 0) / divisor}`,
+      color: playerColors[p.id],
+    }));
+  }
+  const levelIntro =
+    'Nível de 1 a 10 (sem nível = média do grupo), ignorando os resultados da sessão:';
+  const strengthIntro = `Força de 0 a 100 (${gamePreset ? `pesos do preset ${gamePreset.name}` : 'pesos padrão'}):`;
+  const namedStrengths = strengths ? rankedNames(game ? 1 : 10) : [];
+  const rankNotice = (intro: string) => (
+    <Notice
+      accessibilityLabel={`${intro} ${namedStrengths.map((p) => p.name).join(' · ')}`}
+      text={
+        <>
+          {intro} <InlinePlayerNames separator=" · " names={namedStrengths} />
+        </>
+      }
+    />
+  );
+
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -248,11 +269,7 @@ export default function DrawTeamsScreen() {
               accessibilityLabel="Lista com níveis"
               wrap
             />
-            <Notice
-              text={`Nível de 1 a 10 (sem nível = média do grupo), ignorando os resultados da sessão: ${players
-                .map((p) => `${p.name} ${Math.round(strengths[p.id]) / 10}`)
-                .join(' · ')}`}
-            />
+            {rankNotice(levelIntro)}
           </View>
         )}
 
@@ -270,11 +287,7 @@ export default function DrawTeamsScreen() {
               accessibilityLabel="Jogo do ranking"
               wrap
             />
-            <Notice
-              text={`Força de 0 a 100 (${
-                gamePreset ? `pesos do preset ${gamePreset.name}` : 'pesos padrão'
-              }): ${players.map((p) => `${p.name} ${Math.round(strengths[p.id])}`).join(' · ')}`}
-            />
+            {rankNotice(strengthIntro)}
           </View>
         )}
 

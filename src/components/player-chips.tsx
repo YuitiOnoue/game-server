@@ -11,7 +11,7 @@ export function PlayerChips({
   colors,
 }: {
   names: readonly string[];
-  colors?: readonly string[];
+  colors?: readonly (string | undefined)[];
 }) {
   const theme = useTheme();
   return (
@@ -23,11 +23,11 @@ export function PlayerChips({
             key={name}
             style={[
               styles.chip,
-              color ? styles.markedChip : undefined,
+              colors ? styles.markedChip : undefined,
               { backgroundColor: theme.backgroundSelected },
             ]}>
-            {color && <PlayerColorMark color={color} dot />}
-            <ThemedText style={color ? styles.name : undefined}>{name}</ThemedText>
+            {colors && <PlayerColorMark color={color} dot />}
+            <ThemedText style={colors ? styles.name : undefined}>{name}</ThemedText>
           </View>
         );
       })}

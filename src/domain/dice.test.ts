@@ -289,3 +289,11 @@ describe('dado Letra (RF-06.14)', () => {
     expect(validateCustomDie({ name: 'Letra', faces: ['1', '2'] }, [])).toBe('nameDuplicate');
   });
 });
+
+it('guarda a identidade de cada jogador sorteado (RF-01.15)', () => {
+  const types = availableDice([], ['Ana', 'Bia'], undefined, [21, 4]);
+  expect(rollDice({ players: 2 }, types, () => 0.9)).toEqual({
+    total: null,
+    groups: [{ label: 'Jogadores', values: ['Bia', 'Bia'], summable: false, playerIds: [4, 4] }],
+  });
+});

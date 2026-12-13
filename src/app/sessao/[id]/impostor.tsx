@@ -13,6 +13,7 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { canOfferImpostor, impostorStandings } from '@/domain/impostor';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -25,6 +26,7 @@ export default function ImpostorScoreScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const playerColors = usePlayerColors(sessionId);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -50,7 +52,7 @@ export default function ImpostorScoreScreen() {
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {standings.length > 0 ? (
-          <ImpostorScoreboard standings={standings} />
+          <ImpostorScoreboard colors={playerColors} standings={standings} />
         ) : (
           <ThemedText themeColor="textSecondary">Ninguém pontuou no Impostor ainda.</ThemedText>
         )}

@@ -34,6 +34,9 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
       page.getByLabel('Rodada 1', { exact: true }).filter({ visible: true }),
     ).toBeVisible();
     await expect(value(page, 'vidas de Ana')).toHaveText('3');
+    await expect(
+      page.getByLabel('Fodinha de Ana', { exact: true }).getByTestId('player-color-mark'),
+    ).toHaveCSS('background-color', 'rgb(37, 125, 224)');
     await expect(value(page, 'aposta de Ana')).toHaveText('0');
 
     // Apostas e soma (FOD-02.4).

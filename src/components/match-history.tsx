@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { InlinePlayerNames } from '@/components/player-color-mark';
+import { MarkedParticipantText } from '@/components/participant-text';
+import { usePlayerColors, type PlayerColorMap } from '@/hooks/use-player-colors';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -9,7 +12,6 @@ import { ScreenContent, Spacing } from '@/constants/theme';
 import { HISTORY_TABLES, loadHistory } from '@/db/history-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { filterHistory, historyGames, type HistoryEntry } from '@/domain/history';
-import { joinNames } from '@/domain/match';
 import { formatDateTime } from '@/domain/session';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -23,6 +25,7 @@ const ALL = '';
 export function MatchHistory({ sessionId }: { sessionId: number }) {
   const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
+  const colors = usePlayerColors(sessionId);
   const entries = useDbQuery(() => loadHistory(db, sessionId), HISTORY_TABLES, sessionId);
   const games = historyGames(entries);
   const [game, setGame] = useState(ALL);
@@ -53,7 +56,7 @@ export function MatchHistory({ sessionId }: { sessionId: number }) {
             </View>
           ) : undefined
         }
-        renderItem={({ item }) => <HistoryCard entry={item} />}
+        renderItem={({ item }) => <HistoryCard entry={item} colors={colors} />}
         ListEmptyComponent={
           <View style={styles.empty}>
             <ThemedText type="subtitle" style={styles.center}>
@@ -69,7 +72,7 @@ export function MatchHistory({ sessionId }: { sessionId: number }) {
   );
 }
 
-function HistoryCard({ entry }: { entry: HistoryEntry }) {
+function HistoryCard({ entry, colors }: { entry: HistoryEntry; colors: PlayerColorMap }) {
   const theme = useTheme();
   const when = formatDateTime(entry.at);
   return (
@@ -85,16 +88,30 @@ function HistoryCard({ entry }: { entry: HistoryEntry }) {
           {when}
         </ThemedText>
       </View>
-      <ThemedText type="subtitle" style={styles.result}>
-        {entry.result}
+      <ThemedText type="subtitle" style={styles.result} accessibilityLabel={entry.result}>
+        {entry.resultParts ? (
+          <MarkedParticipantText parts={entry.resultParts} colors={colors} />
+        ) : (
+          entry.result
+        )}
       </ThemedText>
-      {entry.details.map((line) => (
-        <ThemedText key={line} type="small">
-          {line}
+      {entry.details.map((line, i) => (
+        <ThemedText key={line} type="small" accessibilityLabel={line}>
+          {entry.detailParts?.[i] ? (
+            <MarkedParticipantText parts={entry.detailParts[i]} colors={colors} />
+          ) : (
+            line
+          )}
         </ThemedText>
       ))}
       <ThemedText type="small" themeColor="textSecondary">
-        {joinNames(entry.participants)}
+        <InlinePlayerNames
+          names={entry.participants.map((name, i) => ({
+            name,
+            color: colors[entry.participantIds?.[i] ?? -1],
+          }))}
+          lastSeparator=" e "
+        />
       </ThemedText>
     </View>
   );

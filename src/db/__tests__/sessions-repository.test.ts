@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { DEFAULT_SCORING } from '../../domain/scoring';
 import { DEFAULT_TURN_RULES } from '../../domain/turns';
 import { applyMatchAction, matchByIdQuery, startMatch } from '../matches-repository';
+import { playerColorsQuery } from '../player-colors-repository';
 import { players, sessions } from '../schema';
 import {
   addPlayer,
@@ -31,6 +32,24 @@ let db: AppDatabase;
 
 beforeEach(() => {
   db = createTestDatabase();
+});
+
+it('conserva a identidade por cor ao mover, renomear e remover (RF-01.15)', () => {
+  const id = createSession(db, 'Truco', ['Ana', 'Bruno', 'Carla']);
+  const [ana, bruno, carla] = sessionPlayersQuery(db, id).all();
+  movePlayer(db, id, 0, 2);
+  renamePlayer(db, id, bruno.id, 'Beto');
+  removePlayer(db, id, ana.id);
+  addPlayer(db, id, 'Ana');
+  const newcomer = sessionPlayersQuery(db, id)
+    .all()
+    .find((p) => p.name === 'Ana');
+  expect(playerColorsQuery(db, id).all()).toMatchObject([
+    { playerId: ana.id, slot: 0 },
+    { playerId: bruno.id, slot: 1 },
+    { playerId: carla.id, slot: 2 },
+    { playerId: newcomer?.id, slot: 3 },
+  ]);
 });
 
 describe('createSession', () => {

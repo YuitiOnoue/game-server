@@ -1,4 +1,8 @@
 import { PlayerColors } from '@/constants/theme';
+import { useDatabase } from '@/components/database-provider';
+import { playerColorsQuery } from '@/db/player-colors-repository';
+import { playerColors } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
 export function usePlayerPalette() {
@@ -6,10 +10,30 @@ export function usePlayerPalette() {
   return (index: number) => palette[index % palette.length];
 }
 
-/** RF-01.15: a ordem de cadastro é independente da ordem exibida e do sorteio. */
-export function usePlayerColors(players: readonly { id: number }[]): Record<number, string> {
+export type PlayerColorMap = Readonly<Partial<Record<number, string>>>;
+export type PlayerColorSlots = Readonly<Partial<Record<number, number>>>;
+
+export function usePlayerColorSlots(sessionId: number): PlayerColorSlots {
+  const db = useDatabase();
+  return useDbQuery(
+    () =>
+      Object.fromEntries(
+        playerColorsQuery(db, sessionId)
+          .all()
+          .map((row) => [row.playerId, row.slot]),
+      ),
+    [playerColors],
+    sessionId,
+  );
+}
+
+/** RF-01.15: a identidade persiste mesmo depois que o jogador sai da sessão. */
+export function usePlayerColors(sessionId: number): PlayerColorMap {
+  const slots = usePlayerColorSlots(sessionId);
   const colorAt = usePlayerPalette();
   return Object.fromEntries(
-    [...players].sort((a, b) => a.id - b.id).map(({ id }, index) => [id, colorAt(index)]),
+    Object.entries(slots).flatMap(([id, slot]) =>
+      slot !== undefined && Number.isSafeInteger(slot) && slot >= 0 ? [[id, colorAt(slot)]] : [],
+    ),
   );
 }

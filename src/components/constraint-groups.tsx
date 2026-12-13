@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { IconButton } from '@/components/icon-button';
-import { PlayerColorMark } from '@/components/player-color-mark';
+import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type Player = { id: number; name: string };
@@ -15,7 +16,7 @@ type ConstraintGroupsProps = {
   title: string;
   description: string;
   players: readonly Player[];
-  colors: Readonly<Record<number, string>>;
+  colors: PlayerColorMap;
   groups: readonly number[][];
   onChange: (groups: number[][]) => void;
 };
@@ -57,7 +58,12 @@ export function ConstraintGroups({
           <View
             key={`${index}-${group.join('-')}`}
             style={[styles.group, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText style={styles.groupLabel}>{label}</ThemedText>
+            <ThemedText style={styles.groupLabel} accessibilityLabel={label}>
+              <InlinePlayerNames
+                names={group.map((id) => ({ name: nameOf(id), color: colors[id] }))}
+                separator=" + "
+              />
+            </ThemedText>
             <IconButton
               icon="✕"
               tone="danger"

@@ -36,6 +36,7 @@ import {
   type TimerSettings,
 } from '@/domain/timer';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 const MODES: SegmentOption<TimerMode>[] = [
@@ -61,6 +62,7 @@ export default function TimerScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const [saved] = useState(() => getTimer(db, sessionId));
   const [settings, setSettings] = useState<TimerSettings>(saved.settings);
   const [clock, setClock] = useState<PlayerClock | null>(saved.clock);
@@ -140,6 +142,7 @@ export default function TimerScreen() {
         ) : clock ? (
           <PlayerClockView
             clock={clock}
+            colors={colors}
             alert={settings.alert}
             onChange={updateClock}
             onNew={() => updateClock(null)}

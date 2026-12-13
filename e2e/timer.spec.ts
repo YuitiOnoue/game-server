@@ -51,7 +51,7 @@ test.describe('Timer (RF-04)', () => {
     await expect(page.getByLabel('Vez de Bia')).toBeVisible();
     await page.clock.fastForward(11_000);
     await expect(page.getByLabel('Bia: 0:00', { exact: true })).toBeVisible();
-    await expect(visibleText(page, 'Tempo esgotado: Bia.')).toBeVisible();
+    await expect(page.getByLabel('Tempo esgotado: Bia.', { exact: true })).toBeVisible();
     // Só avisa: a roda continua (RF-04.7).
     await button(page, 'Próximo').click();
     await expect(page.getByLabel('Vez de Ana')).toBeVisible();

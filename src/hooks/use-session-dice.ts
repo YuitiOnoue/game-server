@@ -11,14 +11,12 @@ import { availableDice, type DieType } from '@/domain/dice';
  */
 export function useSessionDice(db: AppDatabase, sessionId: number): DieType[] {
   const custom = useDbQuery(() => customDiceQuery(db, sessionId).all(), [customDice], sessionId);
-  const playerNames = useDbQuery(
-    () =>
-      sessionPlayersQuery(db, sessionId)
-        .all()
-        .map((p) => p.name),
-    [players],
-    sessionId,
-  );
+  const roster = useDbQuery(() => sessionPlayersQuery(db, sessionId).all(), [players], sessionId);
   const range = useDbQuery(() => getNumberRange(db, sessionId), [diceSelections], sessionId);
-  return availableDice(custom, playerNames, range);
+  return availableDice(
+    custom,
+    roster.map((p) => p.name),
+    range,
+    roster.map((p) => p.id),
+  );
 }

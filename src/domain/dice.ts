@@ -20,6 +20,7 @@ export type DieType = {
   key: string;
   label: string;
   faces: string[];
+  playerIds?: readonly number[];
   /** A moeda nunca entra na soma, mesmo que alguém mude o texto das faces. */
   summable: boolean;
   /** Dado "Número" (RF-06.13): sorteia um inteiro do intervalo em vez de uma face. */
@@ -110,12 +111,16 @@ export const PLAYERS_DIE_LABEL = 'Jogadores';
  * sortear um jogador. Acompanha a lista de jogadores e não entra na soma. Só existe
  * com pelo menos 2 jogadores; com menos, não há o que sortear.
  */
-export function playersDieType(playerNames: readonly string[]): DieType | null {
+export function playersDieType(
+  playerNames: readonly string[],
+  playerIds?: readonly number[],
+): DieType | null {
   if (playerNames.length < MIN_CUSTOM_FACES) return null;
   return {
     key: PLAYERS_DIE_KEY,
     label: PLAYERS_DIE_LABEL,
     faces: [...playerNames],
+    ...(playerIds && { playerIds }),
     summable: false,
   };
 }
@@ -128,8 +133,9 @@ export function availableDice(
   custom: readonly CustomDie[],
   playerNames: readonly string[] = [],
   range: NumberRange = DEFAULT_NUMBER_RANGE,
+  playerIds?: readonly number[],
 ): DieType[] {
-  const players = playersDieType(playerNames);
+  const players = playersDieType(playerNames, playerIds);
   return [
     ...(players ? [players] : []),
     ...STANDARD_DICE,
@@ -170,7 +176,21 @@ export function describeSelection(selection: DiceSelection, dice: readonly DieTy
 }
 
 /** Valores sorteados de um tipo de dado. */
-export type RollGroup = { label: string; values: string[]; summable: boolean };
+export type RollGroup = {
+  label: string;
+  values: string[];
+  summable: boolean;
+  playerIds?: number[];
+};
+
+/** RF-01.15: em jogadas antigas, o rótulo indica a origem, mas não identifica a pessoa. */
+export function isPlayerRoll(group: RollGroup): boolean {
+  return (
+    !!group.playerIds ||
+    (!group.summable &&
+      (group.label === PLAYERS_DIE_LABEL || group.label === `Roleta (${PLAYERS_DIE_LABEL})`))
+  );
+}
 
 export type RollResult = {
   groups: RollGroup[];
@@ -250,20 +270,23 @@ export function rollDice(
     const count = Math.min(MAX_DICE_PER_TYPE, selection[die.key] ?? 0);
     if (count <= 0) continue;
     const { range } = die;
-    let values: string[];
     if (range) {
       const size = range.max - range.min + 1;
-      values = Array.from({ length: count }, () =>
+      const values = Array.from({ length: count }, () =>
         String(range.min + Math.min(size - 1, Math.floor(random() * size))),
       );
+      groups.push({ label: die.label, values, summable: die.summable });
     } else {
       if (die.faces.length === 0) continue;
-      values = Array.from(
-        { length: count },
-        () => die.faces[Math.floor(random() * die.faces.length)],
-      );
+      const indexes = Array.from({ length: count }, () => Math.floor(random() * die.faces.length));
+      const playerIds = die.playerIds;
+      groups.push({
+        label: die.label,
+        values: indexes.map((index) => die.faces[index]),
+        summable: die.summable,
+        ...(playerIds && { playerIds: indexes.map((index) => playerIds[index]) }),
+      });
     }
-    groups.push({ label: die.label, values, summable: die.summable });
   }
   return { groups, total: sumGroups(groups) };
 }

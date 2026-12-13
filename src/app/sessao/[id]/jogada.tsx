@@ -15,12 +15,14 @@ import { diceRolls } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { rollDice, sanitizeSelection, selectedDiceCount } from '@/domain/dice';
 import { useSessionDice } from '@/hooks/use-session-dice';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 
 /** Resultado da jogada atual, com opção de rolar de novo (RF-06.5, RF-06.10). */
 export default function RollScreen() {
   const db = useDatabase();
   const { id, rollId } = useLocalSearchParams<{ id: string; rollId: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const roll = useDbQuery(
     () => rollByIdQuery(db, sessionId, Number(rollId)).get(),
     [diceRolls],
@@ -56,7 +58,7 @@ export default function RollScreen() {
                 {`${rollNumber}ª rolagem`}
               </ThemedText>
             )}
-            <RollResult groups={roll.groups} total={roll.total} />
+            <RollResult groups={roll.groups} total={roll.total} colors={colors} />
           </View>
         ) : (
           <ThemedText themeColor="textSecondary">Jogada não encontrada.</ThemedText>

@@ -64,6 +64,7 @@ export const Colors = {
  * - `line`: faixas do placar e do fechamento da rodada, e linhas do gráfico, um tom por modo.
  */
 export const PlayerColors = {
+  neutralFill: '#4B5563',
   fill: ['#1D4ED8', '#C2410C', '#0F766E', '#A16207', '#BE185D', '#15803D', '#7E22CE', '#B91C1C'],
   line: {
     light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],

@@ -129,7 +129,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
 - No placar e no diálogo de fechamento da rodada, uma faixa vertical ao lado do nome usa a cor de identificação do gráfico da evolução (RF-05.14). O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
-- Nova sessão, Jogadores e as listas do sorteio usam uma faixa ao lado do nome. Os chips de jogadores e o resumo compacto do sorteio usam um ponto colorido (RF-01.15).
+- As linhas e os cards usam faixa ao lado do nome. Chips, opções, resultados e nomes dentro de frases usam um ponto colorido. Na roleta de jogadores, a fatia usa o tom da cor que dá contraste ao texto branco. As cores dos botões, dos avisos e das pontuações mantêm seu significado (RF-01.15).
 
 ## Itens em aberto
 

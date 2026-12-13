@@ -1,5 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
+import { InlinePlayerName } from '@/components/player-color-mark';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -12,13 +14,14 @@ import { useTheme } from '@/hooks/use-theme';
 type ResultProps = {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
+  colors: PlayerColorMap;
   onDone: () => void;
   /** IMP-06.4: só enquanto não houver outra partida. */
   onUndo: () => void;
 };
 
 /** Tela final (IMP-06.3): lado vencedor, motivo, impostores, palavra e dica. */
-export function Result({ game, nameOf, onDone, onUndo }: ResultProps) {
+export function Result({ game, nameOf, colors, onDone, onUndo }: ResultProps) {
   const theme = useTheme();
   const result = game.result;
   if (!result) return null;
@@ -42,13 +45,23 @@ export function Result({ game, nameOf, onDone, onUndo }: ResultProps) {
             : 'Os inocentes venceram!'}
         </ThemedText>
         <ThemedText style={[styles.center, { color: theme.onAccent }]}>
-          {winReasonText(result, nameOf)}
+          {result.reason === 'wordGuessed' && result.guesserId != null ? (
+            <>
+              <InlinePlayerName name={nameOf(result.guesserId)} color={colors[result.guesserId]} />{' '}
+              (impostor) acertou a palavra
+            </>
+          ) : (
+            winReasonText(result, nameOf)
+          )}
         </ThemedText>
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         <ThemedText type="smallBold">{plural ? 'Impostores' : 'Impostor'}</ThemedText>
-        <PlayerChips names={game.impostors.map(nameOf)} />
+        <PlayerChips
+          names={game.impostors.map(nameOf)}
+          colors={game.impostors.map((id) => colors[id])}
+        />
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -70,7 +83,10 @@ export function Result({ game, nameOf, onDone, onUndo }: ResultProps) {
           <ThemedText type="smallBold">
             +{value} {value === 1 ? 'ponto' : 'pontos'} para cada um
           </ThemedText>
-          <PlayerChips names={[...points.keys()].map(nameOf)} />
+          <PlayerChips
+            names={[...points.keys()].map(nameOf)}
+            colors={[...points.keys()].map((id) => colors[id])}
+          />
         </View>
       )}
 

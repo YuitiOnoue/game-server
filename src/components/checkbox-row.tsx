@@ -1,17 +1,19 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type CheckboxRowProps = {
   label: string;
+  markerColor?: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
 };
 
 /** Opção liga/desliga com área de toque grande (RNF-06). */
-export function CheckboxRow({ label, checked, onChange }: CheckboxRowProps) {
+export function CheckboxRow({ label, markerColor, checked, onChange }: CheckboxRowProps) {
   const theme = useTheme();
   return (
     <Pressable
@@ -30,6 +32,7 @@ export function CheckboxRow({ label, checked, onChange }: CheckboxRowProps) {
         ]}>
         {checked && <ThemedText style={{ color: theme.onAccent }}>✓</ThemedText>}
       </View>
+      {markerColor && <PlayerColorMark dot color={markerColor} />}
       <ThemedText>{label}</ThemedText>
     </Pressable>
   );

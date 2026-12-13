@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
+import { InlinePlayerName } from '@/components/player-color-mark';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
@@ -22,6 +24,7 @@ import { useHideSecret } from '@/hooks/use-hide-secret';
 type ClosedVoteProps = {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
+  colors: PlayerColorMap;
   onVote: (targetId: PlayerId, voterId: PlayerId) => void;
   /** Volta para a rodada; só antes do primeiro voto. */
   onCancel: () => void;
@@ -34,7 +37,14 @@ type ClosedVoteProps = {
  * que vota em segredo em outro jogador. O voto aberto na tela some ao voltar ou
  * minimizar o app (IMP-09.1), e ao retomar volta para "Passe o celular" (IMP-08.2).
  */
-export function ClosedVote({ game, nameOf, onVote, onCancel, remote = [] }: ClosedVoteProps) {
+export function ClosedVote({
+  game,
+  nameOf,
+  colors,
+  onVote,
+  onCancel,
+  remote = [],
+}: ClosedVoteProps) {
   const bottomInset = useBottomInsetPadding();
   const [openFor, setOpenFor] = useState<PlayerId | null>(null);
   const [choice, setChoice] = useState<PlayerId | null>(null);
@@ -54,7 +64,7 @@ export function ClosedVote({ game, nameOf, onVote, onCancel, remote = [] }: Clos
       <RemoteWait
         title="Cada um vota no próprio celular"
         progress={`${done} de ${total} já votaram`}
-        waitingFor={pending.map(nameOf)}
+        waitingFor={pending.map((id) => ({ name: nameOf(id), color: colors[id] }))}
         onUseThisPhone={() => setAllHere(true)}>
         {done === 0 && (
           <PrimaryButton
@@ -73,6 +83,7 @@ export function ClosedVote({ game, nameOf, onVote, onCancel, remote = [] }: Clos
       <>
         <PassPhone
           name={nameOf(voter)}
+          color={colors[voter]}
           note={`Votação secreta: voto ${done + 1} de ${total}`}
           onReveal={() => {
             setChoice(null);
@@ -95,10 +106,16 @@ export function ClosedVote({ game, nameOf, onVote, onCancel, remote = [] }: Clos
 
   return (
     <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-      <ThemedText type="subtitle">{nameOf(voter)}, em quem você vota?</ThemedText>
+      <ThemedText type="subtitle">
+        <InlinePlayerName name={nameOf(voter)} color={colors[voter]} />, em quem você vota?
+      </ThemedText>
       <ThemedText themeColor="textSecondary">Ninguém mais vê o seu voto.</ThemedText>
       <SegmentedControl
-        options={voteOptions(game, voter).map((id) => ({ value: id, label: nameOf(id) }))}
+        options={voteOptions(game, voter).map((id) => ({
+          value: id,
+          label: nameOf(id),
+          markerColor: colors[id],
+        }))}
         value={choice ?? undefined}
         onChange={setChoice}
         accessibilityLabel="Votar em"

@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { InlinePlayerName } from '@/components/player-color-mark';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -28,6 +30,7 @@ type Stage =
 type RoundProps = {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
+  colors: PlayerColorMap;
   /** IMP-05.1: eliminado, ou `null` para ninguém. */
   onVote: (eliminatedId: PlayerId | null) => void;
   /** IMP-04.5: palpite de um impostor confirmado pelo app. */
@@ -55,7 +58,7 @@ export function Round(props: RoundProps) {
   return (
     <>
       <ScrollView contentContainerStyle={[styles.content, !tips && bottomInset]}>
-        {tips && <RoundHeader game={game} nameOf={props.nameOf} />}
+        {tips && <RoundHeader game={game} nameOf={props.nameOf} colors={props.colors} />}
         {game.config.timer.enabled && (
           <View style={!tips && styles.hidden}>
             <RoundTimer
@@ -74,7 +77,7 @@ export function Round(props: RoundProps) {
 }
 
 /** IMP-04.1: número da rodada e quem começa. */
-function RoundHeader({ game, nameOf }: Pick<RoundProps, 'game' | 'nameOf'>) {
+function RoundHeader({ game, nameOf, colors }: Pick<RoundProps, 'game' | 'nameOf' | 'colors'>) {
   const theme = useTheme();
   return (
     <>
@@ -85,7 +88,7 @@ function RoundHeader({ game, nameOf }: Pick<RoundProps, 'game' | 'nameOf'>) {
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText themeColor="textSecondary">Quem começa</ThemedText>
           <ThemedText type="subtitle" accessibilityLabel={`Quem começa: ${nameOf(game.starterId)}`}>
-            {nameOf(game.starterId)}
+            <InlinePlayerName name={nameOf(game.starterId)} color={colors[game.starterId]} />
           </ThemedText>
         </View>
       )}
@@ -96,6 +99,7 @@ function RoundHeader({ game, nameOf }: Pick<RoundProps, 'game' | 'nameOf'>) {
 function RoundStage({
   game,
   nameOf,
+  colors,
   onVote,
   onGuess,
   onEndGame,
@@ -106,7 +110,11 @@ function RoundStage({
 }: RoundProps & { stage: Stage; setStage: (stage: Stage) => void }) {
   const theme = useTheme();
   const alive = aliveOf(game);
-  const aliveOptions = alive.map((id) => ({ value: id, label: nameOf(id) }));
+  const aliveOptions = alive.map((id) => ({
+    value: id,
+    label: nameOf(id),
+    markerColor: colors[id] ?? theme.textSecondary,
+  }));
   const card = (children: ReactNode) => (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>{children}</View>
   );
@@ -179,7 +187,10 @@ function RoundStage({
   if (stage.kind === 'notImpostor') {
     return (
       <>
-        <ThemedText type="subtitle">{nameOf(stage.playerId)} não é impostor</ThemedText>
+        <ThemedText type="subtitle">
+          <InlinePlayerName name={nameOf(stage.playerId)} color={colors[stage.playerId]} /> não é
+          impostor
+        </ThemedText>
         <ThemedText themeColor="textSecondary">Nada muda. A rodada continua.</ThemedText>
         {back}
       </>
@@ -189,7 +200,10 @@ function RoundStage({
   if (stage.kind === 'askGuess') {
     return (
       <>
-        <ThemedText type="subtitle">{nameOf(stage.playerId)} é impostor</ThemedText>
+        <ThemedText type="subtitle">
+          <InlinePlayerName name={nameOf(stage.playerId)} color={colors[stage.playerId]} /> é
+          impostor
+        </ThemedText>
         {game.wordList ? (
           <>
             {/* IMP-01.12: o palpite é escolhido na lista e o app confere. */}
@@ -215,7 +229,9 @@ function RoundStage({
           </>
         )}
         <ThemedText type="small" themeColor="textSecondary">
-          Se errar, {nameOf(stage.playerId)} sai do jogo.
+          Se errar,{' '}
+          <InlinePlayerName name={nameOf(stage.playerId)} color={colors[stage.playerId]} /> sai do
+          jogo.
         </ThemedText>
       </>
     );
@@ -236,7 +252,7 @@ function RoundStage({
         card(
           <>
             <ThemedText type="smallBold">No jogo ({alive.length})</ThemedText>
-            <PlayerChips names={alive.map(nameOf)} />
+            <PlayerChips names={alive.map(nameOf)} colors={alive.map((id) => colors[id])} />
           </>,
         )}
     </>

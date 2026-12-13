@@ -33,6 +33,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import type { PlayerId } from '@/domain/teams';
 import { jogadoresConectados } from '@/domain/online/lobby';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
 /**
@@ -45,6 +46,7 @@ export default function ImpostorGameScreen() {
   const db = useDatabase();
   const { id, gameId: gameParam } = useLocalSearchParams<{ id: string; gameId: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const gameId = Number(gameParam);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
@@ -93,6 +95,7 @@ export default function ImpostorGameScreen() {
         <ClosedVote
           game={game}
           nameOf={nameOf}
+          colors={colors}
           onVote={(targetId, voterId) => castImpostorBallot(db, row.id, targetId, voterId)}
           remote={remote}
           onCancel={() => cancelImpostorClosedVote(db, row.id)}
@@ -107,6 +110,7 @@ export default function ImpostorGameScreen() {
         <Distribution
           game={game}
           nameOf={nameOf}
+          colors={colors}
           onConfirm={(playerId) => confirmImpostorReveal(db, row.id, playerId)}
           remote={remote}
         />
@@ -118,6 +122,7 @@ export default function ImpostorGameScreen() {
         game={game}
         notice={notice}
         nameOf={nameOf}
+        colors={colors}
         onAnswerGuess={(correct) => answerImpostorGuess(db, row.id, correct)}
         onContinue={() => dismissImpostorNotice(db, row.id)}
         onUndo={undoLast}
@@ -128,6 +133,7 @@ export default function ImpostorGameScreen() {
       <Result
         game={game}
         nameOf={nameOf}
+        colors={colors}
         // Pontos acumulados da sessão (IMP-07.2); voltar de lá leva ao menu da sessão.
         onDone={() =>
           router.replace({
@@ -144,6 +150,7 @@ export default function ImpostorGameScreen() {
       <Round
         game={game}
         nameOf={nameOf}
+        colors={colors}
         onVote={(eliminatedId) => voteImpostor(db, row.id, eliminatedId)}
         onGuess={(playerId, correct) => guessImpostorDuringRound(db, row.id, playerId, correct)}
         onStartClosedVote={() => startImpostorClosedVote(db, row.id)}

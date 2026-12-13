@@ -194,7 +194,7 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   }
   await expect(visibleText(page, 'Cada um escreve a palavra no próprio celular')).toBeVisible();
   await expect(visibleText(page, '3 de 4 já escreveram')).toBeVisible();
-  await expect(visibleText(page, 'Faltam: Carla')).toBeVisible();
+  await expect(page.getByLabel('Faltam: Carla', { exact: true })).toBeVisible();
 
   // Com a última palavra, a partida começa sozinha.
   await escreverNoAparelho(carla, 'Neve', 'Frio', 'Salvar palavra');

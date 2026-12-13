@@ -39,7 +39,7 @@ export default function DrawResultScreen() {
     [playersTable],
     sessionId,
   );
-  const playerColors = usePlayerColors(players);
+  const playerColors = usePlayerColors(sessionId);
 
   const backToMenu = () =>
     router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } });

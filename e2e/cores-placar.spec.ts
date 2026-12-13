@@ -161,3 +161,23 @@ test('mantém as cores dos times no tema escuro e no diálogo estreito (RF-05.14
   await expect(lines.first()).toHaveCSS('stroke', blue);
   await expect(lines.last()).toHaveCSS('stroke', orange);
 });
+
+test('a cor acompanha a vez atual e o passe do celular (RF-01.15)', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bruno']);
+  await visibleText(page, 'Nova partida').click();
+  await page.getByRole('button', { name: 'Começar partida' }).click();
+  await expect(
+    page.getByLabel('Vez de Ana').locator('..').getByTestId('player-color-mark'),
+  ).toHaveCSS('background-color', 'rgb(37, 125, 224)');
+  await page.getByRole('button', { name: 'Passar a vez' }).click();
+  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
+  await expect(
+    visibleText(page, 'Passe o celular para').locator('..').getByTestId('player-color-mark'),
+  ).toHaveCSS('background-color', 'rgb(244, 114, 48)');
+  await page.getByRole('button', { name: 'Pronto' }).click();
+  await expect(
+    page.getByLabel('Vez de Bruno').locator('..').getByTestId('player-color-mark'),
+  ).toHaveCSS('background-color', 'rgb(244, 114, 48)');
+});

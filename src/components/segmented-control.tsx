@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FieldLabel } from '@/components/field-label';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -8,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 export type SegmentOption<T extends string | number> = {
   value: T;
   label: string;
+  markerColor?: string;
   /** Rótulo lido por leitores de tela, se diferente do visível. */
   accessibilityLabel?: string;
   /** Frase curta mostrada embaixo do grupo quando esta opção está marcada. */
@@ -57,10 +59,18 @@ export function SegmentedControl<T extends string | number>({
               onPress={() => onChange(option.value)}
               style={({ pressed }) => [
                 styles.option,
+                option.markerColor && styles.markedOption,
                 wrap ? styles.half : styles.grow,
                 selected && { backgroundColor: theme.accent },
                 pressed && styles.pressed,
               ]}>
+              {option.markerColor && (
+                <PlayerColorMark
+                  dot
+                  color={option.markerColor}
+                  outline={selected ? theme.onAccent : undefined}
+                />
+              )}
               <ThemedText
                 type="smallBold"
                 style={[styles.label, { color: selected ? theme.onAccent : theme.text }]}>
@@ -108,6 +118,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '46%',
   },
+  markedOption: { flexDirection: 'row', gap: Spacing.one },
   label: {
     fontSize: 16,
     textAlign: 'center',

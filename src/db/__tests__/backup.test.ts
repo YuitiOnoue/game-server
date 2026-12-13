@@ -16,6 +16,7 @@ import {
 } from '../backup';
 import { addDictionaryWords } from '../dictionary-repository';
 import { listPresets } from '../presets-repository';
+import { playerColorsQuery } from '../player-colors-repository';
 import * as schema from '../schema';
 import { createSession, sessionPlayersQuery } from '../sessions-repository';
 import { getSetting, setSetting, THEME_PREFERENCE } from '../settings-repository';
@@ -103,11 +104,18 @@ describe('cópia de segurança (RF-15.9)', () => {
     const file = exported(source);
     file.banco = 1;
     delete file.tabelas.character_lists;
+    delete file.tabelas.player_colors;
+    file.tabelas.players.reverse();
     for (const row of file.tabelas.sessions) delete row.lastOpenedAt;
     const parsed = parseBackup(JSON.stringify(file));
     const target = createTestDatabase();
     restoreBackup(target, parsed);
     expect(target.select().from(schema.sessions).get()?.lastOpenedAt).toBeNull();
+    expect(playerColorsQuery(target, 1).all()).toMatchObject([
+      { playerId: 1, slot: 0 },
+      { playerId: 2, slot: 1 },
+      { playerId: 3, slot: 2 },
+    ]);
   });
 
   it('recusa arquivo que não é cópia do app', () => {

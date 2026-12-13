@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { InlinePlayerName } from '@/components/player-color-mark';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
@@ -27,11 +29,13 @@ import { useTheme } from '@/hooks/use-theme';
 export function Distribution({
   game,
   nameOf,
+  colors,
   onConfirm,
   remote = [],
 }: {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
+  colors: PlayerColorMap;
   onConfirm: (playerId: PlayerId) => void;
   /** Jogadores com aparelho conectado na sala online (IMP-10.1). */
   remote?: PlayerId[];
@@ -49,7 +53,7 @@ export function Distribution({
       <RemoteWait
         title="Cada um vê o papel no próprio celular"
         progress={`${seen} de ${game.participants.length} já viram`}
-        waitingFor={pending.map(nameOf)}
+        waitingFor={pending.map((id) => ({ name: nameOf(id), color: colors[id] }))}
         onUseThisPhone={() => setAllHere(true)}
       />
     );
@@ -59,6 +63,7 @@ export function Distribution({
     return (
       <PassPhone
         name={nameOf(playerId)}
+        color={colors[playerId]}
         note={`${seen + 1} de ${game.participants.length}`}
         onReveal={() => setOpenFor(playerId)}
       />
@@ -68,7 +73,9 @@ export function Distribution({
   const reveal = revealFor(game, playerId);
   return (
     <View style={styles.reveal}>
-      <ThemedText themeColor="textSecondary">{nameOf(playerId)}</ThemedText>
+      <ThemedText themeColor="textSecondary">
+        <InlinePlayerName name={nameOf(playerId)} color={colors[playerId]} />
+      </ThemedText>
       {reveal.role === 'innocent' ? (
         <>
           <ThemedText themeColor="textSecondary">A palavra secreta é</ThemedText>

@@ -6,6 +6,8 @@ import { useDatabase } from '@/components/database-provider';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { usePlayerColors } from '@/hooks/use-player-colors';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
@@ -46,6 +48,7 @@ export default function ImpostorWordsRoundScreen() {
   const db = useDatabase();
   const { id, iniciar } = useLocalSearchParams<{ id: string; iniciar?: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -149,7 +152,7 @@ export default function ImpostorWordsRoundScreen() {
         <RemoteWait
           title="Cada um escreve a palavra no próprio celular"
           progress={`${done.length} de ${players.length} já escreveram`}
-          waitingFor={pending.map((p) => p.name)}
+          waitingFor={pending.map((p) => ({ name: p.name, color: colors[p.id] }))}
           onUseThisPhone={() => setAqui(true)}
           useThisPhoneLabel="Escrever neste celular"
         />
@@ -170,6 +173,7 @@ export default function ImpostorWordsRoundScreen() {
       <ThemedView style={styles.container}>
         <PassPhone
           name={player.name}
+          color={colors[player.id]}
           note={`Palavra ${done.length + 1} de ${players.length}. Escreva sem que ninguém veja.`}
           onReveal={() => setOpenFor(player.id)}
         />
@@ -183,7 +187,9 @@ export default function ImpostorWordsRoundScreen() {
         <ScrollView
           contentContainerStyle={[styles.content, bottomInset]}
           keyboardShouldPersistTaps="handled">
-          <ThemedText type="subtitle">{player.name}, sua palavra</ThemedText>
+          <ThemedText type="subtitle">
+            <InlinePlayerName name={player.name} color={colors[player.id]} />, sua palavra
+          </ThemedText>
           <TextField
             value={word}
             onChangeText={(text) => {

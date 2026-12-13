@@ -14,10 +14,13 @@ type PassTurnDialogProps = {
   visible: boolean;
   /** Quem pontua com o acerto, ex.: "Time 2". Null = não pergunta se acertou. */
   scorer: string | null;
+  scorerColor?: string;
   points: number;
   /** Texto de quem tinha a vez e de quem recebe, para o subtítulo. */
   holder: string;
   next: string;
+  holderColor?: string;
+  nextColor?: string;
   /** Última vez da rodada (RF-03.10): oferece fechar a rodada. */
   roundToClose: number | null;
   onChoose: (choice: PassChoice) => void;
@@ -37,9 +40,12 @@ export function PassTurnDialog(props: PassTurnDialogProps) {
 
 function DialogBody({
   scorer,
+  scorerColor,
   points,
   holder,
   next,
+  holderColor,
+  nextColor,
   roundToClose,
   onChoose,
   onCancel,
@@ -47,21 +53,38 @@ function DialogBody({
   const theme = useTheme();
   const [closeRound, setCloseRound] = useState(true);
   const last = roundToClose !== null;
-  const nextText = next ? ` Depois, a vez passa para ${next}.` : '';
+  const nextText = next ? (
+    <>
+      {' '}
+      Depois, a vez passa para <InlinePlayerName name={next} color={nextColor} />.
+    </>
+  ) : null;
 
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.modalContainer}>
         <View style={[styles.dialog, { backgroundColor: theme.background }]}>
-          <ThemedText type="subtitle">
-            {scorer !== null ? `${scorer} acertou?` : `Todos já jogaram na rodada ${roundToClose}`}
+          <ThemedText
+            type="subtitle"
+            accessibilityLabel={scorer !== null ? `${scorer} acertou?` : undefined}>
+            {scorer !== null ? (
+              <>
+                <InlinePlayerName name={scorer} color={scorerColor} /> acertou?
+              </>
+            ) : (
+              `Todos já jogaram na rodada ${roundToClose}`
+            )}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            {last && scorer !== null
-              ? 'Todos já jogaram nesta rodada.'
-              : scorer !== null
-                ? `Vez de ${holder}.${nextText}`
-                : `Você pode fechar a rodada agora ou continuar nela.${nextText}`}
+            {last && scorer !== null ? (
+              'Todos já jogaram nesta rodada.'
+            ) : scorer !== null ? (
+              <>
+                Vez de <InlinePlayerName name={holder} color={holderColor} />.{nextText}
+              </>
+            ) : (
+              <>Você pode fechar a rodada agora ou continuar nela.{nextText}</>
+            )}
           </ThemedText>
           {last && scorer !== null && (
             <CheckboxRow
@@ -132,3 +155,4 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
 });
+import { InlinePlayerName } from '@/components/player-color-mark';

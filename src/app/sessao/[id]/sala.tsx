@@ -9,6 +9,8 @@ import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { QrCode } from '@/components/qr-code';
 import { ScreenFooter } from '@/components/screen-footer';
+import { InlinePlayerName } from '@/components/player-color-mark';
+import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -50,6 +52,8 @@ export default function SalaOnlineScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const slots = usePlayerColorSlots(sessionId);
+  const colorAt = usePlayerPalette();
   const sala = useSalaHost();
   const [confirmar, setConfirmar] = useState(false);
 
@@ -58,8 +62,14 @@ export default function SalaOnlineScreen() {
     [playersTable],
     sessionId,
   );
-  const jogadores = useMemo(() => rows.map((p) => ({ id: p.id, name: p.name })), [rows]);
-  useEffect(() => salaHost.definirJogadores(sessionId, jogadores), [sessionId, jogadores]);
+  const jogadores = useMemo(
+    () => rows.map((p) => ({ id: p.id, name: p.name, cor: slots[p.id] })),
+    [rows, slots],
+  );
+  useEffect(
+    () => salaHost.definirJogadores(sessionId, jogadores),
+    [sessionId, jogadores, sala.fase],
+  );
 
   const outraSessao = sala.fase !== 'fechada' && sala.sessionId !== sessionId;
   const aberta = sala.fase === 'aberta' && !outraSessao ? sala : null;
@@ -130,7 +140,12 @@ export default function SalaOnlineScreen() {
                   style={[styles.linha, { borderBottomColor: theme.border }]}
                   accessibilityLabel={`${jogador.name}: ${SITUACOES[estado]}`}>
                   <View style={styles.nome}>
-                    <ThemedText>{jogador.name}</ThemedText>
+                    <ThemedText>
+                      <InlinePlayerName
+                        name={jogador.name}
+                        color={jogador.cor === undefined ? undefined : colorAt(jogador.cor)}
+                      />
+                    </ThemedText>
                     <ThemedText
                       type="small"
                       style={{

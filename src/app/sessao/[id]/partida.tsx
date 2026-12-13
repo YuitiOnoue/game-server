@@ -9,6 +9,11 @@ import { HeaderIconButton } from '@/components/header-icon-button';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PassTurnDialog } from '@/components/pass-turn-dialog';
+import {
+  InlinePlayerName,
+  InlinePlayerNames,
+  PlayerColorMark,
+} from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { RoundScoreDialog } from '@/components/round-score-dialog';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -39,7 +44,8 @@ import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
-import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns } from '@/domain/turns';
+import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns, type TurnHolder } from '@/domain/turns';
+import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -73,7 +79,9 @@ export default function MatchScreen() {
     sessionId,
   );
   const state = row?.state ?? null;
-  const scoreColors = useScoreColors(state?.score.competitors);
+  const playerColors = usePlayerColors(sessionId);
+  const teamColor = usePlayerPalette();
+  const scoreColors = useScoreColors(playerColors, state?.score.competitors);
   const turnNumber = state?.turns.turnNumber ?? 0;
   // Tela "Passe o celular" (RF-03.6): aparece quando a vez muda depois que a tela abriu.
   const [seenTurn, setSeenTurn] = useState(turnNumber);
@@ -95,7 +103,11 @@ export default function MatchScreen() {
   const { config, turns, score } = state;
   const playing = state.status === 'playing';
   const holder = matchTurn(state);
+  function turnColor({ player, team }: TurnHolder) {
+    return player !== null ? playerColors[player] : team !== null ? teamColor(team) : undefined;
+  }
   const holderText = turnLabel(holder, names);
+  const holderColor = turnColor(holder);
   const label = (key: ScoreKey) => competitorLabel(key, names);
   const sums = totals(score);
   const currentRound = score.rounds[score.rounds.length - 1];
@@ -136,12 +148,19 @@ export default function MatchScreen() {
 
   // Exibição da ordem (RF-03.9): a partir de quem tem a vez, no sentido atual.
   const orderView = config.orderView ?? DEFAULT_ORDER_VIEW;
-  const upcoming = upcomingTurns(turns).map((h) => turnLabel(h, names));
-  const nextText = upcoming.length > 1 ? upcoming[1] : '';
+  const upcoming = upcomingTurns(turns).map((h) => ({
+    name: turnLabel(h, names),
+    color: turnColor(h),
+  }));
+  const next = upcoming[1];
 
-  const eliminatedText = turns.eliminated
-    .map((seat) => (config.turnUnit === 'team' ? teamName(seat) : (names[seat] ?? '?')))
-    .join(', ');
+  const eliminated = turns.eliminated.map((seat) =>
+    config.turnUnit === 'team'
+      ? { name: teamName(seat), color: teamColor(seat) }
+      : { name: names[seat] ?? '?', color: playerColors[seat] },
+  );
+  const namedScore = (key: ScoreKey) => ({ name: label(key), color: scoreColors[key] });
+  const winners = state.result?.winners.map(namedScore) ?? [];
 
   const victoryTitle = victory
     ? victory.length > 1
@@ -150,6 +169,12 @@ export default function MatchScreen() {
     : '';
 
   const stopped = !!state.result?.stopped;
+  const finalLabel =
+    stopped || winners.length === 0
+      ? 'Sem vencedor'
+      : state.result?.draw
+        ? `Empate: ${joinNames(winners.map((p) => p.name))}`
+        : `${winners[0].name} venceu`;
 
   const endText =
     config.scoring.win.end.type === 'score'
@@ -195,20 +220,28 @@ export default function MatchScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               Vez de
             </ThemedText>
-            <ThemedText
-              type="title"
-              style={styles.turnName}
-              accessibilityLabel={`Vez de ${holderText}`}>
-              {holderText || 'Ninguém'}
-            </ThemedText>
-            {orderView === 'next' && nextText !== '' && (
-              <ThemedText type="default" themeColor="textSecondary" style={styles.turnName}>
-                Próximo: {nextText}
+            <View style={styles.markedTurn}>
+              {!!holderText && <PlayerColorMark color={holderColor} />}
+              <ThemedText
+                type="title"
+                style={styles.turnName}
+                accessibilityLabel={`Vez de ${holderText}`}>
+                {holderText || 'Ninguém'}
               </ThemedText>
+            </View>
+            {orderView === 'next' && next?.name && (
+              <View style={styles.markedTurn}>
+                <PlayerColorMark dot color={next.color} />
+                <ThemedText themeColor="textSecondary" style={styles.turnName}>
+                  Próximo: {next.name}
+                </ThemedText>
+              </View>
             )}
             {orderView === 'all' && upcoming.length > 1 && (
-              <View style={styles.orderList} accessibilityLabel={`Ordem: ${upcoming.join(', ')}`}>
-                {upcoming.map((name, i) => (
+              <View
+                style={styles.orderList}
+                accessibilityLabel={`Ordem: ${upcoming.map(({ name }) => name).join(', ')}`}>
+                {upcoming.map(({ name, color }, i) => (
                   <View
                     key={`${i}-${name}`}
                     style={[
@@ -217,6 +250,11 @@ export default function MatchScreen() {
                         backgroundColor: i === 0 ? theme.accent : theme.background,
                       },
                     ]}>
+                    <PlayerColorMark
+                      dot
+                      color={color}
+                      outline={i === 0 ? theme.onAccent : undefined}
+                    />
                     <ThemedText
                       type="smallBold"
                       style={{ color: i === 0 ? theme.onAccent : theme.text }}>
@@ -273,9 +311,9 @@ export default function MatchScreen() {
                 />
               )}
             </View>
-            {eliminatedText !== '' && (
+            {eliminated.length > 0 && (
               <ThemedText type="small" themeColor="textSecondary">
-                Eliminados: {eliminatedText}
+                Eliminados: <InlinePlayerNames names={eliminated} />
               </ThemedText>
             )}
           </View>
@@ -285,14 +323,20 @@ export default function MatchScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {stopped ? 'Partida interrompida' : 'Partida encerrada'}
             </ThemedText>
-            <ThemedText type="title" style={styles.turnName}>
-              {state.result?.stopped
-                ? 'Sem vencedor'
-                : state.result?.draw
-                  ? `Empate: ${joinNames(state.result.winners.map(label))}`
-                  : state.result?.winners.length
-                    ? `${label(state.result.winners[0])} venceu`
-                    : 'Sem vencedor'}
+            <ThemedText type="title" style={styles.turnName} accessibilityLabel={finalLabel}>
+              {state.result?.stopped ? (
+                'Sem vencedor'
+              ) : state.result?.draw ? (
+                <>
+                  Empate: <InlinePlayerNames names={winners} lastSeparator=" e " />
+                </>
+              ) : winners.length ? (
+                <>
+                  <InlinePlayerName {...winners[0]} /> venceu
+                </>
+              ) : (
+                'Sem vencedor'
+              )}
             </ThemedText>
           </View>
         )}
@@ -465,6 +509,21 @@ export default function MatchScreen() {
       <ConfirmDialog
         visible={playing && !!victory && dialog === null && !showHandoff && editing === null}
         title={victoryTitle}
+        titleContent={
+          victory ? (
+            victory.length > 1 ? (
+              <>
+                Empate entre{' '}
+                <InlinePlayerNames names={victory.map(namedScore)} lastSeparator=" e " />. Encerrar
+                partida?
+              </>
+            ) : (
+              <>
+                <InlinePlayerName {...namedScore(victory[0])} /> venceu, encerrar partida?
+              </>
+            )
+          ) : undefined
+        }
         message="Você pode encerrar agora ou continuar jogando."
         confirmLabel="Encerrar partida"
         cancelLabel="Continuar jogando"
@@ -500,7 +559,10 @@ export default function MatchScreen() {
         scorer={hitKey !== null ? label(hitKey) : null}
         points={config.hitPoints ?? 1}
         holder={holderText}
-        next={nextText}
+        next={next?.name ?? ''}
+        holderColor={holderColor}
+        nextColor={next?.color}
+        scorerColor={hitKey === null ? undefined : scoreColors[hitKey]}
         roundToClose={lastOfRound ? currentRoundNumber(score) : null}
         onChoose={(choice) => requestRoundAction({ type: 'pass', ...choice })}
         onCancel={() => setDialog(null)}
@@ -536,6 +598,7 @@ export default function MatchScreen() {
               <PrimaryButton
                 key={key}
                 label={label(key)}
+                markerColor={scoreColors[key]}
                 icon="trophy-outline"
                 size="medium"
                 onPress={() => {
@@ -585,7 +648,8 @@ export default function MatchScreen() {
         <View style={styles.modalContainer}>
           <View style={[styles.dialog, { backgroundColor: theme.background }]}>
             <ThemedText type="subtitle">
-              Pontos de {editing ? label(editing) : ''} na rodada {currentRoundNumber(score)}
+              Pontos de {editing && <InlinePlayerName {...namedScore(editing)} />} na rodada{' '}
+              {currentRoundNumber(score)}
             </ThemedText>
             <TextField
               value={editValue}
@@ -627,9 +691,12 @@ export default function MatchScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Passe o celular para
           </ThemedText>
-          <ThemedText type="title" style={styles.turnName}>
-            {holderText}
-          </ThemedText>
+          <View style={styles.markedTurn}>
+            <PlayerColorMark color={holderColor} />
+            <ThemedText type="title" style={styles.turnName}>
+              {holderText}
+            </ThemedText>
+          </View>
           <PrimaryButton label="Pronto" icon="check" onPress={() => setSeenTurn(turnNumber)} />
         </ThemedView>
       </Modal>
@@ -662,7 +729,14 @@ const styles = StyleSheet.create({
   turnCard: {
     alignItems: 'stretch',
   },
+  markedTurn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+  },
   turnName: {
+    flexShrink: 1,
     textAlign: 'center',
   },
   orderList: {
@@ -672,6 +746,9 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   orderChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     borderRadius: Spacing.four,

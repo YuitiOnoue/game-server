@@ -11,7 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 type PlayerRowProps = {
   index: number;
   name: string;
-  color: string;
+  color?: string;
   isFirst: boolean;
   isLast: boolean;
   /** Falso quando a remoção não é permitida (ex.: último jogador da sessão). */

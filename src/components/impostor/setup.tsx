@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -61,6 +62,7 @@ export function ImpostorSetup({
   notice?: string | null;
 }) {
   const db = useDatabase();
+  const colors = usePlayerColors(sessionId);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -152,7 +154,11 @@ export function ImpostorSetup({
         }
         master={
           <SegmentedControl
-            options={players.map((p) => ({ value: p.id, label: p.name }))}
+            options={players.map((p) => ({
+              value: p.id,
+              label: p.name,
+              markerColor: colors[p.id],
+            }))}
             value={config.masterId ?? undefined}
             onChange={(masterId) => update({ masterId })}
             accessibilityLabel="Mestre"

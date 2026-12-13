@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
+import { InlinePlayerNames } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { PlayerColors, Spacing } from '@/constants/theme';
 import type { ScoreKey } from '@/domain/scoring';
@@ -90,10 +91,11 @@ export function ScoreChart({
 
   const readout =
     selected === null
-      ? 'Toque no gráfico para ver os totais de uma rodada.'
-      : `${selected === 0 ? 'Início' : `Rodada ${selected}`}: ${series
-          .map((s) => `${s.name} ${values(s.key)[selected]}`)
-          .join(' · ')}`;
+      ? null
+      : series.map((s) => ({
+          name: `${s.name} ${values(s.key)[selected]}`,
+          color: s.color,
+        }));
 
   // Nomes no fim das linhas, afastados para não se sobreporem.
   const labelY = new Map<ScoreKey, number>();
@@ -110,7 +112,14 @@ export function ScoreChart({
   return (
     <View style={styles.container}>
       <ThemedText type="small" themeColor="textSecondary" accessibilityLiveRegion="polite">
-        {readout}
+        {readout ? (
+          <>
+            {selected === 0 ? 'Início' : `Rodada ${selected}`}:{' '}
+            <InlinePlayerNames names={readout} separator=" · " />
+          </>
+        ) : (
+          'Toque no gráfico para ver os totais de uma rodada.'
+        )}
       </ThemedText>
       <Pressable
         ref={area}

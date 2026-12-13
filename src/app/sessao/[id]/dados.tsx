@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
@@ -27,20 +27,21 @@ import {
   MAX_DICE_PER_TYPE,
   NUMBER_DIE_KEY,
   parseRangeBound,
-  PLAYERS_DIE_KEY,
   rollDice,
   sanitizeSelection,
   selectedDiceCount,
   type DiceSelection,
   type DieType,
 } from '@/domain/dice';
+import { InlinePlayerName } from '@/components/player-color-mark';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSessionDice } from '@/hooks/use-session-dice';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Subtítulo de cada opção: faixa dos dados padrão ou as faces do personalizado. */
 function describeDie(die: DieType): string {
+  if (die.playerIds) return `Sorteia um jogador: ${die.faces.join(', ')}`;
   if (die.key === 'coin') return 'Cara ou coroa';
-  if (die.key === PLAYERS_DIE_KEY) return `Sorteia um jogador: ${die.faces.join(', ')}`;
   if (die.range) return `Sorteia um número de ${die.range.min} a ${die.range.max}`;
   if (die.key === LETTER_DIE.key) return 'Sorteia uma letra de A a Z';
   if (!die.key.startsWith('custom:')) return `1 a ${die.faces.length}`;
@@ -98,6 +99,7 @@ export default function DiceScreen() {
   const params = { id: String(sessionId) };
 
   const dice = useSessionDice(db, sessionId);
+  const colors = usePlayerColors(sessionId);
 
   // A seleção fica salva na sessão e continua escolhida ao voltar do resultado.
   const [rawSelection, setRawSelection] = useState<DiceSelection>(() =>
@@ -162,8 +164,24 @@ export default function DiceScreen() {
                       />
                     )}
                   </View>
-                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-                    {describeDie(die)}
+                  <ThemedText
+                    type="small"
+                    themeColor="textSecondary"
+                    numberOfLines={2}
+                    accessibilityLabel={die.playerIds ? describeDie(die) : undefined}>
+                    {die.playerIds ? (
+                      <>
+                        Sorteia um jogador:{' '}
+                        {die.faces.map((name, i) => (
+                          <Fragment key={name}>
+                            {i > 0 ? ', ' : ''}
+                            <InlinePlayerName name={name} color={colors[die.playerIds![i]]} />
+                          </Fragment>
+                        ))}
+                      </>
+                    ) : (
+                      describeDie(die)
+                    )}
                   </ThemedText>
                 </View>
                 <Stepper

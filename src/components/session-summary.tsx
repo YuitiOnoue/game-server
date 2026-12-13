@@ -1,5 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
+import { InlinePlayerName } from '@/components/player-color-mark';
+import { MarkedParticipantText } from '@/components/participant-text';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import type { SessionSummary } from '@/domain/summary';
@@ -8,7 +11,13 @@ import { useTheme } from '@/hooks/use-theme';
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** Resumo da sessão: resultado de cada partida e placar geral (RF-01.8). */
-export function SessionSummaryView({ summary }: { summary: SessionSummary }) {
+export function SessionSummaryView({
+  summary,
+  colors,
+}: {
+  summary: SessionSummary;
+  colors: PlayerColorMap;
+}) {
   const theme = useTheme();
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -22,11 +31,20 @@ export function SessionSummaryView({ summary }: { summary: SessionSummary }) {
               <ThemedText
                 themeColor={m.finished ? 'text' : 'textSecondary'}
                 accessibilityLabel={`Partida ${m.number}: ${m.text}`}>
-                Partida {m.number}: {m.text}
+                Partida {m.number}:{' '}
+                {m.textParts ? (
+                  <MarkedParticipantText parts={m.textParts} colors={colors} />
+                ) : (
+                  m.text
+                )}
               </ThemedText>
               {m.placement ? (
                 <ThemedText type="small" themeColor="textSecondary">
-                  {m.placement}
+                  {m.placementParts ? (
+                    <MarkedParticipantText parts={m.placementParts} colors={colors} />
+                  ) : (
+                    m.placement
+                  )}
                 </ThemedText>
               ) : null}
             </View>
@@ -47,7 +65,9 @@ export function SessionSummaryView({ summary }: { summary: SessionSummary }) {
                     style={styles.row}
                     accessible
                     accessibilityLabel={`${s.name}: ${text}`}>
-                    <ThemedText style={styles.grow}>{s.name}</ThemedText>
+                    <ThemedText style={styles.grow}>
+                      <InlinePlayerName name={s.name} color={colors[s.playerId]} />
+                    </ThemedText>
                     <ThemedText themeColor="textSecondary">{text}</ThemedText>
                   </View>
                 );

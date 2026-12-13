@@ -59,6 +59,19 @@ export const players = sqliteTable(
 export type Session = typeof sessions.$inferSelect;
 export type Player = typeof players.$inferSelect;
 
+/** RF-01.15: a cor fica na sessão para identificar também jogadores que já saíram. */
+export const playerColors = sqliteTable(
+  'player_colors',
+  {
+    playerId: integer('player_id').primaryKey(),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    slot: integer('slot').notNull(),
+  },
+  (table) => [index('player_colors_session_idx').on(table.sessionId)],
+);
+
 /** Configuração do sorteio salva por sessão, inclusive as restrições (RF-02.5). */
 export const teamDrawSettings = sqliteTable('team_draw_settings', {
   sessionId: integer('session_id')

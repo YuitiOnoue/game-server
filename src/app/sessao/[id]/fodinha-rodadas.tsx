@@ -12,6 +12,8 @@ import { fodinhaGames } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { formatLivesDelta } from '@/domain/fodinha';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { usePlayerColors } from '@/hooks/use-player-colors';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { useTheme } from '@/hooks/use-theme';
 
 /** FOD-04: rodadas fechadas da Fodinha, da mais recente para a primeira. Só consulta. */
@@ -21,6 +23,7 @@ export default function FodinhaRoundsScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const game = useDbQuery(
     () => fodinhaGameQuery(db, sessionId).get() ?? null,
     [fodinhaGames],
@@ -61,7 +64,7 @@ export default function FodinhaRoundsScreen() {
                 style={styles.row}
                 accessibilityLabel={`${result.name}: apostou ${result.bet}, vidas ${formatLivesDelta(result.livesDelta)}`}>
                 <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
-                  {result.name}
+                  <InlinePlayerName name={result.name} color={colors[result.playerId]} />
                 </ThemedText>
                 <ThemedText style={styles.number}>{result.bet}</ThemedText>
                 <ThemedText

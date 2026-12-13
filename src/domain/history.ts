@@ -9,8 +9,10 @@ import type { FodinhaFinalLives } from './fodinha';
 import { winnersOf, winReasonText, type ImpostorGame } from './impostor';
 import { competitorPlayers, joinNames, type MatchState } from './match';
 import { ordinal } from './placement';
-import { matchOutcome, STOPPED_TEXT } from './summary';
+import { externalOutcomeParts, matchOutcome, STOPPED_TEXT } from './summary';
 import { teamName, type PlayerId } from './teams';
+import { playerKey, teamKey } from './scoring';
+import { joinParticipantText, type ParticipantText } from './participant-text';
 
 /** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Nova partida). */
 export const FREE_MATCH_LABEL = 'Partida livre';
@@ -30,6 +32,9 @@ export type HistoryEntry = {
   game: string;
   /** Ex.: "Ana venceu", "Inocentes venceram", "Time 2 venceu". */
   result: string;
+  resultParts?: ParticipantText;
+  detailParts?: ParticipantText[];
+  participantIds?: PlayerId[];
   /** Colocação ou detalhes do resultado, uma linha cada. */
   details: string[];
   /** Nomes de quem jogou, na ordem da partida. */
@@ -49,7 +54,7 @@ export function matchHistoryEntry(
   const { state } = match;
   const allNames = { ...state.departed, ...names };
   const ids = [...new Set(state.score.competitors.flatMap((k) => competitorPlayers(k, state)))];
-  const { text, placement } = matchOutcome(state, names);
+  const { text, placement, textParts, placementParts } = matchOutcome(state, names);
   return {
     key: `match-${origin.id}`,
     kind: 'match',
@@ -57,6 +62,9 @@ export function matchHistoryEntry(
     at: origin.at,
     game: match.gameName ?? FREE_MATCH_LABEL,
     result: text,
+    resultParts: textParts,
+    detailParts: placement ? [placementParts] : [],
+    participantIds: ids,
     details: placement ? [placement] : [],
     participants: ids.map((id) => nameOf(allNames, id)),
   };
@@ -76,6 +84,19 @@ export function impostorHistoryEntry(
     ? `${impostorsWon ? 'Impostores' : 'Inocentes'} venceram: ${joinNames(winnersOf(game).map(label))}`
     : STOPPED_TEXT;
   const impostors = game.impostors.map(label);
+  const participant = (id: PlayerId) => ({ key: playerKey(id), name: label(id) });
+  const joined = (ids: readonly PlayerId[]) =>
+    joinParticipantText(
+      ids.map((id) => [participant(id)]),
+      ', ',
+      ' e ',
+    );
+  const reason =
+    game.result?.reason === 'wordGuessed' && game.result.guesserId != null
+      ? [participant(game.result.guesserId), ' (impostor) acertou a palavra']
+      : game.result
+        ? [winReasonText(game.result, label)]
+        : null;
   return {
     key: `impostor-${origin.id}`,
     kind: 'impostor',
@@ -83,6 +104,14 @@ export function impostorHistoryEntry(
     at: origin.at,
     game: IMPOSTOR_LABEL,
     result: outcome,
+    resultParts: game.result
+      ? [`${impostorsWon ? 'Impostores' : 'Inocentes'} venceram: `, ...joined(winnersOf(game))]
+      : undefined,
+    participantIds: game.participants,
+    detailParts: [
+      ...(reason ? [reason] : []),
+      [`${impostors.length > 1 ? 'Impostores' : 'Impostor'}: `, ...joined(game.impostors)],
+    ],
     details: [
       ...(game.result ? [winReasonText(game.result, label)] : []),
       `${impostors.length > 1 ? 'Impostores' : 'Impostor'}: ${joinNames(impostors)}`,
@@ -101,6 +130,23 @@ export function externalHistoryEntry(origin: Origin, result: ExternalResult): Hi
     at: origin.at,
     game: gameLabel(result),
     result: outcomeText(result),
+    resultParts: externalOutcomeParts(result),
+    participantIds: result.teams.flat().map((m) => m.playerId),
+    detailParts: result.teams.flatMap((team, i) =>
+      team.length === 0
+        ? []
+        : [
+            [
+              { key: teamKey(i), name: teamName(i) },
+              ': ',
+              ...joinParticipantText(
+                team.map((m) => [{ key: playerKey(m.playerId), name: m.name }]),
+                ', ',
+                ' e ',
+              ),
+            ],
+          ],
+    ),
     details: result.teams.flatMap((team, i) =>
       team.length > 0 ? [`${teamName(i)}: ${joinNames(team.map((m) => m.name))}`] : [],
     ),
@@ -117,6 +163,8 @@ export function fodinhaHistoryEntry(
   result: { lives: FodinhaFinalLives[]; rounds: number; stopped?: boolean },
 ): HistoryEntry {
   const { lives } = result;
+  const ordered = [...lives].sort((a, b) => a.playerId - b.playerId);
+  const participant = (p: FodinhaFinalLives) => ({ key: playerKey(p.playerId), name: p.name });
   const roundsText = result.rounds === 1 ? '1 rodada' : `${result.rounds} rodadas`;
   if (result.stopped) {
     return {
@@ -126,17 +174,30 @@ export function fodinhaHistoryEntry(
       at: origin.at,
       game: FODINHA_LABEL,
       result: STOPPED_TEXT,
+      participantIds: ordered.map((p) => p.playerId),
+      detailParts: lives.length
+        ? [
+            [
+              'Vidas: ',
+              ...joinParticipantText(
+                lives.map((p) => [participant(p), ` ${p.lives}`]),
+                ' · ',
+              ),
+            ],
+          ]
+        : [],
       details: [
         ...(lives.length > 0
           ? [`Vidas: ${lives.map((p) => `${p.name} ${p.lives}`).join(' · ')}`]
           : []),
         roundsText,
       ],
-      participants: [...lives].sort((a, b) => a.playerId - b.playerId).map((p) => p.name),
+      participants: ordered.map((p) => p.name),
     };
   }
   const best = lives[0]?.lives;
-  const leaders = lives.filter((p) => p.lives === best).map((p) => p.name);
+  const leadingPlayers = lives.filter((p) => p.lives === best);
+  const leaders = leadingPlayers.map((p) => p.name);
   const placement = lives
     .map((p) => {
       const position = lives.findIndex((q) => q.lives === p.lives) + 1;
@@ -155,8 +216,34 @@ export function fodinhaHistoryEntry(
         : leaders.length === 1
           ? `${leaders[0]} venceu`
           : `Empate: ${joinNames(leaders)}`,
+    participantIds: ordered.map((p) => p.playerId),
+    resultParts:
+      leaders.length === 1
+        ? [participant(leadingPlayers[0]), ' venceu']
+        : leaders.length > 1
+          ? [
+              'Empate: ',
+              ...joinParticipantText(
+                leadingPlayers.map((p) => [participant(p)]),
+                ', ',
+                ' e ',
+              ),
+            ]
+          : undefined,
+    detailParts: placement
+      ? [
+          joinParticipantText(
+            lives.map((p) => [
+              `${ordinal(lives.findIndex((q) => q.lives === p.lives) + 1)} `,
+              participant(p),
+              ` (${livesText(p.lives)})`,
+            ]),
+            ' · ',
+          ),
+        ]
+      : [],
     details: [...(placement ? [placement] : []), roundsText],
-    participants: [...lives].sort((a, b) => a.playerId - b.playerId).map((p) => p.name),
+    participants: ordered.map((p) => p.name),
   };
 }
 

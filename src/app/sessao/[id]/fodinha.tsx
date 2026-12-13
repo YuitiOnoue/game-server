@@ -25,6 +25,8 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { MAX_COUNTER_VALUE, MIN_COUNTER_VALUE } from '@/domain/counters';
 import { betSum, fodinhaRows, MAX_FODINHA_BET, type FodinhaField } from '@/domain/fodinha';
+import { usePlayerColors } from '@/hooks/use-player-colors';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Fodinha: vidas e apostas de cada jogador, marcadas pelo mestre (FOD-02 a FOD-06). */
@@ -33,6 +35,7 @@ export default function FodinhaScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const colors = usePlayerColors(sessionId);
   const [confirmEnd, setConfirmEnd] = useState(false);
 
   const game = useDbQuery(
@@ -113,9 +116,12 @@ export default function FodinhaScreen() {
             key={row.playerId}
             style={[styles.card, { backgroundColor: theme.backgroundElement }]}
             accessibilityLabel={`Fodinha de ${row.name}`}>
-            <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
-              {row.name}
-            </ThemedText>
+            <View style={styles.playerHeader}>
+              <PlayerColorMark color={colors[row.playerId]} />
+              <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
+                {row.name}
+              </ThemedText>
+            </View>
             <View style={styles.counters}>
               <View style={styles.counter}>
                 <ThemedText type="small" themeColor="textSecondary">
@@ -217,7 +223,9 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     gap: Spacing.two,
   },
+  playerHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   name: {
+    flexShrink: 1,
     paddingHorizontal: Spacing.two,
   },
   counters: {

@@ -1,5 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
+import { InlinePlayerName } from '@/components/player-color-mark';
+import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { GuessFromList } from '@/components/impostor/word-list';
@@ -13,6 +15,7 @@ type EliminationProps = {
   game: ImpostorGame;
   notice: ImpostorNotice | null;
   nameOf: (id: PlayerId) => string;
+  colors: PlayerColorMap;
   /** IMP-05.4: resposta do "acertou a palavra?" (só na fase `guess`). */
   onAnswerGuess: (correct: boolean) => void;
   onContinue: () => void;
@@ -28,6 +31,7 @@ export function Elimination({
   game,
   notice,
   nameOf,
+  colors,
   onAnswerGuess,
   onContinue,
   onUndo,
@@ -46,8 +50,15 @@ export function Elimination({
 
   return (
     <>
-      <ThemedText type="subtitle" accessibilityRole="header">
-        {title}
+      <ThemedText type="subtitle" accessibilityRole="header" accessibilityLabel={title}>
+        {playerId == null ? (
+          title
+        ) : (
+          <>
+            <InlinePlayerName name={nameOf(playerId)} color={colors[playerId]} />
+            {notice?.via === 'guess' ? ' errou a palavra e saiu do jogo' : ' saiu do jogo'}
+          </>
+        )}
       </ThemedText>
       {playerId != null && notice?.via !== 'guess' && (
         <View

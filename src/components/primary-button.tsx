@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -11,6 +12,7 @@ export type ButtonIconName = ComponentProps<typeof MaterialCommunityIcons>['name
 
 type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
+  markerColor?: string;
   /**
    * Todo botão tem cor, para não se confundir com texto ou aviso (RNF-06):
    * `primary` azul cheio, `secondary` azul claro, `danger` vermelho claro para
@@ -32,6 +34,7 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
 /** Botão grande, pensado para uso em mesa (RNF-06). */
 export function PrimaryButton({
   label,
+  markerColor,
   variant = 'primary',
   size = 'large',
   icon,
@@ -80,6 +83,7 @@ export function PrimaryButton({
             importantForAccessibility="no-hide-descendants"
           />
         )}
+        {markerColor && <PlayerColorMark dot color={markerColor} outline={colors.fg} />}
         <ThemedText
           type="subtitle"
           style={[
