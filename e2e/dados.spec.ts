@@ -128,6 +128,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await createDie(page, 'Cor', ['Azul', 'Verde']);
     await add(page, 'Cor');
     await button(page, 'Jogar').click();
+    await expect(page).toHaveURL(/\/jogada(?:\?|$)/);
     await page.goBack();
 
     await button(page, 'Editar dado Cor').click();
@@ -155,12 +156,12 @@ test.describe('Dados e moeda (RF-06)', () => {
 
     await add(page, 'd4');
     await button(page, 'Jogar').click();
-    await expect(button(page, 'Rolar novamente')).toBeVisible();
+    await expect(page).toHaveURL(/\/jogada(?:\?|$)/);
     await page.goBack();
     await button(page, 'Zerar').click();
     await add(page, 'Moeda');
     await button(page, 'Jogar').click();
-    await expect(button(page, 'Rolar novamente')).toBeVisible();
+    await expect(page).toHaveURL(/\/jogada(?:\?|$)/);
     await page.goBack();
 
     await button(page, 'Histórico de jogadas').click();
