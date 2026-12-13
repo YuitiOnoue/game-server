@@ -169,6 +169,13 @@
       "when": 1797165469447,
       "tag": "0023_player_colors",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797176474650,
+      "tag": "0024_multiple_results_per_draw",
+      "breakpoints": true
     }
   ]
 }

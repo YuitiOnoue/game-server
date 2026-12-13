@@ -47,7 +47,7 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
     [externalResults],
     draw.id,
   );
-  const block = registerBlock({ hasDraw: true, hasActiveMatch, hasResult: result !== null });
+  const block = registerBlock({ hasDraw: true, hasActiveMatch });
 
   const register = (winnerTeam: number | null) => {
     const res = registerExternalResult(db, sessionId, { gameName, winnerTeam });
@@ -85,7 +85,7 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
       {block === null && !open && (
         <PrimaryButton
           icon={ACTION_ICONS.vitoria}
-          label="Informar resultado"
+          label={result ? 'Informar novo resultado' : 'Informar resultado'}
           variant="secondary"
           size="medium"
           onPress={() => setOpen(true)}

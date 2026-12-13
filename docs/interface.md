@@ -22,6 +22,8 @@ Item que não existe mais (link antigo, já excluído) mostra `NotFound`. Formul
 
 Tela inicial e menu da sessão.
 
+- No menu da sessão, o card **Último sorteio** mostra o resultado mais recente e permite desfazê-lo ou informar outro com os mesmos times (RF-02.10).
+
 - **Cabeçalho:** nenhum na tela inicial; no menu da sessão, o nome da sessão, sem seta (sair é pelo botão "Sair da sessão", RF-01.14).
 - **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
 - **Rodapé:** as abas do menu da sessão; na tela inicial, só a versão.

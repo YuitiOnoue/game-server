@@ -310,7 +310,7 @@ export const impostorWords = sqliteTable(
 );
 
 /**
- * Resultados de jogos fora do app (RF-02.10). Um por sorteio: `drawId` aponta para o
+ * Resultados de jogos fora do app (RF-02.10). `drawId` aponta para o
  * sorteio em que foi registrado e vira nulo quando um novo sorteio substitui aquele,
  * o que encerra o prazo do desfazer. Os times ficam guardados para o resumo (RF-01.8).
  */
@@ -332,7 +332,7 @@ export const externalResults = sqliteTable(
   },
   (table) => [
     index('external_results_session_idx').on(table.sessionId),
-    uniqueIndex('external_results_draw_unique').on(table.drawId),
+    index('external_results_draw_idx').on(table.drawId),
   ],
 );
 
