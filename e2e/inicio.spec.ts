@@ -9,8 +9,12 @@ test('tema escolhido na tela inicial vale para o app e fica salvo (RNF-11)', asy
   await expect(page.getByRole('radio', { name: 'Automático' })).toBeChecked();
   await expect(title).toHaveCSS('color', 'rgb(0, 0, 0)');
 
+  const note = page.getByText(/^\*[a-z]/);
+  const initialNote = await note.innerText();
   await page.getByRole('radio', { name: 'Escuro' }).click();
   await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
+
+  await expect(note).toHaveText(initialNote);
 
   // Continua escuro depois de reabrir, mesmo com o aparelho no modo claro.
   await openHome(page);
@@ -35,7 +39,7 @@ test('tela inicial cabe e rola em celular pequeno, sem o título atrás dos bot�
   const subtitle = page.getByText(
     'Sorteio de times, rolagem de dados, roleta e mais para sua mesa*',
   );
-  const note = await page.getByText('*amigos não inclusos', { exact: true }).boundingBox();
+  const note = await page.getByText(/^\*[a-z]/).boundingBox();
   const subtitleBox = await subtitle.boundingBox();
   const newSession = await page.getByRole('button', { name: 'Nova sessão' }).boundingBox();
   expect(title!.y).toBeGreaterThanOrEqual(0);
