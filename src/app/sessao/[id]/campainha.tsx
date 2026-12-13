@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useReducer } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: 16,
     gap: Spacing.one,
-    touchAction: 'none',
+    ...(Platform.OS === 'web' && { touchAction: 'none' as const }),
   },
   label: {
     fontSize: 26,
