@@ -50,8 +50,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
   test('avisa de versão nova e atualiza ao tocar em Atualizar', async ({ page }) => {
     await openWeb(page);
     await createSession(page, 'Mesa antes da atualização', ['Ana']);
-    await leaveSession(page);
-    await page.reload();
+    await page.goto(WEB);
     await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Nova versão disponível.')).toHaveCount(0);
 
@@ -63,7 +62,10 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
         navigator.serviceWorker.getRegistration().then((registration) => registration?.update()),
       );
       await expect(page.getByText('Nova versão disponível.')).toBeVisible({ timeout: 30_000 });
-      await page.getByRole('button', { name: 'Atualizar' }).click();
+      await Promise.all([
+        page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
+        page.getByRole('button', { name: 'Atualizar' }).click(),
+      ]);
       await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
       await expect(page.getByText('Nova versão disponível.')).toHaveCount(0);
       await page.getByRole('button', { name: 'Retomar sessão' }).click();
