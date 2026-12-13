@@ -36,11 +36,10 @@ describe('resultado de jogo fora do app (RF-02.10)', () => {
     expect(selectableTeams([[1], [], [3]])).toEqual([0, 2]);
   });
 
-  it('bloqueia sem sorteio, com resultado já registrado ou com partida em andamento', () => {
-    const base = { hasDraw: true, hasActiveMatch: false, hasResult: false };
+  it('bloqueia sem sorteio ou com partida em andamento', () => {
+    const base = { hasDraw: true, hasActiveMatch: false };
     expect(registerBlock(base)).toBeNull();
     expect(registerBlock({ ...base, hasDraw: false })).toBe('noDraw');
-    expect(registerBlock({ ...base, hasResult: true })).toBe('alreadyRegistered');
     expect(registerBlock({ ...base, hasActiveMatch: true })).toBe('activeMatch');
   });
 

@@ -27,10 +27,19 @@ test.describe('Resultado de jogo fora do app (RF-02.10)', () => {
     await expect(page.getByText('Sortear novos times?')).toBeVisible();
     await page.getByRole('button', { name: 'Agora não' }).click();
     await expect(page.getByLabel('Resultado: Futebol, Time 2 venceu')).toBeVisible();
-    // Só um resultado por sorteio.
-    await expect(page.getByRole('button', { name: 'Informar resultado' })).toHaveCount(0);
 
-    // Desfazer libera o registro de novo.
+    await page.getByRole('button', { name: 'Informar novo resultado' }).click();
+    // Envie os dois cliques ao mesmo botão para não atingir o diálogo que abre por cima.
+    await page.getByRole('button', { name: 'Time 1 venceu' }).evaluate((button) => {
+      if (!(button instanceof HTMLElement)) throw new Error('Botão de vitória inválido');
+      button.click();
+      button.click();
+    });
+    await page.getByRole('button', { name: 'Agora não' }).click();
+    await expect(page.getByLabel('Resultado: Jogo fora do app, Time 1 venceu')).toBeVisible();
+    await page.getByRole('button', { name: 'Desfazer resultado' }).click();
+    await expect(page.getByLabel('Resultado: Futebol, Time 2 venceu')).toBeVisible();
+
     await page.getByRole('button', { name: 'Desfazer resultado' }).click();
     await expect(page.getByLabel(/^Resultado:/)).toHaveCount(0);
 
