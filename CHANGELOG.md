@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.26.0
+
+- A versão web abre no Safari em navegação privada, avisando que não salva.
+- Ajuste os pontos de todos ao fechar a rodada, sem perder os pontos já lançados.
+- Exporta partidas em memória mesmo offline, antes de recarregar ou atualizar.
+- Preserva os dados ao preparar o banco no navegador depois de uma atualização.
+
 ## 0.25.0
 
 - Impostor online: cada um escreve a palavra no próprio celular.
