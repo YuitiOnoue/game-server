@@ -279,6 +279,7 @@ export default function DrawCharactersScreen() {
               {missing.length > 0 && (
                 <>
                   <Notice
+                    accessibilityLabel={`Sem personagens na lista: ${missing.map((p) => p.name).join(', ')}. Informe na lista ou desmarque.`}
                     text={
                       <>
                         Sem personagens na lista:{' '}

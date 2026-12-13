@@ -22,7 +22,7 @@ test.describe('Sortear personagens (RF-16)', () => {
     await page.getByRole('button', { name: 'Criar lista' }).click();
 
     // Duda não está na lista: o sorteio avisa e pede para informar.
-    await expect(visibleText(page, /Sem personagens na lista: Duda/)).toBeVisible();
+    await expect(page.getByLabel(/Sem personagens na lista: Duda/)).toBeVisible();
     await page
       .getByRole('button', { name: 'Sortear personagens' })
       .filter({ visible: true })
