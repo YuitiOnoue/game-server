@@ -54,6 +54,11 @@ export default function FodinhaRoundsScreen() {
               <ThemedText type="small" themeColor="textSecondary" style={styles.number}>
                 Apostou
               </ThemedText>
+              {round.results.some((result) => result.roundsMade !== undefined) && (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.number}>
+                  Rounds feitos
+                </ThemedText>
+              )}
               <ThemedText type="small" themeColor="textSecondary" style={styles.number}>
                 Vidas
               </ThemedText>
@@ -62,11 +67,14 @@ export default function FodinhaRoundsScreen() {
               <View
                 key={result.playerId}
                 style={styles.row}
-                accessibilityLabel={`${result.name}: apostou ${result.bet}, vidas ${formatLivesDelta(result.livesDelta)}`}>
+                accessibilityLabel={`${result.name}: apostou ${result.bet}${result.roundsMade === undefined ? '' : `, rounds feitos ${result.roundsMade}`}, vidas ${formatLivesDelta(result.livesDelta)}`}>
                 <ThemedText type="smallBold" numberOfLines={1} style={styles.name}>
                   <InlinePlayerName name={result.name} color={colors[result.playerId]} />
                 </ThemedText>
                 <ThemedText style={styles.number}>{result.bet}</ThemedText>
+                {result.roundsMade !== undefined && (
+                  <ThemedText style={styles.number}>{result.roundsMade}</ThemedText>
+                )}
                 <ThemedText
                   style={styles.number}
                   themeColor={result.livesDelta < 0 ? 'danger' : undefined}>
@@ -108,7 +116,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   number: {
-    width: 72,
+    width: 60,
     textAlign: 'right',
     fontVariant: ['tabular-nums'],
   },

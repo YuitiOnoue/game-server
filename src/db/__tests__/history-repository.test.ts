@@ -137,7 +137,7 @@ it('guarda a Fodinha ao encerrar, com a colocação por vidas (RF-09.4)', () => 
   startFodinha(db, sessionId, 3);
   adjustFodinhaValue(db, sessionId, ids[0], 'lives', -2);
   adjustFodinhaValue(db, sessionId, ids[2], 'lives', -1);
-  closeFodinhaRound(db, sessionId);
+  closeFodinhaRound(db, sessionId, Object.fromEntries(ids.map((id) => [id, 0])));
   endFodinha(db, sessionId);
   expect(loadHistory(db, sessionId)[0]).toMatchObject({
     kind: 'fodinha',

@@ -128,6 +128,8 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      Nova partida com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
    ├─ Nova partida com "Fodinha" (2+ jogadores) ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
    │      ├─ ícone de tabela no topo ──► [Rodadas da Fodinha]
+   │      ├─ "Ajustes" ──► diálogo de contabilização de vidas
+   │      ├─ "Fechar rodada" (automático) ──► diálogo de apuração
    │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► seta do topo ──► [Tela de dados]

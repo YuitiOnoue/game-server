@@ -3,9 +3,12 @@ import { eq } from 'drizzle-orm';
 import {
   adjustFodinha,
   closeRound,
+  changeFodinhaMode,
+  fodinhaMode,
   createFodinha,
   fodinhaFinalLives,
   type FodinhaField,
+  type FodinhaMode,
   type FodinhaPlayer,
   type FodinhaState,
 } from '../domain/fodinha';
@@ -26,9 +29,14 @@ export function fodinhaGameQuery(db: Database, sessionId: number) {
  * FOD-01.2: começa a Fodinha com as vidas iniciais. Se já houver uma em andamento,
  * ela continua como está.
  */
-export function startFodinha(db: Database, sessionId: number, initialLives: number): void {
+export function startFodinha(
+  db: Database,
+  sessionId: number,
+  initialLives: number,
+  mode: FodinhaMode = 'automatic',
+): void {
   db.insert(fodinhaGames)
-    .values({ sessionId, state: createFodinha(initialLives), previous: null })
+    .values({ sessionId, state: createFodinha(initialLives, mode), previous: null })
     .onConflictDoNothing()
     .run();
 }
@@ -45,8 +53,10 @@ function update(
     const players = sessionPlayersQuery(tx, sessionId)
       .all()
       .map((p) => ({ id: p.id, name: p.name }));
+    const state = change(row.state, players);
+    if (state === row.state) return;
     tx.update(fodinhaGames)
-      .set({ state: change(row.state, players), previous: row.state })
+      .set({ state, previous: row.state })
       .where(eq(fodinhaGames.sessionId, sessionId))
       .run();
   });
@@ -64,8 +74,27 @@ export function adjustFodinhaValue(
 }
 
 /** FOD-03: fecha a rodada com os jogadores atuais da sessão. */
-export function closeFodinhaRound(db: Database, sessionId: number): void {
-  update(db, sessionId, (state, players) => closeRound(state, players));
+export function closeFodinhaRound(
+  db: Database,
+  sessionId: number,
+  roundsMade?: Readonly<Partial<Record<number, number>>>,
+): void {
+  update(db, sessionId, (state, players) => closeRound(state, players, roundsMade));
+}
+
+/** FOD-02: ajustes não substituem a última jogada disponível para desfazer. */
+export function setFodinhaMode(db: Database, sessionId: number, mode: FodinhaMode): void {
+  db.transaction((tx) => {
+    const row = fodinhaGameQuery(tx, sessionId).get();
+    if (!row || fodinhaMode(row.state) === mode) return;
+    tx.update(fodinhaGames)
+      .set({
+        state: changeFodinhaMode(row.state, mode),
+        previous: row.previous ? changeFodinhaMode(row.previous, mode) : null,
+      })
+      .where(eq(fodinhaGames.sessionId, sessionId))
+      .run();
+  });
 }
 
 /** FOD-05: volta ao estado antes da última ação (um nível só). */

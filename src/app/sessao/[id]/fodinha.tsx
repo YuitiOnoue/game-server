@@ -7,6 +7,7 @@ import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
@@ -18,13 +19,23 @@ import {
   closeFodinhaRound,
   endFodinha,
   fodinhaGameQuery,
+  setFodinhaMode,
   undoFodinha,
 } from '@/db/fodinha-repository';
 import { fodinhaGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { MAX_COUNTER_VALUE, MIN_COUNTER_VALUE } from '@/domain/counters';
-import { betSum, fodinhaRows, MAX_FODINHA_BET, type FodinhaField } from '@/domain/fodinha';
+import {
+  betSum,
+  fodinhaMode,
+  fodinhaRows,
+  fodinhaSettlement,
+  formatLivesDelta,
+  MAX_FODINHA_BET,
+  type FodinhaField,
+  type FodinhaMode,
+} from '@/domain/fodinha';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,6 +48,10 @@ export default function FodinhaScreen() {
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmRound, setConfirmRound] = useState(false);
+  const [settings, setSettings] = useState(false);
+  const [mode, setMode] = useState<FodinhaMode>('manual');
+  const [made, setMade] = useState<Record<number, number>>({});
 
   const game = useDbQuery(
     () => fodinhaGameQuery(db, sessionId).get() ?? null,
@@ -55,6 +70,15 @@ export default function FodinhaScreen() {
   const sum = betSum(game.state, players);
   const adjust = (playerId: number, field: FodinhaField, delta: number) =>
     adjustFodinhaValue(db, sessionId, playerId, field, delta);
+
+  const openRound = () => {
+    if (fodinhaMode(game.state) === 'manual') {
+      closeFodinhaRound(db, sessionId);
+      return;
+    }
+    setMade(Object.fromEntries(rows.map((row) => [row.playerId, 0])));
+    setConfirmRound(true);
+  };
 
   const end = () => {
     setConfirmEnd(false);
@@ -152,6 +176,16 @@ export default function FodinhaScreen() {
             </View>
           </View>
         ))}
+        <PrimaryButton
+          label="Ajustes"
+          icon="cog-outline"
+          variant="secondary"
+          size="medium"
+          onPress={() => {
+            setMode(fodinhaMode(game.state));
+            setSettings(true);
+          }}
+        />
       </ScrollView>
 
       <ScreenFooter>
@@ -174,12 +208,79 @@ export default function FodinhaScreen() {
             onPress={() => setConfirmEnd(true)}
           />
         </View>
-        <PrimaryButton
-          label="Fechar rodada"
-          icon="check-circle-outline"
-          onPress={() => closeFodinhaRound(db, sessionId)}
-        />
+        <PrimaryButton label="Fechar rodada" icon="check-circle-outline" onPress={openRound} />
       </ScreenFooter>
+
+      <ConfirmDialog
+        visible={settings}
+        title="Salvar ajustes?"
+        confirmLabel="Salvar"
+        onConfirm={() => {
+          setFodinhaMode(db, sessionId, mode);
+          setSettings(false);
+        }}
+        onCancel={() => setSettings(false)}>
+        <SegmentedControl
+          label="Contabilização de vidas"
+          accessibilityLabel="Contabilização de vidas"
+          options={[
+            { value: 'manual', label: 'Manual', description: 'Ajuste as vidas à mão.' },
+            {
+              value: 'automatic',
+              label: 'Automática',
+              description: 'Desconte a diferença entre a aposta e os rounds feitos.',
+            },
+          ]}
+          value={mode}
+          onChange={setMode}
+        />
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        visible={confirmRound}
+        title="Fechar rodada?"
+        confirmLabel="Fechar rodada"
+        message="Informe os rounds feitos por cada jogador."
+        onConfirm={() => {
+          closeFodinhaRound(db, sessionId, made);
+          setConfirmRound(false);
+        }}
+        onCancel={() => setConfirmRound(false)}>
+        {rows.map((row) => {
+          const result = made[row.playerId] ?? 0;
+          const settlement = fodinhaSettlement(row.lives, row.bet, result);
+          return (
+            <View
+              key={row.playerId}
+              style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <View style={styles.playerHeader}>
+                <PlayerColorMark color={colors[row.playerId]} />
+                <ThemedText type="smallBold">{row.name}</ThemedText>
+              </View>
+              <ThemedText type="small">Aposta: {row.bet}</ThemedText>
+              <View style={styles.counter}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Rounds feitos
+                </ThemedText>
+                <Stepper
+                  value={result}
+                  min={0}
+                  max={MAX_FODINHA_BET}
+                  label={`rounds feitos de ${row.name}`}
+                  compact
+                  onChange={(value) =>
+                    setMade((current) => ({ ...current, [row.playerId]: value }))
+                  }
+                />
+              </View>
+              <ThemedText themeColor={settlement.penalty > 0 ? 'danger' : undefined}>
+                Penalidade: {formatLivesDelta(-settlement.penalty)} · Vidas: {row.lives} →{' '}
+                {settlement.lives}
+              </ThemedText>
+            </View>
+          );
+        })}
+      </ConfirmDialog>
 
       <ConfirmDialog
         visible={confirmEnd}

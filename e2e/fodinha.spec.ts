@@ -23,6 +23,33 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
     await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
   });
 
+  test('apuração automática, cancelamento e desfazer', async ({ page }) => {
+    await openFodinha(page);
+    await button(page, 'Começar Fodinha').click();
+    await button(page, 'Aumentar aposta de Ana').click();
+    await button(page, 'Aumentar aposta de Ana').click();
+    await button(page, 'Fechar rodada').click();
+    await button(page, 'Aumentar rounds feitos de Ana').click();
+    const dialog = page.getByRole('alert', { name: 'Fechar rodada?' });
+    await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(value(page, 'vidas de Ana')).toHaveText('5');
+    await button(page, 'Fechar rodada').click();
+    await expect(value(page, 'rounds feitos de Ana')).toHaveText('0');
+    await button(page, 'Aumentar rounds feitos de Ana').click();
+    await button(page, 'Aumentar rounds feitos de Bia').click();
+    await dialog.getByRole('button', { name: 'Fechar rodada', exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(value(page, 'vidas de Ana')).toHaveText('4');
+    await expect(value(page, 'vidas de Bia')).toHaveText('4');
+    await button(page, 'Rodadas').click();
+    await expect(page.getByLabel('Ana: apostou 2, rounds feitos 1, vidas −1')).toBeVisible();
+    await page.goBack();
+    await button(page, 'Desfazer').click();
+    await expect(value(page, 'vidas de Ana')).toHaveText('5');
+    await expect(value(page, 'aposta de Ana')).toHaveText('2');
+  });
+
   test('vidas e apostas, fechar rodada, rodadas, desfazer e encerrar', async ({ page }) => {
     await openFodinha(page);
     await button(page, 'Diminuir vidas iniciais').click();
@@ -38,6 +65,10 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
       page.getByLabel('Fodinha de Ana', { exact: true }).getByTestId('player-color-mark'),
     ).toHaveCSS('background-color', 'rgb(37, 125, 224)');
     await expect(value(page, 'aposta de Ana')).toHaveText('0');
+
+    await button(page, 'Ajustes').click();
+    await page.getByRole('radio', { name: 'Manual', exact: true }).click();
+    await button(page, 'Salvar').click();
 
     // Apostas e soma (FOD-02.4).
     await button(page, 'Aumentar aposta de Ana').click();

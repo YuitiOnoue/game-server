@@ -248,8 +248,8 @@ export default function NewMatchScreen() {
             <>
               <ThemedText type="small" themeColor="textSecondary">
                 O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
-                rodadas fechadas. As regras ficam com a mesa, e a Fodinha não entra no placar nem no
-                ranking.
+                rodadas fechadas. As vidas podem ser descontadas automaticamente ao fechar a rodada.
+                As demais regras ficam com a mesa, e a Fodinha não entra no placar nem no ranking.
               </ThemedText>
               {activeFodinha ? (
                 <ThemedText type="small" themeColor="textSecondary">
