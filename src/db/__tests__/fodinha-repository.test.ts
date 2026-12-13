@@ -8,6 +8,7 @@ import {
   endFodinha,
   fodinhaGameQuery,
   startFodinha,
+  setFodinhaMode,
   undoFodinha,
 } from '../fodinha-repository';
 import {
@@ -43,7 +44,7 @@ function idOf(name: string) {
 describe('fodinha-repository', () => {
   it('começa sem jogo e cria com as vidas iniciais (FOD-01.2)', () => {
     expect(fodinhaGameQuery(db, sessionId).get()).toBeUndefined();
-    startFodinha(db, sessionId, 3);
+    startFodinha(db, sessionId, 3, 'manual');
     expect(rows().map((r) => [r.name, r.lives, r.bet])).toEqual([
       ['Ana', 3, 0],
       ['Bia', 3, 0],
@@ -51,14 +52,14 @@ describe('fodinha-repository', () => {
   });
 
   it('começar de novo não apaga o jogo em andamento', () => {
-    startFodinha(db, sessionId, 3);
+    startFodinha(db, sessionId, 3, 'manual');
     adjustFodinhaValue(db, sessionId, idOf('Ana'), 'lives', -1);
-    startFodinha(db, sessionId, 7);
+    startFodinha(db, sessionId, 7, 'manual');
     expect(rows()[0].lives).toBe(2);
   });
 
   it('ajusta, fecha a rodada e desfaz um nível (FOD-02, FOD-03, FOD-05)', () => {
-    startFodinha(db, sessionId, 5);
+    startFodinha(db, sessionId, 5, 'manual');
     adjustFodinhaValue(db, sessionId, idOf('Bia'), 'bet', 2);
     adjustFodinhaValue(db, sessionId, idOf('Bia'), 'lives', -2);
     closeFodinhaRound(db, sessionId);
@@ -79,8 +80,27 @@ describe('fodinha-repository', () => {
     expect(rows()[1]).toMatchObject({ lives: 3, bet: 2 });
   });
 
+  it('fecha automaticamente e desfaz sem perder o modo escolhido', () => {
+    startFodinha(db, sessionId, 5);
+    const ana = idOf('Ana');
+    const bia = idOf('Bia');
+    adjustFodinhaValue(db, sessionId, ana, 'bet', 3);
+    adjustFodinhaValue(db, sessionId, ana, 'lives', -1);
+    closeFodinhaRound(db, sessionId, { [ana]: 1, [bia]: 2 });
+    expect(rows().map((r) => r.lives)).toEqual([2, 3]);
+    setFodinhaMode(db, sessionId, 'manual');
+    undoFodinha(db, sessionId);
+    const game = fodinhaGameQuery(db, sessionId).get()!;
+    expect(game.state.mode).toBe('manual');
+    expect(game.state.round).toBe(1);
+    expect(rows().map((r) => [r.lives, r.bet])).toEqual([
+      [4, 3],
+      [5, 0],
+    ]);
+  });
+
   it('segue os jogadores da sessão (FOD-06.3)', () => {
-    startFodinha(db, sessionId, 4);
+    startFodinha(db, sessionId, 4, 'manual');
     addPlayer(db, sessionId, 'Caio');
     expect(rows()[2]).toMatchObject({ name: 'Caio', lives: 4, bet: 0 });
     adjustFodinhaValue(db, sessionId, idOf('Bia'), 'bet', 1);
@@ -92,13 +112,13 @@ describe('fodinha-repository', () => {
   });
 
   it('encerrar tira o jogo da sessão (FOD-06.2)', () => {
-    startFodinha(db, sessionId, 5);
+    startFodinha(db, sessionId, 5, 'manual');
     endFodinha(db, sessionId);
     expect(fodinhaGameQuery(db, sessionId).get()).toBeUndefined();
   });
 
   it('some junto com a sessão excluída', () => {
-    startFodinha(db, sessionId, 5);
+    startFodinha(db, sessionId, 5, 'manual');
     archiveSession(db, sessionId);
     expect(deleteArchivedSession(db, sessionId)).toBe(true);
     expect(fodinhaGameQuery(db, sessionId).get()).toBeUndefined();
