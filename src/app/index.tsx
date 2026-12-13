@@ -1,7 +1,7 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -28,6 +28,26 @@ import type { ThemePreference } from '@/domain/theme-preference';
 import { useThemePreference } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 
+const FOOTNOTES = [
+  'amigos não inclusos',
+  'amigos vendidos separadamente',
+  'mesa também não inclusa',
+  'necessário ter amigos. estamos trabalhando nisso',
+  'não nos responsabilizamos por amizades desfeitas',
+  'a organização é por nossa conta. o caos é por sua conta',
+  'diversão sujeita à disponibilidade dos participantes',
+  'pode conter traços de competitividade',
+  'não elimina a necessidade de ler as regras',
+  'resultados podem variar de acordo com o caráter dos jogadores',
+  'não acompanha manual de convivência',
+  'compatível com amizades de todas as durações',
+  'o app é gratuito. a terapia depois, não',
+];
+
+// RNF-06: um sorteio por carregamento, mesmo se a tela for remontada.
+const launchNote = FOOTNOTES[Math.floor(Math.random() * FOOTNOTES.length)];
+const subscribeOnce = () => () => {};
+
 const THEME_OPTIONS = [
   { value: 'system', label: 'Automático' },
   { value: 'light', label: 'Claro' },
@@ -40,6 +60,12 @@ const appVersion = formatAppVersion(rawVersion, Application.nativeBuildVersion);
 
 /** Tela inicial (docs/requisitos/geral.md §7.1). */
 export default function HomeScreen() {
+  // O HTML estático e a primeira renderização web precisam coincidir.
+  const footnote = useSyncExternalStore(
+    subscribeOnce,
+    () => launchNote,
+    () => FOOTNOTES[0],
+  );
   const db = useDatabase();
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
@@ -72,9 +98,14 @@ export default function HomeScreen() {
             <ThemedText type="title" style={styles.center}>
               Auxiliar de Jogos
             </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.center}>
-              Times, dados e mais para a sua mesa.
-            </ThemedText>
+            <ThemedView style={styles.intro}>
+              <ThemedText themeColor="textSecondary" style={styles.center}>
+                Sorteio de times, rolagem de dados, roleta e mais para sua mesa*
+              </ThemedText>
+              <ThemedText themeColor="textSecondary" style={styles.footnote}>
+                *{footnote}
+              </ThemedText>
+            </ThemedView>
           </ThemedView>
 
           {/* Versão web: versão nova e aviso do iPhone (RF-15.7, RF-15.8). */}
@@ -171,6 +202,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.three,
+  },
+  intro: {
+    gap: Spacing.one,
+  },
+  footnote: {
+    textAlign: 'center',
+    fontSize: 12,
+    lineHeight: 16,
   },
   center: {
     textAlign: 'center',
