@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -155,4 +156,3 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
 });
-import { InlinePlayerName } from '@/components/player-color-mark';

@@ -18,7 +18,12 @@ import { addDictionaryWords } from '../dictionary-repository';
 import { listPresets } from '../presets-repository';
 import { playerColorsQuery } from '../player-colors-repository';
 import * as schema from '../schema';
-import { createSession, sessionPlayersQuery } from '../sessions-repository';
+import {
+  addPlayer,
+  createSession,
+  removePlayer,
+  sessionPlayersQuery,
+} from '../sessions-repository';
 import { getSetting, setSetting, THEME_PREFERENCE } from '../settings-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -96,6 +101,26 @@ describe('cópia de segurança (RF-15.9)', () => {
     restoreBackup(target, parseBackup(JSON.stringify(createBackup(source, null))));
     const id = createSession(target, 'Nova', ['Duda']);
     expect(id).toBe(3);
+  });
+
+  it('preserva a cor dos jogadores removidos após restaurar (RF-01.15)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const removed = sessionPlayersQuery(source, sessionId).all()[2];
+    removePlayer(source, sessionId, removed.id);
+
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(exported(source))));
+    addPlayer(target, sessionId, removed.name);
+
+    const newcomer = sessionPlayersQuery(target, sessionId).all()[2];
+    expect(newcomer.id).toBeGreaterThan(removed.id);
+    expect(playerColorsQuery(target, sessionId).all()).toEqual(
+      expect.arrayContaining([
+        { sessionId, playerId: removed.id, slot: 2 },
+        { sessionId, playerId: newcomer.id, slot: 3 },
+      ]),
+    );
   });
 
   it('aceita cópia de versão mais antiga, sem tabelas e campos que vieram depois', () => {
