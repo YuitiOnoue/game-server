@@ -25,16 +25,20 @@ jobs:
       PR_TITLE: ${{ github.event.pull_request.title }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       HEAD_REF: ${{ github.head_ref }}
-      BASE_REF: origin/${{ github.base_ref }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      # O primeiro pai do merge de teste é a base usada nesta execução do PR.
+      BASE_REF: HEAD^1
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: git fetch --depth=1 origin "${BASE_REF#origin/}"
       - run: node scripts/check-changes.mjs
       - name: Rótulo do tipo
-        if: always()
+        # O token de um PR de fork só tem leitura.
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
         run: |
           type="$(node -e "import('./scripts/lib/version.mjs').then(m => console.log(m.parseType(process.env.PR_TITLE) ?? ''))")"
           [ -z "$type" ] && exit 0
