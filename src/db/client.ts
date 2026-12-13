@@ -41,6 +41,11 @@ export function getDatabase(): Promise<Database> {
 
 let temporaryPromise: Promise<Database> | null = null;
 
+/** Recarregamentos automáticos precisam preservar a página enquanto o banco está na memória. */
+export function hasTemporaryDatabase(): boolean {
+  return temporaryPromise !== null;
+}
+
 /**
  * Banco vazio só na memória da página, para usar o app quando o navegador não deixa abrir
  * os dados salvos (RF-15.13). Tudo some ao fechar ou recarregar a página.

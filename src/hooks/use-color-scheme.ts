@@ -10,12 +10,14 @@ import {
 type ThemePreferenceValue = {
   preference: ThemePreference;
   setPreference: (preference: ThemePreference) => void;
+  reloadPreference: () => void;
 };
 
 /** Tema escolhido (RNF-11). Fora do provedor (ex.: tela de carregamento), segue o celular. */
 export const ThemePreferenceContext = createContext<ThemePreferenceValue>({
   preference: 'system',
   setPreference: () => {},
+  reloadPreference: () => {},
 });
 
 export function useThemePreference(): ThemePreferenceValue {

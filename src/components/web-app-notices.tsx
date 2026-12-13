@@ -1,6 +1,8 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase, useTemporaryDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -17,8 +19,10 @@ import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/
  */
 export function WebAppNotices() {
   const db = useDatabase();
+  const router = useRouter();
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
+  const [pending, setPending] = useState<'retry' | 'update' | null>(null);
   const [suggestInstall, setSuggestInstall] = useState(() => {
     const browser = readBrowserInfo();
     return (
@@ -35,19 +39,23 @@ export function WebAppNotices() {
     <View style={styles.container}>
       {temporary && (
         <View style={styles.block}>
-          <Notice text="Este navegador não deixou abrir os dados salvos. Dá para usar o app, mas nada fica salvo: tudo some ao fechar a página." />
+          <Notice text="Este navegador não deixou abrir os dados salvos. Nesta aba, tudo some ao fechar ou recarregar a página." />
           <PrimaryButton
             label="Tentar de novo"
             icon={ACTION_ICONS.tentarDeNovo}
             variant="secondary"
-            onPress={() => location.reload()}
+            onPress={() => setPending('retry')}
           />
         </View>
       )}
       {updateAvailable && (
         <View style={styles.block}>
           <Notice text="Nova versão disponível." />
-          <PrimaryButton label="Atualizar" icon={ACTION_ICONS.atualizar} onPress={applyWebUpdate} />
+          <PrimaryButton
+            label="Atualizar"
+            icon={ACTION_ICONS.atualizar}
+            onPress={() => (temporary ? setPending('update') : applyWebUpdate())}
+          />
         </View>
       )}
       {suggestInstall && (
@@ -63,6 +71,29 @@ export function WebAppNotices() {
             }}
           />
         </View>
+      )}
+      {pending && (
+        <ConfirmDialog
+          visible
+          title={pending === 'retry' ? 'Recarregar a página?' : 'Atualizar o app?'}
+          message="Os dados desta aba serão apagados. Exporte uma cópia para guardar o que você fez."
+          confirmLabel={pending === 'retry' ? 'Recarregar e apagar' : 'Atualizar e apagar'}
+          tone="danger"
+          secondaryAction={{
+            label: 'Cópia de segurança',
+            icon: ACTION_ICONS.exportar,
+            onPress: () => {
+              setPending(null);
+              router.push('/copia-de-seguranca');
+            },
+          }}
+          onConfirm={() => {
+            setPending(null);
+            if (pending === 'retry') location.reload();
+            else applyWebUpdate();
+          }}
+          onCancel={() => setPending(null)}
+        />
       )}
     </View>
   );

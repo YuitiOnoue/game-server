@@ -1,9 +1,29 @@
+import { readFileSync } from 'node:fs';
+
+import type { Page } from '@playwright/test';
+
 import { expect, test } from './fixtures';
 
-import { createSession } from './helpers';
+import { createSession, leaveSession, refusePersistentStorage, visibleText } from './helpers';
 
-/** Mensagem do Safari quando a navegação privada recusa os arquivos do banco (OPFS). */
-const SAFARI_ERROR = 'The operation failed for an unknown transient reason (e.g. out of memory).';
+async function confirmReloadIsGuarded(page: Page) {
+  await leaveSession(page);
+  const retry = page.getByRole('button', { name: 'Tentar de novo' });
+  await retry.click();
+  const dialog = page.getByRole('alert', { name: 'Recarregar a página?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Retomar sessão' })).toBeVisible();
+
+  await retry.click();
+  await dialog.getByRole('button', { name: 'Cópia de segurança' }).click();
+  const downloadEvent = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Exportar' }).click();
+  const download = await downloadEvent;
+  expect(readFileSync(await download.path(), 'utf8')).toContain('Mesa da sala');
+  return download;
+}
 
 /**
  * Versão web sem acesso aos dados salvos (RF-15.13): o app abre com um banco só na memória e
@@ -16,12 +36,7 @@ test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({
 }) => {
   // No WebKit, interceptar o worker falha ao carregar; lá o teste abaixo usa a recusa de verdade.
   test.skip(browserName === 'webkit', 'O WebKit tem o teste da navegação privada.');
-  // O worker do banco é um script à parte: a página não consegue mexer no OPFS dele.
-  await page.route(/worker/, async (route) => {
-    const response = await route.fetch();
-    const refuse = `StorageManager.prototype.getDirectory = () => Promise.reject(new DOMException(${JSON.stringify(SAFARI_ERROR)}, 'UnknownError'));\n`;
-    await route.fulfill({ response, body: refuse + (await response.text()) });
-  });
+  await refusePersistentStorage(page);
 
   await page.goto('/');
   await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
@@ -30,6 +45,33 @@ test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({
 
   // O app funciona normalmente, só na memória.
   await createSession(page, 'Mesa da sala', ['Ana']);
+  const download = await confirmReloadIsGuarded(page);
+
+  // Importar em memória volta à tela inicial sem apagar a cópia recém-importada.
+  const chooserEvent = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Importar', exact: true }).click();
+  await (
+    await chooserEvent
+  ).setFiles({
+    name: 'copia.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      readFileSync(await download.path(), 'utf8').replace('Mesa da sala', 'Mesa da cozinha'),
+    ),
+  });
+  await page
+    .getByRole('alert', { name: 'Importar cópia?' })
+    .getByRole('button', { name: 'Importar' })
+    .click();
+  await page.getByRole('button', { name: 'Retomar sessão' }).filter({ visible: true }).click();
+  await expect(visibleText(page, 'Mesa da cozinha')).toBeVisible();
+
+  const second = await page.context().newPage();
+  await second.goto('/');
+  await second.getByRole('button', { name: 'Usar aqui' }).click();
+  await expect(second.getByText(/se estiver usando o app sem salvar/)).toBeVisible();
+  await expect(visibleText(page, 'Mesa da cozinha')).toBeVisible();
+  await second.close();
 });
 
 /**
@@ -57,5 +99,6 @@ test('abre sem salvar na navegação privada do Safari (RF-15.13)', async ({
     timeout: 60_000,
   });
   await createSession(page, 'Mesa da sala', ['Ana']);
+  await confirmReloadIsGuarded(page);
   await privateContext.close();
 });

@@ -1,10 +1,11 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { useDatabase } from '@/components/database-provider';
+import { useDatabase, useTemporaryDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -21,6 +22,7 @@ import {
   restoreBackup,
   type ParsedBackup,
 } from '@/db/backup';
+import { useThemePreference } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { downloadTextFile, pickTextFile } from '@/utils/web-files';
 
@@ -38,7 +40,9 @@ function describeBackup(backup: ParsedBackup): string {
  */
 export default function BackupScreen() {
   const db = useDatabase();
+  const temporary = useTemporaryDatabase();
   const theme = useTheme();
+  const { reloadPreference } = useThemePreference();
   const [exportedName, setExportedName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<ParsedBackup | null>(null);
@@ -83,8 +87,14 @@ export default function BackupScreen() {
       setError(caught instanceof BackupError ? caught.message : String(caught));
       return;
     }
-    // Recarrega na tela inicial, para todas as telas lerem os dados novos.
-    window.location.assign('/');
+    // Recarregar apagaria a cópia que acabou de entrar no banco em memória (RF-15.13).
+    if (temporary) {
+      reloadPreference();
+      setPending(null);
+      router.dismissTo('/');
+    } else {
+      window.location.assign('/');
+    }
   };
 
   return (

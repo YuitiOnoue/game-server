@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
+import { hasTemporaryDatabase } from '@/db/client';
 import type { BrowserInfo } from '@/domain/web-install';
 
 /**
@@ -10,6 +11,8 @@ import type { BrowserInfo } from '@/domain/web-install';
  */
 
 let waiting: ServiceWorker | null = null;
+let reloadPending = false;
+let updateRequested = false;
 const listeners = new Set<() => void>();
 
 function setWaiting(worker: ServiceWorker | null) {
@@ -32,11 +35,16 @@ export function registerWebApp() {
   if (Platform.OS !== 'web' || __DEV__ || !('serviceWorker' in navigator)) return;
   const container = navigator.serviceWorker;
   // Quando a versão nova assume (Atualizar, nesta ou em outra aba), todas as abas recarregam
-  // juntas: nenhuma fica na versão velha mexendo no mesmo banco.
+  // juntas, exceto a aba que perderia dados em memória (RF-15.13).
   const hadController = Boolean(container.controller);
   let reloading = false;
   container.addEventListener('controllerchange', () => {
     if (!hadController || reloading) return;
+    if (hasTemporaryDatabase() && !updateRequested) {
+      reloadPending = true;
+      setWaiting(null);
+      return;
+    }
     reloading = true;
     window.location.reload();
   });
@@ -64,14 +72,21 @@ function subscribe(listener: () => void) {
 export function useWebUpdateAvailable(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => waiting !== null,
+    () => waiting !== null || reloadPending,
     () => false,
   );
 }
 
 /** Troca para a versão nova; as abas recarregam no `controllerchange`. */
 export function applyWebUpdate() {
-  waiting?.postMessage('atualizar');
+  if (reloadPending) {
+    window.location.reload();
+    return;
+  }
+  if (waiting) {
+    updateRequested = true;
+    waiting.postMessage('atualizar');
+  }
 }
 
 /** O que o aviso do iPhone precisa saber do navegador (RF-15.7); `null` fora da web. */
