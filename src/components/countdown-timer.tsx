@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
@@ -20,6 +20,8 @@ type CountdownTimerProps = {
   onSave?: (leftMs: number) => void;
   /** Chamado uma vez quando o tempo zera, depois do alerta. */
   onExpire?: () => void;
+  /** O alerta continua imediato, mas a ação espera o diálogo fechar (RF-04.6). */
+  deferExpire?: boolean;
   /** Tamanho do número: `large` para telas só do timer. */
   size?: 'medium' | 'large';
 };
@@ -37,6 +39,7 @@ export function CountdownTimer({
   savedLeftMs = null,
   onSave,
   onExpire,
+  deferExpire = false,
   size = 'medium',
 }: CountdownTimerProps) {
   const theme = useTheme();
@@ -48,6 +51,14 @@ export function CountdownTimer({
   );
   const [left, setLeft] = useState(savedLeftMs ?? total);
   const [started, setStarted] = useState(savedLeftMs != null || autoStart);
+
+  // O timer é remontado a cada vez. Uma ação pendente nunca passa para o próximo jogador.
+  const pendingExpire = useRef(false);
+  useEffect(() => {
+    if (!pendingExpire.current || deferExpire) return;
+    pendingExpire.current = false;
+    onExpire?.();
+  }, [deferExpire, onExpire]);
 
   // Guarda o tempo ao sair da tela ou minimizar o app. Sem "Começar", não há o que
   // guardar: volta parado no início.
@@ -62,7 +73,8 @@ export function CountdownTimer({
     if (remaining === 0) {
       setEndsAt(null);
       fireAlert();
-      onExpire?.();
+      if (deferExpire && onExpire) pendingExpire.current = true;
+      else onExpire?.();
     }
   });
 

@@ -79,7 +79,7 @@ export const MAX_PRESET_NAME = 40;
 export function normalizePresetConfig(
   config: Partial<PresetConfig> | null | undefined,
 ): PresetConfig {
-  const { orderView, hitPoints, offerCloseRound, ...match }: Partial<MatchConfig> =
+  const { orderView, hitPoints, offerCloseRound, adjustOnClose, ...match }: Partial<MatchConfig> =
     config?.match ?? {};
   return {
     match: {
@@ -89,6 +89,7 @@ export function normalizePresetConfig(
       ...(orderView && ORDER_VIEWS.includes(orderView) ? { orderView } : {}),
       // Pontos por acerto (RF-05.12): inteiro positivo; outro valor desliga a pergunta.
       ...(Number.isInteger(hitPoints) && (hitPoints as number) > 0 ? { hitPoints } : {}),
+      ...(adjustOnClose === true ? { adjustOnClose } : {}),
       ...(offerCloseRound === true ? { offerCloseRound } : {}),
       rules: { ...DEFAULT_MATCH_CONFIG.rules, ...match.rules },
       scoring: { ...DEFAULT_SCORING, ...match.scoring },

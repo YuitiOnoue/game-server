@@ -63,6 +63,8 @@ export type MatchConfig = {
   hitPoints?: number;
   /** Na última vez da rodada, oferecer fechar a rodada ao passar a vez (RF-03.10). */
   offerCloseRound?: boolean;
+  /** Ajustes em lote antes de fechar a rodada (RF-05.13). Ausente = desligado. */
+  adjustOnClose?: boolean;
 };
 
 export type MatchResult = {
@@ -121,12 +123,12 @@ export type MatchState = MatchCore & {
 export type MatchAction =
   | { type: 'addPoints'; key: ScoreKey; delta: number }
   | { type: 'setRoundPoints'; key: ScoreKey; value: number }
-  | { type: 'closeRound' }
+  | { type: 'closeRound'; adjustments?: Record<ScoreKey, number> }
   /**
    * Passa a vez. Com `hit`, soma antes os pontos por acerto (RF-05.12); com
    * `closeRound`, fecha a rodada (RF-03.10). Tudo vira um só passo de desfazer.
    */
-  | { type: 'pass'; hit?: boolean; closeRound?: boolean }
+  | { type: 'pass'; hit?: boolean; closeRound?: boolean; adjustments?: Record<ScoreKey, number> }
   | { type: 'skip' }
   | { type: 'reverse' }
   | { type: 'eliminate'; seat?: number }
@@ -205,6 +207,26 @@ function record(state: MatchState, action: UndoableAction, next: MatchCore): Mat
 const sameKeys = (a: readonly string[] | null, b: readonly string[]) =>
   a != null && a.length === b.length && a.every((k) => b.includes(k));
 
+/** Placar que o grupo confere antes de fechar. O último acerto ainda não foi salvo. */
+export function scoreAfterHit(state: MatchState, hit?: boolean): ScoreSheet {
+  const key = hit ? hitScoreKey(state) : null;
+  return key && state.config.hitPoints
+    ? addPoints(state.score, state.config.scoring, key, state.config.hitPoints)
+    : state.score;
+}
+
+/** RF-05.13: todos os ajustes entram na rodada aberta, com um só desfazer e uma só avaliação de vitória. */
+function closeWithAdjustments(
+  score: ScoreSheet,
+  config: ScoringConfig,
+  adjustments?: Record<ScoreKey, number>,
+) {
+  for (const [key, delta] of Object.entries(adjustments ?? {})) {
+    score = addPoints(score, config, key, delta);
+  }
+  return closeRound(score);
+}
+
 export function applyAction(state: MatchState, action: MatchAction): MatchState {
   if (action.type === 'undo') {
     return state.undo ? { ...state.undo.previous, undo: null } : state;
@@ -228,21 +250,17 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
       if (!playing) return state;
       return record(state, 'closeRound', {
         ...state,
-        score: closeRound(state.score),
+        score: closeWithAdjustments(state.score, config.scoring, action.adjustments),
         roundStartTurn: state.turns.turnNumber,
       });
     case 'pass': {
       if (!playing || !hasTurns(config.turnUnit)) return state;
-      const key = action.hit ? hitScoreKey(state) : null;
-      let score = state.score;
-      if (key && config.hitPoints) {
-        score = addPoints(score, config.scoring, key, config.hitPoints);
-      }
+      const score = scoreAfterHit(state, action.hit);
       const turns = passTurn(state.turns);
       if (action.closeRound) {
         return record(state, 'pass', {
           ...state,
-          score: closeRound(score),
+          score: closeWithAdjustments(score, config.scoring, action.adjustments),
           turns,
           // A próxima rodada começa com quem recebe a vez.
           roundStartTurn: turns.turnNumber,
@@ -400,6 +418,7 @@ export function addPlayerToMatch(
 
 /** O que pode mudar durante a partida (RF-10.5). */
 export type MatchSettingsChange = {
+  adjustOnClose?: boolean;
   /** null desliga o timer. */
   timer?: MatchTimer | null;
   /** Como mostrar a ordem dos turnos (RF-03.9). */
@@ -416,6 +435,7 @@ export function applySettingsToConfig(
   const timer = change.timer === undefined ? config.timer : (change.timer ?? undefined);
   return {
     ...rest,
+    ...(change.adjustOnClose !== undefined ? { adjustOnClose: change.adjustOnClose } : {}),
     ...(timer ? { timer } : {}),
     ...(change.orderView ? { orderView: change.orderView } : {}),
     scoring: change.end

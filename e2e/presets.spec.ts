@@ -28,12 +28,15 @@ test.describe('Presets (RF-10)', () => {
 
     await page.getByLabel('Nome do jogo').fill('Buraco');
     await page.getByRole('checkbox', { name: 'Permitir pontuação negativa' }).click();
+    const adjust = page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' });
+    await adjust.click();
     await page.getByRole('checkbox', { name: 'Roleta' }).click();
     await page.getByLabel('Aumentar peso de pontos').click();
     await button(page, 'Criar preset').click();
     await expect(button(page, 'Buraco')).toBeVisible();
 
     await button(page, 'Buraco').click();
+    await expect(adjust).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Roleta' })).toBeChecked();
 
     // Compartilhar por QR code (RF-10.7).

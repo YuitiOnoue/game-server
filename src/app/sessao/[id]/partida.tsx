@@ -10,6 +10,7 @@ import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PassTurnDialog } from '@/components/pass-turn-dialog';
 import { PrimaryButton } from '@/components/primary-button';
+import { RoundScoreDialog } from '@/components/round-score-dialog';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -29,6 +30,7 @@ import {
   matchTurn,
   needsTieBreak,
   pendingVictory,
+  scoreAfterHit,
   turnLabel,
   undoLabel,
   type MatchAction,
@@ -40,7 +42,8 @@ import { teamName } from '@/domain/teams';
 import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns } from '@/domain/turns';
 import { useTheme } from '@/hooks/use-theme';
 
-type Dialog = 'finish' | 'tieBreak' | 'pass' | null;
+type RoundAction = Extract<MatchAction, { type: 'closeRound' | 'pass' }>;
+type Dialog = 'finish' | 'tieBreak' | 'pass' | RoundAction | null;
 
 const SHORTCUT_ROUTES = {
   dados: '/sessao/[id]/dados',
@@ -99,13 +102,23 @@ export default function MatchScreen() {
 
   const turnsOn = hasTurns(config.turnUnit);
   const showHandoff = playing && turnsOn && turnNumber > seenTurn && holderText !== '';
-  // Sem turno e com fim manual, não há nada para ajustar (RF-10.5).
-  const showSettings = turnsOn || config.scoring.win.end.type !== 'manual';
+  // RF-05.13: adia a ação inteira, inclusive o acerto e a troca de vez, até confirmar.
+  const requestRoundAction = (action: RoundAction) => {
+    if (config.adjustOnClose && (action.type === 'closeRound' || action.closeRound)) {
+      setDialog(action);
+    } else {
+      setDialog(null);
+      act(action);
+    }
+  };
+  const closeRound = () => requestRoundAction({ type: 'closeRound' });
 
   // Ao passar a vez (RF-05.12, RF-03.10): pergunta se acertou e, na última vez da
   // rodada, oferece fechar a rodada. Sem nada a perguntar, passa direto.
   const hitKey = asksHit(state) ? hitScoreKey(state) : null;
   const lastOfRound = !!config.offerCloseRound && isLastTurnOfRound(state);
+  // Se o grupo já está passando a vez, o timer não deve pedir outra passagem (RF-04.6).
+  const passing = dialog === 'pass' || (typeof dialog === 'object' && dialog?.type === 'pass');
   const requestPass = () => {
     if (hitKey !== null || lastOfRound) setDialog('pass');
     else act({ type: 'pass' });
@@ -222,7 +235,8 @@ export default function MatchScreen() {
                 key={turnNumber}
                 seconds={config.timer.seconds}
                 alert={config.timer.alert}
-                onExpire={config.timer.onExpire === 'pass' ? requestPass : undefined}
+                onExpire={config.timer.onExpire === 'pass' && !passing ? requestPass : undefined}
+                deferExpire={dialog !== null || editing !== null || !!victory}
               />
             )}
             <View style={styles.row}>
@@ -354,7 +368,7 @@ export default function MatchScreen() {
               icon="check-circle-outline"
               variant="secondary"
               size="medium"
-              onPress={() => act({ type: 'closeRound' })}
+              onPress={closeRound}
             />
           )}
           {closedRounds(score) > 0 && (
@@ -385,22 +399,21 @@ export default function MatchScreen() {
                 }
               />
             ))}
-            {showSettings && (
-              <PrimaryButton
-                label="Ajustes"
-                icon="cog-outline"
-                iconPosition="top"
-                variant="secondary"
-                size="medium"
-                style={styles.shortcut}
-                onPress={() =>
-                  router.push({
-                    pathname: '/sessao/[id]/partida-ajustes',
-                    params: { id: String(sessionId), matchId: String(matchId) },
-                  })
-                }
-              />
-            )}
+
+            <PrimaryButton
+              label="Ajustes"
+              icon="cog-outline"
+              iconPosition="top"
+              variant="secondary"
+              size="medium"
+              style={styles.shortcut}
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/partida-ajustes',
+                  params: { id: String(sessionId), matchId: String(matchId) },
+                })
+              }
+            />
           </View>
         )}
       </ScrollView>
@@ -442,11 +455,7 @@ export default function MatchScreen() {
             onPress={requestPass}
           />
         ) : (
-          <PrimaryButton
-            label="Fechar rodada"
-            icon="check-circle-outline"
-            onPress={() => act({ type: 'closeRound' })}
-          />
+          <PrimaryButton label="Fechar rodada" icon="check-circle-outline" onPress={closeRound} />
         )}
       </ScreenFooter>
 
@@ -491,12 +500,22 @@ export default function MatchScreen() {
         holder={holderText}
         next={nextText}
         roundToClose={lastOfRound ? currentRoundNumber(score) : null}
-        onChoose={(choice) => {
-          setDialog(null);
-          act({ type: 'pass', ...choice });
-        }}
+        onChoose={(choice) => requestRoundAction({ type: 'pass', ...choice })}
         onCancel={() => setDialog(null)}
       />
+
+      {playing && dialog && typeof dialog === 'object' && (
+        <RoundScoreDialog
+          score={scoreAfterHit(state, dialog.type === 'pass' && dialog.hit)}
+          allowNegative={config.scoring.allowNegative}
+          label={label}
+          onConfirm={(adjustments) => {
+            setDialog(null);
+            act({ ...dialog, adjustments });
+          }}
+          onCancel={() => setDialog(null)}
+        />
+      )}
 
       {/* Desempate manual (RF-05.8). */}
       <Modal

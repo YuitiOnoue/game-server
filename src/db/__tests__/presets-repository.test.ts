@@ -94,7 +94,12 @@ describe('presets (RF-10)', () => {
       onExpire: 'alert' as const,
       alert: { vibrate: true, sound: false },
     };
-    changeMatchSettings(db, matchId, { timer }, true);
+    changeMatchSettings(db, matchId, { timer, adjustOnClose: true }, true);
+    expect(getPreset(db, copas.id)?.config.match.adjustOnClose).toBe(true);
+    expect(matchByIdQuery(db, matchId).get()?.state.config.adjustOnClose).toBe(true);
+    changeMatchSettings(db, matchId, { adjustOnClose: false });
+    expect(matchByIdQuery(db, matchId).get()?.state.config.adjustOnClose).toBe(false);
+    expect(getPreset(db, copas.id)?.config.match.adjustOnClose).toBe(true);
     expect(getPreset(db, copas.id)?.config.match.timer).toEqual(timer);
     expect(matchByIdQuery(db, matchId).get()?.state.config.scoring.win.end).toEqual({
       type: 'score',

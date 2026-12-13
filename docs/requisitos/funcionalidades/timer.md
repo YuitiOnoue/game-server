@@ -11,7 +11,7 @@ Tempo por turno, tempo total por jogador ou relógio de xadrez de dois lados, co
 - RF-04.3 Alerta ao terminar: **som** e/ou **vibração**, ambos configuráveis.
 - RF-04.4 Pausar, retomar e reiniciar.
 - RF-04.5 Duração configurável.
-- RF-04.6 **Comportamento ao zerar o tempo por turno na partida:** só alertar, ou alertar e passar a vez automaticamente. Configurado em "Nova partida" e nos presets (RF-10.2).
+- RF-04.6 **Comportamento ao zerar o tempo por turno na partida:** só alertar, ou alertar e passar a vez automaticamente. Se um diálogo estiver aberto, o alerta toca na hora e a passagem aguarda o fechamento do diálogo. Se o grupo já estiver passando a vez, o timer não pede outra passagem. Configurado em "Nova partida" e nos presets (RF-10.2).
 - RF-04.7 No modo por jogador, quando o tempo de um jogador acaba, o app **apenas avisa**, sem eliminar nem penalizar.
 - RF-04.8 Item **"Timer"** no menu da sessão, com os modos por turno, por jogador e relógio de xadrez. A configuração e o tempo ficam salvos na sessão.
 - RF-04.9 **Timer por turno na partida:** opção em "Nova partida". A cada vez, depois da tela "Passe o celular" (RF-03.6), o timer volta ao tempo cheio e espera "Começar" (RF-04.15).

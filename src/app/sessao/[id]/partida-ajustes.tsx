@@ -6,7 +6,12 @@ import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
-import { endOf, endValueOf, ORDER_VIEW_OPTIONS } from '@/components/match-config-form';
+import {
+  endOf,
+  endValueOf,
+  ORDER_VIEW_OPTIONS,
+  RoundAdjustmentOption,
+} from '@/components/match-config-form';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -32,7 +37,7 @@ const DEFAULT_TIMER: MatchTimer = {
 
 /**
  * Mudar a configuração durante a partida (RF-10.5): exibição da ordem (RF-03.9),
- * tempo do timer e meta de vitória.
+ * tempo do timer, meta de vitória e ajustes ao fechar a rodada (RF-05.13).
  * Vale para a partida em andamento; salvar no preset é opcional.
  */
 export default function MatchSettingsScreen() {
@@ -51,10 +56,14 @@ export default function MatchSettingsScreen() {
     end?.type === 'score' ? String(end.target) : end?.type === 'rounds' ? String(end.count) : '',
   );
   const [orderView, setOrderView] = useState<OrderView>(config?.orderView ?? DEFAULT_ORDER_VIEW);
+  const [adjustOnClose, setAdjustOnClose] = useState(!!config?.adjustOnClose);
   const [saveToPreset, setSaveToPreset] = useState(false);
-  const [snapshot] = useState(() => JSON.stringify({ timerOn, timer, endValue, orderView }));
+  const [snapshot] = useState(() =>
+    JSON.stringify({ timerOn, timer, endValue, orderView, adjustOnClose }),
+  );
   const { dialog: leaveDialog, leave } = useConfirmLeave(
-    JSON.stringify({ timerOn, timer, endValue, orderView }) !== snapshot || saveToPreset,
+    JSON.stringify({ timerOn, timer, endValue, orderView, adjustOnClose }) !== snapshot ||
+      saveToPreset,
   );
 
   if (!row || !config || !end || row.state.status !== 'playing') {
@@ -68,6 +77,7 @@ export default function MatchSettingsScreen() {
   const save = () => {
     if (target === null) return;
     const change: MatchSettingsChange = {
+      adjustOnClose,
       ...(turns ? { timer: timerOn ? timer : null, orderView } : {}),
       ...(end.type === 'manual' ? {} : { end: endOf(end.type, target) }),
     };
@@ -106,6 +116,10 @@ export default function MatchSettingsScreen() {
             </View>
           )}
 
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <ThemedText type="smallBold">Placar</ThemedText>
+            <RoundAdjustmentOption checked={adjustOnClose} onChange={setAdjustOnClose} />
+          </View>
           {end.type !== 'manual' && (
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText type="smallBold">

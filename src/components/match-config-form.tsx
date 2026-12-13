@@ -89,6 +89,7 @@ export type MatchForm = {
   orderView: OrderView;
   scoreBy: ScoreBy;
   allowNegative: boolean;
+  adjustOnClose: boolean;
   winner: WinCondition['winner'];
   endType: EndType;
   endValue: string;
@@ -123,6 +124,7 @@ export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm
     order,
     orderView: match.orderView ?? DEFAULT_ORDER_VIEW,
     scoreBy: match.scoring.by,
+    adjustOnClose: !!match.adjustOnClose,
     allowNegative: match.scoring.allowNegative,
     winner: match.scoring.win.winner,
     endType: end.type,
@@ -170,9 +172,31 @@ export function configFromForm(form: MatchForm): MatchConfig {
     ...(turns && form.timerOn ? { timer: form.timer } : {}),
     ...(turns && form.orderView !== DEFAULT_ORDER_VIEW ? { orderView: form.orderView } : {}),
     ...(canAskHit(form) && form.hitOn ? { hitPoints: form.hitPoints } : {}),
+    ...(form.adjustOnClose ? { adjustOnClose: true } : {}),
     ...(turns && form.offerCloseRound ? { offerCloseRound: true } : {}),
     shortcuts: form.shortcuts,
   };
+}
+
+export function RoundAdjustmentOption({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <>
+      <CheckboxRow
+        label="Alterar pontuação ao fechar rodada"
+        checked={checked}
+        onChange={onChange}
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Você também pode ajustar os pontos durante a rodada.
+      </ThemedText>
+    </>
+  );
 }
 
 type MatchConfigFormProps = {
@@ -342,6 +366,10 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
             label="Permitir pontuação negativa"
             checked={form.allowNegative}
             onChange={(allowNegative) => update({ allowNegative })}
+          />
+          <RoundAdjustmentOption
+            checked={form.adjustOnClose}
+            onChange={(adjustOnClose) => update({ adjustOnClose })}
           />
         </>,
       )}
