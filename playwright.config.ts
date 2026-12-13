@@ -18,10 +18,10 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? 'line' : 'list',
+  reporter: process.env.CI ? [['line'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
-    trace: 'off', // para depurar uma falha: npx playwright test --trace on
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
   },
   // Chrome no Android e Safari no iPhone (RF-15.2). Para rodar só um: --project=chromium.
   projects: [
