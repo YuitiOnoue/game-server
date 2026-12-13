@@ -2,16 +2,15 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { SegmentedControl } from '@/components/segmented-control';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { QrCode } from '@/components/qr-code';
 import { ScreenFooter } from '@/components/screen-footer';
-import { InlinePlayerName } from '@/components/player-color-mark';
-import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -21,6 +20,7 @@ import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { aparelhoDe, escolhendo, situacao, type SituacaoJogador } from '@/domain/online/lobby';
+import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost, type ConexaoSala, type MotivoFechada } from '@/utils/sala-host';
@@ -218,9 +218,8 @@ export default function SalaOnlineScreen() {
             icon={ACTION_ICONS.salaOnline}
             label={sala.fase === 'abrindo' ? 'Abrindo a sala…' : 'Abrir sala'}
             disabled={sala.fase === 'abrindo' || !jogadores.some((j) => j.id === hostId)}
-            onPress={() => {
-              if (hostId !== undefined) {
-                void salaHost.abrir(sessionId, jogadores, hostId);
+            onPress={async () => {
+              if (hostId !== undefined && (await salaHost.abrir(sessionId, jogadores, hostId))) {
                 escolher(undefined);
               }
             }}

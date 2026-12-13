@@ -135,9 +135,9 @@ export function situacao(lobby: Lobby, jogador: number): SituacaoJogador {
   return lobby.conectados.includes(aparelho) ? 'conectado' : 'caiu';
 }
 
-/** Jogadores com aparelho conectado agora: os que veem segredos e votam no próprio aparelho. */
-export function jogadoresConectados(lobby: Lobby): number[] {
-  return lobby.conectados.map((a) => lobby.ligacoes[a]).filter((j): j is number => j !== undefined);
+/** IMP-10: quem caiu ainda pode voltar ou usar o aparelho do host por escolha explícita. */
+export function jogadoresVinculados(lobby: Lobby): number[] {
+  return Object.values(lobby.ligacoes);
 }
 
 /** Aparelhos conectados que ainda não escolheram o nome. */

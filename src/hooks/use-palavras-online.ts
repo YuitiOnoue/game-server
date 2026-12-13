@@ -1,17 +1,17 @@
 import { useEffect, useRef } from 'react';
 
 import type { TelaImpostor } from '@/domain/online/impostor';
-import { jogadoresConectados } from '@/domain/online/lobby';
+import { jogadoresVinculados } from '@/domain/online/lobby';
 import type { PlayerId } from '@/domain/teams';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
-const SEM_CONECTADOS: PlayerId[] = [];
+const SEM_VINCULOS: PlayerId[] = [];
 
 /**
  * Liga a tela que pede palavras do Impostor à sala online (IMP-10.2, IMP-10.3): cada aparelho
  * conectado recebe `telaDe(jogador)` e o que ele manda chega em `aoReceber`. As funções podem
- * mudar a cada render; a sala sempre usa a mais nova. Devolve quem está conectado agora (vazio
+ * mudar a cada render; a sala sempre usa a mais nova. Devolve quem tem aparelho vinculado (vazio
  * sem sala aberta para a sessão).
  */
 export function usePalavrasOnline(
@@ -21,13 +21,13 @@ export function usePalavrasOnline(
 ) {
   const sala = useSalaHost();
   const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId;
-  const conectados = aberta ? jogadoresConectados(sala.lobby) : SEM_CONECTADOS;
+  const vinculados = aberta ? jogadoresVinculados(sala.lobby) : SEM_VINCULOS;
   const atual = useRef({ telaDe, aoReceber });
   useEffect(() => {
     atual.current = { telaDe, aoReceber };
   });
   // Só manda de novo quando alguma tela muda (digitar no host não gasta mensagens da sala).
-  const telas = JSON.stringify(conectados.map(telaDe));
+  const telas = JSON.stringify(vinculados.map(telaDe));
 
   useEffect(() => {
     if (!aberta) return;
@@ -43,5 +43,5 @@ export function usePalavrasOnline(
 
   useEffect(() => () => salaHost.definirJogo(sessionId, null, 'palavras'), [sessionId]);
 
-  return { conectados, hostId: aberta ? sala.hostId : undefined };
+  return { vinculados, hostId: aberta ? sala.hostId : undefined };
 }

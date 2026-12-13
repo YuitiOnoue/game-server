@@ -28,7 +28,7 @@ type ClosedVoteProps = {
   onVote: (targetId: PlayerId, voterId: PlayerId) => void;
   /** Volta para a rodada; só antes do primeiro voto. */
   onCancel: () => void;
-  /** Jogadores com aparelho conectado na sala online: votam nele (IMP-10.4). */
+  /** Jogadores com aparelho vinculado na sala online: votam nele (IMP-10.4). */
   remote?: PlayerId[];
   hostId?: PlayerId;
 };
@@ -88,7 +88,7 @@ export function ClosedVote({
       <>
         <PassPhone
           own={hostId === voter}
-          online={hostId !== undefined}
+          fallback={allHere && remote.includes(voter)}
           name={nameOf(voter)}
           color={colors[voter]}
           note={`Votação secreta: voto ${done + 1} de ${total}`}

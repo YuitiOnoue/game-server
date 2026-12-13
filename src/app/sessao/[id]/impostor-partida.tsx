@@ -30,8 +30,8 @@ import {
 import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import { jogadoresVinculados } from '@/domain/online/lobby';
 import type { PlayerId } from '@/domain/teams';
-
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -63,9 +63,7 @@ export default function ImpostorGameScreen() {
   const sala = useSalaHost();
   const hostId = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.hostId : undefined;
   const remote =
-    sala.fase === 'aberta' && sala.sessionId === sessionId
-      ? Object.values(sala.lobby.ligacoes)
-      : [];
+    sala.fase === 'aberta' && sala.sessionId === sessionId ? jogadoresVinculados(sala.lobby) : [];
   const nameOf = (playerId: PlayerId) =>
     players.find((p) => p.id === playerId)?.name ??
     row?.state.names?.[playerId] ??

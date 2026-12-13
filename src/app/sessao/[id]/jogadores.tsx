@@ -2,17 +2,18 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { useSalaHost } from '@/hooks/use-sala-host';
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
-import { PlayerRow } from '@/components/player-row';
 import { Notice } from '@/components/notice';
+import { PlayerRow } from '@/components/player-row';
 import { PrimaryButton, type ButtonIconName } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { activeMatchesQuery, finishedMatchesQuery } from '@/db/matches-repository';
+import { matches, players as playersTable, type MatchRow } from '@/db/schema';
 import {
   addPlayer,
   movePlayer,
@@ -22,8 +23,6 @@ import {
   sessionPlayersQuery,
   sortSessionPlayers,
 } from '@/db/sessions-repository';
-import { activeMatchesQuery, finishedMatchesQuery } from '@/db/matches-repository';
-import { matches, players as playersTable, type MatchRow } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { activeMatchLabel } from '@/domain/active-matches';
 import { needsTeams } from '@/domain/match';
@@ -31,8 +30,9 @@ import { PLAYER_SORTS, type PlayerSort } from '@/domain/player-order';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
 import { teamName } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
-import { useTheme } from '@/hooks/use-theme';
 import { usePlayerColors } from '@/hooks/use-player-colors';
+import { useSalaHost } from '@/hooks/use-sala-host';
+import { useTheme } from '@/hooks/use-theme';
 
 function errorMessage(error: unknown): string {
   if (error instanceof PlayerValidationError) return error.message;

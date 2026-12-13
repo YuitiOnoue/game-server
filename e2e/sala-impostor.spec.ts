@@ -93,6 +93,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await button(page, 'Confirmar').click();
 
   // IMP-10.1: o host só passa o celular para Davi; Bruno e Carla veem no próprio aparelho.
+  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
   const papeis: Record<string, boolean> = {};
   await swipe(page);
@@ -114,6 +115,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   const inocente = Object.keys(papeis).find((n) => !papeis[n])!;
   const alvo = (nome: string) => (nome === impostor ? inocente : impostor);
   await button(page, 'Fechar rodada').click();
+  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
   await swipe(page);
   await page.getByRole('radio', { name: alvo('Davi'), exact: true }).click();
@@ -172,6 +174,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await carla.context().close();
   await swipe(page);
   await button(page, 'Confirmar').click();
+  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
   await swipe(page);
   await button(page, 'Confirmar').click();
@@ -216,5 +219,26 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
 
   await bruno.context().close();
+  await carla.context().close();
+});
+
+test('mestre desconectado só escreve no host após escolha explícita (IMP-10.3)', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const { bruno, carla } = await salaComBrunoECarla(page, browser, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Bruno' }).click();
+  await button(page, 'Começar Impostor').click();
+
+  await expect(visibleText(page, 'O mestre escreve a palavra no próprio celular')).toBeVisible();
+  await bruno.context().close();
+  await button(page, 'Escrever neste celular').click();
+  await expect(visibleText(page, 'Vire o celular para')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
   await carla.context().close();
 });

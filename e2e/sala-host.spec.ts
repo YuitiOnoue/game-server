@@ -17,6 +17,13 @@ test('host abre a sala, vê o convidado escolher o nome, desliga e fecha', async
   await page.getByRole('button', { name: 'Sala online', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Abrir sala' })).toBeDisabled();
   await page.getByRole('radio', { name: 'Caio', exact: true }).click();
+  // Simula uma resposta inválida da sala sem provocar erro de rede no console.
+  await page.route('**/api/sala', (route) => route.fulfill({ status: 200, json: {} }), {
+    times: 1,
+  });
+  await page.getByRole('button', { name: 'Abrir sala' }).click();
+  await expect(visibleText(page, /Não deu para abrir a sala/)).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Caio', exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Abrir sala' }).click();
 
   const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);

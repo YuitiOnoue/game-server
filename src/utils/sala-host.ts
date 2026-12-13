@@ -139,9 +139,9 @@ class SalaHost {
   }
 
   /** Abre uma sala nova para a sessão (RF-14.2). */
-  async abrir(sessionId: number, jogadores: JogadorLobby[], hostId: number): Promise<void> {
-    if (!jogadores.some((j) => j.id === hostId)) return;
-    if (this.estado.fase !== 'fechada') return;
+  async abrir(sessionId: number, jogadores: JogadorLobby[], hostId: number): Promise<boolean> {
+    if (!jogadores.some((j) => j.id === hostId)) return false;
+    if (this.estado.fase !== 'fechada') return false;
     this.definir({ fase: 'abrindo', sessionId });
     let codigo: string | null = null;
     try {
@@ -154,9 +154,10 @@ class SalaHost {
     } catch {
       // Sem internet, limite grátis do dia esgotado ou sala fora do ar (RF-14.1).
       this.definir({ fase: 'fechada', motivo: 'indisponivel', sessionId });
-      return;
+      return false;
     }
     this.iniciar(sessionId, hostId, codigo, jogadores, LOBBY_VAZIO);
+    return true;
   }
 
   private iniciar(

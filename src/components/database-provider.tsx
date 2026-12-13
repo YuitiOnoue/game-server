@@ -1,15 +1,14 @@
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, StyleSheet } from 'react-native';
 
-import { salaHost } from '@/utils/sala-host';
-import { playerColorsQuery } from '@/db/player-colors-repository';
-import { sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getDatabase, getTemporaryDatabase, type Database } from '@/db/client';
+import { playerColorsQuery } from '@/db/player-colors-repository';
+import { sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
 import {
   askOtherTabToRelease,
   claimTab,
@@ -17,6 +16,7 @@ import {
   isPausedTab,
   retryWhileFileBusy,
 } from '@/db/single-tab';
+import { salaHost } from '@/utils/sala-host';
 
 const DatabaseContext = createContext<Database | null>(null);
 const TemporaryContext = createContext(false);

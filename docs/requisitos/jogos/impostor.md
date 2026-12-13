@@ -110,9 +110,11 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-10 — Modo online
 
-Com a sala aberta, o host faz sua parte primeiro no próprio celular, quando participa da etapa. A tela mostra "Sua vez" e exige deslizar antes de revelar, escrever ou votar. Para os demais jogadores no mesmo aparelho, inclusive ao usar "Mostrar neste celular", aparece "Vire o celular para" com o nome. Os controles de espera mostram apenas o progresso e quem falta.
-
 Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado. O resto do jogo (configuração, rodada de dicas, timer, eliminação e resultado) continua no celular do host.
+
+Quando participa da etapa, o host joga primeiro no próprio celular. A tela mostra "Sua vez" e exige deslizar para revelar, escrever ou votar. Quem não vinculou um aparelho entra no passa e repassa com o aviso "Passe o celular para" e o nome.
+
+Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação fechada, quem perde a conexão mantém o vínculo. O host vê o progresso e quem falta. Pode aguardar a reconexão ou tocar em "Mostrar neste celular" ("Escrever neste celular" para palavras). Nesse caso, aparece "Vire o celular para" e o nome antes do gesto de deslizar.
 
 - IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho, com o mesmo gesto de deslizar (IMP-09.1). O passa e repassa (IMP-02.2) só passa pelos jogadores sem aparelho. Depois deles, o host mostra quantos já viram e quem falta, com "Mostrar neste celular" para quem ficou sem conexão.
 - IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros. O celular do host passa só por quem não tem aparelho, depois mostra quantos já escreveram e quem falta, com "Escrever neste celular". A partida começa quando todos escreveram.

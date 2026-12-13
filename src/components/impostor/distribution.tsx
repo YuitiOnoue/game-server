@@ -38,7 +38,7 @@ export function Distribution({
   nameOf: (id: PlayerId) => string;
   colors: PlayerColorMap;
   onConfirm: (playerId: PlayerId) => void;
-  /** Jogadores com aparelho conectado na sala online (IMP-10.1). */
+  /** Jogadores com aparelho vinculado na sala online (IMP-10.1). */
   remote?: PlayerId[];
   hostId?: PlayerId;
 }) {
@@ -68,7 +68,7 @@ export function Distribution({
     return (
       <PassPhone
         own={hostId === playerId}
-        online={hostId !== undefined}
+        fallback={allHere && remote.includes(playerId)}
         name={nameOf(playerId)}
         color={colors[playerId]}
         note={`${seen + 1} de ${game.participants.length}`}
