@@ -57,6 +57,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - O placar inclui o acerto pendente (RF-05.12). O ajuste soma ou desconta pontos na rodada aberta. Se a pontuação negativa estiver desligada, o total não pode ficar abaixo de zero.
   - "Confirmar e fechar" aplica todos os ajustes antes de verificar a vitória. "Fechar sem alterar pontos" ignora os ajustes e mantém o acerto. "Cancelar" não grava nada e mantém a vez e a rodada.
   - O fechamento, os ajustes e, quando houver, o acerto e a passagem de vez são desfeitos juntos (RF-11).
+- RF-05.14 **Identificação por cor:** o placar, a colocação final e o diálogo de fechamento mostram uma faixa ao lado do nome de cada jogador ou time que pontua. Na partida individual, a cor segue a ordem de cadastro dos jogadores da partida. Na partida por times, segue o número do time. A cor se mantém ao mudar a colocação, e quem entra no meio recebe a próxima cor. O gráfico usa as mesmas cores. A paleta de oito cores (RNF-11) se repete nas partidas maiores, e o gráfico usa traços diferentes quando exibe linhas da mesma cor.
 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).

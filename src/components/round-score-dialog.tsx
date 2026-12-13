@@ -13,6 +13,7 @@ type Props = {
   score: ScoreSheet;
   allowNegative: boolean;
   label: (key: ScoreKey) => string;
+  colors: Record<ScoreKey, string>;
   onConfirm: (adjustments?: Record<ScoreKey, number>) => void;
   onCancel: () => void;
 };
@@ -20,7 +21,14 @@ type Props = {
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 
 /** RF-05.13: só as diferenças ficam no rascunho. Cancelar descarta o rascunho inteiro. */
-export function RoundScoreDialog({ score, allowNegative, label, onConfirm, onCancel }: Props) {
+export function RoundScoreDialog({
+  score,
+  allowNegative,
+  label,
+  colors,
+  onConfirm,
+  onCancel,
+}: Props) {
   const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const narrow = width < 370 || fontScale > 1.15;
@@ -74,7 +82,12 @@ export function RoundScoreDialog({ score, allowNegative, label, onConfirm, onCan
           return (
             <View key={key} style={[styles.entry, { borderColor: theme.border }]}>
               <View style={[styles.row, narrow && styles.wrap]}>
-                <View style={narrow ? styles.full : styles.name}>
+                <View
+                  style={[
+                    narrow ? styles.full : styles.name,
+                    styles.scoreName,
+                    { borderLeftColor: colors[key] },
+                  ]}>
                   <ThemedText type="smallBold" style={styles.player}>
                     {name}
                   </ThemedText>
@@ -146,6 +159,7 @@ const styles = StyleSheet.create({
   wrap: { flexWrap: 'wrap' },
   full: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
   name: { flex: 1 },
+  scoreName: { borderLeftWidth: Spacing.one, paddingLeft: Spacing.two },
   player: { flexShrink: 1 },
   heading: { width: 156, textAlign: 'center' },
   controls: { width: 156, flexDirection: 'row', alignItems: 'center', gap: Spacing.one },

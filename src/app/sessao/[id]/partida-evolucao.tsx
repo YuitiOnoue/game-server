@@ -4,12 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useDatabase } from '@/components/database-provider';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
-import {
-  MAX_SERIES,
-  ScoreChart,
-  useSeriesColors,
-  type ChartSeries,
-} from '@/components/score-chart';
+import { MAX_SERIES, ScoreChart, type ChartSeries } from '@/components/score-chart';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
@@ -21,6 +16,7 @@ import { competitorLabel } from '@/domain/match';
 import { matchPlacement } from '@/domain/placement';
 import { scoreTimeline } from '@/domain/timeline';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
@@ -29,7 +25,6 @@ const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
 export default function MatchTimelineScreen() {
   const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
-  const colors = useSeriesColors();
   const db = useDatabase();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
   const sessionId = Number(id);
@@ -42,19 +37,19 @@ export default function MatchTimelineScreen() {
     sessionId,
   );
   const state = row?.state ?? null;
+  const colors = useScoreColors(state?.score.competitors);
   if (!state) return <NotFound message="Partida não encontrada." />;
 
   const names: Record<number, string> = { ...state.departed };
   for (const p of players) names[p.id] = p.name;
 
   const timeline = scoreTimeline(state.score, state.status === 'finished');
-  // Tabela na ordem da colocação; o gráfico mostra no máximo os 8 primeiros, e cada um
-  // mantém a cor pela ordem do placar (a cor segue quem pontua, não a posição).
+  // Tabela na ordem da colocação; o gráfico mostra no máximo os 8 primeiros.
   const ranked = matchPlacement(state).map((p) => p.key);
   const top = new Set(ranked.slice(0, MAX_SERIES));
   const series: ChartSeries[] = state.score.competitors
     .filter((key) => top.has(key))
-    .map((key, i) => ({ key, name: competitorLabel(key, names), color: colors[i] }));
+    .map((key) => ({ key, name: competitorLabel(key, names), color: colors[key] }));
   const noRounds = timeline.rounds.length === 1 && state.score.rounds.length === 1;
 
   return (

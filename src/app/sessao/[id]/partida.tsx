@@ -40,6 +40,7 @@ import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
 import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns } from '@/domain/turns';
+import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type RoundAction = Extract<MatchAction, { type: 'closeRound' | 'pass' }>;
@@ -72,6 +73,7 @@ export default function MatchScreen() {
     sessionId,
   );
   const state = row?.state ?? null;
+  const scoreColors = useScoreColors(state?.score.competitors);
   const turnNumber = state?.turns.turnNumber ?? 0;
   // Tela "Passe o celular" (RF-03.6): aparece quando a vez muda depois que a tela abriu.
   const [seenTurn, setSeenTurn] = useState(turnNumber);
@@ -321,7 +323,7 @@ export default function MatchScreen() {
             const roundPoints = currentRound[key] ?? 0;
             return (
               <View key={key} style={styles.scoreRow}>
-                <View style={styles.grow}>
+                <View style={[styles.scoreName, { borderLeftColor: scoreColors[key] }]}>
                   <ThemedText type="smallBold">
                     {position !== null ? `${ordinal(position)} ` : ''}
                     {name}
@@ -509,6 +511,7 @@ export default function MatchScreen() {
           score={scoreAfterHit(state, dialog.type === 'pass' && dialog.hit)}
           allowNegative={config.scoring.allowNegative}
           label={label}
+          colors={scoreColors}
           onConfirm={(adjustments) => {
             setDialog(null);
             act({ ...dialog, adjustments });
@@ -700,6 +703,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     minHeight: 56,
+  },
+  scoreName: {
+    flex: 1,
+    borderLeftWidth: Spacing.one,
+    paddingLeft: Spacing.two,
   },
   total: {
     minWidth: 56,

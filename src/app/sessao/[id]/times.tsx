@@ -10,8 +10,12 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { players as playersTable } from '@/db/schema';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { teamName } from '@/domain/teams';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 
 /**
  * Resultado do sorteio. Só oferece "Voltar ao menu": para sortear de novo,
@@ -30,6 +34,12 @@ export default function DrawResultScreen() {
         : null;
   const sessionId = Number(id);
   const lastDraw = useLastDraw(db, sessionId);
+  const players = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [playersTable],
+    sessionId,
+  );
+  const playerColors = usePlayerColors(players);
 
   const backToMenu = () =>
     router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } });
@@ -47,7 +57,7 @@ export default function DrawResultScreen() {
                   .join(' · ')}`}
               />
             )}
-            <TeamList teams={lastDraw.teams} />
+            <TeamList teams={lastDraw.teams} playerColors={playerColors} />
           </>
         ) : (
           <ThemedText themeColor="textSecondary">Nenhum sorteio encontrado.</ThemedText>

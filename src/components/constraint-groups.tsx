@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { IconButton } from '@/components/icon-button';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -14,6 +15,7 @@ type ConstraintGroupsProps = {
   title: string;
   description: string;
   players: readonly Player[];
+  colors: Readonly<Record<number, string>>;
   groups: readonly number[][];
   onChange: (groups: number[][]) => void;
 };
@@ -23,6 +25,7 @@ export function ConstraintGroups({
   title,
   description,
   players,
+  colors,
   groups,
   onChange,
 }: ConstraintGroupsProps) {
@@ -81,6 +84,11 @@ export function ConstraintGroups({
                   backgroundColor: isSelected ? theme.accent : theme.backgroundSelected,
                 },
               ]}>
+              <PlayerColorMark
+                color={colors[player.id]}
+                dot
+                outline={isSelected ? theme.onAccent : undefined}
+              />
               <ThemedText style={{ color: isSelected ? theme.onAccent : theme.text }}>
                 {player.name}
               </ThemedText>
@@ -125,6 +133,8 @@ const styles = StyleSheet.create({
     minHeight: 40,
     paddingHorizontal: Spacing.three,
     borderRadius: 999,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
 });

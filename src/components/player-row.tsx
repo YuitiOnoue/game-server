@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { IconButton } from '@/components/icon-button';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -10,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 type PlayerRowProps = {
   index: number;
   name: string;
+  color: string;
   isFirst: boolean;
   isLast: boolean;
   /** Falso quando a remoção não é permitida (ex.: último jogador da sessão). */
@@ -25,6 +27,7 @@ type PlayerRowProps = {
 export function PlayerRow({
   index,
   name,
+  color,
   isFirst,
   isLast,
   canRemove = true,
@@ -63,6 +66,7 @@ export function PlayerRow({
       <ThemedText themeColor="textSecondary" style={styles.index}>
         {index + 1}
       </ThemedText>
+      <PlayerColorMark color={color} />
 
       {editing ? (
         <View style={styles.editor}>

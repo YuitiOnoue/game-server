@@ -1,18 +1,20 @@
 import { StyleSheet, View } from 'react-native';
 
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { teamName } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
 type TeamListProps = {
-  teams: readonly { name: string }[][];
+  teams: readonly { playerId: number; name: string }[][];
+  playerColors: Readonly<Record<number, string>>;
   /** `compact` mostra cada time numa linha, para o menu principal. */
   variant?: 'full' | 'compact';
 };
 
 /** Exibe os times sorteados com nomes fixos "Time 1", "Time 2"… (RF-02.8). */
-export function TeamList({ teams, variant = 'full' }: TeamListProps) {
+export function TeamList({ teams, playerColors, variant = 'full' }: TeamListProps) {
   const theme = useTheme();
 
   if (variant === 'compact') {
@@ -21,7 +23,17 @@ export function TeamList({ teams, variant = 'full' }: TeamListProps) {
         {teams.map((team, index) => (
           <ThemedText key={index} accessibilityLabel={`${teamName(index)}: ${namesOf(team)}`}>
             <ThemedText type="smallBold">{teamName(index)}: </ThemedText>
-            {namesOf(team)}
+            {team.length === 0
+              ? 'sem jogadores'
+              : team.map(({ playerId, name }, i) => (
+                  <ThemedText key={playerId}>
+                    {i > 0 ? ', ' : ''}
+                    <ThemedText aria-hidden style={{ color: playerColors[playerId] }}>
+                      ●{' '}
+                    </ThemedText>
+                    {name}
+                  </ThemedText>
+                ))}
           </ThemedText>
         ))}
       </View>
@@ -47,9 +59,10 @@ export function TeamList({ teams, variant = 'full' }: TeamListProps) {
             <ThemedText themeColor="textSecondary">Sem jogadores</ThemedText>
           ) : (
             team.map((player) => (
-              <ThemedText key={player.name} style={styles.player}>
-                {player.name}
-              </ThemedText>
+              <View key={player.playerId} style={styles.playerRow}>
+                <PlayerColorMark color={playerColors[player.playerId]} />
+                <ThemedText style={styles.player}>{player.name}</ThemedText>
+              </View>
             ))
           )}
         </View>
@@ -81,7 +94,13 @@ const styles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 30,
   },
+  playerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   player: {
+    flexShrink: 1,
     fontSize: 20,
     lineHeight: 28,
   },

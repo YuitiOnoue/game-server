@@ -33,6 +33,7 @@ import { formatDateTime } from '@/domain/session';
 import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
 import { buildSessionSummary, type SummaryEntry } from '@/domain/summary';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Consulta de uma sessão arquivada, somente leitura, com opção de excluir (RF-01.5). */
@@ -52,6 +53,7 @@ export default function ArchivedSessionScreen() {
     [playersTable],
     sessionId,
   );
+  const playerColors = usePlayerColors(players);
   // Partidas do app e resultados de jogos fora do app (RF-02.10), na ordem em que aconteceram.
   const summaryEntries = useDbQuery(
     () =>
@@ -121,7 +123,10 @@ export default function ArchivedSessionScreen() {
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
-          <PlayerChips names={players.map((p) => p.name)} />
+          <PlayerChips
+            names={players.map((p) => p.name)}
+            colors={players.map((p) => playerColors[p.id])}
+          />
         </View>
 
         <PrimaryButton
