@@ -168,7 +168,12 @@ O app segue o [SemVer](https://semver.org/lang/pt-BR/) na série **0.x** até a 
 
 ### APK sob demanda
 
-Para gerar um APK da versão atual, abra **Actions → APK → Run workflow** e selecione `main`. A Action usa o perfil `preview` do `eas.json` e o segredo `EXPO_TOKEN` do repositório. O build roda no GitHub com `eas build --local` e usa a chave de assinatura e o `versionCode` guardados no EAS. O arquivo `auxiliar-de-jogos-X.Y.Z.apk` fica nos artefatos da execução e também é anexado ao Release `vX.Y.Z` quando ele existe.
+Abra **Actions → APK → Run workflow** e selecione `main`.
+
+- Para testar o código atual, deixe **Tag do Release** em branco. O `auxiliar-de-jogos-X.Y.Z.apk` fica nos artefatos da execução.
+- Para anexar um APK ao Release, informe a tag da versão, por exemplo `v0.26.0`. A Action usa o código da tag e confere a versão do `app.json` antes do build. Só anexa o APK se a tag continuar apontando para o commit usado no build. Se já houver um APK com o mesmo nome no Release, ele é preservado.
+
+A Action usa o perfil `preview` do `eas.json` e o segredo `EXPO_TOKEN` do repositório. O build roda no GitHub com `eas build --local` e usa a chave de assinatura e o `versionCode` guardados no EAS.
 
 Para testar na nuvem da Expo, use `npx eas-cli@latest build --profile preview --platform android`. Esse build usa a cota do EAS. Se houver uma publicação na Play Store, use o perfil `production` para gerar um Android App Bundle (`.aab`).
 
