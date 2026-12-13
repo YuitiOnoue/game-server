@@ -116,7 +116,7 @@ Passos da rede espelhada:
 
 ## Integração contínua
 
-O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome em outro, em todo pull request e em todo push na `main` (`.github/workflows/ci.yml`). PR ou push que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
+O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome em outro, em todo pull request e em todo push na `main`. Cada PR cancela sua execução anterior quando chega um novo commit. Na `main`, os pushes ficam em fila na **CI da main** (`.github/workflows/ci-main.yml`), que chama a mesma CI (`.github/workflows/ci.yml`) sem substituir execuções pendentes. PR ou push que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
 
 O Playwright no Safari/WebKit fica fora de cada PR enquanto testes conhecidos falham nele (veja os itens em aberto da [versão web](docs/requisitos/funcionalidades/versao-web.md#itens-em-aberto)): rode à mão a Action **Safari (WebKit)** (`.github/workflows/safari.yml`) na aba Actions.
 
