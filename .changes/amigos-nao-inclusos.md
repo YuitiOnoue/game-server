@@ -1,3 +1,3 @@
-tipo: fix
+tipo: feat
 
-- A tela inicial agora avisa que os amigos não vêm inclusos.
+- A tela inicial sorteia uma piada a cada abertura do app.
