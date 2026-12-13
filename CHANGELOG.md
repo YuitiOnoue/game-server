@@ -2,6 +2,14 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.27.0
+
+- Identifique jogadores e times pela cor no placar e ao fechar a rodada.
+- Veja as cores dos jogadores na sessão e no sorteio de times.
+- Reconheça a cor de cada jogador nos jogos, sorteios e na sala online.
+- Registre várias partidas com os mesmos times e desfaça o último resultado.
+- Calcule automaticamente as vidas perdidas ao fechar a rodada da Fodinha.
+
 ## 0.26.0
 
 - A versão web abre no Safari em navegação privada, avisando que não salva.
