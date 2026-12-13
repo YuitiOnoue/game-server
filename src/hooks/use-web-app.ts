@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { hasTemporaryDatabase } from '@/db/client';
+import { hasTemporaryDatabase } from '@/db/temporary-mode';
 import type { BrowserInfo } from '@/domain/web-install';
 
 /**

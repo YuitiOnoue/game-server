@@ -80,6 +80,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
 
   test('mantém os dados em memória até a atualização ser confirmada (RF-15.13)', async ({
     page,
+    context,
   }) => {
     await openWeb(page);
     // A próxima visita já é controlada pelo service worker. Simula a recusa de OPFS
@@ -101,10 +102,15 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
     await leaveSession(page);
 
     const original = readFileSync(SW, 'utf8');
+    const oldBackupChunk = original.match(/"([^"]*\/copia-de-seguranca-[a-f0-9]+\.js)"/)?.[1];
+    if (!oldBackupChunk) throw new Error('Tela de cópia de segurança ausente do build.');
     try {
+      // Uma nova versão pode trocar o JS da tela de cópia e remover o arquivo anterior do cache.
       writeFileSync(
         SW,
-        original.replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-outra-aba"'),
+        original
+          .replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-outra-aba"')
+          .replace(`"${oldBackupChunk}",`, ''),
       );
       await page.evaluate(() =>
         navigator.serviceWorker.getRegistration().then((registration) => registration?.update()),
@@ -128,7 +134,24 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       });
       await expect(update).toBeVisible();
       await expect(page.getByRole('button', { name: 'Retomar sessão' })).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(
+            async (path) => Boolean(await caches.match(new URL(path, location.origin))),
+            oldBackupChunk,
+          ),
+        )
+        .toBe(false);
+
+      await context.setOffline(true);
       await update.click();
+      const downloadEvent = page.waitForEvent('download');
+      await dialog.getByRole('button', { name: 'Exportar cópia de segurança' }).click();
+      const download = await downloadEvent;
+      expect(readFileSync(await download.path(), 'utf8')).toContain('Mesa temporária');
+      await expect(dialog.getByText(/Cópia salva/)).toBeVisible();
+      await context.setOffline(false);
+
       await Promise.all([
         page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
         dialog.getByRole('button', { name: 'Atualizar e apagar' }).click(),

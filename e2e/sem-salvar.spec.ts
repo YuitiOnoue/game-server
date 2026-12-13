@@ -17,11 +17,12 @@ async function confirmReloadIsGuarded(page: Page) {
   await expect(page.getByRole('button', { name: 'Retomar sessão' })).toBeVisible();
 
   await retry.click();
-  await dialog.getByRole('button', { name: 'Cópia de segurança' }).click();
   const downloadEvent = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Exportar' }).click();
+  await dialog.getByRole('button', { name: 'Exportar cópia de segurança' }).click();
   const download = await downloadEvent;
   expect(readFileSync(await download.path(), 'utf8')).toContain('Mesa da sala');
+  await expect(dialog.getByText(/Cópia salva/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
   return download;
 }
 
@@ -48,6 +49,7 @@ test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({
   const download = await confirmReloadIsGuarded(page);
 
   // Importar em memória volta à tela inicial sem apagar a cópia recém-importada.
+  await page.getByRole('button', { name: 'Cópia de segurança', exact: true }).click();
   const chooserEvent = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar', exact: true }).click();
   await (

@@ -1,6 +1,10 @@
 /** @jest-environment node */
 import SQLite from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { resolve } from 'node:path';
 
+import migrations from '../../../drizzle/migrations';
 import { migrateWebDatabase } from '../migrate-web';
 
 const firstMigration = {
@@ -43,6 +47,36 @@ function openDatabase() {
   };
   return { db, sqlite };
 }
+
+test('aplica as migrações reais com o mesmo esquema e registro do Drizzle', async () => {
+  const { db, sqlite } = openDatabase();
+  const official = new SQLite(':memory:');
+  const readSchema = (database: SQLite.Database) =>
+    database
+      .prepare<[], { type: string; name: string; tbl_name: string; sql: string | null }>(
+        'SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name',
+      )
+      .all()
+      .map((row) => ({ ...row, sql: row.sql?.replace(/\s+/g, ' ').trim() ?? null }));
+  // O migrador do Expo deixa o hash vazio. A versão para Node gera um hash do arquivo.
+  const readApplied = (database: SQLite.Database) =>
+    database.prepare('SELECT created_at FROM "__drizzle_migrations" ORDER BY created_at').all();
+
+  try {
+    sqlite.pragma('foreign_keys = ON');
+    official.pragma('foreign_keys = ON');
+    migrate(drizzle(official), { migrationsFolder: resolve(__dirname, '../../../drizzle') });
+    await migrateWebDatabase(db, migrations);
+    expect(readSchema(sqlite)).toEqual(readSchema(official));
+    expect(readApplied(sqlite)).toEqual(readApplied(official));
+
+    await migrateWebDatabase(db, migrations);
+    expect(readApplied(sqlite)).toEqual(readApplied(official));
+  } finally {
+    sqlite.close();
+    official.close();
+  }
+});
 
 test('reaplica apenas as migrações novas e mantém os dados registrados pelo Drizzle', async () => {
   const { db, sqlite } = openDatabase();

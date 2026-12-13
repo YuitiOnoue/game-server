@@ -1,5 +1,3 @@
-import * as Application from 'expo-application';
-import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet } from 'react-native';
@@ -15,8 +13,6 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   BackupError,
-  backupFileName,
-  createBackup,
   MAX_FILE_CHARS,
   parseBackup,
   restoreBackup,
@@ -24,9 +20,8 @@ import {
 } from '@/db/backup';
 import { useThemePreference } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { downloadTextFile, pickTextFile } from '@/utils/web-files';
-
-const appVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? null;
+import { downloadBackup } from '@/utils/download-backup';
+import { pickTextFile } from '@/utils/web-files';
 
 function describeBackup(backup: ParsedBackup): string {
   const date = new Date(backup.criadaEm).toLocaleDateString('pt-BR');
@@ -57,9 +52,7 @@ export default function BackupScreen() {
 
   const onExport = () => {
     setError(null);
-    const name = backupFileName();
-    downloadTextFile(name, JSON.stringify(createBackup(db, appVersion)));
-    setExportedName(name);
+    setExportedName(downloadBackup(db));
   };
 
   const onImport = async () => {

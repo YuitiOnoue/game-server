@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -11,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { getSetting, INSTALL_HINT_DISMISSED, setSetting } from '@/db/settings-repository';
 import { shouldSuggestInstall } from '@/domain/web-install';
 import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/use-web-app';
+import { downloadBackup } from '@/utils/download-backup';
 
 /**
  * Avisos da versão web na tela inicial: dados que o navegador não deixou abrir (RF-15.13),
@@ -19,10 +19,12 @@ import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/
  */
 export function WebAppNotices() {
   const db = useDatabase();
-  const router = useRouter();
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
   const [pending, setPending] = useState<'retry' | 'update' | null>(null);
+  const [backupFeedback, setBackupFeedback] = useState<{ text: string; failed?: boolean } | null>(
+    null,
+  );
   const [suggestInstall, setSuggestInstall] = useState(() => {
     const browser = readBrowserInfo();
     return (
@@ -35,6 +37,22 @@ export function WebAppNotices() {
 
   if (!temporary && !updateAvailable && !suggestInstall) return null;
 
+  const openConfirmation = (action: 'retry' | 'update') => {
+    setBackupFeedback(null);
+    setPending(action);
+  };
+
+  const exportBackup = () => {
+    try {
+      setBackupFeedback({ text: `Cópia salva: ${downloadBackup(db)}` });
+    } catch {
+      setBackupFeedback({
+        text: 'Não foi possível exportar a cópia. Tente de novo.',
+        failed: true,
+      });
+    }
+  };
+
   return (
     <View style={styles.container}>
       {temporary && (
@@ -44,7 +62,7 @@ export function WebAppNotices() {
             label="Tentar de novo"
             icon={ACTION_ICONS.tentarDeNovo}
             variant="secondary"
-            onPress={() => setPending('retry')}
+            onPress={() => openConfirmation('retry')}
           />
         </View>
       )}
@@ -54,7 +72,7 @@ export function WebAppNotices() {
           <PrimaryButton
             label="Atualizar"
             icon={ACTION_ICONS.atualizar}
-            onPress={() => (temporary ? setPending('update') : applyWebUpdate())}
+            onPress={() => (temporary ? openConfirmation('update') : applyWebUpdate())}
           />
         </View>
       )}
@@ -80,20 +98,20 @@ export function WebAppNotices() {
           confirmLabel={pending === 'retry' ? 'Recarregar e apagar' : 'Atualizar e apagar'}
           tone="danger"
           secondaryAction={{
-            label: 'Cópia de segurança',
+            label: 'Exportar cópia de segurança',
             icon: ACTION_ICONS.exportar,
-            onPress: () => {
-              setPending(null);
-              router.push('/copia-de-seguranca');
-            },
+            onPress: exportBackup,
           }}
           onConfirm={() => {
             setPending(null);
             if (pending === 'retry') location.reload();
             else applyWebUpdate();
           }}
-          onCancel={() => setPending(null)}
-        />
+          onCancel={() => setPending(null)}>
+          {backupFeedback && (
+            <Notice text={backupFeedback.text} tone={backupFeedback.failed ? 'info' : 'success'} />
+          )}
+        </ConfirmDialog>
       )}
     </View>
   );

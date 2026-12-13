@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import migrations from '../../drizzle/migrations';
 import { migrateWebDatabase } from './migrate-web';
 import * as schema from './schema';
+import { setTemporaryDatabase } from './temporary-mode';
 
 export type Database = ExpoSQLiteDatabase<typeof schema>;
 
@@ -44,18 +45,15 @@ export function getDatabase(): Promise<Database> {
 
 let temporaryPromise: Promise<Database> | null = null;
 
-/** Recarregamentos automáticos precisam preservar a página enquanto o banco está na memória. */
-export function hasTemporaryDatabase(): boolean {
-  return temporaryPromise !== null;
-}
-
 /**
  * Banco vazio só na memória da página, para usar o app quando o navegador não deixa abrir
  * os dados salvos (RF-15.13). Tudo some ao fechar ou recarregar a página.
  */
 export function getTemporaryDatabase(): Promise<Database> {
   if (!temporaryPromise) {
+    setTemporaryDatabase(true);
     temporaryPromise = openAndMigrate(TEMPORARY_DATABASE_NAME).catch((error: unknown) => {
+      setTemporaryDatabase(false);
       temporaryPromise = null;
       throw error;
     });

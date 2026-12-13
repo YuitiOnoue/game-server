@@ -9,7 +9,7 @@
  * No app instalado (sem Web Locks) tudo aqui vira "pode usar", como antes.
  */
 
-import { hasTemporaryDatabase } from './client';
+import { hasTemporaryDatabase } from './temporary-mode';
 
 const LOCK_NAME = 'auxiliar-de-jogos:banco';
 const CHANNEL_NAME = 'auxiliar-de-jogos:abas';
