@@ -1,7 +1,7 @@
 /**
  * Fodinha (docs/requisitos/jogos/fodinha.md): o caderninho do mestre. O app só guarda
- * as vidas e as apostas de cada jogador e as rodadas fechadas. Não calcula vidas,
- * não elimina ninguém e não registra vencedor.
+ * as vidas e as apostas de cada jogador e as rodadas fechadas. Pode calcular a
+ * penalidade ao fechar a rodada; não elimina ninguém e não registra vencedor.
  */
 import { MAX_COUNTER_VALUE, MIN_COUNTER_VALUE } from './counters';
 
@@ -26,6 +26,8 @@ export type FodinhaRoundResult = {
   name: string;
   bet: number;
   livesDelta: number;
+  /** Ausente nas rodadas fechadas no modo manual. */
+  roundsMade?: number;
 };
 
 export type FodinhaRound = {
@@ -33,7 +35,11 @@ export type FodinhaRound = {
   results: FodinhaRoundResult[];
 };
 
+export type FodinhaMode = 'manual' | 'automatic';
+
 export type FodinhaState = {
+  /** Ausente em partidas anteriores à apuração automática (modo manual). */
+  mode?: FodinhaMode;
   initialLives: number;
   /** Rodada atual, começa em 1 (FOD-02.4). */
   round: number;
@@ -60,9 +66,27 @@ function clampLives(value: number): number {
 }
 
 /** FOD-01.2: começa o jogo com as vidas iniciais escolhidas. */
-export function createFodinha(initialLives: number): FodinhaState {
+export function createFodinha(
+  initialLives: number,
+  mode: FodinhaMode = 'automatic',
+): FodinhaState {
   const lives = Math.round(Math.min(MAX_FODINHA_LIVES, Math.max(MIN_FODINHA_LIVES, initialLives)));
-  return { initialLives: lives, round: 1, players: {}, rounds: [] };
+  return { initialLives: lives, mode, round: 1, players: {}, rounds: [] };
+}
+
+export function fodinhaMode(state: FodinhaState): FodinhaMode {
+  return state.mode ?? 'manual';
+}
+
+/** FOD-02: a configuração é alterável sem mexer nas vidas ou apostas. */
+export function changeFodinhaMode(state: FodinhaState, mode: FodinhaMode): FodinhaState {
+  return fodinhaMode(state) === mode ? state : { ...state, mode };
+}
+
+/** FOD-03: prévia da penalidade e das vidas ao fechar. */
+export function fodinhaSettlement(lives: number, bet: number, roundsMade: number) {
+  const penalty = Math.abs(bet - roundsMade);
+  return { penalty, lives: clampLives(lives - penalty) };
 }
 
 function playerState(state: FodinhaState, playerId: number): FodinhaPlayerState {
@@ -110,18 +134,36 @@ export function adjustFodinha(
  * FOD-03: guarda a aposta e a variação de vidas de cada jogador na tela, zera as
  * apostas e passa para a próxima rodada.
  */
-export function closeRound(state: FodinhaState, players: readonly FodinhaPlayer[]): FodinhaState {
+export function closeRound(
+  state: FodinhaState,
+  players: readonly FodinhaPlayer[],
+  roundsMade?: Readonly<Partial<Record<number, number>>>,
+): FodinhaState {
+  const automatic = fodinhaMode(state) === 'automatic';
+  if (
+    automatic &&
+    players.some((p) => {
+      const value = roundsMade?.[p.id];
+      return value == null || !Number.isInteger(value) || value < 0 || value > MAX_FODINHA_BET;
+    })
+  ) {
+    return state;
+  }
   const results: FodinhaRoundResult[] = [];
   const nextPlayers = { ...state.players };
   for (const p of players) {
     const current = playerState(state, p.id);
+    const made = automatic ? roundsMade?.[p.id] : undefined;
+    const lives =
+      made === undefined ? current.lives : fodinhaSettlement(current.lives, current.bet, made).lives;
     results.push({
       playerId: p.id,
       name: p.name,
       bet: current.bet,
-      livesDelta: current.lives - current.roundStartLives,
+      livesDelta: lives - current.roundStartLives,
+      ...(made === undefined ? {} : { roundsMade: made }),
     });
-    nextPlayers[p.id] = { lives: current.lives, bet: 0, roundStartLives: current.lives };
+    nextPlayers[p.id] = { lives, bet: 0, roundStartLives: lives };
   }
   return {
     ...state,
