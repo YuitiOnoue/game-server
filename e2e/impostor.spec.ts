@@ -41,6 +41,40 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await createSession(page, 'Noite', PLAYERS);
   });
 
+  test('acompanha o mouse mesmo com movimentos no mesmo instante (IMP-02.2)', async ({ page }) => {
+    await openImpostor(page);
+    await page.getByRole('radio', { name: 'Ana' }).click();
+    await button(page, 'Começar Impostor').click();
+    await expectPassTo(page, 'Ana');
+
+    const handle = page.getByTestId('swipe-handle').filter({ visible: true });
+    const track = page.getByTestId('swipe-track').filter({ visible: true });
+    const h = (await handle.boundingBox())!;
+    const t = (await track.boundingBox())!;
+    const x = h.x + 16;
+    const y = h.y + h.height / 2;
+    const travel = t.width - h.width - 2 * (h.x - t.x);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    // Eventos rápidos podem ter o mesmo timestamp quando o navegador reduz a precisão.
+    await page.evaluate(() => {
+      const timeStamp = performance.now();
+      document.addEventListener(
+        'mousemove',
+        (event) => {
+          Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+        },
+        { capture: true },
+      );
+    });
+    const half = Math.floor(travel / 2);
+    await page.mouse.move(x + half, y, { steps: 5 });
+    await expect.poll(async () => (await handle.boundingBox())!.x).toBeCloseTo(h.x + half, 0);
+    await page.mouse.move(x + travel, y);
+    await page.mouse.up();
+    await expect(page.getByRole('textbox', { name: 'Palavra secreta' })).toBeVisible();
+  });
+
   test('configura, mestre escreve a palavra e cada um vê seu papel', async ({ page }) => {
     await openImpostor(page);
 

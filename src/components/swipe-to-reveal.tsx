@@ -1,11 +1,12 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import { Animated, PanResponder, StyleSheet, View } from 'react-native';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const HANDLE = 64;
+const BORDER = 1;
 /** Fração do trilho que precisa ser percorrida para revelar. */
 const THRESHOLD = 0.85;
 
@@ -30,27 +31,14 @@ export function SwipeToReveal({ label = 'Deslize para revelar', onReveal }: Swip
     if (reveals > 0) reveal();
   }, [reveals]);
 
-  // Recriado só quando a largura do trilho muda, nunca no meio de um arraste.
-  const responder = useMemo(() => {
-    const max = Math.max(0, width - HANDLE);
-    const springBack = () =>
-      Animated.spring(offset, { toValue: 0, useNativeDriver: false }).start();
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false,
-      onPanResponderMove: (_, g) => offset.setValue(Math.min(max, Math.max(0, g.dx))),
-      onPanResponderRelease: (_, g) => {
-        if (max > 0 && g.dx >= max * THRESHOLD) {
-          offset.setValue(0);
-          setReveals((n) => n + 1);
-          return;
-        }
-        springBack();
-      },
-      onPanResponderTerminate: springBack,
-    });
-  }, [offset, width]);
+  // IMP-02.2: medir desde o início evita perder distância quando o navegador
+  // entrega vários movimentos com o mesmo timestamp (PanResponder ignora alguns).
+  const startX = useRef<number | null>(null);
+  const max = Math.max(0, width - HANDLE - 2 * (Spacing.one + BORDER));
+  const springBack = () => {
+    startX.current = null;
+    Animated.spring(offset, { toValue: 0, useNativeDriver: false }).start();
+  };
 
   return (
     <View
@@ -71,7 +59,30 @@ export function SwipeToReveal({ label = 'Deslize para revelar', onReveal }: Swip
       </ThemedText>
       <Animated.View
         testID="swipe-handle"
-        {...responder.panHandlers}
+        onStartShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={({ nativeEvent }) => {
+          offset.setValue(0);
+          startX.current = nativeEvent.pageX;
+        }}
+        onResponderStart={({ nativeEvent }) => {
+          if (nativeEvent.touches.length > 1) springBack();
+        }}
+        onResponderMove={({ nativeEvent }) => {
+          if (startX.current === null) return;
+          offset.setValue(Math.min(max, Math.max(0, nativeEvent.pageX - startX.current)));
+        }}
+        onResponderRelease={({ nativeEvent }) => {
+          const start = startX.current;
+          if (start !== null && max > 0 && nativeEvent.pageX - start >= max * THRESHOLD) {
+            startX.current = null;
+            offset.setValue(0);
+            setReveals((n) => n + 1);
+          } else {
+            springBack();
+          }
+        }}
+        onResponderTerminate={springBack}
         style={[
           styles.handle,
           { backgroundColor: theme.accent, transform: [{ translateX: offset }] },
@@ -89,7 +100,7 @@ const styles = StyleSheet.create({
     width: '100%',
     height: HANDLE + Spacing.two,
     borderRadius: (HANDLE + Spacing.two) / 2,
-    borderWidth: 1,
+    borderWidth: BORDER,
     padding: Spacing.one,
     justifyContent: 'center',
   },
