@@ -26,13 +26,15 @@ jobs:
       PR_NUMBER: ${{ github.event.pull_request.number }}
       HEAD_REF: ${{ github.head_ref }}
       HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-      BASE_REF: origin/${{ github.base_ref }}
+      # O primeiro pai do merge de teste é a base usada nesta execução do PR.
+      BASE_REF: HEAD^1
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: git fetch --depth=1 origin "${BASE_REF#origin/}"
       - run: node scripts/check-changes.mjs
       - name: Rótulo do tipo
         # O token de um PR de fork só tem leitura.
