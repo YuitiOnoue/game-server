@@ -30,19 +30,16 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
     await button(page, 'Aumentar aposta de Ana').click();
     await button(page, 'Fechar rodada').click();
     await button(page, 'Aumentar rounds feitos de Ana').click();
-    await button(page, 'Cancelar').click();
+    const dialog = page.getByRole('alert', { name: 'Fechar rodada?' });
+    await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(dialog).toBeHidden();
     await expect(value(page, 'vidas de Ana')).toHaveText('5');
     await button(page, 'Fechar rodada').click();
     await expect(value(page, 'rounds feitos de Ana')).toHaveText('0');
     await button(page, 'Aumentar rounds feitos de Ana').click();
     await button(page, 'Aumentar rounds feitos de Bia').click();
-    await page
-      .getByRole('alert', { name: 'Fechar rodada?' })
-      .getByRole('button', {
-        name: 'Fechar rodada',
-        exact: true,
-      })
-      .click();
+    await dialog.getByRole('button', { name: 'Fechar rodada', exact: true }).click();
+    await expect(dialog).toBeHidden();
     await expect(value(page, 'vidas de Ana')).toHaveText('4');
     await expect(value(page, 'vidas de Bia')).toHaveText('4');
     await button(page, 'Rodadas').click();

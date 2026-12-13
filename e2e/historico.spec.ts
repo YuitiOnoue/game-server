@@ -29,6 +29,9 @@ test.describe('Histórico de partidas (RF-09)', () => {
     await button(page, 'Começar Fodinha').click();
     await button(page, 'Diminuir vidas de Ana').click();
     await button(page, 'Fechar rodada').click();
+    const dialog = page.getByRole('alert', { name: 'Fechar rodada?' });
+    await dialog.getByRole('button', { name: 'Fechar rodada', exact: true }).click();
+    await expect(dialog).toBeHidden();
     await button(page, 'Encerrar Fodinha').click();
     await button(page, 'Encerrar').click();
 
