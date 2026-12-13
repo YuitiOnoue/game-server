@@ -61,6 +61,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-01.12 | Ordenar jogadores | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 2 | Implementado (em validação) |
 | RF-01.13 | Menu da sessão em abas | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 4 | Implementado (em validação) |
 | RF-01.14 | Sair da sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 4 | Implementado (em validação) |
+| RF-01.15 | Identificação por cor na sessão | [sessao-e-jogadores.md](funcionalidades/sessao-e-jogadores.md) | 1 | Implementado (em validação) |
 | RF-02 | Divisão de times | [times.md](funcionalidades/times.md) | 1 | Implementado (em validação) |
 | RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 5 | Implementado (em validação) |
 | RF-02.3.5 | Ranqueado por níveis | [times.md](funcionalidades/times.md) | — | Implementado (em validação) |

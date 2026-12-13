@@ -34,7 +34,11 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
   - **Sessão:** "Jogadores", "Sala online" (RF-14.2), "Histórico de partidas" (RF-09.3), "Trocar sessão", "Sair da sessão" (RF-01.14) e "Encerrar sessão".
 - RF-01.14 **Sair da sessão:** o menu da sessão não tem seta no topo. Para ir à tela inicial, o botão **"Sair da sessão"** da aba Sessão sai direto, sem perguntar. O voltar do Android (e o do navegador, na versão web) pergunta "Sair da sessão?" antes de sair. Nos dois casos a sessão continua salva e aberta; "Cancelar" fica no menu. "Trocar sessão" e "Encerrar sessão" não perguntam de novo.
 
+- RF-01.15 **Identificação por cor:** Nova sessão, Jogadores, os chips de jogadores da sessão e o sorteio de times usam a paleta de oito cores (RNF-11). Na criação da sessão, os marcadores seguem a lista. Na sessão aberta ou arquivada, seguem a ordem de cadastro dos jogadores presentes, inclusive quando a lista é reordenada ou os jogadores aparecem em times. A paleta se repete a partir do nono jogador.
+
 ## Regras confirmadas
+
+- 2026-12-13 (Yuiti): estender os marcadores de cor para a criação da sessão, a tela Jogadores, o sorteio e os chips de jogadores (RF-01.15).
 
 - 2026-12-06 (Yuiti): a sessão pode ter várias partidas em andamento, e o botão de continuar mostra o nome do jogo ("Continuar Impostor"); sem nome, "Continuar partida" (RF-01.3). Limite: uma por jogo.
 - 2026-12-06 (Yuiti): a ordenação da tela Jogadores muda a ordem real da sessão, e "Por colocação" usa a última partida encerrada (RF-01.12).

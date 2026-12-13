@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ConstraintGroups } from '@/components/constraint-groups';
 import { useDatabase } from '@/components/database-provider';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
@@ -57,6 +58,7 @@ import {
   type Teams,
 } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 
 /** Modos oferecidos: montar times à mão é fixar todos os jogadores (RF-02.2). */
 type ScreenMode = Exclude<DrawMode, 'manual'>;
@@ -86,6 +88,7 @@ export default function DrawTeamsScreen() {
     [playersTable],
     sessionId,
   );
+  const playerColors = usePlayerColors(players);
   const playerCount = players.length;
   // Histórico da sessão para o modo ranqueado (RF-02.3).
   const entries = useDbQuery(
@@ -323,6 +326,7 @@ export default function DrawTeamsScreen() {
                     key={player.id}
                     style={[styles.playerRow, { backgroundColor: theme.backgroundElement }]}>
                     <View style={styles.playerHeader}>
+                      <PlayerColorMark color={playerColors[player.id]} />
                       <ThemedText style={styles.playerName} numberOfLines={1}>
                         {player.name}
                       </ThemedText>
@@ -388,6 +392,7 @@ export default function DrawTeamsScreen() {
           title="Sempre juntos"
           description="Ficam sempre no mesmo time (ex.: casal)."
           players={players}
+          colors={playerColors}
           groups={constraints.together}
           onChange={(together) => update({ constraints: { ...constraints, together } })}
         />
@@ -396,6 +401,7 @@ export default function DrawTeamsScreen() {
           title="Sempre separados"
           description="Ficam sempre em times diferentes (ex.: rivais)."
           players={players}
+          colors={playerColors}
           groups={constraints.apart}
           onChange={(apart) => update({ constraints: { ...constraints, apart } })}
         />

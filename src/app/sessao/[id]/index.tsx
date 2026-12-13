@@ -42,6 +42,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
@@ -67,6 +68,7 @@ export default function SessionMenuScreen() {
     [playersTable],
     sessionId,
   );
+  const playerColors = usePlayerColors(players);
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
     [matches],
@@ -198,7 +200,10 @@ export default function SessionMenuScreen() {
           <>
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
-              <PlayerChips names={players.map((p) => p.name)} />
+              <PlayerChips
+                names={players.map((p) => p.name)}
+                colors={players.map((p) => playerColors[p.id])}
+              />
             </View>
 
             {/* Último sorteio de times (RF-02.9) e resultado de jogo fora do app (RF-02.10). */}
@@ -206,6 +211,7 @@ export default function SessionMenuScreen() {
               <LastDrawCard
                 sessionId={sessionId}
                 draw={lastDraw}
+                playerColors={playerColors}
                 hasActiveMatch={activeMatches.length > 0}
               />
             )}

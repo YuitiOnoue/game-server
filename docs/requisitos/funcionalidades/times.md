@@ -27,6 +27,7 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
 - RF-02.6 Cada time precisa ter **pelo menos 1 jogador**. O app **não exibe** quantidades de times maiores que o número de jogadores, e **não exibe** "Sortear times" no menu quando a sessão tem menos de 2 jogadores.
 - RF-02.7 **Divisão desigual:** se os times saem com tamanhos diferentes (ex.: 7 em 2 times, 4×3), o app **avisa antes de mostrar os times** e o usuário confirma ou ajusta a configuração.
 - RF-02.8 **Nomes de times fixos** ("Time 1", "Time 2", …). Renomear e escolher cores ficam para o futuro.
+  - As listas de jogadores no sorteio e no resultado usam as cores de identificação da sessão (RF-01.15).
 - RF-02.9 O **último sorteio** fica salvo na sessão e é **exibido no menu principal**.
 - RF-02.10 **Resultado de jogo fora do app:** para jogos que acontecem fora do app (sem partida, placar ou turnos), o usuário registra quem venceu direto no menu principal.
   - No card do último sorteio (RF-02.9), um botão **"Informar resultado"** mostra uma opção por time ("Time 1 venceu", "Time 2 venceu"…) e **"Empate"**.

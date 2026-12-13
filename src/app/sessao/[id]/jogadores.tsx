@@ -31,6 +31,7 @@ import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
 import { teamName } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 
 function errorMessage(error: unknown): string {
   if (error instanceof PlayerValidationError) return error.message;
@@ -74,6 +75,7 @@ export default function SessionPlayersScreen() {
     [playersTable],
     sessionId,
   );
+  const playerColors = usePlayerColors(players);
 
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
@@ -267,6 +269,7 @@ export default function SessionPlayersScreen() {
                 key={player.id}
                 index={index}
                 name={player.name}
+                color={playerColors[player.id]}
                 isFirst={index === 0}
                 isLast={index === players.length - 1}
                 canRemove={canRemove}

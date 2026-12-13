@@ -25,11 +25,13 @@ import {
   validatePlayerName,
 } from '@/domain/session';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
+import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Nova sessão: nome opcional + cadastro de jogadores (RF-01.1, RF-01.2, RF-01.9, RF-01.10). */
 export default function NewSessionScreen() {
   const theme = useTheme();
+  const colorAt = usePlayerPalette();
   const db = useDatabase();
   const placeholderName = useMemo(() => defaultSessionName(new Date()), []);
   const playerInputRef = useRef<TextInputInstance>(null);
@@ -145,6 +147,7 @@ export default function NewSessionScreen() {
                     key={name}
                     index={index}
                     name={name}
+                    color={colorAt(index)}
                     isFirst={index === 0}
                     isLast={index === players.length - 1}
                     onRename={(value) => renamePlayer(index, value)}

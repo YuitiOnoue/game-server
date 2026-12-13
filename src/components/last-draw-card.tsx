@@ -26,6 +26,7 @@ import { useTheme } from '@/hooks/use-theme';
 type LastDrawCardProps = {
   sessionId: number;
   draw: { id: number; teams: DrawMember[][] };
+  playerColors: Readonly<Record<number, string>>;
   hasActiveMatch: boolean;
 };
 
@@ -33,7 +34,7 @@ type LastDrawCardProps = {
  * Card do último sorteio no menu principal (RF-02.9), com o resultado de jogo
  * fora do app (RF-02.10): informar quem venceu, desfazer e atalho para sortear de novo.
  */
-export function LastDrawCard({ sessionId, draw, hasActiveMatch }: LastDrawCardProps) {
+export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: LastDrawCardProps) {
   const theme = useTheme();
   const db = useDatabase();
   const [open, setOpen] = useState(false);
@@ -57,7 +58,7 @@ export function LastDrawCard({ sessionId, draw, hasActiveMatch }: LastDrawCardPr
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <ThemedText type="smallBold">Último sorteio</ThemedText>
-      <TeamList teams={draw.teams} variant="compact" />
+      <TeamList teams={draw.teams} playerColors={playerColors} variant="compact" />
 
       {result && (
         <View style={styles.result}>

@@ -1,5 +1,63 @@
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+
+test('repete a cor do jogador na sessão, no sorteio e na partida após reordenar (RF-01.15)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 360, height: 720 });
+  await openHome(page);
+  await visibleText(page, 'Nova sessão').click();
+  const input = page.getByLabel('Nome do novo jogador');
+  for (const name of ['Ana', 'Bruno', 'Carla', 'Duda']) {
+    await input.fill(name);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+  }
+
+  const blue = 'rgb(37, 125, 224)';
+  const orange = 'rgb(244, 114, 48)';
+  const rowColor = (name: string) =>
+    page.getByRole('button', { name, exact: true }).locator('..').getByTestId('player-color-mark');
+  await expect(rowColor('Ana')).toHaveCSS('background-color', blue);
+  await expect(rowColor('Bruno')).toHaveCSS('background-color', orange);
+  await page.getByRole('button', { name: 'Começar sessão' }).click();
+
+  const anaColor = () => visibleText(page, /^Ana$/).locator('..').getByTestId('player-color-mark');
+  await expect(anaColor()).toHaveCSS('background-color', blue);
+  await expect(anaColor()).toHaveCSS('border-radius', '5px');
+  await openMenuTab(page, 'Sessão');
+  await page.getByRole('button', { name: 'Jogadores', exact: true }).click();
+  await page.getByRole('button', { name: 'Mover Ana para baixo' }).click();
+  await expect(rowColor('Ana')).toHaveCSS('background-color', blue);
+  await expect(rowColor('Bruno')).toHaveCSS('background-color', orange);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await expect(anaColor()).toHaveCSS('background-color', blue);
+
+  await page.getByRole('button', { name: 'Sortear times', exact: true }).click();
+  const member = page.getByRole('checkbox', { name: 'Sempre juntos: Ana' });
+  await expect(member.getByTestId('player-color-mark')).toHaveCSS('background-color', blue);
+  await member.click();
+  await expect(member).toBeChecked();
+  await expect(member.getByTestId('player-color-mark')).toHaveCSS(
+    'border-top-color',
+    'rgb(255, 255, 255)',
+  );
+  await page.getByRole('button', { name: 'Fixar jogador', exact: true }).click();
+  const drawRow = page.getByRole('radio', { name: 'Ana no sorteio' }).locator('..');
+  await expect(drawRow.getByTestId('player-color-mark')).toHaveCSS('background-color', blue);
+  await page.getByRole('button', { name: 'Sortear', exact: true }).click();
+  await expect(anaColor()).toHaveCSS('background-color', blue);
+
+  await page.getByRole('button', { name: 'Voltar ao menu', exact: true }).click();
+  const drawnTeam = page.getByLabel(/^Time \d+: .*Ana/).filter({ visible: true });
+  await expect(drawnTeam.getByText('●', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
+  await page.getByRole('radio', { name: 'Sem turno' }).click();
+  await page.getByRole('button', { name: 'Começar partida' }).click();
+  await expect(visibleText(page, /^Ana$/).locator('..')).toHaveCSS('border-left-color', blue);
+});
 
 test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores (RF-05.14)', async ({
   page,
