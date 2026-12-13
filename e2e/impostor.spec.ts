@@ -19,6 +19,10 @@ async function swipe(page: Page, distance = 1) {
   await page.mouse.down();
   await page.mouse.move(h.x + h.width / 2 + (t.width - h.width) * distance, y, { steps: 10 });
   await page.mouse.up();
+  if (distance < 1) {
+    // Aguarde a alça voltar antes de tentar agarrá-la de novo (IMP-09.1).
+    await expect.poll(async () => (await handle.boundingBox())!.x).toBeCloseTo(h.x, 0);
+  }
 }
 
 /** O Impostor é configurado na Nova partida, como opção do seletor "Jogo" (IMP-01.8). */
