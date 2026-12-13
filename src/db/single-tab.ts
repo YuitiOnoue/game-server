@@ -9,6 +9,8 @@
  * No app instalado (sem Web Locks) tudo aqui vira "pode usar", como antes.
  */
 
+import { hasTemporaryDatabase } from './temporary-mode';
+
 const LOCK_NAME = 'auxiliar-de-jogos:banco';
 const CHANNEL_NAME = 'auxiliar-de-jogos:abas';
 const PAUSED_KEY = 'auxiliar-de-jogos:aba-pausada';
@@ -34,7 +36,8 @@ function listenForReleaseRequests() {
   if (releaseChannel || typeof BroadcastChannel === 'undefined') return;
   releaseChannel = new BroadcastChannel(CHANNEL_NAME);
   releaseChannel.onmessage = (event: MessageEvent) => {
-    if (event.data !== RELEASE_MESSAGE) return;
+    // Recarregar esta aba apagaria os dados que só existem na memória (RF-15.13).
+    if (event.data !== RELEASE_MESSAGE || hasTemporaryDatabase()) return;
     try {
       sessionStorage.setItem(PAUSED_KEY, '1');
     } catch {

@@ -140,7 +140,8 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
         <ActivityIndicator size="large" />
         {state.status === 'waiting' && state.slow ? (
           <ThemedText themeColor="textSecondary" style={styles.text}>
-            A outra aba não respondeu. Feche a outra aba do app e ele abre aqui sozinho.
+            Volte à outra aba e, se estiver usando o app sem salvar, exporte uma cópia de segurança.
+            Depois feche a outra aba para abrir o app aqui.
           </ThemedText>
         ) : null}
       </ThemedView>

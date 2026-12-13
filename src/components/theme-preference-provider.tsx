@@ -31,6 +31,7 @@ export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
         setSetting(db, THEME_PREFERENCE, next);
         setState(next);
       },
+      reloadPreference: () => setState(parseThemePreference(getSetting(db, THEME_PREFERENCE))),
     }),
     [db, preference],
   );

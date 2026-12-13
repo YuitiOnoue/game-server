@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 import { expect, test } from './fixtures';
-import { createSession } from './helpers';
+import { createSession, leaveSession, REFUSE_OPFS, visibleText } from './helpers';
 
 /**
  * Versão web exportada (`npm run web:export`), servida com os cabeçalhos da Cloudflare na
@@ -49,7 +49,8 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
 
   test('avisa de versão nova e atualiza ao tocar em Atualizar', async ({ page }) => {
     await openWeb(page);
-    await page.reload();
+    await createSession(page, 'Mesa antes da atualização', ['Ana']);
+    await page.goto(WEB);
     await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText('Nova versão disponível.')).toHaveCount(0);
 
@@ -61,12 +62,102 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
         navigator.serviceWorker.getRegistration().then((registration) => registration?.update()),
       );
       await expect(page.getByText('Nova versão disponível.')).toBeVisible({ timeout: 30_000 });
-      await page.getByRole('button', { name: 'Atualizar' }).click();
+      await Promise.all([
+        page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
+        page.getByRole('button', { name: 'Atualizar' }).click(),
+      ]);
       await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
       await expect(page.getByText('Nova versão disponível.')).toHaveCount(0);
+      await page.getByRole('button', { name: 'Retomar sessão' }).click();
+      await expect(visibleText(page, 'Mesa antes da atualização')).toBeVisible();
       const caches = await page.evaluate(() => window.caches.keys());
       expect(caches).toHaveLength(1);
       expect(caches[0]).toMatch(/-nova$/);
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('mantém os dados em memória até a atualização ser confirmada (RF-15.13)', async ({
+    page,
+    context,
+  }) => {
+    await openWeb(page);
+    // A próxima visita já é controlada pelo service worker. Simula a recusa de OPFS
+    // no script do SQLite dentro do cache, que é de onde essa visita carrega o worker.
+    await page.evaluate(async (refuse) => {
+      const [cacheName] = await caches.keys();
+      const cache = await caches.open(cacheName);
+      const worker = (await cache.keys()).find(({ url }) => /\/worker-[\da-f]+\.js$/.test(url));
+      if (!worker) throw new Error('Worker do SQLite ausente do cache.');
+      const original = await cache.match(worker);
+      await cache.put(
+        worker,
+        new Response(refuse + (await original!.text()), { headers: original!.headers }),
+      );
+    }, REFUSE_OPFS);
+    await page.reload();
+    await expect(page.getByText(/não deixou abrir os dados salvos/)).toBeVisible();
+    await createSession(page, 'Mesa temporária', ['Ana']);
+    await leaveSession(page);
+
+    const original = readFileSync(SW, 'utf8');
+    const oldBackupChunk = original.match(/"([^"]*\/copia-de-seguranca-[a-f0-9]+\.js)"/)?.[1];
+    if (!oldBackupChunk) throw new Error('Tela de cópia de segurança ausente do build.');
+    try {
+      // Uma nova versão pode trocar o JS da tela de cópia e remover o arquivo anterior do cache.
+      writeFileSync(
+        SW,
+        original
+          .replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-outra-aba"')
+          .replace(`"${oldBackupChunk}",`, ''),
+      );
+      await page.evaluate(() =>
+        navigator.serviceWorker.getRegistration().then((registration) => registration?.update()),
+      );
+      const update = page.getByRole('button', { name: 'Atualizar', exact: true });
+      await update.click({ timeout: 30_000 });
+      const dialog = page.getByRole('alert', { name: 'Atualizar o app?' });
+      await expect(dialog).toBeVisible();
+      await dialog.getByRole('button', { name: 'Cancelar' }).click();
+
+      // Ativar o worker fora do aviso equivale ao clique em Atualizar em outra aba.
+      await page.evaluate(async () => {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const activated = new Promise<void>((resolve) =>
+          navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {
+            once: true,
+          }),
+        );
+        registration?.waiting?.postMessage('atualizar');
+        await activated;
+      });
+      await expect(update).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Retomar sessão' })).toBeVisible();
+      await expect
+        .poll(() =>
+          page.evaluate(
+            async (path) => Boolean(await caches.match(new URL(path, location.origin))),
+            oldBackupChunk,
+          ),
+        )
+        .toBe(false);
+
+      await context.setOffline(true);
+      await update.click();
+      const downloadEvent = page.waitForEvent('download');
+      await dialog.getByRole('button', { name: 'Exportar cópia de segurança' }).click();
+      const download = await downloadEvent;
+      expect(readFileSync(await download.path(), 'utf8')).toContain('Mesa temporária');
+      await expect(dialog.getByText(/Cópia salva/)).toBeVisible();
+      await context.setOffline(false);
+
+      await Promise.all([
+        page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
+        dialog.getByRole('button', { name: 'Atualizar e apagar' }).click(),
+      ]);
+      await expect(page.getByText('Nova sessão')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Retomar sessão' })).toHaveCount(0);
     } finally {
       writeFileSync(SW, original);
     }

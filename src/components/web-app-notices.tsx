@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase, useTemporaryDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -9,6 +10,7 @@ import { Spacing } from '@/constants/theme';
 import { getSetting, INSTALL_HINT_DISMISSED, setSetting } from '@/db/settings-repository';
 import { shouldSuggestInstall } from '@/domain/web-install';
 import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/use-web-app';
+import { downloadBackup } from '@/utils/download-backup';
 
 /**
  * Avisos da versão web na tela inicial: dados que o navegador não deixou abrir (RF-15.13),
@@ -19,6 +21,10 @@ export function WebAppNotices() {
   const db = useDatabase();
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
+  const [pending, setPending] = useState<'retry' | 'update' | null>(null);
+  const [backupFeedback, setBackupFeedback] = useState<{ text: string; failed?: boolean } | null>(
+    null,
+  );
   const [suggestInstall, setSuggestInstall] = useState(() => {
     const browser = readBrowserInfo();
     return (
@@ -31,23 +37,43 @@ export function WebAppNotices() {
 
   if (!temporary && !updateAvailable && !suggestInstall) return null;
 
+  const openConfirmation = (action: 'retry' | 'update') => {
+    setBackupFeedback(null);
+    setPending(action);
+  };
+
+  const exportBackup = () => {
+    try {
+      setBackupFeedback({ text: `Cópia salva: ${downloadBackup(db)}` });
+    } catch {
+      setBackupFeedback({
+        text: 'Não foi possível exportar a cópia. Tente de novo.',
+        failed: true,
+      });
+    }
+  };
+
   return (
     <View style={styles.container}>
       {temporary && (
         <View style={styles.block}>
-          <Notice text="Este navegador não deixou abrir os dados salvos. Dá para usar o app, mas nada fica salvo: tudo some ao fechar a página." />
+          <Notice text="Este navegador não deixou abrir os dados salvos. Nesta aba, tudo some ao fechar ou recarregar a página." />
           <PrimaryButton
             label="Tentar de novo"
             icon={ACTION_ICONS.tentarDeNovo}
             variant="secondary"
-            onPress={() => location.reload()}
+            onPress={() => openConfirmation('retry')}
           />
         </View>
       )}
       {updateAvailable && (
         <View style={styles.block}>
           <Notice text="Nova versão disponível." />
-          <PrimaryButton label="Atualizar" icon={ACTION_ICONS.atualizar} onPress={applyWebUpdate} />
+          <PrimaryButton
+            label="Atualizar"
+            icon={ACTION_ICONS.atualizar}
+            onPress={() => (temporary ? openConfirmation('update') : applyWebUpdate())}
+          />
         </View>
       )}
       {suggestInstall && (
@@ -63,6 +89,29 @@ export function WebAppNotices() {
             }}
           />
         </View>
+      )}
+      {pending && (
+        <ConfirmDialog
+          visible
+          title={pending === 'retry' ? 'Recarregar a página?' : 'Atualizar o app?'}
+          message="Os dados desta aba serão apagados. Exporte uma cópia para guardar o que você fez."
+          confirmLabel={pending === 'retry' ? 'Recarregar e apagar' : 'Atualizar e apagar'}
+          tone="danger"
+          secondaryAction={{
+            label: 'Exportar cópia de segurança',
+            icon: ACTION_ICONS.exportar,
+            onPress: exportBackup,
+          }}
+          onConfirm={() => {
+            setPending(null);
+            if (pending === 'retry') location.reload();
+            else applyWebUpdate();
+          }}
+          onCancel={() => setPending(null)}>
+          {backupFeedback && (
+            <Notice text={backupFeedback.text} tone={backupFeedback.failed ? 'info' : 'success'} />
+          )}
+        </ConfirmDialog>
       )}
     </View>
   );

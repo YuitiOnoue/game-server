@@ -101,6 +101,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Nova sessão" ──► [Nome da sessão (opcional) + cadastro de jogadores] ──► [Menu principal]
    ├─ "Retomar sessão" (se houver sessões abertas) ──► [Lista de sessões abertas] ──► [Menu principal]
    ├─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
+   ├─ Aviso de dados temporários (web) ──► [Confirmação para recarregar ou atualizar] ──► "Exportar cópia de segurança" no diálogo
    ├─ "Cópia de segurança" (só na versão web) ──► [Exportar / Importar] ──► "Importar": confirmação ──► [Tela inicial]
    └─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
 

@@ -1,9 +1,12 @@
 import { drizzle, type ExpoSQLiteDatabase } from 'drizzle-orm/expo-sqlite';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import { openDatabaseAsync } from 'expo-sqlite';
+import { Platform } from 'react-native';
 
 import migrations from '../../drizzle/migrations';
+import { migrateWebDatabase } from './migrate-web';
 import * as schema from './schema';
+import { setTemporaryDatabase } from './temporary-mode';
 
 export type Database = ExpoSQLiteDatabase<typeof schema>;
 
@@ -19,7 +22,8 @@ async function openAndMigrate(name: string): Promise<Database> {
   // WAL melhora o desempenho; chaves estrangeiras (ON DELETE CASCADE) precisam ser ligadas por conexão.
   await expoDb.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   const db = drizzle(expoDb, { schema });
-  await migrate(db, migrations);
+  if (Platform.OS === 'web') await migrateWebDatabase(expoDb, migrations);
+  else await migrate(db, migrations);
   return db;
 }
 
@@ -47,7 +51,9 @@ let temporaryPromise: Promise<Database> | null = null;
  */
 export function getTemporaryDatabase(): Promise<Database> {
   if (!temporaryPromise) {
+    setTemporaryDatabase(true);
     temporaryPromise = openAndMigrate(TEMPORARY_DATABASE_NAME).catch((error: unknown) => {
+      setTemporaryDatabase(false);
       temporaryPromise = null;
       throw error;
     });

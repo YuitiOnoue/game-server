@@ -6,6 +6,17 @@ export async function openHome(page: Page) {
   await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
 }
 
+/** Simula o navegador recusando o OPFS no worker do SQLite (RF-15.13). */
+export const REFUSE_OPFS =
+  "StorageManager.prototype.getDirectory = () => Promise.reject(new DOMException('The operation failed for an unknown transient reason (e.g. out of memory).', 'UnknownError'));\n";
+
+export async function refusePersistentStorage(page: Page) {
+  await page.route(/worker/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: REFUSE_OPFS + (await response.text()) });
+  });
+}
+
 /** Cria uma sessão pela interface e espera o menu principal. */
 export async function createSession(page: Page, name: string, players: string[]) {
   await page.getByText('Nova sessão').click();
