@@ -22,6 +22,8 @@ Item que não existe mais (link antigo, já excluído) mostra `NotFound`. Formul
 
 Tela inicial e menu da sessão.
 
+Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada em letras pequenas e minúsculas começa com o mesmo asterisco. O app sorteia a piada a cada abertura e a mantém ao trocar o tema ou voltar à tela inicial.
+
 - **Cabeçalho:** nenhum na tela inicial; no menu da sessão, o nome da sessão, sem seta (sair é pelo botão "Sair da sessão", RF-01.14).
 - **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
 - **Rodapé:** as abas do menu da sessão; na tela inicial, só a versão.
