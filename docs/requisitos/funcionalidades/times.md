@@ -40,6 +40,8 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
 
 ## Regras confirmadas
 
+Decisão de 2026-12-13 (Yuiti): o mesmo sorteio pode valer para várias partidas. Desfazer remove apenas o resultado mais recente (RF-02.10).
+
 Decisão de 2026-12-10 (Yuiti): sai o modo Manual, porque fixar jogador cobre o mesmo uso (fixando todos, RF-02.2), e "Fixar jogador" fica recolhido por padrão (RF-02.5).
 
 - A tela de resultado do sorteio **exibe os times** e oferece **apenas "Voltar ao menu principal"**. Não há botão de ressortear nela: para sortear de novo, o usuário volta ao menu e entra em "Sortear times" (ou usa o atalho do RF-02.10).

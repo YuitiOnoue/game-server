@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -39,6 +39,7 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
   const theme = useTheme();
   const db = useDatabase();
   const [open, setOpen] = useState(false);
+  const submitted = useRef(false);
   const [gameName, setGameName] = useState('');
   const [askRedraw, setAskRedraw] = useState(false);
 
@@ -50,6 +51,9 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
   const block = registerBlock({ hasDraw: true, hasActiveMatch });
 
   const register = (winnerTeam: number | null) => {
+    // RF-02.10: aceite só um toque até o formulário ser aberto de novo.
+    if (submitted.current) return;
+    submitted.current = true;
     const res = registerExternalResult(db, sessionId, { gameName, winnerTeam });
     setOpen(false);
     setGameName('');
@@ -88,7 +92,10 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
           label={result ? 'Informar novo resultado' : 'Informar resultado'}
           variant="secondary"
           size="medium"
-          onPress={() => setOpen(true)}
+          onPress={() => {
+            submitted.current = false;
+            setOpen(true);
+          }}
         />
       )}
 
