@@ -1,6 +1,6 @@
 # A cada push na main:
 # - com versão nova no app.json (merge do PR de release): cria a tag vX.Y.Z e o Release
-#   com as notas dos PRs e gera o APK de prévia, anexado ao Release (apk.yml);
+#   com as notas dos PRs;
 # - refaz o PR de release (branch release/proxima) com os fragmentos de .changes/ que
 #   estão na main (scripts/release-pr.mjs).
 # README, seção "Versionamento".
@@ -23,8 +23,6 @@ jobs:
     name: Tag e Release
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    outputs:
-      new: ${{ steps.version.outputs.new }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -49,12 +47,6 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "${{ steps.version.outputs.tag }}" \
             --generate-notes
-
-  apk:
-    needs: release
-    if: needs.release.outputs.new == 'true'
-    uses: ./.github/workflows/apk.yml
-    secrets: inherit
 
   proxima:
     name: PR de release

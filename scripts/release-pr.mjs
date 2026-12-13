@@ -4,7 +4,7 @@
 // patch), põe a seção nova no topo do CHANGELOG.md e apaga os fragmentos, num commit
 // feito pela API (assinado pelo GitHub) no branch release/proxima, refeito sempre a
 // partir da main. O merge desse PR leva a versão nova para a main, e a Action Release
-// cria a tag, o Release e o APK. Uso na Action release.yml. DRY_RUN=1 só mostra.
+// cria a tag e o Release. Uso na Action release.yml. DRY_RUN=1 só mostra.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 
@@ -112,7 +112,7 @@ const body = [
   '',
   prs.length > 0 ? `PRs desta versão: ${prs.map((n) => `#${n}`).join(', ')}.` : '',
   '',
-  `Ao fazer o merge (squash), a Action Release cria a tag \`v${version}\`, o Release e o APK. ` +
+  `Ao fazer o merge (squash), a Action Release cria a tag \`v${version}\` e o Release. ` +
     'Este PR é refeito sozinho a cada merge na `main`: não edite à mão. Para mudar uma linha, ' +
     'edite o fragmento em `.changes/` num PR normal (README, "Versionamento").',
 ].join('\n');

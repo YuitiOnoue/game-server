@@ -1,15 +1,11 @@
-# Gera o APK de prévia (perfil preview do eas.json) no próprio runner do GitHub, com
+# Gera sob demanda o APK de prévia (perfil preview do eas.json) no runner do GitHub, com
 # `eas build --local`: usa a chave de assinatura e o versionCode guardados no EAS, mas
 # não gasta a cota de builds na nuvem da Expo. Põe o .apk no Release vX.Y.Z da versão
 # do app.json (README, seção "Versionamento").
 name: APK
 
 on:
-  workflow_call:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - .github/workflows/apk.yml
 
 concurrency:
   group: apk
