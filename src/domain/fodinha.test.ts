@@ -3,6 +3,8 @@ import {
   betSum,
   canOfferFodinha,
   closeRound,
+  changeFodinhaMode,
+  fodinhaMode,
   createFodinha,
   fodinhaFinalLives,
   fodinhaRows,
@@ -20,7 +22,7 @@ describe('Fodinha', () => {
   });
 
   it('começa com as vidas iniciais, aposta 0 e rodada 1 (FOD-01.2, FOD-02)', () => {
-    const state = createFodinha(5);
+    const state = createFodinha(5, 'manual');
     expect(state.round).toBe(1);
     expect(fodinhaRows(state, [ana, bia])).toEqual([
       { playerId: 1, name: 'Ana', lives: 5, bet: 0 },
@@ -29,12 +31,12 @@ describe('Fodinha', () => {
   });
 
   it('limita as vidas iniciais entre 1 e 99', () => {
-    expect(createFodinha(0).initialLives).toBe(1);
-    expect(createFodinha(150).initialLives).toBe(99);
+    expect(createFodinha(0, 'manual').initialLives).toBe(1);
+    expect(createFodinha(150, 'manual').initialLives).toBe(99);
   });
 
   it('vidas podem ficar negativas, aposta não (FOD-02.2, FOD-02.3)', () => {
-    let state = createFodinha(1);
+    let state = createFodinha(1, 'manual');
     state = adjustFodinha(state, 1, 'lives', -1);
     state = adjustFodinha(state, 1, 'lives', -1);
     state = adjustFodinha(state, 1, 'bet', -1);
@@ -42,7 +44,7 @@ describe('Fodinha', () => {
   });
 
   it('soma as apostas de quem está na tela (FOD-02.4)', () => {
-    let state = createFodinha(5);
+    let state = createFodinha(5, 'manual');
     state = adjustFodinha(state, 1, 'bet', 2);
     state = adjustFodinha(state, 2, 'bet', 3);
     expect(betSum(state, [ana, bia])).toBe(5);
@@ -51,7 +53,7 @@ describe('Fodinha', () => {
   });
 
   it('fecha a rodada: guarda aposta e variação de vidas, zera apostas (FOD-03)', () => {
-    let state = createFodinha(5);
+    let state = createFodinha(5, 'manual');
     state = adjustFodinha(state, 1, 'bet', 2);
     state = adjustFodinha(state, 2, 'bet', 5);
     state = adjustFodinha(state, 2, 'lives', -2);
@@ -80,7 +82,7 @@ describe('Fodinha', () => {
   });
 
   it('quem entra no meio começa com as vidas iniciais (FOD-06.3)', () => {
-    let state = createFodinha(4);
+    let state = createFodinha(4, 'manual');
     state = adjustFodinha(state, 1, 'lives', -1);
     state = closeRound(state, [ana, bia]);
     expect(fodinhaRows(state, [ana, bia, caio])[2]).toEqual({
@@ -107,11 +109,11 @@ describe('Fodinha', () => {
 
 describe('fodinhaFinalLives (RF-09.4)', () => {
   it('nada jogado: não há o que guardar', () => {
-    expect(fodinhaFinalLives(createFodinha(3), [ana, bia])).toBeNull();
+    expect(fodinhaFinalLives(createFodinha(3, 'manual'), [ana, bia])).toBeNull();
   });
 
   it('ordena pelas vidas, empatados na ordem da sessão', () => {
-    let state = createFodinha(3);
+    let state = createFodinha(3, 'manual');
     state = adjustFodinha(state, ana.id, 'lives', -1);
     state = adjustFodinha(state, caio.id, 'lives', 1);
     expect(fodinhaFinalLives(state, [ana, bia, caio])).toEqual([
@@ -119,5 +121,41 @@ describe('fodinhaFinalLives (RF-09.4)', () => {
       { playerId: 2, name: 'Bia', lives: 3 },
       { playerId: 1, name: 'Ana', lives: 2 },
     ]);
+  });
+});
+
+describe('apuração automática (FOD-03)', () => {
+  it('desconta a diferença, inclui ajustes manuais e registra rounds feitos', () => {
+    let state = createFodinha(5);
+    state = adjustFodinha(state, ana.id, 'bet', 3);
+    state = adjustFodinha(state, ana.id, 'lives', -1);
+    state = adjustFodinha(state, bia.id, 'bet', 1);
+    state = closeRound(state, [ana, bia, caio], { 1: 1, 2: 3, 3: 0 });
+    expect(state.rounds[0].results).toEqual([
+      { playerId: 1, name: 'Ana', bet: 3, roundsMade: 1, livesDelta: -3 },
+      { playerId: 2, name: 'Bia', bet: 1, roundsMade: 3, livesDelta: -2 },
+      { playerId: 3, name: 'Caio', bet: 0, roundsMade: 0, livesDelta: 0 },
+    ]);
+    expect(fodinhaRows(state, [ana, bia, caio]).map((r) => [r.lives, r.bet])).toEqual([
+      [2, 0],
+      [3, 0],
+      [5, 0],
+    ]);
+  });
+
+  it('não fecha com resultado ausente ou inválido', () => {
+    const state = createFodinha(5);
+    expect(closeRound(state, [ana, bia], { 1: 0 })).toBe(state);
+    expect(closeRound(state, [ana], { 1: -1 })).toBe(state);
+    expect(closeRound(state, [ana], { 1: 1.5 })).toBe(state);
+    expect(closeRound(state, [ana], { 1: 100 })).toBe(state);
+  });
+
+  it('preserva partidas antigas e permite mudar o modo', () => {
+    const { mode, ...legacy } = createFodinha(5);
+    expect(mode).toBe('automatic');
+    expect(fodinhaMode(legacy)).toBe('manual');
+    expect(closeRound(legacy, [ana]).round).toBe(2);
+    expect(fodinhaMode(changeFodinhaMode(legacy, 'automatic'))).toBe('automatic');
   });
 });
