@@ -1,63 +1,135 @@
 # Gera sob demanda o APK de prévia (perfil preview do eas.json) no runner do GitHub, com
 # `eas build --local`: usa a chave de assinatura e o versionCode guardados no EAS, mas
-# não gasta a cota de builds na nuvem da Expo. Põe o .apk no Release vX.Y.Z da versão
-# do app.json (README, seção "Versionamento").
+# não gasta a cota de builds na nuvem da Expo. A publicação no Release exige uma tag
+# explícita (README, seção "APK sob demanda").
 name: APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag do Release (ex.: v0.26.0). Em branco, gera só o artefato.'
+        type: string
+        default: ''
 
 concurrency:
   group: apk
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  RELEASE_TAG: ${{ inputs.release_tag }}
 
 jobs:
   apk:
     name: APK de prévia (build local)
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    env:
-      GH_TOKEN: ${{ github.token }}
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    outputs:
+      file: ${{ steps.metadata.outputs.file }}
+      commit: ${{ steps.metadata.outputs.commit }}
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v5
+      - name: Conferir pedido de publicação
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Informe a tag do Release no formato vX.Y.Z.'
+            exit 1
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" > /dev/null
 
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v5
         with:
-          distribution: temurin
-          java-version: 17
+          ref: ${{ inputs.release_tag != '' && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
+          persist-credentials: false
 
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
 
+      - name: Conferir versão do APK
+        id: metadata
+        run: |
+          version="$(node -p "require('./app.json').expo.version")"
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'A versão do app.json deve estar no formato X.Y.Z.'
+            exit 1
+          fi
+          if [ -n "$RELEASE_TAG" ] && [ "v$version" != "$RELEASE_TAG" ]; then
+            echo "A versão $version do app.json não corresponde à tag $RELEASE_TAG."
+            exit 1
+          fi
+          build_commit="$(git rev-parse HEAD)"
+          echo "file=auxiliar-de-jogos-$version.apk" >> "$GITHUB_OUTPUT"
+          echo "commit=$build_commit" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+
       - name: Gerar APK
-        id: apk
+        env:
+          APK_FILE: ${{ steps.metadata.outputs.file }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           test -n "$EXPO_TOKEN" || { echo "Segredo EXPO_TOKEN ausente."; exit 1; }
-          npm ci
-          version="$(node -p "require('./app.json').expo.version")"
-          file="auxiliar-de-jogos-$version.apk"
           npx eas-cli@latest build --local --platform android --profile preview \
-            --non-interactive --output "$file"
-          echo "file=$file" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+            --non-interactive --output "$APK_FILE"
 
       - uses: actions/upload-artifact@v6
+        id: artifact
         with:
-          name: ${{ steps.apk.outputs.file }}
-          path: ${{ steps.apk.outputs.file }}
+          name: ${{ format('{0}-tentativa-{1}', steps.metadata.outputs.file, github.run_attempt) }}
+          path: ${{ steps.metadata.outputs.file }}
+          if-no-files-found: error
+
+  publish:
+    name: Anexar APK ao Release
+    if: inputs.release_tag != ''
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.apk.outputs.artifact-id }}
+
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          path: release-source
+          persist-credentials: false
 
       - name: Anexar ao Release
+        env:
+          APK_FILE: ${{ needs.apk.outputs.file }}
+          BUILD_COMMIT: ${{ needs.apk.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tag="${{ steps.apk.outputs.tag }}"
-          file="${{ steps.apk.outputs.file }}"
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "$file" --clobber
-          else
-            echo "Release $tag não existe; o APK ficou só nos artefatos desta execução."
+          tag_commit="$(git -C release-source rev-parse HEAD)"
+          if [ "$tag_commit" != "$BUILD_COMMIT" ]; then
+            echo "A tag $RELEASE_TAG não aponta para o commit usado no build."
+            exit 1
           fi
+
+          assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
+          if grep -Fxq -- "$APK_FILE" <<< "$assets"; then
+            echo "O Release $RELEASE_TAG já tem $APK_FILE. O APK publicado foi preservado."
+            exit 0
+          fi
+          gh release upload "$RELEASE_TAG" "$APK_FILE" --repo "$GITHUB_REPOSITORY"
