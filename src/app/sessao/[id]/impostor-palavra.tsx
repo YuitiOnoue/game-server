@@ -78,7 +78,7 @@ export default function ImpostorWordScreen() {
     return null;
   };
 
-  const conectados = usePalavrasOnline(
+  const { conectados, hostId } = usePalavrasOnline(
     sessionId,
     (jogador) =>
       master && jogador === master.id && !aqui
@@ -126,6 +126,8 @@ export default function ImpostorWordScreen() {
     return (
       <ThemedView style={styles.container}>
         <PassPhone
+          own={hostId === master.id}
+          online={hostId !== undefined}
           name={master.name}
           color={colors[master.id]}
           note="O mestre escreve a palavra secreta sem que ninguém veja."

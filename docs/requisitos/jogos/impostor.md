@@ -109,6 +109,9 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-09.3 As telas de passa e repassa são legíveis à distância, com o nome do jogador em destaque (RNF-06).
 
 ### IMP-10 — Modo online
+
+Com a sala aberta, o host faz sua parte primeiro no próprio celular, quando participa da etapa. A tela mostra "Sua vez" e exige deslizar antes de revelar, escrever ou votar. Para os demais jogadores no mesmo aparelho, inclusive ao usar "Mostrar neste celular", aparece "Vire o celular para" com o nome. Os controles de espera mostram apenas o progresso e quem falta.
+
 Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado. O resto do jogo (configuração, rodada de dicas, timer, eliminação e resultado) continua no celular do host.
 
 - IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho, com o mesmo gesto de deslizar (IMP-09.1). O passa e repassa (IMP-02.2) só passa pelos jogadores sem aparelho. Depois deles, o host mostra quantos já viram e quem falta, com "Mostrar neste celular" para quem ficou sem conexão.

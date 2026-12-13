@@ -1,6 +1,9 @@
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, StyleSheet } from 'react-native';
 
+import { salaHost } from '@/utils/sala-host';
+import { playerColorsQuery } from '@/db/player-colors-repository';
+import { sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -59,7 +62,20 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
         message: error instanceof Error ? error.message : String(error),
       });
     retryWhileFileBusy(getDatabase).then(
-      (db) => setState({ status: 'ready', db, temporary: false }),
+      (db) => {
+        salaHost.restaurar((id) => {
+          if (sessionByIdQuery(db, id).get()?.status !== 'open') return [];
+          const slots = new Map(
+            playerColorsQuery(db, id)
+              .all()
+              .map((row) => [row.playerId, row.slot]),
+          );
+          return sessionPlayersQuery(db, id)
+            .all()
+            .map(({ id, name }) => ({ id, name, cor: slots.get(id) }));
+        });
+        setState({ status: 'ready', db, temporary: false });
+      },
       (error: unknown) => {
         // Na web, um navegador sem acesso aos arquivos do banco (ex.: Safari de alguns iPhones)
         // ainda abre o app, sem salvar (RF-15.13).

@@ -30,6 +30,7 @@ type ClosedVoteProps = {
   onCancel: () => void;
   /** Jogadores com aparelho conectado na sala online: votam nele (IMP-10.4). */
   remote?: PlayerId[];
+  hostId?: PlayerId;
 };
 
 /**
@@ -44,6 +45,7 @@ export function ClosedVote({
   onVote,
   onCancel,
   remote = [],
+  hostId,
 }: ClosedVoteProps) {
   const bottomInset = useBottomInsetPadding();
   const [openFor, setOpenFor] = useState<PlayerId | null>(null);
@@ -55,7 +57,10 @@ export function ClosedVote({
   });
   const done = Object.keys(game.ballots ?? {}).length;
   const total = aliveOf(game).length;
-  const voter = nextVoter(game, allHere ? [] : remote);
+  const voter =
+    hostId !== undefined && pendingVoters(game).includes(hostId)
+      ? hostId
+      : nextVoter(game, allHere ? [] : remote);
   if (voter == null) {
     const pending = pendingVoters(game);
     if (pending.length === 0) return null;
@@ -82,6 +87,8 @@ export function ClosedVote({
     return (
       <>
         <PassPhone
+          own={hostId === voter}
+          online={hostId !== undefined}
           name={nameOf(voter)}
           color={colors[voter]}
           note={`Votação secreta: voto ${done + 1} de ${total}`}

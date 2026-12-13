@@ -18,7 +18,7 @@ export function usePalavrasOnline(
   sessionId: number,
   telaDe: (jogador: PlayerId) => TelaImpostor | null,
   aoReceber: (jogador: PlayerId, dados: unknown) => void,
-): PlayerId[] {
+) {
   const sala = useSalaHost();
   const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId;
   const conectados = aberta ? jogadoresConectados(sala.lobby) : SEM_CONECTADOS;
@@ -43,5 +43,5 @@ export function usePalavrasOnline(
 
   useEffect(() => () => salaHost.definirJogo(sessionId, null, 'palavras'), [sessionId]);
 
-  return conectados;
+  return { conectados, hostId: aberta ? sala.hostId : undefined };
 }

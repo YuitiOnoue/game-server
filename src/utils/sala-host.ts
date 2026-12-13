@@ -1,5 +1,6 @@
 import { AppState, type NativeEventSubscription } from 'react-native';
 
+import { registroHost } from './registro-host';
 import { enderecoSala } from '@/constants/online';
 import {
   LOBBY_VAZIO,
@@ -9,6 +10,7 @@ import {
   desligar,
   entrou,
   lerAcaoConvidado,
+  restaurarLobby,
   saiu,
   telaDoLobby,
   type JogadorLobby,
@@ -49,6 +51,7 @@ export type EstadoSalaHost =
       fase: 'aberta';
       sessionId: number;
       codigo: string;
+      hostId: number;
       conexao: ConexaoSala;
       lobby: Lobby;
     };
@@ -62,6 +65,53 @@ const ESPERA_MAXIMA = 15_000;
  * sessão. Fica fora das telas para a sala continuar aberta enquanto o host navega pelo app.
  */
 class SalaHost {
+  private static readonly registro = 'sala-host-v1';
+
+  // RF-14.9: restaura somente depois de abrir o banco da sessão.
+  restaurar(listar: (id: number) => JogadorLobby[]) {
+    if (this.estado.fase !== 'fechada') return;
+    try {
+      const raw = registroHost.getItemSync(SalaHost.registro);
+      if (!raw) return;
+      const { sessionId, hostId, codigo, chave, ligacoes } = JSON.parse(raw);
+      if (
+        !Number.isSafeInteger(sessionId) ||
+        !Number.isSafeInteger(hostId) ||
+        typeof codigo !== 'string' ||
+        !codigo ||
+        normalizarCodigo(codigo) !== codigo ||
+        !chaveValida(chave)
+      )
+        return;
+      const jogadores = listar(sessionId);
+      if (!jogadores.some((j) => j.id === hostId)) return;
+      const lobby = restaurarLobby(ligacoes, jogadores, hostId);
+      this.chave = chave;
+      this.iniciar(sessionId, hostId, codigo, jogadores, lobby);
+    } catch {
+      // Dados locais inválidos ou armazenamento indisponível não impedem o uso offline.
+    }
+  }
+
+  private guardar() {
+    if (this.estado.fase !== 'aberta') return;
+    const { sessionId, codigo, hostId, lobby } = this.estado;
+    try {
+      registroHost.setItemSync(
+        SalaHost.registro,
+        JSON.stringify({
+          sessionId,
+          codigo,
+          hostId,
+          chave: this.chave,
+          ligacoes: lobby.ligacoes,
+        }),
+      );
+    } catch {
+      // A sala ainda funciona em memória se o navegador bloquear o armazenamento.
+    }
+  }
+
   private estado: EstadoSalaHost = { fase: 'fechada' };
   private ouvintes = new Set<() => void>();
   private ws: WebSocket | null = null;
@@ -89,7 +139,8 @@ class SalaHost {
   }
 
   /** Abre uma sala nova para a sessão (RF-14.2). */
-  async abrir(sessionId: number, jogadores: JogadorLobby[]): Promise<void> {
+  async abrir(sessionId: number, jogadores: JogadorLobby[], hostId: number): Promise<void> {
+    if (!jogadores.some((j) => j.id === hostId)) return;
     if (this.estado.fase !== 'fechada') return;
     this.definir({ fase: 'abrindo', sessionId });
     let codigo: string | null = null;
@@ -105,9 +156,20 @@ class SalaHost {
       this.definir({ fase: 'fechada', motivo: 'indisponivel', sessionId });
       return;
     }
+    this.iniciar(sessionId, hostId, codigo, jogadores, LOBBY_VAZIO);
+  }
+
+  private iniciar(
+    sessionId: number,
+    hostId: number,
+    codigo: string,
+    jogadores: JogadorLobby[],
+    lobby: Lobby,
+  ) {
     this.jogadores = jogadores;
     this.tentativas = 0;
-    this.definir({ fase: 'aberta', sessionId, codigo, conexao: 'conectando', lobby: LOBBY_VAZIO });
+    this.definir({ fase: 'aberta', sessionId, hostId, codigo, conexao: 'conectando', lobby });
+    this.guardar();
     this.appState ??= AppState.addEventListener('change', (s) => {
       if (s === 'active') this.reconectarAgora();
     });
@@ -131,6 +193,8 @@ class SalaHost {
   /** Jogadores da sessão mudaram (nome, novo, removido): atualiza o lobby e as telas. */
   definirJogadores(sessionId: number, jogadores: JogadorLobby[]): void {
     if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    const { hostId } = this.estado;
+    if (!jogadores.some((j) => j.id === hostId)) return this.fechar();
     const mesmo =
       jogadores.length === this.jogadores.length &&
       jogadores.every(
@@ -226,7 +290,7 @@ class SalaHost {
       case 'de': {
         const acao = lerAcaoConvidado(mensagem.dados);
         if (acao) {
-          this.mudarLobby(aplicarAcao(lobby, mensagem.aparelho, acao, this.jogadores), true);
+          this.mudarLobby(aplicarAcao(lobby, mensagem.aparelho, acao, this.convidados()), true);
           return;
         }
         // Resposta do jogo (ex.: voto): só de aparelho ligado a um jogador.
@@ -242,18 +306,24 @@ class SalaHost {
   private mudarLobby(lobby: Lobby, forcarTelas = false): void {
     if (this.estado.fase !== 'aberta') return;
     const mudou = lobby !== this.estado.lobby;
+    const salvar = lobby.ligacoes !== this.estado.lobby.ligacoes;
     if (mudou) this.definir({ ...this.estado, lobby });
+    if (salvar) this.guardar();
     if (!mudou && !forcarTelas) return;
     this.mandarTelas(lobby);
   }
 
-  /** Tela de cada aparelho conectado: a do jogo, se houver, ou a do lobby (RF-14.8). */
+  private convidados() {
+    const sala = this.estado;
+    return sala.fase === 'aberta' ? this.jogadores.filter((j) => j.id !== sala.hostId) : [];
+  }
+
   private mandarTelas(lobby: Lobby): void {
     for (const aparelho of lobby.conectados) {
       const jogador = lobby.ligacoes[aparelho];
       const tela =
         (jogador !== undefined && this.telaDoJogo(jogador)) ||
-        telaDoLobby(lobby, aparelho, this.jogadores);
+        telaDoLobby(lobby, aparelho, this.convidados());
       const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
       const dados = 'nome' in tela ? { ...tela, cor: corDoJogador(jogador) } : tela;
       if (dados.tela === 'impostor-votar') {
@@ -295,6 +365,11 @@ class SalaHost {
     this.timerReconectar = null;
     this.appState?.remove();
     this.appState = null;
+    try {
+      registroHost.removeItemSync(SalaHost.registro);
+    } catch {
+      // O navegador pode bloquear o armazenamento.
+    }
     this.chave = '';
     this.jogos.clear();
     ws?.close();

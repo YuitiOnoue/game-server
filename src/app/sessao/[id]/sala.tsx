@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { SegmentedControl } from '@/components/segmented-control';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
@@ -55,6 +56,7 @@ export default function SalaOnlineScreen() {
   const slots = usePlayerColorSlots(sessionId);
   const colorAt = usePlayerPalette();
   const sala = useSalaHost();
+  const [hostId, escolher] = useState<number>();
   const [confirmar, setConfirmar] = useState(false);
 
   const rows = useDbQuery(
@@ -93,6 +95,23 @@ export default function SalaOnlineScreen() {
             <ThemedText themeColor="textSecondary">
               Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
               neste celular.
+            </ThemedText>
+            <SegmentedControl<number>
+              label="Quem é você?"
+              accessibilityLabel="Quem é você?"
+              wrap
+              options={jogadores.map((j) => ({
+                value: j.id,
+                label: j.name,
+                markerColor: j.cor === undefined ? undefined : colorAt(j.cor),
+              }))}
+              value={hostId}
+              onChange={(id) => {
+                if (sala.fase === 'fechada') escolher(id);
+              }}
+            />
+            <ThemedText themeColor="textSecondary">
+              Você fica com esse nome até fechar a sala.
             </ThemedText>
             {motivo && (
               <ThemedText style={{ color: theme.danger }} accessibilityRole="alert">
@@ -133,12 +152,13 @@ export default function SalaOnlineScreen() {
             <ThemedText type="smallBold">Jogadores</ThemedText>
             {jogadores.map((jogador) => {
               const estado = situacao(aberta.lobby, jogador.id);
+              const descricao = aberta.hostId === jogador.id ? 'Você (host)' : SITUACOES[estado];
               const aparelho = aparelhoDe(aberta.lobby, jogador.id);
               return (
                 <View
                   key={jogador.id}
                   style={[styles.linha, { borderBottomColor: theme.border }]}
-                  accessibilityLabel={`${jogador.name}: ${SITUACOES[estado]}`}>
+                  accessibilityLabel={`${jogador.name}: ${descricao}`}>
                   <View style={styles.nome}>
                     <ThemedText>
                       <InlinePlayerName
@@ -156,7 +176,7 @@ export default function SalaOnlineScreen() {
                               ? theme.danger
                               : theme.textSecondary,
                       }}>
-                      {SITUACOES[estado]}
+                      {descricao}
                     </ThemedText>
                   </View>
                   {aparelho && (
@@ -197,8 +217,13 @@ export default function SalaOnlineScreen() {
           <PrimaryButton
             icon={ACTION_ICONS.salaOnline}
             label={sala.fase === 'abrindo' ? 'Abrindo a sala…' : 'Abrir sala'}
-            disabled={sala.fase === 'abrindo'}
-            onPress={() => salaHost.abrir(sessionId, jogadores)}
+            disabled={sala.fase === 'abrindo' || !jogadores.some((j) => j.id === hostId)}
+            onPress={() => {
+              if (hostId !== undefined) {
+                void salaHost.abrir(sessionId, jogadores, hostId);
+                escolher(undefined);
+              }
+            }}
           />
         )}
       </ScreenFooter>

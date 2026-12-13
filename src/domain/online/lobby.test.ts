@@ -8,6 +8,7 @@ import {
   entrou,
   escolhendo,
   jogadoresLivres,
+  restaurarLobby,
   lerAcaoConvidado,
   lerTelaConvidado,
   saiu,
@@ -129,4 +130,19 @@ describe('mensagens do lobby', () => {
     expect(lerTelaConvidado({ tela: 'outra' })).toBeNull();
     expect(lerTelaConvidado('espera')).toBeNull();
   });
+});
+
+test('restaura vínculos válidos sem reservar o host para um convidado (RF-14.9)', () => {
+  const lobby = restaurarLobby(
+    {
+      aaaaaaaaaaaa: ANA.id,
+      bbbbbbbbbbbb: BIA.id,
+      cccccccccccc: BIA.id,
+      dddddddddddd: 999,
+      invalido: CAIO.id,
+    },
+    JOGADORES,
+    ANA.id,
+  );
+  expect(lobby).toEqual({ conectados: [], ligacoes: { bbbbbbbbbbbb: BIA.id } });
 });

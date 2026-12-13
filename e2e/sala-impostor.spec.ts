@@ -53,6 +53,8 @@ async function salaComBrunoECarla(page: Page, browser: Browser, baseURL: string)
   await createSession(page, 'Online', ['Ana', 'Bruno', 'Carla', 'Davi']);
   await openMenuTab(page, 'Sessão');
   await button(page, 'Sala online').click();
+  await expect(page.getByRole('button', { name: 'Abrir sala' })).toBeDisabled();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
   await button(page, 'Abrir sala').click();
   const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
   await expect(codigoTexto).toBeVisible();
@@ -160,13 +162,23 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await bruno.getByRole('textbox', { name: 'Dica' }).fill('Verão');
   await bruno.getByRole('button', { name: 'Confirmar' }).click();
 
-  // A partida começa: o host passa para Ana, Carla vê o papel no aparelho e o mestre espera.
+  // A host Ana vê o próprio papel sem passar o aparelho.
+  await expect(visibleText(page, 'Sua vez')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ana', exact: true })).toBeVisible();
   await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
   await expect(bruno.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
+  await swipe(page);
+  await button(page, 'Confirmar').click();
+  await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
+  await swipe(page);
+  await button(page, 'Confirmar').click();
+  await button(page, 'Mostrar neste celular').click();
+  await expect(visibleText(page, 'Vire o celular para')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Carla', exact: true })).toBeVisible();
+  await expect(visibleText(page, 'Praia')).toHaveCount(0);
 });
 
 test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', async ({
@@ -199,7 +211,7 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   // Com a última palavra, a partida começa sozinha.
   await escreverNoAparelho(carla, 'Neve', 'Frio', 'Salvar palavra');
   await expect(
-    visibleText(page, /^(Cada um vê o papel no próprio celular|Passe o celular)/),
+    visibleText(page, /^(Cada um vê o papel no próprio celular|Vire o celular|Sua vez)/),
   ).toBeVisible();
   await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
 

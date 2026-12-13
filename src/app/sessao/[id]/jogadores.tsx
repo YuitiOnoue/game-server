@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
+import { useSalaHost } from '@/hooks/use-sala-host';
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PlayerRow } from '@/components/player-row';
@@ -70,6 +71,8 @@ export default function SessionPlayersScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
+  const sala = useSalaHost();
+  const hostId = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.hostId : undefined;
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -272,7 +275,7 @@ export default function SessionPlayersScreen() {
                 color={playerColors[player.id]}
                 isFirst={index === 0}
                 isLast={index === players.length - 1}
-                canRemove={canRemove}
+                canRemove={canRemove && player.id !== hostId}
                 onRename={(value) => run(() => renamePlayer(db, sessionId, player.id, value))}
                 onMoveUp={() => run(() => movePlayer(db, sessionId, index, index - 1))}
                 onMoveDown={() => run(() => movePlayer(db, sessionId, index, index + 1))}

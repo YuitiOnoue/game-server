@@ -31,7 +31,7 @@ import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import type { PlayerId } from '@/domain/teams';
-import { jogadoresConectados } from '@/domain/online/lobby';
+
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -59,10 +59,13 @@ export default function ImpostorGameScreen() {
     gameId,
   );
   const [confirmEnd, setConfirmEnd] = useState(false);
-  // IMP-10: com a sala online, quem tem aparelho conectado vê o papel e vota nele.
+  // IMP-10: quem caiu mantém o vínculo até o host escolher “Mostrar neste celular”.
   const sala = useSalaHost();
+  const hostId = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.hostId : undefined;
   const remote =
-    sala.fase === 'aberta' && sala.sessionId === sessionId ? jogadoresConectados(sala.lobby) : [];
+    sala.fase === 'aberta' && sala.sessionId === sessionId
+      ? Object.values(sala.lobby.ligacoes)
+      : [];
   const nameOf = (playerId: PlayerId) =>
     players.find((p) => p.id === playerId)?.name ??
     row?.state.names?.[playerId] ??
@@ -98,6 +101,7 @@ export default function ImpostorGameScreen() {
           colors={colors}
           onVote={(targetId, voterId) => castImpostorBallot(db, row.id, targetId, voterId)}
           remote={remote}
+          hostId={hostId}
           onCancel={() => cancelImpostorClosedVote(db, row.id)}
         />
       </ThemedView>
@@ -113,6 +117,7 @@ export default function ImpostorGameScreen() {
           colors={colors}
           onConfirm={(playerId) => confirmImpostorReveal(db, row.id, playerId)}
           remote={remote}
+          hostId={hostId}
         />
       </ThemedView>
     );
