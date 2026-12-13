@@ -1,6 +1,6 @@
 # Auxiliar de Jogos: orientações para quem trabalha no repositório
 
-App mobile em Expo/React Native, 100% offline no passa e repassa (o modo online opcional, RF-14, está planejado), com interface e docs em português (PT-BR). Estas regras valem para pessoas e agentes de IA (Claude e Codex trabalham aqui ao mesmo tempo). O Codex lê este arquivo direto; o `CLAUDE.md` só importa este arquivo, então não escreva regras no `CLAUDE.md`.
+App mobile em Expo/React Native, com interface e docs em português (PT-BR). Funciona 100% offline no passa e repassa e tem um modo online opcional (RF-14). Estas regras valem para pessoas e agentes de IA (Claude e Codex trabalham aqui ao mesmo tempo). O Codex lê este arquivo direto; o `CLAUDE.md` só importa este arquivo, então não escreva regras no `CLAUDE.md`.
 
 ## Documentação
 
