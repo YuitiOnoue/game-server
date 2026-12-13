@@ -72,9 +72,14 @@ export default function HomeScreen() {
             <ThemedText type="title" style={styles.center}>
               Auxiliar de Jogos
             </ThemedText>
-            <ThemedText themeColor="textSecondary" style={styles.center}>
-              Times, dados e mais para a sua mesa.
-            </ThemedText>
+            <ThemedView style={styles.intro}>
+              <ThemedText themeColor="textSecondary" style={styles.center}>
+                Sorteio de times, rolagem de dados, roleta e mais para sua mesa*
+              </ThemedText>
+              <ThemedText themeColor="textSecondary" style={styles.footnote}>
+                *amigos não inclusos
+              </ThemedText>
+            </ThemedView>
           </ThemedView>
 
           {/* Versão web: versão nova e aviso do iPhone (RF-15.7, RF-15.8). */}
@@ -171,6 +176,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.three,
+  },
+  intro: {
+    gap: Spacing.one,
+  },
+  footnote: {
+    textAlign: 'center',
+    fontSize: 12,
+    lineHeight: 16,
   },
   center: {
     textAlign: 'center',
