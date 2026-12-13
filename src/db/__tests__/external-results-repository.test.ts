@@ -65,13 +65,15 @@ describe('resultado de jogo fora do app (RF-02.10)', () => {
     });
   });
 
-  it('só um resultado por sorteio', () => {
-    drawTeams();
+  it('guarda as partidas do mesmo sorteio e desfaz só a mais recente', () => {
+    const drawId = drawTeams();
     registerExternalResult(db, sessionId, { gameName: '', winnerTeam: 0 });
-    expect(registerExternalResult(db, sessionId, { gameName: '', winnerTeam: 1 })).toEqual({
-      ok: false,
-      error: 'alreadyRegistered',
-    });
+    registerExternalResult(db, sessionId, { gameName: '', winnerTeam: 1 });
+    expect(sessionExternalResultsQuery(db, sessionId).all()).toHaveLength(2);
+    expect(resultForDrawQuery(db, drawId).get()?.winnerTeam).toBe(1);
+    expect(undoExternalResult(db, sessionId)).toBe(true);
+    expect(resultForDrawQuery(db, drawId).get()?.winnerTeam).toBe(0);
+    expect(sessionExternalResultsQuery(db, sessionId).all()).toHaveLength(1);
   });
 
   it('recusa time inexistente ou vazio', () => {

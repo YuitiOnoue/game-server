@@ -1,13 +1,18 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 
 import { normalizeGameName, type ExternalResult } from '../domain/external-result';
 import { externalResults } from './schema';
 import { drawMembersQuery, groupMembersByTeam, lastDrawQuery } from './teams-repository';
 import type { AppDatabase as Database } from './types';
 
-/** Resultado registrado para o sorteio, se houver (no máximo um, RF-02.10). */
+/** Último resultado registrado para o sorteio (RF-02.10). */
 export function resultForDrawQuery(db: Database, drawId: number) {
-  return db.select().from(externalResults).where(eq(externalResults.drawId, drawId)).limit(1);
+  return db
+    .select()
+    .from(externalResults)
+    .where(eq(externalResults.drawId, drawId))
+    .orderBy(desc(externalResults.id))
+    .limit(1);
 }
 
 /** Resultados de jogos fora do app da sessão, na ordem em que foram registrados (RF-01.8). */
@@ -19,7 +24,7 @@ export function sessionExternalResultsQuery(db: Database, sessionId: number) {
     .orderBy(asc(externalResults.createdAt), asc(externalResults.id));
 }
 
-export type RegisterResultError = 'noDraw' | 'alreadyRegistered' | 'invalidTeam';
+export type RegisterResultError = 'noDraw' | 'invalidTeam';
 
 /**
  * Registra quem venceu o jogo fora do app no último sorteio da sessão (RF-02.10).
@@ -34,9 +39,6 @@ export function registerExternalResult(
   return db.transaction((tx) => {
     const draw = lastDrawQuery(tx, sessionId).get();
     if (!draw) return { ok: false, error: 'noDraw' } as const;
-    if (resultForDrawQuery(tx, draw.id).get()) {
-      return { ok: false, error: 'alreadyRegistered' } as const;
-    }
     const teams = groupMembersByTeam(draw.teamCount, drawMembersQuery(tx, draw.id).all()).map(
       (team) => team.map(({ playerId, name }) => ({ playerId, name })),
     );
@@ -67,12 +69,10 @@ export function undoExternalResult(db: Database, sessionId: number): boolean {
   return db.transaction((tx) => {
     const draw = lastDrawQuery(tx, sessionId).get();
     if (!draw) return false;
-    const deleted = tx
-      .delete(externalResults)
-      .where(eq(externalResults.drawId, draw.id))
-      .returning({ id: externalResults.id })
-      .all();
-    return deleted.length > 0;
+    const latest = resultForDrawQuery(tx, draw.id).get();
+    if (!latest) return false;
+    tx.delete(externalResults).where(eq(externalResults.id, latest.id)).run();
+    return true;
   });
 }
 

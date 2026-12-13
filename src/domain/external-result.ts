@@ -44,19 +44,16 @@ export function selectableTeams(teams: readonly (readonly unknown[])[]): number[
   return teams.flatMap((team, index) => (team.length > 0 ? [index] : []));
 }
 
-export type RegisterBlock = 'noDraw' | 'activeMatch' | 'alreadyRegistered';
+export type RegisterBlock = 'noDraw' | 'activeMatch';
 
 /**
  * Motivo para não oferecer "Informar resultado", ou null se pode registrar.
- * Só um resultado por sorteio, e nunca com partida em andamento (o vencedor sai do placar).
  */
 export function registerBlock(opts: {
   hasDraw: boolean;
   hasActiveMatch: boolean;
-  hasResult: boolean;
 }): RegisterBlock | null {
   if (!opts.hasDraw) return 'noDraw';
-  if (opts.hasResult) return 'alreadyRegistered';
   if (opts.hasActiveMatch) return 'activeMatch';
   return null;
 }
