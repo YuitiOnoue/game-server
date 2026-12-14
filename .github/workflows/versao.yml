@@ -4,11 +4,12 @@
 name: Versão
 
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, edited]
 
 concurrency:
-  group: versao-${{ github.event.pull_request.number }}
+  group: versao-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -24,11 +25,16 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       PR_TITLE: ${{ github.event.pull_request.title }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
-      HEAD_REF: ${{ github.head_ref }}
-      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      HEAD_REF: ${{ github.head_ref || github.ref_name }}
+      HEAD_REPO: ${{ github.event_name == 'workflow_dispatch' && github.repository || github.event.pull_request.head.repo.full_name }}
       # O primeiro pai do merge de teste é a base usada nesta execução do PR.
       BASE_REF: HEAD^1
     steps:
+      - name: Conferir o branch do disparo de release
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/release/proxima'
+        run: |
+          echo 'O disparo de Versão só vale para o branch release/proxima.'
+          exit 1
       - uses: actions/checkout@v5
         with:
           fetch-depth: 2
@@ -37,7 +43,7 @@ jobs:
           node-version: 22
       - run: node scripts/check-changes.mjs
       - name: Rótulo do tipo
-        # O token de um PR de fork só tem leitura.
+        # A Action Release já rotula seu PR. O token de um PR de fork só tem leitura.
         if: always() && github.event.pull_request.head.repo.full_name == github.repository
         run: |
           type="$(node -e "import('./scripts/lib/version.mjs').then(m => console.log(m.parseType(process.env.PR_TITLE) ?? ''))")"

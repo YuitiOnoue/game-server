@@ -191,3 +191,13 @@ if (openPr) {
   });
   console.log(`release-pr: PR #${pr.number} aberto.`);
 }
+
+// PRs criados pelo GITHUB_TOKEN podem ficar aguardando aprovação. O dispatch
+// roda os checks no commit do branch de release, inclusive ao repetir a Action.
+for (const workflow of ['ci.yml', 'versao.yml']) {
+  api(`repos/${repo}/actions/workflows/${workflow}/dispatches`, {
+    method: 'POST',
+    body: { ref: RELEASE_BRANCH },
+  });
+  console.log(`release-pr: ${workflow} disparado em ${RELEASE_BRANCH}.`);
+}

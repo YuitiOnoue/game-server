@@ -51,6 +51,10 @@ jobs:
   proxima:
     name: PR de release
     needs: release
+    permissions:
+      actions: write # workflow_dispatch de CI e Versão em release/proxima
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
