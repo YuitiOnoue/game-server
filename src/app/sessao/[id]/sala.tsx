@@ -6,11 +6,11 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { QrCode } from '@/components/qr-code';
 import { ScreenFooter } from '@/components/screen-footer';
-import { InlinePlayerName } from '@/components/player-color-mark';
-import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
+import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -20,6 +20,7 @@ import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { aparelhoDe, escolhendo, situacao, type SituacaoJogador } from '@/domain/online/lobby';
+import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost, type ConexaoSala, type MotivoFechada } from '@/utils/sala-host';
@@ -55,6 +56,7 @@ export default function SalaOnlineScreen() {
   const slots = usePlayerColorSlots(sessionId);
   const colorAt = usePlayerPalette();
   const sala = useSalaHost();
+  const [hostId, escolher] = useState<number>();
   const [confirmar, setConfirmar] = useState(false);
 
   const rows = useDbQuery(
@@ -93,6 +95,23 @@ export default function SalaOnlineScreen() {
             <ThemedText themeColor="textSecondary">
               Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
               neste celular.
+            </ThemedText>
+            <SegmentedControl<number>
+              label="Quem é você?"
+              accessibilityLabel="Quem é você?"
+              wrap
+              options={jogadores.map((j) => ({
+                value: j.id,
+                label: j.name,
+                markerColor: j.cor === undefined ? undefined : colorAt(j.cor),
+              }))}
+              value={hostId}
+              onChange={(id) => {
+                if (sala.fase === 'fechada') escolher(id);
+              }}
+            />
+            <ThemedText themeColor="textSecondary">
+              Você fica com esse nome até fechar a sala.
             </ThemedText>
             {motivo && (
               <ThemedText style={{ color: theme.danger }} accessibilityRole="alert">
@@ -133,12 +152,13 @@ export default function SalaOnlineScreen() {
             <ThemedText type="smallBold">Jogadores</ThemedText>
             {jogadores.map((jogador) => {
               const estado = situacao(aberta.lobby, jogador.id);
+              const descricao = aberta.hostId === jogador.id ? 'Você (host)' : SITUACOES[estado];
               const aparelho = aparelhoDe(aberta.lobby, jogador.id);
               return (
                 <View
                   key={jogador.id}
                   style={[styles.linha, { borderBottomColor: theme.border }]}
-                  accessibilityLabel={`${jogador.name}: ${SITUACOES[estado]}`}>
+                  accessibilityLabel={`${jogador.name}: ${descricao}`}>
                   <View style={styles.nome}>
                     <ThemedText>
                       <InlinePlayerName
@@ -156,7 +176,7 @@ export default function SalaOnlineScreen() {
                               ? theme.danger
                               : theme.textSecondary,
                       }}>
-                      {SITUACOES[estado]}
+                      {descricao}
                     </ThemedText>
                   </View>
                   {aparelho && (
@@ -197,8 +217,12 @@ export default function SalaOnlineScreen() {
           <PrimaryButton
             icon={ACTION_ICONS.salaOnline}
             label={sala.fase === 'abrindo' ? 'Abrindo a sala…' : 'Abrir sala'}
-            disabled={sala.fase === 'abrindo'}
-            onPress={() => salaHost.abrir(sessionId, jogadores)}
+            disabled={sala.fase === 'abrindo' || !jogadores.some((j) => j.id === hostId)}
+            onPress={async () => {
+              if (hostId !== undefined && (await salaHost.abrir(sessionId, jogadores, hostId))) {
+                escolher(undefined);
+              }
+            }}
           />
         )}
       </ScreenFooter>

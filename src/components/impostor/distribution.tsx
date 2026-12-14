@@ -32,20 +32,25 @@ export function Distribution({
   colors,
   onConfirm,
   remote = [],
+  hostId,
 }: {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
   colors: PlayerColorMap;
   onConfirm: (playerId: PlayerId) => void;
-  /** Jogadores com aparelho conectado na sala online (IMP-10.1). */
+  /** Jogadores com aparelho vinculado na sala online (IMP-10.1). */
   remote?: PlayerId[];
+  hostId?: PlayerId;
 }) {
   const theme = useTheme();
   const [openFor, setOpenFor] = useState<PlayerId | null>(null);
   const [allHere, setAllHere] = useState(false);
   useHideSecret(() => setOpenFor(null));
   const seen = seenOf(game).length;
-  const playerId = nextToReveal(game, allHere ? [] : remote);
+  const playerId =
+    hostId !== undefined && pendingReveals(game).includes(hostId)
+      ? hostId
+      : nextToReveal(game, allHere ? [] : remote);
   if (playerId == null) {
     const pending = pendingReveals(game);
     if (pending.length === 0) return null;
@@ -62,6 +67,8 @@ export function Distribution({
   if (openFor !== playerId) {
     return (
       <PassPhone
+        own={hostId === playerId}
+        fallback={allHere && remote.includes(playerId)}
         name={nameOf(playerId)}
         color={colors[playerId]}
         note={`${seen + 1} de ${game.participants.length}`}

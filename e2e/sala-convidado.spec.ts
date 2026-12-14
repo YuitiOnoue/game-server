@@ -14,9 +14,11 @@ test('convidado entra pelo link, escolhe o nome, volta ao recarregar e vê a sal
   baseURL,
 }) => {
   await openHome(page);
-  await createSession(page, 'Online', ['Ana', 'Bia']);
+  await createSession(page, 'Online', ['Ana', 'Bia', 'Caio']);
   await openMenuTab(page, 'Sessão');
   await page.getByRole('button', { name: 'Sala online', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Abrir sala' })).toBeDisabled();
+  await page.getByRole('radio', { name: 'Caio', exact: true }).click();
   await page.getByRole('button', { name: 'Abrir sala' }).click();
   const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
   await expect(codigoTexto).toBeVisible();

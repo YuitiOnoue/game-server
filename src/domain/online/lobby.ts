@@ -5,6 +5,7 @@
  * A sala na nuvem só conhece aparelhos (id público). Quem liga aparelho a jogador é o host.
  */
 
+import { idPublicoValido } from './protocolo';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
 
 /** Jogador da sessão, como o host conhece. */
@@ -27,6 +28,24 @@ export type TelaConvidado =
 export type AcaoConvidado = { acao: 'sou'; jogador: number } | { acao: 'nao-sou' };
 
 export const LOBBY_VAZIO: Lobby = { conectados: [], ligacoes: {} };
+
+// RF-14.4 e RF-14.9: a reserva do host também vale quando o app recupera os vínculos.
+export function restaurarLobby(
+  ligacoes: unknown,
+  jogadores: JogadorLobby[],
+  hostId: number,
+): Lobby {
+  const livres = jogadores.filter((j) => j.id !== hostId);
+  let lobby = LOBBY_VAZIO;
+  if (ligacoes && typeof ligacoes === 'object') {
+    for (const [aparelho, jogador] of Object.entries(ligacoes)) {
+      if (idPublicoValido(aparelho) && Number.isSafeInteger(jogador)) {
+        lobby = aplicarAcao(lobby, aparelho, { acao: 'sou', jogador }, livres);
+      }
+    }
+  }
+  return lobby;
+}
 
 /** Situação de um jogador no lobby do host (RF-14.6). */
 export type SituacaoJogador = 'conectado' | 'caiu' | 'sem-aparelho';
@@ -116,9 +135,9 @@ export function situacao(lobby: Lobby, jogador: number): SituacaoJogador {
   return lobby.conectados.includes(aparelho) ? 'conectado' : 'caiu';
 }
 
-/** Jogadores com aparelho conectado agora: os que veem segredos e votam no próprio aparelho. */
-export function jogadoresConectados(lobby: Lobby): number[] {
-  return lobby.conectados.map((a) => lobby.ligacoes[a]).filter((j): j is number => j !== undefined);
+/** IMP-10: quem caiu ainda pode voltar ou usar o aparelho do host por escolha explícita. */
+export function jogadoresVinculados(lobby: Lobby): number[] {
+  return Object.values(lobby.ligacoes);
 }
 
 /** Aparelhos conectados que ainda não escolheram o nome. */

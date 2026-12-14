@@ -77,7 +77,7 @@ export default function ImpostorWordsRoundScreen() {
     return null;
   };
 
-  const conectados = usePalavrasOnline(
+  const { vinculados, hostId } = usePalavrasOnline(
     sessionId,
     (jogador) => {
       const p = players.find((x) => x.id === jogador);
@@ -105,10 +105,12 @@ export default function ImpostorWordsRoundScreen() {
       }
     },
   );
-  const remote = aqui ? [] : conectados;
+  const remote = aqui ? [] : vinculados;
   const pending = players.filter((p) => !done.includes(p.id));
   const player =
-    players.find((p) => p.id === openFor) ?? pending.find((p) => !remote.includes(p.id));
+    players.find((p) => p.id === openFor) ??
+    pending.find((p) => p.id === hostId) ??
+    pending.find((p) => !remote.includes(p.id));
 
   const finished = useRef(false);
   const finish = () => {
@@ -172,6 +174,8 @@ export default function ImpostorWordsRoundScreen() {
     return (
       <ThemedView style={styles.container}>
         <PassPhone
+          own={hostId === player.id}
+          fallback={aqui && vinculados.includes(player.id)}
           name={player.name}
           color={colors[player.id]}
           note={`Palavra ${done.length + 1} de ${players.length}. Escreva sem que ninguém veja.`}

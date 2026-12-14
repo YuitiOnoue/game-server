@@ -8,6 +8,8 @@ import {
   entrou,
   escolhendo,
   jogadoresLivres,
+  jogadoresVinculados,
+  restaurarLobby,
   lerAcaoConvidado,
   lerTelaConvidado,
   saiu,
@@ -129,4 +131,31 @@ describe('mensagens do lobby', () => {
     expect(lerTelaConvidado({ tela: 'outra' })).toBeNull();
     expect(lerTelaConvidado('espera')).toBeNull();
   });
+});
+
+test('restaura vínculos válidos sem reservar o host para um convidado (RF-14.9)', () => {
+  const lobby = restaurarLobby(
+    {
+      aaaaaaaaaaaa: ANA.id,
+      bbbbbbbbbbbb: BIA.id,
+      cccccccccccc: BIA.id,
+      dddddddddddd: 999,
+      invalido: CAIO.id,
+    },
+    JOGADORES,
+    ANA.id,
+  );
+  expect(lobby).toEqual({ conectados: [], ligacoes: { bbbbbbbbbbbb: BIA.id } });
+});
+
+test('a queda mantém o jogador fora do passa e repassa até desligar o aparelho (IMP-10)', () => {
+  const lobby = aplicarAcao(
+    entrou(LOBBY_VAZIO, 'a'),
+    'a',
+    { acao: 'sou', jogador: BIA.id },
+    JOGADORES,
+  );
+  const queda = saiu(lobby, 'a');
+  expect(jogadoresVinculados(queda)).toEqual([BIA.id]);
+  expect(jogadoresVinculados(desligar(queda, 'a'))).toEqual([]);
 });

@@ -7,6 +7,8 @@ import { MaxContentWidth, Spacing } from '@/constants/theme';
 
 type PassPhoneProps = {
   name: string;
+  own?: boolean;
+  fallback?: boolean;
   color?: string;
   /** Linha opcional abaixo do nome, ex.: "Só o mestre pode ver". */
   note?: string;
@@ -17,10 +19,12 @@ type PassPhoneProps = {
  * Tela "Passe o celular para Fulano" com deslizar para revelar (RF-03.6, IMP-02.2).
  * O nome fica em destaque, legível à distância (IMP-09.3).
  */
-export function PassPhone({ name, color, note, onReveal }: PassPhoneProps) {
+export function PassPhone({ name, color, note, onReveal, own, fallback }: PassPhoneProps) {
   return (
     <View style={styles.container}>
-      <ThemedText themeColor="textSecondary">Passe o celular para</ThemedText>
+      <ThemedText themeColor="textSecondary">
+        {own ? 'Sua vez' : fallback ? 'Vire o celular para' : 'Passe o celular para'}
+      </ThemedText>
       <View style={styles.markedName}>
         <PlayerColorMark color={color} />
         <ThemedText type="title" style={styles.name} accessibilityRole="header">

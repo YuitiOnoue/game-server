@@ -12,9 +12,18 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como 
 
 test('host abre a sala, vê o convidado escolher o nome, desliga e fecha', async ({ page }) => {
   await openHome(page);
-  await createSession(page, 'Online', ['Ana', 'Bia']);
+  await createSession(page, 'Online', ['Ana', 'Bia', 'Caio']);
   await openMenuTab(page, 'Sessão');
   await page.getByRole('button', { name: 'Sala online', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Abrir sala' })).toBeDisabled();
+  await page.getByRole('radio', { name: 'Caio', exact: true }).click();
+  // Simula uma resposta inválida da sala sem provocar erro de rede no console.
+  await page.route('**/api/sala', (route) => route.fulfill({ status: 200, json: {} }), {
+    times: 1,
+  });
+  await page.getByRole('button', { name: 'Abrir sala' }).click();
+  await expect(visibleText(page, /Não deu para abrir a sala/)).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Caio', exact: true })).toBeChecked();
   await page.getByRole('button', { name: 'Abrir sala' }).click();
 
   const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
@@ -24,6 +33,9 @@ test('host abre a sala, vê o convidado escolher o nome, desliga e fecha', async
   await expect(page.getByLabel('QR code para entrar na sala')).toBeVisible();
   await expect(visibleText(page, new RegExp(`/s/${codigo}$`))).toBeVisible();
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
+
+  await expect(page.getByLabel('Caio: Você (host)')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Ana' })).toHaveCount(0);
 
   // O convidado entra e recebe a lista de nomes livres.
   const [convidado] = await entrarComoConvidado(codigo, 'c'.repeat(32));
@@ -57,6 +69,11 @@ test('host abre a sala, vê o convidado escolher o nome, desliga e fecha', async
   await page.getByLabel('Desligar o aparelho de Ana').click();
   expect(await convidado.fechou).toBe(FECHAMENTO.desligado);
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
+
+  await page.reload();
+  await expect(codigoTexto).toHaveText(codigo);
+  await expect(page.getByLabel('Caio: Você (host)')).toBeVisible();
+  await expect(visibleText(page, 'Sala aberta.')).toBeVisible();
 
   // Fechar a sala derruba quem estiver nela (RF-14.10).
   const [outro] = await entrarComoConvidado(codigo, 'd'.repeat(32));
