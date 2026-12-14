@@ -96,23 +96,23 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-12.10 | Atalho para sortear no contador por time | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |
 | RF-13.10 | Dedos na tela sem zoom na web | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 7 | Implementado (em validação) |
-| RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
+| RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Concluído |
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
-| RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
-| RF-15.4 | Instalar na tela inicial (PWA) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
-| RF-15.5 | Offline | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
+| RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
+| RF-15.4 | Instalar na tela inicial (PWA) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
+| RF-15.5 | Offline | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
 | RF-15.6 | Recursos do aparelho | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.7 | Aviso no iPhone | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.8 | Nova versão | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.9 | Cópia de segurança (só na web) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
-| RF-15.10 | Publicação automática | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
+| RF-15.10 | Publicação automática | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
 | RF-15.11 | Cabeçalhos de segurança | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.12 | Uma aba por vez | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.13 | Navegador que não deixa salvar | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.14 | Gravação no Safari | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-16 | Sorteio de personagens | [personagens.md](funcionalidades/personagens.md) | — | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
-| IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
+| IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Concluído |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Preset "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |

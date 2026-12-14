@@ -51,6 +51,6 @@ Em ordem de dependência. As etapas 1 e 2 já entregam uma versão web usável; 
 
 ## Itens em aberto
 
-1. **Gravação no Safari.** A reserva de espaço (RF-15.14) evita o "Sync operation timeout" quando o arquivo do banco cresce. Falta validar no iPhone e decidir se as gravações das partidas passam a ser assíncronas, como as migrações da abertura, para não depender da reserva. A suíte WebKit roda na Action “Safari (WebKit)”.
-2. **Instalar e abrir sem internet no celular.** Os testes de ponta a ponta conferem o modo offline e a troca de versão só no Chromium (`e2e/offline.spec.ts`, na versão exportada). Falta instalar a página num Android de verdade e abrir em modo avião; no iPhone, junto com o item 1. Se outra aba atualizar o app, uma aba temporária preservada pode ficar sem acesso offline a arquivos de telas da versão anterior que ainda não foram abertas. A exportação pelo diálogo de confirmação funciona nesse caso.
+1. **Gravação no Safari.** A reserva de espaço (RF-15.14) evita o "Sync operation timeout" quando o arquivo do banco cresce. Falta validar no iPhone, também instalado na Tela de Início e em modo avião, e decidir se as gravações das partidas passam a ser assíncronas, como as migrações da abertura, para não depender da reserva. A suíte WebKit roda na Action “Safari (WebKit)”.
+2. **Aba temporária sem acesso offline.** Se outra aba atualizar o app, uma aba temporária preservada pode ficar sem acesso offline a arquivos de telas da versão anterior que ainda não foram abertas. A exportação pelo diálogo de confirmação funciona nesse caso.
 3. **Domínio próprio.** Fica no subdomínio grátis por enquanto; um domínio próprio pode substituir depois. A página dos convidados do modo online (RF-14) usa o mesmo endereço.
