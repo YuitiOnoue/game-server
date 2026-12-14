@@ -181,7 +181,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await page.getByText('Nova partida').click();
     await expect(visibleText(page, 'Quem joga')).toBeVisible();
     await expect(visibleText(page, 'Quem começa')).toBeVisible();
-    await expect(visibleText(page, 'Nome no ranking')).toBeVisible();
+    await expect(visibleText(page, 'Nome da partida')).toBeVisible();
     await expect(visibleText(page, 'Cada pessoa joga na sua vez.')).toBeVisible();
 
     await page.getByRole('radio', { name: 'Time com rodízio' }).click();

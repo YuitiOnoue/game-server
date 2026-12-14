@@ -2,8 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
+import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import {
   configFromForm,
@@ -14,7 +16,6 @@ import {
 } from '@/components/match-config-form';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -27,8 +28,9 @@ import {
   MatchError,
   startMatch,
 } from '@/db/matches-repository';
-import { createPreset, listPresets, updatePreset } from '@/db/presets-repository';
+import { createPreset, listPresets, updatePreset, hiddenGames } from '@/db/presets-repository';
 import {
+  appSettings,
   fodinhaGames,
   matches,
   players as playersTable,
@@ -38,15 +40,13 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
-import {
-  canOfferFodinha,
-  DEFAULT_FODINHA_LIVES,
-  MAX_FODINHA_LIVES,
-  MIN_FODINHA_LIVES,
-} from '@/domain/fodinha';
-import { canOfferImpostor, canOfferImpostorPreset } from '@/domain/impostor';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
 import {
+  CUSTOM,
+  IMPOSTOR,
+  FODINHA,
+  gameOptions,
+  DEFAULT_FODINHA_PRESET,
   DEFAULT_PRESET_CONFIG,
   FREE_MATCH_CONFIG,
   MAX_PRESET_NAME,
@@ -56,13 +56,6 @@ import {
 import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
-
-/** Valor da opção "Partida livre" na escolha de preset. */
-const CUSTOM = 0;
-/** Valor da opção do jogo pronto Impostor (IMP-01.8): não é preset nem partida de placar. */
-const IMPOSTOR = -1;
-/** Valor da opção do jogo pronto Fodinha (FOD-01.1): também não é partida de placar. */
-const FODINHA = -2;
 
 /**
  * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
@@ -90,16 +83,28 @@ export default function NewMatchScreen() {
     [fodinhaGames],
     sessionId,
   );
-  const [fodinhaLives, setFodinhaLives] = useState(DEFAULT_FODINHA_LIVES);
+  // RF-10.8: a primeira opção depende da visibilidade e dos jogadores nesta sessão.
+  const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
+  const options = gameOptions(presetList, hidden, players.length, !!activeFodinha);
+  const initialId = options[0]?.value;
+  const initialPreset = presetList.find((p) => p.id === initialId);
+  const [fodinha, setFodinha] = useState(initialPreset?.config.fodinha ?? DEFAULT_FODINHA_PRESET);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const lastDraw = useLastDraw(db, sessionId);
   const teams = (lastDraw?.teams ?? [])
     .map((team) => team.map((m) => m.playerId))
     .filter((team) => team.length > 0);
   const hasTeams = teams.length >= 2;
 
-  const [presetId, setPresetId] = useState(CUSTOM);
-  const [gameName, setGameName] = useState('');
-  const [form, setForm] = useState<MatchForm>(() => formFromConfig(FREE_MATCH_CONFIG, 'list'));
+  const [presetId, setPresetId] = useState(initialId);
+  const [gameName, setGameName] = useState(initialPreset?.name ?? '');
+  const [form, setForm] = useState<MatchForm>(() =>
+    formFromConfig(
+      initialPreset?.config.match ?? FREE_MATCH_CONFIG,
+      initialPreset?.config.order ?? 'list',
+    ),
+  );
   const [error, setError] = useState<string | null>(null);
   const [presetNotice, setPresetNotice] = useState<string | null>(null);
 
@@ -107,8 +112,12 @@ export default function NewMatchScreen() {
     setPresetId(value);
     setError(null);
     setPresetNotice(null);
-    if (value === IMPOSTOR || value === FODINHA) return;
     const preset = presetList.find((p) => p.id === value);
+    if (value === FODINHA || preset?.config.fodinha) {
+      setFodinha(preset?.config.fodinha ?? DEFAULT_FODINHA_PRESET);
+      return;
+    }
+    if (value === IMPOSTOR) return;
     // Preset do Impostor (RF-10.9): a configuração vai para o ImpostorSetup.
     if (preset?.config.impostor) return;
     if (!preset) {
@@ -123,6 +132,12 @@ export default function NewMatchScreen() {
 
   // RF-10.9: preset do Impostor escolhido (ex.: Local secreto, LOC-09).
   const impostorPreset = presetList.find((p) => p.id === presetId && p.config.impostor);
+  const fodinhaPreset = presetList.find((p) => p.id === presetId && p.config.fodinha);
+  const isFodinha = presetId === FODINHA || !!fodinhaPreset;
+  const savedFodinha = fodinhaPreset?.config.fodinha;
+  const fodinhaChanged =
+    savedFodinha &&
+    (savedFodinha.initialLives !== fodinha.initialLives || savedFodinha.mode !== fodinha.mode);
   const endValid = endValueOf(form) !== null;
   const config = configFromForm(form);
   const blockedByTeams = needsTeams(config) && !hasTeams;
@@ -140,13 +155,14 @@ export default function NewMatchScreen() {
    * do jogo, e passa a partida a vir dele.
    */
   const saveAsPreset = () => {
-    const result = createPreset(db, gameName, {
+    if (draftName === null) return;
+    const result = createPreset(db, draftName, {
       ...DEFAULT_PRESET_CONFIG,
       match: config,
       order: form.order,
     });
     if (!result.ok) {
-      setError(
+      setNameError(
         result.error === 'empty'
           ? 'Escreva o nome do jogo para salvar o preset.'
           : presetNameErrorMessage[result.error],
@@ -155,13 +171,16 @@ export default function NewMatchScreen() {
     }
     setError(null);
     setPresetId(result.id);
-    const name = gameName.trim().replace(/\s+/g, ' ');
+    setDraftName(null);
+    const name = draftName.trim().replace(/\s+/g, ' ');
     setGameName(name);
     setPresetNotice(`Preset "${name}" salvo. Ele fica em Presets, na aba Ferramentas.`);
   };
 
   // RF-10.11: preset de placar escolhido e mudado aqui pode receber as mudanças.
-  const matchPreset = presetList.find((p) => p.id === presetId && !p.config.impostor);
+  const matchPreset = presetList.find(
+    (p) => p.id === presetId && !p.config.impostor && !p.config.fodinha,
+  );
   const presetChanged =
     !!matchPreset &&
     (form.order !== matchPreset.config.order ||
@@ -213,6 +232,18 @@ export default function NewMatchScreen() {
     }
   };
 
+  if (!options.length)
+    return (
+      <ThemedView style={styles.container}>
+        <ScrollView contentContainerStyle={styles.content}>
+          <ThemedText>
+            Nenhum jogo visível para estes jogadores. Escolha quais jogos mostrar em Presets.
+          </ThemedText>
+          <PrimaryButton label="Abrir Presets" onPress={() => router.replace('/presets')} />
+        </ScrollView>
+      </ThemedView>
+    );
+
   return (
     <ThemedView style={styles.container}>
       <ScrollView
@@ -221,30 +252,14 @@ export default function NewMatchScreen() {
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="smallBold">Jogo</ThemedText>
           <SegmentedControl
-            options={[
-              { value: CUSTOM, label: 'Partida livre' },
-              // Só os presets marcados para aparecer aqui (RF-10.8).
-              // Presets do Impostor só com jogadores suficientes (RF-10.9).
-              ...presetList
-                .filter(
-                  (p) =>
-                    !p.hidden &&
-                    (!p.config.impostor ||
-                      canOfferImpostorPreset(p.config.impostor, players.length)),
-                )
-                .map((p) => ({ value: p.id, label: p.name })),
-              // Jogo pronto Impostor (IMP-01.8): a partir de 3 jogadores.
-              ...(canOfferImpostor(players.length) ? [{ value: IMPOSTOR, label: 'Impostor' }] : []),
-              // Jogo pronto Fodinha (FOD-01.1): a partir de 2 jogadores.
-              ...(canOfferFodinha(players.length) ? [{ value: FODINHA, label: 'Fodinha' }] : []),
-            ]}
+            options={options}
             value={presetId}
             onChange={choosePreset}
             accessibilityLabel="Preset"
             label="Começar de"
             wrap
           />
-          {presetId === FODINHA ? (
+          {isFodinha ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
                 O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
@@ -256,16 +271,7 @@ export default function NewMatchScreen() {
                   Já tem uma Fodinha em andamento nesta sessão.
                 </ThemedText>
               ) : (
-                <>
-                  <FieldLabel>Vidas iniciais</FieldLabel>
-                  <Stepper
-                    value={fodinhaLives}
-                    min={MIN_FODINHA_LIVES}
-                    max={MAX_FODINHA_LIVES}
-                    label="vidas iniciais"
-                    onChange={setFodinhaLives}
-                  />
-                </>
+                <FodinhaConfigFields value={fodinha} onChange={setFodinha} />
               )}
             </>
           ) : impostorPreset ? (
@@ -282,7 +288,7 @@ export default function NewMatchScreen() {
             </ThemedText>
           ) : (
             <>
-              <FieldLabel>Nome no ranking</FieldLabel>
+              <FieldLabel>Nome da partida</FieldLabel>
               <TextField
                 value={gameName}
                 onChangeText={setGameName}
@@ -298,18 +304,39 @@ export default function NewMatchScreen() {
           )}
         </View>
 
-        {presetId === FODINHA ? (
-          <PrimaryButton
-            label={activeFodinha ? 'Continuar Fodinha' : 'Começar Fodinha'}
-            icon="play-circle-outline"
-            onPress={() => {
-              startFodinha(db, sessionId, fodinhaLives);
-              router.replace({
-                pathname: '/sessao/[id]/fodinha',
-                params: { id: String(sessionId) },
-              });
-            }}
-          />
+        {isFodinha ? (
+          <>
+            {presetNotice && <ThemedText accessibilityRole="alert">{presetNotice}</ThemedText>}
+            {fodinhaPreset && fodinhaChanged && !activeFodinha && (
+              <PrimaryButton
+                label="Salvar no preset"
+                icon={ACTION_ICONS.salvar}
+                variant="secondary"
+                onPress={() => {
+                  updatePreset(db, fodinhaPreset.id, fodinhaPreset.name, {
+                    ...fodinhaPreset.config,
+                    fodinha,
+                  });
+                  setPresetNotice(`Preset "${fodinhaPreset.name}" atualizado.`);
+                }}
+              />
+            )}
+            <PrimaryButton
+              label={
+                activeFodinha
+                  ? 'Continuar Fodinha'
+                  : 'Começar ' + (fodinhaPreset?.name ?? 'Fodinha')
+              }
+              icon="play-circle-outline"
+              onPress={() => {
+                startFodinha(db, sessionId, fodinha.initialLives, fodinha.mode);
+                router.replace({
+                  pathname: '/sessao/[id]/fodinha',
+                  params: { id: String(sessionId) },
+                });
+              }}
+            />
+          </>
         ) : presetId === IMPOSTOR || impostorPreset?.config.impostor ? (
           <>
             {/* IMP-01.8: configura e começa o Impostor aqui mesmo; RF-10.9 preenche com o preset. */}
@@ -390,7 +417,10 @@ export default function NewMatchScreen() {
                 icon={ACTION_ICONS.salvar}
                 variant="secondary"
                 disabled={!endValid}
-                onPress={saveAsPreset}
+                onPress={() => {
+                  setNameError(null);
+                  setDraftName(gameName);
+                }}
               />
             )}
 
@@ -416,6 +446,29 @@ export default function NewMatchScreen() {
           </>
         )}
       </ScrollView>
+      <ConfirmDialog
+        visible={draftName !== null}
+        title="Salvar como preset"
+        confirmLabel="Criar preset"
+        onConfirm={saveAsPreset}
+        onCancel={() => setDraftName(null)}>
+        <FieldLabel>Nome do preset</FieldLabel>
+        <TextField
+          accessibilityLabel="Nome do preset"
+          value={draftName ?? ''}
+          invalid={!!nameError}
+          maxLength={MAX_PRESET_NAME}
+          onChangeText={(text) => {
+            setNameError(null);
+            setDraftName(text);
+          }}
+        />
+        {nameError && (
+          <ThemedText themeColor="danger" accessibilityRole="alert">
+            {nameError}
+          </ThemedText>
+        )}
+      </ConfirmDialog>
     </ThemedView>
   );
 }

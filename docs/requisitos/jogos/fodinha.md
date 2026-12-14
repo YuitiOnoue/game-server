@@ -16,8 +16,8 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 ## Requisitos
 
 ### FOD-01 — Começar o jogo
-- FOD-01.1 A Fodinha é uma opção do seletor **"Jogo"** da "Nova partida", depois do Impostor (IMP-01.8). Precisa de pelo menos **2 jogadores** na sessão; com menos, não é oferecida.
-- FOD-01.2 Escolhida, a "Nova partida" troca a configuração do placar por uma explicação curta, o campo **"Vidas iniciais"** (padrão 5, de 1 a 99) e o botão **"Começar Fodinha"**. Se a sessão já tem uma Fodinha em andamento, o botão vira **"Continuar Fodinha"** e abre a que está em andamento.
+- FOD-01.1 A Fodinha é uma opção do seletor **"Jogo"** da "Nova partida", depois do Impostor (IMP-01.8), conforme a visibilidade em Presets (RF-10.8). Precisa de pelo menos **2 jogadores** na sessão; com menos, não é oferecida.
+- FOD-01.2 Escolhida, a "Nova partida" troca a configuração do placar por uma explicação curta, o campo **"Vidas iniciais"** (padrão 5, de 1 a 99), o modo de contabilização (FOD-02.5) e o botão **"Começar Fodinha"**. Com preset, os campos vêm preenchidos e o botão usa o nome dele (RF-10.12). Se a sessão já tem uma Fodinha em andamento, o botão vira **"Continuar Fodinha"** e abre a que está em andamento.
 - FOD-01.3 Com uma Fodinha em andamento, a aba Jogar do menu da sessão mostra **"Continuar Fodinha"**, que volta à tela do jogo.
 
 ### FOD-02 — Tela do jogo
@@ -26,7 +26,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 - FOD-02.3 A aposta começa em 0 e não fica negativa.
 - FOD-02.4 No topo: o número da **rodada atual** (começa em 1) e a **soma das apostas** da rodada, só como informação (o app não bloqueia nenhuma aposta).
 
-- FOD-02.5 Nos Ajustes, um diálogo com `SegmentedControl` permite salvar o modo Manual ou Automática. Novas partidas começam no automático; partidas antigas sem modo permanecem manuais. A troca de modo não altera vidas, apostas ou o desfazer da última jogada.
+- FOD-02.5 Nos Ajustes, um diálogo com `SegmentedControl` permite salvar o modo Manual ou Automática. O padrão de novas partidas é automático; partidas antigas sem modo permanecem manuais. A troca de modo não altera vidas, apostas ou o desfazer da última jogada.
 
 ### FOD-03 — Fechar rodada
 - FOD-03.1 O botão **"Fechar rodada"** sinaliza que a mão acabou. No modo manual, age direto. No automático, abre `ConfirmDialog` com um contador de **Rounds feitos** (inicial 0, de 0 a 99) por jogador, aposta, penalidade e previsão de vidas. Cancelar não altera o jogo.

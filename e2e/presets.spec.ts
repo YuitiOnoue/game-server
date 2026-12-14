@@ -140,15 +140,28 @@ test.describe('Presets (RF-10)', () => {
     await createSession(page, 'Noite', ['Ana', 'Bruno']);
     await page.getByText('Nova partida').click();
     await page.getByRole('checkbox', { name: 'Roleta' }).click();
+    const dialog = page.getByRole('alert', { name: 'Salvar como preset', exact: true });
+    const draft = dialog.getByRole('textbox', { name: 'Nome do preset' });
     await button(page, 'Salvar como preset').click();
+    await button(page, 'Criar preset').click();
     await expect(visibleText(page, 'Escreva o nome do jogo para salvar o preset.')).toBeVisible();
-
-    await page.getByLabel('Nome do jogo').fill('Copas');
-    await button(page, 'Salvar como preset').click();
+    await draft.fill('Copas');
+    await button(page, 'Criar preset').click();
     await expect(visibleText(page, 'Já existe um preset com esse nome.')).toBeVisible();
+    await draft.fill('Descartado');
+    await button(page, 'Cancelar').click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('radio', { name: 'Descartado' })).toHaveCount(0);
+    await expect(page.getByLabel('Nome do jogo')).toHaveValue('');
+    await expect(page.getByRole('checkbox', { name: 'Roleta' })).toBeChecked();
 
-    await page.getByLabel('Nome do jogo').fill('Uno');
+    await page.getByLabel('Nome do jogo').fill('Minha partida');
     await button(page, 'Salvar como preset').click();
+    await expect(draft).toHaveValue('Minha partida');
+    await draft.fill('Uno');
+    await button(page, 'Criar preset').click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByLabel('Nome do jogo')).toHaveValue('Uno');
     await expect(
       visibleText(page, 'Preset "Uno" salvo. Ele fica em Presets, na aba Ferramentas.'),
     ).toBeVisible();
@@ -156,6 +169,76 @@ test.describe('Presets (RF-10)', () => {
     await expect(button(page, 'Salvar como preset')).toHaveCount(0);
     await button(page, 'Começar partida').click();
     await expect(button(page, 'Roleta')).toBeVisible();
+  });
+
+  test('mostra só Local secreto, independente de Impostor, após reabrir (RF-10.8)', async ({
+    page,
+  }) => {
+    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla', 'Davi']);
+    await openAppList(page, 'Presets');
+    for (const name of [
+      'Partida livre',
+      'Truco',
+      'Tranca',
+      'Copas',
+      'Mímica',
+      'Impostor',
+      'Fodinha',
+    ]) {
+      const checkbox = page.getByRole('checkbox', { name, exact: true });
+      await checkbox.click();
+      await expect(checkbox).not.toBeChecked();
+    }
+    await page.goBack();
+    await openHome(page);
+    await createSession(page, 'Outra', ['Ana', 'Bruno', 'Carla', 'Davi']);
+    await button(page, 'Nova partida').click();
+    await expect(page.getByRole('radio', { name: 'Local secreto' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Impostor', exact: true })).toHaveCount(0);
+    await expect(button(page, 'Começar Local secreto')).toBeVisible();
+  });
+
+  test('cria e edita preset da Fodinha, oculta e restaura com a configuração (RF-10.12)', async ({
+    page,
+  }) => {
+    await createSession(page, 'Noite', ['Ana', 'Bruno']);
+    await openAppList(page, 'Presets');
+    await button(page, 'Novo preset').click();
+    await page.getByRole('radio', { name: 'Fodinha' }).click();
+    await page.getByLabel('Nome do jogo').fill('Vida extra');
+    await button(page, 'Aumentar vidas iniciais').click();
+    await button(page, 'Criar preset').click();
+    await button(page, 'Vida extra. Fodinha').click();
+    await page.getByRole('radio', { name: 'Manual' }).click();
+    await button(page, 'Salvar').click();
+    const checkbox = page.getByRole('checkbox', { name: 'Vida extra' });
+    await checkbox.click();
+    await expect(checkbox).not.toBeChecked();
+    await page.goBack();
+    await openMenuTab(page, 'Jogar');
+    await button(page, 'Nova partida').click();
+    await expect(page.getByRole('radio', { name: 'Fodinha', exact: true })).toBeVisible();
+    const option = page.getByRole('radio', { name: 'Vida extra' });
+    await expect(option).toHaveCount(0);
+    await page.goBack();
+    await openAppList(page, 'Presets');
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
+    await page.goBack();
+    await openMenuTab(page, 'Jogar');
+    await button(page, 'Nova partida').click();
+    await option.click();
+    await expect(page.getByRole('radio', { name: 'Manual' })).toBeChecked();
+    await expect(page.getByLabel('vidas iniciais: 6', { exact: true })).toBeVisible();
+    await button(page, 'Aumentar vidas iniciais').click();
+    await button(page, 'Salvar no preset').click();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();
+    await option.click();
+    await button(page, 'Começar Vida extra').click();
+    await expect(page.getByLabel('vidas de Ana: 7', { exact: true })).toBeVisible();
+    await button(page, 'Fechar rodada').click();
+    await expect(page.getByLabel('Rodada 2', { exact: true })).toBeVisible();
   });
 
   test('salva no preset só o que mudou na Nova partida (RF-10.11)', async ({ page }) => {
