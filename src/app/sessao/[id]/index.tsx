@@ -174,6 +174,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
       | '/sessao/[id]/dedos'
+      | '/sessao/[id]/campainha'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/historico'
@@ -308,6 +309,11 @@ export default function SessionMenuScreen() {
               label="Dedos na tela"
               icon={UTILITY_ICONS.dedos}
               onPress={() => goTo('/sessao/[id]/dedos')}
+            />
+            <PrimaryButton
+              label="Campainha"
+              icon={ACTION_ICONS.campainha}
+              onPress={() => goTo('/sessao/[id]/campainha')}
             />
             <PrimaryButton
               label="Palavras"
