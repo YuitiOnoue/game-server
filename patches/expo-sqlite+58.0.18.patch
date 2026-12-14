@@ -1,5 +1,36 @@
+diff --git a/node_modules/expo-sqlite/web/wa-sqlite/AccessHandlePoolVFS.js b/node_modules/expo-sqlite/web/wa-sqlite/AccessHandlePoolVFS.js
+index 56eac32..cad2054 100644
+--- a/node_modules/expo-sqlite/web/wa-sqlite/AccessHandlePoolVFS.js
++++ b/node_modules/expo-sqlite/web/wa-sqlite/AccessHandlePoolVFS.js
+@@ -262,6 +262,26 @@ export class AccessHandlePoolVFS extends FacadeVFS {
+     return this.#mapAccessHandleToName.size;
+   }
+ 
++  /**
++   * Patched (auxiliar-de-jogos): grows every OPFS file by `bytes` and shrinks it back.
++   * WebKit grants space to a sync access handle in chunks and keeps it after the file
++   * shrinks. Asking for more space later goes through the page's main thread, which a
++   * synchronous call keeps busy, so a write that grows a file would hang until the call
++   * times out. Reserve the space while the main thread is free instead.
++   * @param {number} bytes
++   */
++  reserveSpace(bytes) {
++    for (const accessHandle of this.#mapAccessHandleToName.keys()) {
++      try {
++        const size = accessHandle.getSize();
++        accessHandle.truncate(size + bytes);
++        accessHandle.truncate(size);
++      } catch (e) {
++        console.warn(e);
++      }
++    }
++  }
++
+   /**
+    * Increase the capacity of the file system by n.
+    * @param {number} n
 diff --git a/node_modules/expo-sqlite/web/worker.ts b/node_modules/expo-sqlite/web/worker.ts
-index 0922a2c..5ff3ecb 100644
+index 0922a2c..c4ffb50 100644
 --- a/node_modules/expo-sqlite/web/worker.ts
 +++ b/node_modules/expo-sqlite/web/worker.ts
 @@ -320,8 +320,8 @@ async function closeDatabase(nativeDatabaseId: number) {
@@ -48,13 +79,16 @@ index 0922a2c..5ff3ecb 100644
    }
    if (_vfsMemory == null) {
      const vfsMemory = await MemoryVFS.create(VFS_NAME_MEMORY, module);
-@@ -884,7 +886,31 @@ async function createVfsAsync(): Promise<{
+@@ -884,7 +886,37 @@ async function createVfsAsync(): Promise<{
      _vfsMemory = vfsMemory;
      sqlite3.vfs_register(_vfsMemory, false);
    }
 -  return { sqlite3, vfs: _vfs, vfsMemory: _vfsMemory };
 +  return { sqlite3, vfs: _vfs as AccessHandlePoolVFS, vfsMemory: _vfsMemory };
 +}
++
++/** Patched (auxiliar-de-jogos): room each OPFS file can grow without asking WebKit again. */
++const RESERVED_SPACE_BYTES = 4 * 1024 * 1024;
 +
 +let persistentVfsPromise: Promise<AccessHandlePoolVFS> | null = null;
 +
@@ -67,6 +101,9 @@ index 0922a2c..5ff3ecb 100644
 +    }
 +    _vfs = vfs;
 +    sqlite3.vfs_register(_vfs, true);
++    // Patched (auxiliar-de-jogos): this runs inside an async call, while the main thread is
++    // free, so WebKit can grant the space that later synchronous writes use.
++    vfs.reserveSpace(RESERVED_SPACE_BYTES);
 +    return vfs;
 +  })().finally(() => {
 +    persistentVfsPromise = null;
