@@ -63,7 +63,7 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
       });
     retryWhileFileBusy(getDatabase).then(
       (db) => {
-        salaHost.restaurar((id) => {
+        salaHost.restaurar(db, (id) => {
           if (sessionByIdQuery(db, id).get()?.status !== 'open') return [];
           const slots = new Map(
             playerColorsQuery(db, id)

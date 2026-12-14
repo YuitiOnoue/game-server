@@ -1,13 +1,14 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { KeepAwake } from '@/components/keep-awake';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
-import { Notice } from '@/components/notice';
+import { TextField } from '@/components/text-field';
+import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { PrimaryButton } from '@/components/primary-button';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -35,7 +36,7 @@ const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
 };
 
 /**
- * Página do convidado no modo online (RF-14.3, RF-14.4, RF-14.9, RF-14.14): escolher o próprio
+ * Página do convidado no modo online (RF-14.3, RF-14.4, RF-14.9, RF-14.14): digitar o próprio
  * nome e esperar os segredos e a votação. Não abre o banco do navegador.
  */
 export default function ConvidadoScreen() {
@@ -79,7 +80,7 @@ function Convidado({ codigo }: { codigo: string }) {
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: `Sala ${codigo}` }} />
       <KeepAwake />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
         {estado.fase === 'sem-conexao' && (
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
@@ -99,32 +100,9 @@ function Convidado({ codigo }: { codigo: string }) {
 }
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
-  const colorAt = usePlayerPalette();
-  const theme = useTheme();
-  // Telas dos jogos (Impostor, IMP-10).
-  if (tela.tela !== 'escolher' && tela.tela !== 'espera') {
+  if (tela.tela === 'nome') return <Entrada sala={sala} erro={tela.erro} />;
+  if (tela.tela !== 'espera') {
     return <ImpostorConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
-  }
-  if (tela.tela === 'escolher') {
-    return (
-      <>
-        <ThemedText type="subtitle">Quem é você?</ThemedText>
-        {tela.jogadores.length === 0 ? (
-          <Notice text="Todos os nomes já estão em uso. Peça ao host para desligar o aparelho que pegou o seu nome." />
-        ) : (
-          tela.jogadores.map((j) => (
-            <PrimaryButton
-              key={j.id}
-              label={j.name}
-              markerColor={j.cor === undefined ? theme.textSecondary : colorAt(j.cor)}
-              icon="account"
-              variant="secondary"
-              onPress={() => sala.enviar({ acao: 'sou', jogador: j.id })}
-            />
-          ))
-        )}
-      </>
-    );
   }
   return (
     <>
@@ -132,14 +110,43 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
       <ThemedText style={styles.center}>
         Aguarde. Quando um jogo tiver segredo ou votação, ele aparece aqui.
       </ThemedText>
-      <PrimaryButton
-        label={`Não sou ${tela.nome}`}
-        markerColor={tela.cor === undefined ? theme.textSecondary : colorAt(tela.cor)}
-        icon={ACTION_ICONS.cancelar}
-        variant="secondary"
-        size="medium"
-        onPress={() => sala.enviar({ acao: 'nao-sou' })}
+    </>
+  );
+}
+
+function Entrada({ sala, erro }: { sala: SalaConvidado; erro?: string }) {
+  const [nome, setNome] = useState('');
+  const entrar = () => {
+    if (nome.trim()) sala.enviar({ acao: 'entrar', nome });
+  };
+  return (
+    <>
+      <ThemedText type="subtitle">Seu nome</ThemedText>
+      <TextField
+        accessibilityLabel="Seu nome"
+        placeholder="Digite seu nome"
+        value={nome}
+        onChangeText={setNome}
+        autoCapitalize="words"
+        autoCorrect={false}
+        maxLength={MAX_PLAYER_NAME_LENGTH}
+        invalid={!!erro}
+        onSubmitEditing={entrar}
       />
+      {erro && (
+        <ThemedText accessibilityRole="alert" themeColor="danger">
+          {erro}
+        </ThemedText>
+      )}
+      <PrimaryButton
+        label="Entrar"
+        icon={ACTION_ICONS.salaOnline}
+        disabled={!nome.trim()}
+        onPress={entrar}
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Se a partida já começou, você joga a partir da próxima.
+      </ThemedText>
     </>
   );
 }

@@ -76,7 +76,7 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
 
 - **Cabeçalho:** "Sala" e o código.
-- **Corpo:** uma coisa por vez, em letra grande: a lista de nomes como botões `secondary` ("Quem é você?"), ou o nome do jogador em destaque com o que esperar. Esperando a rede ou o host, um indicador girando e o aviso.
+- **Corpo:** uma coisa por vez, em letra grande: o campo “Seu nome” com o botão “Entrar” e a mensagem de erro se o nome se repetir, ou o nome do jogador em destaque com o que esperar. Esperando a rede ou o host, um indicador girando e o aviso.
 - **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
 
 ### Passe o celular

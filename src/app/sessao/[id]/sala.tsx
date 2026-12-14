@@ -90,11 +90,11 @@ export default function SalaOnlineScreen() {
           <>
             <ThemedText>
               Cada jogador pode usar o próprio celular para ver os segredos e votar. Os convidados
-              entram pelo navegador, com o QR code ou o código, sem instalar nada.
+              entram pelo navegador com o QR code ou o código e digitam o próprio nome.
             </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
-              neste celular.
+              Precisa de internet em todos os aparelhos. Cadastre aqui só quem joga neste celular,
+              inclusive você.
             </ThemedText>
             <SegmentedControl<number>
               label="Quem é você?"
@@ -196,8 +196,8 @@ export default function SalaOnlineScreen() {
               <Notice
                 text={
                   escolhendo(aberta.lobby) === 1
-                    ? '1 aparelho escolhendo o nome.'
-                    : `${escolhendo(aberta.lobby)} aparelhos escolhendo o nome.`
+                    ? '1 aparelho digitando o nome.'
+                    : `${escolhendo(aberta.lobby)} aparelhos digitando o nome.`
                 }
               />
             )}
@@ -219,7 +219,10 @@ export default function SalaOnlineScreen() {
             label={sala.fase === 'abrindo' ? 'Abrindo a sala…' : 'Abrir sala'}
             disabled={sala.fase === 'abrindo' || !jogadores.some((j) => j.id === hostId)}
             onPress={async () => {
-              if (hostId !== undefined && (await salaHost.abrir(sessionId, jogadores, hostId))) {
+              if (
+                hostId !== undefined &&
+                (await salaHost.abrir(db, sessionId, jogadores, hostId))
+              ) {
                 escolher(undefined);
               }
             }}

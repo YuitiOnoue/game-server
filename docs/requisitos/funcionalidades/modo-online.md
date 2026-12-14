@@ -9,9 +9,9 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.1 O modo online é **opcional** e precisa de internet em todos os aparelhos. O passa e repassa continua sendo o padrão e funciona offline (RNF-01).
 - RF-14.2 **Abrir a sala:** a aba Sessão do menu tem **"Sala online"**, que abre a tela da sala (template T2 do [guia de interface](../../interface.md), ação principal "Abrir sala"; com a sala aberta, o botão do menu mostra o código). O host escolhe obrigatoriamente seu jogador em "Quem é você?". Se a abertura falhar, a escolha fica marcada para tentar de novo. Ao abrir a sala, o app mostra um **código de 5 caracteres** (sem letras e números que se confundem, como 0 e O, 1 e I) e um **QR code** com o link de entrada. O host pode ser o app instalado ou a [versão web](versao-web.md).
 - RF-14.3 **Entrar pelo navegador:** os convidados abrem o link (QR code, ou o endereço e o código), sem instalar o app e sem criar conta. A página é a [versão web](versao-web.md) do próprio app (RF-15), numa rota de convidado que não abre o banco de dados do navegador.
-- RF-14.4 **Escolher quem é:** ao entrar, o convidado escolhe o próprio nome na lista de jogadores da sessão. O nome do host fica reservado e nunca aparece para os convidados. Os demais nomes só aparecem se estiverem livres. O host pode desligar um aparelho de um jogador.
+- RF-14.4 **Nome do convidado:** o convidado preenche **“Seu nome”** e toca em **“Entrar”**. O host cadastra o jogador automaticamente na sessão, sem expor a lista de nomes. Valem os limites e a comparação de RF-01.10, inclusive para o nome do host. Em caso de repetição, a tela avisa “Já tem um jogador com esse nome.” e permite corrigir. Quem chega depois do início de uma partida só participa da próxima. Desligar o aparelho mantém o jogador na sessão sem aparelho. O host pode removê-lo em Jogadores.
 - RF-14.5 **Modo misto:** o jogador sem aparelho conectado continua usando o celular do host no passa e repassa, como hoje.
-- RF-14.6 **Lobby:** o host vê quem está conectado e quem caiu, ao lado do nome de cada jogador, e quantos aparelhos ainda estão escolhendo o nome. Sem internet, a tela avisa que está tentando de novo. A sala fica ligada a uma sessão; encerrar a sessão fecha a sala.
+- RF-14.6 **Lobby:** o host vê quem está conectado e quem caiu, ao lado do nome de cada jogador, e quantos aparelhos ainda estão digitando o nome. Sem internet, a tela avisa que está tentando de novo. A sala fica ligada a uma sessão; encerrar a sessão fecha a sala.
 - RF-14.7 **O host manda no jogo:** o estado e as regras ficam no celular do host, com a mesma lógica do modo standalone. A sala na nuvem só repassa mensagens e não guarda o jogo.
 - RF-14.8 **Cada um recebe só o que é seu:** um segredo (palavra, papel, voto) só é enviado ao aparelho do próprio jogador.
 - RF-14.9 **Queda de conexão:** o convidado que recarrega a página ou perde a rede volta como o mesmo jogador, na tela em que estava. Cada aparelho de convidado guarda uma chave própria no navegador, que o identifica ao voltar. Quando o host recarrega o app com a sala ativa, recupera a mesma sala, sua identidade e os vínculos dos convidados pelo registro local. O servidor determina se a sala expirou (RF-14.10). Se o host cair, os convidados veem "Aguardando o host". O jogo fica salvo no host (RF-01.6) e continua quando ele voltar.
@@ -19,9 +19,11 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.11 **Privacidade:** nada do jogo fica na nuvem depois que a sala fecha. Sem conta e sem coleta de dados (RNF-05).
 - RF-14.12 **Jogos com suporte:** cada jogo diz o que acontece no aparelho de cada um. O primeiro é o Impostor ([IMP-10](../jogos/impostor.md#imp-10--modo-online)). Os jogos e utilitários sem suporte ao modo online seguem só no celular do host.
 - RF-14.13 **Só o host é o host:** ao abrir a sala, o app do host recebe uma chave secreta. Sem ela, ninguém se conecta como host, nem sabendo o código. A sala só aceita mensagens pequenas no formato esperado, e o host confere toda ação de convidado com as regras do jogo.
-- RF-14.14 **Telas do convidado:** nesta fase, o aparelho do convidado mostra só a escolha do nome, a tela de espera, os segredos e a votação de cada jogo. A vez, o timer e o placar continuam só no celular do host.
+- RF-14.14 **Telas do convidado:** nesta fase, o aparelho do convidado mostra só o campo de nome, a tela de espera, os segredos e a votação de cada jogo. A vez, o timer e o placar continuam só no celular do host.
 
 ## Regras confirmadas
+
+- 2026-12-14 (Yuiti). Cada convidado digita o próprio nome e entra sem aprovação do host (RF-14.4). O host cadastra quem joga sem aparelho. A reconexão mantém a identidade (RF-14.9).
 
 - 2026-12-13 (Yuiti). A identidade do host fica reservada até a sala fechar, inclusive entre partidas. Nenhum convidado pode escolher esse jogador. Ao recarregar, o app recupera a mesma sala e a identificação do host e dos convidados (RF-14.9). O host precisa fechar a sala para remover seu jogador.
 
@@ -33,7 +35,7 @@ Decisões de Yuiti (2026-12-05):
 
 2026-12-10 (Yuiti, plano da Fase 8):
 - A sala é um **Durable Object da Cloudflare** (um por código), no mesmo Worker e no mesmo endereço da versão web, no plano grátis. Se o limite diário grátis acabar, a sala fica indisponível até o dia seguinte, sem cobrança, e o passa e repassa segue normal.
-- O convidado vê só a escolha do nome, a espera, os segredos e a votação (RF-14.14). Telas compartilhadas (vez, timer, placar) ficam para depois.
+- O convidado vê só o campo de nome, a espera, os segredos e a votação (RF-14.14). Telas compartilhadas (vez, timer, placar) ficam para depois.
 - O endereço continua o da versão web (`*.workers.dev`), sem domínio próprio.
 - O host também pode ser a versão web (RF-14.2).
 - Sem criptografia de ponta a ponta por enquanto: a sala é do próprio app e não grava nada (RF-14.11).

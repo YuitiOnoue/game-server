@@ -1,10 +1,12 @@
 import { AppState, type NativeEventSubscription } from 'react-native';
 
 import { registroHost } from './registro-host';
+import { addOnlineGuest, PlayerValidationError } from '@/db/sessions-repository';
+import type { AppDatabase } from '@/db/types';
 import { enderecoSala } from '@/constants/online';
 import {
   LOBBY_VAZIO,
-  aplicarAcao,
+  vincular,
   comConectados,
   comJogadores,
   desligar,
@@ -68,7 +70,7 @@ class SalaHost {
   private static readonly registro = 'sala-host-v1';
 
   // RF-14.9: restaura somente depois de abrir o banco da sessão.
-  restaurar(listar: (id: number) => JogadorLobby[]) {
+  restaurar(db: AppDatabase, listar: (id: number) => JogadorLobby[]) {
     if (this.estado.fase !== 'fechada') return;
     try {
       const raw = registroHost.getItemSync(SalaHost.registro);
@@ -87,7 +89,7 @@ class SalaHost {
       if (!jogadores.some((j) => j.id === hostId)) return;
       const lobby = restaurarLobby(ligacoes, jogadores, hostId);
       this.chave = chave;
-      this.iniciar(sessionId, hostId, codigo, jogadores, lobby);
+      this.iniciar(db, sessionId, hostId, codigo, jogadores, lobby);
     } catch {
       // Dados locais inválidos ou armazenamento indisponível não impedem o uso offline.
     }
@@ -116,6 +118,7 @@ class SalaHost {
   private ouvintes = new Set<() => void>();
   private ws: WebSocket | null = null;
   private chave = '';
+  private db: AppDatabase | null = null;
   private jogadores: JogadorLobby[] = [];
   private tentativas = 0;
   private timerReconectar: ReturnType<typeof setTimeout> | null = null;
@@ -139,7 +142,12 @@ class SalaHost {
   }
 
   /** Abre uma sala nova para a sessão (RF-14.2). */
-  async abrir(sessionId: number, jogadores: JogadorLobby[], hostId: number): Promise<boolean> {
+  async abrir(
+    db: AppDatabase,
+    sessionId: number,
+    jogadores: JogadorLobby[],
+    hostId: number,
+  ): Promise<boolean> {
     if (!jogadores.some((j) => j.id === hostId)) return false;
     if (this.estado.fase !== 'fechada') return false;
     this.definir({ fase: 'abrindo', sessionId });
@@ -156,17 +164,19 @@ class SalaHost {
       this.definir({ fase: 'fechada', motivo: 'indisponivel', sessionId });
       return false;
     }
-    this.iniciar(sessionId, hostId, codigo, jogadores, LOBBY_VAZIO);
+    this.iniciar(db, sessionId, hostId, codigo, jogadores, LOBBY_VAZIO);
     return true;
   }
 
   private iniciar(
+    db: AppDatabase,
     sessionId: number,
     hostId: number,
     codigo: string,
     jogadores: JogadorLobby[],
     lobby: Lobby,
   ) {
+    this.db = db;
     this.jogadores = jogadores;
     this.tentativas = 0;
     this.definir({ fase: 'aberta', sessionId, hostId, codigo, conexao: 'conectando', lobby });
@@ -291,7 +301,29 @@ class SalaHost {
       case 'de': {
         const acao = lerAcaoConvidado(mensagem.dados);
         if (acao) {
-          this.mudarLobby(aplicarAcao(lobby, mensagem.aparelho, acao, this.convidados()), true);
+          const aparelho = mensagem.aparelho;
+          // RF-14.4: um pedido repetido ou enviado após o desligamento não cria outro jogador.
+          if (
+            !this.db ||
+            !lobby.conectados.includes(aparelho) ||
+            lobby.ligacoes[aparelho] !== undefined
+          )
+            return;
+          let novo: JogadorLobby;
+          try {
+            novo = addOnlineGuest(this.db, this.estado.sessionId, acao.nome);
+          } catch (e) {
+            const erro =
+              e instanceof PlayerValidationError
+                ? e.code === 'duplicate'
+                  ? 'Já tem um jogador com esse nome.'
+                  : e.message
+                : 'Não foi possível salvar o jogador. Tente de novo.';
+            this.mandar({ t: 'para', aparelho, dados: { tela: 'nome', erro } });
+            return;
+          }
+          this.jogadores = [...this.jogadores, novo];
+          this.mudarLobby(vincular(lobby, aparelho, novo.id, this.convidados()));
           return;
         }
         // Resposta do jogo (ex.: voto): só de aparelho ligado a um jogador.
@@ -373,6 +405,7 @@ class SalaHost {
     }
     this.chave = '';
     this.jogos.clear();
+    this.db = null;
     ws?.close();
     this.definir(estado);
   }

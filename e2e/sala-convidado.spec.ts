@@ -8,13 +8,13 @@ import { createSession, openHome, openMenuTab, visibleText } from './helpers';
  */
 test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
 
-test('convidado entra pelo link, escolhe o nome, volta ao recarregar e vê a sala fechar', async ({
+test('convidado entra pelo link, digita o nome, volta ao recarregar e vê a sala fechar', async ({
   page,
   browser,
   baseURL,
 }) => {
   await openHome(page);
-  await createSession(page, 'Online', ['Ana', 'Bia', 'Caio']);
+  await createSession(page, 'Online', ['Bia', 'Caio']);
   await openMenuTab(page, 'Sessão');
   await page.getByRole('button', { name: 'Sala online', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Abrir sala' })).toBeDisabled();
@@ -37,36 +37,37 @@ test('convidado entra pelo link, escolhe o nome, volta ao recarregar e vê a sal
     await expect(convidado.getByRole('button', { name: 'Entrar' })).toBeEnabled({ timeout: 1000 });
   }).toPass();
   await convidado.getByRole('button', { name: 'Entrar' }).click();
-  await expect(convidado.getByText('Quem é você?')).toBeVisible();
-  const ana = convidado.getByRole('button', { name: 'Ana', exact: true });
-  await expect(ana.getByTestId('player-color-mark')).toHaveCSS(
-    'background-color',
-    'rgb(37, 125, 224)',
-  );
-  await ana.click();
+  const nome = convidado.getByRole('textbox', { name: 'Seu nome' });
+  const entrar = convidado.getByRole('button', { name: 'Entrar', exact: true });
+  await expect(nome).toBeVisible();
+  await expect(entrar).toBeDisabled();
+  await nome.fill('  CÁIO ');
+  await entrar.click();
+  await expect(convidado.getByText('Já tem um jogador com esse nome.')).toBeVisible();
+  await nome.fill('Ana');
+  await entrar.click();
   await expect(
     convidado.getByRole('heading', { name: 'Ana' }).getByTestId('inline-player-color-mark'),
-  ).toHaveCSS('color', 'rgb(37, 125, 224)');
+  ).toHaveCSS('color', 'rgb(0, 184, 148)');
   await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
   await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
 
-  // Recarregar volta como Ana, sem escolher de novo (RF-14.9).
+  // Recarregar volta como Ana, sem digitar de novo (RF-14.9).
   await convidado.reload();
   await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
-  await expect(convidado.getByText('Quem é você?')).toHaveCount(0);
+  await expect(nome).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
+  await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
 
-  // "Não sou Ana" solta o nome.
-  await convidado.getByRole('button', { name: 'Não sou Ana' }).click();
-  await expect(convidado.getByText('Quem é você?')).toBeVisible();
-  await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
-  await convidado.getByRole('button', { name: 'Bia', exact: true }).click();
-  await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
-
-  // O host desliga o aparelho (RF-14.4); o convidado pode entrar de novo.
-  await page.getByLabel('Desligar o aparelho de Bia').click();
+  // Desligar mantém a jogadora na sessão e não libera o nome (RF-14.4).
+  await page.getByLabel('Desligar o aparelho de Ana').click();
   await expect(convidado.getByText('Aparelho desligado')).toBeVisible();
+  await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
   await convidado.getByRole('button', { name: 'Entrar de novo' }).click();
-  await expect(convidado.getByText('Quem é você?')).toBeVisible();
+  await nome.fill('ana');
+  await entrar.click();
+  await expect(convidado.getByText('Já tem um jogador com esse nome.')).toBeVisible();
 
   // O host fecha a sala (RF-14.10).
   await page.getByRole('button', { name: 'Fechar sala' }).click();

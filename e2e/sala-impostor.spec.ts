@@ -29,7 +29,8 @@ async function convidado(browser: Browser, baseURL: string, codigo: string, nome
   const contexto = await browser.newContext({ baseURL });
   const pagina = await contexto.newPage();
   await pagina.goto(`/s/${codigo}`);
-  await pagina.getByRole('button', { name: nome, exact: true }).click();
+  await pagina.getByRole('textbox', { name: 'Seu nome' }).fill(nome);
+  await pagina.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(pagina.getByRole('heading', { name: nome })).toBeVisible();
   return pagina;
 }
@@ -50,7 +51,7 @@ async function verPapel(pagina: Page): Promise<boolean> {
 /** Sessão Ana, Bruno, Carla e Davi com a sala aberta; Bruno e Carla entram pelo navegador. */
 async function salaComBrunoECarla(page: Page, browser: Browser, baseURL: string) {
   await openHome(page);
-  await createSession(page, 'Online', ['Ana', 'Bruno', 'Carla', 'Davi']);
+  await createSession(page, 'Online', ['Ana', 'Davi']);
   await openMenuTab(page, 'Sessão');
   await button(page, 'Sala online').click();
   await expect(page.getByRole('button', { name: 'Abrir sala' })).toBeDisabled();
@@ -62,7 +63,7 @@ async function salaComBrunoECarla(page: Page, browser: Browser, baseURL: string)
   const bruno = await convidado(browser, baseURL, codigo, 'Bruno');
   const carla = await convidado(browser, baseURL, codigo, 'Carla');
   await expect(page.getByLabel('Carla: Conectado')).toBeVisible();
-  return { bruno, carla };
+  return { bruno, carla, codigo };
 }
 
 /** Escreve a palavra e a dica no aparelho do convidado. */
@@ -77,7 +78,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   browser,
   baseURL,
 }) => {
-  const { bruno, carla } = await salaComBrunoECarla(page, browser, baseURL!);
+  const { bruno, carla, codigo } = await salaComBrunoECarla(page, browser, baseURL!);
 
   // Impostor com mestre (Ana) e votação fechada.
   await page.goBack();
@@ -95,6 +96,9 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   // IMP-10.1: o host só passa o celular para Davi; Bruno e Carla veem no próprio aparelho.
   await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
+  // RF-14.4: quem chegou depois da distribuição não vê papel nem participa da votação.
+  const eva = await convidado(browser, baseURL!, codigo, 'Eva');
+  await expect(eva.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
   const papeis: Record<string, boolean> = {};
   await swipe(page);
   await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
@@ -121,6 +125,8 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await page.getByRole('radio', { name: alvo('Davi'), exact: true }).click();
   await button(page, 'Confirmar voto').click();
   await expect(visibleText(page, '1 de 3 já votaram')).toBeVisible();
+  await expect(eva.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+  await eva.context().close();
 
   for (const [nome, pagina] of [
     ['Bruno', bruno],
