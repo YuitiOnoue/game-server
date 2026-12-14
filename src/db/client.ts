@@ -7,6 +7,7 @@ import migrations from '../../drizzle/migrations';
 import { migrateWebDatabase } from './migrate-web';
 import * as schema from './schema';
 import { setTemporaryDatabase } from './temporary-mode';
+import { keepOriginalTransactionError } from './transaction-error';
 
 export type Database = ExpoSQLiteDatabase<typeof schema>;
 
@@ -21,7 +22,7 @@ async function openAndMigrate(name: string): Promise<Database> {
   // Ajustes de conexão ficam fora da transação de migração.
   // WAL melhora o desempenho; chaves estrangeiras (ON DELETE CASCADE) precisam ser ligadas por conexão.
   await expoDb.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
-  const db = drizzle(expoDb, { schema });
+  const db = keepOriginalTransactionError(drizzle(expoDb, { schema }));
   if (Platform.OS === 'web') await migrateWebDatabase(expoDb, migrations);
   else await migrate(db, migrations);
   return db;

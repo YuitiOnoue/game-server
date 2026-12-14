@@ -13,6 +13,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { createSession } from '@/db/sessions-repository';
+import { errorDetail } from '@/db/transaction-error';
 import {
   MAX_PLAYER_NAME_LENGTH,
   MAX_SESSION_NAME_LENGTH,
@@ -74,7 +75,7 @@ export default function NewSessionScreen() {
       const id = createSession(db, resolveSessionName(sessionName, new Date()), players);
       leave(() => router.replace({ pathname: '/sessao/[id]', params: { id: String(id) } }));
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : 'Não foi possível salvar a sessão.');
+      setSaveError(`Não foi possível salvar a sessão. Detalhe: ${errorDetail(e)}`);
       setSaving(false);
     }
   };
