@@ -9,6 +9,7 @@ import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
+import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { UTILITY_ICONS } from '@/constants/icons';
@@ -201,7 +202,13 @@ export default function WordsScreen() {
           </Pressable>
 
           <View style={styles.buttons}>
-            <PrimaryButton label="Próxima palavra" icon={UTILITY_ICONS.palavras} onPress={draw} />
+            {/* RF-08.8: deslizar, para um toque sem querer não descartar a palavra em jogo. */}
+            <SwipeToReveal
+              label="Deslize para a próxima palavra"
+              actionLabel="Próxima palavra"
+              hint="Arraste até o fim para sortear outra palavra"
+              onReveal={draw}
+            />
             <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
               {remainingText(count)}
             </ThemedText>
