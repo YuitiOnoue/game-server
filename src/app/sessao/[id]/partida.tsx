@@ -546,6 +546,8 @@ export default function MatchScreen() {
           // RF-05.11: alguém foi embora, acabou o tempo… fica no histórico, fora do ranking.
           label: 'Encerrar sem vencedor',
           icon: ACTION_ICONS.semVencedor,
+          // Âmbar: não registra resultado e dá para desfazer (docs/interface.md, "Diálogos").
+          variant: 'warning',
           onPress: () => {
             setDialog(null);
             act({ type: 'finish', stopped: true });

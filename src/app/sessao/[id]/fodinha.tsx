@@ -292,6 +292,8 @@ export default function FodinhaScreen() {
           // RF-05.11: fica no histórico sem vencedor.
           label: 'Encerrar sem vencedor',
           icon: ACTION_ICONS.semVencedor,
+          // Âmbar: não registra resultado e dá para desfazer (docs/interface.md, "Diálogos").
+          variant: 'warning',
           onPress: endStopped,
         }}
         onCancel={() => setConfirmEnd(false)}
