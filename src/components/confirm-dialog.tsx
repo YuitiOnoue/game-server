@@ -19,8 +19,16 @@ type ConfirmDialogProps = {
   cancelLabel?: string | null;
   /** `danger` destaca ações irreversíveis (ex.: excluir); `warning`, as que zeram algo (RNF-11). */
   tone?: 'default' | 'danger' | 'warning';
-  /** Segunda ação, entre a confirmação e o cancelar (ex.: "Encerrar sem vencedor"). */
-  secondaryAction?: { label: string; icon?: ButtonIconName; onPress: () => void };
+  /**
+   * Segunda ação, entre a confirmação e o cancelar. `variant` padrão `secondary`;
+   * a segunda ação de um diálogo de encerrar usa `warning` (ex.: "Encerrar sem vencedor").
+   */
+  secondaryAction?: {
+    label: string;
+    icon?: ButtonIconName;
+    variant?: 'secondary' | 'warning';
+    onPress: () => void;
+  };
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -64,7 +72,7 @@ export function ConfirmDialog({
             label={secondaryAction.label}
             icon={secondaryAction.icon}
             size="medium"
-            variant="secondary"
+            variant={secondaryAction.variant ?? 'secondary'}
             onPress={secondaryAction.onPress}
           />
         )}

@@ -139,6 +139,140 @@ function buildGroups(playerIds: readonly PlayerId[], together: PlayerId[][]): Pl
   return [...groups.values()];
 }
 
+/** Grupos, restrições e limites de tamanho já validados para montar os times. */
+type DrawPlan = {
+  playerIds: readonly PlayerId[];
+  teamCount: number;
+  groups: PlayerId[][];
+  groupOf: Map<PlayerId, number>;
+  /** Time fixo de cada grupo, se houver. */
+  groupFixed: (number | undefined)[];
+  /** Grupos que não podem dividir o mesmo time. */
+  conflicts: Set<number>[];
+  maxSize: number;
+  minSize: number;
+  allFixed: boolean;
+};
+
+/** Valida as restrições (RF-02.5) e prepara os grupos indivisíveis. */
+function drawPlan(
+  playerIds: readonly PlayerId[],
+  teamCount: number,
+  constraints: TeamConstraints,
+): DrawPlan | { error: DrawError } {
+  const n = playerIds.length;
+  if (teamCount < MIN_TEAMS || n < teamCount) return { error: 'notEnoughPlayers' };
+
+  const { fixed, together, apart } = sanitizeConstraints(constraints, playerIds);
+  if (Object.values(fixed).some((team) => team < 0 || team >= teamCount)) {
+    return { error: 'fixedOutOfRange' };
+  }
+
+  const allFixed = playerIds.every((id) => id in fixed);
+  const maxSize = allFixed ? n : Math.ceil(n / teamCount);
+  const minSize = allFixed ? 1 : Math.floor(n / teamCount);
+  if (allFixed && new Set(Object.values(fixed)).size < teamCount) {
+    return { error: 'notEnoughPlayers' };
+  }
+
+  const groups = buildGroups(playerIds, together);
+  const groupOf = new Map<PlayerId, number>();
+  groups.forEach((group, g) => group.forEach((id) => groupOf.set(id, g)));
+
+  const groupFixed: (number | undefined)[] = [];
+  for (const [g, group] of groups.entries()) {
+    const teams = new Set(group.filter((id) => id in fixed).map((id) => fixed[id]));
+    if (teams.size > 1) return { error: 'conflictingFixed' };
+    groupFixed[g] = teams.size === 1 ? [...teams][0] : undefined;
+    if (group.length > maxSize) return { error: 'groupTooLarge' };
+  }
+
+  const conflicts = groups.map(() => new Set<number>());
+  for (const set of apart) {
+    if (set.length > teamCount) return { error: 'tooManyApart' };
+    const groupIds = set.map((id) => groupOf.get(id)!);
+    if (new Set(groupIds).size < groupIds.length) return { error: 'apartInsideTogether' };
+    for (const a of groupIds) for (const b of groupIds) if (a !== b) conflicts[a].add(b);
+  }
+
+  return {
+    playerIds,
+    teamCount,
+    groups,
+    groupOf,
+    groupFixed,
+    conflicts,
+    maxSize,
+    minSize,
+    allFixed,
+  };
+}
+
+/** Grupos fixos primeiro, depois os maiores. */
+function byFixedThenSize(plan: DrawPlan) {
+  return (a: number, b: number) =>
+    Number(plan.groupFixed[b] !== undefined) - Number(plan.groupFixed[a] !== undefined) ||
+    plan.groups[b].length - plan.groups[a].length;
+}
+
+/**
+ * Busca com retrocesso pelas divisões válidas. `candidates` diz em que ordem tentar
+ * os times de cada grupo; `onComplete` recebe cada divisão completa e devolve true
+ * para parar a busca. Devolve false se o limite de passos acabou antes.
+ */
+function searchAssignments(
+  plan: DrawPlan,
+  order: readonly number[],
+  candidates: (g: number, sizes: readonly number[]) => number[],
+  onComplete: (teamOfGroup: readonly number[]) => boolean,
+): boolean {
+  const { groups, groupFixed, conflicts, teamCount, maxSize, minSize } = plan;
+  const sizes = new Array<number>(teamCount).fill(0);
+  const teamOfGroup = new Array<number>(groups.length).fill(-1);
+  let remaining = plan.playerIds.length;
+  // Limite de tentativas: evita travar a interface em combinações patológicas.
+  let budget = MAX_SEARCH_STEPS;
+  let exhausted = false;
+
+  const assign = (k: number): boolean => {
+    if (k === order.length) {
+      return sizes.every((size) => size >= minSize) && onComplete(teamOfGroup);
+    }
+    if (--budget < 0) {
+      exhausted = true;
+      return true;
+    }
+    const g = order[k];
+    const size = groups[g].length;
+    const options = groupFixed[g] !== undefined ? [groupFixed[g]!] : candidates(g, sizes);
+    for (const t of options) {
+      if (sizes[t] + size > maxSize) continue;
+      if ([...conflicts[g]].some((other) => teamOfGroup[other] === t)) continue;
+      sizes[t] += size;
+      teamOfGroup[g] = t;
+      remaining -= size;
+      // Poda: ainda precisa sobrar jogador para completar os times menores.
+      const missing = sizes.reduce((sum, s) => sum + Math.max(0, minSize - s), 0);
+      const stop = missing <= remaining && assign(k + 1);
+      sizes[t] -= size;
+      teamOfGroup[g] = -1;
+      remaining += size;
+      if (stop) return true;
+    }
+    return false;
+  };
+
+  assign(0);
+  return !exhausted;
+}
+
+function teamsFrom(plan: DrawPlan, teamOfGroup: readonly number[]): Teams {
+  const teams: Teams = Array.from({ length: plan.teamCount }, () => []);
+  // Mantém a ordem original dos jogadores dentro de cada time.
+  for (const id of plan.playerIds) teams[teamOfGroup[plan.groupOf.get(id)!]].push(id);
+  return teams;
+}
+
 /**
  * Sorteia os times de forma aleatória respeitando as restrições (RF-02.1, RF-02.5).
  * Os times ficam equilibrados: tamanhos diferem em no máximo 1 jogador. Com todos
@@ -151,93 +285,77 @@ export function drawTeams(
   constraints: TeamConstraints = EMPTY_CONSTRAINTS,
   random: Random = Math.random,
 ): DrawResult {
-  const n = playerIds.length;
-  if (teamCount < MIN_TEAMS || n < teamCount) return { ok: false, error: 'notEnoughPlayers' };
+  const plan = drawPlan(playerIds, teamCount, constraints);
+  if ('error' in plan) return { ok: false, error: plan.error };
 
-  const { fixed, together, apart } = sanitizeConstraints(constraints, playerIds);
-  if (Object.values(fixed).some((team) => team < 0 || team >= teamCount)) {
-    return { ok: false, error: 'fixedOutOfRange' };
-  }
-
-  const allFixed = playerIds.every((id) => id in fixed);
-  const maxSize = allFixed ? n : Math.ceil(n / teamCount);
-  const minSize = allFixed ? 1 : Math.floor(n / teamCount);
-  if (allFixed && new Set(Object.values(fixed)).size < teamCount) {
-    return { ok: false, error: 'notEnoughPlayers' };
-  }
-
-  // Grupos indivisíveis e o time fixo de cada um (se houver).
-  const groups = buildGroups(playerIds, together);
-  const groupOf = new Map<PlayerId, number>();
-  groups.forEach((group, g) => group.forEach((id) => groupOf.set(id, g)));
-
-  const groupFixed: (number | undefined)[] = [];
-  for (const [g, group] of groups.entries()) {
-    const teams = new Set(group.filter((id) => id in fixed).map((id) => fixed[id]));
-    if (teams.size > 1) return { ok: false, error: 'conflictingFixed' };
-    groupFixed[g] = teams.size === 1 ? [...teams][0] : undefined;
-    if (group.length > maxSize) return { ok: false, error: 'groupTooLarge' };
-  }
-
-  // Grupos que não podem dividir o mesmo time.
-  const conflicts = groups.map(() => new Set<number>());
-  for (const set of apart) {
-    if (set.length > teamCount) return { ok: false, error: 'tooManyApart' };
-    const groupIds = set.map((id) => groupOf.get(id)!);
-    if (new Set(groupIds).size < groupIds.length) {
-      return { ok: false, error: 'apartInsideTogether' };
-    }
-    for (const a of groupIds) for (const b of groupIds) if (a !== b) conflicts[a].add(b);
-  }
-
-  // Busca com retrocesso: grupos fixos e maiores primeiro (ordem aleatória entre iguais).
+  // Grupos fixos e maiores primeiro, em ordem aleatória entre iguais.
   const order = shuffle(
-    groups.map((_, g) => g),
+    plan.groups.map((_, g) => g),
     random,
-  ).sort(
-    (a, b) =>
-      Number(groupFixed[b] !== undefined) - Number(groupFixed[a] !== undefined) ||
-      groups[b].length - groups[a].length,
+  ).sort(byFixedThenSize(plan));
+  const teamIndexes = Array.from({ length: teamCount }, (_, t) => t);
+  let found: Teams | null = null;
+  searchAssignments(
+    plan,
+    order,
+    () => shuffle(teamIndexes, random),
+    (teamOfGroup) => {
+      found = teamsFrom(plan, teamOfGroup);
+      return true;
+    },
   );
+  return found ? { ok: true, teams: found } : { ok: false, error: 'impossible' };
+}
 
-  const sizes = new Array<number>(teamCount).fill(0);
-  const teamOfGroup = new Array<number>(groups.length).fill(-1);
-  let remaining = n;
-  // Limite de tentativas: evita travar a interface em combinações patológicas.
-  let budget = MAX_SEARCH_STEPS;
+/**
+ * Todas as divisões válidas (RF-02.3.4), cada uma uma vez só: times sem jogador fixo
+ * são intercambiáveis, então "A,B x C,D" e "C,D x A,B" contam como a mesma divisão.
+ * Devolve null se houver mais de `limit` divisões (aí o sorteio usa amostragem) e
+ * o erro das restrições, se houver.
+ */
+export function enumerateTeams(
+  playerIds: readonly PlayerId[],
+  teamCount: number,
+  constraints: TeamConstraints = EMPTY_CONSTRAINTS,
+  limit: number,
+): { ok: true; divisions: Teams[] | null } | { ok: false; error: DrawError } {
+  const plan = drawPlan(playerIds, teamCount, constraints);
+  if ('error' in plan) return { ok: false, error: plan.error };
 
-  const assign = (k: number): boolean => {
-    if (k === order.length) return sizes.every((size) => size >= minSize);
-    if (--budget < 0) return false;
-    const g = order[k];
-    const size = groups[g].length;
-    const candidates =
-      groupFixed[g] !== undefined
-        ? [groupFixed[g]!]
-        : shuffle(
-            Array.from({ length: teamCount }, (_, t) => t),
-            random,
-          );
-    for (const t of candidates) {
-      if (sizes[t] + size > maxSize) continue;
-      if ([...conflicts[g]].some((other) => teamOfGroup[other] === t)) continue;
-      sizes[t] += size;
-      teamOfGroup[g] = t;
-      remaining -= size;
-      // Poda: ainda precisa sobrar jogador para completar os times menores.
-      const missing = sizes.reduce((sum, s) => sum + Math.max(0, minSize - s), 0);
-      if (missing <= remaining && assign(k + 1)) return true;
-      sizes[t] -= size;
-      teamOfGroup[g] = -1;
-      remaining += size;
-    }
-    return false;
-  };
+  const order = plan.groups.map((_, g) => g).sort(byFixedThenSize(plan));
+  const divisions: Teams[] = [];
+  let overflow = false;
+  const complete = searchAssignments(
+    plan,
+    order,
+    // Times vazios ainda não têm ninguém fixo (os fixos vêm antes): basta tentar o primeiro.
+    (_, sizes) => {
+      const firstEmpty = sizes.indexOf(0);
+      return sizes.flatMap((size, t) => (size > 0 || t === firstEmpty ? [t] : []));
+    },
+    (teamOfGroup) => {
+      if (divisions.length >= limit) {
+        overflow = true;
+        return true;
+      }
+      divisions.push(teamsFrom(plan, teamOfGroup));
+      return false;
+    },
+  );
+  if (overflow || !complete) return { ok: true, divisions: null };
+  return divisions.length === 0 ? { ok: false, error: 'impossible' } : { ok: true, divisions };
+}
 
-  if (!assign(0)) return { ok: false, error: 'impossible' };
+/** Times que não têm jogador fixo: o sorteio pode trocar a ordem deles. */
+export function freeTeamIndexes(constraints: TeamConstraints, teamCount: number): number[] {
+  const fixedTeams = new Set(Object.values(constraints.fixed));
+  return Array.from({ length: teamCount }, (_, t) => t).filter((t) => !fixedTeams.has(t));
+}
 
-  const teams: Teams = Array.from({ length: teamCount }, () => []);
-  // Mantém a ordem original dos jogadores dentro de cada time.
-  for (const id of playerIds) teams[teamOfGroup[groupOf.get(id)!]].push(id);
-  return { ok: true, teams };
+/** Chave da divisão sem depender da ordem dos times nem dos jogadores. */
+export function divisionKey(teams: Teams): string {
+  return teams
+    .map((team) => [...team].sort((a, b) => a - b).join(','))
+    .sort()
+    .join('|');
 }

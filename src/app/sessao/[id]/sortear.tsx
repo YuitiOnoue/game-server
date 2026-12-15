@@ -27,6 +27,7 @@ import {
   presets as presetsTable,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
+import { useLastDraw } from '@/db/use-last-draw';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import {
   getDrawSettings,
@@ -97,6 +98,8 @@ export default function DrawTeamsScreen() {
     sessionId,
   );
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
+  // Último sorteio (RF-02.9): o ranqueado evita repetir a mesma divisão (RF-02.3.4).
+  const lastDraw = useLastDraw(db, sessionId);
   const games = rankedGames(entries);
   // Listas de personagens com nível servem para o ranqueado por níveis (RF-02.3.5).
   const levelLists = useDbQuery(() => characterListsQuery(db).all(), [characterLists]).filter((l) =>
@@ -194,7 +197,9 @@ export default function DrawTeamsScreen() {
 
   const draw = () => {
     const result = strengths
-      ? drawRankedTeams(playerIds, teamCount, strengths, constraints)
+      ? drawRankedTeams(playerIds, teamCount, strengths, constraints, {
+          previous: lastDraw?.teams.map((team) => team.map((m) => m.playerId)),
+        })
       : drawTeams(playerIds, teamCount, constraints);
     if (!result.ok) return setError(drawErrorMessage[result.error]);
     // Divisão desigual: avisa antes de mostrar o resultado (RF-02.7).
