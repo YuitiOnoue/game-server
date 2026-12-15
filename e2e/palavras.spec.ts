@@ -205,5 +205,19 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     await expect(remaining).toHaveText(new RegExp(`^${left - 1} de ${total} `));
     await page.keyboard.press('Space');
     await expect(remaining).toHaveText(new RegExp(`^${left - 2} de ${total} `));
+
+    // Enter segurado conta uma vez só.
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(remaining).toHaveText(new RegExp(`^${left - 3} de ${total} `));
+
+    // Leitor de tela no celular: clique sem ponteiro confirma; clique de mouse no trilho, não.
+    const track = page.getByTestId('swipe-track').filter({ visible: true });
+    await track.dispatchEvent('click');
+    await expect(remaining).toHaveText(new RegExp(`^${left - 4} de ${total} `));
+    await track.click({ position: { x: (await track.boundingBox())!.width - 20, y: 20 } });
+    await page.waitForTimeout(300);
+    await expect(remaining).toHaveText(new RegExp(`^${left - 4} de ${total} `));
   });
 });

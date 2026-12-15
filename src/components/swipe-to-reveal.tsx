@@ -69,14 +69,19 @@ export function SwipeToReveal({
       accessibilityActions={[{ name: 'activate', label: actionLabel }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && onReveal()}
       // Na web, o leitor de tela e o teclado não mandam "activate": o trilho recebe foco
-      // e Enter ou Espaço confirmam, como no botão que ele substitui (RF-08.8).
+      // e Enter ou Espaço confirmam, como no botão que ele substitui (RF-08.8). Tecla
+      // segurada não repete. O leitor de tela no celular (VoiceOver no Safari) manda só um
+      // clique sem ponteiro (detail 0); clique de mouse ou dedo no trilho não confirma.
       {...(Platform.OS === 'web' && {
         focusable: true,
         onKeyDown: (event: object) => {
           const e = event as unknown as KeyboardEvent;
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
-          setReveals((n) => n + 1);
+          if (!e.repeat) setReveals((n) => n + 1);
+        },
+        onClick: (event: object) => {
+          if ((event as unknown as MouseEvent).detail === 0) setReveals((n) => n + 1);
         },
       })}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
