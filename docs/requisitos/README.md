@@ -71,6 +71,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-03.10 | Fechar a rodada na última vez | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-04 | Timer | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
 | RF-04.15 | Timer por turno espera "Começar" | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
+| RF-04.16 | Timer por time | [timer.md](funcionalidades/timer.md) | 4 | Implementado (em validação) |
 | RF-05 | Placar e pontuação | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.9 | Colocação final | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-05.10 | Evolução do placar | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |

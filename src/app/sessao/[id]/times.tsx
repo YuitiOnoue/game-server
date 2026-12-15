@@ -28,7 +28,9 @@ export default function DrawResultScreen() {
       ? 'Voltar para Nova partida'
       : voltar === 'contador'
         ? 'Voltar para o contador'
-        : null;
+        : voltar === 'timer' // Timer por time (RF-04.16).
+          ? 'Voltar para o Timer'
+          : null;
   const sessionId = Number(id);
   const lastDraw = useLastDraw(db, sessionId);
   const playerColors = usePlayerColors(sessionId);

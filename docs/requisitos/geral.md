@@ -139,6 +139,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │                ├─ "Nova lista" / "Editar lista" ──► [Lista da roleta]
    │  │                └─ ícone de histórico no topo ──► [Histórico da sessão]
    │  ├─ "Timer" ──► [Timer] (por turno; por jogador ou relógio de xadrez: "Começar relógio" ──► [Relógio] ou [Relógio de xadrez], que volta para [Timer])
+   │  │           "Por time" sem sorteio ──► "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para o Timer"
    │  ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
    │  │                   "Por time" sem sorteio ──► "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para o contador"
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
