@@ -72,7 +72,9 @@ export default function NewMatchScreen() {
     [playersTable],
     sessionId,
   );
-  const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
+  const [presetId, setPresetId] = useState<number>(CUSTOM);
+  // Ao salvar, consulte o preset novo antes de validar a seleção (RF-10.10).
+  const presetList = useDbQuery(() => listPresets(db), [presetsTable], presetId);
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
     [matches],
@@ -83,12 +85,9 @@ export default function NewMatchScreen() {
     [fodinhaGames],
     sessionId,
   );
-  // RF-10.8: a primeira opção depende da visibilidade e dos jogadores nesta sessão.
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const options = gameOptions(presetList, hidden, players.length, !!activeFodinha);
-  const initialId = options[0]?.value;
-  const initialPreset = presetList.find((p) => p.id === initialId);
-  const [fodinha, setFodinha] = useState(initialPreset?.config.fodinha ?? DEFAULT_FODINHA_PRESET);
+  const [fodinha, setFodinha] = useState(DEFAULT_FODINHA_PRESET);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const lastDraw = useLastDraw(db, sessionId);
@@ -97,14 +96,8 @@ export default function NewMatchScreen() {
     .filter((team) => team.length > 0);
   const hasTeams = teams.length >= 2;
 
-  const [presetId, setPresetId] = useState(initialId);
-  const [gameName, setGameName] = useState(initialPreset?.name ?? '');
-  const [form, setForm] = useState<MatchForm>(() =>
-    formFromConfig(
-      initialPreset?.config.match ?? FREE_MATCH_CONFIG,
-      initialPreset?.config.order ?? 'list',
-    ),
-  );
+  const [gameName, setGameName] = useState('');
+  const [form, setForm] = useState<MatchForm>(() => formFromConfig(FREE_MATCH_CONFIG, 'list'));
   const [error, setError] = useState<string | null>(null);
   const [presetNotice, setPresetNotice] = useState<string | null>(null);
 
@@ -232,17 +225,10 @@ export default function NewMatchScreen() {
     }
   };
 
-  if (!options.length)
-    return (
-      <ThemedView style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <ThemedText>
-            Nenhum jogo visível para estes jogadores. Escolha quais jogos mostrar em Presets.
-          </ThemedText>
-          <PrimaryButton label="Abrir Presets" onPress={() => router.replace('/presets')} />
-        </ScrollView>
-      </ThemedView>
-    );
+  // RF-10.8: se a opção deixou de estar disponível, volte à Partida livre.
+  if (presetId !== CUSTOM && !options.some(({ value }) => value === presetId)) {
+    choosePreset(CUSTOM);
+  }
 
   return (
     <ThemedView style={styles.container}>

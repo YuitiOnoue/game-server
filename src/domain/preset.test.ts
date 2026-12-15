@@ -176,11 +176,11 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     const place = { ...EXAMPLE_PRESETS[4], id: 42, hidden: !local };
     const options = gameOptions(
       [place],
-      new Set([CUSTOM, FODINHA, ...(impostor ? [] : ([IMPOSTOR] as const))]),
+      new Set([FODINHA, ...(impostor ? [] : ([IMPOSTOR] as const))]),
       4,
       false,
     );
-    expect(options.map((o) => o.label)).toEqual(expected);
+    expect(options.map((o) => o.label)).toEqual(['Partida livre', ...expected]);
   });
   it('respeita o mínimo de jogadores e a Fodinha em andamento', () => {
     const preset = {
@@ -190,13 +190,15 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
       config: { ...DEFAULT_PRESET_CONFIG, fodinha: DEFAULT_FODINHA_PRESET },
     };
     const list = (players: number, active = false) =>
-      gameOptions([preset], new Set([CUSTOM, IMPOSTOR]), players, active);
-    expect(list(1)).toEqual([]);
+      gameOptions([preset], new Set([IMPOSTOR]), players, active);
+    const free = { value: CUSTOM, label: 'Partida livre' };
+    expect(list(1)).toEqual([free]);
     expect(list(2)).toEqual([
+      free,
       { value: 1, label: 'Fodinha (preset)' },
       { value: FODINHA, label: 'Fodinha' },
     ]);
-    expect(list(2, true)).toEqual([{ value: FODINHA, label: 'Fodinha' }]);
+    expect(list(2, true)).toEqual([free, { value: FODINHA, label: 'Fodinha' }]);
   });
 });
 describe('preset da Fodinha (RF-10.12)', () => {

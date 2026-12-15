@@ -70,15 +70,15 @@ export function presetKindOf(config: Pick<PresetConfig, 'impostor' | 'fodinha'>)
 export const CUSTOM = 0;
 export const IMPOSTOR = -1;
 export const FODINHA = -2;
+const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
 export const BUILT_IN_GAMES = [
-  { value: CUSTOM, label: 'Partida livre' },
   { value: IMPOSTOR, label: 'Impostor' },
   { value: FODINHA, label: 'Fodinha' },
 ] as const;
 export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
 
 export function presetLabel(name: string): string {
-  return BUILT_IN_GAMES.some((game) => gameKey(game.label) === gameKey(name))
+  return [FREE_GAME, ...BUILT_IN_GAMES].some((game) => gameKey(game.label) === gameKey(name))
     ? name + ' (preset)'
     : name;
 }
@@ -102,9 +102,9 @@ export function gameOptions(
       (!config.fodinha || (canOfferFodinha(players) && !activeFodinha)),
   );
   return [
-    ...builtIns.filter((game) => game.value === CUSTOM),
+    FREE_GAME,
     ...available.map((p) => ({ value: p.id, label: presetLabel(p.name) })),
-    ...builtIns.filter((game) => game.value !== CUSTOM),
+    ...builtIns,
   ];
 }
 

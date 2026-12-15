@@ -5,7 +5,6 @@ import {
   FREE_MATCH_CONFIG,
   EXAMPLE_PRESETS,
   DEFAULT_PRESET_CONFIG,
-  CUSTOM,
   IMPOSTOR,
   FODINHA,
 } from '../../domain/preset';
@@ -180,10 +179,8 @@ describe('ranking da sessão (RF-02.3)', () => {
 it('mantém visibilidade de cada jogo sem alterar os presets (RF-10.8)', () => {
   const presets = listPresets(db);
   expect([...hiddenGames(db)]).toEqual([]);
-  setGameHidden(db, CUSTOM, true);
   setGameHidden(db, FODINHA, true);
   setGameHidden(db, IMPOSTOR, true);
-  setGameHidden(db, CUSTOM, false);
   expect(hiddenGames(db)).toEqual(new Set([IMPOSTOR, FODINHA]));
   expect(listPresets(db)).toEqual(presets);
 });

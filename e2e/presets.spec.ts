@@ -171,20 +171,31 @@ test.describe('Presets (RF-10)', () => {
     await expect(button(page, 'Roleta')).toBeVisible();
   });
 
-  test('mostra só Local secreto, independente de Impostor, após reabrir (RF-10.8)', async ({
+  test('Partida livre continua disponível com todos os outros jogos ocultos (RF-10.8)', async ({
     page,
   }) => {
     await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla', 'Davi']);
     await openAppList(page, 'Presets');
-    for (const name of [
-      'Partida livre',
-      'Truco',
-      'Tranca',
-      'Copas',
-      'Mímica',
-      'Impostor',
-      'Fodinha',
-    ]) {
+    await expect(page.getByRole('checkbox', { name: 'Impostor', exact: true })).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Partida livre', exact: true })).toHaveCount(0);
+    for (const checkbox of await page.getByRole('checkbox').all()) {
+      await checkbox.click();
+      await expect(checkbox).not.toBeChecked();
+    }
+    await openHome(page);
+    await createSession(page, 'Outra', ['Ana', 'Bruno', 'Carla', 'Davi']);
+    await button(page, 'Nova partida').click();
+    const games = page.getByRole('radiogroup', { name: 'Preset', exact: true });
+    await expect(games.getByRole('radio')).toHaveCount(1);
+    await expect(games.getByRole('radio', { name: 'Partida livre' })).toBeChecked();
+    await button(page, 'Começar partida').click();
+    await expect(button(page, 'Encerrar partida')).toBeVisible();
+  });
+
+  test('mostra Local secreto sem Impostor, após reabrir (RF-10.8)', async ({ page }) => {
+    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla', 'Davi']);
+    await openAppList(page, 'Presets');
+    for (const name of ['Truco', 'Tranca', 'Copas', 'Mímica', 'Impostor', 'Fodinha']) {
       const checkbox = page.getByRole('checkbox', { name, exact: true });
       await checkbox.click();
       await expect(checkbox).not.toBeChecked();
@@ -193,7 +204,8 @@ test.describe('Presets (RF-10)', () => {
     await openHome(page);
     await createSession(page, 'Outra', ['Ana', 'Bruno', 'Carla', 'Davi']);
     await button(page, 'Nova partida').click();
-    await expect(page.getByRole('radio', { name: 'Local secreto' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Partida livre' })).toBeChecked();
+    await page.getByRole('radio', { name: 'Local secreto' }).click();
     await expect(page.getByRole('radio', { name: 'Impostor', exact: true })).toHaveCount(0);
     await expect(button(page, 'Começar Local secreto')).toBeVisible();
   });
