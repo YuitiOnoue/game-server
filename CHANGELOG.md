@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.30.0
+
+- Escolha os jogos de Nova partida, nomeie presets e salve os da Fodinha.
+- Sorteio ranqueado varia os times e não repete o último.
+- "Encerrar sem vencedor" fica em âmbar, diferente do "Encerrar".
+- Palavras: deslize para a próxima palavra.
+
 ## 0.29.0
 
 - Criar sessão no iPhone não trava mais a página.
