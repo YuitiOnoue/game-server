@@ -190,5 +190,13 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     await expect(shown).toBeVisible();
     await page.keyboard.up('Enter');
     await expect(card).toBeVisible();
+
+    // Na web, o controle de deslizar recebe foco e Enter sorteia a próxima (RF-08.8).
+    const track = page.getByTestId('swipe-track').filter({ visible: true });
+    await track.focus();
+    await page.keyboard.press('Enter');
+    await expect(
+      visibleText(page, 'Todas as palavras já tinham saído. A lista recomeçou.'),
+    ).toBeVisible();
   });
 });
