@@ -11,15 +11,17 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { listPresets, setPresetHidden } from '@/db/presets-repository';
-import { presets as presetsTable } from '@/db/schema';
+import { listPresets, setPresetHidden, hiddenGames, setGameHidden } from '@/db/presets-repository';
+import { appSettings, presets as presetsTable } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
+import { BUILT_IN_GAMES, presetLabel } from '@/domain/preset';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Presets salvos (RF-10.3), que valem para todas as sessões. */
 export default function PresetsScreen() {
   const theme = useTheme();
   const db = useDatabase();
+  const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
 
   const open = (id: number | 'novo') =>
@@ -28,34 +30,43 @@ export default function PresetsScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Notice text="Um preset guarda a configuração da partida de um jogo, ou do Impostor. Escolha-o em Nova partida, dentro da sessão." />
+        <Notice text="Um preset guarda a configuração de uma partida com placar, do Impostor ou da Fodinha. Escolha-o em Nova partida, dentro da sessão." />
         {presetList.length === 0 && <Notice text="Nenhum preset salvo." />}
         {presetList.map((preset) => (
           <ListRow
             key={preset.id}
             title={preset.name}
             // RF-10.9: o preset do Impostor se distingue na lista.
-            detail={preset.config.impostor ? 'Impostor' : undefined}
+            detail={
+              preset.config.impostor ? 'Impostor' : preset.config.fodinha ? 'Fodinha' : undefined
+            }
             onPress={() => open(preset.id)}
           />
         ))}
         {/* RF-10.8: escolher quais presets aparecem em "Nova partida". */}
-        {presetList.length > 0 && (
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="smallBold">Aparecem em Nova partida</ThemedText>
-            {presetList.map((preset) => (
-              <CheckboxRow
-                key={preset.id}
-                label={preset.name}
-                checked={!preset.hidden}
-                onChange={(show) => setPresetHidden(db, preset.id, !show)}
-              />
-            ))}
-            <ThemedText type="small" themeColor="textSecondary">
-              Os desmarcados continuam salvos aqui.
-            </ThemedText>
-          </View>
-        )}
+
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <ThemedText type="smallBold">Aparecem em Nova partida</ThemedText>
+          {BUILT_IN_GAMES.map(({ value, label }) => (
+            <CheckboxRow
+              key={value}
+              label={label}
+              checked={!hidden.has(value)}
+              onChange={(show) => setGameHidden(db, value, !show)}
+            />
+          ))}
+          {presetList.map((preset) => (
+            <CheckboxRow
+              key={preset.id}
+              label={presetLabel(preset.name)}
+              checked={!preset.hidden}
+              onChange={(show) => setPresetHidden(db, preset.id, !show)}
+            />
+          ))}
+          <ThemedText type="small" themeColor="textSecondary">
+            Os desmarcados continuam salvos aqui.
+          </ThemedText>
+        </View>
       </ScrollView>
       <ScreenFooter>
         <PrimaryButton icon={ACTION_ICONS.criar} label="Novo preset" onPress={() => open('novo')} />

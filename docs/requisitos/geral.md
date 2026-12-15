@@ -110,9 +110,9 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
-   │  ├─ "Nova partida" ──► [Configurar partida] (Partida livre, preset ou Impostor) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │  ├─ "Nova partida" ──► [Configurar partida] (Partida livre, preset, Impostor ou Fodinha) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
-   │  │   Partida livre: "Salvar como preset" (RF-10.10) cria o preset e continua na mesma tela
+   │  │   Partida livre: "Salvar como preset" (RF-10.10) abre o diálogo de nome e, ao confirmar, seleciona o novo preset
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
    │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos, palavras) e "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
@@ -126,7 +126,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      "Placar do Impostor" na Nova partida ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
    │      (fluxo completo em jogos/impostor.md)
    │      Nova partida com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
-   ├─ Nova partida com "Fodinha" (2+ jogadores) ──► vidas iniciais ──► "Começar Fodinha" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
+   ├─ Nova partida com "Fodinha" ou preset dela (2+ jogadores) ──► vidas iniciais e modo ──► "Começar Fodinha" ou "Começar <preset>" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
    │      ├─ ícone de tabela no topo ──► [Rodadas da Fodinha]
    │      ├─ "Ajustes" ──► diálogo de contabilização de vidas
    │      ├─ "Fechar rodada" (automático) ──► diálogo de apuração
@@ -145,7 +145,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Campainha" ──► [Campainha]
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Próxima palavra"
    │  ├─ "Histórico de jogadas" ──► [Histórico da sessão]
-   │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar ou Impostor) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
+   │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │  │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
    │  └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]

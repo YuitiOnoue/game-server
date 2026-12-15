@@ -1,11 +1,20 @@
 /**
  * Presets / jogos configurados (docs/requisitos/funcionalidades/presets.md, RF-10):
  * configuração da partida, atalhos de utilitários e pesos do ranking, salvos com o
- * nome do jogo, ou a configuração do Impostor (RF-10.9). TypeScript puro: sem
+ * nome do jogo, ou a configuração do Impostor ou da Fodinha. TypeScript puro: sem
  * dependência de React Native ou do banco.
  */
 
 import {
+  canOfferFodinha,
+  DEFAULT_FODINHA_LIVES,
+  MIN_FODINHA_LIVES,
+  MAX_FODINHA_LIVES,
+  type FodinhaMode,
+} from './fodinha';
+import {
+  canOfferImpostor,
+  canOfferImpostorPreset,
   normalizePresetImpostorConfig,
   SECRET_PLACE_CATEGORY,
   type ImpostorConfig,
@@ -31,7 +40,15 @@ export const UTILITY_SHORTCUTS: { value: UtilityShortcut; label: string }[] = [
 /** Ordem inicial dos turnos (RF-03.4). */
 export type StartOrder = 'list' | 'shuffle';
 
+export type FodinhaPresetConfig = { initialLives: number; mode: FodinhaMode };
+export const DEFAULT_FODINHA_PRESET: FodinhaPresetConfig = {
+  initialLives: DEFAULT_FODINHA_LIVES,
+  mode: 'automatic',
+};
+
 export type PresetConfig = {
+  /** RF-10.12: só vidas e modo, sem placar, ordem ou pesos próprios. */
+  fodinha?: FodinhaPresetConfig;
   match: MatchConfig;
   order: StartOrder;
   weights: RankingWeights;
@@ -42,11 +59,53 @@ export type PresetConfig = {
   impostor?: ImpostorPresetConfig;
 };
 
-/** Tipo do preset (RF-10.9): partida de placar ou Impostor. */
-export type PresetKind = 'match' | 'impostor';
+/** Tipo do preset (RF-10.9): partida de placar, Impostor ou Fodinha. */
+export type PresetKind = 'match' | 'impostor' | 'fodinha';
 
-export function presetKindOf(config: Pick<PresetConfig, 'impostor'>): PresetKind {
-  return config.impostor ? 'impostor' : 'match';
+export function presetKindOf(config: Pick<PresetConfig, 'impostor' | 'fodinha'>): PresetKind {
+  return config.impostor ? 'impostor' : config.fodinha ? 'fodinha' : 'match';
+}
+
+// RF-10.8: jogos sem preset têm valores próprios, separados dos IDs positivos do banco.
+export const CUSTOM = 0;
+export const IMPOSTOR = -1;
+export const FODINHA = -2;
+const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
+export const BUILT_IN_GAMES = [
+  { value: IMPOSTOR, label: 'Impostor' },
+  { value: FODINHA, label: 'Fodinha' },
+] as const;
+export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
+
+export function presetLabel(name: string): string {
+  return [FREE_GAME, ...BUILT_IN_GAMES].some((game) => gameKey(game.label) === gameKey(name))
+    ? name + ' (preset)'
+    : name;
+}
+
+export function gameOptions(
+  presets: readonly { id: number; name: string; config: PresetConfig; hidden: boolean }[],
+  hidden: ReadonlySet<BuiltInGame>,
+  players: number,
+  activeFodinha: boolean,
+) {
+  const builtIns = BUILT_IN_GAMES.filter(
+    ({ value }) =>
+      !hidden.has(value) &&
+      (value !== IMPOSTOR || canOfferImpostor(players)) &&
+      (value !== FODINHA || canOfferFodinha(players)),
+  );
+  const available = presets.filter(
+    ({ hidden, config }) =>
+      !hidden &&
+      (!config.impostor || canOfferImpostorPreset(config.impostor, players)) &&
+      (!config.fodinha || (canOfferFodinha(players) && !activeFodinha)),
+  );
+  return [
+    FREE_GAME,
+    ...available.map((p) => ({ value: p.id, label: presetLabel(p.name) })),
+    ...builtIns,
+  ];
 }
 
 export const DEFAULT_MATCH_CONFIG: MatchConfig = {
@@ -79,6 +138,18 @@ export const MAX_PRESET_NAME = 40;
 export function normalizePresetConfig(
   config: Partial<PresetConfig> | null | undefined,
 ): PresetConfig {
+  if (config?.fodinha && typeof config.fodinha === 'object' && !config.impostor) {
+    const { initialLives, mode } = config.fodinha;
+    return {
+      ...DEFAULT_PRESET_CONFIG,
+      fodinha: {
+        initialLives: Number.isInteger(initialLives)
+          ? Math.max(MIN_FODINHA_LIVES, Math.min(MAX_FODINHA_LIVES, initialLives))
+          : DEFAULT_FODINHA_LIVES,
+        mode: mode === 'manual' ? 'manual' : 'automatic',
+      },
+    };
+  }
   const { orderView, hitPoints, offerCloseRound, adjustOnClose, ...match }: Partial<MatchConfig> =
     config?.match ?? {};
   return {
@@ -272,6 +343,7 @@ export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
  * recuse o QR code em vez de importá-lo como partida de placar.
  */
 export const IMPOSTOR_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:2:';
+export const FODINHA_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:3:';
 
 /**
  * Texto do QR code (RF-10.7): só o nome e a configuração. Listas de palavras
@@ -279,13 +351,19 @@ export const IMPOSTOR_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:2:';
  */
 export function encodePresetShare(name: string, config: PresetConfig): string {
   const normalized = normalizePresetConfig(config);
-  const prefix = normalized.impostor ? IMPOSTOR_PRESET_QR_PREFIX : PRESET_QR_PREFIX;
+  const prefix = normalized.fodinha
+    ? FODINHA_PRESET_QR_PREFIX
+    : normalized.impostor
+      ? IMPOSTOR_PRESET_QR_PREFIX
+      : PRESET_QR_PREFIX;
   return prefix + JSON.stringify({ n: name, c: normalized });
 }
 
 /** Lê o texto de um QR code de preset, ou null se não for um preset válido. */
 export function decodePresetShare(text: string): { name: string; config: PresetConfig } | null {
-  const prefix = [PRESET_QR_PREFIX, IMPOSTOR_PRESET_QR_PREFIX].find((p) => text.startsWith(p));
+  const prefix = [PRESET_QR_PREFIX, IMPOSTOR_PRESET_QR_PREFIX, FODINHA_PRESET_QR_PREFIX].find((p) =>
+    text.startsWith(p),
+  );
   if (!prefix) return null;
   try {
     const data: unknown = JSON.parse(text.slice(prefix.length));
@@ -293,9 +371,11 @@ export function decodePresetShare(text: string): { name: string; config: PresetC
     const { n, c } = data as { n?: unknown; c?: unknown };
     if (typeof n !== 'string' || gameKey(n) === '' || typeof c !== 'object' || c === null)
       return null;
+    const config = normalizePresetConfig(c as Partial<PresetConfig>);
+    if ((prefix === FODINHA_PRESET_QR_PREFIX) !== !!config.fodinha) return null;
     return {
       name: n.trim().slice(0, MAX_PRESET_NAME),
-      config: normalizePresetConfig(c as Partial<PresetConfig>),
+      config,
     };
   } catch {
     return null;
