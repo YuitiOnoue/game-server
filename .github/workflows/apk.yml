@@ -86,7 +86,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           test -n "$EXPO_TOKEN" || { echo "Segredo EXPO_TOKEN ausente."; exit 1; }
-          npx eas-cli@latest build --local --platform android --profile preview \
+          npx eas-cli@28.3.1 build --local --platform android --profile preview \
             --non-interactive --output "$APK_FILE"
 
       - uses: actions/upload-artifact@v6
