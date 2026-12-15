@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { RollHistoryText } from '@/components/roll-result';
@@ -35,9 +35,6 @@ export default function RollHistoryScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen
-        options={{ title: kind === 'wheel' ? 'Histórico da roleta' : 'Histórico de dados' }}
-      />
       <FlatList
         data={rolls}
         keyExtractor={(roll) => String(roll.id)}

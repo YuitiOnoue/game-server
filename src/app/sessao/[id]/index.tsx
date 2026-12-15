@@ -177,7 +177,6 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/campainha'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
-      | '/sessao/[id]/historico'
       | '/sessao/[id]/partidas'
       | '/sessao/[id]/sala',
   ) => router.push({ pathname, params: { id: String(sessionId) } });

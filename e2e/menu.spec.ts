@@ -32,6 +32,7 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
 
     // A aba escolhida continua ao voltar.
     await visibleText(page, 'Roleta').click();
+    await expect(page).toHaveURL(/\/roleta(?:\?|$)/);
     await page.goBack();
     await expect(page.getByRole('tab', { name: 'Ferramentas', selected: true })).toBeVisible();
 
