@@ -17,7 +17,7 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
   - RF-02.3.2 O ranking é **separado por jogo** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação). O jogo é o **nome do jogo** da partida (campo em "Nova partida", vem do preset) ou do resultado fora do app, sem diferenciar maiúsculas e acentos. Partida do app sem nome conta como "Partida sem nome".
   - RF-02.3.3 Sem histórico (nenhuma partida encerrada na sessão) e sem lista de personagens com níveis (RF-02.3.5), o modo ranqueado fica **indisponível** e o seletor de modo não aparece: o sorteio é aleatório, com um aviso de quando o ranqueado aparece.
   - RF-02.3.4 Na tela de sorteio, o modo **"Ranqueado"** pede o jogo (só aparecem jogos com histórico na sessão) e mostra a força de cada jogador. O app compara as divisões que respeitam as restrições (RF-02.5) pela **diferença** entre a força média do time mais forte e a do mais fraco; no empate, vence a menor soma das diferenças entre todos os pares de times.
-    - **Busca completa** quando há poucas divisões possíveis (até 20 mil, o que cobre até 12 jogadores); acima disso, compara uma amostra de 300 divisões aleatórias.
+    - **Busca completa** quando há poucas divisões possíveis (até 20 mil, o que cobre qualquer divisão de até 11 jogadores); acima disso, compara uma amostra de 300 divisões aleatórias.
     - **Varia entre as quase iguais:** sorteia uma entre as divisões até **3 pontos** de força (escala 0 a 100) da melhor. A margem é fixa, sem configuração.
     - **Não repete o último sorteio** da sessão (RF-02.9): a mesma divisão só sai de novo se não houver outra dentro da margem.
     - Times sem jogador fixo podem trocar de número entre um sorteio e outro.
