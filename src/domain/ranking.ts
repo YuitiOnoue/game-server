@@ -226,6 +226,17 @@ export const RANKED_MARGIN = 3;
 /** Margem para erros de arredondamento ao comparar médias. */
 const EPSILON = 1e-9;
 
+type ScoredDivision = { teams: Teams; key: string; score: number; pairs: number };
+
+/** Para cada diferença (máximo − mínimo), mantém só as divisões de menor soma entre pares. */
+function keepBestPairs(divisions: readonly ScoredDivision[]): ScoredDivision[] {
+  return divisions.filter((d) =>
+    divisions.every(
+      (other) => Math.abs(other.score - d.score) > EPSILON || other.pairs >= d.pairs - EPSILON,
+    ),
+  );
+}
+
 export type RankedDrawOptions = {
   /** Último sorteio da sessão (RF-02.9): só se repete se não houver outra divisão na margem. */
   previous?: Teams | null;
@@ -270,7 +281,7 @@ export function drawRankedTeams(
     divisions = [...sampled.values()];
   }
 
-  const scored = divisions.map((teams) => ({
+  const scored: ScoredDivision[] = divisions.map((teams) => ({
     teams,
     key: divisionKey(teams),
     score: imbalance(teams, strengths),
@@ -281,7 +292,8 @@ export function drawRankedTeams(
   const close = scored.filter((d) => d.score <= best.score + RANKED_MARGIN + EPSILON);
   const previousKey = previous ? divisionKey(previous) : null;
   const fresh = close.filter((d) => d.key !== previousKey);
-  const pool = fresh.length > 0 ? fresh : close;
+  // Desempate: entre divisões com a mesma diferença, só fica a de menor soma entre pares.
+  const pool = keepBestPairs(fresh.length > 0 ? fresh : close);
   const chosen = pool[Math.floor(random() * pool.length)].teams;
 
   // Times sem jogador fixo trocam de lugar ao acaso, para "Time 1" não ser sempre o mesmo.

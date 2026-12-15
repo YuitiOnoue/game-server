@@ -309,6 +309,31 @@ describe('sorteio ranqueado (RF-02.3)', () => {
     }
   });
 
+  it('entre divisões de mesma diferença, sorteia só as de menor soma entre pares', () => {
+    const values = { 1: 70, 2: 80, 3: 30, 4: 70, 5: 10, 6: 60, 7: 80, 8: 50 };
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8];
+    const all = enumerateTeams(ids, 4, undefined, 1000);
+    if (!all.ok || !all.divisions) throw new Error('sem divisões');
+    const scored = all.divisions.map((teams) => ({
+      score: imbalance(teams, values),
+      pairs: pairwiseImbalance(teams, values),
+    }));
+    const bestPairs = (score: number) =>
+      Math.min(...scored.filter((d) => Math.abs(d.score - score) < 1e-9).map((d) => d.pairs));
+    for (let seed = 1; seed <= 50; seed++) {
+      const result = drawRankedTeams(ids, 4, values, undefined, { random: seededRandom(seed) });
+      if (!result.ok) throw new Error(result.error);
+      const score = imbalance(result.teams, values);
+      expect(pairwiseImbalance(result.teams, values)).toBeCloseTo(bestPairs(score));
+    }
+    // Caso relatado na revisão: diferença 20 com soma 75 não sai mais (há soma 65).
+    const result = drawRankedTeams(ids, 4, values, undefined, { random: seededRandom(42) });
+    if (!result.ok) throw new Error(result.error);
+    expect(
+      imbalance(result.teams, values) === 20 && pairwiseImbalance(result.teams, values) === 75,
+    ).toBe(false);
+  });
+
   it('desempata pela soma das diferenças entre todos os pares', () => {
     expect(pairwiseImbalance([[1], [2], [3]], { 1: 10, 2: 20, 3: 30 })).toBe(40);
   });
