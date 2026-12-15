@@ -8,6 +8,7 @@ import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
@@ -201,25 +202,25 @@ export default function WordsScreen() {
             </View>
           </Pressable>
 
-          <View style={styles.buttons}>
-            {/* RF-08.8: deslizar, para um toque sem querer não descartar a palavra em jogo. */}
-            <SwipeToReveal
-              label="Deslize para a próxima palavra"
-              actionLabel="Próxima palavra"
-              hint="Arraste até o fim para sortear outra palavra"
-              onReveal={draw}
-            />
-            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-              {remainingText(count)}
-            </ThemedText>
-            <PrimaryButton
-              label="Mudar categoria"
-              icon="tune-variant"
-              variant="secondary"
-              onPress={() => setDrawn(null)}
-            />
-          </View>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+            {remainingText(count)}
+          </ThemedText>
+          <PrimaryButton
+            label="Mudar categoria"
+            icon="tune-variant"
+            variant="secondary"
+            onPress={() => setDrawn(null)}
+          />
         </ScrollView>
+        <ScreenFooter>
+          {/* RF-08.8: deslizar, para um toque sem querer não descartar a palavra em jogo. */}
+          <SwipeToReveal
+            label="Deslize para a próxima palavra"
+            actionLabel="Próxima palavra"
+            hint="Arraste até o fim para sortear outra palavra"
+            onReveal={draw}
+          />
+        </ScreenFooter>
       </ThemedView>
     );
   }
@@ -254,8 +255,10 @@ export default function WordsScreen() {
           </ThemedText>
         </View>
         <Notice text="O app sorteia uma palavra e ela fica escondida: só aparece enquanto alguém segura o dedo no cartão. Serve para Mímica, palavra proibida e jogos de descrever." />
-        <PrimaryButton label="Sortear palavra" icon={UTILITY_ICONS.palavras} onPress={draw} />
       </ScrollView>
+      <ScreenFooter>
+        <PrimaryButton label="Sortear palavra" icon={UTILITY_ICONS.palavras} onPress={draw} />
+      </ScreenFooter>
     </ThemedView>
   );
 }
@@ -308,8 +311,5 @@ const styles = StyleSheet.create({
   forbiddenWords: {
     fontSize: 22,
     lineHeight: 30,
-  },
-  buttons: {
-    gap: Spacing.three,
   },
 });

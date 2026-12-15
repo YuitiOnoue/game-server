@@ -191,12 +191,19 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     await page.keyboard.up('Enter');
     await expect(card).toBeVisible();
 
-    // Na web, o controle de deslizar recebe foco e Enter sorteia a próxima (RF-08.8).
-    const track = page.getByTestId('swipe-track').filter({ visible: true });
-    await track.focus();
+    // RF-08.8, na web: Tab chega ao controle de deslizar; cada Enter ou Espaço sorteia exatamente uma vez.
+    await button(page, 'Mudar categoria').click();
+    await page.getByRole('radio', { name: 'Todas (aleatório)' }).click();
+    await button(page, 'Sortear palavra').click();
+    const remaining = visibleText(page, /ainda não saíram nesta sessão/);
+    const [left, total] = ((await remaining.textContent())!.match(/\d+/g) ?? []).map(Number);
+    // O controle fica no rodapé, logo depois de "Mudar categoria".
+    await button(page, 'Mudar categoria').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('swipe-track').filter({ visible: true })).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(
-      visibleText(page, 'Todas as palavras já tinham saído. A lista recomeçou.'),
-    ).toBeVisible();
+    await expect(remaining).toHaveText(new RegExp(`^${left - 1} de ${total} `));
+    await page.keyboard.press('Space');
+    await expect(remaining).toHaveText(new RegExp(`^${left - 2} de ${total} `));
   });
 });

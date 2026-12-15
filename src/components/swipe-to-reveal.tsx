@@ -143,8 +143,9 @@ const styles = StyleSheet.create({
   },
   label: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    // Começa depois da alça parada, para um rótulo longo não ficar por baixo dela.
+    left: HANDLE + Spacing.one,
+    right: Spacing.two,
     textAlign: 'center',
     fontSize: 16,
   },
