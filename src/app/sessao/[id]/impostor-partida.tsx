@@ -20,6 +20,7 @@ import {
   castImpostorBallot,
   confirmImpostorReveal,
   dismissImpostorNotice,
+  endImpostorByGroup,
   guessImpostorDuringRound,
   impostorGameByIdQuery,
   saveImpostorTimer,
@@ -128,6 +129,7 @@ export default function ImpostorGameScreen() {
         colors={colors}
         onAnswerGuess={(correct) => answerImpostorGuess(db, row.id, correct)}
         onContinue={() => dismissImpostorNotice(db, row.id)}
+        onEndByGroup={() => endImpostorByGroup(db, row.id)}
         onUndo={undoLast}
       />
     );

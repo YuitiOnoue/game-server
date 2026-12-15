@@ -12,7 +12,14 @@ import { RoundTimer } from '@/components/impostor/round-timer';
 import { GuessFromList, PossibleWords } from '@/components/impostor/word-list';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { aliveOf, canUndo, isImpostor, savedTimerMs, type ImpostorGame } from '@/domain/impostor';
+import {
+  aliveOf,
+  canUndo,
+  hasManyRounds,
+  isImpostor,
+  savedTimerMs,
+  type ImpostorGame,
+} from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -82,7 +89,7 @@ function RoundHeader({ game, nameOf, colors }: Pick<RoundProps, 'game' | 'nameOf
   return (
     <>
       <ThemedText type="subtitle">
-        {game.config.length === 'multi' ? `Rodada ${game.round}` : 'Rodada de dicas'}
+        {hasManyRounds(game.config.length) ? `Rodada ${game.round}` : 'Rodada de dicas'}
       </ThemedText>
       {game.starterId != null && (
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -248,7 +255,7 @@ function RoundStage({
           onPress={() => setStage({ kind: 'pickGuesser', choice: null })}
         />
       )}
-      {game.config.length === 'multi' &&
+      {hasManyRounds(game.config.length) &&
         card(
           <>
             <ThemedText type="smallBold">No jogo ({alive.length})</ThemedText>

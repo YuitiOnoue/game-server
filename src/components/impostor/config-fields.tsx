@@ -17,6 +17,7 @@ import {
   MAX_TIMER_SECONDS,
   MIN_TIMER_SECONDS,
   TIMER_STEP_SECONDS,
+  hasManyRounds,
   type GameLength,
   type ImpostorPresetConfig,
   type VoteMode,
@@ -27,6 +28,7 @@ import { useTheme } from '@/hooks/use-theme';
 const LENGTH: SegmentOption<GameLength>[] = [
   { value: 'single', label: 'Rodada única' },
   { value: 'multi', label: 'Várias rodadas' },
+  { value: 'dynamic', label: 'Dinâmica' },
 ];
 const SOURCE: SegmentOption<WordSource>[] = [
   { value: 'master', label: 'Mestre' },
@@ -126,9 +128,11 @@ export function ImpostorConfigFields({
           <ThemedText type="small" themeColor="textSecondary">
             {config.length === 'single'
               ? 'Uma rodada de dicas e uma votação decidem o jogo.'
-              : 'Eliminações rodada após rodada até um lado vencer.'}
+              : config.length === 'multi'
+                ? 'Eliminações rodada após rodada até um lado vencer.'
+                : 'Depois de cada votação, o grupo decide se quer mais uma rodada. Se encerrar, os impostores vencem.'}
           </ThemedText>
-          {config.length === 'multi' || maxImpostors > 1 ? (
+          {hasManyRounds(config.length) || maxImpostors > 1 ? (
             <>
               <ThemedText>Impostores</ThemedText>
               <Stepper

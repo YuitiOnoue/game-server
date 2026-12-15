@@ -11,7 +11,16 @@ import type { PlayerId } from './teams';
 
 export type WordSource = 'master' | 'players' | 'dictionary';
 export type VoteMode = 'open' | 'closed';
-export type GameLength = 'single' | 'multi';
+/**
+ * IMP-01.10: rodada única, várias rodadas ou dinâmica (várias rodadas em que o grupo
+ * decide, entre uma e outra, se quer mais uma).
+ */
+export type GameLength = 'single' | 'multi' | 'dynamic';
+
+/** IMP-01.10: a duração tem mais de uma rodada de dicas ("Várias rodadas" ou "Dinâmica"). */
+export function hasManyRounds(length: GameLength): boolean {
+  return length !== 'single';
+}
 
 /** Configuração da partida, definida antes de começar (IMP-01). */
 export type ImpostorConfig = {
@@ -21,7 +30,7 @@ export type ImpostorConfig = {
   masterId: PlayerId | null;
   /** IMP-01.11: categoria do dicionário (RF-08); `null` = todas, sorteada ao acaso. */
   dictionaryCategory: string | null;
-  /** IMP-01.10: rodada única (padrão) ou várias rodadas. */
+  /** IMP-01.10: rodada única (padrão), várias rodadas ou dinâmica. */
   length: GameLength;
   /** IMP-01.2: na rodada única, no máximo 2, e 2 só com 7 ou mais participantes. */
   impostorCount: number;
@@ -106,7 +115,7 @@ export function maxImpostors(participantCount: number): number {
 
 /** IMP-01.2: maior número de impostores para a duração escolhida. */
 export function maxImpostorsFor(config: Pick<ImpostorConfig, 'length'>, participantCount: number) {
-  if (config.length === 'multi') return maxImpostors(participantCount);
+  if (hasManyRounds(config.length)) return maxImpostors(participantCount);
   return participantCount >= MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE ? 2 : 1;
 }
 
@@ -115,7 +124,7 @@ export function maxImpostorsFor(config: Pick<ImpostorConfig, 'length'>, particip
  * limitado ao permitido (IMP-01.2); nas várias rodadas, `validateConfig` confere.
  */
 export function impostorCountOf(config: ImpostorConfig, participantCount: number): number {
-  if (config.length === 'multi') return config.impostorCount;
+  if (hasManyRounds(config.length)) return config.impostorCount;
   return Math.max(1, Math.min(config.impostorCount, maxImpostorsFor(config, participantCount)));
 }
 
@@ -149,7 +158,7 @@ function withDefaults(saved: Partial<ImpostorConfig> | null | undefined): Impost
     points: { ...DEFAULT_IMPOSTOR_CONFIG.points, ...saved?.points },
   };
   if (!WORD_SOURCES.includes(config.wordSource)) config.wordSource = 'master';
-  if (config.length !== 'multi') config.length = 'single';
+  config.length = lengthOf(saved);
   if (config.voting !== 'closed') config.voting = 'open';
   if (typeof config.dictionaryCategory !== 'string') config.dictionaryCategory = null;
   if (config.wordSource !== 'dictionary') config.wordList = false;
@@ -166,11 +175,35 @@ function withDefaults(saved: Partial<ImpostorConfig> | null | undefined): Impost
 const WORD_SOURCES: readonly WordSource[] = ['master', 'players', 'dictionary'];
 
 /**
+ * Duração salva ou importada. O QR code de preset grava a "Dinâmica" como "Várias rodadas"
+ * com `dynamic: true`, para que um app antigo a leia como "Várias rodadas" (IMP-01.10).
+ */
+function lengthOf(saved: Partial<ImpostorConfig> | null | undefined): GameLength {
+  const length = saved?.length;
+  if (length === 'dynamic') return 'dynamic';
+  if (length === 'multi') return (saved as SharedLength).dynamic === true ? 'dynamic' : 'multi';
+  return 'single';
+}
+
+type SharedLength = { dynamic?: unknown };
+
+/**
+ * Configuração do Impostor como vai no QR code de preset (RF-10.7): a "Dinâmica" vira
+ * "Várias rodadas" com `dynamic: true` (IMP-01.10).
+ */
+export function sharedImpostorConfig(
+  config: ImpostorPresetConfig,
+): ImpostorPresetConfig & { dynamic?: true } {
+  if (config.length !== 'dynamic') return config;
+  return { ...config, length: 'multi', dynamic: true };
+}
+
+/**
  * RF-10.9: maior número de impostores num preset, que não sabe quantos vão jogar. Ao
  * começar, o número é ajustado aos jogadores (IMP-01.2).
  */
 export function maxPresetImpostors(length: GameLength): number {
-  return length === 'multi' ? MAX_PRESET_IMPOSTORS_MULTI : 2;
+  return hasManyRounds(length) ? MAX_PRESET_IMPOSTORS_MULTI : 2;
 }
 
 export const MAX_PRESET_IMPOSTORS_MULTI = 5;
@@ -179,7 +212,8 @@ export const MAX_PRESET_IMPOSTORS_MULTI = 5;
 export function normalizePresetImpostorConfig(
   saved: Partial<ImpostorConfig> | null | undefined,
 ): ImpostorPresetConfig {
-  const { masterId, ...config } = withDefaults(saved);
+  const { masterId, ...withMaster } = withDefaults(saved);
+  const { dynamic, ...config } = withMaster as ImpostorConfig & SharedLength;
   config.impostorCount = clamp(config.impostorCount, 1, maxPresetImpostors(config.length));
   return config;
 }
@@ -246,7 +280,9 @@ export type WinReason =
   /** IMP-06.2 e IMP-04.5 */
   | 'wordGuessed'
   /** IMP-06.6 */
-  | 'impostorEscaped';
+  | 'impostorEscaped'
+  /** IMP-01.10: na duração dinâmica, o grupo encerrou entre as rodadas. */
+  | 'groupEnded';
 
 export type ImpostorResult = {
   /** IMP-06.5: a vitória é por lado. */
@@ -509,6 +545,25 @@ function withUndo(before: ImpostorGame, after: ImpostorGame): ImpostorGame {
   return { ...after, previous: { ...before, previous: null } };
 }
 
+/**
+ * IMP-01.10: na duração dinâmica, depois de uma votação (ou palpite errado) que não terminou
+ * o jogo, o app pergunta "Mais uma rodada?" na tela do aviso.
+ */
+export function asksForAnotherRound(game: ImpostorGame): boolean {
+  return game.config.length === 'dynamic' && game.phase === 'round' && game.notice != null;
+}
+
+/**
+ * IMP-01.10: "Encerrar" no "Mais uma rodada?": os impostores vencem. Desfazer (IMP-06.4)
+ * volta para a pergunta. "Mais uma rodada" é `dismissNotice`.
+ */
+export function endByGroup(game: ImpostorGame): ImpostorGame {
+  if (!asksForAnotherRound(game)) return game;
+  // A rodada seguinte não chegou a começar.
+  const ended = { ...game, round: game.round - 1, starterId: null, notice: null };
+  return withUndo(game, finish(ended, { winner: 'impostors', reason: 'groupEnded' }));
+}
+
 /** IMP-06.4: volta para antes da última eliminação ou resposta de palpite. */
 export function undo(game: ImpostorGame): ImpostorGame {
   if (!game.previous) return game;
@@ -562,8 +617,9 @@ function voteOutcome(
 /** "O impostor acertou a palavra?" depois de ser eliminado (IMP-05.4). */
 export function answerGuess(game: ImpostorGame, correct: boolean, random: Random): ImpostorGame {
   if (game.phase !== 'guess' || game.guessingId == null) return game;
-  // A tela de eliminação já mostrou o aviso junto com a pergunta.
-  const answered = { ...game, notice: null };
+  // A tela de eliminação já mostrou o aviso junto com a pergunta. Na duração dinâmica, o
+  // aviso fica para a tela perguntar "Mais uma rodada?" (IMP-01.10).
+  const answered = game.config.length === 'dynamic' ? game : { ...game, notice: null };
   if (correct) {
     return withUndo(
       game,
@@ -633,6 +689,8 @@ export function winReasonText(result: ImpostorResult, nameOf: (id: PlayerId) => 
       return `${result.guesserId != null ? nameOf(result.guesserId) : 'O impostor'} (impostor) acertou a palavra`;
     case 'impostorEscaped':
       return 'O impostor escapou da votação';
+    case 'groupEnded':
+      return 'O grupo encerrou sem pegar o impostor';
   }
 }
 

@@ -1,5 +1,7 @@
 import {
   answerGuess,
+  asksForAnotherRound,
+  endByGroup,
   buildWordList,
   canOfferImpostorPreset,
   impostorCountOf,
@@ -268,6 +270,60 @@ describe('várias rodadas (IMP-06.1, IMP-06.2)', () => {
   });
 });
 
+describe('duração dinâmica (IMP-01.10)', () => {
+  const dynamic: ImpostorConfig = { ...multi, length: 'dynamic' };
+
+  it('usa os limites de impostores das várias rodadas (IMP-01.2)', () => {
+    expect(maxImpostorsFor(dynamic, 6)).toBe(2);
+    expect(impostorCountOf({ ...dynamic, impostorCount: 2 }, 5)).toBe(2);
+    expect(normalizeConfig({ length: 'dynamic' }, PLAYERS).length).toBe('dynamic');
+    expect(normalizePresetImpostorConfig({ length: 'dynamic', impostorCount: 5 })).toMatchObject({
+      length: 'dynamic',
+      impostorCount: 5,
+    });
+  });
+
+  it('pergunta "Mais uma rodada?" depois de toda votação que não terminou o jogo', () => {
+    const none = applyVote(inRound(dynamic, [3, 5]), null, rnd);
+    expect(asksForAnotherRound(none)).toBe(true);
+    const innocent = applyVote(inRound(dynamic, [3, 5]), 2, rnd);
+    expect(asksForAnotherRound(innocent)).toBe(true);
+    // Pegou um impostor e ainda há outro: pergunta depois do palpite errado.
+    const caught = answerGuess(applyVote(inRound(dynamic, [3, 5]), 3, rnd), false, rnd);
+    expect(caught.phase).toBe('round');
+    expect(asksForAnotherRound(caught)).toBe(true);
+    // Nas várias rodadas, não pergunta.
+    expect(asksForAnotherRound(applyVote(inRound(multi, [3, 5]), null, rnd))).toBe(false);
+  });
+
+  it('"Mais uma rodada" segue como as várias rodadas', () => {
+    const game = dismissNotice(applyVote(inRound(dynamic, [3, 5]), 2, rnd));
+    expect(asksForAnotherRound(game)).toBe(false);
+    expect(game.phase).toBe('round');
+    expect(game.round).toBe(2);
+    expect(game.eliminated).toEqual([2]);
+  });
+
+  it('"Encerrar": os impostores vencem, e desfazer volta para a pergunta (IMP-06.4)', () => {
+    const asking = applyVote(inRound(dynamic, [3, 5]), 2, rnd);
+    const ended = endByGroup(asking);
+    expect(ended.phase).toBe('finished');
+    expect(ended.round).toBe(1);
+    expect(ended.result).toEqual({ winner: 'impostors', reason: 'groupEnded' });
+    expect(winnersOf(ended)).toEqual([3, 5]);
+    const back = undo(ended);
+    expect(asksForAnotherRound(back)).toBe(true);
+    expect(endByGroup(inRound(dynamic, [3, 5])).phase).toBe('round');
+  });
+
+  it('pegar todos os impostores ou acertar a palavra termina como hoje', () => {
+    let game = answerGuess(applyVote(inRound(dynamic, [3]), 3, rnd), false, rnd);
+    expect(game.result).toEqual({ winner: 'innocents', reason: 'allImpostorsEliminated' });
+    game = answerGuess(applyVote(inRound(dynamic, [3, 5]), 3, rnd), true, rnd);
+    expect(game.result?.reason).toBe('wordGuessed');
+  });
+});
+
 describe('resultado (IMP-06.3, IMP-06.5)', () => {
   it('todos do lado vencedor vencem, inclusive eliminados', () => {
     let game = applyVote(inRound(multi, [3, 5]), 3, rnd);
@@ -280,6 +336,9 @@ describe('resultado (IMP-06.3, IMP-06.5)', () => {
     const name = (id: number) => (id === 3 ? 'Carla' : '?');
     expect(winReasonText({ winner: 'impostors', reason: 'wordGuessed', guesserId: 3 }, name)).toBe(
       'Carla (impostor) acertou a palavra',
+    );
+    expect(winReasonText({ winner: 'impostors', reason: 'groupEnded' }, name)).toBe(
+      'O grupo encerrou sem pegar o impostor',
     );
     expect(winReasonText({ winner: 'impostors', reason: 'impostorEscaped' }, name)).toBe(
       'O impostor escapou da votação',

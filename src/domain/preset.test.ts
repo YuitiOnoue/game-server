@@ -125,6 +125,18 @@ describe('QR code do preset (RF-10.7)', () => {
     ).not.toHaveProperty('masterId');
   });
 
+  it('a duração dinâmica vai como várias rodadas para um app antigo (IMP-01.10)', () => {
+    const { name, config } = EXAMPLE_PRESETS[4];
+    const dynamic = { ...config, impostor: { ...config.impostor!, length: 'dynamic' as const } };
+    const text = encodePresetShare(name, dynamic);
+    const shared = JSON.parse(text.slice(IMPOSTOR_PRESET_QR_PREFIX.length));
+    expect(shared.c.impostor).toMatchObject({ length: 'multi', dynamic: true });
+    expect(decodePresetShare(text)?.config.impostor).toEqual(
+      normalizePresetConfig(dynamic).impostor,
+    );
+    expect(decodePresetShare(text)?.config.impostor?.length).toBe('dynamic');
+  });
+
   it('recusa textos que não são preset', () => {
     expect(decodePresetShare('https://exemplo.com')).toBeNull();
     expect(decodePresetShare(`${PRESET_QR_PREFIX}{quebrado`)).toBeNull();
