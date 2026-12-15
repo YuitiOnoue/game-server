@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { RollHistoryText } from '@/components/roll-result';
@@ -10,30 +10,43 @@ import { ScreenContent, Spacing } from '@/constants/theme';
 import { rollHistoryQuery } from '@/db/dice-repository';
 import { diceRolls } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
-import { formatRoll } from '@/domain/dice';
+import { formatRoll, type RollKind } from '@/domain/dice';
 import { formatDateTime } from '@/domain/session';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Histórico de jogadas de dados da sessão, da mais recente para a mais antiga (RF-06.11). */
+/**
+ * Histórico da sessão, da jogada mais recente para a mais antiga (RF-06.11): `tipo=roleta`
+ * mostra só os giros da roleta; sem ele, só as jogadas de dados.
+ */
 export default function RollHistoryScreen() {
   const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, tipo } = useLocalSearchParams<{ id: string; tipo?: string }>();
   const sessionId = Number(id);
+  const kind: RollKind = tipo === 'roleta' ? 'wheel' : 'dice';
   const colors = usePlayerColors(sessionId);
-  const rolls = useDbQuery(() => rollHistoryQuery(db, sessionId).all(), [diceRolls], sessionId);
+  const rolls = useDbQuery(
+    () => rollHistoryQuery(db, sessionId, kind).all(),
+    [diceRolls],
+    `${sessionId}:${kind}`,
+  );
 
   return (
     <ThemedView style={styles.container}>
+      <Stack.Screen
+        options={{ title: kind === 'wheel' ? 'Histórico da roleta' : 'Histórico de dados' }}
+      />
       <FlatList
         data={rolls}
         keyExtractor={(roll) => String(roll.id)}
         contentContainerStyle={[styles.content, bottomInset]}
         ListEmptyComponent={
           <ThemedText themeColor="textSecondary" style={styles.empty}>
-            Nenhuma jogada nesta sessão ainda.
+            {kind === 'wheel'
+              ? 'Nenhum giro da roleta nesta sessão ainda.'
+              : 'Nenhuma jogada de dados nesta sessão ainda.'}
           </ThemedText>
         }
         renderItem={({ item }) => (

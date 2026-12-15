@@ -16,10 +16,10 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - as opções são os **jogadores** da sessão (com 2 ou mais, acompanhando quem entra e sai), as **letras de A a Z** (RF-06.14) ou uma **lista** criada pelo usuário;
   - as listas ficam **salvas na sessão**, como os dados personalizados, e podem ser criadas, editadas e excluídas (de 2 a 30 opções, sem repetir; os nomes "Jogadores" e "Letras" são reservados);
   - "Girar", fixo no rodapé da tela, faz o disco girar por alguns segundos e mostra a opção sorteada; "Nova lista" e "Editar lista" ficam no corpo da tela;
-  - cada giro entra no **histórico de resultados da sessão** (RF-06.11) como "Roleta (lista): opção".
+  - cada giro entra no **histórico da roleta** (RF-06.11) como "Roleta (lista): opção".
   - Na roleta de jogadores, a cor acompanha a pessoa na fatia e no resultado, inclusive sem reposição (RF-01.15). O dado de jogadores também mostra essa cor ao lado de cada nome sorteado.
 - RF-06.4 Sorteio **com ou sem reposição**, na caixa "Sem reposição" da roleta (e nos presets, quando existirem, RF-10). Sem reposição, a opção sorteada sai da roleta até tocar em "Reiniciar roleta"; a tela mostra quantas opções restam.
-- RF-06.5 A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de resultados da sessão** (RF-06.11).
+- RF-06.5 A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de dados** da sessão (RF-06.11).
 - RF-06.6 Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 - RF-06.7 **Cara ou coroa.**
 - RF-06.8 **Dados personalizados ficam salvos apenas na sessão** em que foram criados.
@@ -36,7 +36,10 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - quando um tipo tem **mais de um valor** na jogada: mostra a **soma daquele tipo** (ex.: "Soma do d6: 14"); na moeda e nos dados com faces de texto, mostra a **contagem de cada face** (ex.: "Cara: 2 · Coroa: 1"); e **circula o maior valor em verde e o menor em vermelho** (todos os empatados; sem destaque quando todos os valores são iguais);
   - tem botão **"Rolar novamente"**, que rola de novo a mesma seleção, grava a nova jogada no histórico e mostra só o novo resultado (com a indicação "2ª rolagem", "3ª rolagem"…);
   - a seta do topo volta para a tela de dados.
-- RF-06.11 **Histórico de resultados da sessão:** um ícone no canto superior direito da tela de dados e da roleta, e o botão "Histórico de jogadas" na aba Ferramentas do menu da sessão, abrem a lista das jogadas feitas na sessão.
+- RF-06.11 **Históricos da sessão, separados por ferramenta**, da jogada mais recente para a mais antiga. Só se abrem pelo ícone de histórico no canto superior direito de cada tela (não há botão no menu da sessão):
+  - na tela de dados, **"Histórico de dados"** mostra só as jogadas de dados, inclusive "Rolar novamente" e os dados "Jogadores", "Número" e "Letra";
+  - na roleta, **"Histórico da roleta"** mostra todos os giros, de qualquer fonte, com a fonte na linha (ex.: "Roleta (Letras): K");
+  - a origem de cada jogada fica gravada com ela, e não só no rótulo, porque um dado personalizado pode ter um nome que começa com "Roleta (". Jogadas gravadas antes dessa separação contam como roleta quando têm um único valor, não somável, com rótulo "Roleta (…)".
 - RF-06.12 **Dados personalizados:**
   - criados pela opção **"Adicionar dado personalizado"** na tela de dados;
   - o usuário informa a **quantidade de faces** e **escreve o valor de cada face**;
@@ -63,6 +66,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - 2026-12-05: com mais de um dado do mesmo tipo, o resultado mostra a soma do tipo, a contagem das moedas e destaca o maior valor em verde e o menor em vermelho, mantendo a soma total (RF-06.10).
 - 2026-12-06 (Yuiti): "Número" e "Letra" ficam na tela de dados, e a roleta ganha a fonte "Letras" para sortear letra sem repetir (RF-06.13, RF-06.14). Sortear jogador continua atendido pelo dado "Jogadores", pela roleta e pelo Dedos na tela, sem tela nova.
 - 2026-12-08 (Yuiti): o histórico de jogadas vira ícone no topo da tela de dados e da roleta; na roleta, "Girar" fica num rodapé fixo; "Zerar" da tela de dados fica vermelho (RF-06.3, RF-06.11).
+- 2026-12-15 (Yuiti): dados e roleta têm históricos separados, cada um só pelo ícone da sua tela, e a aba Ferramentas perde o botão "Histórico de jogadas" (RF-06.11, RF-01.13).
 
 Decisões da implementação da roleta (2026-12-05), a validar:
 - Trocar de lista, ligar ou desligar "Sem reposição" e editar a lista em uso devolvem todas as opções à roleta.

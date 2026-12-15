@@ -320,12 +320,6 @@ export default function SessionMenuScreen() {
               icon={UTILITY_ICONS.palavras}
               onPress={() => goTo('/sessao/[id]/palavras')}
             />
-            <PrimaryButton
-              label="Histórico de jogadas"
-              icon="history"
-              variant="secondary"
-              onPress={() => goTo('/sessao/[id]/historico')}
-            />
             {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
             <View style={styles.sectionLabel}>
               <FieldLabel>Listas do app</FieldLabel>

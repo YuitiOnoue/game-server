@@ -90,7 +90,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     // Voltar leva direto à tela de dados, com a seleção mantida.
     await page.goBack();
     await expect(visibleText(page, '1×Moeda + 2×d6')).toBeVisible();
-    await button(page, 'Histórico de jogadas').click();
+    await button(page, 'Histórico de dados').click();
     await expect(page.getByLabel(/^Moeda: /).filter({ visible: true })).toHaveCount(3);
   });
 
@@ -145,13 +145,13 @@ test.describe('Dados e moeda (RF-06)', () => {
     // Excluir tira o dado da seleção.
     await expect(button(page, 'Jogar')).toBeDisabled();
 
-    await button(page, 'Histórico de jogadas').click();
+    await button(page, 'Histórico de dados').click();
     await expect(page.getByLabel(/^Cor: (Azul|Verde)$/).filter({ visible: true })).toBeVisible();
   });
 
   test('histórico lista as jogadas da mais recente para a mais antiga', async ({ page }) => {
-    await button(page, 'Histórico de jogadas').click();
-    await expect(visibleText(page, 'Nenhuma jogada nesta sessão ainda.')).toBeVisible();
+    await button(page, 'Histórico de dados').click();
+    await expect(visibleText(page, 'Nenhuma jogada de dados nesta sessão ainda.')).toBeVisible();
     await page.goBack();
 
     await add(page, 'd4');
@@ -164,7 +164,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(page).toHaveURL(/\/jogada(?:\?|$)/);
     await page.goBack();
 
-    await button(page, 'Histórico de jogadas').click();
+    await button(page, 'Histórico de dados').click();
     const items = page.getByLabel(/^(d4|Moeda): /).filter({ visible: true });
     await expect(items).toHaveCount(2);
     await expect(items.first()).toHaveAttribute('aria-label', /^Moeda: (Cara|Coroa)$/);

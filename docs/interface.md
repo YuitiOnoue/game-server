@@ -33,7 +33,7 @@ Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada e
 
 Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Palavras, Timer (configuração), Sortear times, Sortear personagens, Cópia de segurança, Sala online.
 
-- **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de jogadas).
+- **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de dados).
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
 - **Rodapé fixo:** a ação da ferramenta em `primary` grande, com o verbo dela (Jogar, Girar, Sortear). Acima, opcional, uma linha de ações médias que mexem no estado (Zerar, Reiniciar), em `warning`.
 

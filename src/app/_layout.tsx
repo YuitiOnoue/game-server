@@ -75,7 +75,7 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/times" options={{ title: 'Times' }} />
         <Stack.Screen name="sessao/[id]/dados" options={{ title: 'Dados e moeda' }} />
         <Stack.Screen name="sessao/[id]/jogada" options={{ title: 'Resultado' }} />
-        <Stack.Screen name="sessao/[id]/historico" options={{ title: 'Histórico de jogadas' }} />
+        <Stack.Screen name="sessao/[id]/historico" options={{ title: 'Histórico de dados' }} />
         <Stack.Screen name="sessao/[id]/dado" options={{ title: 'Dado personalizado' }} />
         <Stack.Screen name="sessao/[id]/roleta" options={{ title: 'Roleta' }} />
         <Stack.Screen name="sessao/[id]/roleta-lista" options={{ title: 'Lista da roleta' }} />
