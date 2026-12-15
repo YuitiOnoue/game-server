@@ -46,7 +46,7 @@ npm test            # Jest: unidade + integração
 npm run test:e2e    # Playwright; sobe o servidor de desenvolvimento na porta 8081 sozinho
 ```
 
-A CI (`.github/workflows/ci.yml` e `versao.yml`) roda as mesmas checagens em todo pull request e em todo push na `main`, com o Playwright só no Chrome e pulado em PR só de docs; o Safari/WebKit roda à mão (README, "Integração contínua"). Preencha o modelo de PR (`.github/pull_request_template.md`).
+A CI (`.github/workflows/ci.yml` e `versao.yml`) roda as mesmas checagens em todo pull request e em todo push na `main`, com o Playwright no Chrome e no Safari/WebKit em paralelo, pulado em PR só de docs (README, "Integração contínua"). Preencha o modelo de PR (`.github/pull_request_template.md`).
 
 ## Trabalho em paralelo (Claude, Codex e pessoas)
 

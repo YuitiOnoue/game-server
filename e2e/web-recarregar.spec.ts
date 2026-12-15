@@ -8,9 +8,20 @@ import { createSession, leaveSession, openHome } from './helpers';
  * o arquivo do banco que a página anterior ainda segurava. O tempo de cada etapa vai para
  * o log, para comparar navegadores.
  */
-// Só no Safari (Action "Safari (WebKit)"): no Chrome, a recarga já é conferida em
+// Só no Safari: no Chrome, a recarga já é conferida em
 // nova-sessao.spec.ts e offline.spec.ts.
 test.skip(({ browserName }) => browserName !== 'webkit', 'Reprodução do problema do Safari.');
+
+// A recarga pode cortar um carregamento ainda em andamento no servidor de desenvolvimento: o
+// WebKit registra "NetworkError", e a tela de erro do Expo tenta /symbolicate (ou
+// /_expo/error-overlay-meta) com a página já saindo, o que o WebKit bloqueia por "access control
+// checks". Não acontece na versão publicada e não é erro do banco, que o teste confere abaixo.
+test.use({
+  ignoredErrors: [
+    /^pageerror: NetworkError: +A network error occurred\.$/,
+    /^pageerror: .*\/(symbolicate|_expo\/error-overlay-meta) due to access control checks\.$/,
+  ],
+});
 
 test('recarregar várias vezes mantém os dados e continua gravando (RF-15.3)', async ({
   page,

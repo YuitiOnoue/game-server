@@ -70,14 +70,22 @@ jobs:
             echo "app=false" >> "$GITHUB_OUTPUT"
           fi
 
-  # Só no Chrome. O Safari/WebKit (RF-15.2) roda à mão na Action "Safari (WebKit)"
-  # (safari.yml) até os testes passarem nele (versao-web.md, itens em aberto).
+  # Chrome (Pixel 7) e Safari/WebKit (iPhone 15, RF-15.2) em paralelo. Um navegador que falha
+  # não cancela o outro, e o deploy da main espera os dois.
   e2e:
-    name: Playwright (prévia web)
+    name: Playwright (${{ matrix.name }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            name: Chrome
+          - project: webkit
+            name: Safari
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -93,18 +101,18 @@ jobs:
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps ${{ matrix.project }}
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-      - run: npm run test:e2e -- --project=chromium
+        run: npx playwright install-deps ${{ matrix.project }}
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
         env:
           CI: 'true'
       - if: ${{ !success() }}
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.project }}
           path: |
             playwright-report/
             test-results/
