@@ -215,6 +215,8 @@ test.describe('Sortear times (RF-02)', () => {
     const teams = await resultTeams(page);
     // Ana (mais forte) fica com Duda (mais fraca).
     expect(teams.find((t) => t.includes('Ana'))?.sort()).toEqual(['Ana', 'Duda']);
-    await expect(visibleText(page, /^Equilibrado por Truco/)).toBeVisible();
+    await expect(
+      visibleText(page, /^Equilibrado por Truco.*Diferença: \d+ pontos?\.$/),
+    ).toBeVisible();
   });
 });

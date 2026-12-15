@@ -7,14 +7,18 @@
 import { gameLabel, type ExternalResult } from './external-result';
 import { competitorPlayers, type MatchState } from './match';
 import { matchPlacement } from './placement';
-import type { Random } from './random';
+import { shuffle, type Random } from './random';
 import { totals } from './scoring';
 import {
+  divisionKey,
   drawTeams,
   EMPTY_CONSTRAINTS,
+  enumerateTeams,
+  freeTeamIndexes,
   type DrawResult,
   type PlayerId,
   type TeamConstraints,
+  teamName,
   type Teams,
 } from './teams';
 
@@ -23,6 +27,12 @@ export type RankingWeights = { wins: number; position: number; points: number };
 
 export const DEFAULT_WEIGHTS: RankingWeights = { wins: 2, position: 1, points: 1 };
 export const MAX_WEIGHT = 3;
+
+/**
+ * Freio para pouco histórico (RF-02.3.1): a força pelos resultados conta como se o
+ * jogador tivesse mais estas partidas, todas na média do grupo.
+ */
+export const SHRINK_MATCHES = 2;
 
 /** Nome usado no ranking para partidas do app sem nome de jogo. */
 export const UNNAMED_MATCH_LABEL = 'Partida sem nome';
@@ -143,7 +153,8 @@ export function combinedNote(notes: MatchNotes, weights: RankingWeights): number
 
 /**
  * Força de cada jogador (0 a 100) no jogo `key`: média das notas das partidas dele
- * naquele jogo. Quem não tem histórico recebe a média do grupo (fica neutro);
+ * naquele jogo, puxada para a média do grupo como se houvesse SHRINK_MATCHES partidas
+ * a mais na média. Quem não tem histórico recebe a média do grupo (fica neutro);
  * sem nenhum histórico, todos ficam com 50.
  */
 export function playerStrengths(
@@ -164,11 +175,17 @@ export function playerStrengths(
     }
   }
   const known = playerIds.filter((id) => sums.has(id));
-  const strengths: Record<PlayerId, number> = {};
-  for (const id of known) strengths[id] = sums.get(id)!.total / sums.get(id)!.count;
+  const raw = (id: PlayerId) => sums.get(id)!.total / sums.get(id)!.count;
   const average =
-    known.length === 0 ? 50 : known.reduce((sum, id) => sum + strengths[id], 0) / known.length;
-  for (const id of playerIds) if (!(id in strengths)) strengths[id] = average;
+    known.length === 0 ? 50 : known.reduce((sum, id) => sum + raw(id), 0) / known.length;
+  const strengths: Record<PlayerId, number> = {};
+  for (const id of playerIds) {
+    const row = sums.get(id);
+    // Freio para pouco histórico: conta como se houvesse partidas extras na média do grupo.
+    strengths[id] = row
+      ? (row.total + SHRINK_MATCHES * average) / (row.count + SHRINK_MATCHES)
+      : average;
+  }
   return strengths;
 }
 
@@ -187,31 +204,100 @@ export function imbalance(teams: Teams, strengths: Record<PlayerId, number>): nu
   return Math.max(...values) - Math.min(...values);
 }
 
-/** Quantas divisões aleatórias o sorteio ranqueado compara. */
+/** Soma das diferenças entre todos os pares de times: desempate entre divisões (RF-02.3.4). */
+export function pairwiseImbalance(teams: Teams, strengths: Record<PlayerId, number>): number {
+  const values = teams.map((team) => teamStrength(team, strengths));
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    for (let j = i + 1; j < values.length; j++) sum += Math.abs(values[i] - values[j]);
+  }
+  return sum;
+}
+
+/** Até quantas divisões o sorteio ranqueado compara todas; acima disso, usa amostragem. */
+export const RANKED_FULL_SEARCH_LIMIT = 20_000;
+
+/** Quantas divisões aleatórias o sorteio compara quando há divisões demais para testar todas. */
 export const RANKED_ATTEMPTS = 300;
 
+/** Divisões até esta distância (pontos de força, 0 a 100) da melhor entram no sorteio. */
+export const RANKED_MARGIN = 3;
+
+/** Margem para erros de arredondamento ao comparar médias. */
+const EPSILON = 1e-9;
+
+export type RankedDrawOptions = {
+  /** Último sorteio da sessão (RF-02.9): só se repete se não houver outra divisão na margem. */
+  previous?: Teams | null;
+  random?: Random;
+  fullSearchLimit?: number;
+  attempts?: number;
+};
+
 /**
- * Sorteio ranqueado (RF-02.3): testa várias divisões que respeitam as restrições
- * (RF-02.5) e fica com a mais equilibrada pela força média dos times. Como as
- * divisões são aleatórias, sorteios seguidos podem dar times diferentes.
+ * Sorteio ranqueado (RF-02.3.4): compara as divisões que respeitam as restrições
+ * (RF-02.5), todas quando são poucas ou uma amostra aleatória quando são muitas, e
+ * sorteia uma entre as que ficam até RANKED_MARGIN pontos da mais equilibrada. A
+ * divisão do último sorteio só volta se não houver outra dentro da margem.
  */
 export function drawRankedTeams(
   playerIds: readonly PlayerId[],
   teamCount: number,
   strengths: Record<PlayerId, number>,
   constraints: TeamConstraints = EMPTY_CONSTRAINTS,
-  random: Random = Math.random,
-  attempts: number = RANKED_ATTEMPTS,
+  options: RankedDrawOptions = {},
 ): DrawResult {
-  let best: { teams: Teams; score: number } | null = null;
-  for (let i = 0; i < attempts; i++) {
-    const result = drawTeams(playerIds, teamCount, constraints, random);
-    if (!result.ok) return result;
-    const score = imbalance(result.teams, strengths);
-    if (!best || score < best.score) best = { teams: result.teams, score };
-    if (score === 0) break;
+  const {
+    previous = null,
+    random = Math.random,
+    fullSearchLimit = RANKED_FULL_SEARCH_LIMIT,
+    attempts = RANKED_ATTEMPTS,
+  } = options;
+
+  // Todos fixos: não há sorteio (RF-02.2).
+  const first = drawTeams(playerIds, teamCount, constraints, random);
+  if (!first.ok || playerIds.every((id) => id in constraints.fixed)) return first;
+
+  const all = enumerateTeams(playerIds, teamCount, constraints, fullSearchLimit);
+  if (!all.ok) return all;
+  let divisions = all.divisions;
+  if (!divisions) {
+    const sampled = new Map<string, Teams>([[divisionKey(first.teams), first.teams]]);
+    for (let i = 1; i < attempts; i++) {
+      const result = drawTeams(playerIds, teamCount, constraints, random);
+      if (result.ok) sampled.set(divisionKey(result.teams), result.teams);
+    }
+    divisions = [...sampled.values()];
   }
-  return best
-    ? { ok: true, teams: best.teams }
-    : drawTeams(playerIds, teamCount, constraints, random);
+
+  const scored = divisions.map((teams) => ({
+    teams,
+    key: divisionKey(teams),
+    score: imbalance(teams, strengths),
+    pairs: pairwiseImbalance(teams, strengths),
+  }));
+  scored.sort((a, b) => a.score - b.score || a.pairs - b.pairs);
+  const best = scored[0];
+  const close = scored.filter((d) => d.score <= best.score + RANKED_MARGIN + EPSILON);
+  const previousKey = previous ? divisionKey(previous) : null;
+  const fresh = close.filter((d) => d.key !== previousKey);
+  const pool = fresh.length > 0 ? fresh : close;
+  const chosen = pool[Math.floor(random() * pool.length)].teams;
+
+  // Times sem jogador fixo trocam de lugar ao acaso, para "Time 1" não ser sempre o mesmo.
+  const free = freeTeamIndexes(constraints, teamCount);
+  const shuffled = shuffle(free, random);
+  const teams = chosen.map((team) => team);
+  free.forEach((t, i) => (teams[shuffled[i]] = chosen[t]));
+  return { ok: true, teams };
+}
+
+/**
+ * Texto do resultado do sorteio ranqueado (RF-02.3.4): força média de cada time e a
+ * diferença entre o mais forte e o mais fraco, nos valores arredondados que aparecem.
+ */
+export function rankedSummary(game: string, teamStrengths: readonly number[]): string {
+  const strengths = teamStrengths.map((value, index) => `${teamName(index)} ${value}`).join(' · ');
+  const diff = Math.max(...teamStrengths) - Math.min(...teamStrengths);
+  return `Equilibrado por ${game}. Força média: ${strengths}. Diferença: ${diff} ${diff === 1 ? 'ponto' : 'pontos'}.`;
 }

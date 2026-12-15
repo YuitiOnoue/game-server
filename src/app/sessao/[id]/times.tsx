@@ -11,7 +11,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { useLastDraw } from '@/db/use-last-draw';
-import { teamName } from '@/domain/teams';
+import { rankedSummary } from '@/domain/ranking';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 
 /**
@@ -41,13 +41,9 @@ export default function DrawResultScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {lastDraw ? (
           <>
-            {/* Sorteio ranqueado (RF-02.3): força média de cada time. */}
+            {/* Sorteio ranqueado (RF-02.3.4): força média de cada time e a diferença. */}
             {lastDraw.ranked && (
-              <Notice
-                text={`Equilibrado por ${lastDraw.ranked.game}. Força média: ${lastDraw.ranked.teamStrengths
-                  .map((value, index) => `${teamName(index)} ${value}`)
-                  .join(' · ')}`}
-              />
+              <Notice text={rankedSummary(lastDraw.ranked.game, lastDraw.ranked.teamStrengths)} />
             )}
             <TeamList teams={lastDraw.teams} playerColors={playerColors} />
           </>

@@ -13,10 +13,16 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
     - Em cada partida, o jogador ganha uma nota de 0 a 100 em cada critério: **vitória** (venceu 100, empatou 50, perdeu 0), **posição** (1º lugar 100 até o último 0, empatados dividem a posição) e **pontos** (100 para o melhor placar e 0 para o pior, proporcional entre eles; invertido quando a menor pontuação vence). Em partida por time vale a nota do time. Resultado fora do app só tem vencedor, então as três notas seguem a vitória.
     - A **força** do jogador naquele jogo é a média, entre as partidas dele, da média ponderada das três notas. Pesos padrão: **vitórias 2, posição 1, pontos 1**. O preset com o nome do jogo pode mudar cada peso de 0 a 3 (RF-10.2).
     - Jogador **sem histórico** naquele jogo (ex.: entrou no meio da sessão) recebe a força média do grupo.
+    - **Freio para pouco histórico:** a força conta como se o jogador tivesse mais **2 partidas na média do grupo**, para uma partida só não levar ninguém a 0 ou 100. O freio não vale para "Níveis da lista" (RF-02.3.5).
   - RF-02.3.2 O ranking é **separado por jogo** dentro da sessão (o resultado do Truco não influencia os times do Imagem & Ação). O jogo é o **nome do jogo** da partida (campo em "Nova partida", vem do preset) ou do resultado fora do app, sem diferenciar maiúsculas e acentos. Partida do app sem nome conta como "Partida sem nome".
   - RF-02.3.3 Sem histórico (nenhuma partida encerrada na sessão) e sem lista de personagens com níveis (RF-02.3.5), o modo ranqueado fica **indisponível** e o seletor de modo não aparece: o sorteio é aleatório, com um aviso de quando o ranqueado aparece.
-  - RF-02.3.4 Na tela de sorteio, o modo **"Ranqueado"** pede o jogo (só aparecem jogos com histórico na sessão) e mostra a força de cada jogador. O app testa várias divisões que respeitam as restrições (RF-02.5) e fica com a de força média mais parecida entre os times. O resultado mostra a força média de cada time.
-  - RF-02.3.5 **Ranqueado por níveis:** uma lista de personagens ([personagens.md](personagens.md), RF-16.2) pode dar a cada jogador um **nível de 1 a 10**. Com alguma lista assim, o modo Ranqueado oferece **"Força: Resultados da sessão"** ou **"Níveis da lista"** (só o que existir). Pelos níveis, a força é nível × 10, ignorando os resultados da sessão; quem não tem nível recebe a média do grupo. A tela mostra o nível de cada jogador e o resultado leva o nome da lista no lugar do jogo.
+  - RF-02.3.4 Na tela de sorteio, o modo **"Ranqueado"** pede o jogo (só aparecem jogos com histórico na sessão) e mostra a força de cada jogador. O app compara as divisões que respeitam as restrições (RF-02.5) pela **diferença** entre a força média do time mais forte e a do mais fraco; no empate, vence a menor soma das diferenças entre todos os pares de times.
+    - **Busca completa** quando há poucas divisões possíveis (até 20 mil, o que cobre até 12 jogadores); acima disso, compara uma amostra de 300 divisões aleatórias.
+    - **Varia entre as quase iguais:** sorteia uma entre as divisões até **3 pontos** de força (escala 0 a 100) da melhor. A margem é fixa, sem configuração.
+    - **Não repete o último sorteio** da sessão (RF-02.9): a mesma divisão só sai de novo se não houver outra dentro da margem.
+    - Times sem jogador fixo podem trocar de número entre um sorteio e outro.
+    - O resultado mostra a força média de cada time e a diferença entre eles (ex.: "Diferença: 2 pontos").
+  - RF-02.3.5 **Ranqueado por níveis:** uma lista de personagens ([personagens.md](personagens.md), RF-16.2) pode dar a cada jogador um **nível de 1 a 10**. Com alguma lista assim, o modo Ranqueado oferece **"Força: Resultados da sessão"** ou **"Níveis da lista"** (só o que existir). Pelos níveis, a força é nível × 10, ignorando os resultados da sessão, sem o freio para pouco histórico; quem não tem nível recebe a média do grupo. A busca, a margem e o "não repete o último sorteio" (RF-02.3.4) valem igual. A tela mostra o nível de cada jogador e o resultado leva o nome da lista no lugar do jogo.
 - RF-02.4 Configurar o número de times (**2 ou mais**) ou o número de jogadores por time.
 - RF-02.5 **Restrições de formação**, que valem para os modos aleatório e ranqueado:
   - **Fixar jogador em um time** ("sentado"): ele não entra no sorteio. Os demais são marcados como aleatórios. A lista começa **recolhida**, com "Todos entram no sorteio." e o botão **"Fixar jogador"**, que abre, para cada jogador, o botão **"Sorteio"** separado dos times (T1, T2…). Com algum jogador fixo, a lista já aparece aberta; **"Soltar todos"** volta todos para o sorteio e recolhe a lista.
@@ -39,6 +45,8 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
   - Não é possível registrar resultado enquanto houver alguma partida de placar em andamento na sessão: nesse caso, o vencedor sai do placar da partida (RF-05.7).
 
 ## Regras confirmadas
+
+Decisões do sorteio ranqueado (2026-12-15, Yuiti): busca completa quando há poucas divisões, sorteio entre as divisões até 3 pontos da melhor (margem fixa), não repetir o último sorteio, freio de 2 partidas na média do grupo só para os resultados da sessão, desempate pela soma das diferenças entre pares e diferença entre os times no resultado (RF-02.3.1, RF-02.3.4, RF-02.3.5).
 
 Decisão de 2026-12-13 (Yuiti): o mesmo sorteio pode valer para várias partidas. Desfazer remove apenas o resultado mais recente (RF-02.10).
 

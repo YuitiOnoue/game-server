@@ -9,13 +9,16 @@ import {
   imbalance,
   matchNotes,
   normalizeWeights,
+  pairwiseImbalance,
   playerStrengths,
+  RANKED_MARGIN,
+  rankedSummary,
   rankedGames,
   teamStrength,
   type RankingEntry,
 } from './ranking';
 import { DEFAULT_SCORING, type WinCondition } from './scoring';
-import { seededRandom } from './teams';
+import { divisionKey, enumerateTeams, seededRandom } from './teams';
 import { DEFAULT_TURN_RULES } from './turns';
 
 function match(
@@ -164,14 +167,22 @@ describe('força dos jogadores', () => {
     entry('Copas', match({ 'p:2': 10 })),
   ];
 
-  it('é a média das notas do jogador naquele jogo', () => {
-    const strengths = playerStrengths(entries, 'truco', [1, 2, 3, 4], {
+  it('é a média das notas, puxada para a média do grupo com 2 partidas (freio)', () => {
+    const strengths = playerStrengths(entries, 'truco', [1, 2], {
       wins: 1,
       position: 0,
       points: 0,
     });
-    expect(strengths[1]).toBe(100);
-    expect(strengths[2]).toBe(0);
+    // Notas 100, 100 (Ana) e 0, 0 (Bruno); média do grupo 50.
+    expect(strengths[1]).toBe(75);
+    expect(strengths[2]).toBe(25);
+  });
+
+  it('uma partida só não leva a força a 0 ou 100', () => {
+    const one = [entry('Truco', match({ 'p:1': 10, 'p:2': 5 }))];
+    const strengths = playerStrengths(one, 'truco', [1, 2], { wins: 1, position: 0, points: 0 });
+    expect(strengths[1]).toBeCloseTo(200 / 3);
+    expect(strengths[2]).toBeCloseTo(100 / 3);
   });
 
   it('quem não tem histórico recebe a média do grupo', () => {
@@ -192,7 +203,9 @@ describe('sorteio ranqueado (RF-02.3)', () => {
   const strengths = { 1: 100, 2: 90, 3: 10, 4: 0 };
 
   it('separa os mais fortes', () => {
-    const result = drawRankedTeams([1, 2, 3, 4], 2, strengths, undefined, seededRandom(1));
+    const result = drawRankedTeams([1, 2, 3, 4], 2, strengths, undefined, {
+      random: seededRandom(1),
+    });
     if (!result.ok) throw new Error(result.error);
     const teamOf1 = result.teams.find((t) => t.includes(1))!;
     // {Ana, Duda} x {Bruno, Carla}: médias 50 e 50.
@@ -206,7 +219,7 @@ describe('sorteio ranqueado (RF-02.3)', () => {
       2,
       strengths,
       { fixed: {}, together: [[1, 2]], apart: [] },
-      seededRandom(2),
+      { random: seededRandom(2) },
     );
     if (!result.ok) throw new Error(result.error);
     expect(result.teams.find((t) => t.includes(1))).toContain(2);
@@ -219,6 +232,92 @@ describe('sorteio ranqueado (RF-02.3)', () => {
       apart: [[1, 2, 3]],
     });
     expect(result).toEqual({ ok: false, error: 'tooManyApart' });
+  });
+
+  it('varia entre as divisões quase iguais e não repete o último sorteio (RF-02.9)', () => {
+    // Seis jogadores parecidos: várias divisões ficam dentro da margem de 3 pontos.
+    const close = { 1: 52, 2: 51, 3: 50, 4: 50, 5: 49, 6: 48 };
+    const ids = [1, 2, 3, 4, 5, 6];
+    const random = seededRandom(7);
+    const seen = new Set<string>();
+    let previous: number[][] | null = null;
+    for (let i = 0; i < 20; i++) {
+      const result = drawRankedTeams(ids, 2, close, undefined, { previous, random });
+      if (!result.ok) throw new Error(result.error);
+      if (previous) expect(divisionKey(result.teams)).not.toBe(divisionKey(previous));
+      expect(imbalance(result.teams, close)).toBeLessThanOrEqual(RANKED_MARGIN);
+      seen.add(divisionKey(result.teams));
+      previous = result.teams;
+    }
+    expect(seen.size).toBeGreaterThan(3);
+  });
+
+  it('repete o último sorteio quando é a única divisão na margem', () => {
+    const previous = [
+      [1, 4],
+      [2, 3],
+    ];
+    const result = drawRankedTeams([1, 2, 3, 4], 2, strengths, undefined, {
+      previous,
+      random: seededRandom(3),
+    });
+    if (!result.ok) throw new Error(result.error);
+    expect(divisionKey(result.teams)).toBe(divisionKey(previous));
+  });
+
+  it('busca completa sempre fica na margem da melhor divisão', () => {
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    const values = { 1: 100, 2: 93, 3: 81, 4: 77, 5: 60, 6: 45, 7: 33, 8: 20, 9: 11, 10: 0 };
+    const all = enumerateTeams(ids, 2, undefined, 1000);
+    if (!all.ok || !all.divisions) throw new Error('sem divisões');
+    // 10 jogadores em 2 times: C(10,5) / 2 divisões.
+    expect(all.divisions).toHaveLength(126);
+    const best = Math.min(...all.divisions.map((teams) => imbalance(teams, values)));
+    for (let seed = 1; seed <= 5; seed++) {
+      const result = drawRankedTeams(ids, 2, values, undefined, { random: seededRandom(seed) });
+      if (!result.ok) throw new Error(result.error);
+      expect(imbalance(result.teams, values)).toBeLessThanOrEqual(best + RANKED_MARGIN + 1e-9);
+    }
+  });
+
+  it('usa amostragem quando há divisões demais', () => {
+    const ids = [1, 2, 3, 4, 5, 6];
+    const flat = Object.fromEntries(ids.map((id) => [id, 50]));
+    const result = drawRankedTeams(ids, 2, flat, undefined, {
+      random: seededRandom(4),
+      fullSearchLimit: 3,
+      attempts: 20,
+    });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.teams.map((t) => t.length)).toEqual([3, 3]);
+  });
+
+  it('respeita jogador fixo e restrições na busca completa (RF-02.5)', () => {
+    const ids = [1, 2, 3, 4, 5, 6];
+    const values = { 1: 100, 2: 90, 3: 50, 4: 40, 5: 10, 6: 0 };
+    for (let seed = 1; seed <= 10; seed++) {
+      const result = drawRankedTeams(
+        ids,
+        3,
+        values,
+        { fixed: { 1: 2 }, together: [], apart: [[1, 2]] },
+        { random: seededRandom(seed) },
+      );
+      if (!result.ok) throw new Error(result.error);
+      expect(result.teams[2]).toContain(1);
+      expect(result.teams[2]).not.toContain(2);
+    }
+  });
+
+  it('desempata pela soma das diferenças entre todos os pares', () => {
+    expect(pairwiseImbalance([[1], [2], [3]], { 1: 10, 2: 20, 3: 30 })).toBe(40);
+  });
+
+  it('resume a força média dos times e a diferença', () => {
+    expect(rankedSummary('Truco', [52, 50])).toBe(
+      'Equilibrado por Truco. Força média: Time 1 52 · Time 2 50. Diferença: 2 pontos.',
+    );
+    expect(rankedSummary('Truco', [51, 50, 51])).toMatch(/Diferença: 1 ponto\.$/);
   });
 
   it('calcula a força média do time', () => {
