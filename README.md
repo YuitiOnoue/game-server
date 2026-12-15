@@ -116,6 +116,10 @@ Passos da rede espelhada:
 
 ## Integração contínua
 
+O Dependabot verifica npm e GitHub Actions toda semana. Para npm, atualiza só o `package-lock.json` dentro das versões permitidas pelo `package.json`. Esses PRs usam `chore` e ficam fora de Novidades, mas podem mudar o código publicado na web. Antes do merge, revise as dependências de produção alteradas, confira a compatibilidade com o SDK do Expo e o React Native (`npx expo install --check`) e teste os fluxos afetados. A publicação web é automática na `main`.
+
+As Actions externas ficam fixadas pelo SHA, com a versão em comentário. Ao atualizar, confira a correspondência com a tag oficial. Ferramentas executadas com `npx` em passos `run`, como o EAS CLI do APK, exigem revisão manual.
+
 O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome em outro, em todo pull request e em todo push na `main`. Cada PR cancela sua execução anterior quando chega um novo commit. Na `main`, os pushes ficam em fila na **CI da main** (`.github/workflows/ci-main.yml`), que chama a mesma CI (`.github/workflows/ci.yml`) sem substituir execuções pendentes. PR ou push que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias.
 
 O Playwright no Safari/WebKit fica fora de cada PR enquanto testes conhecidos falham nele (veja os itens em aberto da [versão web](docs/requisitos/funcionalidades/versao-web.md#itens-em-aberto)): rode à mão a Action **Safari (WebKit)** (`.github/workflows/safari.yml`) na aba Actions.
