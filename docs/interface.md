@@ -48,7 +48,7 @@ Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Ad
 
 ### T4. Jogo em andamento
 
-Partida, Fodinha, Impostor, Relógio de xadrez, Timer por jogador.
+Partida, Fodinha, Impostor, Relógio de xadrez, Timer por jogador e por time.
 
 - **Cabeçalho:** nome do jogo; à direita os ícones de consulta (Evolução do placar, Rodadas). A tela fica ligada (`KeepAwake`, RNF-07).
 - **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
