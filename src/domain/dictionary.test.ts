@@ -98,13 +98,14 @@ describe('dicionário (RF-08)', () => {
     expect(pickWord([], new Set(), Math.random)).toBeNull();
   });
 
-  it('a lista inicial tem 6 categorias, todas as palavras com dica e sem repetição (RF-08.4)', () => {
+  it('a lista inicial tem 7 categorias, todas as palavras com dica e sem repetição (RF-08.4)', () => {
     expect(categoriesOf(DICTIONARY_SEED).map((c) => c.category)).toEqual([
       'Ações para mímica',
       'Animais',
       'Comidas',
       'Lugares',
       'Objetos',
+      'Personagens',
       'Profissões',
     ]);
     expect(DICTIONARY_SEED.every((e) => e.hint)).toBe(true);

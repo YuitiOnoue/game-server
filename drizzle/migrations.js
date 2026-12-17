@@ -27,6 +27,7 @@ import m0022 from './0022_mimica_acerto.sql';
 import m0023 from './0023_player_colors.sql';
 import m0024 from './0024_multiple_results_per_draw.sql';
 import m0025 from './0025_dice_roll_kind.sql';
+import m0026 from './0026_qse_games.sql';
 
   export default {
     journal,
@@ -56,7 +57,8 @@ m0021,
 m0022,
 m0023,
 m0024,
-m0025
+m0025,
+m0026
     }
   }
   

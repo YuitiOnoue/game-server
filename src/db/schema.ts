@@ -16,6 +16,7 @@ import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import type { PresetConfig } from '../domain/preset';
+import type { QseState } from '../domain/quem-sou-eu';
 import type { ChessClock } from '../domain/chess-clock';
 import type { PlayerClock, TimerSettings } from '../domain/timer';
 import type { WheelSource } from '../domain/wheel';
@@ -537,3 +538,15 @@ export type CharacterDrawResult = {
   teamIndex: number | null;
   repeated: boolean;
 };
+
+/**
+ * "Quem sou eu?" em andamento na sessão (QSE-06.1), um por sessão. `previous` guarda o estado
+ * antes da última jogada, para o desfazer (QSE-06.2).
+ */
+export const qseGames = sqliteTable('qse_games', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  state: text('state', { mode: 'json' }).$type<QseState>().notNull(),
+  previous: text('previous', { mode: 'json' }).$type<QseState>(),
+});

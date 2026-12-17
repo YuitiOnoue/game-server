@@ -1,0 +1,120 @@
+import { eq } from 'drizzle-orm';
+
+import {
+  createQse,
+  markQseGuessed,
+  nextReveal,
+  passQseTurn,
+  pickCharacters,
+  writeCharacter,
+  type QsePlayer,
+  type QseSource,
+  type QseState,
+  type QseTurnSeconds,
+} from '../domain/quem-sou-eu';
+import type { Random } from '../domain/random';
+import { dictionaryWords, qseGames } from './schema';
+import type { AppDatabase as Database } from './types';
+
+/** "Quem sou eu?" em andamento na sessão, se houver (QSE-06.1). */
+export function qseGameQuery(db: Database, sessionId: number) {
+  return db
+    .select({ state: qseGames.state, previous: qseGames.previous })
+    .from(qseGames)
+    .where(eq(qseGames.sessionId, sessionId))
+    .limit(1);
+}
+
+/** Textos de uma categoria do dicionário (QSE-01.3). */
+export function qseCategoryWords(db: Database, category: string): string[] {
+  return db
+    .select({ text: dictionaryWords.text })
+    .from(dictionaryWords)
+    .where(eq(dictionaryWords.category, category))
+    .all()
+    .map((w) => w.text);
+}
+
+export type StartQseResult = 'ok' | 'poucosPersonagens';
+
+/**
+ * QSE-01.2: começa o jogo com os jogadores na ordem da sessão. Com o dicionário, sorteia um
+ * personagem diferente para cada um; se a categoria não tem o bastante, não começa. Um jogo
+ * em andamento continua como está.
+ */
+export function startQse(
+  db: Database,
+  sessionId: number,
+  options: {
+    players: readonly QsePlayer[];
+    source: QseSource;
+    category: string;
+    turnSeconds: QseTurnSeconds;
+  },
+  random: Random = Math.random,
+): StartQseResult {
+  let characters: string[] | undefined;
+  if (options.source === 'dicionario') {
+    const picked = pickCharacters(
+      qseCategoryWords(db, options.category),
+      options.players.length,
+      random,
+    );
+    if (!picked) return 'poucosPersonagens';
+    characters = picked;
+  }
+  const state = createQse({ ...options, characters });
+  db.insert(qseGames).values({ sessionId, state, previous: null }).onConflictDoNothing().run();
+  return 'ok';
+}
+
+/** Aplica uma jogada e guarda o estado anterior para o desfazer (QSE-06.2). */
+function update(db: Database, sessionId: number, change: (state: QseState) => QseState): void {
+  db.transaction((tx) => {
+    const row = qseGameQuery(tx, sessionId).get();
+    if (!row) return;
+    const state = change(row.state);
+    if (state === row.state) return;
+    tx.update(qseGames)
+      .set({ state, previous: row.state })
+      .where(eq(qseGames.sessionId, sessionId))
+      .run();
+  });
+}
+
+/** QSE-02.2: personagem escrito para o seguinte da roda. */
+export function writeQseCharacter(db: Database, sessionId: number, text: string): void {
+  update(db, sessionId, (state) => writeCharacter(state, text));
+}
+
+/** QSE-03.2: próximo personagem na distribuição. */
+export function nextQseReveal(db: Database, sessionId: number): void {
+  update(db, sessionId, nextReveal);
+}
+
+/** QSE-04.2 e QSE-04.3: "Não" ou "Errou". */
+export function passQse(db: Database, sessionId: number): void {
+  update(db, sessionId, passQseTurn);
+}
+
+/** QSE-04.4: "Acertou". */
+export function guessedQse(db: Database, sessionId: number): void {
+  update(db, sessionId, markQseGuessed);
+}
+
+/** QSE-06.2: desfaz a última jogada (um nível só). */
+export function undoQse(db: Database, sessionId: number): void {
+  db.transaction((tx) => {
+    const row = qseGameQuery(tx, sessionId).get();
+    if (!row?.previous) return;
+    tx.update(qseGames)
+      .set({ state: row.previous, previous: null })
+      .where(eq(qseGames.sessionId, sessionId))
+      .run();
+  });
+}
+
+/** QSE-06.3: encerra e tira o jogo da sessão. */
+export function endQse(db: Database, sessionId: number): void {
+  db.delete(qseGames).where(eq(qseGames.sessionId, sessionId)).run();
+}

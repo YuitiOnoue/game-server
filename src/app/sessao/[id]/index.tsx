@@ -31,11 +31,13 @@ import {
 import { fodinhaGameQuery } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
+import { qseGameQuery } from '@/db/qse-repository';
 import {
   fodinhaGames,
   impostorGames,
   matches,
   players as playersTable,
+  qseGames,
   sessions,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -83,6 +85,11 @@ export default function SessionMenuScreen() {
   const activeFodinha = useDbQuery(
     () => fodinhaGameQuery(db, sessionId).get() ?? null,
     [fodinhaGames],
+    sessionId,
+  );
+  const activeQse = useDbQuery(
+    () => qseGameQuery(db, sessionId).get() ?? null,
+    [qseGames],
     sessionId,
   );
   const session = sessionRows[0];
@@ -177,6 +184,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/campainha'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
+      | '/sessao/[id]/quem-sou-eu'
       | '/sessao/[id]/partidas'
       | '/sessao/[id]/sala',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
@@ -269,6 +277,14 @@ export default function SessionMenuScreen() {
                   label="Sortear times"
                   icon="shuffle-variant"
                   onPress={() => goTo('/sessao/[id]/sortear')}
+                />
+              )}
+              {/* QSE-01.1: com 2 ou mais jogadores; o jogo em andamento continua daqui. */}
+              {(activeQse || players.length >= 2) && (
+                <PrimaryButton
+                  label={activeQse ? 'Continuar Quem sou eu?' : 'Quem sou eu?'}
+                  icon="account-question-outline"
+                  onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
                 />
               )}
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
