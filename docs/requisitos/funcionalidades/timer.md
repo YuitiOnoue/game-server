@@ -33,6 +33,7 @@ Tempo por turno, tempo total por jogador ou por time, ou relógio de xadrez de d
 - 2026-12-08 (Yuiti): no modo por jogador, "Novo relógio" passa a se chamar "Voltar" (descarta o relógio e volta para a configuração, com confirmação) (RF-04.2).
 - 2026-12-10 (Yuiti): todo timer por turno (partida, Timer da sessão e Impostor) espera o botão "Começar", sem configuração (RF-04.15).
 - 2026-12-15 (Yuiti): modo "Por time" no Timer, com tempo total por time e os times do último sorteio; sem sorteio, atalho "Sortear times" que volta para o Timer. Mostrar o jogador da vez dentro do time e a tela dividida do relógio de xadrez ficam de fora (RF-04.16).
+- 2026-12-17 (Yuiti): os times ficam fixos no relógio por time depois que ele começa; um sorteio novo só vale num relógio novo (RF-04.16).
 
 Decisões da implementação (2026-12-05), a validar:
 - Duração de 10 s a 60 min. O + e o − andam de 10 s até 1 min, de 30 s até 10 min e de 1 min depois disso (RF-04.5).
