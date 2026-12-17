@@ -1,0 +1,41 @@
+CREATE TABLE `qse_games` (
+	`session_id` integer PRIMARY KEY NOT NULL,
+	`state` text NOT NULL,
+	`previous` text,
+	FOREIGN KEY (`session_id`) REFERENCES `sessions`(`id`) ON UPDATE no action ON DELETE cascade
+);
+--> statement-breakpoint
+-- Categoria "Personagens" da lista inicial (RF-08.4, QSE-01.3): a mesma de DICTIONARY_SEED (src/domain/dictionary-seed.ts).
+INSERT INTO `dictionary_words` (`text`, `category`, `hint`, `forbidden`) VALUES
+('Batman', 'Personagens', 'Morcego', '[]'),
+('Homem-Aranha', 'Personagens', 'Teia', '[]'),
+('Superman', 'Personagens', 'Capa', '[]'),
+('Mulher-Maravilha', 'Personagens', 'Laço', '[]'),
+('Hulk', 'Personagens', 'Verde', '[]'),
+('Harry Potter', 'Personagens', 'Bruxo', '[]'),
+('Shrek', 'Personagens', 'Pântano', '[]'),
+('Mickey Mouse', 'Personagens', 'Orelhas', '[]'),
+('Bob Esponja', 'Personagens', 'Fundo do mar', '[]'),
+('Pikachu', 'Personagens', 'Choque', '[]'),
+('Mario', 'Personagens', 'Encanador', '[]'),
+('Sonic', 'Personagens', 'Velocidade', '[]'),
+('Branca de Neve', 'Personagens', 'Maçã', '[]'),
+('Cinderela', 'Personagens', 'Sapatinho', '[]'),
+('Chapeuzinho Vermelho', 'Personagens', 'Lobo', '[]'),
+('Pinóquio', 'Personagens', 'Nariz', '[]'),
+('Peter Pan', 'Personagens', 'Voar', '[]'),
+('Saci', 'Personagens', 'Gorro', '[]'),
+('Curupira', 'Personagens', 'Pés', '[]'),
+('Mônica', 'Personagens', 'Coelho', '[]'),
+('Cebolinha', 'Personagens', 'Plano', '[]'),
+('Chaves', 'Personagens', 'Barril', '[]'),
+('Chapolin', 'Personagens', 'Marreta', '[]'),
+('Pica-Pau', 'Personagens', 'Bico', '[]'),
+('Scooby-Doo', 'Personagens', 'Mistério', '[]'),
+('Homer Simpson', 'Personagens', 'Rosquinha', '[]'),
+('Darth Vader', 'Personagens', 'Respiração', '[]'),
+('Elsa', 'Personagens', 'Gelo', '[]'),
+('Buzz Lightyear', 'Personagens', 'Espaço', '[]'),
+('Papai Noel', 'Personagens', 'Presentes', '[]'),
+('Sherlock Holmes', 'Personagens', 'Lupa', '[]'),
+('Drácula', 'Personagens', 'Sangue', '[]');
