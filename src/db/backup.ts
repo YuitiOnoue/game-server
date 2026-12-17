@@ -1,6 +1,7 @@
 import { getTableColumns, getTableName, sql, type Column } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
+import { inferRollKind, type RollGroup, type RollKind } from '../domain/dice';
 import journal from '../../drizzle/meta/_journal.json';
 import * as schema from './schema';
 import type { AppDatabase as Database } from './types';
@@ -199,6 +200,19 @@ function convertRow(table: SQLiteTable, raw: unknown, where: string): Row {
   return row;
 }
 
+function legacyRollKind(groups: unknown): RollKind {
+  const valid =
+    Array.isArray(groups) &&
+    groups.every(
+      (g) =>
+        isPlainObject(g) &&
+        typeof g.label === 'string' &&
+        typeof g.summable === 'boolean' &&
+        Array.isArray(g.values),
+    );
+  return valid ? inferRollKind(groups as RollGroup[]) : 'dice';
+}
+
 /** Lê o texto do arquivo e confere tudo. Lança `BackupError` com a frase para a tela. */
 export function parseBackup(text: string): ParsedBackup {
   if (text.length > MAX_FILE_CHARS) throw new BackupError(NOT_A_BACKUP, 'arquivo grande demais');
@@ -239,10 +253,14 @@ export function parseBackup(text: string): ParsedBackup {
     if (!Array.isArray(list) || list.length > MAX_ROWS_PER_TABLE) {
       throw new BackupError(DAMAGED, `tabela ${name}`);
     }
-    rows.set(
-      table,
-      list.map((raw, index) => convertRow(table, raw, `${name}[${index}]`)),
-    );
+    const converted = list.map((raw, index) => convertRow(table, raw, `${name}[${index}]`));
+    // Cópia anterior à coluna `kind`: a origem sai do rótulo, como na migração (RF-06.11).
+    if (table === schema.diceRolls) {
+      for (const row of converted) {
+        row.kind ??= legacyRollKind(row.groups);
+      }
+    }
+    rows.set(table, converted);
   }
 
   return {
