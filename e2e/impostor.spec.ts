@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 
@@ -390,6 +390,18 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await page.goBack();
     await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 
+    // O placar também abre pelo Histórico de partidas da sessão (IMP-07.2, RF-09.3).
+    await openMenuTab(page, 'Sessão');
+    await button(page, 'Histórico de partidas').click();
+    await page
+      .getByRole('button', { name: /^Placar do Impostor/ })
+      .filter({ visible: true })
+      .click();
+    await expect(page.getByLabel(`${scapegoat}: 1 ponto`)).toBeVisible();
+    await page.goBack();
+    await page.goBack();
+    await openMenuTab(page, 'Jogar');
+
     // A próxima partida usa o banco, sem pedir palavras de novo.
     await openImpostor(page);
     await expect(visibleText(page, /Há 3 palavras guardadas na sessão/)).toBeVisible();
@@ -441,10 +453,12 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await button(page, 'Continuar Impostor').click();
     await expectPassTo(page, 'Bruno');
 
-    // O placar do Impostor abre pela Nova partida.
+    // O placar do Impostor não fica na Nova partida: abre pelo Histórico de partidas (IMP-07.2).
     await page.goBack();
     await openImpostor(page);
-    await button(page, 'Placar do Impostor').click();
-    await expect(visibleText(page, 'Ninguém pontuou no Impostor ainda.')).toBeVisible();
+    await expect(button(page, 'Começar Impostor')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /^Placar do Impostor/ }).filter({ visible: true }),
+    ).toHaveCount(0);
   });
 });
