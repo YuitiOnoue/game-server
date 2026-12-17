@@ -87,6 +87,44 @@ test.describe('Timer (RF-04)', () => {
     await expect(page.getByLabel('Ana: 1:00', { exact: true })).toBeVisible();
   });
 
+  test('por time: sem sorteio leva ao sorteio e volta; desconta o tempo de cada time (RF-04.16)', async ({
+    page,
+  }) => {
+    await openMenuTab(page, 'Ferramentas');
+    await button(page, 'Timer').click();
+    await page.getByRole('radio', { name: 'Por time' }).click();
+    await expect(visibleText(page, /usa os times do último sorteio/)).toBeVisible();
+    await expect(button(page, 'Começar relógio')).toHaveCount(0);
+
+    // "Sortear times" leva ao sorteio e o resultado volta para o Timer.
+    await button(page, 'Sortear times').click();
+    await button(page, 'Sortear').click();
+    await button(page, 'Voltar para o Timer').click();
+    await expect(page.getByRole('radio', { name: 'Por time' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Ordem dos times' })).toBeChecked();
+    for (let i = 0; i < 5; i++) await button(page, 'Diminuir duração').click();
+    await button(page, 'Começar relógio').click();
+    await expect(page.getByLabel('Vez de Time 1')).toBeVisible();
+
+    await button(page, 'Começar').click();
+    await page.clock.fastForward(4_000);
+    await expect(page.getByLabel('Time 1: 0:06', { exact: true })).toBeVisible();
+    await button(page, 'Próximo').click();
+    await expect(page.getByLabel('Vez de Time 2')).toBeVisible();
+    await page.clock.fastForward(11_000);
+    await expect(page.getByLabel('Tempo esgotado: Time 2.', { exact: true })).toBeVisible();
+    // Só avisa: a vez continua passando (RF-04.7).
+    await button(page, 'Próximo').click();
+    await expect(page.getByLabel('Vez de Time 1')).toBeVisible();
+
+    // Ao sair e voltar, o relógio por time volta pausado de onde parou.
+    await page.goBack();
+    await openMenuTab(page, 'Ferramentas');
+    await button(page, 'Timer').click();
+    await expect(page.getByLabel('Time 1: 0:06', { exact: true })).toBeVisible();
+    await expect(button(page, 'Retomar')).toBeVisible();
+  });
+
   test('relógio de xadrez: ritmo, incremento e tempo esgotado (RF-04.10, RF-04.13)', async ({
     page,
   }) => {

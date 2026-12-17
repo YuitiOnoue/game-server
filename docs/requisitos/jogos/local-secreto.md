@@ -13,7 +13,7 @@ Jogo de perguntas com segredo: todos recebem o mesmo **lugar**, menos o **espiã
 - LOC-09.1 O Local secreto é um **preset de exemplo do Impostor** ([RF-10.9](../funcionalidades/presets.md#rf-10--presets--jogos-configurados)), na tela "Presets": dá para editar, duplicar e excluir, como os outros presets. Em "Nova partida", ele aparece entre os presets a partir de **4 jogadores**, porque usa a lista de palavras possíveis.
 - LOC-09.2 Escolhido, a tela mostra a configuração do Impostor (IMP-01) já preenchida, que a mesa ainda pode mudar:
   - origem **"Dicionário"**, categoria **"Lugares"** (RF-08.10), com "Todas (aleatório)" disponível;
-  - **rodada única**, 1 impostor (2 com 7 ou mais jogadores, IMP-01.2);
+  - duração **"Dinâmica"** (IMP-01.10), 1 impostor;
   - impostor **sem dica** e **pode adivinhar**;
   - **mostrar as palavras possíveis** ligado (IMP-01.12): "Ver palavras possíveis" na rodada e palpite escolhido na lista;
   - timer de **8 minutos**; pontos 1 (inocentes) e 2 (impostor).
@@ -50,7 +50,7 @@ Decisões de Yuiti em 2026-12-06:
 - 1 espião por padrão, 2 a partir de 7 jogadores; mínimo de 4 jogadores.
 - Cada jogador recebe **só o lugar**, sem função ou personagem.
 - O espião pode adivinhar **a qualquer momento**, escolhendo o lugar numa lista, e o app confere sozinho.
-- Rodada única, votação aberta ou fechada, pontos 1 (inocentes) e 2 (espião).
+- Votação aberta ou fechada, pontos 1 (inocentes) e 2 (espião). Duração "Dinâmica" (IMP-01.10), decidida em 2026-12-17.
 - O Local secreto **não é um jogo novo**: é o Impostor com ajustes de configuração, guardados no preset "Local secreto" (2026-12-10: preset de exemplo editável, RF-10.9).
 
 Decisões da implementação (2026-12-06), a validar:

@@ -7,7 +7,12 @@ import { ThemedText } from '@/components/themed-text';
 import { GuessFromList } from '@/components/impostor/word-list';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
-import { canUndo, type ImpostorGame, type ImpostorNotice } from '@/domain/impostor';
+import {
+  asksForAnotherRound,
+  canUndo,
+  type ImpostorGame,
+  type ImpostorNotice,
+} from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -19,6 +24,8 @@ type EliminationProps = {
   /** IMP-05.4: resposta do "acertou a palavra?" (só na fase `guess`). */
   onAnswerGuess: (correct: boolean) => void;
   onContinue: () => void;
+  /** IMP-01.10: "Encerrar" no "Mais uma rodada?" da duração dinâmica. */
+  onEndByGroup: () => void;
   /** IMP-06.4 */
   onUndo: () => void;
 };
@@ -34,6 +41,7 @@ export function Elimination({
   colors,
   onAnswerGuess,
   onContinue,
+  onEndByGroup,
   onUndo,
 }: EliminationProps) {
   const theme = useTheme();
@@ -108,6 +116,23 @@ export function Elimination({
               />
             </>
           )}
+        </>
+      ) : asksForAnotherRound(game) ? (
+        <>
+          {/* IMP-01.10: o grupo combina em voz alta e quem está com o celular toca. */}
+          <ThemedText type="subtitle" style={styles.center}>
+            Mais uma rodada?
+          </ThemedText>
+          <ThemedText themeColor="textSecondary">
+            Se o grupo encerrar agora, os impostores vencem.
+          </ThemedText>
+          <PrimaryButton icon="arrow-right-circle" label="Mais uma rodada" onPress={onContinue} />
+          <PrimaryButton
+            icon={ACTION_ICONS.encerrar}
+            label="Encerrar"
+            variant="secondary"
+            onPress={onEndByGroup}
+          />
         </>
       ) : (
         <PrimaryButton

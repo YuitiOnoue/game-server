@@ -14,6 +14,7 @@ import {
   confirmReveal,
   createGame,
   dismissNotice,
+  endByGroup,
   guessDuringRound,
   type GuessError,
   normalizeConfig,
@@ -256,6 +257,11 @@ export function dismissImpostorNotice(db: Database, gameId: number): ImpostorGam
       tx.update(impostorGames).set({ state: next }).where(eq(impostorGames.id, gameId)).run();
     return next;
   });
+}
+
+/** IMP-01.10: "Encerrar" no "Mais uma rodada?" da duração dinâmica: os impostores vencem. */
+export function endImpostorByGroup(db: Database, gameId: number): ImpostorGame {
+  return updateImpostorGame(db, gameId, endByGroup);
 }
 
 /** Encerra a partida sem resultado. */

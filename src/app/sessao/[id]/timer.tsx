@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -11,6 +11,7 @@ import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
+import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ChessClockView } from '@/components/timer/chess-clock-view';
@@ -18,11 +19,14 @@ import { PlayerClockView } from '@/components/timer/player-clock-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { getTimer, saveTimer } from '@/db/timer-repository';
+import { useLastDraw } from '@/db/use-last-draw';
 import { createChessClock, type ChessClock } from '@/domain/chess-clock';
 import { shuffle } from '@/domain/random';
 import {
   CHESS_PRESETS,
+  countFilledTeams,
   createPlayerClock,
+  createTeamClock,
   formatSeconds,
   formatTimeControl,
   MAX_CHESS_INCREMENT,
@@ -36,17 +40,23 @@ import {
   type TimerSettings,
 } from '@/domain/timer';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
-import { usePlayerColors } from '@/hooks/use-player-colors';
+import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 const MODES: SegmentOption<TimerMode>[] = [
   { value: 'turn', label: 'Por turno' },
   { value: 'player', label: 'Por jogador' },
+  { value: 'team', label: 'Por time' },
   { value: 'chess', label: 'Relógio de xadrez' },
 ];
 
 const ORDER: SegmentOption<PlayerOrder>[] = [
   { value: 'list', label: 'Ordem da lista' },
+  { value: 'shuffle', label: 'Sortear' },
+];
+
+const TEAM_ORDER: SegmentOption<PlayerOrder>[] = [
+  { value: 'list', label: 'Ordem dos times' },
   { value: 'shuffle', label: 'Sortear' },
 ];
 
@@ -56,13 +66,16 @@ const PRESETS: SegmentOption<string>[] = CHESS_PRESETS.map((control) => ({
   accessibilityLabel: `${control.baseSeconds / 60} minutos mais ${control.incrementSeconds} segundos`,
 }));
 
-/** Timer da sessão (RF-04): por turno, por jogador ou relógio de xadrez. */
+/** Timer da sessão (RF-04): por turno, por jogador, por time ou relógio de xadrez. */
 export default function TimerScreen() {
   const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
+  const teamColor = usePlayerPalette();
+  // RF-04.16: o modo por time usa os times do último sorteio (RF-02.9).
+  const lastDraw = useLastDraw(db, sessionId);
   const [saved] = useState(() => getTimer(db, sessionId));
   const [settings, setSettings] = useState<TimerSettings>(saved.settings);
   const [clock, setClock] = useState<PlayerClock | null>(saved.clock);
@@ -94,6 +107,26 @@ export default function TimerScreen() {
     const ordered = settings.playerOrder === 'shuffle' ? shuffle(players, Math.random) : players;
     updateClock(createPlayerClock(ordered, settings.seconds, settings.resetOnPass));
   };
+
+  const startTeamClock = () => {
+    if (!lastDraw) return;
+    const teams = lastDraw.teams.map((team) => team.map((m) => ({ id: m.playerId, name: m.name })));
+    const order = settings.playerOrder === 'shuffle' ? shuffle : undefined;
+    updateClock(
+      createTeamClock(
+        teams,
+        settings.seconds,
+        settings.resetOnPass,
+        order && ((list) => order(list, Math.random)),
+      ),
+    );
+  };
+
+  // RF-05.14: no relógio por time, cada time aparece com a cor dele.
+  const clockColors =
+    clock?.kind === 'team'
+      ? Object.fromEntries(clock.players.map((team) => [team.id, teamColor(team.id)]))
+      : colors;
 
   // RF-04.10: o relógio de xadrez ocupa a tela toda, sem rolagem.
   if (settings.mode === 'chess' && chessClock) {
@@ -142,11 +175,21 @@ export default function TimerScreen() {
         ) : clock ? (
           <PlayerClockView
             clock={clock}
-            colors={colors}
+            colors={clockColors}
             alert={settings.alert}
             onChange={updateClock}
             onNew={() => updateClock(null)}
           />
+        ) : settings.mode === 'team' ? (
+          <>
+            {settingsCard}
+            <NewTeamClock
+              sessionId={sessionId}
+              settings={settings}
+              teams={lastDraw?.teams ?? null}
+              onStart={startTeamClock}
+            />
+          </>
         ) : (
           <>
             {settingsCard}
@@ -222,19 +265,27 @@ function Settings({
       ) : (
         <>
           <ThemedText type="smallBold">
-            {settings.mode === 'turn' ? 'Tempo de cada turno' : 'Tempo total de cada jogador'}
+            {settings.mode === 'turn'
+              ? 'Tempo de cada turno'
+              : settings.mode === 'team'
+                ? 'Tempo total de cada time'
+                : 'Tempo total de cada jogador'}
           </ThemedText>
           <DurationStepper value={settings.seconds} onChange={(seconds) => onChange({ seconds })} />
         </>
       )}
-      {settings.mode === 'player' && (
+      {(settings.mode === 'player' || settings.mode === 'team') && (
         <>
-          <ThemedText type="smallBold">Ordem dos jogadores</ThemedText>
+          <ThemedText type="smallBold">
+            {settings.mode === 'team' ? 'Ordem dos times' : 'Ordem dos jogadores'}
+          </ThemedText>
           <SegmentedControl<PlayerOrder>
-            options={ORDER}
+            options={settings.mode === 'team' ? TEAM_ORDER : ORDER}
             value={settings.playerOrder}
             onChange={(playerOrder) => onChange({ playerOrder })}
-            accessibilityLabel="Ordem dos jogadores"
+            accessibilityLabel={
+              settings.mode === 'team' ? 'Ordem dos times' : 'Ordem dos jogadores'
+            }
           />
           <CheckboxRow
             label="Resetar o tempo ao passar a vez"
@@ -280,6 +331,56 @@ function NewPlayerClock({
         text={`Cada jogador tem ${formatSeconds(settings.seconds)}, ${order}. Toque em "Próximo" ao terminar a sua vez. ${reset}`}
       />
       <PrimaryButton label="Começar relógio" icon="play" onPress={onStart} />
+    </>
+  );
+}
+
+/**
+ * RF-04.16: mostra os times do último sorteio antes de começar. Sem sorteio (ou com
+ * menos de 2 times com jogadores), oferece "Sortear times", que volta para o Timer.
+ */
+function NewTeamClock({
+  sessionId,
+  settings,
+  teams,
+  onStart,
+}: {
+  sessionId: number;
+  settings: TimerSettings;
+  teams: readonly { playerId: number; name: string }[][] | null;
+  onStart: () => void;
+}) {
+  const playerColors = usePlayerColors(sessionId);
+  const drawTeams = () =>
+    router.push({
+      pathname: '/sessao/[id]/sortear',
+      params: { id: String(sessionId), voltar: 'timer' },
+    });
+  if (!teams || countFilledTeams(teams) < 2) {
+    return (
+      <>
+        <Notice text="O modo por time usa os times do último sorteio. Sorteie os times e volte para cá." />
+        <PrimaryButton label="Sortear times" icon="shuffle-variant" onPress={drawTeams} />
+      </>
+    );
+  }
+  const order = settings.playerOrder === 'shuffle' ? 'em ordem sorteada' : 'na ordem dos times';
+  const reset = settings.resetOnPass
+    ? 'O tempo volta ao início a cada vez.'
+    : 'O tempo que sobra fica para a próxima vez.';
+  return (
+    <>
+      <Notice
+        text={`Cada time tem ${formatSeconds(settings.seconds)}, ${order}. Toque em "Próximo" ao terminar a vez do time. ${reset}`}
+      />
+      <TeamList teams={teams} playerColors={playerColors} variant="compact" />
+      <PrimaryButton label="Começar relógio" icon="play" onPress={onStart} />
+      <PrimaryButton
+        label="Sortear outros times"
+        icon="shuffle-variant"
+        variant="secondary"
+        onPress={drawTeams}
+      />
     </>
   );
 }
