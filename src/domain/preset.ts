@@ -248,6 +248,8 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
           win: { winner: 'highest', end: { type: 'score', target: 12 } },
           tie: 'draw',
         },
+        // RF-05.13 ligado nos presets de exemplo de cartas (migração 0026).
+        adjustOnClose: true,
         shortcuts: [],
       },
       order: 'list',
@@ -266,6 +268,8 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
           win: { winner: 'highest', end: { type: 'score', target: 3000 } },
           tie: 'draw',
         },
+        // RF-05.13 ligado nos presets de exemplo de cartas (migração 0026).
+        adjustOnClose: true,
         shortcuts: [],
       },
       order: 'list',
@@ -284,6 +288,8 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
           win: { winner: 'lowest', end: { type: 'score', target: 100 } },
           tie: 'draw',
         },
+        // RF-05.13 ligado nos presets de exemplo de cartas (migração 0026).
+        adjustOnClose: true,
         shortcuts: [],
       },
       order: 'list',

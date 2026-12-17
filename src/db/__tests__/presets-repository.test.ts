@@ -1,6 +1,10 @@
 /**
  * @jest-environment node
  */
+import { sql } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import {
   FREE_MATCH_CONFIG,
   EXAMPLE_PRESETS,
@@ -199,4 +203,39 @@ it('preserva configuração e visibilidade da Fodinha ao editar, duplicar e impo
   const imported = importPreset(db, 'Outra', edited);
   for (const id of [copy, imported.id])
     expect(getPreset(db, id)).toMatchObject({ config: edited, hidden: false });
+});
+
+it('a migração liga o RF-05.13 só nos exemplos Truco, Tranca e Copas sem edição (RF-10.6)', () => {
+  const byName = (name: string) => listPresets(db).find((p) => p.name === name)!;
+  // Volta os três ao exemplo de antes da migração, sem a opção.
+  for (const name of ['Truco', 'Tranca', 'Copas']) {
+    const { id, config } = byName(name);
+    const { adjustOnClose: _, ...match } = config.match;
+    expect(updatePreset(db, id, name, { ...config, match }).ok).toBe(true);
+  }
+  // Copas editado pelo usuário: meta trocada para 50.
+  const copas = byName('Copas');
+  const edited = {
+    ...copas.config,
+    match: {
+      ...copas.config.match,
+      scoring: {
+        ...copas.config.match.scoring,
+        win: { winner: 'lowest' as const, end: { type: 'score' as const, target: 50 } },
+      },
+    },
+  };
+  expect(updatePreset(db, copas.id, 'Copas', edited).ok).toBe(true);
+  const mimica = byName('Mímica').config;
+
+  const migration = readFileSync(
+    resolve(__dirname, '../../../drizzle/0026_presets_ajuste_fechar.sql'),
+    'utf8',
+  );
+  db.run(sql.raw(migration));
+
+  expect(byName('Truco').config.match.adjustOnClose).toBe(true);
+  expect(byName('Tranca').config.match.adjustOnClose).toBe(true);
+  expect(byName('Copas').config).toEqual(edited);
+  expect(byName('Mímica').config).toEqual(mimica);
 });
