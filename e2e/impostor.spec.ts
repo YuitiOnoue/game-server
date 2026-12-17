@@ -182,7 +182,9 @@ async function startGame(
   options: { multi?: number; timer?: boolean; dynamic?: boolean } = {},
 ): Promise<string[]> {
   await openImpostor(page);
-  if (options.dynamic) await page.getByRole('radio', { name: 'Dinâmica' }).click();
+  // IMP-01.10: a Dinâmica é o padrão; sem opção, a partida é de rodada única.
+  if (!options.dynamic && !options.multi)
+    await page.getByRole('radio', { name: 'Rodada única' }).click();
   if (options.multi) {
     if (!options.dynamic) await page.getByRole('radio', { name: 'Várias rodadas' }).click();
     for (let i = 1; i < options.multi; i++)

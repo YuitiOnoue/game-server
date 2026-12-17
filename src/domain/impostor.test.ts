@@ -50,7 +50,7 @@ import {
 import { seededRandom } from './random';
 
 const PLAYERS = [1, 2, 3, 4, 5, 6, 7];
-const master: ImpostorConfig = { ...DEFAULT_IMPOSTOR_CONFIG, masterId: 1 };
+const master: ImpostorConfig = { ...DEFAULT_IMPOSTOR_CONFIG, length: 'single', masterId: 1 };
 const multi: ImpostorConfig = { ...master, length: 'multi', impostorCount: 2 };
 const word = { text: 'Praia', hint: 'Verão', authorId: null };
 const rnd = seededRandom(7);
@@ -571,6 +571,7 @@ describe('lista de palavras e rodada única com 2 (IMP-01.2, IMP-01.12, LOC-09)'
   const seven = [1, 2, 3, 4, 5, 6, 7];
   const dictionary = {
     ...DEFAULT_IMPOSTOR_CONFIG,
+    length: 'single' as const,
     wordSource: 'dictionary' as const,
     impostorGetsHint: false,
   };
@@ -637,6 +638,7 @@ describe('preset do Impostor (RF-10.9)', () => {
   it('guarda a configuração sem o mestre e dentro dos limites', () => {
     const config = normalizePresetImpostorConfig({
       ...DEFAULT_IMPOSTOR_CONFIG,
+      length: 'single',
       masterId: 3,
       impostorCount: 9,
       timer: { enabled: true, seconds: 5 },

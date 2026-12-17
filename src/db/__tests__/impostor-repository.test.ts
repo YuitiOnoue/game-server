@@ -156,7 +156,11 @@ describe('rodadas e votação (IMP-04, IMP-05, IMP-06)', () => {
   let id: number;
   let impostor: number;
   beforeEach(() => {
-    saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+    saveImpostorConfig(db, sessionId, {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      length: 'single',
+      masterId: ids[0],
+    });
     id = startImpostorGame(db, sessionId, word, seededRandom(3));
     for (let i = 0; i < 3; i++) confirmImpostorReveal(db, id);
     impostor = impostorGameByIdQuery(db, id).get()!.state.impostors[0];

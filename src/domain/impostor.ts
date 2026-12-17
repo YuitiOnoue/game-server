@@ -30,7 +30,7 @@ export type ImpostorConfig = {
   masterId: PlayerId | null;
   /** IMP-01.11: categoria do dicionário (RF-08); `null` = todas, sorteada ao acaso. */
   dictionaryCategory: string | null;
-  /** IMP-01.10: rodada única (padrão), várias rodadas ou dinâmica. */
+  /** IMP-01.10: dinâmica (padrão), rodada única ou várias rodadas. */
   length: GameLength;
   /** IMP-01.2: na rodada única, no máximo 2, e 2 só com 7 ou mais participantes. */
   impostorCount: number;
@@ -55,7 +55,7 @@ export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
   wordSource: 'master',
   masterId: null,
   dictionaryCategory: null,
-  length: 'single',
+  length: 'dynamic',
   impostorCount: 1,
   impostorGetsHint: true,
   impostorCanGuess: true,
@@ -182,7 +182,8 @@ function lengthOf(saved: Partial<ImpostorConfig> | null | undefined): GameLength
   const length = saved?.length;
   if (length === 'dynamic') return 'dynamic';
   if (length === 'multi') return (saved as SharedLength).dynamic === true ? 'dynamic' : 'multi';
-  return 'single';
+  if (length === 'single') return 'single';
+  return DEFAULT_IMPOSTOR_CONFIG.length;
 }
 
 type SharedLength = { dynamic?: unknown };

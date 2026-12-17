@@ -83,7 +83,6 @@ export default function PresetEditorScreen() {
   // RF-10.9: o tipo só é escolhido ao criar; depois fica fixo.
   const [kind, setKind] = useState<PresetKind>(presetKindOf(base));
   const [impostor, setImpostor] = useState<ImpostorPresetConfig>(() =>
-    // IMP-01.10: um preset novo do Impostor começa com a duração "Dinâmica".
     normalizePresetImpostorConfig(base.impostor ?? defaultImpostorPresetConfig().impostor),
   );
   const [fodinha, setFodinha] = useState(base.fodinha ?? DEFAULT_FODINHA_PRESET);

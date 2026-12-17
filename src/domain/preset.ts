@@ -179,15 +179,9 @@ export function normalizePresetConfig(
   };
 }
 
-/**
- * Configuração nova de preset do Impostor (RF-10.9): o padrão do jogo, com a duração
- * "Dinâmica" (IMP-01.10).
- */
+/** Configuração nova de preset do Impostor (RF-10.9), com o padrão do jogo. */
 export function defaultImpostorPresetConfig(): PresetConfig {
-  return {
-    ...DEFAULT_PRESET_CONFIG,
-    impostor: normalizePresetImpostorConfig({ length: 'dynamic' }),
-  };
+  return { ...DEFAULT_PRESET_CONFIG, impostor: normalizePresetImpostorConfig(null) };
 }
 
 /**
