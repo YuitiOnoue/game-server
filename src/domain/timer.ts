@@ -1,8 +1,10 @@
 /**
- * Timer (RF-04): tempo fixo por turno e tempo total por jogador. O relógio de xadrez
+ * Timer (RF-04): tempo fixo por turno e tempo total por jogador ou por time. O relógio de xadrez
  * de dois lados fica em `chess-clock.ts`.
  * Regras puras, sem relógio: quem chama informa a hora (`now`, em ms).
  */
+
+import { teamName } from './teams';
 
 /** Duração como "m:ss". */
 export function formatSeconds(total: number): string {
@@ -31,10 +33,10 @@ export function stepDuration(seconds: number, direction: 1 | -1): number {
 /** RF-04.3: alerta ao zerar, som e vibração configuráveis. */
 export type TimerAlert = { vibrate: boolean; sound: boolean };
 
-/** RF-04.1 por turno, RF-04.2 por jogador, RF-04.10 relógio de xadrez. */
-export type TimerMode = 'turn' | 'player' | 'chess';
+/** RF-04.1 por turno, RF-04.2 por jogador, RF-04.16 por time, RF-04.10 relógio de xadrez. */
+export type TimerMode = 'turn' | 'player' | 'team' | 'chess';
 
-/** RF-04.11: ordem dos jogadores no modo por jogador. */
+/** RF-04.11: ordem dos jogadores (ou dos times, RF-04.16) nos modos por jogador e por time. */
 export type PlayerOrder = 'list' | 'shuffle';
 
 /** RF-04.12: tempo total e incremento (Fischer) de cada lado, em segundos. */
@@ -43,7 +45,7 @@ export type ChessTimeControl = { baseSeconds: number; incrementSeconds: number }
 /** Configuração da tela Timer, salva na sessão. */
 export type TimerSettings = {
   mode: TimerMode;
-  /** Duração por turno (modo por turno) ou tempo de cada jogador (modo por jogador). */
+  /** Duração por turno (modo por turno) ou tempo de cada jogador ou time. */
   seconds: number;
   alert: TimerAlert;
   playerOrder: PlayerOrder;
@@ -106,7 +108,7 @@ export function normalizeTimerSettings(
   const mode = saved?.mode;
   const minutes = (saved?.chess?.baseSeconds ?? d.chess.baseSeconds) / 60;
   return {
-    mode: mode === 'player' || mode === 'chess' ? mode : 'turn',
+    mode: mode === 'player' || mode === 'team' || mode === 'chess' ? mode : 'turn',
     seconds: clamp(saved?.seconds ?? d.seconds, MIN_TIMER_SECONDS, MAX_TIMER_SECONDS),
     alert: { ...d.alert, ...saved?.alert },
     playerOrder: saved?.playerOrder === 'shuffle' ? 'shuffle' : 'list',
@@ -129,10 +131,22 @@ export function normalizeTimerSettings(
 export type MatchTimer = { seconds: number; onExpire: 'alert' | 'pass'; alert: TimerAlert };
 
 // ---------------------------------------------------------------------------
-// Tempo por jogador (RF-04.2, RF-04.7, RF-04.11)
+// Tempo por jogador (RF-04.2, RF-04.7, RF-04.11) e por time (RF-04.16)
+
+/**
+ * Quem tem um relógio: um jogador ou, no modo por time (RF-04.16), um time. No time,
+ * `id` é o índice do time no sorteio (para o nome e a cor, RF-05.14) e `members` são
+ * os jogadores dele no momento em que o relógio começou.
+ */
+export type ClockParticipant = {
+  id: number;
+  name: string;
+  members?: { id: number; name: string }[];
+};
 
 export type PlayerClock = {
-  players: { id: number; name: string }[];
+  /** Jogadores ou, no modo por time, os times, na ordem da vez. */
+  players: ClockParticipant[];
   /** Tempo restante de cada jogador, sem contar o trecho que está correndo. */
   remainingMs: number[];
   /** Índice do jogador da vez. */
@@ -147,16 +161,20 @@ export type PlayerClock = {
   totalMs: number;
   /** RF-04.11: quem passa a vez volta ao tempo inicial. */
   resetOnPass: boolean;
+  /** RF-04.16: o relógio é dos times do último sorteio. Ausente = por jogador. */
+  kind?: 'team';
 };
 
 /** Relógio novo, pausado, com o mesmo tempo para todos, na ordem dada. */
 export function createPlayerClock(
-  players: readonly { id: number; name: string }[],
+  players: readonly ClockParticipant[],
   seconds: number,
   resetOnPass = false,
 ): PlayerClock {
   return {
-    players: players.map((p) => ({ id: p.id, name: p.name })),
+    players: players.map((p) =>
+      p.members ? { id: p.id, name: p.name, members: p.members } : { id: p.id, name: p.name },
+    ),
     remainingMs: players.map(() => seconds * 1000),
     current: 0,
     runningSince: null,
@@ -165,6 +183,36 @@ export function createPlayerClock(
     totalMs: seconds * 1000,
     resetOnPass,
   };
+}
+
+/**
+ * RF-04.16: relógio novo com um tempo total por time, pausado. `teams` são os times
+ * do último sorteio, na ordem do sorteio; times vazios ficam de fora, mas cada time
+ * guarda o seu índice original (nome e cor iguais aos do sorteio).
+ */
+export function createTeamClock(
+  teams: readonly (readonly { id: number; name: string }[])[],
+  seconds: number,
+  resetOnPass = false,
+  order: (teams: ClockParticipant[]) => ClockParticipant[] = (list) => list,
+): PlayerClock {
+  const participants = teams.flatMap((members, index) =>
+    members.length > 0
+      ? [
+          {
+            id: index,
+            name: teamName(index),
+            members: members.map((m) => ({ id: m.id, name: m.name })),
+          },
+        ]
+      : [],
+  );
+  return { ...createPlayerClock(order(participants), seconds, resetOnPass), kind: 'team' };
+}
+
+/** Times com pelo menos um jogador (o modo por time precisa de 2, RF-04.16). */
+export function countFilledTeams(teams: readonly (readonly unknown[])[]): number {
+  return teams.filter((team) => team.length > 0).length;
 }
 
 /** Tempo que falta para o jogador `index` agora. */
