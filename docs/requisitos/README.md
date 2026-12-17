@@ -114,6 +114,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-16 | Sorteio de personagens | [personagens.md](funcionalidades/personagens.md) | — | Implementado (em validação) |
 | RF-17 | Campainha offline | [campainha.md](funcionalidades/campainha.md) | 4 | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
+| IMP-01.10 | Duração do jogo (Dinâmica) | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Concluído |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Preset "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |

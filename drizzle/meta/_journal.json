@@ -183,6 +183,13 @@
       "when": 1797305774829,
       "tag": "0025_dice_roll_kind",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797477434914,
+      "tag": "0026_local_secreto_dinamica",
+      "breakpoints": true
     }
   ]
 }

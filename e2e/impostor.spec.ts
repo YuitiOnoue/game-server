@@ -179,11 +179,14 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
 async function startGame(
   page: Page,
   participants: string[],
-  options: { multi?: number; timer?: boolean } = {},
+  options: { multi?: number; timer?: boolean; dynamic?: boolean } = {},
 ): Promise<string[]> {
   await openImpostor(page);
+  // IMP-01.10: a Dinâmica é o padrão; sem opção, a partida é de rodada única.
+  if (!options.dynamic && !options.multi)
+    await page.getByRole('radio', { name: 'Rodada única' }).click();
   if (options.multi) {
-    await page.getByRole('radio', { name: 'Várias rodadas' }).click();
+    if (!options.dynamic) await page.getByRole('radio', { name: 'Várias rodadas' }).click();
     for (let i = 1; i < options.multi; i++)
       await page.getByLabel('Aumentar número de impostores').click();
   }
@@ -304,6 +307,35 @@ test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () =
     await button(page, 'Acertou').click();
     await expect(visibleText(page, 'Os impostores venceram!')).toBeVisible();
     await expect(visibleText(page, `${impostors[1]} (impostor) acertou a palavra`)).toBeVisible();
+  });
+});
+
+test.describe('Impostor: duração dinâmica (IMP-01.10)', () => {
+  test('o grupo pede mais uma rodada e depois encerra: os impostores vencem', async ({ page }) => {
+    const participants = ['Bruno', 'Carla', 'Davi', 'Edu'];
+    await openHome(page);
+    await createSession(page, 'Noite', ['Ana', ...participants]);
+    const [impostor] = await startGame(page, participants, { dynamic: true, timer: false });
+    const innocent = participants.find((n) => n !== impostor)!;
+
+    await expect(visibleText(page, 'Rodada 1')).toBeVisible();
+    await vote(page, 'Ninguém foi eliminado');
+    await expect(visibleText(page, 'Mais uma rodada?')).toBeVisible();
+    await expect(button(page, 'Próxima rodada')).toHaveCount(0);
+    await button(page, 'Mais uma rodada').click();
+    await expect(visibleText(page, 'Rodada 2')).toBeVisible();
+
+    await vote(page, innocent);
+    await expect(visibleText(page, 'Não era impostor')).toBeVisible();
+    await button(page, 'Encerrar').click();
+    await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
+    await expect(visibleText(page, 'O grupo encerrou sem pegar o impostor')).toBeVisible();
+
+    // IMP-06.4: desfazer volta para a pergunta.
+    await button(page, 'Desfazer última marcação').click();
+    await expect(visibleText(page, 'Mais uma rodada?')).toBeVisible();
+    await button(page, 'Mais uma rodada').click();
+    await expect(visibleText(page, 'Rodada 3')).toBeVisible();
   });
 });
 
