@@ -41,6 +41,7 @@ import {
 import {
   DEFAULT_FODINHA_PRESET,
   DEFAULT_PRESET_CONFIG,
+  defaultImpostorPresetConfig,
   MAX_PRESET_NAME,
   presetKindOf,
   presetNameErrorMessage,
@@ -82,7 +83,7 @@ export default function PresetEditorScreen() {
   // RF-10.9: o tipo só é escolhido ao criar; depois fica fixo.
   const [kind, setKind] = useState<PresetKind>(presetKindOf(base));
   const [impostor, setImpostor] = useState<ImpostorPresetConfig>(() =>
-    normalizePresetImpostorConfig(base.impostor),
+    normalizePresetImpostorConfig(base.impostor ?? defaultImpostorPresetConfig().impostor),
   );
   const [fodinha, setFodinha] = useState(base.fodinha ?? DEFAULT_FODINHA_PRESET);
   const categories = useImpostorCategories(impostor.impostorGetsHint);

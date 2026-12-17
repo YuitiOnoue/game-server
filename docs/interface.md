@@ -48,7 +48,7 @@ Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Ad
 
 ### T4. Jogo em andamento
 
-Partida, Fodinha, Impostor, Relógio de xadrez, Timer por jogador.
+Partida, Fodinha, Impostor, Relógio de xadrez, Timer por jogador e por time.
 
 - **Cabeçalho:** nome do jogo; à direita os ícones de consulta (Evolução do placar, Rodadas). A tela fica ligada (`KeepAwake`, RNF-07).
 - **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
@@ -76,7 +76,7 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
 
 - **Cabeçalho:** "Sala" e o código.
-- **Corpo:** uma coisa por vez, em letra grande: a lista de nomes como botões `secondary` ("Quem é você?"), ou o nome do jogador em destaque com o que esperar. Esperando a rede ou o host, um indicador girando e o aviso.
+- **Corpo:** uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o nome do jogador em destaque com o que esperar. Esperando a rede ou o host, um indicador girando e o aviso.
 - **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
 
 ### Passe o celular

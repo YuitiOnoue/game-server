@@ -44,6 +44,8 @@ export const ACTION_ICONS = {
   exportar: 'download',
   importar: 'upload',
   salaOnline: 'access-point',
+  /** Copiar o link de convite da sala online (RF-14.2). */
+  copiar: 'content-copy',
   /** Mostrar neste celular o que ia para o aparelho de um jogador da sala online (IMP-10). */
   mostrarNesteCelular: 'cellphone',
 } as const satisfies Record<string, ButtonIconName>;

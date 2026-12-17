@@ -1,0 +1,3 @@
+-- LOC-09.2, IMP-01.10: o preset de exemplo "Local secreto" passa a usar a duração "Dinâmica".
+-- Só muda o preset que ainda está como a migração 0020 o criou (rodada única); um preset editado fica como está.
+UPDATE `presets` SET `config` = replace(`config`, '"length":"single"', '"length":"dynamic"') WHERE lower(`name`) = 'local secreto' AND `config` = '{"order":"list","impostor":{"wordSource":"dictionary","dictionaryCategory":"Lugares","length":"single","impostorCount":1,"impostorGetsHint":false,"impostorCanGuess":true,"voting":"open","timer":{"enabled":true,"seconds":480},"points":{"innocents":1,"impostors":2},"wordList":true}}';

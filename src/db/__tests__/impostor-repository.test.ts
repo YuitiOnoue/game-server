@@ -10,6 +10,7 @@ import {
   cancelImpostorGame,
   confirmImpostorReveal,
   dismissImpostorNotice,
+  endImpostorByGroup,
   guessImpostorDuringRound,
   impostorGameByIdQuery,
   ImpostorError,
@@ -127,11 +128,39 @@ it('encerrar sem resultado libera uma nova partida', () => {
   expect(startImpostorGame(db, sessionId, word)).toBeGreaterThan(id);
 });
 
+it('"Encerrar" na duração dinâmica dá vitória aos impostores e pode ser desfeito (IMP-01.10)', () => {
+  saveImpostorConfig(db, sessionId, {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'players',
+    length: 'dynamic',
+  });
+  const id = startImpostorGame(db, sessionId, word, seededRandom(3));
+  for (let i = 0; i < 4; i++) confirmImpostorReveal(db, id);
+  const { impostors } = impostorGameByIdQuery(db, id).get()!.state;
+  voteImpostor(
+    db,
+    id,
+    ids.find((p) => !impostors.includes(p))!,
+  );
+  endImpostorByGroup(db, id);
+  let row = impostorGameByIdQuery(db, id).get()!;
+  expect(row.status).toBe('finished');
+  expect(row.state.result).toEqual({ winner: 'impostors', reason: 'groupEnded' });
+  undoImpostor(db, id);
+  row = impostorGameByIdQuery(db, id).get()!;
+  expect(row.status).toBe('playing');
+  expect(row.state.notice).not.toBeNull();
+});
+
 describe('rodadas e votação (IMP-04, IMP-05, IMP-06)', () => {
   let id: number;
   let impostor: number;
   beforeEach(() => {
-    saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+    saveImpostorConfig(db, sessionId, {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      length: 'single',
+      masterId: ids[0],
+    });
     id = startImpostorGame(db, sessionId, word, seededRandom(3));
     for (let i = 0; i < 3; i++) confirmImpostorReveal(db, id);
     impostor = impostorGameByIdQuery(db, id).get()!.state.impostors[0];
