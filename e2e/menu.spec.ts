@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.describe('Menu da sessão em abas (RF-01.13)', () => {
-  test('separa Jogar, Ferramentas e Sessão e abre o histórico de jogadas', async ({ page }) => {
+  test('separa Jogar, Ferramentas e Sessão, sem histórico de jogadas no menu', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Domingo', ['Ana', 'Bruno', 'Carla']);
 
@@ -27,12 +27,13 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     }
     await expect(visibleText(page, 'Nova partida')).toHaveCount(0);
 
-    // O histórico de jogadas (RF-06.11) também abre pelo menu.
-    await visibleText(page, 'Histórico de jogadas').click();
-    await expect(visibleText(page, 'Nenhuma jogada nesta sessão ainda.')).toBeVisible();
-    await page.goBack();
+    // O histórico fica só no topo de Dados e moeda e da Roleta (RF-06.11).
+    await expect(visibleText(page, 'Histórico de jogadas')).toHaveCount(0);
 
     // A aba escolhida continua ao voltar.
+    await visibleText(page, 'Roleta').click();
+    await expect(page).toHaveURL(/\/roleta(?:\?|$)/);
+    await page.goBack();
     await expect(page.getByRole('tab', { name: 'Ferramentas', selected: true })).toBeVisible();
 
     await openMenuTab(page, 'Sessão');

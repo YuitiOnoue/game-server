@@ -111,17 +111,22 @@ export default function WheelScreen() {
     setSpinning(true);
     setResult(null);
     // O resultado vai para o histórico da sessão (RF-06.11) e, sem reposição, sai da roleta.
-    saveRoll(db, sessionId, {
-      groups: [
-        {
-          label: `Roleta (${sourceName})`,
-          values: [picked.name],
-          summable: false,
-          ...(picked.id !== undefined && { playerIds: [picked.id] }),
-        },
-      ],
-      total: null,
-    });
+    saveRoll(
+      db,
+      sessionId,
+      {
+        groups: [
+          {
+            label: `Roleta (${sourceName})`,
+            values: [picked.name],
+            summable: false,
+            ...(picked.id !== undefined && { playerIds: [picked.id] }),
+          },
+        ],
+        total: null,
+      },
+      'wheel',
+    );
     if (state.withoutReplacement)
       saveWheelState(db, sessionId, { removed: [...state.removed, picked.name] });
     timeout.current = setTimeout(() => {
@@ -160,15 +165,15 @@ export default function WheelScreen() {
       <Stack.Screen
         options={{
           title: 'Roleta',
-          // Histórico de jogadas como ícone no topo (RF-06.11).
+          // Histórico só dos giros da roleta, como ícone no topo (RF-06.11).
           headerRight: () => (
             <HeaderIconButton
               icon="history"
-              accessibilityLabel="Histórico de jogadas"
+              accessibilityLabel="Histórico da roleta"
               onPress={() =>
                 router.push({
                   pathname: '/sessao/[id]/historico',
-                  params: { id: String(sessionId) },
+                  params: { id: String(sessionId), tipo: 'roleta' },
                 })
               }
             />
