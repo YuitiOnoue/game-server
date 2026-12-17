@@ -1,3 +1,3 @@
 tipo: feat
 
-- Digite seu nome ao entrar na sala online.
+- Na sala online, escolha seu nome na lista ou digite um nome novo.

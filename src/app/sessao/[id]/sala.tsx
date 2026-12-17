@@ -90,11 +90,12 @@ export default function SalaOnlineScreen() {
           <>
             <ThemedText>
               Cada jogador pode usar o próprio celular para ver os segredos e votar. Os convidados
-              entram pelo navegador com o QR code ou o código e digitam o próprio nome.
+              entram pelo navegador com o QR code ou o código, escolhem o próprio nome na lista ou
+              digitam um nome novo.
             </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Precisa de internet em todos os aparelhos. Cadastre aqui só quem joga neste celular,
-              inclusive você.
+              Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
+              neste celular.
             </ThemedText>
             <SegmentedControl<number>
               label="Quem é você?"
@@ -196,8 +197,8 @@ export default function SalaOnlineScreen() {
               <Notice
                 text={
                   escolhendo(aberta.lobby) === 1
-                    ? '1 aparelho digitando o nome.'
-                    : `${escolhendo(aberta.lobby)} aparelhos digitando o nome.`
+                    ? '1 aparelho escolhendo o nome.'
+                    : `${escolhendo(aberta.lobby)} aparelhos escolhendo o nome.`
                 }
               />
             )}

@@ -9,6 +9,7 @@ import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { PrimaryButton } from '@/components/primary-button';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
+import { useTheme } from '@/hooks/use-theme';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -36,8 +37,8 @@ const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
 };
 
 /**
- * Página do convidado no modo online (RF-14.3, RF-14.4, RF-14.9, RF-14.14): digitar o próprio
- * nome e esperar os segredos e a votação. Não abre o banco do navegador.
+ * Página do convidado no modo online (RF-14.3, RF-14.4, RF-14.9, RF-14.14): escolher um nome
+ * livre da sessão ou digitar um novo e esperar os segredos e a votação. Não abre o banco do navegador.
  */
 export default function ConvidadoScreen() {
   const params = useLocalSearchParams<{ codigo: string }>();
@@ -100,7 +101,9 @@ function Convidado({ codigo }: { codigo: string }) {
 }
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
-  if (tela.tela === 'nome') return <Entrada sala={sala} erro={tela.erro} />;
+  const colorAt = usePlayerPalette();
+  const theme = useTheme();
+  if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
   if (tela.tela !== 'espera') {
     return <ImpostorConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
   }
@@ -110,18 +113,84 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
       <ThemedText style={styles.center}>
         Aguarde. Quando um jogo tiver segredo ou votação, ele aparece aqui.
       </ThemedText>
+      <PrimaryButton
+        label={`Não sou ${tela.nome}`}
+        markerColor={tela.cor === undefined ? theme.textSecondary : colorAt(tela.cor)}
+        icon={ACTION_ICONS.cancelar}
+        variant="secondary"
+        size="medium"
+        onPress={() => sala.enviar({ acao: 'nao-sou' })}
+      />
     </>
   );
 }
 
-function Entrada({ sala, erro }: { sala: SalaConvidado; erro?: string }) {
+/** RF-14.4: escolher um jogador livre (segue nas partidas) ou digitar um nome novo. */
+function Entrada({
+  tela,
+  sala,
+}: {
+  tela: Extract<TelaConvidado, { tela: 'nome' }>;
+  sala: SalaConvidado;
+}) {
+  const colorAt = usePlayerPalette();
+  const theme = useTheme();
   const [nome, setNome] = useState('');
+  const { jogadores, erro, soLista } = tela;
   const entrar = () => {
     if (nome.trim()) sala.enviar({ acao: 'entrar', nome });
   };
   return (
     <>
-      <ThemedText type="subtitle">Seu nome</ThemedText>
+      <ThemedText type="subtitle">Quem é você?</ThemedText>
+      {jogadores.map((j) => (
+        <PrimaryButton
+          key={j.id}
+          label={j.name}
+          markerColor={j.cor === undefined ? theme.textSecondary : colorAt(j.cor)}
+          icon="account"
+          variant="secondary"
+          onPress={() => sala.enviar({ acao: 'sou', jogador: j.id })}
+        />
+      ))}
+      {soLista ? (
+        jogadores.length === 0 && (
+          <ThemedText themeColor="textSecondary">
+            Todos os nomes já estão em uso. Peça ao host para desligar o aparelho que pegou o seu
+            nome.
+          </ThemedText>
+        )
+      ) : (
+        <NomeNovo
+          nome={nome}
+          setNome={setNome}
+          erro={erro}
+          entrar={entrar}
+          temLista={jogadores.length > 0}
+        />
+      )}
+    </>
+  );
+}
+
+function NomeNovo({
+  nome,
+  setNome,
+  erro,
+  entrar,
+  temLista,
+}: {
+  nome: string;
+  setNome: (nome: string) => void;
+  erro?: string;
+  entrar: () => void;
+  temLista: boolean;
+}) {
+  return (
+    <>
+      <ThemedText type={temLista ? 'smallBold' : 'default'}>
+        {temLista ? 'Não está na lista? Digite seu nome' : 'Digite seu nome'}
+      </ThemedText>
       <TextField
         accessibilityLabel="Seu nome"
         placeholder="Digite seu nome"
@@ -145,7 +214,7 @@ function Entrada({ sala, erro }: { sala: SalaConvidado; erro?: string }) {
         onPress={entrar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Se a partida já começou, você joga a partir da próxima.
+        Nome novo: se a partida já começou, você joga a partir da próxima.
       </ThemedText>
     </>
   );

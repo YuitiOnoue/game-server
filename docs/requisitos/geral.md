@@ -167,7 +167,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as telas acima:
 
 ```
-Link do QR code (/s/<código>) ──► [Sala do convidado]: "Seu nome" ──► "Entrar" ──► espera com o nome
+Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► espera com o nome ("Não sou …")
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
 [Sala do convidado] ──► "Aguardando o host" (host caiu) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 ```

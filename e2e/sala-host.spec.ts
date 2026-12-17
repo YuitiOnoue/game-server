@@ -10,7 +10,9 @@ import { entrarComoConvidado } from './sala-helpers';
  */
 test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
 
-test('host abre a sala, vê o convidado digitar o nome, desliga e fecha', async ({ page }) => {
+test('host abre a sala, vê o convidado escolher ou digitar o nome, desliga e fecha', async ({
+  page,
+}) => {
   await openHome(page);
   await createSession(page, 'Online', ['Ana', 'Bia', 'Caio']);
   await openMenuTab(page, 'Sessão');
@@ -37,17 +39,48 @@ test('host abre a sala, vê o convidado digitar o nome, desliga e fecha', async 
   await expect(page.getByLabel('Caio: Você (host)')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Ana' })).toHaveCount(0);
 
-  // A sala não envia a lista da sessão nem permite se passar por alguém via id.
+  // RF-14.4: o convidado vê só os jogadores livres (sem o host) e pode digitar um nome novo.
+  const livres = [
+    { id: 1, name: 'Ana', cor: 0 },
+    { id: 2, name: 'Bia', cor: 1 },
+  ];
   const [convidado] = await entrarComoConvidado(codigo, 'c'.repeat(32));
-  expect(await convidado.proxima()).toEqual({ t: 'dados', dados: { tela: 'nome' } });
-  await expect(visibleText(page, '1 aparelho digitando o nome.')).toBeVisible();
-  await convidado.enviar({ t: 'enviar', dados: { acao: 'sou', jogador: 1 } });
+  expect(await convidado.proxima()).toEqual({
+    t: 'dados',
+    dados: { tela: 'nome', jogadores: livres },
+  });
+  await expect(visibleText(page, '1 aparelho escolhendo o nome.')).toBeVisible();
+  // Pedir para ser o host não liga o aparelho: a lista volta igual.
+  await convidado.enviar({ t: 'enviar', dados: { acao: 'sou', jogador: 3 } });
+  expect(await convidado.proxima()).toEqual({
+    t: 'dados',
+    dados: { tela: 'nome', jogadores: livres },
+  });
   await convidado.enviar({ t: 'enviar', dados: { acao: 'entrar', nome: 'Davi' } });
   expect(await convidado.proxima()).toEqual({
     t: 'dados',
     dados: { tela: 'espera', nome: 'Davi', cor: 3 },
   });
   await expect(page.getByLabel('Davi: Conectado')).toBeVisible();
+  await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
+
+  // Outro aparelho escolhe Ana da lista; "Não sou" a solta de novo.
+  const [segundo] = await entrarComoConvidado(codigo, 'e'.repeat(32));
+  expect(await segundo.proxima()).toEqual({
+    t: 'dados',
+    dados: { tela: 'nome', jogadores: livres },
+  });
+  await segundo.enviar({ t: 'enviar', dados: { acao: 'sou', jogador: 1 } });
+  expect(await segundo.proxima()).toEqual({
+    t: 'dados',
+    dados: { tela: 'espera', nome: 'Ana', cor: 0 },
+  });
+  await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
+  await segundo.enviar({ t: 'enviar', dados: { acao: 'nao-sou' } });
+  expect(await segundo.proxima()).toEqual({
+    t: 'dados',
+    dados: { tela: 'nome', jogadores: livres },
+  });
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
 
   // O botão do menu mostra o código com a sala aberta.

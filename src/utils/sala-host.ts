@@ -6,6 +6,7 @@ import type { AppDatabase } from '@/db/types';
 import { enderecoSala } from '@/constants/online';
 import {
   LOBBY_VAZIO,
+  soltar,
   vincular,
   comConectados,
   comJogadores,
@@ -302,13 +303,21 @@ class SalaHost {
         const acao = lerAcaoConvidado(mensagem.dados);
         if (acao) {
           const aparelho = mensagem.aparelho;
-          // RF-14.4: um pedido repetido ou enviado após o desligamento não cria outro jogador.
-          if (
-            !this.db ||
-            !lobby.conectados.includes(aparelho) ||
-            lobby.ligacoes[aparelho] !== undefined
-          )
+          if (acao.acao === 'nao-sou') {
+            this.mudarLobby(soltar(lobby, aparelho));
             return;
+          }
+          // RF-14.4: um pedido repetido ou enviado após o desligamento não liga nem cria outro jogador.
+          if (!lobby.conectados.includes(aparelho) || lobby.ligacoes[aparelho] !== undefined) {
+            return;
+          }
+          if (acao.acao === 'sou') {
+            // Jogador já cadastrado: segue nas partidas em andamento. `vincular` só aceita quem
+            // está livre e não é o host; pedido inválido reenvia a lista atualizada.
+            this.mudarLobby(vincular(lobby, aparelho, acao.jogador, this.convidados()), true);
+            return;
+          }
+          if (!this.db) return;
           let novo: JogadorLobby;
           try {
             novo = addOnlineGuest(this.db, this.estado.sessionId, acao.nome);
@@ -319,7 +328,11 @@ class SalaHost {
                   ? 'Já tem um jogador com esse nome.'
                   : e.message
                 : 'Não foi possível salvar o jogador. Tente de novo.';
-            this.mandar({ t: 'para', aparelho, dados: { tela: 'nome', erro } });
+            this.mandar({
+              t: 'para',
+              aparelho,
+              dados: telaDoLobby(lobby, aparelho, this.convidados(), erro),
+            });
             return;
           }
           this.jogadores = [...this.jogadores, novo];

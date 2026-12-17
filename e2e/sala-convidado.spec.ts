@@ -8,7 +8,7 @@ import { createSession, openHome, openMenuTab, visibleText } from './helpers';
  */
 test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
 
-test('convidado entra pelo link, digita o nome, volta ao recarregar e vê a sala fechar', async ({
+test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e vê a sala fechar', async ({
   page,
   browser,
   baseURL,
@@ -41,6 +41,9 @@ test('convidado entra pelo link, digita o nome, volta ao recarregar e vê a sala
   const entrar = convidado.getByRole('button', { name: 'Entrar', exact: true });
   await expect(nome).toBeVisible();
   await expect(entrar).toBeDisabled();
+  // RF-14.4: a lista mostra só quem está livre, sem o host.
+  await expect(convidado.getByRole('button', { name: 'Bia', exact: true })).toBeVisible();
+  await expect(convidado.getByRole('button', { name: 'Caio', exact: true })).toHaveCount(0);
   await nome.fill('  CÁIO ');
   await entrar.click();
   await expect(convidado.getByText('Já tem um jogador com esse nome.')).toBeVisible();
@@ -60,7 +63,8 @@ test('convidado entra pelo link, digita o nome, volta ao recarregar e vê a sala
   await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
   await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
 
-  // Desligar mantém a jogadora na sessão e não libera o nome (RF-14.4).
+  // Desligar mantém a jogadora na sessão; o nome não pode ser digitado de novo, mas volta
+  // para a lista (RF-14.4).
   await page.getByLabel('Desligar o aparelho de Ana').click();
   await expect(convidado.getByText('Aparelho desligado')).toBeVisible();
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
@@ -68,6 +72,16 @@ test('convidado entra pelo link, digita o nome, volta ao recarregar e vê a sala
   await nome.fill('ana');
   await entrar.click();
   await expect(convidado.getByText('Já tem um jogador com esse nome.')).toBeVisible();
+  await convidado.getByRole('button', { name: 'Ana', exact: true }).click();
+  await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
+  await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
+
+  // Escolher Bia da lista liga o aparelho a ela; "Não sou Bia" volta para a lista.
+  await convidado.getByRole('button', { name: 'Não sou Ana' }).click();
+  await convidado.getByRole('button', { name: 'Bia', exact: true }).click();
+  await expect(convidado.getByRole('heading', { name: 'Bia' })).toBeVisible();
+  await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
+  await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
 
   // O host fecha a sala (RF-14.10).
   await page.getByRole('button', { name: 'Fechar sala' }).click();

@@ -13,6 +13,7 @@ import {
   lerTelaConvidado,
   saiu,
   situacao,
+  soltar,
   telaDoLobby,
   type JogadorLobby,
 } from './lobby';
@@ -23,9 +24,9 @@ const CAIO: JogadorLobby = { id: 3, name: 'Caio' };
 const JOGADORES = [ANA, BIA, CAIO];
 
 describe('lobby da sala online (RF-14.4 a RF-14.6)', () => {
-  it('aparelho entra sem receber os nomes da sessão', () => {
+  it('aparelho entra e vê os nomes livres para escolher ou digitar um novo', () => {
     let lobby = entrou(LOBBY_VAZIO, 'a1');
-    expect(telaDoLobby(lobby, 'a1', JOGADORES)).toEqual({ tela: 'nome' });
+    expect(telaDoLobby(lobby, 'a1', JOGADORES)).toEqual({ tela: 'nome', jogadores: JOGADORES });
     expect(escolhendo(lobby)).toBe(1);
 
     lobby = vincular(lobby, 'a1', 2, JOGADORES);
@@ -38,8 +39,10 @@ describe('lobby da sala online (RF-14.4 a RF-14.6)', () => {
   it('o host não vincula um id repetido ou inexistente', () => {
     let lobby = entrou(entrou(LOBBY_VAZIO, 'a1'), 'a2');
     lobby = vincular(lobby, 'a1', 1, JOGADORES);
-    expect(telaDoLobby(lobby, 'a2', JOGADORES)).toEqual({
+    expect(telaDoLobby(lobby, 'a2', JOGADORES, 'Nome repetido')).toEqual({
       tela: 'nome',
+      jogadores: [BIA, CAIO],
+      erro: 'Nome repetido',
     });
     expect(vincular(lobby, 'a2', 1, JOGADORES)).toBe(lobby);
     expect(vincular(lobby, 'a2', 99, JOGADORES)).toBe(lobby);
@@ -57,6 +60,15 @@ describe('lobby da sala online (RF-14.4 a RF-14.6)', () => {
     lobby = entrou(lobby, 'a1');
     expect(situacao(lobby, 3)).toBe('conectado');
     expect(entrou(lobby, 'a1')).toBe(lobby);
+  });
+
+  it('"Não sou" solta o jogador e ele volta para a lista (RF-14.4)', () => {
+    const lobby = vincular(entrou(LOBBY_VAZIO, 'a1'), 'a1', 1, JOGADORES);
+    const solto = soltar(lobby, 'a1');
+    expect(situacao(solto, 1)).toBe('sem-aparelho');
+    expect(solto.conectados).toEqual(['a1']);
+    expect(telaDoLobby(solto, 'a1', JOGADORES)).toEqual({ tela: 'nome', jogadores: JOGADORES });
+    expect(soltar(solto, 'a1')).toBe(solto);
   });
 
   it('host desliga o aparelho e o jogador fica livre (RF-14.4)', () => {
@@ -93,8 +105,8 @@ describe('mensagens do lobby', () => {
       nome: 'Ana',
     });
     expect(lerAcaoConvidado({ acao: 'entrar', nome: 3 })).toBeNull();
-    expect(lerAcaoConvidado({ acao: 'sou', jogador: 3 })).toBeNull();
-    expect(lerAcaoConvidado({ acao: 'nao-sou' })).toBeNull();
+    expect(lerAcaoConvidado({ acao: 'sou', jogador: 3 })).toEqual({ acao: 'sou', jogador: 3 });
+    expect(lerAcaoConvidado({ acao: 'nao-sou' })).toEqual({ acao: 'nao-sou' });
     expect(lerAcaoConvidado({ acao: 'sou', jogador: '3' })).toBeNull();
     expect(lerAcaoConvidado({ acao: 'outra' })).toBeNull();
     expect(lerAcaoConvidado(null)).toBeNull();
@@ -105,11 +117,18 @@ describe('mensagens do lobby', () => {
       tela: 'espera',
       nome: 'Ana',
     });
-    expect(lerTelaConvidado({ tela: 'nome', erro: 'Nome repetido' })).toEqual({
-      tela: 'nome',
-      erro: 'Nome repetido',
-    });
+    expect(
+      lerTelaConvidado({ tela: 'nome', jogadores: [{ id: 2, name: 'Bia', cor: 1 }], erro: 'X' }),
+    ).toEqual({ tela: 'nome', jogadores: [{ id: 2, name: 'Bia', cor: 1 }], erro: 'X' });
+    expect(lerTelaConvidado({ tela: 'nome' })).toEqual({ tela: 'nome', jogadores: [] });
     expect(lerTelaConvidado({ tela: 'nome', erro: 3 })).toBeNull();
+    expect(lerTelaConvidado({ tela: 'nome', jogadores: [{ id: '2', name: 'Bia' }] })).toBeNull();
+    // Host com app antigo: a lista chega, mas sem o campo de nome novo.
+    expect(lerTelaConvidado({ tela: 'escolher', jogadores: [{ id: 2, name: 'Bia' }] })).toEqual({
+      tela: 'nome',
+      jogadores: [{ id: 2, name: 'Bia' }],
+      soLista: true,
+    });
     expect(lerTelaConvidado({ tela: 'outra' })).toBeNull();
     expect(lerTelaConvidado('espera')).toBeNull();
   });
