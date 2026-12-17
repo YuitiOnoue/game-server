@@ -11,7 +11,7 @@ import { expect, test as base } from '@playwright/test';
 const IGNORED = [/Download the React DevTools/];
 
 export const test = base.extend<{ consoleErrors: string[]; ignoredErrors: RegExp[] }>({
-  /** Erros a mais que um arquivo de teste aceita, com `test.use({ ignoredErrors: [...] })`. */
+  /** Erros a mais que um arquivo aceita: `test.use({ ignoredErrors: [[/padrão/], { scope: 'test' }] })`. */
   ignoredErrors: [[], { option: true }],
   // WebKit (RF-15.2): o contexto padrão do Playwright é efêmero, como uma aba anônima, e nele o
   // OPFS do WebKit recusa o banco ("unknown transient reason"). No WebKit cada teste usa então

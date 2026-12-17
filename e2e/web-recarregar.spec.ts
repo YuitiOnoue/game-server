@@ -16,10 +16,15 @@ test.skip(({ browserName }) => browserName !== 'webkit', 'Reprodução do proble
 // WebKit registra "NetworkError", e a tela de erro do Expo tenta /symbolicate (ou
 // /_expo/error-overlay-meta) com a página já saindo, o que o WebKit bloqueia por "access control
 // checks". Não acontece na versão publicada e não é erro do banco, que o teste confere abaixo.
+// A lista vai dentro de [valor, opções]: um array solto em test.use vira [valor, opções] para o
+// Playwright, e só o primeiro padrão chegaria ao teste.
 test.use({
   ignoredErrors: [
-    /^pageerror: NetworkError: +A network error occurred\.$/,
-    /^pageerror: .*\/(symbolicate|_expo\/error-overlay-meta) due to access control checks\.$/,
+    [
+      /^pageerror: NetworkError: +A network error occurred\.$/,
+      /^pageerror: .*\/(symbolicate|_expo\/error-overlay-meta) due to access control checks\.$/,
+    ],
+    { scope: 'test' },
   ],
 });
 
