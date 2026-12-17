@@ -344,17 +344,6 @@ export default function NewMatchScreen() {
             ) : (
               <ImpostorSetup key="impostor" sessionId={sessionId} />
             )}
-            <PrimaryButton
-              label="Placar do Impostor"
-              icon="trophy-outline"
-              variant="secondary"
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/impostor',
-                  params: { id: String(sessionId) },
-                })
-              }
-            />
           </>
         ) : (
           <>

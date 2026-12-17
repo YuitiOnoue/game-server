@@ -29,7 +29,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
 - IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido.
-  - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Partida livre e dos presets (entre eles os presets do Impostor, como o Local secreto, RF-10.9 e LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
+  - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Partida livre e dos presets (entre eles os presets do Impostor, como o Local secreto, RF-10.9 e LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12) e o botão **"Começar Impostor"**. Não tem botão próprio no menu da sessão. O placar do Impostor fica no Histórico de partidas (IMP-07.2).
   - A partida do Impostor fica por cima do menu da sessão: voltar dela leva ao menu. Com uma partida em andamento, a aba Jogar mostra **"Continuar Impostor"**.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida. Uma partida começada por um preset do Impostor (RF-10.9) não troca essa configuração.
 - IMP-01.10 **Duração do jogo** (o seletor mostra "Dinâmica" primeiro):
@@ -102,7 +102,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-07 — Pontuação na sessão
 - IMP-07.1 Ao fim de cada partida, os pontos de IMP-01.7 vão para **cada jogador do lado vencedor**, inclusive os já eliminados.
-- IMP-07.2 A pontuação **acumula entre partidas** de Impostor na mesma sessão e aparece no placar do Impostor e no resumo da sessão (RF-01.8). O resultado da partida leva ao placar com **"Ver placar do Impostor"**.
+- IMP-07.2 A pontuação **acumula entre partidas** de Impostor na mesma sessão e aparece no placar do Impostor e no resumo da sessão (RF-01.8). O resultado da partida leva ao placar com **"Ver placar do Impostor"**; com alguma partida do Impostor na sessão, o **Histórico de partidas** (RF-09.3) também mostra **"Placar do Impostor"** no topo da lista.
 - IMP-07.3 O mestre não pontua na partida em que foi mestre.
 
 ### IMP-08 — Retomada
@@ -146,6 +146,8 @@ Decisões de Yuiti na entrevista de 2026-12-04:
 
 2026-12-06 (Yuiti): o Impostor é configurado na própria "Nova partida", sem menu do Impostor nem tela de configuração separada (IMP-01.8). Os outros jogos prontos seguem o mesmo caminho.
 
+2026-12-15 (Yuiti, #169): o botão "Placar do Impostor" sai da Nova partida. O placar abre pelo Histórico de partidas da sessão (IMP-07.2) e pelo "Ver placar do Impostor" do resultado.
+
 Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 2026-12-05:
 - A dica aparece **só para o impostor**; os inocentes veem apenas a palavra.
 - A dica é **obrigatória** quando o impostor a recebe (IMP-01.3) e opcional quando não recebe.
@@ -180,7 +182,7 @@ Decisões da implementação (2026-12-06), a validar:
 ```
 [Menu principal] ── "Nova partida" ─► Jogo "Impostor" (3+ participantes)
    └─► [Nova partida] com a configuração do Impostor (duração, origem da palavra, mestre ou categoria,
-        nº de impostores, dica, adivinhar, votação, timer, pontos), "Placar do Impostor"
+        nº de impostores, dica, adivinhar, votação, timer, pontos)
          └─ "Começar Impostor"
          ├─ origem = Jogadores ─► (só se o banco estiver vazio) [Passe para X ► deslizar ► escrever palavra + dica] × N
          ├─ origem = Mestre ───► [Passe para o mestre ► deslizar ► escrever palavra + dica]
