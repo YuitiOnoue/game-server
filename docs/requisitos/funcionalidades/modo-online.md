@@ -7,7 +7,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
 ## RF-14 — Modo online
 - RF-14.1 O modo online é **opcional** e precisa de internet em todos os aparelhos. O passa e repassa continua sendo o padrão e funciona offline (RNF-01).
-- RF-14.2 **Abrir a sala:** a aba Sessão do menu tem **"Sala online"**, que abre a tela da sala (template T2 do [guia de interface](../../interface.md), ação principal "Abrir sala"; com a sala aberta, o botão do menu mostra o código). O host escolhe obrigatoriamente seu jogador em "Quem é você?". Se a abertura falhar, a escolha fica marcada para tentar de novo. Ao abrir a sala, o app mostra um **código de 5 caracteres** (sem letras e números que se confundem, como 0 e O, 1 e I) e um **QR code** com o link de entrada. O host pode ser o app instalado ou a [versão web](versao-web.md).
+- RF-14.2 **Abrir a sala:** a aba Sessão do menu tem **"Sala online"**, que abre a tela da sala (template T2 do [guia de interface](../../interface.md), ação principal "Abrir sala"; com a sala aberta, o botão do menu mostra o código). O host escolhe obrigatoriamente seu jogador em "Quem é você?". Se a abertura falhar, a escolha fica marcada para tentar de novo. Ao abrir a sala, o app mostra um **código de 5 caracteres** (sem letras e números que se confundem, como 0 e O, 1 e I) e um **QR code** com o link de entrada. Embaixo do QR code fica o link: tocar nele copia o link para a área de transferência, pronto para colar numa mensagem, e mostra "Link copiado". O host pode ser o app instalado ou a [versão web](versao-web.md).
 - RF-14.3 **Entrar pelo navegador:** os convidados abrem o link (QR code, ou o endereço e o código), sem instalar o app e sem criar conta. A página é a [versão web](versao-web.md) do próprio app (RF-15), numa rota de convidado que não abre o banco de dados do navegador.
 - RF-14.4 **Escolher quem é:** ao entrar, o convidado escolhe o próprio nome na lista de jogadores da sessão. O nome do host fica reservado e nunca aparece para os convidados. Os demais nomes só aparecem se estiverem livres. O host pode desligar um aparelho de um jogador.
 - RF-14.5 **Modo misto:** o jogador sem aparelho conectado continua usando o celular do host no passa e repassa, como hoje.
@@ -24,6 +24,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 ## Regras confirmadas
 
 - 2026-12-13 (Yuiti). A identidade do host fica reservada até a sala fechar, inclusive entre partidas. Nenhum convidado pode escolher esse jogador. Ao recarregar, o app recupera a mesma sala e a identificação do host e dos convidados (RF-14.9). O host precisa fechar a sala para remover seu jogador.
+- 2026-12-14 (Yuiti). Tocar no link de convite embaixo do QR code copia o link, com o aviso "Link copiado", no app e na versão web (RF-14.2).
 
 Decisões de Yuiti (2026-12-05):
 - O modo online é uma opção que exige internet; o passa e repassa offline continua sendo o padrão.
