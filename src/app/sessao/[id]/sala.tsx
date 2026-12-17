@@ -92,7 +92,8 @@ export default function SalaOnlineScreen() {
           <>
             <ThemedText>
               Cada jogador pode usar o próprio celular para ver os segredos e votar. Os convidados
-              entram pelo navegador, com o QR code ou o código, sem instalar nada.
+              entram pelo navegador com o QR code ou o código, escolhem o próprio nome na lista ou
+              digitam um nome novo.
             </ThemedText>
             <ThemedText themeColor="textSecondary">
               Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
@@ -219,7 +220,10 @@ export default function SalaOnlineScreen() {
             label={sala.fase === 'abrindo' ? 'Abrindo a sala…' : 'Abrir sala'}
             disabled={sala.fase === 'abrindo' || !jogadores.some((j) => j.id === hostId)}
             onPress={async () => {
-              if (hostId !== undefined && (await salaHost.abrir(sessionId, jogadores, hostId))) {
+              if (
+                hostId !== undefined &&
+                (await salaHost.abrir(db, sessionId, jogadores, hostId))
+              ) {
                 escolher(undefined);
               }
             }}

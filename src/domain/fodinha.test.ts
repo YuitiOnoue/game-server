@@ -6,6 +6,7 @@ import {
   changeFodinhaMode,
   fodinhaMode,
   createFodinha,
+  deferFodinhaGuest,
   fodinhaFinalLives,
   fodinhaRows,
   formatLivesDelta,
@@ -28,6 +29,16 @@ describe('Fodinha', () => {
       { playerId: 1, name: 'Ana', lives: 5, bet: 0 },
       { playerId: 2, name: 'Bia', lives: 5, bet: 0 },
     ]);
+  });
+
+  it('mantém o convidado fora das apostas, da apuração e do histórico (RF-14.4)', () => {
+    const state = deferFodinhaGuest(createFodinha(5), caio.id);
+    expect(adjustFodinha(state, caio.id, 'bet', 1)).toBe(state);
+    const players = [ana, bia, caio];
+    const next = closeRound(state, players, { 1: 0, 2: 0 });
+    expect(next.rounds[0].results.map((r) => r.playerId)).toEqual([1, 2]);
+    expect(fodinhaFinalLives(next, players)?.map((r) => r.playerId)).toEqual([1, 2]);
+    expect(fodinhaFinalLives(next, [caio])).toBeNull();
   });
 
   it('limita as vidas iniciais entre 1 e 99', () => {

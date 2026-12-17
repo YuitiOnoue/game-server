@@ -9,7 +9,10 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.1 O modo online é **opcional** e precisa de internet em todos os aparelhos. O passa e repassa continua sendo o padrão e funciona offline (RNF-01).
 - RF-14.2 **Abrir a sala:** a aba Sessão do menu tem **"Sala online"**, que abre a tela da sala (template T2 do [guia de interface](../../interface.md), ação principal "Abrir sala"; com a sala aberta, o botão do menu mostra o código). O host escolhe obrigatoriamente seu jogador em "Quem é você?". Se a abertura falhar, a escolha fica marcada para tentar de novo. Ao abrir a sala, o app mostra um **código de 5 caracteres** (sem letras e números que se confundem, como 0 e O, 1 e I) e um **QR code** com o link de entrada. Embaixo do QR code fica o link: tocar nele copia o link para a área de transferência, pronto para colar numa mensagem, e mostra "Link copiado". O host pode ser o app instalado ou a [versão web](versao-web.md).
 - RF-14.3 **Entrar pelo navegador:** os convidados abrem o link (QR code, ou o endereço e o código), sem instalar o app e sem criar conta. A página é a [versão web](versao-web.md) do próprio app (RF-15), numa rota de convidado que não abre o banco de dados do navegador.
-- RF-14.4 **Escolher quem é:** ao entrar, o convidado escolhe o próprio nome na lista de jogadores da sessão. O nome do host fica reservado e nunca aparece para os convidados. Os demais nomes só aparecem se estiverem livres. O host pode desligar um aparelho de um jogador.
+- RF-14.4 **Escolher ou digitar o nome:** ao entrar, o convidado vê **“Quem é você?”** com os jogadores da sessão que ainda não têm aparelho, como botões. O nome do host fica reservado e nunca aparece para os convidados.
+  - **Escolher um nome da lista** liga o aparelho a esse jogador, que continua nas partidas em andamento.
+  - **Digitar um nome novo** em “Seu nome” e tocar em **“Entrar”** cadastra o jogador na sessão, sem aprovação do host. Ele só joga a partir da próxima partida. Valem os limites e a comparação de RF-01.10, inclusive com o nome do host: um nome igual a um da sessão é recusado com “Já tem um jogador com esse nome.”
+  - O host pode desligar o aparelho de um jogador. O jogador continua na sessão, sem aparelho, e o nome volta para a lista. O host pode removê-lo em Jogadores.
 - RF-14.5 **Modo misto:** o jogador sem aparelho conectado continua usando o celular do host no passa e repassa, como hoje.
 - RF-14.6 **Lobby:** o host vê quem está conectado e quem caiu, ao lado do nome de cada jogador, e quantos aparelhos ainda estão escolhendo o nome. Sem internet, a tela avisa que está tentando de novo. A sala fica ligada a uma sessão; encerrar a sessão fecha a sala.
 - RF-14.7 **O host manda no jogo:** o estado e as regras ficam no celular do host, com a mesma lógica do modo standalone. A sala na nuvem só repassa mensagens e não guarda o jogo.
@@ -22,6 +25,8 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.14 **Telas do convidado:** nesta fase, o aparelho do convidado mostra só a escolha do nome, a tela de espera, os segredos e a votação de cada jogo. A vez, o timer e o placar continuam só no celular do host.
 
 ## Regras confirmadas
+
+- 2026-12-15 (Yuiti). O convidado escolhe um nome livre da sessão (o aparelho fica ligado a esse jogador, que segue nas partidas em andamento) ou digita um nome novo, que vira um jogador cadastrado sem aprovação do host e joga a partir da próxima partida. Nome digitado igual a um da sessão é recusado (RF-14.4). O host cadastra quem joga sem aparelho. A reconexão mantém a identidade (RF-14.9).
 
 - 2026-12-13 (Yuiti). A identidade do host fica reservada até a sala fechar, inclusive entre partidas. Nenhum convidado pode escolher esse jogador. Ao recarregar, o app recupera a mesma sala e a identificação do host e dos convidados (RF-14.9). O host precisa fechar a sala para remover seu jogador.
 - 2026-12-14 (Yuiti). Tocar no link de convite embaixo do QR code copia o link, com o aviso "Link copiado", no app e na versão web (RF-14.2).

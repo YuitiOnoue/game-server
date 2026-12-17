@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { fodinhaResults } from '../schema';
 import { fodinhaRows } from '../../domain/fodinha';
 import {
   adjustFodinhaValue,
@@ -13,6 +14,7 @@ import {
 } from '../fodinha-repository';
 import {
   addPlayer,
+  addOnlineGuest,
   archiveSession,
   createSession,
   deleteArchivedSession,
@@ -97,6 +99,27 @@ describe('fodinha-repository', () => {
       [4, 3],
       [5, 0],
     ]);
+  });
+
+  it('o convidado da sala espera a próxima partida, inclusive após desfazer (RF-14.4)', () => {
+    startFodinha(db, sessionId, 5);
+    adjustFodinhaValue(db, sessionId, idOf('Ana'), 'bet', 1);
+    addOnlineGuest(db, sessionId, 'Caio');
+    expect(rows().map((r) => r.name)).toEqual(['Ana', 'Bia']);
+    undoFodinha(db, sessionId);
+    expect(rows().map((r) => r.name)).toEqual(['Ana', 'Bia']);
+    closeFodinhaRound(db, sessionId, { [idOf('Ana')]: 1, [idOf('Bia')]: 0 });
+    expect(fodinhaGameQuery(db, sessionId).get()!.state.rounds[0].results).toHaveLength(2);
+    endFodinha(db, sessionId);
+    expect(
+      db
+        .select()
+        .from(fodinhaResults)
+        .get()!
+        .lives.map((r) => r.name),
+    ).toEqual(['Bia', 'Ana']);
+    startFodinha(db, sessionId, 5);
+    expect(rows().map((r) => r.name)).toEqual(['Ana', 'Bia', 'Caio']);
   });
 
   it('segue os jogadores da sessão (FOD-06.3)', () => {
