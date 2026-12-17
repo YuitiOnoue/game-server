@@ -78,7 +78,7 @@ test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({
 
 /**
  * No WebKit, um contexto efêmero do Playwright é como a navegação privada do Safari: o OPFS
- * recusa o banco de verdade. Roda só na Action "Safari (WebKit)".
+ * recusa o banco de verdade. Roda só no projeto webkit.
  */
 test('abre sem salvar na navegação privada do Safari (RF-15.13)', async ({
   browser,
