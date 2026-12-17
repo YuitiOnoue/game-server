@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.31.0
+
+- Dados e roleta têm históricos separados, cada um no ícone do topo da sua tela.
+- Timer por time: um tempo total para cada time do último sorteio.
+- Impostor: duração Dinâmica, o grupo decide se joga mais uma rodada.
+- Toque no link da sala online para copiar o convite.
+- Na sala online, escolha seu nome na lista ou digite um nome novo.
+- O placar do Impostor agora fica no Histórico de partidas.
+
 ## 0.30.0
 
 - Escolha os jogos de Nova partida, nomeie presets e salve os da Fodinha.
