@@ -38,11 +38,33 @@ describe('Quem sou eu? (QSE)', () => {
     expect(() => createQse({ players: [ana], source: 'jogadores', turnSeconds: null })).toThrow();
   });
 
-  it('QSE-01.3: sorteia personagens diferentes, sem repetir nome', () => {
-    const picked = pickCharacters(['Batman', 'batman', ' Shrek ', 'Saci'], 3, seededRandom(1));
-    expect(picked).toHaveLength(3);
-    expect(new Set(picked)).toEqual(new Set(['Batman', 'Shrek', 'Saci']));
-    expect(pickCharacters(['Batman', 'batman'], 2, seededRandom(1))).toBeNull();
+  it('QSE-01.3: sorteia personagens diferentes, primeiro os que não saíram na sessão', () => {
+    const pool = [
+      { id: 1, text: 'Batman' },
+      { id: 2, text: 'batman' },
+      { id: 3, text: ' Shrek ' },
+      { id: 4, text: 'Saci' },
+      { id: 5, text: 'Elsa' },
+    ];
+    const texts = (list: { text: string }[] | null) => list?.map((w) => w.text.trim()).sort();
+    expect(texts(pickCharacters(pool, new Set(), 4, seededRandom(1)))).toEqual([
+      'Batman',
+      'Elsa',
+      'Saci',
+      'Shrek',
+    ]);
+    // Já saíram Batman e Shrek: os dois de agora são Saci e Elsa.
+    for (let seed = 1; seed <= 20; seed++) {
+      expect(texts(pickCharacters(pool, new Set([1, 3]), 2, seededRandom(seed)))).toEqual([
+        'Elsa',
+        'Saci',
+      ]);
+    }
+    // Faltando, completa com os que já saíram, sem repetir nome.
+    const tres = pickCharacters(pool, new Set([1, 3]), 3, seededRandom(2))!;
+    expect(texts(tres)).toContain('Elsa');
+    expect(texts(tres)).toContain('Saci');
+    expect(pickCharacters(pool.slice(0, 2), new Set(), 2, seededRandom(1))).toBeNull();
   });
 
   it('QSE-02: cada um escreve o personagem do seguinte, e o último escreve o do primeiro', () => {

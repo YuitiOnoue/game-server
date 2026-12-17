@@ -13,7 +13,7 @@ import {
   type QseTurnSeconds,
 } from '../domain/quem-sou-eu';
 import type { Random } from '../domain/random';
-import { dictionaryWords, qseGames } from './schema';
+import { dictionaryDraws, dictionaryWords, qseGames } from './schema';
 import type { AppDatabase as Database } from './types';
 
 /** "Quem sou eu?" em andamento na sessão, se houver (QSE-06.1). */
@@ -25,22 +25,21 @@ export function qseGameQuery(db: Database, sessionId: number) {
     .limit(1);
 }
 
-/** Textos de uma categoria do dicionário (QSE-01.3). */
-export function qseCategoryWords(db: Database, category: string): string[] {
+/** Palavras de uma categoria do dicionário (QSE-01.3). */
+export function qseCategoryWords(db: Database, category: string): { id: number; text: string }[] {
   return db
-    .select({ text: dictionaryWords.text })
+    .select({ id: dictionaryWords.id, text: dictionaryWords.text })
     .from(dictionaryWords)
     .where(eq(dictionaryWords.category, category))
-    .all()
-    .map((w) => w.text);
+    .all();
 }
 
 export type StartQseResult = 'ok' | 'poucosPersonagens';
 
 /**
  * QSE-01.2: começa o jogo com os jogadores na ordem da sessão. Com o dicionário, sorteia um
- * personagem diferente para cada um; se a categoria não tem o bastante, não começa. Um jogo
- * em andamento continua como está.
+ * personagem diferente para cada um, primeiro os que ainda não saíram na sessão; se a
+ * categoria não tem o bastante, não começa. Um jogo em andamento continua como está.
  */
 export function startQse(
   db: Database,
@@ -53,19 +52,35 @@ export function startQse(
   },
   random: Random = Math.random,
 ): StartQseResult {
-  let characters: string[] | undefined;
-  if (options.source === 'dicionario') {
-    const picked = pickCharacters(
-      qseCategoryWords(db, options.category),
-      options.players.length,
-      random,
-    );
-    if (!picked) return 'poucosPersonagens';
-    characters = picked;
-  }
-  const state = createQse({ ...options, characters });
-  db.insert(qseGames).values({ sessionId, state, previous: null }).onConflictDoNothing().run();
-  return 'ok';
+  return db.transaction((tx) => {
+    let characters: string[] | undefined;
+    if (options.source === 'dicionario') {
+      const drawn = new Set(
+        tx
+          .select({ wordId: dictionaryDraws.wordId })
+          .from(dictionaryDraws)
+          .where(eq(dictionaryDraws.sessionId, sessionId))
+          .all()
+          .map((d) => d.wordId),
+      );
+      const picked = pickCharacters(
+        qseCategoryWords(tx, options.category),
+        drawn,
+        options.players.length,
+        random,
+      );
+      if (!picked) return 'poucosPersonagens';
+      characters = picked.map((w) => w.text);
+      // Ficam marcados como sorteados na sessão, como no RF-08.3.
+      tx.insert(dictionaryDraws)
+        .values(picked.map((w) => ({ sessionId, wordId: w.id })))
+        .onConflictDoNothing()
+        .run();
+    }
+    const state = createQse({ ...options, characters });
+    tx.insert(qseGames).values({ sessionId, state, previous: null }).onConflictDoNothing().run();
+    return 'ok';
+  });
 }
 
 /** Aplica uma jogada e guarda o estado anterior para o desfazer (QSE-06.2). */

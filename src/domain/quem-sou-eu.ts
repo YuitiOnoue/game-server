@@ -84,23 +84,32 @@ export function createQse(options: {
   };
 }
 
-/** QSE-01.3: sorteia um personagem diferente para cada jogador. `null` se a lista é curta. */
-export function pickCharacters(
-  pool: readonly string[],
+/**
+ * QSE-01.3: sorteia um personagem diferente para cada jogador, primeiro entre os que ainda
+ * não saíram na sessão (RF-08.3); só completa com os que já saíram se faltarem. `null` se a
+ * lista não tem personagens diferentes para todos.
+ */
+export function pickCharacters<T extends { id: number; text: string }>(
+  pool: readonly T[],
+  drawnIds: ReadonlySet<number>,
   count: number,
   random: Random,
-): string[] | null {
+): T[] | null {
+  const keyOf = (w: T) => cleanCharacter(w.text).toLocaleLowerCase('pt-BR');
+  // Um nome conta como já sorteado se qualquer palavra com ele já saiu.
+  const drawnKeys = new Set(pool.filter((w) => drawnIds.has(w.id)).map(keyOf));
   const seen = new Set<string>();
-  const distinct: string[] = [];
-  for (const text of pool) {
-    const clean = cleanCharacter(text);
-    const key = clean.toLocaleLowerCase('pt-BR');
-    if (!clean || seen.has(key)) continue;
+  const fresh: T[] = [];
+  const used: T[] = [];
+  for (const word of pool) {
+    const key = keyOf(word);
+    if (!key || seen.has(key)) continue;
     seen.add(key);
-    distinct.push(clean);
+    (drawnKeys.has(key) ? used : fresh).push(word);
   }
-  if (distinct.length < count) return null;
-  return shuffle(distinct, random).slice(0, count);
+  if (fresh.length + used.length < count) return null;
+  const ordered = [...shuffle(fresh, random), ...shuffle(used, random)];
+  return shuffle(ordered.slice(0, count), random);
 }
 
 /** QSE-02.1: quem escreve e para quem (o seguinte na roda). */

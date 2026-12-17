@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { parseBulkText } from '../../domain/dictionary';
 import { currentQsePlayer, QSE_DEFAULT_CATEGORY, qsePlacement } from '../../domain/quem-sou-eu';
 import { seededRandom } from '../../domain/random';
 import {
@@ -14,6 +15,7 @@ import {
   undoQse,
   writeQseCharacter,
 } from '../qse-repository';
+import { addDictionaryWords } from '../dictionary-repository';
 import { createSession, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -32,6 +34,22 @@ const state = () => qseGameQuery(db, sessionId).get()!.state;
 describe('Quem sou eu? no banco (QSE)', () => {
   it('a lista inicial traz a categoria Personagens (QSE-01.3)', () => {
     expect(qseCategoryWords(db, QSE_DEFAULT_CATEGORY).length).toBeGreaterThanOrEqual(30);
+  });
+
+  it('não repete personagens do dicionário na sessão enquanto houver novos (QSE-01.3)', () => {
+    addDictionaryWords(db, parseBulkText('A\nB\nC\nD\nE\nF', 'Teste'));
+    const options = {
+      players: players(),
+      source: 'dicionario' as const,
+      category: 'Teste',
+      turnSeconds: null,
+    };
+    expect(startQse(db, sessionId, options, seededRandom(1))).toBe('ok');
+    const primeiro = Object.values(state().characters);
+    endQse(db, sessionId);
+    expect(startQse(db, sessionId, options, seededRandom(1))).toBe('ok');
+    const segundo = Object.values(state().characters);
+    expect(new Set([...primeiro, ...segundo]).size).toBe(6);
   });
 
   it('sorteia personagens do dicionário e joga até o fim (QSE-01 a QSE-05)', () => {
