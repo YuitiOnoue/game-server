@@ -76,13 +76,6 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
   await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
 
-  // Escolher Bia da lista liga o aparelho a ela; "Não sou Bia" volta para a lista.
-  await convidado.getByRole('button', { name: 'Não sou Ana' }).click();
-  await convidado.getByRole('button', { name: 'Bia', exact: true }).click();
-  await expect(convidado.getByRole('heading', { name: 'Bia' })).toBeVisible();
-  await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
-  await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
-
   // O host fecha a sala (RF-14.10).
   await page.getByRole('button', { name: 'Fechar sala' }).click();
   await page.getByRole('button', { name: 'Fechar', exact: true }).filter({ visible: true }).click();

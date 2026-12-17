@@ -62,7 +62,7 @@ describe('lobby da sala online (RF-14.4 a RF-14.6)', () => {
     expect(entrou(lobby, 'a1')).toBe(lobby);
   });
 
-  it('"Não sou" solta o jogador e ele volta para a lista (RF-14.4)', () => {
+  it('nao-sou solta o jogador e ele volta para a lista (RF-14.4)', () => {
     const lobby = vincular(entrou(LOBBY_VAZIO, 'a1'), 'a1', 1, JOGADORES);
     const solto = soltar(lobby, 'a1');
     expect(situacao(solto, 1)).toBe('sem-aparelho');

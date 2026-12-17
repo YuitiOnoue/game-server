@@ -101,8 +101,6 @@ function Convidado({ codigo }: { codigo: string }) {
 }
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
-  const colorAt = usePlayerPalette();
-  const theme = useTheme();
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
   if (tela.tela !== 'espera') {
     return <ImpostorConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
@@ -113,14 +111,6 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
       <ThemedText style={styles.center}>
         Aguarde. Quando um jogo tiver segredo ou votação, ele aparece aqui.
       </ThemedText>
-      <PrimaryButton
-        label={`Não sou ${tela.nome}`}
-        markerColor={tela.cor === undefined ? theme.textSecondary : colorAt(tela.cor)}
-        icon={ACTION_ICONS.cancelar}
-        variant="secondary"
-        size="medium"
-        onPress={() => sala.enviar({ acao: 'nao-sou' })}
-      />
     </>
   );
 }

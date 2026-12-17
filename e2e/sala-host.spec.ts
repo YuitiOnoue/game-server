@@ -64,7 +64,7 @@ test('host abre a sala, vê o convidado escolher ou digitar o nome, desliga e fe
   await expect(page.getByLabel('Davi: Conectado')).toBeVisible();
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
 
-  // Outro aparelho escolhe Ana da lista; "Não sou" a solta de novo.
+  // Outro aparelho escolhe Ana da lista; `nao-sou` a solta de novo.
   const [segundo] = await entrarComoConvidado(codigo, 'e'.repeat(32));
   expect(await segundo.proxima()).toEqual({
     t: 'dados',

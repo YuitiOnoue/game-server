@@ -33,7 +33,7 @@ export type TelaConvidado =
 
 /**
  * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
- * um nome novo ou soltar o jogador que escolheu por engano.
+ * um nome novo ou soltar o próprio jogador (`nao-sou`, usado ao sair da sala).
  */
 export type AcaoConvidado =
   { acao: 'sou'; jogador: number } | { acao: 'entrar'; nome: string } | { acao: 'nao-sou' };
@@ -124,7 +124,7 @@ export function comJogadores(
   return { lobby: { ...lobby, ligacoes }, soltos };
 }
 
-/** Solta o jogador do aparelho ("Não sou…"): o convidado volta a escolher ou digitar. */
+/** Solta o jogador do aparelho (ação `nao-sou`): o convidado volta a escolher ou digitar. */
 export function soltar(lobby: Lobby, aparelho: string): Lobby {
   if (lobby.ligacoes[aparelho] === undefined) return lobby;
   const ligacoes = { ...lobby.ligacoes };
