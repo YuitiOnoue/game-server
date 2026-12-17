@@ -14,6 +14,7 @@ import {
   restoreBackup,
   type BackupFile,
 } from '../backup';
+import { rollHistoryQuery, saveRoll } from '../dice-repository';
 import { addDictionaryWords } from '../dictionary-repository';
 import { listPresets } from '../presets-repository';
 import { playerColorsQuery } from '../player-colors-repository';
@@ -141,6 +142,21 @@ describe('cópia de segurança (RF-15.9)', () => {
       { playerId: 2, slot: 1 },
       { playerId: 3, slot: 2 },
     ]);
+  });
+
+  it('cópia anterior à coluna kind separa a roleta dos dados pelo rótulo (RF-06.11)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const wheel = { label: 'Roleta (Letras)', values: ['K'], summable: false };
+    const die = { label: 'd6', values: ['3'], summable: true };
+    saveRoll(source, sessionId, { groups: [wheel], total: null }, 'wheel');
+    saveRoll(source, sessionId, { groups: [die], total: 3 });
+    const file = exported(source);
+    for (const row of file.tabelas.dice_rolls) delete row.kind;
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    expect(rollHistoryQuery(target, sessionId, 'wheel').all()).toMatchObject([{ groups: [wheel] }]);
+    expect(rollHistoryQuery(target, sessionId, 'dice').all()).toMatchObject([{ groups: [die] }]);
   });
 
   it('recusa arquivo que não é cópia do app', () => {

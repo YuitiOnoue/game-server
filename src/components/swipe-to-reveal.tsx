@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Platform, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -12,16 +12,34 @@ const THRESHOLD = 0.85;
 
 type SwipeToRevealProps = {
   label?: string;
+  /** Nome da ação para o leitor de tela (toque duplo). */
+  actionLabel?: string;
+  hint?: string;
   onReveal: () => void;
 };
 
 /**
- * Confirmação à prova de toque acidental (IMP-02.2, IMP-09.1): é preciso arrastar
- * a alça até o fim do trilho. Um toque não revela nada. Leitores de tela usam a
- * ação "Revelar".
+ * Confirmação à prova de toque acidental (IMP-02.2, IMP-09.1, RF-08.8): é preciso
+ * arrastar a alça até o fim do trilho. Um toque não faz nada. Leitores de tela usam a
+ * ação `actionLabel` (toque duplo).
  */
-export function SwipeToReveal({ label = 'Deslize para revelar', onReveal }: SwipeToRevealProps) {
+export function SwipeToReveal({
+  label = 'Deslize para revelar',
+  actionLabel = 'Revelar',
+  hint = 'Arraste até o fim para revelar',
+  onReveal,
+}: SwipeToRevealProps) {
   const theme = useTheme();
+  // Na web, o toque longo no trilho não abre o menu do navegador (RF-08.8).
+  const track = useRef<ViewInstance>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = track.current as unknown as HTMLElement | null;
+    if (!node?.addEventListener) return;
+    const block = (event: Event) => event.preventDefault();
+    node.addEventListener('contextmenu', block);
+    return () => node.removeEventListener('contextmenu', block);
+  }, []);
   const [width, setWidth] = useState(0);
   const [offset] = useState(() => new Animated.Value(0));
   // Cada arraste completo incrementa o contador; o efeito chama `onReveal`.
@@ -42,13 +60,30 @@ export function SwipeToReveal({ label = 'Deslize para revelar', onReveal }: Swip
 
   return (
     <View
+      ref={track}
       testID="swipe-track"
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={label}
-      accessibilityHint="Arraste até o fim para revelar"
-      accessibilityActions={[{ name: 'activate', label: 'Revelar' }]}
+      accessibilityHint={hint}
+      accessibilityActions={[{ name: 'activate', label: actionLabel }]}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && onReveal()}
+      // Na web, o leitor de tela e o teclado não mandam "activate": o trilho recebe foco
+      // e Enter ou Espaço confirmam, como no botão que ele substitui (RF-08.8). Tecla
+      // segurada não repete. O leitor de tela no celular (VoiceOver no Safari) manda só um
+      // clique sem ponteiro (detail 0); clique de mouse ou dedo no trilho não confirma.
+      {...(Platform.OS === 'web' && {
+        focusable: true,
+        onKeyDown: (event: object) => {
+          const e = event as unknown as KeyboardEvent;
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) setReveals((n) => n + 1);
+        },
+        onClick: (event: object) => {
+          if ((event as unknown as MouseEvent).detail === 0) setReveals((n) => n + 1);
+        },
+      })}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[
         styles.track,
@@ -103,11 +138,19 @@ const styles = StyleSheet.create({
     borderWidth: BORDER,
     padding: Spacing.one,
     justifyContent: 'center',
+    // Na web: arrastar não seleciona texto nem abre o balão do toque longo (RF-08.8).
+    ...(Platform.OS === 'web' &&
+      ({
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
+      } as object)),
   },
   label: {
     position: 'absolute',
-    left: 0,
-    right: 0,
+    // Começa depois da alça parada, para um rótulo longo não ficar por baixo dela.
+    left: HANDLE + Spacing.one,
+    right: Spacing.two,
     textAlign: 'center',
     fontSize: 16,
   },
@@ -117,7 +160,9 @@ const styles = StyleSheet.create({
     borderRadius: (HANDLE - Spacing.one) / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    // Na web: impede seleção de texto ao arrastar com o mouse.
+    // Na web: impede seleção de texto ao arrastar com o mouse e a rolagem ao arrastar
+    // com o dedo.
     userSelect: 'none',
+    ...(Platform.OS === 'web' && ({ touchAction: 'none' } as object)),
   },
 });

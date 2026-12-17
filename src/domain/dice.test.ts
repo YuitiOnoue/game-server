@@ -16,6 +16,7 @@ import {
   summarizeGroup,
   playersDieType,
   validateCustomDie,
+  inferRollKind,
 } from './dice';
 import { seededRandom } from './random';
 
@@ -295,5 +296,16 @@ it('guarda a identidade de cada jogador sorteado (RF-01.15)', () => {
   expect(rollDice({ players: 2 }, types, () => 0.9)).toEqual({
     total: null,
     groups: [{ label: 'Jogadores', values: ['Bia', 'Bia'], summable: false, playerIds: [4, 4] }],
+  });
+});
+
+describe('origem de jogadas antigas (RF-06.11)', () => {
+  it('reconhece o giro da roleta: um grupo, um valor, não somável e rótulo "Roleta ("', () => {
+    const spin = { label: 'Roleta (Letras)', values: ['K'], summable: false };
+    expect(inferRollKind([spin])).toBe('wheel');
+    expect(inferRollKind([{ ...spin, summable: true }])).toBe('dice');
+    expect(inferRollKind([{ ...spin, values: ['K', 'L'] }])).toBe('dice');
+    expect(inferRollKind([spin, spin])).toBe('dice');
+    expect(inferRollKind([{ label: 'Moeda', values: ['Cara'], summable: false }])).toBe('dice');
   });
 });

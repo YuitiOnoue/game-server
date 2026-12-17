@@ -10,7 +10,7 @@ import {
 
 import type { CharacterEntry, RepeatRule } from '../domain/characters';
 import type { CounterEntry } from '../domain/counters';
-import type { DiceSelection, RollGroup } from '../domain/dice';
+import type { DiceSelection, RollGroup, RollKind } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
 import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
@@ -186,6 +186,11 @@ export const diceRolls = sqliteTable(
       .references(() => sessions.id, { onDelete: 'cascade' }),
     groups: text('groups', { mode: 'json' }).$type<RollGroup[]>().notNull(),
     total: integer('total'),
+    /** Origem da jogada (RF-06.11): tela de dados ou roleta. Cada uma tem o seu histórico. */
+    kind: text('kind', { enum: ['dice', 'wheel'] })
+      .$type<RollKind>()
+      .notNull()
+      .default('dice'),
     createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),

@@ -1,7 +1,11 @@
 /**
  * @jest-environment node
  */
-import { availableDice, rollDice } from '../../domain/dice';
+import { sql } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { availableDice, customDieKey, rollDice } from '../../domain/dice';
 import { seededRandom } from '../../domain/random';
 import {
   createCustomDie,
@@ -87,12 +91,56 @@ describe('histórico de jogadas (RF-06.11)', () => {
     const firstId = saveRoll(db, sessionId, first);
     const secondId = saveRoll(db, sessionId, second);
 
-    const history = rollHistoryQuery(db, sessionId).all();
+    const history = rollHistoryQuery(db, sessionId, 'dice').all();
     expect(history.map((r) => r.id)).toEqual([secondId, firstId]);
     expect(history[1]).toEqual(
       expect.objectContaining({ groups: first.groups, total: first.total }),
     );
     expect(history[0].total).toBeNull();
+  });
+
+  it('separa o histórico de dados do da roleta, sem depender do rótulo', () => {
+    const custom = createCustomDie(db, sessionId, { name: 'Roleta (Bônus)', faces: ['A', 'B'] });
+    const dice = availableDice(customDiceQuery(db, sessionId).all());
+    const dieId = saveRoll(db, sessionId, rollDice({ [customDieKey(custom)]: 1 }, dice));
+    const wheel = { label: 'Roleta (Letras)', values: ['K'], summable: false };
+    const wheelId = saveRoll(db, sessionId, { groups: [wheel], total: null }, 'wheel');
+
+    expect(
+      rollHistoryQuery(db, sessionId, 'dice')
+        .all()
+        .map((r) => r.id),
+    ).toEqual([dieId]);
+    expect(rollHistoryQuery(db, sessionId, 'wheel').all()).toEqual([
+      expect.objectContaining({ id: wheelId, groups: [wheel], kind: 'wheel' }),
+    ]);
+  });
+
+  it('a migração marca como roleta os giros gravados antes da coluna kind', () => {
+    const wheel = { label: 'Roleta (Jogadores)', values: ['Ana'], summable: false };
+    const wheelId = saveRoll(db, sessionId, { groups: [wheel], total: null });
+    const coinId = saveRoll(db, sessionId, rollDice({ coin: 1 }, availableDice([])));
+    const twoFaces = { label: 'Roleta (x)', values: ['1', '2'], summable: false };
+    const twoFacesId = saveRoll(db, sessionId, { groups: [twoFaces], total: null });
+
+    const migration = readFileSync(
+      resolve(__dirname, '../../../drizzle/0025_dice_roll_kind.sql'),
+      'utf8',
+    );
+    for (const statement of migration.split('--> statement-breakpoint').slice(1)) {
+      db.run(sql.raw(statement));
+    }
+
+    expect(
+      rollHistoryQuery(db, sessionId, 'wheel')
+        .all()
+        .map((r) => r.id),
+    ).toEqual([wheelId]);
+    expect(
+      rollHistoryQuery(db, sessionId, 'dice')
+        .all()
+        .map((r) => r.id),
+    ).toEqual([twoFacesId, coinId]);
   });
 
   it('some ao excluir a sessão arquivada', () => {

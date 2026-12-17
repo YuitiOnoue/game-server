@@ -177,7 +177,6 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/campainha'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
-      | '/sessao/[id]/historico'
       | '/sessao/[id]/partidas'
       | '/sessao/[id]/sala',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
@@ -319,12 +318,6 @@ export default function SessionMenuScreen() {
               label="Palavras"
               icon={UTILITY_ICONS.palavras}
               onPress={() => goTo('/sessao/[id]/palavras')}
-            />
-            <PrimaryButton
-              label="Histórico de jogadas"
-              icon="history"
-              variant="secondary"
-              onPress={() => goTo('/sessao/[id]/historico')}
             />
             {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
             <View style={styles.sectionLabel}>

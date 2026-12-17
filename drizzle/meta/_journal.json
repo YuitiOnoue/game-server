@@ -176,6 +176,13 @@
       "when": 1797176474650,
       "tag": "0024_multiple_results_per_draw",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797305774829,
+      "tag": "0025_dice_roll_kind",
+      "breakpoints": true
     }
   ]
 }
