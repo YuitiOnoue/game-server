@@ -6,6 +6,20 @@ import { createSession, openAppList, openHome, openMenuTab, visibleText } from '
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
 
+/** Arrasta a alça "Deslize para a próxima palavra" até o fim do trilho (RF-08.8). */
+async function swipeNext(page: Page) {
+  const handle = page.getByTestId('swipe-handle').filter({ visible: true });
+  const track = page.getByTestId('swipe-track').filter({ visible: true });
+  await expect(track).toHaveAccessibleName('Deslize para a próxima palavra');
+  const h = (await handle.boundingBox())!;
+  const t = (await track.boundingBox())!;
+  const y = h.y + h.height / 2;
+  await page.mouse.move(h.x + h.width / 2, y);
+  await page.mouse.down();
+  await page.mouse.move(h.x + h.width / 2 + (t.width - h.width), y, { steps: 10 });
+  await page.mouse.up();
+}
+
 /** Cria a sessão "Noite" e adiciona uma categoria pelo Dicionário da aba Ferramentas. */
 async function addCategory(page: Page, category: string, text: string) {
   await createSession(page, 'Noite', ['Ana', 'Bruno']);
@@ -53,8 +67,16 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await expect(word).toHaveCount(0);
     await expect(button(page, 'Segure para ver a palavra')).toBeVisible();
 
+    // RF-08.8: um toque no controle de deslizar não troca a palavra.
+    await page.getByTestId('swipe-handle').filter({ visible: true }).click();
+    await expect(visibleText(page, '1 de 2 palavras ainda não saíram nesta sessão.')).toBeVisible();
+    await button(page, 'Segure para ver a palavra').hover();
+    await page.mouse.down();
+    await expect(word).toHaveText(first!);
+    await page.mouse.up();
+
     // RF-08.3: a próxima é a outra palavra; depois a lista recomeça com aviso.
-    await button(page, 'Próxima palavra').click();
+    await swipeNext(page);
     await button(page, 'Segure para ver a palavra').hover();
     await page.mouse.down();
     await expect(word).toHaveText(first === 'Titanic' ? 'Up' : 'Titanic');
@@ -65,7 +87,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
         'Todas as 2 palavras já saíram nesta sessão. O próximo sorteio recomeça a lista.',
       ),
     ).toBeVisible();
-    await button(page, 'Próxima palavra').click();
+    await swipeNext(page);
     await expect(
       visibleText(page, 'Todas as palavras já tinham saído. A lista recomeçou.'),
     ).toBeVisible();
@@ -168,5 +190,34 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     await expect(shown).toBeVisible();
     await page.keyboard.up('Enter');
     await expect(card).toBeVisible();
+
+    // RF-08.8, na web: Tab chega ao controle de deslizar; cada Enter ou Espaço sorteia exatamente uma vez.
+    await button(page, 'Mudar categoria').click();
+    await page.getByRole('radio', { name: 'Todas (aleatório)' }).click();
+    await button(page, 'Sortear palavra').click();
+    const remaining = visibleText(page, /ainda não saíram nesta sessão/);
+    const [left, total] = ((await remaining.textContent())!.match(/\d+/g) ?? []).map(Number);
+    // O controle fica no rodapé, logo depois de "Mudar categoria".
+    await button(page, 'Mudar categoria').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('swipe-track').filter({ visible: true })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(remaining).toHaveText(new RegExp(`^${left - 1} de ${total} `));
+    await page.keyboard.press('Space');
+    await expect(remaining).toHaveText(new RegExp(`^${left - 2} de ${total} `));
+
+    // Enter segurado conta uma vez só.
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    await expect(remaining).toHaveText(new RegExp(`^${left - 3} de ${total} `));
+
+    // Leitor de tela no celular: clique sem ponteiro confirma; clique de mouse no trilho, não.
+    const track = page.getByTestId('swipe-track').filter({ visible: true });
+    await track.dispatchEvent('click');
+    await expect(remaining).toHaveText(new RegExp(`^${left - 4} de ${total} `));
+    await track.click({ position: { x: (await track.boundingBox())!.width - 20, y: 20 } });
+    await page.waitForTimeout(300);
+    await expect(remaining).toHaveText(new RegExp(`^${left - 4} de ${total} `));
   });
 });

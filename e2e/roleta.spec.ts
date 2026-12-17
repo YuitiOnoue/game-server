@@ -41,7 +41,7 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
     await expect(visibleText(page, 'Restam 3 de 3 opções.')).toBeVisible();
 
     // Os giros entram no histórico da sessão.
-    await button(page, 'Histórico de jogadas').click();
+    await button(page, 'Histórico da roleta').click();
     await expect(
       page
         .getByLabel(`Roleta (Jogadores): ${first}`, { exact: true })
@@ -96,7 +96,8 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
     const letter = await spin(page);
     expect(letter).toMatch(/^[A-Z]$/);
     await expect(visibleText(page, 'Restam 25 de 26 opções.')).toBeVisible();
-    await button(page, 'Histórico de jogadas').click();
+    await button(page, 'Histórico da roleta').click();
     await expect(visibleText(page, `Roleta (Letras): ${letter}`).first()).toBeVisible();
+    await expect(visibleText(page, 'Histórico da roleta').first()).toBeVisible();
   });
 });

@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { ImpostorConfigFields, useImpostorCategories } from '@/components/impostor/config-fields';
 import {
   configFromForm,
@@ -38,6 +39,7 @@ import {
   type ImpostorPresetConfig,
 } from '@/domain/impostor';
 import {
+  DEFAULT_FODINHA_PRESET,
   DEFAULT_PRESET_CONFIG,
   MAX_PRESET_NAME,
   presetKindOf,
@@ -58,11 +60,12 @@ const WEIGHT_LABELS: { key: keyof RankingWeights; label: string }[] = [
 const KINDS: SegmentOption<PresetKind>[] = [
   { value: 'match', label: 'Partida com placar' },
   { value: 'impostor', label: 'Impostor' },
+  { value: 'fodinha', label: 'Fodinha' },
 ];
 
 /**
- * Criar ou editar um preset (RF-10.1, RF-10.2, RF-10.3), de partida com placar ou do
- * Impostor (RF-10.9). `id` = "novo" cria um.
+ * Criar ou editar um preset (RF-10.1, RF-10.2, RF-10.3), de partida com placar,
+ * Impostor ou Fodinha (RF-10.9). `id` = "novo" cria um.
  */
 export default function PresetEditorScreen() {
   const theme = useTheme();
@@ -81,11 +84,18 @@ export default function PresetEditorScreen() {
   const [impostor, setImpostor] = useState<ImpostorPresetConfig>(() =>
     normalizePresetImpostorConfig(base.impostor),
   );
+  const [fodinha, setFodinha] = useState(base.fodinha ?? DEFAULT_FODINHA_PRESET);
   const categories = useImpostorCategories(impostor.impostorGetsHint);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const editing = () =>
-    JSON.stringify(kind === 'impostor' ? { name, kind, impostor } : { name, kind, form, weights });
+    JSON.stringify(
+      kind === 'fodinha'
+        ? { name, kind, fodinha }
+        : kind === 'impostor'
+          ? { name, kind, impostor }
+          : { name, kind, form, weights },
+    );
   const [snapshot] = useState(editing);
   const { dialog: leaveDialog, leave } = useConfirmLeave(editing() !== snapshot);
 
@@ -93,13 +103,15 @@ export default function PresetEditorScreen() {
     return <NotFound message="Preset não encontrado." />;
   }
 
-  const endValid = kind === 'impostor' || endValueOf(form) !== null;
+  const endValid = kind !== 'match' || endValueOf(form) !== null;
 
   const save = () => {
     const config: PresetConfig =
-      kind === 'impostor'
-        ? { ...DEFAULT_PRESET_CONFIG, impostor }
-        : { match: configFromForm(form), order: form.order, weights };
+      kind === 'fodinha'
+        ? { ...DEFAULT_PRESET_CONFIG, fodinha }
+        : kind === 'impostor'
+          ? { ...DEFAULT_PRESET_CONFIG, impostor }
+          : { match: configFromForm(form), order: form.order, weights };
     const result = isNew
       ? createPreset(db, name, config)
       : updatePreset(db, presetId, name, config);
@@ -142,20 +154,27 @@ export default function PresetEditorScreen() {
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText type="smallBold">Tipo</ThemedText>
               <SegmentedControl
+                wrap
                 options={KINDS}
                 value={kind}
                 onChange={setKind}
                 accessibilityLabel="Tipo do preset"
               />
               <ThemedText type="small" themeColor="textSecondary">
-                {kind === 'impostor'
-                  ? 'Guarda a configuração do Impostor para começar mais rápido, como no Local secreto.'
-                  : 'Guarda turnos, placar e atalhos de uma partida com placar.'}
+                {kind === 'fodinha'
+                  ? 'Guarda as vidas iniciais e o modo de contabilização. Aparece a partir de 2 jogadores.'
+                  : kind === 'impostor'
+                    ? 'Guarda a configuração do Impostor para começar mais rápido, como no Local secreto.'
+                    : 'Guarda turnos, placar e atalhos de uma partida com placar.'}
               </ThemedText>
             </View>
           )}
 
-          {kind === 'impostor' ? (
+          {kind === 'fodinha' ? (
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <FodinhaConfigFields value={fodinha} onChange={setFodinha} />
+            </View>
+          ) : kind === 'impostor' ? (
             <>
               <ImpostorConfigFields
                 config={impostor}

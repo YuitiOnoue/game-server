@@ -2,6 +2,8 @@ import { asc, eq } from 'drizzle-orm';
 
 import { applySettingsToConfig, type MatchSettingsChange } from '../domain/match';
 import {
+  BUILT_IN_GAMES,
+  type BuiltInGame,
   copyName,
   MAX_PRESET_NAME,
   normalizePresetConfig,
@@ -9,6 +11,7 @@ import {
   type PresetConfig,
   type PresetNameError,
 } from '../domain/preset';
+import { getSetting, setSetting } from './settings-repository';
 import { matches, presets } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -82,6 +85,19 @@ export function updatePreset(
       .run();
     return { ok: true, id } as const;
   });
+}
+
+// RF-10.8: cada jogo pronto é independente dos presets, inclusive de Local secreto.
+export function hiddenGames(db: Database): Set<BuiltInGame> {
+  return new Set(
+    BUILT_IN_GAMES.filter(({ value }) => getSetting(db, 'hidden_game_' + value) === '1').map(
+      (game) => game.value,
+    ),
+  );
+}
+
+export function setGameHidden(db: Database, game: BuiltInGame, hidden: boolean) {
+  setSetting(db, 'hidden_game_' + game, hidden ? '1' : '0');
 }
 
 /** Mostra ou esconde o preset na escolha de "Nova partida" (RF-10.8). */

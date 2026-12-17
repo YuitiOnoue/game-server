@@ -188,8 +188,30 @@ export function isPlayerRoll(group: RollGroup): boolean {
   return (
     !!group.playerIds ||
     (!group.summable &&
-      (group.label === PLAYERS_DIE_LABEL || group.label === `Roleta (${PLAYERS_DIE_LABEL})`))
+      (group.label === PLAYERS_DIE_LABEL ||
+        group.label === `${WHEEL_LABEL_PREFIX}${PLAYERS_DIE_LABEL})`))
   );
+}
+
+/** Origem de uma jogada no histórico (RF-06.11): tela de dados ou roleta. */
+export type RollKind = 'dice' | 'wheel';
+
+/** Prefixo do rótulo que a roleta grava no histórico, ex.: "Roleta (Letras)". */
+export const WHEEL_LABEL_PREFIX = 'Roleta (';
+
+/**
+ * Origem de uma jogada gravada antes da coluna `kind` (cópias de segurança antigas). O giro
+ * da roleta é um grupo só, não somável, com um valor e rótulo "Roleta (…)". A mesma regra
+ * está na migração 0025, para as linhas que já estavam no banco.
+ */
+export function inferRollKind(groups: RollGroup[]): RollKind {
+  const [only] = groups;
+  return groups.length === 1 &&
+    !only.summable &&
+    only.values.length === 1 &&
+    only.label.startsWith(WHEEL_LABEL_PREFIX)
+    ? 'wheel'
+    : 'dice';
 }
 
 export type RollResult = {

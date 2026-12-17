@@ -125,14 +125,19 @@ export default function DiceScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {/* Histórico de jogadas como ícone no topo (RF-06.11). */}
+      {/* Histórico só dos dados como ícone no topo (RF-06.11). */}
       <Stack.Screen
         options={{
           headerRight: () => (
             <HeaderIconButton
               icon="history"
-              accessibilityLabel="Histórico de jogadas"
-              onPress={() => router.push({ pathname: '/sessao/[id]/historico', params })}
+              accessibilityLabel="Histórico de dados"
+              onPress={() =>
+                router.push({
+                  pathname: '/sessao/[id]/historico',
+                  params: { ...params, tipo: 'dados' },
+                })
+              }
             />
           ),
         }}

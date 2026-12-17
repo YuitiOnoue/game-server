@@ -1,6 +1,8 @@
 import {
+  divisionKey,
   drawTeams,
   EMPTY_CONSTRAINTS,
+  enumerateTeams,
   isUnevenSplit,
   playersPerTeamOptions,
   resolveTeamCount,
@@ -215,5 +217,39 @@ describe('drawTeams com todos fixos (RF-02.2)', () => {
       ok: false,
       error: 'impossible',
     });
+  });
+});
+
+describe('enumerateTeams (RF-02.3.4)', () => {
+  it('lista cada divisão uma vez, sem contar a troca de times', () => {
+    const result = enumerateTeams([1, 2, 3, 4], 2, EMPTY_CONSTRAINTS, 100);
+    if (!result.ok || !result.divisions) throw new Error('sem divisões');
+    // {1,2}x{3,4}, {1,3}x{2,4}, {1,4}x{2,3}.
+    expect(result.divisions.map(divisionKey).sort()).toEqual(['1,2|3,4', '1,3|2,4', '1,4|2,3']);
+  });
+
+  it('conta 6 jogadores em 3 times e respeita jogador fixo', () => {
+    const free = enumerateTeams([1, 2, 3, 4, 5, 6], 3, EMPTY_CONSTRAINTS, 1000);
+    if (!free.ok || !free.divisions) throw new Error('sem divisões');
+    expect(free.divisions).toHaveLength(15);
+    const fixed = enumerateTeams(
+      [1, 2, 3, 4, 5, 6],
+      3,
+      { ...EMPTY_CONSTRAINTS, fixed: { 1: 2 } },
+      1000,
+    );
+    if (!fixed.ok || !fixed.divisions) throw new Error('sem divisões');
+    expect(fixed.divisions).toHaveLength(15);
+    expect(fixed.divisions.every((teams) => teams[2].includes(1))).toBe(true);
+  });
+
+  it('devolve null acima do limite e repassa erros', () => {
+    expect(enumerateTeams([1, 2, 3, 4], 2, EMPTY_CONSTRAINTS, 2)).toEqual({
+      ok: true,
+      divisions: null,
+    });
+    expect(
+      enumerateTeams([1, 2, 3, 4], 2, { ...EMPTY_CONSTRAINTS, apart: [[1, 2, 3]] }, 100),
+    ).toEqual({ ok: false, error: 'tooManyApart' });
   });
 });

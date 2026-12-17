@@ -33,9 +33,9 @@ Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada e
 
 Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Palavras, Timer (configuração), Sortear times, Sortear personagens, Cópia de segurança, Sala online.
 
-- **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de jogadas).
+- **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de dados).
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
-- **Rodapé fixo:** a ação da ferramenta em `primary` grande, com o verbo dela (Jogar, Girar, Sortear). Acima, opcional, uma linha de ações médias que mexem no estado (Zerar, Reiniciar), em `warning`.
+- **Rodapé fixo:** a ação da ferramenta em `primary` grande, com o verbo dela (Jogar, Girar, Sortear). Quando um toque sem querer descarta algo em jogo, a ação vira um controle de deslizar (`SwipeToReveal`), como a próxima palavra da Palavras *(2026-12-15)*. Acima, opcional, uma linha de ações médias que mexem no estado (Zerar, Reiniciar), em `warning`.
 
 ### T3. Formulário
 
@@ -92,7 +92,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
   | `primary` | A ação principal. No máximo uma grande por tela, exceto nos menus (T1) |
   | `secondary` | As outras ações |
   | `danger` | Encerra, apaga ou descarta |
-  | `warning` | Zera ou reinicia algo que dá para refazer |
+  | `warning` | Zera ou reinicia algo que dá para refazer, ou encerra sem registrar resultado |
 
 - **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: os botões dos diálogos e as escolhas de opção única.
 - **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
@@ -115,6 +115,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - Diálogos com campos usam `ConfirmDialog` com o formulário em `children`. O conteúdo rola acima do teclado e `confirmDisabled` bloqueia a confirmação enquanto houver valores inválidos.
 - Título é uma pergunta com o verbo ("Excluir dado?"); a mensagem diz o que se perde; o botão de confirmar repete o verbo ("Excluir").
 - Encerrar, apagar ou descartar usa `tone="danger"`; zerar ou reiniciar usa `tone="warning"`; confirmar sem perda (ex.: Sortear novos times) usa o padrão.
+- Num diálogo de encerrar, a segunda ação (`secondaryAction`), que encerra sem registrar resultado, usa `variant: 'warning'`: fica âmbar, entre o "Encerrar" vermelho e o "Cancelar" azul claro (ex.: "Encerrar sem vencedor" na partida e na Fodinha) *(decidido em 2026-12-15)*.
 
 ## Voltar
 

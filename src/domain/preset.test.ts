@@ -1,5 +1,11 @@
 import {
   copyName,
+  gameOptions,
+  CUSTOM,
+  IMPOSTOR,
+  FODINHA,
+  FODINHA_PRESET_QR_PREFIX,
+  DEFAULT_FODINHA_PRESET,
   decodePresetShare,
   DEFAULT_PRESET_CONFIG,
   encodePresetShare,
@@ -157,5 +163,64 @@ describe('acerto e fechamento no preset (RF-05.12, RF-05.13, RF-03.10)', () => {
     expect(bad.match).not.toHaveProperty('hitPoints');
     expect(bad.match).not.toHaveProperty('offerCloseRound');
     expect(bad.match).not.toHaveProperty('adjustOnClose');
+  });
+});
+
+describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
+  it.each([
+    [true, true, ['Local secreto', 'Impostor']],
+    [true, false, ['Impostor']],
+    [false, true, ['Local secreto']],
+    [false, false, []],
+  ] as const)('Impostor %s e Local secreto %s', (impostor, local, expected) => {
+    const place = { ...EXAMPLE_PRESETS[4], id: 42, hidden: !local };
+    const options = gameOptions(
+      [place],
+      new Set([FODINHA, ...(impostor ? [] : ([IMPOSTOR] as const))]),
+      4,
+      false,
+    );
+    expect(options.map((o) => o.label)).toEqual(['Partida livre', ...expected]);
+  });
+  it('respeita o mínimo de jogadores e a Fodinha em andamento', () => {
+    const preset = {
+      name: 'Fodinha',
+      id: 1,
+      hidden: false,
+      config: { ...DEFAULT_PRESET_CONFIG, fodinha: DEFAULT_FODINHA_PRESET },
+    };
+    const list = (players: number, active = false) =>
+      gameOptions([preset], new Set([IMPOSTOR]), players, active);
+    const free = { value: CUSTOM, label: 'Partida livre' };
+    expect(list(1)).toEqual([free]);
+    expect(list(2)).toEqual([
+      free,
+      { value: 1, label: 'Fodinha (preset)' },
+      { value: FODINHA, label: 'Fodinha' },
+    ]);
+    expect(list(2, true)).toEqual([free, { value: FODINHA, label: 'Fodinha' }]);
+  });
+});
+describe('preset da Fodinha (RF-10.12)', () => {
+  it('guarda vidas e modo em QR próprio e recusa versões trocadas', () => {
+    const fodinha = { initialLives: 9, mode: 'manual' as const };
+    const config = { ...DEFAULT_PRESET_CONFIG, fodinha };
+    const text = encodePresetShare('Cartas', config);
+    expect(text.startsWith(FODINHA_PRESET_QR_PREFIX)).toBe(true);
+    expect(decodePresetShare(text)).toEqual({ name: 'Cartas', config });
+    expect(decodePresetShare(text.replace(FODINHA_PRESET_QR_PREFIX, PRESET_QR_PREFIX))).toBeNull();
+    expect(decodePresetShare(FODINHA_PRESET_QR_PREFIX + '{"n":"Cartas","c":{}}')).toBeNull();
+  });
+  it('aplica limites às vidas e valida o modo', () => {
+    expect(
+      normalizePresetConfig({ fodinha: { initialLives: 1000, mode: 'manual' } }).fodinha,
+    ).toEqual({ initialLives: 99, mode: 'manual' });
+    expect(
+      normalizePresetConfig({ fodinha: { initialLives: -1, mode: 'automatic' } }).fodinha
+        ?.initialLives,
+    ).toBe(1);
+    expect(
+      normalizePresetConfig({ fodinha: { initialLives: NaN, mode: 'x' as never } }).fodinha,
+    ).toEqual(DEFAULT_FODINHA_PRESET);
   });
 });

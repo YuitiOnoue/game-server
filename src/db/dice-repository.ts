@@ -6,6 +6,7 @@ import {
   type NumberRange,
   normalizeCustomDie,
   type DiceSelection,
+  type RollKind,
   type RollResult,
 } from '../domain/dice';
 import { customDice, diceRolls, diceSelections } from './schema';
@@ -98,11 +99,19 @@ export function saveNumberRange(db: Database, sessionId: number, range: NumberRa
     .run();
 }
 
-/** Grava uma jogada no histórico da sessão (RF-06.11). Retorna o id da jogada. */
-export function saveRoll(db: Database, sessionId: number, result: RollResult): number {
+/**
+ * Grava uma jogada no histórico da sessão (RF-06.11): `dice` para a tela de dados e
+ * `wheel` para a roleta. Retorna o id da jogada.
+ */
+export function saveRoll(
+  db: Database,
+  sessionId: number,
+  result: RollResult,
+  kind: RollKind = 'dice',
+): number {
   return db
     .insert(diceRolls)
-    .values({ sessionId, groups: result.groups, total: result.total })
+    .values({ sessionId, groups: result.groups, total: result.total, kind })
     .returning({ id: diceRolls.id })
     .get().id;
 }
@@ -114,11 +123,14 @@ export function rollByIdQuery(db: Database, sessionId: number, rollId: number) {
     .where(and(eq(diceRolls.sessionId, sessionId), eq(diceRolls.id, rollId)));
 }
 
-/** Histórico de jogadas da sessão, da mais recente para a mais antiga. */
-export function rollHistoryQuery(db: Database, sessionId: number) {
+/**
+ * Histórico de um tipo de jogada da sessão (RF-06.11), da mais recente para a mais antiga:
+ * o de dados não mostra a roleta e vice-versa.
+ */
+export function rollHistoryQuery(db: Database, sessionId: number, kind: RollKind) {
   return db
     .select()
     .from(diceRolls)
-    .where(eq(diceRolls.sessionId, sessionId))
+    .where(and(eq(diceRolls.sessionId, sessionId), eq(diceRolls.kind, kind)))
     .orderBy(desc(diceRolls.createdAt), desc(diceRolls.id));
 }

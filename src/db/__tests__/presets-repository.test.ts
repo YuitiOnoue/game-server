@@ -1,7 +1,13 @@
 /**
  * @jest-environment node
  */
-import { FREE_MATCH_CONFIG, EXAMPLE_PRESETS } from '../../domain/preset';
+import {
+  FREE_MATCH_CONFIG,
+  EXAMPLE_PRESETS,
+  DEFAULT_PRESET_CONFIG,
+  IMPOSTOR,
+  FODINHA,
+} from '../../domain/preset';
 import {
   applyMatchAction,
   changeMatchSettings,
@@ -15,6 +21,8 @@ import {
   getPreset,
   importPreset,
   listPresets,
+  setGameHidden,
+  hiddenGames,
   setPresetHidden,
   updatePreset,
 } from '../presets-repository';
@@ -166,4 +174,29 @@ describe('ranking da sessão (RF-02.3)', () => {
       teamStrengths: [60, 40],
     });
   });
+});
+
+it('mantém visibilidade de cada jogo sem alterar os presets (RF-10.8)', () => {
+  const presets = listPresets(db);
+  expect([...hiddenGames(db)]).toEqual([]);
+  setGameHidden(db, FODINHA, true);
+  setGameHidden(db, IMPOSTOR, true);
+  expect(hiddenGames(db)).toEqual(new Set([IMPOSTOR, FODINHA]));
+  expect(listPresets(db)).toEqual(presets);
+});
+it('preserva configuração e visibilidade da Fodinha ao editar, duplicar e importar (RF-10.12)', () => {
+  const config = {
+    ...DEFAULT_PRESET_CONFIG,
+    fodinha: { initialLives: 5, mode: 'automatic' as const },
+  };
+  const result = createPreset(db, 'Cartas', config);
+  if (!result.ok) throw Error(result.error);
+  setPresetHidden(db, result.id, true);
+  const edited = { ...config, fodinha: { initialLives: 8, mode: 'manual' as const } };
+  expect(updatePreset(db, result.id, 'Minha mesa', edited).ok).toBe(true);
+  expect(getPreset(db, result.id)).toMatchObject({ config: edited, hidden: true });
+  const copy = duplicatePreset(db, result.id)!;
+  const imported = importPreset(db, 'Outra', edited);
+  for (const id of [copy, imported.id])
+    expect(getPreset(db, id)).toMatchObject({ config: edited, hidden: false });
 });
