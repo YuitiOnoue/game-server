@@ -319,6 +319,8 @@ describe('duração dinâmica (IMP-01.10)', () => {
   it('pegar todos os impostores ou acertar a palavra termina como hoje', () => {
     let game = answerGuess(applyVote(inRound(dynamic, [3]), 3, rnd), false, rnd);
     expect(game.result).toEqual({ winner: 'innocents', reason: 'allImpostorsEliminated' });
+    // O resultado aparece direto, sem a tela do aviso.
+    expect(game.notice).toBeNull();
     game = answerGuess(applyVote(inRound(dynamic, [3, 5]), 3, rnd), true, rnd);
     expect(game.result?.reason).toBe('wordGuessed');
   });

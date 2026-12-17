@@ -179,9 +179,15 @@ export function normalizePresetConfig(
   };
 }
 
-/** Configuração nova de preset do Impostor (RF-10.9), com o padrão do jogo. */
+/**
+ * Configuração nova de preset do Impostor (RF-10.9): o padrão do jogo, com a duração
+ * "Dinâmica" (IMP-01.10).
+ */
 export function defaultImpostorPresetConfig(): PresetConfig {
-  return { ...DEFAULT_PRESET_CONFIG, impostor: normalizePresetImpostorConfig(null) };
+  return {
+    ...DEFAULT_PRESET_CONFIG,
+    impostor: normalizePresetImpostorConfig({ length: 'dynamic' }),
+  };
 }
 
 /**
@@ -315,7 +321,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
   },
   {
     // LOC-09: o Impostor com um lugar do dicionário, sem dica, com a lista de lugares e
-    // o palpite escolhido nela, rodada única e 8 minutos.
+    // o palpite escolhido nela, duração dinâmica e 8 minutos.
     name: 'Local secreto',
     config: {
       match: { ...DEFAULT_MATCH_CONFIG, shortcuts: [] },
@@ -324,7 +330,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
       impostor: {
         wordSource: 'dictionary',
         dictionaryCategory: SECRET_PLACE_CATEGORY,
-        length: 'single',
+        length: 'dynamic',
         impostorCount: 1,
         impostorGetsHint: false,
         impostorCanGuess: true,

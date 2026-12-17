@@ -617,16 +617,19 @@ function voteOutcome(
 /** "O impostor acertou a palavra?" depois de ser eliminado (IMP-05.4). */
 export function answerGuess(game: ImpostorGame, correct: boolean, random: Random): ImpostorGame {
   if (game.phase !== 'guess' || game.guessingId == null) return game;
-  // A tela de eliminação já mostrou o aviso junto com a pergunta. Na duração dinâmica, o
-  // aviso fica para a tela perguntar "Mais uma rodada?" (IMP-01.10).
-  const answered = game.config.length === 'dynamic' ? game : { ...game, notice: null };
+  // A tela de eliminação já mostrou o aviso junto com a pergunta.
+  const answered = { ...game, notice: null };
   if (correct) {
     return withUndo(
       game,
       finish(answered, { winner: 'impostors', reason: 'wordGuessed', guesserId: game.guessingId }),
     );
   }
-  return withUndo(game, afterImpostorOut(answered, random));
+  const next = afterImpostorOut(answered, random);
+  // IMP-01.10: na duração dinâmica, o aviso fica se o jogo segue, para a tela perguntar
+  // "Mais uma rodada?".
+  const keepNotice = game.config.length === 'dynamic' && next.phase === 'round';
+  return withUndo(game, keepNotice ? { ...next, notice: game.notice } : next);
 }
 
 export type GuessError = 'notAllowed' | 'notImpostor';

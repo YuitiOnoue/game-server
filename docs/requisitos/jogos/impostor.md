@@ -32,10 +32,10 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Partida livre e dos presets (entre eles os presets do Impostor, como o Local secreto, RF-10.9 e LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12), o botão **"Começar Impostor"** e o botão **"Placar do Impostor"**. Não tem botão próprio no menu da sessão.
   - A partida do Impostor fica por cima do menu da sessão: voltar dela leva ao menu. Com uma partida em andamento, a aba Jogar mostra **"Continuar Impostor"**.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida. Uma partida começada por um preset do Impostor (RF-10.9) não troca essa configuração.
-- IMP-01.10 **Duração do jogo:**
+- IMP-01.10 **Duração do jogo** (o seletor mostra "Dinâmica" primeiro):
   - **Rodada única** (padrão): uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Com 2 impostores, pegar um deles basta para os inocentes vencerem, a menos que ele acerte a palavra.
   - **Várias rodadas:** eliminações rodada após rodada até um lado vencer (IMP-06.1 e IMP-06.2).
-  - **Dinâmica:** como "Várias rodadas", mas o grupo decide entre uma rodada e outra se continua. Depois de **toda votação que não terminou o jogo** (inclusive quando pegou um impostor e ainda há outro, depois do "acertou a palavra?") e de todo palpite errado durante a rodada (IMP-04.5), a tela do aviso pergunta **"Mais uma rodada?"**, com **"Mais uma rodada"** e **"Encerrar"**. O grupo combina em voz alta e quem está com o celular toca; não há votação no app.
+  - **Dinâmica** (padrão nos presets do Impostor, RF-10.9, e no Local secreto, LOC-09): como "Várias rodadas", mas o grupo decide entre uma rodada e outra se continua. Depois de **toda votação que não terminou o jogo** (inclusive quando pegou um impostor e ainda há outro, depois do "acertou a palavra?") e de todo palpite errado durante a rodada (IMP-04.5), a tela do aviso pergunta **"Mais uma rodada?"**, com **"Mais uma rodada"** e **"Encerrar"**. O grupo combina em voz alta e quem está com o celular toca; não há votação no app.
     - **Mais uma rodada:** segue como "Várias rodadas", com nova rodada de dicas sem o eliminado.
     - **Encerrar:** os **impostores vencem** (IMP-06.3), e a partida conta as rodadas jogadas até ali.
     - Pegar todos os impostores, os impostores ficarem em número igual ou maior (IMP-06.2) ou um impostor acertar a palavra termina o jogo como em "Várias rodadas", sem a pergunta.
@@ -161,9 +161,11 @@ Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 20
 
 Decisões de 2026-12-06:
 - Origem "Dicionário" (IMP-01.11), com escolha de categoria e "Todas (aleatório)". Ver [palavras.md](../funcionalidades/palavras.md).
-- O Local secreto não é um jogo separado: é o Impostor com a lista de palavras possíveis (IMP-01.12), 2 impostores na rodada única com 7+ participantes (IMP-01.2) e o preset "Local secreto" ([local-secreto.md](local-secreto.md)).
+- O Local secreto não é um jogo separado: é o Impostor com a lista de palavras possíveis (IMP-01.12) e o preset "Local secreto" ([local-secreto.md](local-secreto.md)).
 
 2026-12-15 (Yuiti): duração **"Dinâmica"** (IMP-01.10). Entre as rodadas, o app pergunta "Mais uma rodada?"; se o grupo encerrar, os impostores vencem. Vale para o Local secreto e todos os presets do Impostor. O QR code de preset leva a opção nova, e um app antigo que o lê fica com "Várias rodadas". No modo online a pergunta fica só no host.
+
+2026-12-17 (Yuiti): "Dinâmica" é a primeira opção da duração e o padrão dos presets do Impostor (preset novo e o exemplo "Local secreto"). O Impostor sem preset continua com a última configuração da sessão (IMP-01.9).
 
 Decisões da implementação (2026-12-15), a validar:
 - A pergunta também aparece depois de um palpite errado durante a rodada (IMP-04.5), porque ele também leva a uma rodada nova.

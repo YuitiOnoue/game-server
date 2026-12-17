@@ -26,9 +26,9 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 
 const LENGTH: SegmentOption<GameLength>[] = [
+  { value: 'dynamic', label: 'Dinâmica' },
   { value: 'single', label: 'Rodada única' },
   { value: 'multi', label: 'Várias rodadas' },
-  { value: 'dynamic', label: 'Dinâmica' },
 ];
 const SOURCE: SegmentOption<WordSource>[] = [
   { value: 'master', label: 'Mestre' },

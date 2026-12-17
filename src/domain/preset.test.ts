@@ -10,6 +10,7 @@ import {
   DEFAULT_PRESET_CONFIG,
   encodePresetShare,
   EXAMPLE_PRESETS,
+  defaultImpostorPresetConfig,
   normalizePresetConfig,
   PRESET_QR_PREFIX,
   IMPOSTOR_PRESET_QR_PREFIX,
@@ -123,6 +124,11 @@ describe('QR code do preset (RF-10.7)', () => {
     expect(
       decodePresetShare(encodePresetShare(name, withMaster))?.config.impostor,
     ).not.toHaveProperty('masterId');
+  });
+
+  it('preset novo do Impostor e o Local secreto usam a duração dinâmica (IMP-01.10)', () => {
+    expect(defaultImpostorPresetConfig().impostor?.length).toBe('dynamic');
+    expect(EXAMPLE_PRESETS[4].config.impostor?.length).toBe('dynamic');
   });
 
   it('a duração dinâmica vai como várias rodadas para um app antigo (IMP-01.10)', () => {
