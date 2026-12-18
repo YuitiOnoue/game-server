@@ -1,7 +1,10 @@
 /**
  * @jest-environment node
  */
-import { parseBulkText } from '../../domain/dictionary';
+import { sql } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { parseBulkText, wordKey } from '../../domain/dictionary';
 import { currentQsePlayer, QSE_DEFAULT_CATEGORY, qsePlacement } from '../../domain/quem-sou-eu';
 import { seededRandom } from '../../domain/random';
 import {
@@ -116,4 +119,37 @@ describe('Quem sou eu? no banco (QSE)', () => {
     endQse(db, sessionId);
     expect(qseGameQuery(db, sessionId).get()).toBeUndefined();
   });
+});
+
+it('não consome palavras extras ao repetir início de jogo ativo', () => {
+  addDictionaryWords(db, parseBulkText('A\nB\nC\nD\nE\nF', 'Teste'));
+  const options = {
+    players: players(),
+    source: 'dicionario' as const,
+    category: 'Teste',
+    turnSeconds: null,
+  };
+  startQse(db, sessionId, options, seededRandom(1));
+  const first = Object.values(state().characters);
+  startQse(db, sessionId, options, seededRandom(1));
+  expect(Object.values(state().characters)).toEqual(first);
+  const used = db.$client.prepare('select count(*) as total from dictionary_draws').get();
+  expect(used).toEqual({ total: 3 });
+});
+
+it('preserva a palavra e a grafia da categoria quando a migração encontra um personagem existente', () => {
+  db.run(sql`delete from dictionary_words where category = ${QSE_DEFAULT_CATEGORY}`);
+  addDictionaryWords(db, parseBulkText('PAPÁI NOEL ; Minha dica', 'personagens'));
+  const migration = readFileSync(resolve(__dirname, '../../../drizzle/0027_qse_games.sql'), 'utf8');
+  const [, seed] = migration.split('--> statement-breakpoint');
+  db.run(sql.raw(seed));
+
+  const entries = db.all<{ text: string; category: string; hint: string }>(
+    sql`select text, category, hint from dictionary_words where lower(category) = 'personagens'`,
+  );
+  expect(entries).toHaveLength(32);
+  expect(entries.every((entry) => entry.category === 'personagens')).toBe(true);
+  expect(entries.filter((entry) => wordKey(entry.text) === 'papai noel')).toEqual([
+    { text: 'PAPÁI NOEL', category: 'personagens', hint: 'Minha dica' },
+  ]);
 });

@@ -53,6 +53,8 @@ export function startQse(
   random: Random = Math.random,
 ): StartQseResult {
   return db.transaction((tx) => {
+    if (qseGameQuery(tx, sessionId).get()) return 'ok';
+
     let characters: string[] | undefined;
     if (options.source === 'dicionario') {
       const drawn = new Set(
