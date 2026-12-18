@@ -10,7 +10,9 @@ import { expect, test as base } from '@playwright/test';
  */
 const IGNORED = [/Download the React DevTools/];
 
-export const test = base.extend<{ consoleErrors: string[] }>({
+export const test = base.extend<{ consoleErrors: string[]; ignoredErrors: RegExp[] }>({
+  /** Erros a mais que um arquivo aceita: `test.use({ ignoredErrors: [[/padrão/], { scope: 'test' }] })`. */
+  ignoredErrors: [[], { option: true }],
   // WebKit (RF-15.2): o contexto padrão do Playwright é efêmero, como uma aba anônima, e nele o
   // OPFS do WebKit recusa o banco ("unknown transient reason"). No WebKit cada teste usa então
   // um perfil persistente novo, numa pasta própria: o banco continua começando vazio.
@@ -27,13 +29,15 @@ export const test = base.extend<{ consoleErrors: string[] }>({
     await persistent.close();
   },
   consoleErrors: [
-    async ({ page }, use) => {
+    async ({ page, ignoredErrors }, use) => {
       const errors: string[] = [];
-      page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+      const ignored = [...IGNORED, ...ignoredErrors];
+      const record = (text: string) => {
+        if (!ignored.some((pattern) => pattern.test(text))) errors.push(text);
+      };
+      page.on('pageerror', (error) => record(`pageerror: ${error.message}`));
       page.on('console', (message) => {
-        if (message.type() !== 'error') return;
-        const text = message.text();
-        if (!IGNORED.some((pattern) => pattern.test(text))) errors.push(`console: ${text}`);
+        if (message.type() === 'error') record(`console: ${message.text()}`);
       });
       await use(errors);
       expect(errors, 'Erros no console do navegador').toEqual([]);

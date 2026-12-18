@@ -1,6 +1,8 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
@@ -90,7 +92,8 @@ export default function SalaOnlineScreen() {
           <>
             <ThemedText>
               Cada jogador pode usar o próprio celular para ver os segredos e votar. Os convidados
-              entram pelo navegador, com o QR code ou o código, sem instalar nada.
+              entram pelo navegador com o QR code ou o código, escolhem o próprio nome na lista ou
+              digitam um nome novo.
             </ThemedText>
             <ThemedText themeColor="textSecondary">
               Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
@@ -138,9 +141,7 @@ export default function SalaOnlineScreen() {
                 size={220}
                 accessibilityLabel="QR code para entrar na sala"
               />
-              <ThemedText type="small" selectable style={styles.center}>
-                {linkConvite(aberta.codigo)}
-              </ThemedText>
+              <LinkConvite link={linkConvite(aberta.codigo)} />
             </View>
             <ThemedText
               type="small"
@@ -219,7 +220,10 @@ export default function SalaOnlineScreen() {
             label={sala.fase === 'abrindo' ? 'Abrindo a sala…' : 'Abrir sala'}
             disabled={sala.fase === 'abrindo' || !jogadores.some((j) => j.id === hostId)}
             onPress={async () => {
-              if (hostId !== undefined && (await salaHost.abrir(sessionId, jogadores, hostId))) {
+              if (
+                hostId !== undefined &&
+                (await salaHost.abrir(db, sessionId, jogadores, hostId))
+              ) {
                 escolher(undefined);
               }
             }}
@@ -240,6 +244,65 @@ export default function SalaOnlineScreen() {
         onCancel={() => setConfirmar(false)}
       />
     </ThemedView>
+  );
+}
+
+type Copia = 'copiado' | 'falhou';
+
+const COPIAS: Record<Copia, string> = {
+  copiado: 'Link copiado',
+  falhou: 'Não deu para copiar. Selecione o link e copie à mão.',
+};
+
+/**
+ * Link de convite embaixo do QR code (RF-14.2): tocar copia o link para a área de transferência,
+ * pronto para colar numa mensagem, e mostra "Link copiado" por alguns segundos.
+ */
+function LinkConvite({ link }: { link: string }) {
+  const theme = useTheme();
+  const [copia, setCopia] = useState<Copia>();
+  const limpar = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(limpar.current), []);
+
+  const copiar = async () => {
+    let ok = false;
+    try {
+      ok = (await Clipboard.setStringAsync(link)) !== false;
+    } catch {
+      ok = false;
+    }
+    setCopia(ok ? 'copiado' : 'falhou');
+    clearTimeout(limpar.current);
+    limpar.current = setTimeout(() => setCopia(undefined), 3000);
+  };
+
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Copiar o link: ${link}`}
+        onPress={copiar}
+        style={({ pressed }) => [styles.link, pressed && styles.pressionado]}>
+        <MaterialCommunityIcons
+          name={ACTION_ICONS.copiar}
+          size={20}
+          color={theme.text}
+          importantForAccessibility="no-hide-descendants"
+          accessibilityElementsHidden
+        />
+        <ThemedText type="small" style={[styles.center, styles.linkTexto]}>
+          {link}
+        </ThemedText>
+      </Pressable>
+      <ThemedText
+        type="small"
+        themeColor={copia === 'falhou' ? 'danger' : 'textSecondary'}
+        accessibilityLiveRegion="polite"
+        accessibilityRole={copia ? 'alert' : undefined}
+        style={styles.center}>
+        {copia ? COPIAS[copia] : 'Toque no link para copiar.'}
+      </ThemedText>
+    </>
   );
 }
 
@@ -273,5 +336,20 @@ const styles = StyleSheet.create({
   },
   nome: {
     flex: 1,
+  },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: Spacing.two,
+    minHeight: 48,
+    paddingHorizontal: Spacing.two,
+  },
+  linkTexto: {
+    flexShrink: 1,
+    textDecorationLine: 'underline',
+  },
+  pressionado: {
+    opacity: 0.6,
   },
 });

@@ -16,6 +16,7 @@ import {
   canOfferImpostor,
   canOfferImpostorPreset,
   normalizePresetImpostorConfig,
+  sharedImpostorConfig,
   SECRET_PLACE_CATEGORY,
   type ImpostorConfig,
   type ImpostorPresetConfig,
@@ -320,7 +321,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
   },
   {
     // LOC-09: o Impostor com um lugar do dicionário, sem dica, com a lista de lugares e
-    // o palpite escolhido nela, rodada única e 8 minutos.
+    // o palpite escolhido nela, duração dinâmica e 8 minutos.
     name: 'Local secreto',
     config: {
       match: { ...DEFAULT_MATCH_CONFIG, shortcuts: [] },
@@ -329,7 +330,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
       impostor: {
         wordSource: 'dictionary',
         dictionaryCategory: SECRET_PLACE_CATEGORY,
-        length: 'single',
+        length: 'dynamic',
         impostorCount: 1,
         impostorGetsHint: false,
         impostorCanGuess: true,
@@ -362,7 +363,11 @@ export function encodePresetShare(name: string, config: PresetConfig): string {
     : normalized.impostor
       ? IMPOSTOR_PRESET_QR_PREFIX
       : PRESET_QR_PREFIX;
-  return prefix + JSON.stringify({ n: name, c: normalized });
+  // IMP-01.10: a "Dinâmica" vai como "Várias rodadas" para um app antigo.
+  const shared = normalized.impostor
+    ? { ...normalized, impostor: sharedImpostorConfig(normalized.impostor) }
+    : normalized;
+  return prefix + JSON.stringify({ n: name, c: shared });
 }
 
 /** Lê o texto de um QR code de preset, ou null se não for um preset válido. */

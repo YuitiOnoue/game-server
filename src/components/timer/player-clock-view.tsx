@@ -24,7 +24,8 @@ import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 /**
  * RF-04.2: tempo total por jogador, na ordem definida ao começar. Quem fica sem tempo
- * só recebe um aviso (RF-04.7).
+ * só recebe um aviso (RF-04.7). No modo por time (RF-04.16) cada linha é um time, com
+ * os jogadores dele; `colors` traz a cor de cada time (RF-05.14).
  */
 export function PlayerClockView({
   clock,
@@ -82,6 +83,11 @@ export function PlayerClockView({
           accessibilityLabel={`Vez de ${current?.name}`}>
           {current && <InlinePlayerName name={current.name} color={colors[current.id]} />}
         </ThemedText>
+        {current?.members && (
+          <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
+            {membersOf(current.members)}
+          </ThemedText>
+        )}
         <ThemedText
           type="title"
           style={[styles.bigTime, currentLeft === 0 && { color: theme.danger }]}
@@ -122,13 +128,17 @@ export function PlayerClockView({
           const isCurrent = index === clock.current;
           return (
             <View key={player.id} style={styles.row}>
-              <ThemedText
-                type={isCurrent ? 'smallBold' : 'default'}
-                style={styles.grow}
-                numberOfLines={1}>
-                {isCurrent ? '▶ ' : ''}
-                <InlinePlayerName name={player.name} color={colors[player.id]} />
-              </ThemedText>
+              <View style={styles.grow}>
+                <ThemedText type={isCurrent ? 'smallBold' : 'default'} numberOfLines={1}>
+                  {isCurrent ? '▶ ' : ''}
+                  <InlinePlayerName name={player.name} color={colors[player.id]} />
+                </ThemedText>
+                {player.members && (
+                  <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
+                    {membersOf(player.members)}
+                  </ThemedText>
+                )}
+              </View>
               <ThemedText
                 type={isCurrent ? 'smallBold' : 'default'}
                 style={[styles.tabular, left === 0 && { color: theme.danger }]}
@@ -172,6 +182,10 @@ export function PlayerClockView({
       />
     </>
   );
+}
+
+function membersOf(members: readonly { name: string }[]): string {
+  return members.map((m) => m.name).join(', ');
 }
 
 const styles = StyleSheet.create({

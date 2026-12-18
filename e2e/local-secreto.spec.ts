@@ -72,7 +72,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     // LOC-09.2: configuração do Impostor já preenchida.
     await expect(radio(page, 'Dicionário')).toBeChecked();
     await expect(radio(page, 'Lugares')).toBeChecked();
-    await expect(radio(page, 'Rodada única')).toBeChecked();
+    await expect(radio(page, 'Dinâmica')).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Impostor recebe a dica' })).not.toBeChecked();
     await expect(
       page.getByRole('checkbox', { name: 'Mostrar as palavras possíveis na rodada' }),

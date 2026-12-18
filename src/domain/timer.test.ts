@@ -1,7 +1,9 @@
 import {
   clockRemaining,
   CHESS_PRESETS,
+  countFilledTeams,
   createPlayerClock,
+  createTeamClock,
   formatTimeControl,
   formatRemaining,
   formatSeconds,
@@ -136,5 +138,49 @@ describe('tempo por jogador (RF-04.2, RF-04.4, RF-04.7, RF-04.11)', () => {
     expect(clockRemaining(clock, 0, 15_000)).toBe(10_000);
     expect(clock.expired).toEqual([]);
     expect(clockRemaining(clock, 1, 15_000)).toBe(7_000);
+  });
+});
+
+describe('timer por time (RF-04.16)', () => {
+  const teams = [
+    [
+      { id: 1, name: 'Ana' },
+      { id: 2, name: 'Bia' },
+    ],
+    [],
+    [
+      { id: 3, name: 'Caio' },
+      { id: 4, name: 'Davi' },
+    ],
+  ];
+
+  it('monta um relógio por time do sorteio, sem os times vazios', () => {
+    const clock = createTeamClock(teams, 30);
+    expect(clock.kind).toBe('team');
+    expect(clock.players).toEqual([
+      { id: 0, name: 'Time 1', members: teams[0] },
+      { id: 2, name: 'Time 3', members: teams[2] },
+    ]);
+    expect(clock.remainingMs).toEqual([30_000, 30_000]);
+    expect(countFilledTeams(teams)).toBe(2);
+  });
+
+  it('usa a ordem pedida (sorteio dos times)', () => {
+    const clock = createTeamClock(teams, 30, false, (list) => [...list].reverse());
+    expect(clock.players.map((team) => team.name)).toEqual(['Time 3', 'Time 1']);
+  });
+
+  it('desconta o tempo do time da vez, passa para o próximo e reseta se pedido', () => {
+    let clock = startClock(createTeamClock(teams, 30, true), 0);
+    clock = nextPlayer(clock, 10_000);
+    expect(clock.current).toBe(1);
+    expect(clockRemaining(clock, 0, 12_000)).toBe(30_000);
+    expect(clockRemaining(clock, 1, 12_000)).toBe(28_000);
+    const result = takeExpired(clock, 41_000);
+    expect(result.expired).toEqual([1]);
+  });
+
+  it('guarda o modo por time na configuração', () => {
+    expect(normalizeTimerSettings({ mode: 'team' }).mode).toBe('team');
   });
 });

@@ -49,6 +49,10 @@ test.describe('Histórico de partidas (RF-09)', () => {
       page.getByLabel('Empate: Bruno e Carla', { exact: true }).filter({ visible: true }),
     ).toBeVisible();
     await expect(visibleText(page, '1 rodada')).toBeVisible();
+    // Sem partida do Impostor, o placar dele não aparece (IMP-07.2).
+    await expect(
+      page.getByRole('button', { name: /^Placar do Impostor/ }).filter({ visible: true }),
+    ).toHaveCount(0);
 
     // Filtro por jogo.
     await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();

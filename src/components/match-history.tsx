@@ -1,7 +1,9 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { ListRow } from '@/components/list-row';
 import { InlinePlayerNames } from '@/components/player-color-mark';
 import { MarkedParticipantText } from '@/components/participant-text';
 import { usePlayerColors, type PlayerColorMap } from '@/hooks/use-player-colors';
@@ -20,7 +22,7 @@ const ALL = '';
 
 /**
  * Histórico de partidas da sessão (RF-09.3), com filtro por jogo quando há mais de um
- * jogo na lista.
+ * jogo na lista. Com alguma partida do Impostor, o topo leva ao placar dele (IMP-07.2).
  */
 export function MatchHistory({ sessionId }: { sessionId: number }) {
   const bottomInset = useBottomInsetPadding();
@@ -31,6 +33,7 @@ export function MatchHistory({ sessionId }: { sessionId: number }) {
   const [game, setGame] = useState(ALL);
   const selected = games.includes(game) ? game : ALL;
   const shown = filterHistory(entries, selected === ALL ? null : selected);
+  const hasImpostor = entries.some((e) => e.kind === 'impostor');
 
   return (
     <ThemedView style={styles.container}>
@@ -40,19 +43,33 @@ export function MatchHistory({ sessionId }: { sessionId: number }) {
         contentContainerStyle={[styles.content, bottomInset]}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={
-          games.length > 1 ? (
+          hasImpostor || games.length > 1 ? (
             <View style={styles.filter}>
-              <SegmentedControl
-                label="Jogo"
-                accessibilityLabel="Filtrar por jogo"
-                wrap
-                value={selected}
-                onChange={setGame}
-                options={[
-                  { value: ALL, label: 'Todos' },
-                  ...games.map((g) => ({ value: g, label: g })),
-                ]}
-              />
+              {hasImpostor && (
+                <ListRow
+                  title="Placar do Impostor"
+                  detail="Pontos acumulados e palavras restantes"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/sessao/[id]/impostor',
+                      params: { id: String(sessionId) },
+                    })
+                  }
+                />
+              )}
+              {games.length > 1 && (
+                <SegmentedControl
+                  label="Jogo"
+                  accessibilityLabel="Filtrar por jogo"
+                  wrap
+                  value={selected}
+                  onChange={setGame}
+                  options={[
+                    { value: ALL, label: 'Todos' },
+                    ...games.map((g) => ({ value: g, label: g })),
+                  ]}
+                />
+              )}
             </View>
           ) : undefined
         }
@@ -120,7 +137,7 @@ function HistoryCard({ entry, colors }: { entry: HistoryEntry; colors: PlayerCol
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { ...ScreenContent },
-  filter: { paddingBottom: Spacing.three },
+  filter: { paddingBottom: Spacing.three, gap: Spacing.three },
   separator: { height: Spacing.three },
   card: {
     borderRadius: Spacing.three,
