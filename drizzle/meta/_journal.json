@@ -183,13 +183,6 @@
       "when": 1797305774829,
       "tag": "0025_dice_roll_kind",
       "breakpoints": true
-    },
-    {
-      "idx": 26,
-      "version": "6",
-      "when": 1797477424684,
-      "tag": "0026_presets_ajuste_fechar",
-      "breakpoints": true
     }
   ]
 }
