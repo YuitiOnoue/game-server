@@ -213,29 +213,32 @@ it('a migração liga o RF-05.13 só nos exemplos Truco, Tranca e Copas sem edi�
     const { adjustOnClose: _, ...match } = config.match;
     expect(updatePreset(db, id, name, { ...config, match }).ok).toBe(true);
   }
-  // Copas editado pelo usuário: meta trocada para 50.
+  // Edições fora do placar também mantêm a configuração existente.
+  const truco = byName('Truco');
+  const order = { ...truco.config, order: 'shuffle' as const };
+  expect(updatePreset(db, truco.id, truco.name, order).ok).toBe(true);
   const copas = byName('Copas');
-  const edited = {
-    ...copas.config,
-    match: {
-      ...copas.config.match,
-      scoring: {
-        ...copas.config.match.scoring,
-        win: { winner: 'lowest' as const, end: { type: 'score' as const, target: 50 } },
-      },
-    },
-  };
-  expect(updatePreset(db, copas.id, 'Copas', edited).ok).toBe(true);
+  const weights = { ...copas.config, weights: { ...copas.config.weights, wins: 3 } };
+  expect(updatePreset(db, copas.id, copas.name, weights).ok).toBe(true);
   const mimica = byName('Mímica').config;
 
   const migration = readFileSync(
-    resolve(__dirname, '../../../drizzle/0026_presets_ajuste_fechar.sql'),
+    resolve(__dirname, '../../../drizzle/0027_presets_ajuste_fechar.sql'),
     'utf8',
   );
   db.run(sql.raw(migration));
 
-  expect(byName('Truco').config.match.adjustOnClose).toBe(true);
+  expect(byName('Truco').config).toEqual(order);
   expect(byName('Tranca').config.match.adjustOnClose).toBe(true);
-  expect(byName('Copas').config).toEqual(edited);
+  expect(byName('Copas').config).toEqual(weights);
   expect(byName('Mímica').config).toEqual(mimica);
 });
+
+it.each(['Truco', 'Tranca', 'Copas'])(
+  'liga a opção de pontuação de %s numa instalação nova',
+  (name) => {
+    expect(listPresets(db).find((preset) => preset.name === name)?.config.match.adjustOnClose).toBe(
+      true,
+    );
+  },
+);
