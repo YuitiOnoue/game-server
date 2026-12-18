@@ -133,7 +133,7 @@ it('não consome palavras extras ao repetir início de jogo ativo', () => {
   const first = Object.values(state().characters);
   startQse(db, sessionId, options, seededRandom(1));
   expect(Object.values(state().characters)).toEqual(first);
-  const used = db.$client.prepare('select count(*) as total from dictionary_draws').get();
+  const used = db.get<{ total: number }>(sql`select count(*) as total from dictionary_draws`);
   expect(used).toEqual({ total: 3 });
 });
 
