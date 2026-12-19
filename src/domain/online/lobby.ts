@@ -20,12 +20,23 @@ export type Lobby = {
 
 /** O que o aparelho de um convidado mostra (RF-14.14): o lobby e as telas de cada jogo. */
 export type TelaConvidado =
-  | { tela: 'escolher'; jogadores: JogadorLobby[] }
+  | {
+      tela: 'nome';
+      /** Jogadores da sessão sem aparelho, fora o host: o convidado pode escolher um. */
+      jogadores: JogadorLobby[];
+      erro?: string;
+      /** Host com app anterior ao cadastro pelo nome: só dá para escolher da lista. */
+      soLista?: boolean;
+    }
   | { tela: 'espera'; nome: string; cor?: number }
   | TelaImpostor;
 
-/** O que o convidado pode pedir ao host. */
-export type AcaoConvidado = { acao: 'sou'; jogador: number } | { acao: 'nao-sou' };
+/**
+ * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
+ * um nome novo ou soltar o próprio jogador (`nao-sou`, usado ao sair da sala).
+ */
+export type AcaoConvidado =
+  { acao: 'sou'; jogador: number } | { acao: 'entrar'; nome: string } | { acao: 'nao-sou' };
 
 export const LOBBY_VAZIO: Lobby = { conectados: [], ligacoes: {} };
 
@@ -40,7 +51,7 @@ export function restaurarLobby(
   if (ligacoes && typeof ligacoes === 'object') {
     for (const [aparelho, jogador] of Object.entries(ligacoes)) {
       if (idPublicoValido(aparelho) && Number.isSafeInteger(jogador)) {
-        lobby = aplicarAcao(lobby, aparelho, { acao: 'sou', jogador }, livres);
+        lobby = vincular(lobby, aparelho, jogador, livres);
       }
     }
   }
@@ -76,35 +87,30 @@ export function aparelhoDe(lobby: Lobby, jogador: number): string | undefined {
   return Object.keys(lobby.ligacoes).find((a) => lobby.ligacoes[a] === jogador);
 }
 
-/** Jogadores que ainda não têm aparelho (os que um convidado pode escolher). */
+/** Jogadores que ainda não têm aparelho (os que um convidado pode escolher, RF-14.4). */
 export function jogadoresLivres(lobby: Lobby, jogadores: JogadorLobby[]): JogadorLobby[] {
   const ligados = new Set(Object.values(lobby.ligacoes));
   return jogadores.filter((j) => !ligados.has(j.id));
 }
 
 /**
- * Aplica o pedido de um convidado. "sou" liga o aparelho ao jogador se ele estiver livre;
- * "não sou" solta o jogador para escolher de novo. Pedido inválido não muda nada.
+ * RF-14.4: liga o aparelho a um jogador. Só liga se o aparelho ainda não tem jogador e o
+ * jogador está em `jogadores` (lista do host, sem o host) e livre; senão não muda nada.
  */
-export function aplicarAcao(
+export function vincular(
   lobby: Lobby,
   aparelho: string,
-  acao: AcaoConvidado,
+  jogador: number,
   jogadores: JogadorLobby[],
 ): Lobby {
-  if (acao.acao === 'nao-sou') {
-    const ligacoes = { ...lobby.ligacoes };
-    delete ligacoes[aparelho];
-    return { ...lobby, ligacoes };
-  }
-  if (lobby.ligacoes[aparelho] !== undefined) return lobby;
-  if (!jogadoresLivres(lobby, jogadores).some((j) => j.id === acao.jogador)) return lobby;
-  return { ...lobby, ligacoes: { ...lobby.ligacoes, [aparelho]: acao.jogador } };
+  if (lobby.ligacoes[aparelho] !== undefined || aparelhoDe(lobby, jogador)) return lobby;
+  if (!jogadores.some((j) => j.id === jogador)) return lobby;
+  return { ...lobby, ligacoes: { ...lobby.ligacoes, [aparelho]: jogador } };
 }
 
 /**
  * Tira do lobby as ligações com jogadores que saíram da sessão. Devolve o lobby e os
- * aparelhos que ficaram sem jogador (precisam escolher de novo).
+ * aparelhos que ficaram sem jogador (precisam se cadastrar de novo).
  */
 export function comJogadores(
   lobby: Lobby,
@@ -118,15 +124,31 @@ export function comJogadores(
   return { lobby: { ...lobby, ligacoes }, soltos };
 }
 
-/** Tela do lobby para um aparelho: escolher o nome ou esperar com o próprio nome. */
+/** Solta o jogador do aparelho (ação `nao-sou`): o convidado volta a escolher ou digitar. */
+export function soltar(lobby: Lobby, aparelho: string): Lobby {
+  if (lobby.ligacoes[aparelho] === undefined) return lobby;
+  const ligacoes = { ...lobby.ligacoes };
+  delete ligacoes[aparelho];
+  return { ...lobby, ligacoes };
+}
+
+/**
+ * Tela do lobby para um aparelho: escolher um nome livre ou digitar um novo, ou esperar com
+ * o próprio nome.
+ */
 export function telaDoLobby(
   lobby: Lobby,
   aparelho: string,
   jogadores: JogadorLobby[],
+  erro?: string,
 ): TelaConvidado {
   const jogador = jogadores.find((j) => j.id === lobby.ligacoes[aparelho]);
   if (jogador) return { tela: 'espera', nome: jogador.name, ...corDoLobby(jogador.cor) };
-  return { tela: 'escolher', jogadores: jogadoresLivres(lobby, jogadores) };
+  return {
+    tela: 'nome',
+    jogadores: jogadoresLivres(lobby, jogadores),
+    ...(erro === undefined ? {} : { erro }),
+  };
 }
 
 export function situacao(lobby: Lobby, jogador: number): SituacaoJogador {
@@ -140,7 +162,7 @@ export function jogadoresVinculados(lobby: Lobby): number[] {
   return Object.values(lobby.ligacoes);
 }
 
-/** Aparelhos conectados que ainda não escolheram o nome. */
+/** Aparelhos conectados que ainda não informaram o nome. */
 export function escolhendo(lobby: Lobby): number {
   return lobby.conectados.filter((a) => lobby.ligacoes[a] === undefined).length;
 }
@@ -149,7 +171,8 @@ export function escolhendo(lobby: Lobby): number {
 export function lerAcaoConvidado(dados: unknown): AcaoConvidado | null {
   if (typeof dados !== 'object' || dados === null) return null;
   const d = dados as Record<string, unknown>;
-  if (d.acao === 'sou' && Number.isInteger(d.jogador)) {
+  if (d.acao === 'entrar' && typeof d.nome === 'string') return { acao: 'entrar', nome: d.nome };
+  if (d.acao === 'sou' && Number.isSafeInteger(d.jogador)) {
     return { acao: 'sou', jogador: d.jogador as number };
   }
   if (d.acao === 'nao-sou') return { acao: 'nao-sou' };
@@ -163,25 +186,25 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (d.tela === 'espera' && typeof d.nome === 'string')
     return { tela: 'espera', nome: d.nome, ...corDoLobby(d.cor) };
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
-  if (
-    d.tela === 'escolher' &&
-    Array.isArray(d.jogadores) &&
-    d.jogadores.every(
-      (j) =>
-        typeof j === 'object' &&
-        j !== null &&
-        Number.isInteger((j as JogadorLobby).id) &&
-        typeof (j as JogadorLobby).name === 'string',
-    )
-  ) {
-    return {
-      tela: 'escolher',
-      jogadores: (d.jogadores as JogadorLobby[]).map((j) => ({
-        id: j.id,
-        name: j.name,
-        ...corDoLobby(j.cor),
-      })),
-    };
+  if (d.tela === 'nome' || d.tela === 'escolher') {
+    const jogadores = lerJogadores(d.jogadores);
+    if (!jogadores || (d.erro !== undefined && typeof d.erro !== 'string')) return null;
+    // Host com app anterior ao RF-14.4 atual manda "escolher": só dá para escolher da lista.
+    if (d.tela === 'escolher') return { tela: 'nome', jogadores, soLista: true };
+    return { tela: 'nome', jogadores, ...(d.erro === undefined ? {} : { erro: d.erro }) };
   }
   return null;
+}
+
+function lerJogadores(dados: unknown): JogadorLobby[] | null {
+  if (dados === undefined) return [];
+  if (!Array.isArray(dados)) return null;
+  const jogadores: JogadorLobby[] = [];
+  for (const j of dados) {
+    if (typeof j !== 'object' || j === null) return null;
+    const { id, name, cor } = j as Record<string, unknown>;
+    if (!Number.isSafeInteger(id) || typeof name !== 'string') return null;
+    jogadores.push({ id: id as number, name, ...corDoLobby(cor) });
+  }
+  return jogadores;
 }

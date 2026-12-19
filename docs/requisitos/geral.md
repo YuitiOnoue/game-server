@@ -124,7 +124,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
    │  └─ Nova partida com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
    │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► [Placar do Impostor] ──► [Menu principal]
-   │      "Placar do Impostor" na Nova partida ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
+   │      Histórico de partidas (aba Sessão) com partida do Impostor: "Placar do Impostor" ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
    │      (fluxo completo em jogos/impostor.md)
    │      Nova partida com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
    ├─ Nova partida com "Fodinha" ou preset dela (2+ jogadores) ──► vidas iniciais e modo ──► "Começar Fodinha" ou "Começar <preset>" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
@@ -160,7 +160,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
       ├─ "Sala online" ──► [Sala online] ──► "Quem é você?" ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desligar") ──► "Fechar sala"
-      ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo")
+      ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo"; com Impostor, "Placar do Impostor")
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
       ├─ "Sair da sessão" ──► [Tela inicial] (a sessão continua aberta)
       └─ "Encerrar sessão" ──► sessão arquivada ──► [Resumo da sessão]
@@ -169,7 +169,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as telas acima:
 
 ```
-Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome ──► espera com o nome ("Não sou …")
+Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► espera com o nome
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
 [Sala do convidado] ──► "Aguardando o host" (host caiu) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 ```

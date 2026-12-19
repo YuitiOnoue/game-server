@@ -10,6 +10,7 @@ import { playerColorsQuery } from '../player-colors-repository';
 import { players, sessions } from '../schema';
 import {
   addPlayer,
+  addOnlineGuest,
   archivedSessionsQuery,
   archiveSession,
   createSession,
@@ -134,6 +135,35 @@ describe('gerenciar jogadores de uma sessão existente', () => {
     const id = createSession(db, 'A', ['Ana']);
     addPlayer(db, id, '  Bruno   M ');
     expect(names(id)).toEqual(['Ana', 'Bruno M']);
+  });
+
+  it('cadastra o convidado só uma vez, fora da partida atual (RF-14.4)', () => {
+    const id = createSession(db, 'Mesa', ['José', 'Bia']);
+    const config = {
+      turnUnit: 'player' as const,
+      rules: DEFAULT_TURN_RULES,
+      scoring: DEFAULT_SCORING,
+    };
+    const matchId = startMatch(db, id, { config, players: ids(id), teams: [] });
+    const before = matchByIdQuery(db, matchId).get()!.state;
+    for (const name of ['  JOSE ', ' ', 'x'.repeat(31)]) {
+      expect(() => addOnlineGuest(db, id, name)).toThrow(PlayerValidationError);
+    }
+    const guest = addOnlineGuest(db, id, '  João  Pedro ');
+    expect(guest).toEqual({ id: ids(id)[2], name: 'João Pedro', cor: 2 });
+    expect(() => addOnlineGuest(db, id, 'joao pedro')).toThrow(PlayerValidationError);
+    expect(names(id)).toEqual(['José', 'Bia', 'João Pedro']);
+    expect(matchByIdQuery(db, matchId).get()!.state).toEqual(before);
+    applyMatchAction(db, matchId, { type: 'finish' });
+    const nextId = startMatch(db, id, { config, players: ids(id), teams: [] });
+    expect(matchByIdQuery(db, nextId).get()!.state.score.competitors).toContain(`p:${guest.id}`);
+  });
+
+  it('não cadastra convidado após encerrar a sessão', () => {
+    const id = createSession(db, 'Noite', ['Ana']);
+    archiveSession(db, id);
+    expect(() => addOnlineGuest(db, id, 'Bia')).toThrow(PlayerValidationError);
+    expect(names(id)).toEqual(['Ana']);
   });
 
   it('recusa adicionar nome vazio ou repetido', () => {

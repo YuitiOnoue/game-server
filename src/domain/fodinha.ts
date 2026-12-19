@@ -40,6 +40,8 @@ export type FodinhaMode = 'manual' | 'automatic';
 export type FodinhaState = {
   /** Ausente em partidas anteriores à apuração automática (modo manual). */
   mode?: FodinhaMode;
+  /** RF-14.4: convidados que chegaram pela sala durante esta partida. */
+  waiting?: number[];
   initialLives: number;
   /** Rodada atual, começa em 1 (FOD-02.4). */
   round: number;
@@ -50,6 +52,14 @@ export type FodinhaState = {
 };
 
 export type FodinhaPlayer = { id: number; name: string };
+
+export function deferFodinhaGuest(state: FodinhaState, id: number): FodinhaState {
+  return { ...state, waiting: [...(state.waiting ?? []), id] };
+}
+
+function participants(state: FodinhaState, players: readonly FodinhaPlayer[]) {
+  return state.waiting ? players.filter((p) => !state.waiting?.includes(p.id)) : players;
+}
 
 /** Linha da tela do jogo (FOD-02.1). */
 export type FodinhaRow = { playerId: number; name: string; lives: number; bet: number };
@@ -101,7 +111,7 @@ function playerState(state: FodinhaState, playerId: number): FodinhaPlayerState 
  * entrou depois aparece com as vidas iniciais e aposta 0; quem saiu não aparece.
  */
 export function fodinhaRows(state: FodinhaState, players: readonly FodinhaPlayer[]): FodinhaRow[] {
-  return players.map((p) => {
+  return participants(state, players).map((p) => {
     const { lives, bet } = playerState(state, p.id);
     return { playerId: p.id, name: p.name, lives, bet };
   });
@@ -119,6 +129,7 @@ export function adjustFodinha(
   field: FodinhaField,
   delta: number,
 ): FodinhaState {
+  if (state.waiting?.includes(playerId)) return state;
   const current = playerState(state, playerId);
   const next =
     field === 'lives'
@@ -136,10 +147,11 @@ export function closeRound(
   players: readonly FodinhaPlayer[],
   roundsMade?: Readonly<Partial<Record<number, number>>>,
 ): FodinhaState {
+  const playing = participants(state, players);
   const automatic = fodinhaMode(state) === 'automatic';
   if (
     automatic &&
-    players.some((p) => {
+    playing.some((p) => {
       const value = roundsMade?.[p.id];
       return value == null || !Number.isInteger(value) || value < 0 || value > MAX_FODINHA_BET;
     })
@@ -148,7 +160,7 @@ export function closeRound(
   }
   const results: FodinhaRoundResult[] = [];
   const nextPlayers = { ...state.players };
-  for (const p of players) {
+  for (const p of playing) {
     const current = playerState(state, p.id);
     const made = automatic ? roundsMade?.[p.id] : undefined;
     const lives =
@@ -194,8 +206,9 @@ export function fodinhaFinalLives(
   { always = false }: { always?: boolean } = {},
 ): FodinhaFinalLives[] | null {
   if (!always && state.rounds.length === 0 && Object.keys(state.players).length === 0) return null;
-  if (players.length === 0) return null;
-  return fodinhaRows(state, players)
+  const rows = fodinhaRows(state, players);
+  if (rows.length === 0) return null;
+  return rows
     .map(({ playerId, name, lives }) => ({ playerId, name, lives }))
     .sort((a, b) => b.lives - a.lives);
 }

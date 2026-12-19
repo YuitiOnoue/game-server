@@ -6,6 +6,7 @@ import {
   normalizeName,
   playerNameErrorMessage,
   validatePlayerName,
+  type PlayerNameError,
 } from '../domain/session';
 import { placementByPlayer, sortPlayers, type PlayerSort } from '../domain/player-order';
 import type { Random } from '../domain/random';
@@ -15,7 +16,8 @@ import {
   onPlayerRemoved,
   type NewcomerOptions,
 } from './matches-repository';
-import { players, sessions } from './schema';
+import { deferFodinhaGuest } from '../domain/fodinha';
+import { fodinhaGames, playerColors, players, sessions } from './schema';
 import type { AppDatabase as Database } from './types';
 
 /**
@@ -86,7 +88,14 @@ export function openSessionCountQuery(db: Database) {
 }
 
 /** Erro de validação de jogador, com a mensagem pronta para a interface. */
-export class PlayerValidationError extends Error {}
+export class PlayerValidationError extends Error {
+  constructor(
+    message: string,
+    readonly code?: PlayerNameError,
+  ) {
+    super(message);
+  }
+}
 
 /**
  * Adiciona um jogador ao fim da lista da sessão (RF-01.7). Se houver partidas em
@@ -99,19 +108,51 @@ export function addPlayer(
   matchOptions: Record<number, NewcomerOptions> = {},
 ): void {
   db.transaction((tx) => {
-    const current = sessionPlayersQuery(tx, sessionId).all();
-    const error = validatePlayerName(
-      rawName,
-      current.map((p) => p.name),
-    );
-    if (error) throw new PlayerValidationError(playerNameErrorMessage[error]);
-    const position = current.length === 0 ? 0 : current[current.length - 1].position + 1;
-    const added = tx
-      .insert(players)
-      .values({ sessionId, name: normalizeName(rawName), position })
-      .returning({ id: players.id })
-      .get();
+    const added = insertPlayer(tx, sessionId, rawName);
     onPlayerAdded(tx, sessionId, added.id, matchOptions);
+  });
+}
+
+function insertPlayer(tx: Database, sessionId: number, rawName: string) {
+  const current = sessionPlayersQuery(tx, sessionId).all();
+  const error = validatePlayerName(
+    rawName,
+    current.map((p) => p.name),
+  );
+  if (error) throw new PlayerValidationError(playerNameErrorMessage[error], error);
+  const position = current.length === 0 ? 0 : current[current.length - 1].position + 1;
+  return tx
+    .insert(players)
+    .values({ sessionId, name: normalizeName(rawName), position })
+    .returning({ id: players.id, name: players.name })
+    .get();
+}
+
+/** RF-14.4: o host cadastra o convidado sem incluí-lo nas partidas em andamento. */
+export function addOnlineGuest(db: Database, sessionId: number, name: string) {
+  return db.transaction((tx) => {
+    if (sessionByIdQuery(tx, sessionId).get()?.status !== 'open') {
+      throw new PlayerValidationError('Sessão encerrada.');
+    }
+    const added = insertPlayer(tx, sessionId, name);
+    // FOD-06.3: só a Fodinha acompanha a lista da sessão ao vivo, inclusive ao desfazer.
+    const where = eq(fodinhaGames.sessionId, sessionId);
+    const game = tx.select().from(fodinhaGames).where(where).get();
+    if (game) {
+      tx.update(fodinhaGames)
+        .set({
+          state: deferFodinhaGuest(game.state, added.id),
+          previous: game.previous ? deferFodinhaGuest(game.previous, added.id) : null,
+        })
+        .where(where)
+        .run();
+    }
+    const cor = tx
+      .select()
+      .from(playerColors)
+      .where(eq(playerColors.playerId, added.id))
+      .get()?.slot;
+    return { ...added, cor };
   });
 }
 
@@ -131,7 +172,7 @@ export function renamePlayer(
       current.map((p) => p.name),
       index,
     );
-    if (error) throw new PlayerValidationError(playerNameErrorMessage[error]);
+    if (error) throw new PlayerValidationError(playerNameErrorMessage[error], error);
     tx.update(players)
       .set({ name: normalizeName(rawName) })
       .where(eq(players.id, playerId))
