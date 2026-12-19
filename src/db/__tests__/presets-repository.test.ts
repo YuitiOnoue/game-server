@@ -223,7 +223,7 @@ it('a migração liga o RF-05.13 só nos exemplos Truco, Tranca e Copas sem edi�
   const mimica = byName('Mímica').config;
 
   const migration = readFileSync(
-    resolve(__dirname, '../../../drizzle/0027_presets_ajuste_fechar.sql'),
+    resolve(__dirname, '../../../drizzle/0028_presets_ajuste_fechar.sql'),
     'utf8',
   );
   db.run(sql.raw(migration));
