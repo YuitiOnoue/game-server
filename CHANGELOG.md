@@ -2,6 +2,11 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.32.0
+
+- Correções internas do Expo e do React Native.
+- Jogo novo "Quem sou eu?": descubra o personagem que todos veem, menos você.
+
 ## 0.31.0
 
 - Dados e roleta têm históricos separados, cada um no ícone do topo da sua tela.
