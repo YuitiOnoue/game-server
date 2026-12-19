@@ -32,7 +32,7 @@ import {
 import { dictionaryWords, players as playersTable, qseGames } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { categoriesOf, categoryLabel } from '@/domain/dictionary';
+import { categoriesOf, categoryLabel, wordKey } from '@/domain/dictionary';
 import { ordinal } from '@/domain/placement';
 import {
   canOfferQse,
@@ -125,7 +125,11 @@ function Configurar({ sessionId }: { sessionId: number }) {
   const category =
     chosen !== undefined && categories.some((c) => c.category === chosen)
       ? chosen
-      : (categories.find((c) => c.category === QSE_DEFAULT_CATEGORY) ?? categories[0])?.category;
+      : // QSE-01.3: a categoria pode ter outra grafia ("personagens"), que a migração preserva.
+        (
+          categories.find((c) => wordKey(c.category) === wordKey(QSE_DEFAULT_CATEGORY)) ??
+          categories[0]
+        )?.category;
   const enough = canOfferQse(players.length);
 
   const comecar = () => {
