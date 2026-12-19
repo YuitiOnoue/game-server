@@ -188,6 +188,40 @@ Farmácia ; Remédio
 Consultório do dentista ; Cadeira
 Pet shop ; Banho
 Corpo de bombeiros ; Sirene
+
+# Personagens
+Batman ; Morcego
+Homem-Aranha ; Teia
+Superman ; Capa
+Mulher-Maravilha ; Laço
+Hulk ; Verde
+Harry Potter ; Bruxo
+Shrek ; Pântano
+Mickey Mouse ; Orelhas
+Bob Esponja ; Fundo do mar
+Pikachu ; Choque
+Mario ; Encanador
+Sonic ; Velocidade
+Branca de Neve ; Maçã
+Cinderela ; Sapatinho
+Chapeuzinho Vermelho ; Lobo
+Pinóquio ; Nariz
+Peter Pan ; Voar
+Saci ; Gorro
+Curupira ; Pés
+Mônica ; Coelho
+Cebolinha ; Plano
+Chaves ; Barril
+Chapolin ; Marreta
+Pica-Pau ; Bico
+Scooby-Doo ; Mistério
+Homer Simpson ; Rosquinha
+Darth Vader ; Respiração
+Elsa ; Gelo
+Buzz Lightyear ; Espaço
+Papai Noel ; Presentes
+Sherlock Holmes ; Lupa
+Drácula ; Sangue
 `;
 
 export const DICTIONARY_SEED: DictionaryEntry[] = parseBulkText(SEED_TEXT, '');
