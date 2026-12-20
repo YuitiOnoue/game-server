@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 
 import {
   answerGuess,
@@ -7,7 +7,6 @@ import {
   cancelClosedVote,
   configErrorMessage,
   castBallot,
-  drawWordIndex,
   saveTimer,
   startClosedVote,
   undo,
@@ -27,9 +26,10 @@ import { aplicarAcaoImpostor, type AcaoImpostor } from '../domain/online/imposto
 import type { Random } from '../domain/random';
 import type { PlayerId } from '../domain/teams';
 import { dictionaryWordsQuery, drawDictionaryWord } from './dictionary-repository';
-import { impostorGames, impostorSettings, impostorWords } from './schema';
+import { impostorGames, impostorSettings } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
 import type { AppDatabase as Database } from './types';
+import { addBankWord, drawBankWord, remainingBankWordsQuery } from './word-bank-repository';
 
 function settingsRow(db: Database, sessionId: number) {
   return db.select().from(impostorSettings).where(eq(impostorSettings.sessionId, sessionId)).get();
@@ -283,10 +283,7 @@ export function finishedImpostorGamesQuery(db: Database, sessionId: number) {
 
 /** Quantas palavras do banco da sessão ainda não foram sorteadas (IMP-03.6). */
 export function remainingWordsQuery(db: Database, sessionId: number) {
-  return db
-    .select({ count: count() })
-    .from(impostorWords)
-    .where(and(eq(impostorWords.sessionId, sessionId), isNull(impostorWords.drawnAt)));
+  return remainingBankWordsQuery(db, { game: 'impostor', sessionId });
 }
 
 export function remainingWordCount(db: Database, sessionId: number): number {
@@ -295,9 +292,7 @@ export function remainingWordCount(db: Database, sessionId: number): number {
 
 /** Guarda no banco da sessão a palavra que um jogador escreveu (IMP-03.1, IMP-03.5). */
 export function addImpostorWord(db: Database, sessionId: number, word: SecretWord): void {
-  db.insert(impostorWords)
-    .values({ sessionId, text: word.text, hint: word.hint, authorId: word.authorId })
-    .run();
+  addBankWord(db, { game: 'impostor', sessionId }, word);
 }
 
 /**
@@ -311,25 +306,14 @@ export function startImpostorGameFromBank(
   random: Random = Math.random,
 ): number {
   return db.transaction((tx) => {
-    const words = tx
-      .select()
-      .from(impostorWords)
-      .where(and(eq(impostorWords.sessionId, sessionId), isNull(impostorWords.drawnAt)))
-      .orderBy(asc(impostorWords.id))
-      .all();
-    if (words.length === 0) throw new ImpostorError('noWords');
-    const picked = words[drawWordIndex(words.length, random)];
-    const id = startImpostorGame(
+    const picked = drawBankWord(tx, { game: 'impostor', sessionId }, random);
+    if (!picked) throw new ImpostorError('noWords');
+    return startImpostorGame(
       tx,
       sessionId,
       { text: picked.text, hint: picked.hint, authorId: picked.authorId },
       random,
     );
-    tx.update(impostorWords)
-      .set({ drawnAt: new Date() })
-      .where(eq(impostorWords.id, picked.id))
-      .run();
-    return id;
   });
 }
 

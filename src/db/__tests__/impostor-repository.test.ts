@@ -32,6 +32,7 @@ import {
 } from '../impostor-repository';
 import { addDictionaryWords, deleteDictionaryCategory } from '../dictionary-repository';
 import { parseBulkText } from '../../domain/dictionary';
+import { impostorWords } from '../schema';
 import { createSession, removePlayer, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -200,6 +201,27 @@ describe('rodadas e votação (IMP-04, IMP-05, IMP-06)', () => {
 describe('banco de palavras (IMP-03)', () => {
   beforeEach(() => {
     saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, wordSource: 'players' });
+  });
+
+  it('reaproveita as palavras já salvas sem misturar sessões ou sortear palavras usadas', () => {
+    const otherSessionId = createSession(db, 'Outra noite', []);
+    db.insert(impostorWords)
+      .values([
+        { sessionId, text: 'Mar', hint: 'Ondas', drawnAt: new Date() },
+        { sessionId, text: 'Praia', hint: 'Verão', authorId: ids[0] },
+        { sessionId: otherSessionId, text: 'Deserto', hint: 'Areia' },
+      ])
+      .run();
+
+    expect(remainingWordCount(db, sessionId)).toBe(1);
+    const id = startImpostorGameFromBank(db, sessionId, () => 0);
+    expect(impostorGameByIdQuery(db, id).get()!.state.word).toEqual({
+      text: 'Praia',
+      hint: 'Verão',
+      authorId: ids[0],
+    });
+    expect(remainingWordCount(db, sessionId)).toBe(0);
+    expect(remainingWordCount(db, otherSessionId)).toBe(1);
   });
 
   it('sorteia uma palavra que não volta a sair; o autor nunca é impostor', () => {
