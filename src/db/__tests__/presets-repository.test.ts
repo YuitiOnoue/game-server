@@ -1,6 +1,10 @@
 /**
  * @jest-environment node
  */
+import { sql } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import {
   FREE_MATCH_CONFIG,
   EXAMPLE_PRESETS,
@@ -200,3 +204,41 @@ it('preserva configuração e visibilidade da Fodinha ao editar, duplicar e impo
   for (const id of [copy, imported.id])
     expect(getPreset(db, id)).toMatchObject({ config: edited, hidden: false });
 });
+
+it('a migração liga o RF-05.13 só nos exemplos Truco, Tranca e Copas sem edição (RF-10.6)', () => {
+  const byName = (name: string) => listPresets(db).find((p) => p.name === name)!;
+  // Volta os três ao exemplo de antes da migração, sem a opção.
+  for (const name of ['Truco', 'Tranca', 'Copas']) {
+    const { id, config } = byName(name);
+    const { adjustOnClose: _, ...match } = config.match;
+    expect(updatePreset(db, id, name, { ...config, match }).ok).toBe(true);
+  }
+  // Edições fora do placar também mantêm a configuração existente.
+  const truco = byName('Truco');
+  const order = { ...truco.config, order: 'shuffle' as const };
+  expect(updatePreset(db, truco.id, truco.name, order).ok).toBe(true);
+  const copas = byName('Copas');
+  const weights = { ...copas.config, weights: { ...copas.config.weights, wins: 3 } };
+  expect(updatePreset(db, copas.id, copas.name, weights).ok).toBe(true);
+  const mimica = byName('Mímica').config;
+
+  const migration = readFileSync(
+    resolve(__dirname, '../../../drizzle/0028_presets_ajuste_fechar.sql'),
+    'utf8',
+  );
+  db.run(sql.raw(migration));
+
+  expect(byName('Truco').config).toEqual(order);
+  expect(byName('Tranca').config.match.adjustOnClose).toBe(true);
+  expect(byName('Copas').config).toEqual(weights);
+  expect(byName('Mímica').config).toEqual(mimica);
+});
+
+it.each(['Truco', 'Tranca', 'Copas'])(
+  'liga a opção de pontuação de %s numa instalação nova',
+  (name) => {
+    expect(listPresets(db).find((preset) => preset.name === name)?.config.match.adjustOnClose).toBe(
+      true,
+    );
+  },
+);
