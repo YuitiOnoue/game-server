@@ -304,7 +304,8 @@ class SalaHost {
         if (acao) {
           const aparelho = mensagem.aparelho;
           if (acao.acao === 'nao-sou') {
-            this.mudarLobby(soltar(lobby, aparelho));
+            // RF-14.4: a tela de nome confirma a saída, inclusive ao repetir o pedido.
+            this.mudarLobby(soltar(lobby, aparelho), true);
             return;
           }
           // RF-14.4: um pedido repetido ou enviado após o desligamento não liga nem cria outro jogador.

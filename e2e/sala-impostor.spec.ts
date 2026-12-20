@@ -98,7 +98,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
   // RF-14.4: quem chegou depois da distribuição não vê papel nem participa da votação.
   const eva = await convidado(browser, baseURL!, codigo, 'Eva');
-  await expect(eva.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+  await expect(eva.getByText('Aguardando o host')).toBeVisible();
   const papeis: Record<string, boolean> = {};
   await swipe(page);
   await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
@@ -112,7 +112,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
 
   // Rodada de dicas no host; os aparelhos voltam à espera (IMP-10.5).
   await expect(button(page, 'Fechar rodada')).toBeVisible();
-  await expect(bruno.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
 
   // IMP-10.4: votação fechada. Bruno e Carla votam no aparelho; Davi no celular do host.
   const impostor = Object.keys(papeis).find((n) => papeis[n])!;
@@ -125,7 +125,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await page.getByRole('radio', { name: alvo('Davi'), exact: true }).click();
   await button(page, 'Confirmar voto').click();
   await expect(visibleText(page, '1 de 3 já votaram')).toBeVisible();
-  await expect(eva.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+  await expect(eva.getByText('Aguardando o host')).toBeVisible();
   await eva.context().close();
 
   for (const [nome, pagina] of [
@@ -142,7 +142,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   // O mais votado é o impostor: sai do jogo (IMP-05.4).
   await expect(visibleText(page, `${impostor} saiu do jogo`)).toBeVisible();
   await expect(visibleText(page, 'Era impostor!')).toBeVisible();
-  await expect(bruno.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
@@ -162,7 +162,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await button(page, 'Começar Impostor').click();
 
   await expect(visibleText(page, 'O mestre escreve a palavra no próprio celular')).toBeVisible();
-  await expect(carla.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+  await expect(carla.getByText('Aguardando o host')).toBeVisible();
   await expect(bruno.getByText('Bruno, a palavra secreta')).toBeVisible();
   // O host confere a palavra: sem a dica obrigatória, o aparelho mostra o erro.
   await escreverNoAparelho(bruno, 'Praia', '', 'Confirmar');
@@ -174,7 +174,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await expect(visibleText(page, 'Sua vez')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ana', exact: true })).toBeVisible();
   await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
-  await expect(bruno.getByText('Quando um jogo tiver segredo ou votação')).toBeVisible();
+  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
@@ -188,6 +188,33 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await expect(visibleText(page, 'Vire o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Carla', exact: true })).toBeVisible();
   await expect(visibleText(page, 'Praia')).toHaveCount(0);
+});
+
+test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10.5)', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const { bruno, carla } = await salaComBrunoECarla(page, browser, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Bruno' }).click();
+  await button(page, 'Começar Impostor').click();
+
+  await expect(bruno.getByText('Bruno, a palavra secreta')).toBeVisible();
+  await expect(visibleText(page, 'O mestre escreve a palavra no próprio celular')).toBeVisible();
+  await button(bruno, 'Sair da sala').click();
+  await button(bruno, 'Sair').click();
+
+  await expect(bruno.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();
+  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
+  await expect(carla.getByText('Aguardando o host', { exact: true })).toBeVisible();
+
+  await bruno.context().close();
+  await carla.context().close();
 });
 
 test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', async ({

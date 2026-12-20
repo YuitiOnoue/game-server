@@ -98,6 +98,8 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-13 | Dedos na tela | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 4 | Implementado (em validação) |
 | RF-13.10 | Dedos na tela sem zoom na web | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 7 | Implementado (em validação) |
 | RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Concluído |
+| RF-14.4 | Entrada e saída do convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
+| RF-14.14 | Telas do convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
 | RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
 | RF-15.4 | Instalar na tela inicial (PWA) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
@@ -116,6 +118,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-01.10 | Duração do jogo (Dinâmica) | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Concluído |
+| IMP-10.5 | Espera e saída do convidado | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Preset "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |

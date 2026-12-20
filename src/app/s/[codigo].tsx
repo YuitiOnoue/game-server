@@ -2,6 +2,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { HeaderIconButton } from '@/components/header-icon-button';
 import { KeepAwake } from '@/components/keep-awake';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { TextField } from '@/components/text-field';
@@ -34,6 +36,10 @@ const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
     texto: 'Este navegador entrou na sala em outra aba ou janela.',
   },
   cheia: { titulo: 'Sala cheia', texto: 'A sala já tem o máximo de aparelhos.' },
+  saiu: {
+    titulo: 'Você saiu da sala',
+    texto: 'Para voltar, abra o link da sala ou leia o QR code.',
+  },
 };
 
 /**
@@ -52,11 +58,12 @@ export default function ConvidadoScreen() {
       />
     );
   }
-  return <Convidado codigo={codigo} />;
+  return <Convidado key={codigo} codigo={codigo} />;
 }
 
 function Convidado({ codigo }: { codigo: string }) {
   const { estado, sala, entrarDeNovo } = useSalaConvidado(codigo);
+  const [confirmarSaida, setConfirmarSaida] = useState(false);
 
   if (estado.fase === 'fim') {
     const fim = FINS[estado.motivo];
@@ -65,6 +72,7 @@ function Convidado({ codigo }: { codigo: string }) {
       <Fim
         titulo={fim.titulo}
         texto={fim.texto}
+        saiu={estado.motivo === 'saiu'}
         acao={
           podeVoltar
             ? {
@@ -79,7 +87,19 @@ function Convidado({ codigo }: { codigo: string }) {
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: `Sala ${codigo}` }} />
+      <Stack.Screen
+        options={{
+          title: `Sala ${codigo}`,
+          headerBackVisible: false,
+          headerLeft: () => (
+            <HeaderIconButton
+              icon={ACTION_ICONS.voltarAoMenu}
+              accessibilityLabel="Sair da sala"
+              onPress={() => setConfirmarSaida(true)}
+            />
+          ),
+        }}
+      />
       <KeepAwake />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
@@ -91,11 +111,21 @@ function Convidado({ codigo }: { codigo: string }) {
             {estado.tela?.tela === 'espera' && (
               <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
             )}
-            <Carregando texto="Aguardando o host…" alerta />
+            <Carregando texto="Aguardando o host" alerta />
           </>
         )}
         {estado.fase === 'tela' && <Tela tela={estado.tela} sala={sala} />}
       </ScrollView>
+      <ConfirmDialog
+        visible={confirmarSaida}
+        title="Sair da sala?"
+        confirmLabel="Sair"
+        onConfirm={() => {
+          setConfirmarSaida(false);
+          sala.sair();
+        }}
+        onCancel={() => setConfirmarSaida(false)}
+      />
     </ThemedView>
   );
 }
@@ -108,9 +138,8 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
   return (
     <>
       <Nome nome={tela.nome} slot={tela.cor} />
-      <ThemedText style={styles.center}>
-        Aguarde. Quando um jogo tiver segredo ou votação, ele aparece aqui.
-      </ThemedText>
+      <Carregando texto="Aguardando o host" />
+      <ThemedText style={styles.center}>O host vai começar o próximo jogo.</ThemedText>
     </>
   );
 }
@@ -241,14 +270,18 @@ function Fim({
   titulo,
   texto,
   acao,
+  saiu = false,
 }: {
   titulo: string;
   texto: string;
   acao?: { label: string; onPress: () => void };
+  saiu?: boolean;
 }) {
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: 'Sala online' }} />
+      <Stack.Screen
+        options={{ title: 'Sala online', headerBackVisible: !saiu, headerLeft: undefined }}
+      />
       <View style={styles.content}>
         <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
           {titulo}

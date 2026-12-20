@@ -12,7 +12,8 @@ import {
 } from '@/domain/online/protocolo';
 
 /** Por que a conexão do convidado terminou. */
-export type FimConvidado = 'encerrada' | 'nao-existe' | 'desligado' | 'outra-aba' | 'cheia';
+export type FimConvidado =
+  'encerrada' | 'nao-existe' | 'desligado' | 'outra-aba' | 'cheia' | 'saiu';
 
 export type EstadoConvidado =
   | { fase: 'conectando' }
@@ -24,6 +25,7 @@ export type EstadoConvidado =
 const CHAVE_APARELHO = 'auxiliar-jogos:aparelho';
 const INTERVALO_PING = 25_000;
 const ESPERA_MAXIMA = 15_000;
+const SAIU = { fase: 'fim', motivo: 'saiu' } as const;
 
 /**
  * Chave deste navegador (RF-14.9): fica guardada para o convidado que recarrega ou fecha a
@@ -58,6 +60,9 @@ export class SalaConvidado {
   private timerReconectar: ReturnType<typeof setTimeout> | null = null;
   private timerPing: ReturnType<typeof setInterval> | null = null;
   private ativa = false;
+  private hostConectado = false;
+  private saiu = false;
+  private saidaPendente = false;
 
   constructor(
     private readonly codigo: string,
@@ -71,7 +76,11 @@ export class SalaConvidado {
     };
   };
 
-  getSnapshot = () => this.estado;
+  getSnapshot = () => (this.saiu ? SAIU : this.estado);
+
+  private get chaveSaida(): string {
+    return `${CHAVE_APARELHO}:sair:${this.codigo}`;
+  }
 
   private definir(estado: EstadoConvidado) {
     this.estado = estado;
@@ -80,6 +89,7 @@ export class SalaConvidado {
 
   iniciar(): void {
     this.ativa = true;
+    this.saidaPendente = globalThis.localStorage?.getItem(this.chaveSaida) === '1';
     this.tentativas = 0;
     this.definir({ fase: 'conectando' });
     this.conectar();
@@ -87,10 +97,21 @@ export class SalaConvidado {
 
   parar(): void {
     this.ativa = false;
+    this.hostConectado = false;
     this.limpar();
     const ws = this.ws;
     this.ws = null;
     ws?.close();
+  }
+
+  /** RF-14.4: solta o jogador mesmo se o host só receber o pedido ao voltar. */
+  sair(): void {
+    this.saiu = true;
+    this.saidaPendente = true;
+    globalThis.localStorage?.setItem(this.chaveSaida, '1');
+    this.tela = null;
+    this.definir(this.estado);
+    if (this.hostConectado) this.enviar({ acao: 'nao-sou' });
   }
 
   /** Volta a conectar na hora (a rede voltou ou a página voltou a aparecer). */
@@ -126,6 +147,16 @@ export class SalaConvidado {
       } else if (m.t === 'dados') {
         const tela = lerTelaConvidado(m.dados);
         if (!tela) return;
+        if (this.saidaPendente) {
+          // A escolha de nome confirma que o host já soltou este aparelho.
+          if (tela.tela !== 'nome') return;
+          this.saidaPendente = false;
+          globalThis.localStorage?.removeItem(this.chaveSaida);
+          if (this.saiu) {
+            this.parar();
+            return;
+          }
+        }
         this.tela = tela;
         this.definir({ fase: 'tela', tela });
       }
@@ -133,6 +164,7 @@ export class SalaConvidado {
     ws.onclose = (evento) => {
       if (ws !== this.ws) return;
       this.ws = null;
+      this.hostConectado = false;
       this.limpar();
       if (!this.ativa) return;
       const fim = FINS[evento.code];
@@ -152,7 +184,9 @@ export class SalaConvidado {
 
   /** Sem host, espera por ele (RF-14.9); com host, a última tela até chegar a nova. */
   private aoMudarHost(conectado: boolean): void {
+    this.hostConectado = conectado;
     if (!conectado) this.definir({ fase: 'aguardando-host', tela: this.tela });
+    else if (this.saidaPendente) this.enviar({ acao: 'nao-sou' });
     else if (this.tela) this.definir({ fase: 'tela', tela: this.tela });
     else this.definir({ fase: 'conectando' });
   }
