@@ -39,6 +39,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
   await openHome(page);
   await createSession(page, 'Frases', ['Ana']);
   await button(page, 'Nova partida').click();
+  await expect(page).toHaveURL(/\/partida-nova$/);
   await expect(page.getByRole('radio', { name: 'Adivinhe a frase' })).toHaveCount(0);
   await page.goBack();
   await openMenuTab(page, 'Sessão');

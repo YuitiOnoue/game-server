@@ -228,10 +228,7 @@ class SalaHost {
    * a tela que pede as palavras (IMP-10.2) não se desligam uma à outra.
    */
   definirJogo(sessionId: number, jogo: JogoOnline | null, chave = 'partida'): void {
-    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) {
-      this.jogos.clear();
-      return;
-    }
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
     if (!jogo && !this.jogos.has(chave)) return;
     if (jogo) this.jogos.set(chave, jogo);
     else this.jogos.delete(chave);
