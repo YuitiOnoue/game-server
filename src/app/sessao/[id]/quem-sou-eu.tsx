@@ -165,7 +165,8 @@ function Configurar({ sessionId }: { sessionId: number }) {
               {
                 value: 'dicionario',
                 label: 'Do dicionário',
-                description: 'O app sorteia um personagem diferente para cada jogador.',
+                description:
+                  'Cada jogador recebe um personagem diferente. Quando os inéditos acabam, a categoria recomeça.',
               },
               {
                 value: 'jogadores',

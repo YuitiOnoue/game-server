@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 
 import { cleanEntry, pickWord, planAdd, type DictionaryEntry } from '../domain/dictionary';
 import { DICTIONARY_SEED } from '../domain/dictionary-seed';
@@ -93,7 +93,7 @@ function candidates(db: Database, filter: WordFilter): DictionaryWord[] {
     .filter((w) => !filter.requireHint || !!w.hint);
 }
 
-function drawnIds(db: Database, sessionId: number): Set<number> {
+export function drawnIds(db: Database, sessionId: number): Set<number> {
   return new Set(
     db
       .select({ wordId: dictionaryDraws.wordId })
@@ -102,6 +102,21 @@ function drawnIds(db: Database, sessionId: number): Set<number> {
       .all()
       .map((r) => r.wordId),
   );
+}
+
+export function resetDictionaryCycle(db: Database, sessionId: number, filter: WordFilter): void {
+  const inCategory =
+    filter.category === null ? undefined : eq(dictionaryWords.category, filter.category);
+  const withHint = filter.requireHint
+    ? and(isNotNull(dictionaryWords.hint), ne(dictionaryWords.hint, ''))
+    : undefined;
+  const words = db
+    .select({ id: dictionaryWords.id })
+    .from(dictionaryWords)
+    .where(and(inCategory, withHint));
+  db.delete(dictionaryDraws)
+    .where(and(eq(dictionaryDraws.sessionId, sessionId), inArray(dictionaryDraws.wordId, words)))
+    .run();
 }
 
 /** RF-08.3: quantas palavras o filtro tem e quantas ainda não saíram na sessão. */
@@ -130,19 +145,7 @@ export function drawDictionaryWord(
     const list = candidates(tx, filter);
     const picked = pickWord(list, drawnIds(tx, sessionId), random);
     if (!picked) return null;
-    if (picked.restarted) {
-      tx.delete(dictionaryDraws)
-        .where(
-          and(
-            eq(dictionaryDraws.sessionId, sessionId),
-            inArray(
-              dictionaryDraws.wordId,
-              list.map((w) => w.id),
-            ),
-          ),
-        )
-        .run();
-    }
+    if (picked.restarted) resetDictionaryCycle(tx, sessionId, filter);
     tx.insert(dictionaryDraws).values({ sessionId, wordId: picked.word.id }).run();
     return picked;
   });

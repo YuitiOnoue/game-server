@@ -47,7 +47,7 @@ describe('Quem sou eu? (QSE)', () => {
       { id: 5, text: 'Elsa' },
     ];
     const texts = (list: { text: string }[] | null) => list?.map((w) => w.text.trim()).sort();
-    expect(texts(pickCharacters(pool, new Set(), 4, seededRandom(1)))).toEqual([
+    expect(texts(pickCharacters(pool, new Set(), 4, seededRandom(1))?.words ?? null)).toEqual([
       'Batman',
       'Elsa',
       'Saci',
@@ -55,13 +55,12 @@ describe('Quem sou eu? (QSE)', () => {
     ]);
     // Já saíram Batman e Shrek: os dois de agora são Saci e Elsa.
     for (let seed = 1; seed <= 20; seed++) {
-      expect(texts(pickCharacters(pool, new Set([1, 3]), 2, seededRandom(seed)))).toEqual([
-        'Elsa',
-        'Saci',
-      ]);
+      expect(
+        texts(pickCharacters(pool, new Set([1, 3]), 2, seededRandom(seed))?.words ?? null),
+      ).toEqual(['Elsa', 'Saci']);
     }
     // Faltando, completa com os que já saíram, sem repetir nome.
-    const tres = pickCharacters(pool, new Set([1, 3]), 3, seededRandom(2))!;
+    const tres = pickCharacters(pool, new Set([1, 3]), 3, seededRandom(2))!.words;
     expect(texts(tres)).toContain('Elsa');
     expect(texts(tres)).toContain('Saci');
     expect(pickCharacters(pool.slice(0, 2), new Set(), 2, seededRandom(1))).toBeNull();

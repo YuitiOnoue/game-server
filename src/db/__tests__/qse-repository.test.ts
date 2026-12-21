@@ -18,7 +18,11 @@ import {
   undoQse,
   writeQseCharacter,
 } from '../qse-repository';
-import { addDictionaryWords } from '../dictionary-repository';
+import {
+  addDictionaryWords,
+  dictionaryWordCount,
+  drawDictionaryWord,
+} from '../dictionary-repository';
 import { createSession, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -54,6 +58,52 @@ describe('Quem sou eu? no banco (QSE)', () => {
     const segundo = Object.values(state().characters);
     expect(new Set([...primeiro, ...segundo]).size).toBe(6);
   });
+
+  it.each([5, 6])(
+    'renova os ciclos com %i personagens e compartilha o consumo com Palavras',
+    (size) => {
+      const filter = { category: 'Teste' };
+      const words = Array.from({ length: size }, (_, i) => `Personagem ${i}`);
+      addDictionaryWords(db, parseBulkText(words.join('\n'), filter.category));
+      addDictionaryWords(db, parseBulkText('Outra palavra', 'Outra categoria'));
+      const other = createSession(db, 'Outra', ['Lia']);
+      drawDictionaryWord(db, other, filter, () => 0);
+      drawDictionaryWord(db, sessionId, { category: 'Outra categoria' }, () => 0);
+      const options = {
+        players: players(),
+        source: 'dicionario' as const,
+        category: filter.category,
+        turnSeconds: null,
+      };
+      const play = () => {
+        expect(startQse(db, sessionId, options, seededRandom(1))).toBe('ok');
+        const shown = new Set(Object.values(state().characters));
+        expect(shown.size).toBe(3);
+        endQse(db, sessionId);
+        return shown;
+      };
+      const first = play();
+      const second = play();
+      expect(words.filter((word) => !first.has(word)).every((word) => second.has(word))).toBe(true);
+      expect(dictionaryWordCount(db, sessionId, filter).remaining).toBe(size === 5 ? 4 : 0);
+      const third = play();
+      if (size === 5) {
+        const carried = words.find((word) => first.has(word) && second.has(word));
+        expect(third.has(carried!)).toBe(false);
+        const fromTool = drawDictionaryWord(db, sessionId, filter, () => 0);
+        expect(fromTool?.restarted).toBe(false);
+        expect(third.has(fromTool!.word.text)).toBe(false);
+        expect(dictionaryWordCount(db, sessionId, filter).remaining).toBe(0);
+        play();
+        expect(dictionaryWordCount(db, sessionId, filter).remaining).toBe(2);
+      } else {
+        const fourth = play();
+        expect(new Set([...third, ...fourth]).size).toBe(6);
+      }
+      expect(dictionaryWordCount(db, other, filter).remaining).toBe(size - 1);
+      expect(dictionaryWordCount(db, sessionId, { category: 'Outra categoria' }).remaining).toBe(0);
+    },
+  );
 
   it('sorteia personagens do dicionário e joga até o fim (QSE-01 a QSE-05)', () => {
     const start = startQse(

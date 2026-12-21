@@ -94,7 +94,7 @@ export function pickCharacters<T extends { id: number; text: string }>(
   drawnIds: ReadonlySet<number>,
   count: number,
   random: Random,
-): T[] | null {
+): { words: T[]; nextCycle: T[] | null } | null {
   const keyOf = (w: T) => cleanCharacter(w.text).toLocaleLowerCase('pt-BR');
   // Um nome conta como já sorteado se qualquer palavra com ele já saiu.
   const drawnKeys = new Set(pool.filter((w) => drawnIds.has(w.id)).map(keyOf));
@@ -108,8 +108,13 @@ export function pickCharacters<T extends { id: number; text: string }>(
     (drawnKeys.has(key) ? used : fresh).push(word);
   }
   if (fresh.length + used.length < count) return null;
-  const ordered = [...shuffle(fresh, random), ...shuffle(used, random)];
-  return shuffle(ordered.slice(0, count), random);
+  const remaining = shuffle(fresh, random);
+  const reused = shuffle(used, random);
+  const nextCycle = remaining.length < count ? reused.slice(0, count - remaining.length) : null;
+  return {
+    words: shuffle([...remaining, ...(nextCycle ?? [])].slice(0, count), random),
+    nextCycle,
+  };
 }
 
 /** QSE-02.1: quem escreve e para quem (o seguinte na roda). */
