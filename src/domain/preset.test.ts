@@ -18,6 +18,7 @@ import {
   sameMatchConfig,
   presetForGame,
   validatePresetName,
+  type PresetConfig,
 } from './preset';
 import { DEFAULT_WEIGHTS, gameKey } from './ranking';
 
@@ -107,6 +108,19 @@ describe('mudanças em relação ao preset (RF-10.11)', () => {
 });
 
 describe('QR code do preset (RF-10.7)', () => {
+  it('leva Campainha no mesmo formato dos outros atalhos', () => {
+    const config: PresetConfig = {
+      ...DEFAULT_PRESET_CONFIG,
+      match: { ...DEFAULT_PRESET_CONFIG.match, shortcuts: ['campainha', 'dados'] },
+    };
+    const text = encodePresetShare('Jogo com campainha', config);
+    expect(text.startsWith(PRESET_QR_PREFIX)).toBe(true);
+    expect(decodePresetShare(text)).toEqual({ name: 'Jogo com campainha', config });
+    expect(
+      decodePresetShare(text.replace('"campainha"', '"futuro"'))?.config.match.shortcuts,
+    ).toEqual(['dados']);
+  });
+
   it('codifica e decodifica nome e configuração', () => {
     const { name, config } = EXAMPLE_PRESETS[3];
     const text = encodePresetShare(name, config);

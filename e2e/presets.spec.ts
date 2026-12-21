@@ -77,6 +77,37 @@ test.describe('Presets (RF-10)', () => {
     await expect(page.getByLabel(/^Tempo restante:/).filter({ visible: true })).toBeVisible();
   });
 
+  test('a Campainha escolhida na Nova partida abre pelo atalho e fica salva no preset (RF-10.1)', async ({
+    page,
+  }) => {
+    await createSession(page, 'Noite', ['Ana', 'Bruno']);
+    await button(page, 'Nova partida').click();
+    const campainha = page.getByRole('checkbox', { name: 'Campainha', exact: true });
+    const dados = page.getByRole('checkbox', { name: 'Dados e moeda', exact: true });
+    await expect(dados).toBeChecked();
+    await expect(campainha).not.toBeChecked();
+    await campainha.click();
+    await button(page, 'Salvar como preset').click();
+    await page.getByRole('textbox', { name: 'Nome do preset' }).fill('Duelo');
+    await button(page, 'Criar preset').click();
+    await expect(campainha).toBeChecked();
+
+    await page.getByRole('radio', { name: 'Copas' }).click();
+    await expect(campainha).not.toBeChecked();
+    await campainha.click();
+    await button(page, 'Salvar no preset').click();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await page.getByRole('radio', { name: 'Duelo' }).click();
+    await expect(campainha).toBeChecked();
+    await page.getByRole('radio', { name: 'Copas' }).click();
+    await expect(campainha).toBeChecked();
+
+    await button(page, 'Começar partida').click();
+    await button(page, 'Campainha').click();
+    await expect(button(page, 'Jogador 1')).toBeEnabled();
+    await expect(button(page, 'Jogador 2')).toBeEnabled();
+  });
+
   test('escolhe quais presets aparecem em Nova partida; Truco é sem turno (RF-10.8, RF-03.8)', async ({
     page,
   }) => {
