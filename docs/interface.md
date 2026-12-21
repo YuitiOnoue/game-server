@@ -120,6 +120,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Voltar
 
 - A seta do cabeçalho é o único voltar genérico. Botão de saída no rodapé só existe quando leva a outro lugar e diz qual (ex.: "Voltar ao menu").
+- Nas telas do convidado online, a seta se chama “Sair da sala” e pede confirmação. O convidado volta pelo link da sala ou QR code (RF-14.4).
 - O menu da sessão é a exceção: não tem seta, e quem quer ir à tela inicial usa "Sair da sessão" na aba Sessão (RF-01.14).
 - Pergunta antes de sair quando algo se perde: formulário com mudança, relógio rodando, voltar do Android no menu da sessão (RF-01.14).
 

@@ -89,6 +89,75 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   await outro.close();
 });
 
+test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4)', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Online', ['Bia', 'Caio']);
+  await openMenuTab(page, 'Sessão');
+  await page.getByRole('button', { name: 'Sala online', exact: true }).click();
+  await page.getByRole('radio', { name: 'Caio', exact: true }).click();
+  await page.getByRole('button', { name: 'Abrir sala' }).click();
+  const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
+  await expect(codigoTexto).toBeVisible();
+  const link = `/s/${await codigoTexto.textContent()}`;
+
+  const outro = await browser.newContext({ baseURL });
+  const convidado = await outro.newPage();
+  await convidado.goto(link);
+  const sair = convidado.getByRole('button', { name: 'Sair da sala', exact: true });
+  const cancelar = convidado.getByRole('button', { name: 'Cancelar', exact: true });
+  const bia = convidado.getByRole('button', { name: 'Bia', exact: true });
+
+  await expect(bia).toBeVisible();
+  await sair.click();
+  await expect(convidado.getByText('Sair da sala?', { exact: true })).toBeVisible();
+  await cancelar.click();
+  await bia.click();
+  await expect(convidado.getByRole('heading', { name: 'Bia' })).toBeVisible();
+  await expect(convidado.getByText('Aguardando o host', { exact: true })).toBeVisible();
+  await expect(convidado.getByText('O host vai começar o próximo jogo.')).toBeVisible();
+
+  await sair.click();
+  await cancelar.click();
+  await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
+  await convidado.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (chave, valor) {
+      if (chave.startsWith('auxiliar-jogos:aparelho')) {
+        throw new DOMException('Sem espaço', 'QuotaExceededError');
+      }
+      setItem.call(this, chave, valor);
+    };
+  });
+  await sair.click();
+  await convidado.getByRole('button', { name: 'Sair', exact: true }).click();
+  await expect(convidado.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();
+  await expect(sair).toHaveCount(0);
+  await expect(page.getByLabel('Bia: Sem aparelho')).toBeVisible();
+
+  await convidado.goto(link);
+  await bia.click();
+  await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
+
+  // A saída continua valendo se o convidado fechar a página antes de o host voltar.
+  const enderecoHost = page.url();
+  await page.goto('about:blank');
+  await expect(convidado.getByRole('alert').filter({ hasText: 'Aguardando o host' })).toBeVisible();
+  await sair.click();
+  await convidado.getByRole('button', { name: 'Sair', exact: true }).click();
+  await expect(convidado.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();
+  await convidado.goto('about:blank');
+  await page.goto(enderecoHost);
+  await expect(page.getByLabel('Bia: Sem aparelho')).toBeVisible();
+  await convidado.goto(link);
+  await expect(bia).toBeVisible();
+
+  await outro.close();
+});
+
 test('código inválido no link pede para digitar de novo', async ({ page }) => {
   await page.goto('/s/abc');
   await expect(page.getByText('Código inválido')).toBeVisible();

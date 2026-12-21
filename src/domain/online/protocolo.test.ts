@@ -77,6 +77,7 @@ describe('mensagens para a sala', () => {
     ).toEqual({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: CHAVE });
     expect(ler(JSON.stringify({ t: 'enviar', dados: 1 }), 'novo')).toBeNull();
     expect(ler(JSON.stringify({ t: 'fechar' }), 'novo')).toBeNull();
+    expect(ler(JSON.stringify({ t: 'sair' }), 'novo')).toBeNull();
   });
 
   it('recusa outra versão do protocolo e chave malformada', () => {
@@ -96,13 +97,15 @@ describe('mensagens para a sala', () => {
     expect(ler(JSON.stringify({ t: 'para', aparelho: 'x', dados: 1 }), 'host')).toBeNull();
     expect(ler(JSON.stringify({ t: 'para', aparelho: APARELHO }), 'host')).toBeNull();
     expect(ler(JSON.stringify({ t: 'enviar', dados: 1 }), 'host')).toBeNull();
+    expect(ler(JSON.stringify({ t: 'sair' }), 'host')).toBeNull();
   });
 
-  it('convidado só manda dados ao host', () => {
+  it('convidado manda dados ao host e pode sair da sala', () => {
     expect(ler(JSON.stringify({ t: 'enviar', dados: 'voto' }), 'convidado')).toEqual({
       t: 'enviar',
       dados: 'voto',
     });
+    expect(ler(JSON.stringify({ t: 'sair' }), 'convidado')).toEqual({ t: 'sair' });
     expect(ler(JSON.stringify({ t: 'fechar' }), 'convidado')).toBeNull();
     expect(
       ler(JSON.stringify({ t: 'para', aparelho: APARELHO, dados: 1 }), 'convidado'),

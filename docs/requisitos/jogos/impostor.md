@@ -126,7 +126,7 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
 - IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros. O celular do host passa só por quem não tem aparelho, depois mostra quantos já escreveram e quem falta, com "Escrever neste celular". A partida começa quando todos escreveram.
 - IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4), e o host espera, com "Escrever neste celular". O host confere a palavra e, se faltar algo (como a dica obrigatória), o aviso aparece no aparelho do mestre.
 - IMP-10.4 **Votação fechada:** cada jogador ainda no jogo vota no próprio aparelho (IMP-05.2). O host vê quantos já votaram, mas não em quem, e o resultado sai quando todos votarem. Quem não tem aparelho vota no celular do host, e "Mostrar neste celular" também serve para quem caiu.
-- IMP-10.5 Enquanto não há segredo para mostrar, o aparelho do convidado mostra uma tela de espera com o nome dele, sem a palavra.
+- IMP-10.5 Enquanto não há uma ação no aparelho do convidado, ele vê a tela “Aguardando o host” (RF-14.14), com seu nome. Ao confirmar a saída da sala durante o jogo, ele passa a usar o celular do host (RF-14.4, RF-14.5).
 
 ## Regras confirmadas
 
