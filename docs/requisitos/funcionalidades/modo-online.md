@@ -3,7 +3,7 @@
 > Requisitos: RF-14 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
-Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e votar. O celular de quem conduz a sessão (o **host**) continua rodando o jogo. Os outros entram pelo navegador, e uma sala na nuvem só repassa as mensagens.
+Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e votar. O celular de quem conduz a sessão (o **host**) continua rodando o jogo. Os outros entram pelo navegador, e uma sala na nuvem repassa as mensagens sem guardar o jogo (RF-14.7).
 
 ## RF-14 — Modo online
 - RF-14.1 O modo online é **opcional** e precisa de internet em todos os aparelhos. O passa e repassa continua sendo o padrão e funciona offline (RNF-01).
