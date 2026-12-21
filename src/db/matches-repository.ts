@@ -14,7 +14,7 @@ import {
   type NewMatch,
 } from '../domain/match';
 import { normalizeGameName } from '../domain/external-result';
-import { findSameGame } from '../domain/active-matches';
+import { sameGame } from '../domain/active-matches';
 import { applySettingsToPreset } from './presets-repository';
 import { matches } from './schema';
 import type { AppDatabase as Database } from './types';
@@ -32,8 +32,15 @@ export function activeMatchesQuery(db: Database, sessionId: number) {
 }
 
 /** Partida em andamento do mesmo jogo (mesmo nome, RF-01.3), se houver. */
-export function activeMatchOfGame(db: Database, sessionId: number, gameName: string) {
-  return findSameGame(activeMatchesQuery(db, sessionId).all(), gameName);
+export function activeMatchOfGame(
+  db: Database,
+  sessionId: number,
+  gameName: string | null,
+  exceptId?: number,
+) {
+  return activeMatchesQuery(db, sessionId)
+    .all()
+    .find((row) => row.id !== exceptId && sameGame(row.gameName, gameName));
 }
 
 /** Partidas encerradas da sessão, da mais recente para a mais antiga (base do RF-01.8). */
@@ -43,6 +50,12 @@ export function finishedMatchesQuery(db: Database, sessionId: number) {
     .from(matches)
     .where(and(eq(matches.sessionId, sessionId), eq(matches.status, 'finished')))
     .orderBy(desc(matches.id));
+}
+
+export class MatchReopenConflict extends Error {
+  constructor(readonly activeMatchId: number) {
+    super('Já há uma partida deste jogo em andamento.');
+  }
 }
 
 export class MatchError extends Error {
@@ -100,6 +113,11 @@ export function applyMatchAction(db: Database, matchId: number, action: MatchAct
     const row = tx.select().from(matches).where(eq(matches.id, matchId)).get();
     if (!row) throw new Error('Partida não encontrada.');
     const next = applyAction(row.state, action);
+    // RF-01.3, RF-11.2: desfazer o fim também está sujeito a uma partida por jogo.
+    if (row.status === 'finished' && next.status === 'playing') {
+      const active = activeMatchOfGame(tx, row.sessionId, row.gameName, row.id);
+      if (active) throw new MatchReopenConflict(active.id);
+    }
     if (next !== row.state) saveState(tx, matchId, next);
     return next;
   });
