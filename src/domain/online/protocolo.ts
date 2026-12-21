@@ -45,6 +45,8 @@ export const FECHAMENTO = {
   cheia: 4005,
   /** Mensagem fora do formato ou grande demais. */
   mensagemInvalida: 4006,
+  /** A sala recebeu e confirmou a saída deste convidado (RF-14.4). */
+  saiu: 4007,
 } as const;
 
 export type CodigoFechamento = (typeof FECHAMENTO)[keyof typeof FECHAMENTO];
@@ -56,6 +58,7 @@ export type MensagemParaSala =
   | { t: 'para'; aparelho: string; dados: unknown }
   | { t: 'desligar'; aparelho: string }
   | { t: 'fechar' }
+  | { t: 'sair' }
   | { t: 'enviar'; dados: unknown };
 
 /** Mensagens que a sala envia. `aparelho` é o id público do aparelho, nunca a chave dele. */
@@ -75,7 +78,7 @@ export type Papel = 'novo' | 'host' | 'convidado';
 const PERMITIDAS: Record<Papel, readonly MensagemParaSala['t'][]> = {
   novo: ['ola-host', 'ola-convidado'],
   host: ['para', 'desligar', 'fechar'],
-  convidado: ['enviar'],
+  convidado: ['enviar', 'sair'],
 };
 
 /** Tamanho máximo, em bytes, de uma mensagem de cada papel. */
@@ -160,6 +163,7 @@ export function lerMensagemParaSala(texto: string, papel: Papel): MensagemParaSa
     case 'desligar':
       return idPublicoValido(m.aparelho) ? { t: tipo, aparelho: m.aparelho } : null;
     case 'fechar':
+    case 'sair':
       return { t: tipo };
     case 'enviar':
       return 'dados' in m ? { t: tipo, dados: m.dados } : null;

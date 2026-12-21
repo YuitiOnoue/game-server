@@ -124,3 +124,44 @@ test('convidados sabem quando o host cai e volta (RF-14.9)', async () => {
   await h2.enviar({ t: 'fechar' });
   expect(await h2.fechou).toBe(FECHAMENTO.encerrada);
 });
+
+test('a sala confirma a saída de um aparelho sem depender de resposta do host (RF-14.4)', async () => {
+  const { codigo, chaveHost } = await abrirSala();
+  const [h] = await host(codigo, chaveHost);
+  const [a, pronto] = await convidado(codigo, CHAVE_A);
+  const aparelho = pronto.aparelho;
+  expect(await h.proxima()).toEqual({ t: 'entrou', aparelho });
+
+  // Host anterior entende nao-sou, mas não responde se ninguém escolheu um nome.
+  await a.enviar({ t: 'sair' });
+  expect(await a.fechou).toBe(FECHAMENTO.saiu);
+  expect(await h.proxima()).toEqual({ t: 'de', aparelho, dados: { acao: 'nao-sou' } });
+  expect(await h.proxima()).toEqual({ t: 'saiu', aparelho });
+
+  await h.enviar({ t: 'fechar' });
+  expect(await h.fechou).toBe(FECHAMENTO.encerrada);
+});
+
+test('a saída confirmada chega ao host mesmo se o convidado já fechou a página (RF-14.4)', async () => {
+  const { codigo, chaveHost } = await abrirSala();
+  const [h1] = await host(codigo, chaveHost);
+  const [a, pronto] = await convidado(codigo, CHAVE_A);
+  const aparelho = pronto.aparelho;
+  expect(await h1.proxima()).toEqual({ t: 'entrou', aparelho });
+
+  h1.fechar();
+  expect(await a.proxima()).toEqual({ t: 'host', conectado: false });
+  await a.enviar({ t: 'sair' });
+  expect(await a.fechou).toBe(FECHAMENTO.saiu);
+
+  const [h2, saida] = await host(codigo, chaveHost);
+  expect(saida).toEqual({ t: 'de', aparelho, dados: { acao: 'nao-sou' } });
+  expect(await h2.proxima()).toEqual({ t: 'pronto-host', aparelhos: [] });
+  h2.fechar();
+  await h2.fechou;
+
+  const [h3, prontoHost] = await host(codigo, chaveHost);
+  expect(prontoHost).toEqual({ t: 'pronto-host', aparelhos: [] });
+  await h3.enviar({ t: 'fechar' });
+  expect(await h3.fechou).toBe(FECHAMENTO.encerrada);
+});

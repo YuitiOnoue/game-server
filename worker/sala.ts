@@ -1,8 +1,8 @@
 /**
  * Sala do modo online (RF-14): um Durable Object por código de sala.
  *
- * Só repassa mensagens entre o host e os aparelhos dos convidados (RF-14.7). Guarda apenas o
- * hash da chave do host enquanto a sala existe; quem está conectado fica nos próprios sockets
+ * Repassa mensagens entre o host e os aparelhos dos convidados (RF-14.7). Guarda o hash da
+ * chave do host e as saídas ainda não entregues ao host. Quem está conectado fica nos sockets
  * (anexos), que sobrevivem à hibernação. Nada do jogo é gravado (RF-14.11).
  */
 import { DurableObject } from 'cloudflare:workers';
@@ -29,6 +29,7 @@ type Anexo = { papel: Papel; aparelho?: string };
 type Registro = { hashChaveHost: string };
 
 const CHAVE_REGISTRO = 'sala';
+const PREFIXO_SAIDA = 'saida:';
 /** WebSocket.readyState de uma conexão aberta. */
 const ABERTA = 1;
 const MS_SEM_HOST = MINUTOS_SEM_HOST * 60 * 1000;
@@ -91,11 +92,20 @@ export class Sala extends DurableObject {
         if (hex(await sha256(m.chave)) !== registro.hashChaveHost) {
           return this.fechar(ws, FECHAMENTO.chaveInvalida);
         }
+        await this.ctx.storage.deleteAlarm();
+        const saidas = await this.ctx.storage.list<boolean>({ prefix: PREFIXO_SAIDA });
         for (const outro of this.conexoes('host', ws)) this.fechar(outro, FECHAMENTO.substituida);
         ws.serializeAttachment({ papel: 'host' } satisfies Anexo);
-        await this.ctx.storage.deleteAlarm();
+        // Solta os vínculos antes de o host enviar as telas da partida aos aparelhos que voltaram.
+        const entregas: Promise<boolean>[] = [];
+        for (const chave of saidas.keys()) {
+          if (this.repassarSaida(ws, chave.slice(PREFIXO_SAIDA.length))) {
+            entregas.push(this.ctx.storage.delete(chave));
+          }
+        }
         this.enviar(ws, { t: 'pronto-host', aparelhos: this.aparelhosConectados() });
         for (const c of this.conexoes('convidado')) this.enviar(c, { t: 'host', conectado: true });
+        await Promise.all(entregas);
         return;
       }
       case 'ola-convidado': {
@@ -127,6 +137,17 @@ export class Sala extends DurableObject {
         return;
       case 'fechar':
         return this.encerrar();
+      case 'sair': {
+        const aparelho = anexo.aparelho;
+        if (!aparelho) return this.expulsar(ws);
+        const host = this.conexoes('host')[0];
+        if (!host || !this.repassarSaida(host, aparelho)) {
+          await this.ctx.storage.put(`${PREFIXO_SAIDA}${aparelho}`, true);
+        }
+        this.fechar(ws, FECHAMENTO.saiu);
+        if (host) this.enviar(host, { t: 'saiu', aparelho });
+        return;
+      }
       case 'enviar': {
         const host = this.conexoes('host')[0];
         if (host && anexo.aparelho) {
@@ -206,11 +227,18 @@ export class Sala extends DurableObject {
     return [...new Set(ids)];
   }
 
-  private enviar(ws: WebSocket, mensagem: MensagemDaSala): void {
+  /** Usa a ação já conhecida pelos hosts, inclusive no app instalado antes desta versão. */
+  private repassarSaida(host: WebSocket, aparelho: string): boolean {
+    return this.enviar(host, { t: 'de', aparelho, dados: { acao: 'nao-sou' } });
+  }
+
+  private enviar(ws: WebSocket, mensagem: MensagemDaSala): boolean {
     try {
       ws.send(JSON.stringify(mensagem));
+      return true;
     } catch {
       // Conexão já fechando: quem caiu recebe o estado de novo ao voltar.
+      return false;
     }
   }
 

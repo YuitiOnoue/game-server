@@ -123,6 +123,15 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   await sair.click();
   await cancelar.click();
   await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
+  await convidado.evaluate(() => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (chave, valor) {
+      if (chave.startsWith('auxiliar-jogos:aparelho')) {
+        throw new DOMException('Sem espaço', 'QuotaExceededError');
+      }
+      setItem.call(this, chave, valor);
+    };
+  });
   await sair.click();
   await convidado.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(convidado.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();
@@ -142,9 +151,9 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   await expect(convidado.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();
   await convidado.goto('about:blank');
   await page.goto(enderecoHost);
+  await expect(page.getByLabel('Bia: Sem aparelho')).toBeVisible();
   await convidado.goto(link);
   await expect(bia).toBeVisible();
-  await expect(page.getByLabel('Bia: Sem aparelho')).toBeVisible();
 
   await outro.close();
 });

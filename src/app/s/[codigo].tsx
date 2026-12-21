@@ -91,13 +91,14 @@ function Convidado({ codigo }: { codigo: string }) {
         options={{
           title: `Sala ${codigo}`,
           headerBackVisible: false,
-          headerLeft: () => (
-            <HeaderIconButton
-              icon={ACTION_ICONS.voltarAoMenu}
-              accessibilityLabel="Sair da sala"
-              onPress={() => setConfirmarSaida(true)}
-            />
-          ),
+          headerLeft: () =>
+            estado.fase === 'saindo' ? null : (
+              <HeaderIconButton
+                icon={ACTION_ICONS.voltarAoMenu}
+                accessibilityLabel="Sair da sala"
+                onPress={() => setConfirmarSaida(true)}
+              />
+            ),
         }}
       />
       <KeepAwake />
@@ -105,6 +106,9 @@ function Convidado({ codigo }: { codigo: string }) {
         {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
         {estado.fase === 'sem-conexao' && (
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
+        )}
+        {estado.fase === 'saindo' && (
+          <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
         {estado.fase === 'aguardando-host' && (
           <>
