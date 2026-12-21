@@ -82,15 +82,20 @@ export type WordFilter = {
   requireHint?: boolean;
 };
 
+function wordFilter({ category, requireHint }: WordFilter) {
+  return and(
+    category == null ? undefined : eq(dictionaryWords.category, category),
+    requireHint ? and(isNotNull(dictionaryWords.hint), ne(dictionaryWords.hint, '')) : undefined,
+  );
+}
+
 function candidates(db: Database, filter: WordFilter): DictionaryWord[] {
-  const where = filter.category == null ? undefined : eq(dictionaryWords.category, filter.category);
   return db
     .select()
     .from(dictionaryWords)
-    .where(where)
+    .where(wordFilter(filter))
     .orderBy(asc(dictionaryWords.id))
-    .all()
-    .filter((w) => !filter.requireHint || !!w.hint);
+    .all();
 }
 
 export function drawnIds(db: Database, sessionId: number): Set<number> {
@@ -104,16 +109,11 @@ export function drawnIds(db: Database, sessionId: number): Set<number> {
   );
 }
 
-export function resetDictionaryCycle(db: Database, sessionId: number, filter: WordFilter): void {
-  const inCategory =
-    filter.category === null ? undefined : eq(dictionaryWords.category, filter.category);
-  const withHint = filter.requireHint
-    ? and(isNotNull(dictionaryWords.hint), ne(dictionaryWords.hint, ''))
-    : undefined;
+function resetDictionaryCycle(db: Database, sessionId: number, filter: WordFilter): void {
   const words = db
     .select({ id: dictionaryWords.id })
     .from(dictionaryWords)
-    .where(and(inCategory, withHint));
+    .where(wordFilter(filter));
   db.delete(dictionaryDraws)
     .where(and(eq(dictionaryDraws.sessionId, sessionId), inArray(dictionaryDraws.wordId, words)))
     .run();
@@ -150,3 +150,5 @@ export function drawDictionaryWord(
     return picked;
   });
 }
+
+export { resetDictionaryCycle };
