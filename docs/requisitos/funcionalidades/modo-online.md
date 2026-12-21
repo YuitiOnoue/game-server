@@ -29,6 +29,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
 ## Regras confirmadas
 
+- 2026-12-15 (Yuiti). Em Adivinhe a frase, o convidado também escreve, vota e vê a frase, o cronômetro e os botões **Acertou** e **Desistir** (RF-14.14).
 - 2026-12-15 (Yuiti). O convidado escolhe um nome livre da sessão (o aparelho fica ligado a esse jogador, que segue nas partidas em andamento) ou digita um nome novo, que vira um jogador cadastrado sem aprovação do host e joga a partir da próxima partida. Nome digitado igual a um da sessão é recusado (RF-14.4). O host cadastra quem joga sem aparelho. A reconexão mantém a identidade (RF-14.9).
 
 - 2026-12-13 (Yuiti). A identidade do host fica reservada até a sala fechar, inclusive entre partidas. Nenhum convidado pode escolher esse jogador. Ao recarregar, o app recupera a mesma sala e a identificação do host e dos convidados (RF-14.9). O host precisa fechar a sala para remover seu jogador.
@@ -43,7 +44,7 @@ Decisões de Yuiti (2026-12-05):
 
 2026-12-10 (Yuiti, plano da Fase 8):
 - A sala é um **Durable Object da Cloudflare** (um por código), no mesmo Worker e no mesmo endereço da versão web, no plano grátis. Se o limite diário grátis acabar, a sala fica indisponível até o dia seguinte, sem cobrança, e o passa e repassa segue normal.
-- No Impostor, o convidado vê a escolha do nome, a espera, os segredos e a votação (RF-14.14). A vez, o timer e o placar ficam no host.
+- O convidado vê só a escolha do nome, a espera, os segredos e a votação (RF-14.14). Telas compartilhadas (vez, timer, placar) ficam para depois.
 - O endereço continua o da versão web (`*.workers.dev`), sem domínio próprio.
 - O host também pode ser a versão web (RF-14.2).
 - Sem criptografia de ponta a ponta por enquanto: a sala é do próprio app e não grava os dados do jogo (RF-14.11).

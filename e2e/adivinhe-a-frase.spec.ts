@@ -110,6 +110,18 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await expect(bruno.getByText('Rodada 3')).toBeVisible();
       await expect(bruno.getByRole('textbox', { name: 'Sua frase' })).toBeVisible();
 
+      // FRA-01.4: com a frase em andamento, o Impostor não começa e o convidado segue na frase.
+      await page.goBack();
+      await button(page, 'Nova partida').click();
+      await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+      await expect(
+        page.getByText('Adivinhe a frase está em andamento na sala.', { exact: false }),
+      ).toBeVisible();
+      await expect(button(page, 'Começar Impostor')).toHaveCount(0);
+      await expect(bruno.getByRole('textbox', { name: 'Sua frase' })).toBeVisible();
+      await button(page, 'Continuar Adivinhe a frase').click();
+      await expect(page.getByText('Rodada 3')).toBeVisible();
+
       await button(page, 'Encerrar').click();
       await page
         .getByRole('alert', { name: 'Encerrar partida?' })

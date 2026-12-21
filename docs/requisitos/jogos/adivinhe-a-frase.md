@@ -9,7 +9,8 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 - FRA-01.1 **Nova partida** oferece o jogo somente enquanto a sala da sessão estiver aberta.
 - FRA-01.2 São necessários pelo menos três jogadores, todos conectados, incluindo o host. A vez segue a ordem dos jogadores na sessão. Quem entra depois só joga na próxima partida.
-- FRA-01.3 A partida é salva no host a cada jogada. Se o host recarregar ou um convidado cair, a mesma sala recupera a vez e a fase que estiverem em andamento (RF-14.9). Sem aparelho, o jogador precisa reconectar para continuar jogando. O host pode encerrar pelo botão **Encerrar**.
+- FRA-01.3 A partida é salva no host a cada jogada. Se o host recarregar ou um convidado cair, a mesma sala recupera a vez e a fase que estiverem em andamento (RF-14.9). Se um jogador cair ou sair da sala, a escrita e a votação esperam ele voltar com o mesmo nome. Se ele não voltar, o host encerra pelo botão **Encerrar**.
+- FRA-01.4 **Um jogo online por vez:** com Adivinhe a frase em andamento na sala, a Nova partida não começa o Impostor nem um preset dele e oferece **Continuar Adivinhe a frase**. Com um Impostor em andamento, Adivinhe a frase não começa. Assim cada convidado vê só um jogo.
 
 ## FRA-02 — Escrever e votar
 
@@ -34,3 +35,4 @@ No host, **Nova partida → Adivinhe a frase → Começar Adivinhe a frase** abr
 ## Regras confirmadas
 
 - 2026-12-15 (Yuiti). Jogo apenas online, com ao menos três jogadores conectados. As frases são livres e o grupo dá as dicas em voz alta. A vez tem cronômetro crescente, votação sem voto na própria frase, desempate por sorteio e opção de desistir.
+- 2026-12-21 (Yuiti). Quem sai da sala no meio da partida trava a escrita e a votação até voltar, e o host pode encerrar (FRA-01.3).

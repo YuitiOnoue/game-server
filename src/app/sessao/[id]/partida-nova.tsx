@@ -22,6 +22,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
+import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import {
   activeMatchesQuery,
   applyMatchAction,
@@ -33,6 +34,7 @@ import { createPreset, listPresets, updatePreset, hiddenGames } from '@/db/prese
 import {
   appSettings,
   fodinhaGames,
+  impostorGames,
   matches,
   phraseGames,
   players as playersTable,
@@ -107,7 +109,14 @@ export default function NewMatchScreen() {
     !!phraseRoom &&
     phraseGame?.roomCode === phraseRoom.codigo &&
     phraseGame.state.hostId === phraseRoom.hostId;
+  // FRA-01.4: um jogo online por vez na sala, para cada convidado ver só um jogo.
+  const activeImpostor = useDbQuery(
+    () => activeImpostorGameQuery(db, sessionId).get() ?? null,
+    [impostorGames],
+    sessionId,
+  );
   const canStartPhrase =
+    !activeImpostor &&
     !!phraseRoom &&
     phraseRoom.conexao === 'conectada' &&
     players.length >= MIN_PHRASE_PLAYERS &&
@@ -261,6 +270,7 @@ export default function NewMatchScreen() {
     if (saved?.roomCode !== current.codigo || saved.state.hostId !== current.hostId) {
       const roster = sessionPlayersQuery(db, sessionId).all();
       if (
+        activeImpostorGameQuery(db, sessionId).get() ||
         current.conexao !== 'conectada' ||
         roster.some(
           ({ id }) => id !== current.hostId && situacao(current.lobby, id) !== 'conectado',
@@ -357,7 +367,9 @@ export default function NewMatchScreen() {
           <>
             {!continuePhrase && !canStartPhrase && (
               <ThemedText themeColor="textSecondary">
-                São necessários pelo menos três jogadores, todos conectados à sala.
+                {activeImpostor
+                  ? 'Há um Impostor em andamento. Encerre o Impostor para começar Adivinhe a frase.'
+                  : 'São necessários pelo menos três jogadores, todos conectados à sala.'}
               </ThemedText>
             )}
             <PrimaryButton
@@ -398,6 +410,18 @@ export default function NewMatchScreen() {
                   params: { id: String(sessionId) },
                 });
               }}
+            />
+          </>
+        ) : (presetId === IMPOSTOR || impostorPreset?.config.impostor) && continuePhrase ? (
+          <>
+            {/* FRA-01.4: com Adivinhe a frase na sala, o Impostor espera a partida acabar. */}
+            <ThemedText themeColor="textSecondary">
+              Adivinhe a frase está em andamento na sala. Encerre a partida para começar o Impostor.
+            </ThemedText>
+            <PrimaryButton
+              label="Continuar Adivinhe a frase"
+              icon="play-circle-outline"
+              onPress={openPhraseGame}
             />
           </>
         ) : presetId === IMPOSTOR || impostorPreset?.config.impostor ? (
