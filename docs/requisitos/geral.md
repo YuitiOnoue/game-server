@@ -10,7 +10,7 @@ Aplicativo mobile que **auxilia a condução de jogos presenciais em grupo** (ta
 
 - **Público:** grupos de amigos jogando juntos no mesmo local.
 - **Escala:** de 1 (uso solo dos utilitários) até algumas dezenas de jogadores por sessão.
-- **Hospedagem:** nenhuma no modo standalone, em que tudo roda localmente no aparelho. O modo online usa uma sala na nuvem que só repassa mensagens, e a versão web (RF-15) é uma página estática.
+- **Hospedagem:** nenhuma no modo standalone, em que tudo roda localmente no aparelho. O modo online usa uma sala na nuvem que repassa mensagens sem guardar o jogo (RF-14.7), e a versão web (RF-15) é uma página estática.
 - **Natureza:** o núcleo é **genérico**. O app oferece utilitários configuráveis (as [funcionalidades](funcionalidades/)). Jogos específicos com regras próprias ficam documentados à parte, em [`jogos/`](jogos/), e reaproveitam esses utilitários.
 
 ## 2. Modos de operação
@@ -52,7 +52,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 | RNF-09 | **Versão visível.** A tela inicial mostra no rodapé a versão do app e o número do build (ex.: "v0.5.0 (build 12)"), para saber qual APK está instalado. Como a versão é escolhida e publicada está no [README](../../README.md#versionamento) *(decidido em 2026-12-06)*. |
 | RNF-10 | **Novidades da versão.** Tocar na versão do rodapé da tela inicial abre a tela **Novidades**, com o que mudou em cada versão, da mais nova para a mais antiga, em linhas curtas escritas para quem usa o app. A tela abre sozinha uma vez quando o app é aberto numa versão nova que traz linhas novas, com o selo "Novo" nas versões que a pessoa ainda não tinha visto; na primeira instalação ela não abre. O texto é o [CHANGELOG.md](../../CHANGELOG.md), e cada PR que muda o app traz a sua linha num fragmento, que o PR de release junta na versão nova ([README](../../README.md#versionamento)) *(decidido em 2026-12-06)*. |
-| RNF-11 | **Identidade visual e tema.** A cor principal é um **azul** (claro `#1A73D9`, escuro `#1F6FD1`), e cada cor tem um significado só: **azul** é a ação principal, **vermelho** encerra, apaga ou mostra erro, **âmbar** zera algo que dá para refazer (Zerar, Reiniciar o relógio de xadrez e a roleta) ou encerra sem registrar resultado (Encerrar sem vencedor) e **verde** mostra resultado. Texto sobre cor cheia tem contraste de pelo menos 4,5:1 nos modos claro e escuro. Roleta, dedos na tela e gráfico da evolução do placar usam o mesmo conjunto de 8 **cores de jogador**, na mesma ordem. O ícone do app e a tela de abertura são um dado branco sobre o azul. A tela inicial tem a escolha de **Tema**: Automático (segue o aparelho, padrão), Claro ou Escuro; a escolha fica salva no aparelho e vale para o app inteiro. Temas além de claro e escuro ficam para o futuro *(decidido em 2026-12-08)*. |
+| RNF-11 | **Identidade visual e tema.** A cor principal é um **azul** (claro `#1A73D9`, escuro `#1F6FD1`), e cada cor tem um significado só: **azul** é a ação principal, **vermelho** encerra, apaga ou mostra erro, **âmbar** zera algo que dá para refazer (Zerar, Reiniciar o relógio de xadrez e a roleta) ou encerra sem registrar resultado (Encerrar sem vencedor) e **verde** mostra resultado. Texto sobre cor cheia tem contraste de pelo menos 4,5:1 nos modos claro e escuro. Jogadores e times têm cor de identificação em toda a sessão (RF-01.15, RF-05.14), e eles, a roleta, os dedos na tela e o gráfico da evolução do placar usam o mesmo conjunto de 8 **cores de jogador**, na mesma ordem. O ícone do app e a tela de abertura são um dado branco sobre o azul. A tela inicial tem a escolha de **Tema**: Automático (segue o aparelho, padrão), Claro ou Escuro; a escolha fica salva no aparelho e vale para o app inteiro. Temas além de claro e escuro ficam para o futuro *(decidido em 2026-12-08)*. |
 
 ## 6. Stack recomendada
 
@@ -71,7 +71,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 
 **Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
-**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma da prévia dos testes de ponta a ponta). A sala é um **Durable Object da Cloudflare** por código de sala, no mesmo Worker da versão web, via WebSocket, que só repassa mensagens entre o host e os convidados. Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
+**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma da prévia dos testes de ponta a ponta). A sala é um **Durable Object da Cloudflare** por código de sala, no mesmo Worker da versão web, via WebSocket, que repassa mensagens entre o host e os convidados (RF-14.7). Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
 
 ## 7. Roadmap em fases
 
