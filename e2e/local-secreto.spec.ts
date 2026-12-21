@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText, swipe } from './helpers';
+import { createSession, openHome, visibleText } from './helpers';
+
+import { swipe } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 

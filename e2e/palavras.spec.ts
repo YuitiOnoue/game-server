@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openAppList, openHome, openMenuTab, visibleText, swipe } from './helpers';
+import { createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
+
+import { swipe } from './swipe';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
