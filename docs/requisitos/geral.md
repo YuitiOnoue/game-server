@@ -54,20 +54,9 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-10 | **Novidades da versão.** Tocar na versão do rodapé da tela inicial abre a tela **Novidades**, com o que mudou em cada versão, da mais nova para a mais antiga, em linhas curtas escritas para quem usa o app. A tela abre sozinha uma vez quando o app é aberto numa versão nova que traz linhas novas, com o selo "Novo" nas versões que a pessoa ainda não tinha visto; na primeira instalação ela não abre. O texto é o [CHANGELOG.md](../../CHANGELOG.md), e cada PR que muda o app traz a sua linha num fragmento, que o PR de release junta na versão nova ([README](../../README.md#versionamento)) *(decidido em 2026-12-06)*. |
 | RNF-11 | **Identidade visual e tema.** A cor principal é um **azul** (claro `#1A73D9`, escuro `#1F6FD1`), e cada cor tem um significado só: **azul** é a ação principal, **vermelho** encerra, apaga ou mostra erro, **âmbar** zera algo que dá para refazer (Zerar, Reiniciar o relógio de xadrez e a roleta) ou encerra sem registrar resultado (Encerrar sem vencedor) e **verde** mostra resultado. Texto sobre cor cheia tem contraste de pelo menos 4,5:1 nos modos claro e escuro. Jogadores e times têm cor de identificação em toda a sessão (RF-01.15, RF-05.14), e eles, a roleta, os dedos na tela e o gráfico da evolução do placar usam o mesmo conjunto de 8 **cores de jogador**, na mesma ordem. O ícone do app e a tela de abertura são um dado branco sobre o azul. A tela inicial tem a escolha de **Tema**: Automático (segue o aparelho, padrão), Claro ou Escuro; a escolha fica salva no aparelho e vale para o app inteiro. Temas além de claro e escuro ficam para o futuro *(decidido em 2026-12-08)*. |
 
-## 6. Stack recomendada
+## 6. Arquitetura e tecnologias
 
-> **Decisão (2026-11-30):** stack alterada de Flutter para **React Native + Expo + TypeScript**.
-
-| Camada | Escolha | Justificativa |
-|---|---|---|
-| Framework | **React Native + Expo** | Uma base de código para Android e iOS, testes rápidos no aparelho via Expo Go, offline por natureza. |
-| Linguagem | **TypeScript** | Tipagem estática. A lógica de jogo é a mesma no app e na página web do modo online. |
-| Persistência | **expo-sqlite + Drizzle ORM** | Relacional, tipado, bom para sessão → partidas → resultados. |
-| Estado | **Zustand** | Simples, pouco boilerplate, fácil de testar. |
-| Animações e desenho | **Reanimated** + **react-native-svg** | Giro da roleta (disco desenhado em SVG). |
-| Recursos nativos | `expo-haptics`, `expo-audio`, `expo-keep-awake` | Vibração e som do timer (RF-04.3) e tela ligada (RNF-07). |
-| Build / distribuição | **EAS Build** | Gera builds iOS sem precisar de Mac. Permite atualizações OTA. |
-| Versão web | **Export estático do Expo** | A mesma base de código vira uma página estática, publicada a cada merge na `main` ([versao-web.md](funcionalidades/versao-web.md)). |
+A [seção de tecnologias do README](../../README.md#stack) lista as dependências e as opções de evolução. O alerta do timer usa a vibração do React Native e áudio do Expo (RF-04.3).
 
 **Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
@@ -180,4 +169,4 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 
 Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela.
 
-1. **Identidade.** Nome do app e identidade visual.
+1. **Identidade.** Confirmar o nome para a publicação. Ícone, cores e temas seguem RNF-11.
