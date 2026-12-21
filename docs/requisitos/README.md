@@ -49,6 +49,8 @@ O histórico (o que mudou e quando) fica no git e nos PRs, não nos docs. Uma de
 ## Itens em aberto         (se houver)
 ```
 
+A checagem valida o arquivo de origem em cada linha do registro e recusa linhas explícitas duplicadas. Uma faixa pode ter linhas individuais para detalhar o status. Referências no código são verificadas em `src/`, `e2e/`, `worker/` e `scripts/web/`.
+
 ## Registro de IDs
 
 Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em validação)** (falta testar no celular), **Concluído** e **Descartado**. Um sub-item ganha linha própria quando a fase ou o status dele é diferente do requisito.

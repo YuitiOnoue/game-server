@@ -110,7 +110,7 @@ for (const file of mdFiles) {
 // 2. Definições de ID nos docs de requisitos: títulos ("## RF-03 — …"),
 // itens de lista ("- RF-03.1 …") e linhas de tabela ("| RNF-01 | …").
 const defined = new Map(); // id -> arquivo
-const defRe = new RegExp(String.raw`^\s*(?:#{2,6}\s+|[-*]\s+|\|\s*)(${ID})(?=[\s|])`);
+const defRe = new RegExp(String.raw`^\s*(?:#{2,6}\s+|[-*]\s+|\|\s*)(${ID})(?=[\s|]|$)`);
 for (const file of reqFiles) {
   if (file === REGISTRY) continue;
   for (const { n, line } of proseLines(readFileSync(file, 'utf8'))) {
@@ -123,9 +123,12 @@ for (const file of reqFiles) {
 }
 
 // 3. IDs citados no código, nos testes e nos docs precisam existir.
+// Os scripts de ferramentas e seus exemplos não são requisitos do produto.
+const isSource = (p) => /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(p);
 const sources = [
-  ...walk(join(ROOT, 'src'), (p) => /\.(ts|tsx|js|jsx)$/.test(p)),
-  ...walk(join(ROOT, 'e2e'), (p) => /\.(ts|tsx|js|jsx)$/.test(p)),
+  ...['src', 'e2e', 'worker', 'scripts/web'].flatMap((folder) =>
+    walk(join(ROOT, folder), isSource),
+  ),
   ...mdFiles,
 ];
 for (const file of sources) {
@@ -144,34 +147,63 @@ for (const file of sources) {
 
 // 4. Registro de IDs.
 const registryText = readFileSync(REGISTRY, 'utf8');
-const section = registryText.split(/^## Registro de IDs\s*$/m)[1] ?? '';
+const heading = registryText.match(/^## Registro de IDs[ \t]*$/m);
+const headingEnd = heading ? heading.index + heading[0].length : registryText.length;
+const firstLine = registryText.slice(0, headingEnd).split('\n').length;
 const covered = new Set();
 const linkedFiles = new Set();
-for (const line of section.split('\n')) {
+const explicitLines = new Map();
+const rangeRe = new RegExp(String.raw`^(${ID}) a (${ID})$`);
+const rowRe = new RegExp(String.raw`^${ID}$`);
+for (const [offset, line] of registryText.slice(headingEnd).split('\n').entries()) {
   if (!line.startsWith('|') || /^\|\s*(ID|---)/.test(line)) continue;
-  const cells = line
+  const lineNumber = firstLine + offset;
+  const [idCell, , fileCell, , status] = line
     .split('|')
     .slice(1, -1)
     .map((c) => c.trim());
-  const [idCell, , fileCell, , status] = cells;
   if (!STATUSES.includes(status)) {
-    fail(REGISTRY, `status "${status}" inválido em "${idCell}". Use: ${STATUSES.join(', ')}`);
+    fail(REGISTRY, `linha ${lineNumber}: status "${status}" inválido em "${idCell}"`);
   }
-  for (const m of fileCell.matchAll(/\]\(([^)#]+)/g)) linkedFiles.add(resolve(REQ_DIR, m[1]));
-  const range = new RegExp(String.raw`^(${ID}) a (${ID})$`).exec(idCell);
+  const files = new Set(
+    [...(fileCell ?? '').matchAll(/\]\(([^)#]+)/g)].map((m) => resolve(REQ_DIR, m[1])),
+  );
+  const range = rangeRe.exec(idCell);
+  let ids;
   if (range) {
     const [, from, to] = range;
-    const prefix = from.replace(/\d.*$/, '');
-    for (let k = Number(from.slice(prefix.length)); k <= Number(to.slice(prefix.length)); k++) {
-      covered.add(`${prefix}${String(k).padStart(2, '0')}`);
+    const start = /^(\D+-)(\d{2})$/.exec(from);
+    const end = /^(\D+-)(\d{2})$/.exec(to);
+    if (!start || !end || start[1] !== end[1] || Number(start[2]) > Number(end[2])) {
+      fail(REGISTRY, `linha ${lineNumber}: intervalo inválido em "${idCell}"`);
+      continue;
     }
+    ids = Array.from(
+      { length: Number(end[2]) - Number(start[2]) + 1 },
+      (_, i) => start[1] + String(Number(start[2]) + i).padStart(2, '0'),
+    );
+  } else if (rowRe.test(idCell)) {
+    const previous = explicitLines.get(idCell);
+    if (previous !== undefined) {
+      fail(REGISTRY, `linha ${lineNumber}: ${idCell} repete a linha ${previous}`);
+    } else {
+      explicitLines.set(idCell, lineNumber);
+    }
+    ids = [idCell];
   } else {
-    covered.add(idCell);
+    fail(REGISTRY, `linha ${lineNumber}: ID inválido em "${idCell}"`);
+    continue;
   }
-}
-for (const id of covered) {
-  if (!defined.has(id))
-    fail(REGISTRY, `${id} está no registro, mas não está definido em nenhum doc`);
+  for (const id of ids) {
+    const file = defined.get(id);
+    if (!file) fail(REGISTRY, `linha ${lineNumber}: ${id} não está definido nos requisitos`);
+    else if (!files.has(file))
+      fail(REGISTRY, `linha ${lineNumber}: ${id} está definido em ${rel(file)}`);
+    else {
+      covered.add(id);
+      linkedFiles.add(file);
+    }
+  }
 }
 for (const [id, file] of defined) {
   if (!id.includes('.') && !covered.has(id))
