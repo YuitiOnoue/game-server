@@ -117,6 +117,16 @@ function drawnIds(db: Database, sessionId: number): Set<number> {
   );
 }
 
+function resetDictionaryCycle(db: Database, sessionId: number, filter: WordFilter): void {
+  const words = db
+    .select({ id: dictionaryWords.id })
+    .from(dictionaryWords)
+    .where(wordFilter(filter));
+  db.delete(dictionaryDraws)
+    .where(and(eq(dictionaryDraws.sessionId, sessionId), inArray(dictionaryDraws.wordId, words)))
+    .run();
+}
+
 /** RF-08.3: quantas palavras o filtro tem e quantas ainda não saíram na sessão. */
 export function dictionaryWordCount(
   db: Database,
@@ -143,19 +153,7 @@ export function drawDictionaryWord(
     const list = candidates(tx, filter);
     const picked = pickWord(list, drawnIds(tx, sessionId), random);
     if (!picked) return null;
-    if (picked.restarted) {
-      tx.delete(dictionaryDraws)
-        .where(
-          and(
-            eq(dictionaryDraws.sessionId, sessionId),
-            inArray(
-              dictionaryDraws.wordId,
-              tx.select({ id: dictionaryWords.id }).from(dictionaryWords).where(wordFilter(filter)),
-            ),
-          ),
-        )
-        .run();
-    }
+    if (picked.restarted) resetDictionaryCycle(tx, sessionId, filter);
     tx.insert(dictionaryDraws).values({ sessionId, wordId: picked.word.id }).run();
     return picked;
   });
