@@ -14,6 +14,7 @@ import {
 } from '../domain/quem-sou-eu';
 import type { Random } from '../domain/random';
 import { dictionaryDraws, dictionaryWords, qseGames } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** "Quem sou eu?" em andamento na sessão, se houver (QSE-06.1). */
@@ -53,6 +54,7 @@ export function startQse(
   random: Random = Math.random,
 ): StartQseResult {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     if (qseGameQuery(tx, sessionId).get()) return 'ok';
 
     let characters: string[] | undefined;
@@ -88,6 +90,7 @@ export function startQse(
 /** Aplica uma jogada e guarda o estado anterior para o desfazer (QSE-06.2). */
 function update(db: Database, sessionId: number, change: (state: QseState) => QseState): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = qseGameQuery(tx, sessionId).get();
     if (!row) return;
     const state = change(row.state);
@@ -122,6 +125,7 @@ export function guessedQse(db: Database, sessionId: number): void {
 /** QSE-06.2: desfaz a última jogada (um nível só). */
 export function undoQse(db: Database, sessionId: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = qseGameQuery(tx, sessionId).get();
     if (!row?.previous) return;
     tx.update(qseGames)
@@ -133,5 +137,6 @@ export function undoQse(db: Database, sessionId: number): void {
 
 /** QSE-06.3: encerra e tira o jogo da sessão. */
 export function endQse(db: Database, sessionId: number): void {
+  assertSessionOpen(db, sessionId);
   db.delete(qseGames).where(eq(qseGames.sessionId, sessionId)).run();
 }

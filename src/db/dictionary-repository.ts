@@ -4,6 +4,7 @@ import { cleanEntry, pickWord, planAdd, type DictionaryEntry } from '../domain/d
 import { DICTIONARY_SEED } from '../domain/dictionary-seed';
 import type { Random } from '../domain/random';
 import { dictionaryDraws, dictionaryWords, type DictionaryWordRow } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 export type DictionaryWord = DictionaryWordRow;
@@ -127,6 +128,7 @@ export function drawDictionaryWord(
   random: Random = Math.random,
 ): { word: DictionaryWord; restarted: boolean } | null {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const list = candidates(tx, filter);
     const picked = pickWord(list, drawnIds(tx, sessionId), random);
     if (!picked) return null;

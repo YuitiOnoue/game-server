@@ -28,6 +28,7 @@ import type { PlayerId } from '../domain/teams';
 import { dictionaryWordsQuery, drawDictionaryWord } from './dictionary-repository';
 import { impostorGames, impostorSettings } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
+import { assertSessionOpen, isSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 import { addBankWord, drawBankWord, remainingBankWordsQuery } from './word-bank-repository';
 
@@ -60,6 +61,7 @@ export function loadStartConfig(db: Database, sessionId: number): ImpostorConfig
 
 /** Salva a configuração como a última usada (IMP-01.9) e começa com ela. */
 export function saveImpostorConfig(db: Database, sessionId: number, config: ImpostorConfig): void {
+  assertSessionOpen(db, sessionId);
   db.insert(impostorSettings)
     .values({ sessionId, config, nextConfig: null })
     .onConflictDoUpdate({ target: impostorSettings.sessionId, set: { config, nextConfig: null } })
@@ -76,6 +78,7 @@ export function saveNextImpostorConfig(
   config: ImpostorConfig,
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const last = loadImpostorConfig(tx, sessionId);
     tx.insert(impostorSettings)
       .values({ sessionId, config: last, nextConfig: config })
@@ -128,6 +131,7 @@ export function startImpostorGame(
   wordList: { category: string; words: string[] } | null = null,
 ): number {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     if (activeImpostorGameQuery(tx, sessionId).get()) throw new ImpostorError('alreadyPlaying');
     const rows = sessionPlayersQuery(tx, sessionId).all();
     const created = createGame({
@@ -175,6 +179,7 @@ export function updateImpostorGame(
   return db.transaction((tx) => {
     const row = impostorGameByIdQuery(tx, gameId).get();
     if (!row) throw new Error('Partida não encontrada.');
+    assertSessionOpen(tx, row.sessionId);
     if (row.status !== 'playing') return row.state;
     const next = change(row.state);
     if (next !== row.state) saveState(tx, gameId, next);
@@ -251,6 +256,7 @@ export function dismissImpostorNotice(db: Database, gameId: number): ImpostorGam
   return db.transaction((tx) => {
     const row = impostorGameByIdQuery(tx, gameId).get();
     if (!row) throw new Error('Partida não encontrada.');
+    assertSessionOpen(tx, row.sessionId);
     const next = dismissNotice(row.state);
     // Vale também depois do fim da partida: o aviso antecede o resultado.
     if (next !== row.state)
@@ -266,10 +272,15 @@ export function endImpostorByGroup(db: Database, gameId: number): ImpostorGame {
 
 /** Encerra a partida sem resultado. */
 export function cancelImpostorGame(db: Database, gameId: number): void {
-  db.update(impostorGames)
-    .set({ status: 'cancelled', finishedAt: new Date() })
-    .where(and(eq(impostorGames.id, gameId), eq(impostorGames.status, 'playing')))
-    .run();
+  db.transaction((tx) => {
+    const row = impostorGameByIdQuery(tx, gameId).get();
+    if (!row) return;
+    assertSessionOpen(tx, row.sessionId);
+    tx.update(impostorGames)
+      .set({ status: 'cancelled', finishedAt: new Date() })
+      .where(and(eq(impostorGames.id, gameId), eq(impostorGames.status, 'playing')))
+      .run();
+  });
 }
 
 /** Partidas de Impostor encerradas com resultado, na ordem em que começaram (IMP-07.2). */
@@ -340,7 +351,12 @@ export function castImpostorBallot(
 
 /** IMP-08.1: guarda quanto falta no timer, para retomar pausado. */
 export function saveImpostorTimer(db: Database, gameId: number, leftMs: number): void {
-  updateImpostorGame(db, gameId, (game) => saveTimer(game, leftMs));
+  db.transaction((tx) => {
+    const row = impostorGameByIdQuery(tx, gameId).get();
+    if (!row || row.status !== 'playing' || !isSessionOpen(tx, row.sessionId)) return;
+    const next = saveTimer(row.state, leftMs);
+    if (next !== row.state) saveState(tx, gameId, next);
+  });
 }
 
 /**
@@ -351,6 +367,7 @@ export function undoImpostor(db: Database, gameId: number): ImpostorGame {
   return db.transaction((tx) => {
     const row = impostorGameByIdQuery(tx, gameId).get();
     if (!row || row.status === 'cancelled') throw new Error('Partida não encontrada.');
+    assertSessionOpen(tx, row.sessionId);
     if (row.status === 'finished' && activeImpostorGameQuery(tx, row.sessionId).get())
       return row.state;
     const next = undo(row.state);

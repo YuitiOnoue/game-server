@@ -17,6 +17,7 @@ import { normalizeGameName } from '../domain/external-result';
 import { findSameGame } from '../domain/active-matches';
 import { applySettingsToPreset } from './presets-repository';
 import { matches } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /**
@@ -65,6 +66,7 @@ export function startMatch(
   origin: MatchOrigin = {},
 ): number {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     if (activeMatchOfGame(tx, sessionId, origin.gameName ?? '')) {
       throw new MatchError('alreadyPlaying');
     }
@@ -99,6 +101,7 @@ export function applyMatchAction(db: Database, matchId: number, action: MatchAct
   return db.transaction((tx) => {
     const row = tx.select().from(matches).where(eq(matches.id, matchId)).get();
     if (!row) throw new Error('Partida não encontrada.');
+    assertSessionOpen(tx, row.sessionId);
     const next = applyAction(row.state, action);
     if (next !== row.state) saveState(tx, matchId, next);
     return next;
@@ -118,6 +121,7 @@ export function changeMatchSettings(
   return db.transaction((tx) => {
     const row = tx.select().from(matches).where(eq(matches.id, matchId)).get();
     if (!row) throw new Error('Partida não encontrada.');
+    assertSessionOpen(tx, row.sessionId);
     const next = updateMatchSettings(row.state, change);
     if (next !== row.state) saveState(tx, matchId, next);
     if (saveToPreset && row.presetId != null) applySettingsToPreset(tx, row.presetId, change);
@@ -135,6 +139,7 @@ export function onPlayerRemoved(
   playerId: number,
   name?: string,
 ): void {
+  assertSessionOpen(db, sessionId);
   if (name != null) {
     // Partidas encerradas guardam o nome de quem saiu, para o resumo (RF-01.8) e o
     // histórico (RF-09.1) continuarem legíveis.
@@ -166,6 +171,7 @@ export function onPlayerAdded(
   playerId: number,
   options: Record<number, NewcomerOptions> = {},
 ): void {
+  assertSessionOpen(db, sessionId);
   for (const row of activeMatchesQuery(db, sessionId).all()) {
     const own = options[row.id] ?? {};
     const { turnUnit } = row.state.config;

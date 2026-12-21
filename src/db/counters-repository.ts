@@ -11,6 +11,7 @@ import {
 } from '../domain/counters';
 import { normalizeName } from '../domain/session';
 import { counterTypes } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 const columns = {
@@ -50,6 +51,7 @@ type NewCounterType = {
  * A validação fica em `validateNewCounterType`.
  */
 export function createCounterType(db: Database, sessionId: number, input: NewCounterType): number {
+  assertSessionOpen(db, sessionId);
   const entries = createEntries(input.scope, input.initialValue, input.players, input.teams);
   return db
     .insert(counterTypes)
@@ -71,6 +73,7 @@ export function renameCounterType(
   typeId: number,
   name: string,
 ): void {
+  assertSessionOpen(db, sessionId);
   db.update(counterTypes)
     .set({ name: normalizeName(name) })
     .where(and(eq(counterTypes.sessionId, sessionId), eq(counterTypes.id, typeId)))
@@ -79,6 +82,7 @@ export function renameCounterType(
 
 /** RF-12.9: excluir o tipo e os contadores dele. */
 export function deleteCounterType(db: Database, sessionId: number, typeId: number): void {
+  assertSessionOpen(db, sessionId);
   db.delete(counterTypes)
     .where(and(eq(counterTypes.sessionId, sessionId), eq(counterTypes.id, typeId)))
     .run();
@@ -92,6 +96,7 @@ function updateEntries(
   change: (type: CounterType) => CounterEntry[],
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const type = counterTypeByIdQuery(tx, sessionId, typeId).get();
     if (!type) return;
     tx.update(counterTypes)
@@ -130,6 +135,7 @@ export function resetCounterType(db: Database, sessionId: number, typeId: number
 /** RF-12.5: zerar global, todos os tipos da sessão. */
 export function resetAllCounters(db: Database, sessionId: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     for (const type of counterTypesQuery(tx, sessionId).all()) {
       tx.update(counterTypes)
         .set({ entries: resetEntries(type.entries, type.initialValue) })
