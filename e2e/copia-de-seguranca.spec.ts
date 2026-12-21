@@ -63,6 +63,7 @@ test.describe('Cópia de segurança (RF-15.9)', () => {
     await page.goBack();
     await page.getByText('Retomar sessão').click();
     await expect(visibleText(page, 'Buraco')).toBeVisible();
+    await page.getByRole('button', { name: /Buraco/ }).filter({ visible: true }).click();
     await leaveSession(page);
     await openBackup(page);
 
