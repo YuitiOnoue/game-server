@@ -11,6 +11,7 @@ test('preserva o resultado se outra partida livre já estiver ativa (RF-01.3, RF
 }) => {
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bia']);
+  const menu = page.url();
   await button(page, 'Nova partida').click();
   await button(page, 'Começar partida').click();
   await page.getByLabel('Dar 1 ponto a Ana').click();
@@ -18,7 +19,6 @@ test('preserva o resultado se outra partida livre já estiver ativa (RF-01.3, RF
   await button(page, 'Encerrar partida').click();
   await button(page, 'Encerrar').click();
   await button(page, 'Voltar ao menu').click();
-  const menu = page.url();
   await button(page, 'Nova partida').click();
   await button(page, 'Começar partida').click();
   await page.getByLabel('Dar 1 ponto a Bia').click();
