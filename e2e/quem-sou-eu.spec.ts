@@ -1,23 +1,12 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, visibleText, swipe } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
 /** Arrasta a alça "Deslize para revelar" até o fim do trilho (QSE-02.2). */
-async function swipe(page: Page) {
-  const handle = page.getByTestId('swipe-handle').filter({ visible: true });
-  const track = page.getByTestId('swipe-track').filter({ visible: true });
-  const h = (await handle.boundingBox())!;
-  const t = (await track.boundingBox())!;
-  const y = h.y + h.height / 2;
-  await page.mouse.move(h.x + h.width / 2, y);
-  await page.mouse.down();
-  await page.mouse.move(h.x + h.width / 2 + (t.width - h.width), y, { steps: 10 });
-  await page.mouse.up();
-}
 
 const vezDe = (page: Page, name: string) =>
   expect(

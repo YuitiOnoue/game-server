@@ -1,7 +1,7 @@
 import type { Browser, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText, swipe } from './helpers';
 
 /**
  * Impostor no modo online (IMP-10): Bruno e Carla entram pelo navegador e veem o papel e votam
@@ -13,17 +13,6 @@ const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
 /** Arrasta a alça "Deslize para revelar" até o fim do trilho. */
-async function swipe(page: Page) {
-  const handle = page.getByTestId('swipe-handle').filter({ visible: true });
-  const track = page.getByTestId('swipe-track').filter({ visible: true });
-  const h = (await handle.boundingBox())!;
-  const t = (await track.boundingBox())!;
-  const y = h.y + h.height / 2;
-  await page.mouse.move(h.x + h.width / 2, y);
-  await page.mouse.down();
-  await page.mouse.move(h.x + h.width / 2 + (t.width - h.width), y, { steps: 10 });
-  await page.mouse.up();
-}
 
 async function convidado(browser: Browser, baseURL: string, codigo: string, nome: string) {
   const contexto = await browser.newContext({ baseURL });
