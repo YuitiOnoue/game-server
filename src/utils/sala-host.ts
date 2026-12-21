@@ -39,6 +39,8 @@ import {
 export type JogoOnline = {
   telaDe: (jogador: number) => TelaConvidado | null;
   aoReceber: (jogador: number, dados: unknown) => void;
+  /** Jogos que ocupam o aparelho a partida toda têm precedência sobre avisos de outros jogos. */
+  prioritario?: boolean;
 };
 
 /** Estado da conexão do host com a sala. */
@@ -380,11 +382,13 @@ class SalaHost {
   }
 
   private telaDoJogo(jogador: number): TelaConvidado | null {
+    let primeiraTela: TelaConvidado | null = null;
     for (const jogo of this.jogos.values()) {
       const tela = jogo.telaDe(jogador);
-      if (tela) return tela;
+      if (tela && jogo.prioritario) return tela;
+      primeiraTela ??= tela;
     }
-    return null;
+    return primeiraTela;
   }
 
   private mandar(mensagem: MensagemParaSala): void {

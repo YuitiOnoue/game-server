@@ -1,0 +1,125 @@
+import type { Browser, Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+
+test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
+
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+
+async function join(browser: Browser, baseURL: string, code: string, name: string) {
+  const context = await browser.newContext({ baseURL });
+  const page = await context.newPage();
+  await page.goto(`/s/${code}`);
+  await page.getByRole('textbox', { name: 'Seu nome' }).fill(name);
+  await button(page, 'Entrar').click();
+  await expect(page.getByRole('heading', { name })).toBeVisible();
+  return page;
+}
+
+async function submit(page: Page, text: string) {
+  await page.getByRole('textbox', { name: 'Sua frase' }).fill(text);
+  await button(page, 'Enviar frase').click();
+}
+
+async function vote(first: Page, second: Page, firstPhrase: string, secondPhrase: string) {
+  await expect(button(first, `${firstPhrase} (sua frase)`)).toBeDisabled();
+  await expect(button(second, `${secondPhrase} (sua frase)`)).toBeDisabled();
+  await button(first, secondPhrase).click();
+  await button(second, firstPhrase).click();
+}
+
+test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opções de rodada', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(110_000);
+  await openHome(page);
+  await createSession(page, 'Frases', ['Ana']);
+  await button(page, 'Nova partida').click();
+  await expect(page.getByRole('radio', { name: 'Adivinhe a frase' })).toHaveCount(0);
+  await page.goBack();
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent();
+
+  const bruno = await join(browser, baseURL!, code!, 'Bruno');
+  try {
+    await page.goBack();
+    await openMenuTab(page, 'Jogar');
+    await button(page, 'Nova partida').click();
+    await page.getByRole('radio', { name: 'Adivinhe a frase', exact: true }).click();
+    await expect(button(page, 'Começar Adivinhe a frase')).toBeDisabled();
+
+    const carla = await join(browser, baseURL!, code!, 'Carla');
+    try {
+      await button(page, 'Começar Adivinhe a frase').click();
+      await expect(page.getByText('O grupo está escolhendo a sua frase')).toBeVisible();
+      await submit(bruno, 'Bora lá');
+      await submit(carla, 'Fechou');
+      await vote(bruno, carla, 'Bora lá', 'Fechou');
+      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(page.getByText(/^(Bora lá|Fechou)$/)).toHaveCount(0);
+      await expect(bruno.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+      await expect(bruno.getByLabel(/^Tempo decorrido:/)).toBeVisible();
+
+      await page.reload();
+      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(page.getByText(/^(Bora lá|Fechou)$/)).toHaveCount(0);
+      await bruno.reload();
+      await expect(bruno.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+      await button(bruno, 'Sair da sala').click();
+      await button(bruno, 'Sair').click();
+      await expect(bruno.getByText('Você saiu da sala')).toBeVisible();
+      await expect(page.getByText('Aguardando reconexão: Bruno.')).toBeVisible();
+      await bruno.goto(`/s/${code}`);
+      await button(bruno, 'Bruno').click();
+      await expect(bruno.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+      await button(bruno, 'Acertou').click();
+      await expect(page.getByText('Acertou!')).toBeVisible();
+      await expect(page.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+
+      await submit(page, 'Só mais uma');
+      await submit(carla, 'Tô chegando');
+      await vote(page, carla, 'Só mais uma', 'Tô chegando');
+      await expect(bruno.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(bruno.getByText(/^(Só mais uma|Tô chegando)$/)).toHaveCount(0);
+      await button(page, 'Desistir').click();
+      await expect(bruno.getByText('Não acertou')).toBeVisible();
+
+      await submit(page, 'Vai dar bom');
+      await submit(bruno, 'Confia');
+      await vote(page, bruno, 'Vai dar bom', 'Confia');
+      await button(page, 'Acertou').click();
+      await expect(carla.getByText('Acertou!')).toBeVisible();
+      await button(page, 'Usar as outras frases').click();
+
+      await expect(page.getByText('Rodada 2')).toBeVisible();
+      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await button(bruno, 'Acertou').click();
+      await expect(bruno.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await button(page, 'Acertou').click();
+      await expect(carla.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await button(page, 'Acertou').click();
+      await button(page, 'Escrever frases novas').click();
+      await expect(bruno.getByText('Rodada 3')).toBeVisible();
+      await expect(bruno.getByRole('textbox', { name: 'Sua frase' })).toBeVisible();
+
+      await button(page, 'Encerrar').click();
+      await page
+        .getByRole('alert', { name: 'Encerrar partida?' })
+        .getByRole('button', { name: 'Encerrar' })
+        .click();
+      await expect(button(page, 'Nova partida')).toBeVisible();
+      await expect(bruno.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
+    } finally {
+      await carla.context().close();
+    }
+  } finally {
+    await bruno.context().close();
+  }
+});

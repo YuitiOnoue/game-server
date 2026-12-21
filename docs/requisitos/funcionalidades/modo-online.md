@@ -23,7 +23,9 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.11 **Privacidade:** nada do jogo fica na nuvem depois que a sala fecha. Sem conta e sem coleta de dados (RNF-05).
 - RF-14.12 **Jogos com suporte:** cada jogo diz o que acontece no aparelho de cada um. O primeiro é o Impostor ([IMP-10](../jogos/impostor.md#imp-10--modo-online)). Os jogos e utilitários sem suporte ao modo online seguem só no celular do host.
 - RF-14.13 **Só o host é o host:** ao abrir a sala, o app do host recebe uma chave secreta. Sem ela, ninguém se conecta como host, nem sabendo o código. A sala só aceita mensagens pequenas no formato esperado, e o host confere toda ação de convidado com as regras do jogo.
-- RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera, os segredos e a votação de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e “O host vai começar o próximo jogo.” A vez, o timer e o placar continuam só no celular do host.
+- RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera e as telas de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e “O host vai começar o próximo jogo.”
+  - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos e participa da votação. A vez, o timer e o placar ficam no host.
+  - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou** ou **Desistir** (FRA-03.1, FRA-03.2).
 
 ## Regras confirmadas
 
@@ -41,7 +43,7 @@ Decisões de Yuiti (2026-12-05):
 
 2026-12-10 (Yuiti, plano da Fase 8):
 - A sala é um **Durable Object da Cloudflare** (um por código), no mesmo Worker e no mesmo endereço da versão web, no plano grátis. Se o limite diário grátis acabar, a sala fica indisponível até o dia seguinte, sem cobrança, e o passa e repassa segue normal.
-- O convidado vê só a escolha do nome, a espera, os segredos e a votação (RF-14.14). Telas compartilhadas (vez, timer, placar) ficam para depois.
+- No Impostor, o convidado vê a escolha do nome, a espera, os segredos e a votação (RF-14.14). A vez, o timer e o placar ficam no host.
 - O endereço continua o da versão web (`*.workers.dev`), sem domínio próprio.
 - O host também pode ser a versão web (RF-14.2).
 - Sem criptografia de ponta a ponta por enquanto: a sala é do próprio app e não grava os dados do jogo (RF-14.11).
