@@ -41,3 +41,10 @@ Medições locais no commit [c742aea](https://github.com/YuitiOnoue/game-server/
 - Em execuções filtradas como a da tela inicial, basta a prévia do Expo. O export atende [os testes offline](../e2e/offline.spec.ts) e o Wrangler atende os testes de sala. Um modo sob demanda faz mais sentido nesses recortes.
 - Para acelerar a suíte completa, vale testar em separado uma divisão equilibrada pela duração dos testes. Separar só os quatro casos offline deixaria quase todo o trabalho no primeiro job.
 - Compare a mesma revisão e a mesma cobertura em várias execuções com cache equivalente. Conte fila, instalação, subida e testes até o último check terminar. Só adote a divisão se o tempo do PR não aumentar, inclusive nas execuções mais lentas. Observe também as repetições e os minutos de runner consumidos.
+
+
+## Cobertura da sala por navegador
+
+Os fluxos de host, convidado e Impostor online rodam no Chromium e no WebKit com o Worker local. Os testes de protocolo da sala rodam uma vez no job do Chromium. O caso automatizado da área de transferência usa as permissões do Chromium. No Safari do iPhone, abra uma sala, toque no link e cole em outro campo para confirmar o convite e o aviso de cópia. A persistência no Safari real é acompanhada na [#117](https://github.com/YuitiOnoue/game-server/issues/117).
+
+A configuração mantém os tempos de preparação comparáveis aos do primeiro levantamento. Os dois navegadores iniciam o Expo e o Worker. O export continua reservado aos testes de instalação e funcionamento offline.
