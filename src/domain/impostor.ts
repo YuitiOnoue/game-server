@@ -814,11 +814,6 @@ export function impostorStandings(
   );
 }
 
-/** IMP-03.2: sorteia uma das palavras do banco da sessão (índice). */
-export function drawWordIndex(count: number, random: Random): number {
-  return Math.min(count - 1, Math.floor(random() * count));
-}
-
 /** IMP-03: no modo jogadores a dica é sempre pedida, porque o banco serve a várias partidas. */
 export function prepareBankWord(
   text: string,
