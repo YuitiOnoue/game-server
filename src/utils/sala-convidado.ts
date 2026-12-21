@@ -11,6 +11,8 @@ import {
   lerMensagemDaSala,
 } from '@/domain/online/protocolo';
 
+import { SalaTimers } from './sala-timers';
+
 /** Por que a conexão do convidado terminou. */
 export type FimConvidado =
   'encerrada' | 'nao-existe' | 'desligado' | 'outra-aba' | 'cheia' | 'saiu';
@@ -24,8 +26,6 @@ export type EstadoConvidado =
   | { fase: 'fim'; motivo: FimConvidado };
 
 const CHAVE_APARELHO = 'auxiliar-jogos:aparelho';
-const INTERVALO_PING = 25_000;
-const ESPERA_MAXIMA = 15_000;
 let chaveTemporaria: string | undefined;
 
 /**
@@ -68,9 +68,7 @@ export class SalaConvidado {
   private ouvintes = new Set<() => void>();
   private ws: WebSocket | null = null;
   private tela: TelaConvidado | null = null;
-  private tentativas = 0;
-  private timerReconectar: ReturnType<typeof setTimeout> | null = null;
-  private timerPing: ReturnType<typeof setInterval> | null = null;
+  private readonly timers = new SalaTimers();
   private ativa = false;
   private pronta = false;
 
@@ -94,8 +92,9 @@ export class SalaConvidado {
   }
 
   iniciar(): void {
+    if (this.ativa) return;
     this.ativa = true;
-    this.tentativas = 0;
+    this.timers.reiniciar();
     this.definir({ fase: 'conectando' });
     this.conectar();
   }
@@ -103,7 +102,7 @@ export class SalaConvidado {
   parar(): void {
     this.ativa = false;
     this.pronta = false;
-    this.limpar();
+    this.timers.desconectou();
     const ws = this.ws;
     this.ws = null;
     ws?.close();
@@ -119,8 +118,7 @@ export class SalaConvidado {
   /** Volta a conectar na hora (a rede voltou ou a página voltou a aparecer). */
   reconectarAgora(): void {
     if (!this.ativa || this.ws) return;
-    if (this.timerReconectar) clearTimeout(this.timerReconectar);
-    this.timerReconectar = null;
+    this.timers.cancelarReconexao();
     this.conectar();
   }
 
@@ -137,9 +135,11 @@ export class SalaConvidado {
   }
 
   private conectar(): void {
+    if (!this.ativa || this.ws) return;
     const ws = new WebSocket(`${enderecoSala().replace(/^http/, 'ws')}/api/sala/${this.codigo}`);
     this.ws = ws;
     ws.onopen = () => {
+      if (ws !== this.ws) return;
       ws.send(JSON.stringify({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: this.chave }));
     };
     ws.onmessage = (evento) => {
@@ -148,8 +148,9 @@ export class SalaConvidado {
       if (!m) return;
       if (m.t === 'pronto-convidado') {
         this.pronta = true;
-        this.tentativas = 0;
-        this.iniciarPing();
+        this.timers.confirmouConexao(() => {
+          if (ws === this.ws && ws.readyState === WebSocket.OPEN) ws.send(PING);
+        });
         if (this.estado.fase === 'saindo') this.enviarSaida();
         else this.aoMudarHost(m.host);
       } else if (this.estado.fase === 'saindo') {
@@ -167,7 +168,7 @@ export class SalaConvidado {
       if (ws !== this.ws) return;
       this.ws = null;
       this.pronta = false;
-      this.limpar();
+      this.timers.desconectou();
       if (!this.ativa) return;
       const fim = FINS[evento.code];
       if (fim) {
@@ -176,11 +177,7 @@ export class SalaConvidado {
         return;
       }
       if (this.estado.fase !== 'saindo') this.definir({ fase: 'sem-conexao' });
-      const espera = Math.min(ESPERA_MAXIMA, 1000 * 2 ** this.tentativas++);
-      this.timerReconectar = setTimeout(() => {
-        this.timerReconectar = null;
-        if (this.ativa) this.conectar();
-      }, espera);
+      if (this.ativa) this.timers.agendarReconexao(() => this.conectar());
     };
   }
 
@@ -189,19 +186,5 @@ export class SalaConvidado {
     if (!conectado) this.definir({ fase: 'aguardando-host', tela: this.tela });
     else if (this.tela) this.definir({ fase: 'tela', tela: this.tela });
     else this.definir({ fase: 'conectando' });
-  }
-
-  private iniciarPing(): void {
-    if (this.timerPing) clearInterval(this.timerPing);
-    this.timerPing = setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(PING);
-    }, INTERVALO_PING);
-  }
-
-  private limpar(): void {
-    if (this.timerPing) clearInterval(this.timerPing);
-    this.timerPing = null;
-    if (this.timerReconectar) clearTimeout(this.timerReconectar);
-    this.timerReconectar = null;
   }
 }
