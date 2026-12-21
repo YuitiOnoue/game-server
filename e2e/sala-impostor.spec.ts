@@ -1,6 +1,6 @@
-import type { Browser, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, type NewContext } from './fixtures';
 import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 /**
@@ -25,8 +25,8 @@ async function swipe(page: Page) {
   await page.mouse.up();
 }
 
-async function convidado(browser: Browser, baseURL: string, codigo: string, nome: string) {
-  const contexto = await browser.newContext({ baseURL });
+async function convidado(newContext: NewContext, baseURL: string, codigo: string, nome: string) {
+  const contexto = await newContext({ baseURL });
   const pagina = await contexto.newPage();
   await pagina.goto(`/s/${codigo}`);
   await pagina.getByRole('textbox', { name: 'Seu nome' }).fill(nome);
@@ -49,7 +49,7 @@ async function verPapel(pagina: Page): Promise<boolean> {
 }
 
 /** Sessão Ana, Bruno, Carla e Davi com a sala aberta; Bruno e Carla entram pelo navegador. */
-async function salaComBrunoECarla(page: Page, browser: Browser, baseURL: string) {
+async function salaComBrunoECarla(page: Page, newContext: NewContext, baseURL: string) {
   await openHome(page);
   await createSession(page, 'Online', ['Ana', 'Davi']);
   await openMenuTab(page, 'Sessão');
@@ -60,8 +60,8 @@ async function salaComBrunoECarla(page: Page, browser: Browser, baseURL: string)
   const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
   await expect(codigoTexto).toBeVisible();
   const codigo = (await codigoTexto.textContent()) as string;
-  const bruno = await convidado(browser, baseURL, codigo, 'Bruno');
-  const carla = await convidado(browser, baseURL, codigo, 'Carla');
+  const bruno = await convidado(newContext, baseURL, codigo, 'Bruno');
+  const carla = await convidado(newContext, baseURL, codigo, 'Carla');
   await expect(page.getByLabel('Carla: Conectado')).toBeVisible();
   return { bruno, carla, codigo };
 }
@@ -75,10 +75,10 @@ async function escreverNoAparelho(pagina: Page, palavra: string, dica: string, b
 
 test('papel e voto no aparelho de cada um, com passa e repassa para quem não tem', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
-  const { bruno, carla, codigo } = await salaComBrunoECarla(page, browser, baseURL!);
+  const { bruno, carla, codigo } = await salaComBrunoECarla(page, newContext, baseURL!);
 
   // Impostor com mestre (Ana) e votação fechada.
   await page.goBack();
@@ -97,7 +97,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
   // RF-14.4: quem chegou depois da distribuição não vê papel nem participa da votação.
-  const eva = await convidado(browser, baseURL!, codigo, 'Eva');
+  const eva = await convidado(newContext, baseURL!, codigo, 'Eva');
   await expect(eva.getByText('Aguardando o host')).toBeVisible();
   const papeis: Record<string, boolean> = {};
   await swipe(page);
@@ -150,10 +150,10 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
 
 test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
-  const { bruno, carla } = await salaComBrunoECarla(page, browser, baseURL!);
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
@@ -192,10 +192,10 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
 
 test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10.5)', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
-  const { bruno, carla } = await salaComBrunoECarla(page, browser, baseURL!);
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
@@ -219,10 +219,10 @@ test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10
 
 test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
-  const { bruno, carla } = await salaComBrunoECarla(page, browser, baseURL!);
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
@@ -257,10 +257,10 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
 
 test('mestre desconectado só escreve no host após escolha explícita (IMP-10.3)', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
-  const { bruno, carla } = await salaComBrunoECarla(page, browser, baseURL!);
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
