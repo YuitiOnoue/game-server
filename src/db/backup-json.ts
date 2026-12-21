@@ -1,0 +1,300 @@
+// RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
+import { QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
+import { ORDER_VIEWS } from '../domain/turns';
+
+type Check = (value: unknown) => boolean;
+type Row = Record<string, unknown>;
+
+export function isPlainObject(value: unknown): value is Row {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+const bool: Check = (value) => typeof value === 'boolean';
+const num: Check = (value) => typeof value === 'number' && Number.isFinite(value);
+const int: Check = (value) => typeof value === 'number' && Number.isSafeInteger(value);
+const str: Check = (value) => typeof value === 'string';
+const oneOf =
+  (...values: unknown[]): Check =>
+  (value) =>
+    values.includes(value);
+const optional =
+  (check: Check): Check =>
+  (value) =>
+    value === undefined || check(value);
+const nullable =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+const array =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+const record =
+  (check: Check): Check =>
+  (value) =>
+    isPlainObject(value) && Object.values(value).every(check);
+const shape =
+  (fields: Record<string, Check>): Check =>
+  (value) =>
+    isPlainObject(value) && Object.entries(fields).every(([key, check]) => check(value[key]));
+
+const ints = array(int);
+const strings = array(str);
+const teams = array(ints);
+const namedPlayer = shape({ playerId: int, name: str });
+const alert = shape({ vibrate: bool, sound: bool });
+const order = oneOf('list', 'shuffle');
+const turnUnit = oneOf('player', 'team', 'teamRotation', 'none');
+const winEnd: Check = (value) => {
+  if (!isPlainObject(value)) return false;
+  switch (value.type) {
+    case 'score':
+      return num(value.target);
+    case 'rounds':
+      return int(value.count);
+    case 'manual':
+      return true;
+    default:
+      return false;
+  }
+};
+
+const matchConfig = shape({
+  turnUnit,
+  rules: shape({ reverse: bool, skip: bool, eliminate: bool }),
+  scoring: shape({
+    by: oneOf('player', 'team'),
+    allowNegative: bool,
+    win: shape({ winner: oneOf('highest', 'lowest'), end: winEnd }),
+    tie: oneOf('draw', 'manual'),
+  }),
+  timer: optional(shape({ seconds: int, onExpire: oneOf('alert', 'pass'), alert })),
+  shortcuts: optional(strings),
+  orderView: optional(oneOf(...ORDER_VIEWS)),
+  hitPoints: optional(int),
+  offerCloseRound: optional(bool),
+  adjustOnClose: optional(bool),
+});
+
+const matchCore = shape({
+  config: matchConfig,
+  turns: shape({
+    unit: turnUnit,
+    order: ints,
+    current: int,
+    direction: oneOf(1, -1),
+    eliminated: ints,
+    members: teams,
+    memberIndex: ints,
+    turnNumber: int,
+  }),
+  score: shape({
+    competitors: strings,
+    rounds: array(record(num)),
+    initial: record(num),
+    frozen: strings,
+  }),
+  status: oneOf('playing', 'finished'),
+  result: nullable(shape({ winners: strings, draw: bool, stopped: optional(bool) })),
+  dismissedVictory: nullable(strings),
+  departed: optional(record(str)),
+  teams: optional(teams),
+  roundStartTurn: optional(int),
+});
+
+const matchState: Check = (value) =>
+  matchCore(value) &&
+  shape({
+    undo: nullable(
+      shape({
+        action: oneOf(
+          'points',
+          'closeRound',
+          'pass',
+          'skip',
+          'reverse',
+          'eliminate',
+          'shuffle',
+          'finish',
+        ),
+        previous: matchCore,
+      }),
+    ),
+  })(value);
+
+const impostorConfig = shape({
+  wordSource: oneOf('master', 'players', 'dictionary'),
+  masterId: optional(nullable(int)),
+  dictionaryCategory: optional(nullable(str)),
+  length: oneOf('single', 'multi', 'dynamic'),
+  impostorCount: int,
+  impostorGetsHint: bool,
+  impostorCanGuess: bool,
+  voting: oneOf('open', 'closed'),
+  timer: shape({ enabled: bool, seconds: int }),
+  points: shape({ innocents: num, impostors: num }),
+  wordList: optional(bool),
+});
+
+const impostorState: Check = (value) =>
+  shape({
+    config: impostorConfig,
+    participants: ints,
+    word: shape({ text: str, hint: str, authorId: nullable(int) }),
+    impostors: ints,
+    phase: oneOf('distribution', 'round', 'voting', 'guess', 'finished'),
+    revealed: int,
+    seen: optional(ints),
+    round: int,
+    eliminated: ints,
+    guessingId: nullable(int),
+    starterId: nullable(int),
+    notice: nullable(
+      shape({ via: oneOf('vote', 'guess'), playerId: nullable(int), wasImpostor: bool }),
+    ),
+    result: nullable(
+      shape({ winner: oneOf('impostors', 'innocents'), reason: str, guesserId: optional(int) }),
+    ),
+    names: optional(record(str)),
+    ballots: optional(nullable(record(int))),
+    previous: optional(nullable(impostorState)),
+    timer: optional(nullable(shape({ round: int, leftMs: num }))),
+    wordList: optional(nullable(shape({ category: str, words: strings }))),
+  })(value);
+
+const fodinhaMode = oneOf('manual', 'automatic');
+const fodinhaState = shape({
+  mode: optional(fodinhaMode),
+  waiting: optional(ints),
+  initialLives: int,
+  round: int,
+  players: record(shape({ lives: int, bet: int, roundStartLives: int })),
+  rounds: array(
+    shape({
+      number: int,
+      results: array(
+        shape({ playerId: int, name: str, bet: int, livesDelta: int, roundsMade: optional(int) }),
+      ),
+    }),
+  ),
+});
+
+const qseState = shape({
+  players: array(shape({ id: int, name: str })),
+  source: oneOf('dicionario', 'jogadores'),
+  turnSeconds: oneOf(...QSE_TURN_OPTIONS),
+  phase: oneOf('escrever', 'distribuir', 'jogo', 'fim'),
+  characters: record(str),
+  step: int,
+  turn: int,
+  guessed: ints,
+  moves: int,
+});
+
+const presetConfig: Check = (value) => {
+  if (!isPlainObject(value) || !order(value.order)) return false;
+  const weights = shape({ wins: num, position: num, points: num });
+  if (Object.hasOwn(value, 'impostor')) {
+    // O preset de Local secreto gravado pela migração 0020 só tem ordem e Impostor.
+    return (
+      impostorConfig(value.impostor) &&
+      optional(matchConfig)(value.match) &&
+      optional(weights)(value.weights) &&
+      value.fodinha === undefined
+    );
+  }
+  return (
+    matchConfig(value.match) &&
+    weights(value.weights) &&
+    optional(shape({ initialLives: int, mode: fodinhaMode }))(value.fodinha)
+  );
+};
+
+const timeControl = shape({ baseSeconds: int, incrementSeconds: int });
+const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
+  team_draw_settings: {
+    constraints: shape({ fixed: record(int), together: teams, apart: teams }),
+    manualAssignment: record(int),
+  },
+  team_draws: { teamStrengths: array(num) },
+  custom_dice: { faces: strings },
+  dice_selections: { counts: record(int) },
+  dice_rolls: {
+    groups: array(
+      shape({ label: str, values: strings, summable: bool, playerIds: optional(ints) }),
+    ),
+  },
+  presets: {
+    config: presetConfig,
+  },
+  matches: { state: matchState },
+  impostor_settings: { config: impostorConfig, nextConfig: impostorConfig },
+  impostor_games: { state: impostorState },
+  external_results: { teams: array(array(namedPlayer)) },
+  counter_types: {
+    entries: array(
+      shape({
+        id: str,
+        label: str,
+        value: num,
+        playerId: optional(int),
+        members: optional(strings),
+        memberIds: optional(array(nullable(int))),
+      }),
+    ),
+  },
+  timer_states: {
+    settings: shape({
+      mode: oneOf('turn', 'player', 'team', 'chess'),
+      seconds: int,
+      alert,
+      playerOrder: optional(order),
+      resetOnPass: optional(bool),
+      chess: optional(timeControl),
+    }),
+    clock: shape({
+      players: array(
+        shape({ id: int, name: str, members: optional(array(shape({ id: int, name: str }))) }),
+      ),
+      remainingMs: array(num),
+      current: int,
+      runningSince: nullable(num),
+      expired: ints,
+      started: bool,
+      totalMs: num,
+      resetOnPass: optional(bool),
+      kind: optional(oneOf('team')),
+    }),
+    chessClock: shape({
+      control: timeControl,
+      remainingMs: array(num),
+      current: oneOf(0, 1, null),
+      runningSince: nullable(num),
+      flagged: oneOf(0, 1, null),
+      moves: ints,
+    }),
+  },
+  wheel_lists: { options: strings },
+  wheel_states: { removed: strings },
+  fodinha_games: { state: fodinhaState, previous: fodinhaState },
+  fodinha_results: { lives: array(shape({ playerId: int, name: str, lives: int })) },
+  dictionary_words: { forbidden: strings },
+  character_lists: {
+    entries: array(shape({ name: str, level: nullable(num), characters: strings })),
+  },
+  character_draw_settings: { excluded: ints },
+  character_draws: {
+    results: array(
+      shape({ playerId: int, name: str, character: str, teamIndex: nullable(int), repeated: bool }),
+    ),
+  },
+  qse_games: { state: qseState, previous: qseState },
+};
+
+export function hasBackupJsonValidator(table: string, key: string): boolean {
+  return Object.hasOwn(validators[table] ?? {}, key);
+}
+
+export function isValidBackupJson(table: string, key: string, value: unknown): boolean {
+  return validators[table]?.[key]?.(value) ?? false;
+}
