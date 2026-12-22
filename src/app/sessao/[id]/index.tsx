@@ -327,7 +327,7 @@ export default function SessionMenuScreen() {
             />
             <PrimaryButton
               label="Campainha"
-              icon={ACTION_ICONS.campainha}
+              icon={UTILITY_ICONS.campainha}
               onPress={() => goTo('/sessao/[id]/campainha')}
             />
             <PrimaryButton

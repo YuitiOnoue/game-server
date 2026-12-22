@@ -9,6 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 
 import type { CharacterEntry, RepeatRule } from '../domain/characters';
+import type { PhraseGame } from '../domain/adivinhe-a-frase';
 import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup, RollKind } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
@@ -549,4 +550,15 @@ export const qseGames = sqliteTable('qse_games', {
     .references(() => sessions.id, { onDelete: 'cascade' }),
   state: text('state', { mode: 'json' }).$type<QseState>().notNull(),
   previous: text('previous', { mode: 'json' }).$type<QseState>(),
+});
+
+/** FRA-01.3: partida de Adivinhe a frase em andamento, vinculada à sala que a iniciou. */
+export const phraseGames = sqliteTable('phrase_games', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  sessionId: integer('session_id')
+    .notNull()
+    .unique()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  roomCode: text('room_code').notNull(),
+  state: text('state', { mode: 'json' }).$type<PhraseGame>().notNull(),
 });

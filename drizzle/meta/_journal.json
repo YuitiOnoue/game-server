@@ -204,6 +204,13 @@
       "when": 1797707290068,
       "tag": "0028_presets_ajuste_fechar",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797811651723,
+      "tag": "0029_adivinhe_a_frase",
+      "breakpoints": true
     }
   ]
 }
