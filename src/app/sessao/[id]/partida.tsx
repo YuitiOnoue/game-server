@@ -59,6 +59,7 @@ const SHORTCUT_ROUTES = {
   contadores: '/sessao/[id]/contadores',
   dedos: '/sessao/[id]/dedos',
   palavras: '/sessao/[id]/palavras',
+  campainha: '/sessao/[id]/campainha',
 } as const satisfies Record<UtilityShortcut, string>;
 
 const shortcutLabel = (shortcut: UtilityShortcut) =>

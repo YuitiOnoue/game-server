@@ -3,10 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
+import { TimerReadout } from '@/components/timer-readout';
 import { Spacing } from '@/constants/theme';
 import { formatRemaining, type TimerAlert } from '@/domain/timer';
 import { useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
-import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 type CountdownTimerProps = {
@@ -42,7 +42,6 @@ export function CountdownTimer({
   deferExpire = false,
   size = 'medium',
 }: CountdownTimerProps) {
-  const theme = useTheme();
   const fireAlert = useTimerAlert(alert);
   const total = seconds * 1000;
   // Enquanto corre, guarda quando acaba; pausado, guarda quanto falta.
@@ -93,13 +92,7 @@ export function CountdownTimer({
 
   return (
     <View style={styles.container}>
-      <ThemedText
-        type="title"
-        style={[styles.time, size === 'large' && styles.timeLarge, done && { color: theme.danger }]}
-        accessibilityLabel={`Tempo restante: ${text}`}
-        accessibilityLiveRegion={done ? 'assertive' : 'none'}>
-        {text}
-      </ThemedText>
+      <TimerReadout text={text} label="Tempo restante" large={size === 'large'} expired={done} />
       {done && (
         <ThemedText type="smallBold" themeColor="danger" style={styles.center}>
           Tempo esgotado!
@@ -126,16 +119,6 @@ const styles = StyleSheet.create({
   container: {
     alignSelf: 'stretch',
     gap: Spacing.two,
-  },
-  time: {
-    textAlign: 'center',
-    fontSize: 64,
-    lineHeight: 72,
-    fontVariant: ['tabular-nums'],
-  },
-  timeLarge: {
-    fontSize: 96,
-    lineHeight: 108,
   },
   center: {
     textAlign: 'center',

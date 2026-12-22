@@ -23,10 +23,13 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.11 **Privacidade:** nada do jogo fica na nuvem depois que a sala fecha. Sem conta e sem coleta de dados (RNF-05).
 - RF-14.12 **Jogos com suporte:** cada jogo diz o que acontece no aparelho de cada um. O primeiro é o Impostor ([IMP-10](../jogos/impostor.md#imp-10--modo-online)). Os jogos e utilitários sem suporte ao modo online seguem só no celular do host.
 - RF-14.13 **Só o host é o host:** ao abrir a sala, o app do host recebe uma chave secreta. Sem ela, ninguém se conecta como host, nem sabendo o código. A sala só aceita mensagens pequenas no formato esperado, e o host confere toda ação de convidado com as regras do jogo.
-- RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera, os segredos e a votação de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e “O host vai começar o próximo jogo.” A vez, o timer e o placar continuam só no celular do host.
+- RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera e as telas de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e “O host vai começar o próximo jogo.”
+  - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos e participa da votação. A vez, o timer e o placar ficam no host.
+  - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou** ou **Desistir** (FRA-03.1, FRA-03.2).
 
 ## Regras confirmadas
 
+- 2026-12-15 (Yuiti). Em Adivinhe a frase, o convidado também escreve, vota e vê a frase, o cronômetro e os botões **Acertou** e **Desistir** (RF-14.14).
 - 2026-12-15 (Yuiti). O convidado escolhe um nome livre da sessão (o aparelho fica ligado a esse jogador, que segue nas partidas em andamento) ou digita um nome novo, que vira um jogador cadastrado sem aprovação do host e joga a partir da próxima partida. Nome digitado igual a um da sessão é recusado (RF-14.4). O host cadastra quem joga sem aparelho. A reconexão mantém a identidade (RF-14.9).
 
 - 2026-12-13 (Yuiti). A identidade do host fica reservada até a sala fechar, inclusive entre partidas. Nenhum convidado pode escolher esse jogador. Ao recarregar, o app recupera a mesma sala e a identificação do host e dos convidados (RF-14.9). O host precisa fechar a sala para remover seu jogador.
