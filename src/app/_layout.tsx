@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
 
 import { DatabaseProvider, useDatabase } from '@/components/database-provider';
+import { SessionRouteGuard } from '@/components/session-route-guard';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
 import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
@@ -67,7 +68,17 @@ function Navigation() {
   return (
     <ThemeProvider value={NAVIGATION_THEMES[colorScheme]}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-      <Stack>
+      <Stack
+        screenLayout={({ route, children }) => {
+          if (!route.name.startsWith('sessao/[id]/') || route.name === 'sessao/[id]/index') {
+            return <>{children}</>;
+          }
+          return (
+            <SessionRouteGuard id={(route.params as { id?: unknown } | undefined)?.id}>
+              {children}
+            </SessionRouteGuard>
+          );
+        }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="sessao/nova" options={{ title: 'Nova sessão' }} />
         <Stack.Screen name="sessao/[id]/index" options={{ title: 'Sessão' }} />
