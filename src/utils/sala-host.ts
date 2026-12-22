@@ -1,6 +1,7 @@
 import { AppState, type NativeEventSubscription } from 'react-native';
 
 import { registroHost } from './registro-host';
+import { SalaTimers } from './sala-timers';
 import { addOnlineGuest, PlayerValidationError } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
 import { enderecoSala } from '@/constants/online';
@@ -61,15 +62,11 @@ export type EstadoSalaHost =
       lobby: Lobby;
     };
 
-/** "Está vivo?" a cada 25 s: mantém a conexão aberta em redes que derrubam conexão parada. */
-const INTERVALO_PING = 25_000;
-const ESPERA_MAXIMA = 15_000;
-
 /**
  * Sala online do lado do host (RF-14.2, RF-14.6, RF-14.9, RF-14.10). Uma por vez, ligada a uma
  * sessão. Fica fora das telas para a sala continuar aberta enquanto o host navega pelo app.
  */
-class SalaHost {
+export class SalaHost {
   private static readonly registro = 'sala-host-v1';
 
   // RF-14.9: restaura somente depois de abrir o banco da sessão.
@@ -123,9 +120,7 @@ class SalaHost {
   private chave = '';
   private db: AppDatabase | null = null;
   private jogadores: JogadorLobby[] = [];
-  private tentativas = 0;
-  private timerReconectar: ReturnType<typeof setTimeout> | null = null;
-  private timerPing: ReturnType<typeof setInterval> | null = null;
+  private readonly timers = new SalaTimers();
   private appState: NativeEventSubscription | null = null;
   /** Jogos ligados à sala, por tela que os ligou (ex.: 'partida', 'palavras'). */
   private jogos = new Map<string, JogoOnline>();
@@ -181,7 +176,7 @@ class SalaHost {
   ) {
     this.db = db;
     this.jogadores = jogadores;
-    this.tentativas = 0;
+    this.timers.reiniciar();
     this.definir({ fase: 'aberta', sessionId, hostId, codigo, conexao: 'conectando', lobby });
     this.guardar();
     this.appState ??= AppState.addEventListener('change', (s) => {
@@ -237,18 +232,18 @@ class SalaHost {
 
   /** Volta a conectar na hora (o app voltou ao primeiro plano). */
   reconectarAgora(): void {
-    if (this.estado.fase !== 'aberta' || this.estado.conexao !== 'reconectando') return;
-    if (this.timerReconectar) clearTimeout(this.timerReconectar);
-    this.timerReconectar = null;
+    if (this.estado.fase !== 'aberta' || this.estado.conexao !== 'reconectando' || this.ws) return;
+    this.timers.cancelarReconexao();
     this.conectar();
   }
 
   private conectar(): void {
-    if (this.estado.fase !== 'aberta') return;
+    if (this.estado.fase !== 'aberta' || this.ws) return;
     const url = `${enderecoSala().replace(/^http/, 'ws')}/api/sala/${this.estado.codigo}`;
     const ws = new WebSocket(url);
     this.ws = ws;
     ws.onopen = () => {
+      if (ws !== this.ws) return;
       ws.send(JSON.stringify({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: this.chave }));
     };
     ws.onmessage = (evento) => {
@@ -259,7 +254,7 @@ class SalaHost {
     ws.onclose = (evento) => {
       if (ws !== this.ws) return;
       this.ws = null;
-      this.pararPing();
+      this.timers.desconectou();
       if (this.estado.fase !== 'aberta') return;
       const sessionId = this.estado.sessionId;
       if (evento.code === FECHAMENTO.substituida) {
@@ -273,11 +268,7 @@ class SalaHost {
       } else {
         // Queda de rede: tenta de novo, cada vez esperando mais (RF-14.9).
         this.definir({ ...this.estado, conexao: 'reconectando' });
-        const espera = Math.min(ESPERA_MAXIMA, 1000 * 2 ** this.tentativas++);
-        this.timerReconectar = setTimeout(() => {
-          this.timerReconectar = null;
-          this.conectar();
-        }, espera);
+        if (!this.ws) this.timers.agendarReconexao(() => this.conectar());
       }
     };
   }
@@ -287,8 +278,9 @@ class SalaHost {
     const lobby = this.estado.lobby;
     switch (mensagem.t) {
       case 'pronto-host':
-        this.tentativas = 0;
-        this.iniciarPing();
+        this.timers.confirmouConexao(() => {
+          if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(PING);
+        });
         this.definir({ ...this.estado, conexao: 'conectada' });
         this.mudarLobby(comConectados(lobby, mensagem.aparelhos), true);
         return;
@@ -392,24 +384,10 @@ class SalaHost {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(mensagem));
   }
 
-  private iniciarPing(): void {
-    this.pararPing();
-    this.timerPing = setInterval(() => {
-      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(PING);
-    }, INTERVALO_PING);
-  }
-
-  private pararPing(): void {
-    if (this.timerPing) clearInterval(this.timerPing);
-    this.timerPing = null;
-  }
-
   private encerrar(estado: EstadoSalaHost): void {
     const ws = this.ws;
     this.ws = null;
-    this.pararPing();
-    if (this.timerReconectar) clearTimeout(this.timerReconectar);
-    this.timerReconectar = null;
+    this.timers.desconectou();
     this.appState?.remove();
     this.appState = null;
     try {
