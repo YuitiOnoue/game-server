@@ -22,17 +22,21 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
+import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import {
   activeMatchesQuery,
   applyMatchAction,
   MatchError,
   startMatch,
 } from '@/db/matches-repository';
+import { phraseGameQuery, startPhraseGame } from '@/db/phrase-game-repository';
 import { createPreset, listPresets, updatePreset, hiddenGames } from '@/db/presets-repository';
 import {
   appSettings,
   fodinhaGames,
+  impostorGames,
   matches,
+  phraseGames,
   players as playersTable,
   presets as presetsTable,
 } from '@/db/schema';
@@ -40,7 +44,9 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
+import { ADIVINHE_A_FRASE, MIN_PHRASE_PLAYERS } from '@/domain/adivinhe-a-frase';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
+import { situacao } from '@/domain/online/lobby';
 import {
   CUSTOM,
   IMPOSTOR,
@@ -55,7 +61,12 @@ import {
 } from '@/domain/preset';
 import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
+import { salaHost } from '@/utils/sala-host';
+
+// Opção da Nova partida exclusiva da sala online (FRA-01.1, RF-10.8).
+const PHRASE_GAME = -3;
 
 /**
  * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
@@ -87,6 +98,33 @@ export default function NewMatchScreen() {
   );
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const options = gameOptions(presetList, hidden, players.length, !!activeFodinha);
+  const sala = useSalaHost();
+  const phraseRoom = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala : null;
+  const phraseGame = useDbQuery(
+    () => phraseGameQuery(db, sessionId).get(),
+    [phraseGames],
+    sessionId,
+  );
+  const continuePhrase =
+    !!phraseRoom &&
+    phraseGame?.roomCode === phraseRoom.codigo &&
+    phraseGame.state.hostId === phraseRoom.hostId;
+  // FRA-01.4: um jogo online por vez na sala, para cada convidado ver só um jogo.
+  const activeImpostor = useDbQuery(
+    () => activeImpostorGameQuery(db, sessionId).get() ?? null,
+    [impostorGames],
+    sessionId,
+  );
+  const canStartPhrase =
+    !activeImpostor &&
+    !!phraseRoom &&
+    phraseRoom.conexao === 'conectada' &&
+    players.length >= MIN_PHRASE_PLAYERS &&
+    players.every(
+      ({ id }) => id === phraseRoom.hostId || situacao(phraseRoom.lobby, id) === 'conectado',
+    );
+  const isPhraseGame = presetId === PHRASE_GAME;
+  if (phraseRoom) options.push({ value: PHRASE_GAME, label: ADIVINHE_A_FRASE });
   const [fodinha, setFodinha] = useState(DEFAULT_FODINHA_PRESET);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -110,7 +148,7 @@ export default function NewMatchScreen() {
       setFodinha(preset?.config.fodinha ?? DEFAULT_FODINHA_PRESET);
       return;
     }
-    if (value === IMPOSTOR) return;
+    if (value === IMPOSTOR || value === PHRASE_GAME) return;
     // Preset do Impostor (RF-10.9): a configuração vai para o ImpostorSetup.
     if (preset?.config.impostor) return;
     if (!preset) {
@@ -225,6 +263,37 @@ export default function NewMatchScreen() {
     }
   };
 
+  const openPhraseGame = () => {
+    const current = salaHost.getSnapshot();
+    if (current.fase !== 'aberta' || current.sessionId !== sessionId) return;
+    const saved = phraseGameQuery(db, sessionId).get();
+    if (saved?.roomCode !== current.codigo || saved.state.hostId !== current.hostId) {
+      const roster = sessionPlayersQuery(db, sessionId).all();
+      if (
+        activeImpostorGameQuery(db, sessionId).get() ||
+        current.conexao !== 'conectada' ||
+        roster.some(
+          ({ id }) => id !== current.hostId && situacao(current.lobby, id) !== 'conectado',
+        )
+      )
+        return;
+      if (
+        !startPhraseGame(
+          db,
+          sessionId,
+          current.codigo,
+          roster.map(({ id, name }) => ({ id, name })),
+          current.hostId,
+        )
+      )
+        return;
+    }
+    router.replace({
+      pathname: '/sessao/[id]/adivinhe-a-frase',
+      params: { id: String(sessionId) },
+    });
+  };
+
   // RF-10.8: se a opção deixou de estar disponível, volte à Partida livre.
   if (presetId !== CUSTOM && !options.some(({ value }) => value === presetId)) {
     choosePreset(CUSTOM);
@@ -245,7 +314,11 @@ export default function NewMatchScreen() {
             label="Começar de"
             wrap
           />
-          {isFodinha ? (
+          {isPhraseGame ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              O grupo escreve e escolhe uma frase para o jogador da vez adivinhar com dicas faladas.
+            </ThemedText>
+          ) : isFodinha ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
                 O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
@@ -290,7 +363,23 @@ export default function NewMatchScreen() {
           )}
         </View>
 
-        {isFodinha ? (
+        {isPhraseGame ? (
+          <>
+            {!continuePhrase && !canStartPhrase && (
+              <ThemedText themeColor="textSecondary">
+                {activeImpostor
+                  ? 'Há um Impostor em andamento. Encerre o Impostor para começar Adivinhe a frase.'
+                  : 'São necessários pelo menos três jogadores, todos conectados à sala.'}
+              </ThemedText>
+            )}
+            <PrimaryButton
+              label={continuePhrase ? 'Continuar Adivinhe a frase' : 'Começar Adivinhe a frase'}
+              icon="play-circle-outline"
+              disabled={!continuePhrase && !canStartPhrase}
+              onPress={openPhraseGame}
+            />
+          </>
+        ) : isFodinha ? (
           <>
             {presetNotice && <ThemedText accessibilityRole="alert">{presetNotice}</ThemedText>}
             {fodinhaPreset && fodinhaChanged && !activeFodinha && (
@@ -321,6 +410,18 @@ export default function NewMatchScreen() {
                   params: { id: String(sessionId) },
                 });
               }}
+            />
+          </>
+        ) : (presetId === IMPOSTOR || impostorPreset?.config.impostor) && continuePhrase ? (
+          <>
+            {/* FRA-01.4: com Adivinhe a frase na sala, o Impostor espera a partida acabar. */}
+            <ThemedText themeColor="textSecondary">
+              Adivinhe a frase está em andamento na sala. Encerre a partida para começar o Impostor.
+            </ThemedText>
+            <PrimaryButton
+              label="Continuar Adivinhe a frase"
+              icon="play-circle-outline"
+              onPress={openPhraseGame}
             />
           </>
         ) : presetId === IMPOSTOR || impostorPreset?.config.impostor ? (

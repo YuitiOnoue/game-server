@@ -1,0 +1,106 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { useDatabase } from '@/components/database-provider';
+import { KeepAwake } from '@/components/keep-awake';
+import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { NotFound } from '@/components/not-found';
+import { Notice } from '@/components/notice';
+import { PhraseTurn } from '@/components/online/phrase-turn';
+import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
+import { ThemedView } from '@/components/themed-view';
+import { ScreenContent, Spacing } from '@/constants/theme';
+import { applyPhraseAction, endPhraseGame, phraseGameQuery } from '@/db/phrase-game-repository';
+import { phraseGames } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
+import type { PhraseAction } from '@/domain/adivinhe-a-frase';
+import { phraseView } from '@/domain/online/adivinhe-a-frase';
+import { situacao } from '@/domain/online/lobby';
+import { useSalaHost } from '@/hooks/use-sala-host';
+
+/** FRA-01 a FRA-04: o host joga pela mesma visão dos convidados e conduz a partida. */
+export default function AdivinheAFraseScreen() {
+  const db = useDatabase();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const sessionId = Number(id);
+  const sala = useSalaHost();
+  const game = useDbQuery(() => phraseGameQuery(db, sessionId).get(), [phraseGames], sessionId);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  if (!game) return <NotFound message="Não há uma partida de Adivinhe a frase em andamento." />;
+
+  const { state } = game;
+  const room =
+    sala.fase === 'aberta' && sala.sessionId === sessionId && sala.codigo === game.roomCode
+      ? sala
+      : null;
+  const connected = room?.conexao === 'conectada';
+  const startedAt = state.phase.kind === 'guessing' ? state.phase.startedAt : undefined;
+  const view = room && phraseView(game.id, state, state.hostId, startedAt ?? 0);
+  const missing =
+    room &&
+    state.players.filter(
+      ({ id }) => id !== state.hostId && situacao(room.lobby, id) !== 'conectado',
+    );
+  const send = (action: PhraseAction) => {
+    if (connected) applyPhraseAction(db, sessionId, game.id, state.hostId, state.turn, action);
+  };
+  const end = () => {
+    endPhraseGame(db, sessionId, game.id);
+    router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } });
+  };
+
+  return (
+    <ThemedView style={styles.container}>
+      <KeepAwake />
+      <KeyboardAvoidingScreen>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          {!room && (
+            <Notice text="A sala desta partida foi fechada. Encerre para começar outra partida." />
+          )}
+          {room && !connected && <Notice text="Reconectando à sala…" />}
+          {connected && missing && missing.length > 0 && (
+            <Notice text={`Aguardando reconexão: ${missing.map(({ name }) => name).join(', ')}.`} />
+          )}
+          {connected && view && <PhraseTurn view={view} send={send} startedAt={startedAt} />}
+        </ScrollView>
+        <ScreenFooter>
+          {connected && state.phase.kind === 'round-end' && (
+            <>
+              <PrimaryButton
+                label="Usar as outras frases"
+                onPress={() => send({ kind: 'next-round', reuse: true })}
+              />
+              <PrimaryButton
+                label="Escrever frases novas"
+                variant="secondary"
+                onPress={() => send({ kind: 'next-round', reuse: false })}
+              />
+            </>
+          )}
+          <PrimaryButton
+            label="Encerrar"
+            variant="danger"
+            size="medium"
+            onPress={() => setConfirmEnd(true)}
+          />
+        </ScreenFooter>
+      </KeyboardAvoidingScreen>
+      <ConfirmDialog
+        visible={confirmEnd}
+        title="Encerrar partida?"
+        tone="danger"
+        confirmLabel="Encerrar"
+        onConfirm={end}
+        onCancel={() => setConfirmEnd(false)}
+      />
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { ...ScreenContent, gap: Spacing.three },
+});

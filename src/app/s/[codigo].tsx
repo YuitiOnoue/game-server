@@ -12,11 +12,13 @@ import { PrimaryButton } from '@/components/primary-button';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
+import { PhraseTurn } from '@/components/online/phrase-turn';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import type { TelaConvidado } from '@/domain/online/lobby';
+import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
 import type { SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
@@ -136,6 +138,9 @@ function Convidado({ codigo }: { codigo: string }) {
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
+  if (tela.tela === 'adivinhe-a-frase') {
+    return <PhraseTurn view={tela} send={(action) => sala.enviar(phraseMessage(tela, action))} />;
+  }
   if (tela.tela !== 'espera') {
     return <ImpostorConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
   }

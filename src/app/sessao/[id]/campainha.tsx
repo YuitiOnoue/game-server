@@ -6,7 +6,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { ACTION_ICONS } from '@/constants/icons';
+import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { PlayerColors, Spacing } from '@/constants/theme';
 import { buzzerWinner } from '@/domain/buzzer';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
@@ -41,7 +41,7 @@ export default function BuzzerScreen() {
                 { backgroundColor: lost ? PlayerColors.neutralFill : PlayerColors.fill[side - 1] },
               ]}>
               <MaterialCommunityIcons
-                name={won ? ACTION_ICONS.vitoria : ACTION_ICONS.campainha}
+                name={won ? ACTION_ICONS.vitoria : UTILITY_ICONS.campainha}
                 size={44}
                 color="white"
               />
