@@ -24,6 +24,7 @@ import { addDictionaryWords } from '../dictionary-repository';
 import { startMatch, applyMatchAction } from '../matches-repository';
 import { DEFAULT_MATCH_CONFIG } from '../../domain/preset';
 import { listPresets } from '../presets-repository';
+import { startPhraseGame } from '../phrase-game-repository';
 import { playerColorsQuery } from '../player-colors-repository';
 import * as schema from '../schema';
 import {
@@ -148,6 +149,21 @@ describe('cópia de segurança (RF-15.9)', () => {
     expect(listPresets(target)).toEqual([]);
   });
 
+  it('restaura Adivinhe a frase e recusa votos com formato inválido (FRA-01.3)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const players = sessionPlayersQuery(source, sessionId).all();
+    startPhraseGame(source, sessionId, 'ABCDE', players, players[0].id);
+    const file = exported(source);
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    expect(exported(target).tabelas.phrase_games).toEqual(file.tabelas.phrase_games);
+
+    const row = file.tabelas.phrase_games[0];
+    row.state = { ...(row.state as object), phase: { kind: 'voting', phrases: [], votes: [{}] } };
+    expectRejected(file, /danificado/);
+  });
+
   it('continua numerando depois dos dados importados', () => {
     const source = createTestDatabase();
     seed(source);
@@ -207,6 +223,7 @@ describe('cópia de segurança (RF-15.9)', () => {
     const file = exported(source);
     file.banco = 25;
     delete file.tabelas.qse_games;
+    delete file.tabelas.phrase_games;
     for (const row of file.tabelas.dice_rolls) delete row.kind;
     const target = createTestDatabase();
     restoreBackup(target, parseBackup(JSON.stringify(file)));

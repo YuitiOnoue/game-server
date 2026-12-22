@@ -211,6 +211,30 @@ const presetConfig: Check = (value) => {
 };
 
 const timeControl = shape({ baseSeconds: int, incrementSeconds: int });
+const phrase = shape({ authorId: int, text: str });
+const phraseVote = shape({ voterId: int, option: int });
+const phrasePhase: Check = (value) => {
+  if (!isPlainObject(value)) return false;
+  switch (value.kind) {
+    case 'writing':
+      return array(phrase)(value.phrases);
+    case 'voting':
+      return array(phrase)(value.phrases) && array(phraseVote)(value.votes);
+    case 'guessing':
+    case 'reveal':
+      return (
+        phrase(value.phrase) &&
+        int(value.votes) &&
+        num(value.startedAt) &&
+        (value.kind === 'guessing' || (bool(value.guessed) && num(value.endedAt)))
+      );
+    case 'round-end':
+      return true;
+    default:
+      return false;
+  }
+};
+
 const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
   team_draw_settings: {
     constraints: shape({ fixed: record(int), together: teams, apart: teams }),
@@ -289,6 +313,15 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
     ),
   },
   qse_games: { state: qseState, previous: qseState },
+  phrase_games: {
+    state: shape({
+      players: array(shape({ id: int, name: str })),
+      hostId: int,
+      turn: int,
+      leftovers: record(array(phrase)),
+      phase: phrasePhase,
+    }),
+  },
 };
 
 export function hasBackupJsonValidator(table: string, key: string): boolean {
