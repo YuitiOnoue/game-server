@@ -16,9 +16,6 @@ import type { MatchTimer } from '@/domain/timer';
 import { hasTurns, type OrderView, type TurnUnit } from '@/domain/turns';
 import { useTheme } from '@/hooks/use-theme';
 
-// Nova partida usa esses nomes a partir do formulário. A lógica fica no domínio.
-export { configFromForm, endValueOf, formFromConfig, type MatchForm } from '@/domain/match-form';
-
 type EndType = WinCondition['end']['type'];
 
 const TURN_UNITS: SegmentOption<TurnUnit>[] = [

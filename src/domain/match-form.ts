@@ -115,8 +115,7 @@ export function configFromForm(form: MatchForm): MatchConfig {
 }
 
 /** Valores significativos do formulário. Rótulos e ordem dos atalhos são de apresentação. */
-export function matchFormSnapshot(form: MatchForm) {
-  const config = configFromForm(form);
+export function matchFormSnapshot(form: MatchForm, config = configFromForm(form)) {
   return {
     config: { ...config, shortcuts: [...(config.shortcuts ?? [])].sort() },
     order: form.order,
