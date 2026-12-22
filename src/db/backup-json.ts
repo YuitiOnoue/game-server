@@ -1,5 +1,5 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
-import { QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
+import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
 import { ORDER_VIEWS } from '../domain/turns';
 
 type Check = (value: unknown) => boolean;
@@ -11,7 +11,8 @@ export function isPlainObject(value: unknown): value is Row {
 
 const bool: Check = (value) => typeof value === 'boolean';
 const num: Check = (value) => typeof value === 'number' && Number.isFinite(value);
-const int: Check = (value) => typeof value === 'number' && Number.isSafeInteger(value);
+const int = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value);
 const str: Check = (value) => typeof value === 'string';
 const oneOf =
   (...values: unknown[]): Check =>
@@ -179,17 +180,31 @@ const fodinhaState = shape({
   ),
 });
 
-const qseState = shape({
+const qseShape = shape({
   players: array(shape({ id: int, name: str })),
   source: oneOf('dicionario', 'jogadores'),
   turnSeconds: oneOf(...QSE_TURN_OPTIONS),
   phase: oneOf('escrever', 'distribuir', 'jogo', 'fim'),
   characters: record(str),
-  step: int,
-  turn: int,
   guessed: ints,
   moves: int,
 });
+
+const qseState: Check = (value) => {
+  if (!isPlainObject(value)) return false;
+  const { players, step, turn } = value;
+  return (
+    Array.isArray(players) &&
+    canOfferQse(players.length) &&
+    int(step) &&
+    step >= 0 &&
+    step < players.length &&
+    int(turn) &&
+    turn >= 0 &&
+    turn < players.length &&
+    qseShape(value)
+  );
+};
 
 const presetConfig: Check = (value) => {
   if (!isPlainObject(value) || !order(value.order)) return false;

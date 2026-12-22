@@ -23,6 +23,7 @@ import { rollHistoryQuery, saveRoll } from '../dice-repository';
 import { addDictionaryWords } from '../dictionary-repository';
 import { startMatch, applyMatchAction } from '../matches-repository';
 import { DEFAULT_MATCH_CONFIG } from '../../domain/preset';
+import { createQse, nextReveal } from '../../domain/quem-sou-eu';
 import { listPresets } from '../presets-repository';
 import { startPhraseGame } from '../phrase-game-repository';
 import { playerColorsQuery } from '../player-colors-repository';
@@ -339,6 +340,40 @@ describe('cópia de segurança (RF-15.9)', () => {
     for (const file of [presetText, presetNested, undoNested]) {
       expect(() => restoreBackup(db, parseBackup(JSON.stringify(file)))).toThrow(/danificado/);
       expect(exported(db).tabelas).toEqual(before);
+    }
+  });
+
+  it('valida a roda e os índices da partida de Quem sou eu? e do desfazer', () => {
+    const db = createTestDatabase();
+    const sessionId = seed(db);
+    const previous = createQse({
+      players: sessionPlayersQuery(db, sessionId).all(),
+      source: 'dicionario',
+      turnSeconds: null,
+      characters: ['Astronauta', 'Cientista', 'Pianista'],
+    });
+    const state = nextReveal(previous);
+    db.insert(schema.qseGames).values({ sessionId, state, previous }).run();
+
+    const before = exported(db).tabelas;
+    const restored = createTestDatabase();
+    restoreBackup(restored, parseBackup(JSON.stringify(exported(db))));
+    expect(restored.select().from(schema.qseGames).get()).toEqual({ sessionId, state, previous });
+
+    const invalidStates = [
+      { ...state, players: [] },
+      { ...state, players: state.players.slice(0, 1), step: 0 },
+      { ...state, step: -1 },
+      { ...state, step: state.players.length },
+      { ...state, phase: 'jogo', turn: state.players.length },
+    ];
+    for (const column of ['state', 'previous']) {
+      for (const invalid of invalidStates) {
+        const file = exported(db);
+        file.tabelas.qse_games[0][column] = invalid;
+        expect(() => restoreBackup(db, parseBackup(JSON.stringify(file)))).toThrow(/danificado/);
+        expect(exported(db).tabelas).toEqual(before);
+      }
     }
   });
 
