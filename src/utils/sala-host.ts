@@ -1,7 +1,6 @@
 import { AppState, type NativeEventSubscription } from 'react-native';
 
 import { registroHost } from './registro-host';
-import { SalaTimers } from './sala-timers';
 import { addOnlineGuest, PlayerValidationError } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
 import { enderecoSala } from '@/constants/online';
@@ -32,6 +31,7 @@ import {
   type MensagemDaSala,
   type MensagemParaSala,
 } from '@/domain/online/protocolo';
+import { SalaTimers } from './sala-timers';
 
 /**
  * Jogo em andamento com suporte ao modo online (RF-14.12): diz a tela de cada jogador e recebe
