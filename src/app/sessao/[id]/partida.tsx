@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -69,6 +69,8 @@ const shortcutLabel = (shortcut: UtilityShortcut) =>
 export default function MatchScreen() {
   const theme = useTheme();
   const db = useDatabase();
+  const focused = useIsFocused();
+  const navigation = useNavigation();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
   const sessionId = Number(id);
   const matchId = Number(rawMatchId);
@@ -271,12 +273,18 @@ export default function MatchScreen() {
               </ThemedText>
             )}
             {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular". */}
-            {config.timer && !showHandoff && (
+            {focused && config.timer && !showHandoff && (
               <CountdownTimer
-                key={turnNumber}
+                key={`${turnNumber}:${config.timer.seconds}`}
                 seconds={config.timer.seconds}
                 alert={config.timer.alert}
-                onExpire={config.timer.onExpire === 'pass' && !passing ? requestPass : undefined}
+                onExpire={
+                  config.timer.onExpire === 'pass' && !passing
+                    ? () => {
+                        if (navigation.isFocused()) requestPass();
+                      }
+                    : undefined
+                }
                 deferExpire={dialog !== null || editing !== null || !!victory}
               />
             )}
