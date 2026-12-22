@@ -12,6 +12,7 @@ export const UTILITY_ICONS: Record<UtilityShortcut, ButtonIconName> = {
   contadores: 'counter',
   dedos: 'gesture-tap',
   palavras: 'card-text-outline',
+  campainha: 'bell-ring-outline',
 };
 
 /**
@@ -19,7 +20,6 @@ export const UTILITY_ICONS: Record<UtilityShortcut, ButtonIconName> = {
  * a mesma ação usa sempre o mesmo ícone, em qualquer tela.
  */
 export const ACTION_ICONS = {
-  campainha: 'bell-ring-outline',
   comecar: 'play-circle-outline',
   confirmar: 'check',
   salvar: 'content-save-outline',
