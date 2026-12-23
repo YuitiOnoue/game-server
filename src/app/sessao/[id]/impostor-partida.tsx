@@ -7,6 +7,7 @@ import { useDatabase } from '@/components/database-provider';
 import { ClosedVote } from '@/components/impostor/closed-vote';
 import { Distribution } from '@/components/impostor/distribution';
 import { Elimination } from '@/components/impostor/elimination';
+import { RoundGuess } from '@/components/impostor/guess-question';
 import { Result } from '@/components/impostor/result';
 import { Round } from '@/components/impostor/round';
 import { KeepAwake } from '@/components/keep-awake';
@@ -34,8 +35,10 @@ import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import type { PlayerId } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useResultadoImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
+import { timerImpostor } from '@/utils/timer-impostor';
 
 /**
  * Partida de Impostor: distribuição secreta (IMP-02), rodada de dicas (IMP-04),
@@ -69,6 +72,7 @@ export default function ImpostorGameScreen() {
     players.find((p) => p.id === playerId)?.name ??
     row?.state.names?.[playerId] ??
     'Jogador removido';
+  useResultadoImpostorOnline(sessionId, row?.status === 'finished' ? row.state : null, nameOf);
 
   if (!row || row.status === 'cancelled') {
     return (
@@ -127,10 +131,24 @@ export default function ImpostorGameScreen() {
         notice={notice}
         nameOf={nameOf}
         colors={colors}
+        remote={remote}
         onAnswerGuess={(correct) => answerImpostorGuess(db, row.id, correct)}
         onContinue={() => dismissImpostorNotice(db, row.id)}
         onEndByGroup={() => endImpostorByGroup(db, row.id)}
         onUndo={undoLast}
+      />
+    );
+  } else if (game.phase === 'round' && game.pendingGuess) {
+    // IMP-10.8: o impostor arriscou a palavra no próprio aparelho.
+    const { playerId } = game.pendingGuess;
+    content = (
+      <RoundGuess
+        game={game}
+        playerId={playerId}
+        nameOf={nameOf}
+        colors={colors}
+        remote={remote.includes(playerId)}
+        onAnswer={(correct) => guessImpostorDuringRound(db, row.id, playerId, correct)}
       />
     );
   } else if (game.phase === 'finished') {
@@ -161,6 +179,9 @@ export default function ImpostorGameScreen() {
         onStartClosedVote={() => startImpostorClosedVote(db, row.id)}
         onUndo={undoLast}
         onSaveTimer={(leftMs) => saveImpostorTimer(db, row.id, leftMs)}
+        onTimerChange={(estado) =>
+          timerImpostor.publicar({ gameId: row.id, round: game.round, estado })
+        }
         onEndGame={() => setConfirmEnd(true)}
       />
     );

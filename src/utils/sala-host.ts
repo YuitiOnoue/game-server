@@ -20,6 +20,7 @@ import {
   type Lobby,
   type TelaConvidado,
 } from '@/domain/online/lobby';
+import { comCores, ehTelaImpostor } from '@/domain/online/impostor';
 import {
   FECHAMENTO,
   PING,
@@ -392,10 +393,8 @@ export class SalaHost {
         (jogador !== undefined && this.telaDoJogo(jogador)) ||
         telaDoLobby(lobby, aparelho, this.convidados());
       const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
-      const dados = 'nome' in tela ? { ...tela, cor: corDoJogador(jogador) } : tela;
-      if (dados.tela === 'impostor-votar') {
-        dados.opcoes = dados.opcoes.map((o) => ({ ...o, cor: corDoJogador(o.id) }));
-      }
+      const pintada = ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela;
+      const dados = 'nome' in pintada ? { ...pintada, cor: corDoJogador(jogador) } : pintada;
       this.mandar({ t: 'para', aparelho, dados });
     }
   }
