@@ -31,7 +31,7 @@ Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada e
 
 ### T2. Ferramenta
 
-Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Palavras, Timer (configuração), Sortear times, Sortear personagens, Cópia de segurança, Sala online.
+Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Campainha online, Palavras, Timer (configuração), Sortear times, Sortear personagens, Cópia de segurança, Sala online.
 
 - **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de dados).
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
