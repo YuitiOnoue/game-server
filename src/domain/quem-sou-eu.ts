@@ -146,7 +146,12 @@ export function revealing(state: QseState): { player: QsePlayer; character: stri
 export function nextReveal(state: QseState): QseState {
   if (state.phase !== 'distribuir') return state;
   const step = state.step + 1;
-  if (step < state.players.length) return { ...state, step };
+  return step < state.players.length ? { ...state, step } : startQseTurns(state);
+}
+
+/** QSE-07.4: com todos no próprio aparelho, a distribuição acaba sem mostrar um por um. */
+export function startQseTurns(state: QseState): QseState {
+  if (state.phase !== 'distribuir') return state;
   return { ...state, phase: 'jogo', step: 0, turn: 0, moves: state.moves + 1 };
 }
 

@@ -13,6 +13,7 @@ import {
   type PearlsView,
   type PhraseView,
 } from './adivinhe-a-frase';
+import { lerTelaQse, type TelaQse } from './quem-sou-eu';
 
 /** Jogador da sessão, como o host conhece. */
 export type JogadorLobby = { id: number; name: string; cor?: number };
@@ -37,7 +38,8 @@ export type TelaConvidado =
   | { tela: 'espera'; nome: string; cor?: number }
   | TelaImpostor
   | PhraseView
-  | PearlsView;
+  | PearlsView
+  | TelaQse;
 
 /**
  * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
@@ -196,6 +198,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
   if (d.tela === 'adivinhe-a-frase') return readPhraseView(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
+  if (d.tela === 'quem-sou-eu') return lerTelaQse(d);
   if (d.tela === 'nome' || d.tela === 'escolher') {
     const jogadores = lerJogadores(d.jogadores);
     if (!jogadores || (d.erro !== undefined && typeof d.erro !== 'string')) return null;

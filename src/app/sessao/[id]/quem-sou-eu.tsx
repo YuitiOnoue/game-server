@@ -25,6 +25,7 @@ import {
   nextQseReveal,
   passQse,
   qseGameQuery,
+  startQsePlay,
   startQse,
   undoQse,
   writeQseCharacter,
@@ -49,7 +50,9 @@ import {
   type QseState,
   type QseTurnSeconds,
 } from '@/domain/quem-sou-eu';
+import { escondidosNoHost, todosNoProprioAparelho } from '@/domain/online/quem-sou-eu';
 import { usePlayerColors } from '@/hooks/use-player-colors';
+import { useQseSala, type QseSala } from '@/hooks/use-qse-online';
 import { useTheme } from '@/hooks/use-theme';
 
 /** QSE-04.5: o timer da vez só vibra, como o da rodada do Impostor. */
@@ -62,6 +65,10 @@ const TURN_LABELS: Record<string, string> = {
   120: '2 min',
 };
 
+/** Funciona também depois de recarregar a página, quando não há tela anterior. */
+const voltarAoMenu = (sessionId: number) =>
+  router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } });
+
 type Colors = Record<number, string | undefined>;
 
 /** "Quem sou eu?" (docs/requisitos/jogos/quem-sou-eu.md): configurar, escrever, distribuir e jogar. */
@@ -70,6 +77,7 @@ export default function QuemSouEuScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
+  const sala = useQseSala(sessionId);
   const game = useDbQuery(() => qseGameQuery(db, sessionId).get() ?? null, [qseGames], sessionId);
 
   return (
@@ -86,6 +94,7 @@ export default function QuemSouEuScreen() {
           state={game.state}
           colors={colors}
           canUndo={!!game.previous}
+          sala={sala}
         />
       ) : game.state.phase === 'distribuir' ? (
         <Distribuir
@@ -94,9 +103,16 @@ export default function QuemSouEuScreen() {
           state={game.state}
           colors={colors}
           canUndo={!!game.previous}
+          sala={sala}
         />
       ) : game.state.phase === 'jogo' ? (
-        <Jogo sessionId={sessionId} state={game.state} colors={colors} canUndo={!!game.previous} />
+        <Jogo
+          sessionId={sessionId}
+          state={game.state}
+          colors={colors}
+          canUndo={!!game.previous}
+          sala={sala}
+        />
       ) : (
         <Fim sessionId={sessionId} state={game.state} colors={colors} canUndo={!!game.previous} />
       )}
@@ -232,6 +248,8 @@ function Configurar({ sessionId }: { sessionId: number }) {
 }
 
 type FaseProps = { sessionId: number; state: QseState; colors: Colors; canUndo: boolean };
+/** `sala`: sala online do jogo (QSE-07), ou `null` no passa e repassa. */
+type FaseComSala = FaseProps & { sala: QseSala | null };
 
 /** Desfazer e Encerrar, em botões médios (guia de interface, T4). */
 function Controles({ sessionId, canUndo }: { sessionId: number; canUndo: boolean }) {
@@ -267,7 +285,7 @@ function Controles({ sessionId, canUndo }: { sessionId: number; canUndo: boolean
         onConfirm={() => {
           setConfirmar(false);
           endQse(db, sessionId);
-          router.back();
+          voltarAoMenu(sessionId);
         }}
         onCancel={() => setConfirmar(false)}
       />
@@ -276,18 +294,25 @@ function Controles({ sessionId, canUndo }: { sessionId: number; canUndo: boolean
 }
 
 /** QSE-02: passa e repassa; cada um escreve, em segredo, o personagem do seguinte. */
-function Escrever({ sessionId, state, colors, canUndo }: FaseProps) {
+function Escrever({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
   const db = useDatabase();
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
   const pair = writingPair(state);
   if (!pair) return null;
+  const doHost = pair.writer.id === sala?.hostId;
 
   if (!aberto) {
     return (
       <>
         <ScrollView contentContainerStyle={styles.content}>
+          {sala?.conectados.includes(pair.writer.id) && (
+            <Notice
+              text={`${pair.writer.name} pode escrever no próprio celular. Se preferir, passe este.`}
+            />
+          )}
           <PassPhone
+            own={doHost}
             name={pair.writer.name}
             color={colors[pair.writer.id]}
             note={`Escreva o personagem de ${pair.target.name}. ${pair.target.name}, não olhe!`}
@@ -343,13 +368,36 @@ function Escrever({ sessionId, state, colors, canUndo }: FaseProps) {
 }
 
 /** QSE-03: o celular mostra para a mesa o personagem de cada um, que não pode olhar. */
-function Distribuir({ sessionId, state, colors, canUndo }: FaseProps) {
+function Distribuir({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
   const db = useDatabase();
   const theme = useTheme();
   const [mostrando, setMostrando] = useState(false);
   const atual = revealing(state);
   if (!atual) return null;
   const ultimo = state.step === state.players.length - 1;
+
+  if (sala && todosNoProprioAparelho(state, sala.hostId, sala.conectados)) {
+    return (
+      <>
+        <ScrollView contentContainerStyle={styles.content}>
+          <ThemedText type="subtitle" accessibilityRole="header">
+            Personagens prontos
+          </ThemedText>
+          <ThemedText>
+            Cada um vê os personagens dos outros no próprio celular. O seu fica escondido aqui.
+          </ThemedText>
+        </ScrollView>
+        <ScreenFooter>
+          <Controles sessionId={sessionId} canUndo={canUndo} />
+          <PrimaryButton
+            label="Começar o jogo"
+            icon={ACTION_ICONS.comecar}
+            onPress={() => startQsePlay(db, sessionId)}
+          />
+        </ScreenFooter>
+      </>
+    );
+  }
 
   return (
     <>
@@ -395,12 +443,13 @@ function Distribuir({ sessionId, state, colors, canUndo }: FaseProps) {
 }
 
 /** QSE-04: a vez, a lista de personagens com o de quem está na vez escondido e os palpites. */
-function Jogo({ sessionId, state, colors, canUndo }: FaseProps) {
+function Jogo({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
   const db = useDatabase();
   const theme = useTheme();
   const vez = currentQsePlayer(state);
   if (!vez) return null;
   const naRoda = playersInPlay(state);
+  const escondidos = sala ? escondidosNoHost(state, sala.hostId, sala.conectados) : [vez.id];
   const acertaram = qsePlacement(state);
 
   return (
@@ -435,15 +484,17 @@ function Jogo({ sessionId, state, colors, canUndo }: FaseProps) {
             key={p.id}
             style={[styles.linha, { borderBottomColor: theme.border }]}
             accessibilityLabel={
-              p.id === vez.id ? `${p.name}: escondido` : `${p.name}: ${state.characters[p.id]}`
+              escondidos.includes(p.id)
+                ? `${p.name}: escondido`
+                : `${p.name}: ${state.characters[p.id]}`
             }>
             <PlayerColorMark color={colors[p.id]} />
             <ThemedText style={styles.shrink}>{p.name}</ThemedText>
             <ThemedText
               type="smallBold"
-              themeColor={p.id === vez.id ? 'textSecondary' : undefined}
+              themeColor={escondidos.includes(p.id) ? 'textSecondary' : undefined}
               style={styles.personagem}>
-              {p.id === vez.id ? '???' : state.characters[p.id]}
+              {escondidos.includes(p.id) ? '???' : state.characters[p.id]}
             </ThemedText>
           </View>
         ))}
@@ -545,7 +596,7 @@ function Fim({ sessionId, state, colors, canUndo }: FaseProps) {
             style={styles.flex}
             onPress={() => {
               endQse(db, sessionId);
-              router.back();
+              voltarAoMenu(sessionId);
             }}
           />
         </View>

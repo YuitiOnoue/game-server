@@ -1,14 +1,14 @@
 # Quem sou eu?
 
 > Prefixo: QSE · Fase e status: [registro de IDs](../README.md#registro-de-ids)
-> Utilitários usados: RF-01 (jogadores da sessão), RF-08 (dicionário), RF-04 (timer), RF-11 (desfazer)
+> Utilitários usados: RF-01 (jogadores da sessão), RF-08 (dicionário), RF-04 (timer), RF-11 (desfazer), RF-14 (sala online)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
 ## Resumo do jogo
 
 Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda; a ordem de acerto vira a colocação final, e o último perde.
 
-- Roda no passa e repassa, **100% offline** (RNF-01), com os jogadores da **sessão ativa**, na ordem da tela Jogadores.
+- Roda no passa e repassa, **100% offline** (RNF-01), ou com cada um no próprio celular pela sala online (QSE-07), com os jogadores da **sessão ativa**, na ordem da tela Jogadores.
 - Abre pela aba Jogar do menu da sessão, numa tela própria (template T4 do [guia de interface](../../interface.md)), fora da Nova partida e dos presets.
 
 ## Requisitos
@@ -43,12 +43,22 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-06.2 **"Desfazer"** volta a última jogada (personagem escrito, próximo da distribuição, passar a vez, acertou), um nível só, como no RF-11.2.
 - QSE-06.3 **"Encerrar"** pede confirmação e tira o jogo da sessão, sem colocação.
 
+### QSE-07 — Modo online
+Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo, conduzido no celular do host.
+
+- QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez e quem já acertou, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
+- QSE-07.2 **No celular do host**, o personagem do host fica sempre escondido. O de quem está na vez aparece quando esse jogador está com o próprio aparelho conectado; sem aparelho, ele joga pelo celular do host (RF-14.5) e o dele também fica escondido.
+- QSE-07.3 Com "Os jogadores escrevem", quem está com o aparelho conectado escreve nele, na sua vez de escrever. O celular do host continua oferecendo "Passe o celular", se o grupo preferir.
+- QSE-07.4 Com todos os outros jogadores conectados, a distribuição vira a tela **"Personagens prontos"**, com **"Começar o jogo"**. Se faltar algum aparelho, vale a distribuição do QSE-03.
+- QSE-07.5 A sala tem um jogo online por vez (FRA-01.4): com o Impostor ou Adivinhe a frase em andamento, "Quem sou eu?" segue só no celular do host.
+
 ## Fluxo de telas
 
 ```
 [Menu principal] aba Jogar ──► "Quem sou eu?" ──► [Quem sou eu?] personagens (dicionário ou jogadores) e timer ──► "Começar Quem sou eu?"
    ├─ jogadores escrevem: "Passe o celular" ──► "Personagem de <seguinte>" ──► "Salvar personagem" (um por jogador)
    └─ distribuição: "<nome>, não olhe!" ──► "Mostrar personagem" ──► "Próximo" / "Começar o jogo"
+      (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
 [Quem sou eu?] vez: personagens dos outros, timer opcional
    ├─ "Acertou" / "Errou" / "Não, passar a vez"
    ├─ "Desfazer" e "Encerrar" (rodapé)
@@ -63,4 +73,4 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 1. Levar o resultado para o histórico de partidas (RF-09) e para o ranking.
 2. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
-3. "Quem sou eu?" no modo online (issue #116).
+3. Confirmar com o Yuiti as regras do modo online (QSE-07): escrever no próprio aparelho, na ordem da roda, e o timer só no celular do host.
