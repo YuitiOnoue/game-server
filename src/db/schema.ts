@@ -9,7 +9,7 @@ import {
 } from 'drizzle-orm/sqlite-core';
 
 import type { CharacterEntry, RepeatRule } from '../domain/characters';
-import type { PhraseGame } from '../domain/adivinhe-a-frase';
+import type { PhraseGame, PhrasePearl, PhrasePlayer } from '../domain/adivinhe-a-frase';
 import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup, RollKind } from '../domain/dice';
 import type { ResultMember } from '../domain/external-result';
@@ -562,3 +562,20 @@ export const phraseGames = sqliteTable('phrase_games', {
   roomCode: text('room_code').notNull(),
   state: text('state', { mode: 'json' }).$type<PhraseGame>().notNull(),
 });
+
+/** FRA-05.3: partidas encerradas de Adivinhe a frase, para o histórico (RF-09.5). */
+export const phraseResults = sqliteTable(
+  'phrase_results',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    players: text('players', { mode: 'json' }).$type<PhrasePlayer[]>().notNull(),
+    pearls: text('pearls', { mode: 'json' }).$type<PhrasePearl[]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('phrase_results_session_idx').on(table.sessionId)],
+);

@@ -360,6 +360,11 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await expect(page.getByLabel('Esperando o palpite de Bruno')).toBeVisible();
   await expect(carla.getByRole('heading', { name: 'Bruno é impostor' })).toBeVisible();
 
+  // RF-14.9: o host recarrega na tela da partida, e o palpite continua valendo.
+  await page.reload();
+  await expect(page.getByLabel('Esperando o palpite de Bruno')).toBeVisible({ timeout: 60_000 });
+  await expect(bruno.getByRole('textbox', { name: 'Palpite' })).toBeVisible();
+
   // Acerto sem diferenciar maiúsculas: o app confere sozinho.
   await bruno.getByRole('textbox', { name: 'Palpite' }).fill('PRAIA');
   await button(bruno, 'Confirmar palpite').click();
