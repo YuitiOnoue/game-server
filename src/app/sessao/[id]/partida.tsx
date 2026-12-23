@@ -1,11 +1,11 @@
-import { router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
-import { GameHeader } from '@/components/game-header';
+import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PassTurnDialog } from '@/components/pass-turn-dialog';
@@ -102,9 +102,32 @@ export default function MatchScreen() {
   if (!row || row.sessionId !== sessionId || !state) {
     return <NotFound message="Partida não encontrada." />;
   }
+  // PRO-01.5: a partida de Palavra proibida continua na tela do jogo.
+  if (state.proibida) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/sessao/[id]/palavra-proibida',
+          params: { id: String(sessionId), matchId: String(matchId) },
+        }}
+      />
+    );
+  }
 
   const names: Record<number, string> = { ...state.departed };
   for (const p of players) names[p.id] = p.name;
+
+  // STP-01.6: a partida de Stop continua na tela do jogo.
+  if (state.stop) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/sessao/[id]/stop',
+          params: { id: String(sessionId), matchId: String(matchId) },
+        }}
+      />
+    );
+  }
 
   const act = (action: MatchAction) => applyMatchAction(db, matchId, action);
   const undo = () => {
@@ -209,19 +232,13 @@ export default function MatchScreen() {
     setEditing(null);
   };
 
-  const openTimeline = () =>
-    router.push({
-      pathname: '/sessao/[id]/partida-evolucao',
-      params: { id: String(sessionId), matchId: String(matchId) },
-    });
-
   return (
     <ThemedView style={styles.container}>
       {/* No topo: encerrar e o atalho para a evolução do placar (RF-05.10). */}
       <GameHeader
         endLabel="Encerrar partida"
         onEnd={playing ? () => setDialog('finish') : undefined}
-        consult={{ icon: 'chart-line', label: 'Ver evolução do placar', onPress: openTimeline }}
+        consult={scoreTimeline(sessionId, matchId)}
       />
       <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}

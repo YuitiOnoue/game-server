@@ -71,7 +71,7 @@ export default function AdivinheAFraseScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeepAwake />
-      <GameHeader endLabel="Encerrar" onEnd={() => setConfirmEnd(true)} />
+      <GameHeader onEnd={() => setConfirmEnd(true)} />
       <KeyboardAvoidingScreen>
         <ScrollView
           // Sem rodapé, o conteúdo deixa o espaço da barra de navegação do sistema.

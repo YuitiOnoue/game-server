@@ -16,6 +16,7 @@ import {
   onPlayerRemoved,
   type NewcomerOptions,
 } from './matches-repository';
+import { linkPlayer, relinkPlayer } from './profiles-repository';
 import { deferFodinhaGuest } from '../domain/fodinha';
 import { fodinhaGames, playerColors, players, sessions } from './schema';
 import { assertSessionOpen } from './open-session';
@@ -33,7 +34,8 @@ export function createSession(db: Database, name: string, playerNames: readonly 
       .returning({ id: sessions.id })
       .get();
     if (playerNames.length > 0) {
-      tx.insert(players)
+      const added = tx
+        .insert(players)
         .values(
           playerNames.map((playerName, position) => ({
             sessionId: session.id,
@@ -41,7 +43,9 @@ export function createSession(db: Database, name: string, playerNames: readonly 
             position,
           })),
         )
-        .run();
+        .returning({ id: players.id, name: players.name })
+        .all();
+      for (const player of added) linkPlayer(tx, session.id, player);
     }
     return session.id;
   });
@@ -123,11 +127,13 @@ function insertPlayer(tx: Database, sessionId: number, rawName: string) {
   );
   if (error) throw new PlayerValidationError(playerNameErrorMessage[error], error);
   const position = current.length === 0 ? 0 : current[current.length - 1].position + 1;
-  return tx
+  const added = tx
     .insert(players)
     .values({ sessionId, name: normalizeName(rawName), position })
     .returning({ id: players.id, name: players.name })
     .get();
+  linkPlayer(tx, sessionId, added);
+  return added;
 }
 
 /** RF-14.4: o host cadastra o convidado sem incluí-lo nas partidas em andamento. */
@@ -176,10 +182,9 @@ export function renamePlayer(
       index,
     );
     if (error) throw new PlayerValidationError(playerNameErrorMessage[error], error);
-    tx.update(players)
-      .set({ name: normalizeName(rawName) })
-      .where(eq(players.id, playerId))
-      .run();
+    const name = normalizeName(rawName);
+    tx.update(players).set({ name }).where(eq(players.id, playerId)).run();
+    relinkPlayer(tx, sessionId, playerId, current[index].name, name);
   });
 }
 

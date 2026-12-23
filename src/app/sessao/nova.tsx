@@ -6,14 +6,17 @@ import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { PlayerRow } from '@/components/player-row';
 import { PrimaryButton } from '@/components/primary-button';
+import { ProfileSuggestions } from '@/components/profile-suggestions';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { listProfiles } from '@/db/profiles-repository';
 import { createSession } from '@/db/sessions-repository';
 import { errorDetail } from '@/db/transaction-error';
+import { suggestProfiles } from '@/domain/profiles';
 import {
   MAX_PLAYER_NAME_LENGTH,
   MAX_SESSION_NAME_LENGTH,
@@ -37,6 +40,8 @@ export default function NewSessionScreen() {
   const placeholderName = useMemo(() => defaultSessionName(new Date()), []);
   const playerInputRef = useRef<TextInputInstance>(null);
 
+  const [profiles] = useState(() => listProfiles(db));
+
   const [sessionName, setSessionName] = useState('');
   const [players, setPlayers] = useState<string[]>([]);
   const [newPlayer, setNewPlayer] = useState('');
@@ -48,15 +53,19 @@ export default function NewSessionScreen() {
     { message: 'O nome e os jogadores digitados não vão ser guardados.' },
   );
 
-  const addPlayer = () => {
-    const error = validatePlayerName(newPlayer, players);
+  const addPlayer = (name: string) => {
+    const error = validatePlayerName(name, players);
     if (error) {
       setAddError(playerNameErrorMessage[error]);
       return;
     }
-    setPlayers((current) => [...current, normalizeName(newPlayer)]);
+    setPlayers((current) => [...current, normalizeName(name)]);
     setNewPlayer('');
     setAddError(null);
+  };
+
+  const addTyped = () => {
+    addPlayer(newPlayer);
     playerInputRef.current?.focus();
   };
 
@@ -118,7 +127,7 @@ export default function NewSessionScreen() {
                   maxLength={MAX_PLAYER_NAME_LENGTH + 10}
                   autoCapitalize="words"
                   returnKeyType="done"
-                  onSubmitEditing={addPlayer}
+                  onSubmitEditing={addTyped}
                   submitBehavior="submit"
                   invalid={!!addError}
                   accessibilityLabel="Nome do novo jogador"
@@ -128,7 +137,7 @@ export default function NewSessionScreen() {
                 icon="account-plus-outline"
                 label="Adicionar"
                 size="medium"
-                onPress={addPlayer}
+                onPress={addTyped}
               />
             </View>
             {addError && (
@@ -136,6 +145,10 @@ export default function NewSessionScreen() {
                 {addError}
               </ThemedText>
             )}
+            <ProfileSuggestions
+              profiles={suggestProfiles(profiles, { names: players }, newPlayer)}
+              onAdd={addPlayer}
+            />
 
             {players.length === 0 ? (
               <ThemedText themeColor="textSecondary" style={styles.empty}>

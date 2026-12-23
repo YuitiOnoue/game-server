@@ -58,7 +58,7 @@ const THEME_OPTIONS = [
 const rawVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version;
 const appVersion = formatAppVersion(rawVersion, Application.nativeBuildVersion);
 
-/** Tela inicial (docs/requisitos/geral.md §7.1). */
+/** Tela inicial (docs/requisitos/geral.md §8). */
 export default function HomeScreen() {
   // O HTML estático e a primeira renderização web precisam coincidir.
   const footnote = useSyncExternalStore(
@@ -117,7 +117,7 @@ export default function HomeScreen() {
               icon="plus-circle-outline"
               onPress={() => router.push('/sessao/nova')}
             />
-            {/* "Retomar sessão" só aparece se houver sessões abertas (§7.1). */}
+            {/* "Retomar sessão" só aparece se houver sessões abertas (§8). */}
             {hasOpenSessions && (
               <PrimaryButton
                 label="Retomar sessão"

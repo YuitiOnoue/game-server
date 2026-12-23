@@ -117,6 +117,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-15.14 | Gravação no Safari | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-16 | Sorteio de personagens | [personagens.md](funcionalidades/personagens.md) | — | Implementado (em validação) |
 | RF-17 | Campainha offline | [campainha.md](funcionalidades/campainha.md) | 4 | Implementado (em validação) |
+| RF-18 | Perfis de jogador | [perfis.md](funcionalidades/perfis.md) | — | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-01.10 | Duração do jogo (Dinâmica) | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Concluído |
@@ -126,8 +127,10 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | IMP-10.8 | Palpite no aparelho do impostor | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Preset "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
+| STP-01 a STP-04 | Jogo Stop | [stop.md](jogos/stop.md) | — | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |
 | QSE-01 a QSE-06 | Jogo Quem sou eu? | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 6 | Implementado (em validação) |
+| PRO-01 a PRO-05 | Jogo Palavra proibida | [palavra-proibida.md](jogos/palavra-proibida.md) | — | Implementado (em validação) |
 | FRA-01 a FRA-04 | Jogo Adivinhe a frase | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | FRA-05 | Pérolas da partida (Adivinhe a frase) | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | RNF-01 a RNF-11 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
@@ -136,4 +139,4 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RNF-10 | Novidades da versão | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 | RNF-11 | Identidade visual e tema | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 
-**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)), FOD (Fodinha, [jogos/fodinha.md](jogos/fodinha.md)), QSE (Quem sou eu?, [jogos/quem-sou-eu.md](jogos/quem-sou-eu.md)).
+**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)), FOD (Fodinha, [jogos/fodinha.md](jogos/fodinha.md)), QSE (Quem sou eu?, [jogos/quem-sou-eu.md](jogos/quem-sou-eu.md)), PRO (Palavra proibida, [jogos/palavra-proibida.md](jogos/palavra-proibida.md)).

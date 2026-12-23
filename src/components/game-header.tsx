@@ -1,4 +1,4 @@
-import { useNavigation } from 'expo-router';
+import { router, useNavigation } from 'expo-router';
 import { useLayoutEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -6,6 +6,19 @@ import { HeaderIconButton } from '@/components/header-icon-button';
 import type { ButtonIconName } from '@/components/primary-button';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
+
+type Consult = { icon: ButtonIconName; label: string; onPress: () => void };
+
+/** Consulta das partidas com placar: a evolução por rodada (RF-05.10). */
+export const scoreTimeline = (sessionId: number, matchId: number): Consult => ({
+  icon: 'chart-line',
+  label: 'Ver evolução do placar',
+  onPress: () =>
+    router.push({
+      pathname: '/sessao/[id]/partida-evolucao',
+      params: { id: String(sessionId), matchId: String(matchId) },
+    }),
+});
 
 /**
  * Ícones do cabeçalho de um jogo em andamento (guia de interface, T4): "Encerrar", em vermelho,
@@ -16,15 +29,15 @@ import { Spacing } from '@/constants/theme';
  * só precisa não montá-lo. Com `Stack.Screen`, o último cabeçalho ficaria valendo.
  */
 export function GameHeader({
-  endLabel,
+  endLabel = 'Encerrar',
   onEnd,
   consult,
 }: {
   /** Nome acessível do botão, já que o ícone não tem texto (ex.: "Encerrar partida"). */
-  endLabel: string;
+  endLabel?: string;
   /** Sem ele, o jogo já acabou e o ícone some. */
   onEnd?: () => void;
-  consult?: { icon: ButtonIconName; label: string; onPress: () => void };
+  consult?: Consult;
 }) {
   const navigation = useNavigation();
 

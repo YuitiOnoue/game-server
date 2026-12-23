@@ -7,13 +7,21 @@ import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { Notice } from '@/components/notice';
 import { PlayerRow } from '@/components/player-row';
 import { PrimaryButton, type ButtonIconName } from '@/components/primary-button';
+import { ProfileSuggestions } from '@/components/profile-suggestions';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { activeMatchesQuery, lastMatchWithPlacementQuery } from '@/db/matches-repository';
-import { matches, players as playersTable, type MatchRow } from '@/db/schema';
+import { listProfiles, sessionProfileIds } from '@/db/profiles-repository';
+import {
+  matches,
+  playerProfiles,
+  players as playersTable,
+  profiles as profilesTable,
+  type MatchRow,
+} from '@/db/schema';
 import {
   addPlayer,
   movePlayer,
@@ -27,6 +35,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { activeMatchLabel } from '@/domain/active-matches';
 import { needsTeams } from '@/domain/match';
 import { PLAYER_SORTS, type PlayerSort } from '@/domain/player-order';
+import { suggestProfiles } from '@/domain/profiles';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
 import { teamName } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
@@ -79,6 +88,13 @@ export default function SessionPlayersScreen() {
     sessionId,
   );
   const playerColors = usePlayerColors(sessionId);
+  // Quem já jogou em outras sessões e não está nesta (RF-18.3).
+  const profiles = useDbQuery(() => listProfiles(db), [profilesTable, playerProfiles]);
+  const presentProfiles = useDbQuery(
+    () => sessionProfileIds(db, sessionId),
+    [playerProfiles, playersTable],
+    sessionId,
+  );
 
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
@@ -103,7 +119,7 @@ export default function SessionPlayersScreen() {
   const [newPlayer, setNewPlayer] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const add = () => {
+  const add = (name: string) => {
     try {
       const options = Object.fromEntries(
         newcomerMatches.map((m) => {
@@ -117,14 +133,18 @@ export default function SessionPlayersScreen() {
           ];
         }),
       );
-      addPlayer(db, sessionId, newPlayer, options);
+      addPlayer(db, sessionId, name, options);
       setNewPlayer('');
       setPoints({});
       setError(null);
-      inputRef.current?.focus();
     } catch (e) {
       setError(errorMessage(e));
     }
+  };
+
+  const addTyped = () => {
+    add(newPlayer);
+    inputRef.current?.focus();
   };
 
   const run = (action: () => void): string | null => {
@@ -161,7 +181,7 @@ export default function SessionPlayersScreen() {
                 maxLength={MAX_PLAYER_NAME_LENGTH + 10}
                 autoCapitalize="words"
                 returnKeyType="done"
-                onSubmitEditing={add}
+                onSubmitEditing={addTyped}
                 submitBehavior="submit"
                 invalid={!!error}
                 accessibilityLabel="Nome do novo jogador"
@@ -171,7 +191,7 @@ export default function SessionPlayersScreen() {
               icon="account-plus-outline"
               label="Adicionar"
               size="medium"
-              onPress={add}
+              onPress={addTyped}
             />
           </View>
           {newcomerMatches.length > 0 && (
@@ -229,6 +249,14 @@ export default function SessionPlayersScreen() {
               {error}
             </ThemedText>
           )}
+          <ProfileSuggestions
+            profiles={suggestProfiles(
+              profiles,
+              { names: players.map((p) => p.name), profileIds: presentProfiles },
+              newPlayer,
+            )}
+            onAdd={add}
+          />
 
           {players.length > 1 && (
             <PrimaryButton

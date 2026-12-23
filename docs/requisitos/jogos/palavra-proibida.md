@@ -1,0 +1,65 @@
+# Palavra proibida
+
+> Prefixo: PRO · Fase e status: [registro de IDs](../README.md#registro-de-ids)
+> Utilitários usados: RF-02 (times), RF-03 (turnos), RF-05 (placar), RF-08 (dicionário), RF-11 (desfazer)
+> Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
+
+## Resumo do jogo
+
+Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem falar nenhuma das proibidas, até o tempo acabar. Cada acerto vale 1 ponto, e ganha o time com mais pontos no fim das rodadas.
+
+- Roda no passa e repassa, **100% offline** (RNF-01), com um celular só.
+- É uma partida da sessão, por time com rodízio interno (RF-03.5): só uma em andamento (RF-01.3), e entra no histórico (RF-09), no resumo e no ranking (RF-02.3) com o nome "Palavra proibida".
+- Abre pela aba Jogar do menu da sessão, numa tela própria (template T4 do [guia de interface](../../interface.md)).
+
+## Requisitos
+
+### PRO-01 — Começar o jogo
+- PRO-01.1 A aba Jogar mostra **"Palavra proibida"** com 4 ou mais jogadores. O jogo usa os times do último sorteio e exige 2 ou mais times, cada um com pelo menos 2 jogadores. **"Sortear times"** (ou "Sortear outros times") abre o sorteio, e o resultado oferece "Voltar para Palavra proibida".
+- PRO-01.2 As palavras vêm do dicionário, de uma **"Categoria"** ou de todas (RF-08.7). Só entram palavras com proibidas, e elas não se repetem na sessão até acabarem (RF-08.3). Se a categoria for apagada no meio da partida, o sorteio passa a usar todas.
+- PRO-01.3 **"Tempo por vez"**: 30 s, 1 min (padrão), 1min30 ou 2 min.
+- PRO-01.4 **"Rodadas"**: de 1 a 20 (padrão 3). A opção "Falar palavra proibida tira 1 ponto" vem ligada.
+- PRO-01.5 Com uma partida em andamento, o botão da aba Jogar dá lugar a **"Continuar Palavra proibida"**, que volta para ela.
+- PRO-01.6 A configuração da última partida da sessão volta preenchida na próxima.
+
+### PRO-02 — Passar o celular
+- PRO-02.1 Em cada rodada, todos os times jogam uma vez. Quem descreve muda a cada vez do time.
+- PRO-02.2 A tela mostra "Passe o celular para <nome> (Time N)" e o placar. Deslizar mostra a primeira palavra e já começa o tempo. Os outros times podem olhar a tela para conferir as proibidas.
+
+### PRO-03 — A vez
+- PRO-03.1 A tela mostra o tempo, a palavra e as proibidas em letra grande.
+- PRO-03.2 **"Acertou"** conta 1 ponto e mostra a próxima palavra.
+- PRO-03.3 **"Pular"** mostra a próxima palavra, sem limite e sem perder ponto.
+- PRO-03.4 **"Falou proibida"** mostra a próxima palavra. Com a opção do PRO-01.4 ligada, tira 1 ponto, e o placar pode ficar negativo.
+- PRO-03.5 Quando o tempo acaba, o celular vibra e toca.
+- PRO-03.6 **"Pausar"**, minimizar o app ou sair da tela para o tempo e esconde a palavra. "Continuar" segue de onde parou.
+
+### PRO-04 — Conferir a vez
+- PRO-04.1 Com o tempo esgotado, a tela lista as palavras da vez. A que estava na tela entra como "Pulou". Se o dicionário ficar sem palavras com proibidas no meio da vez, ela acaba e vai para a conferência.
+- PRO-04.2 O grupo corrige cada palavra entre "Acertou", "Pulou" e "Proibida".
+- PRO-04.3 O total da vez aparece no topo e muda com as correções.
+- PRO-04.4 **"Confirmar e passar a vez"** soma os pontos ao time e passa a vez. Quando todos os times jogaram, fecha a rodada.
+
+### PRO-05 — Fim, desfazer e saída de jogador
+- PRO-05.1 Confirmar a última vez da última rodada encerra a partida e mostra o vencedor (ou o empate) e a colocação final (RF-05.9). "Jogar de novo" volta para a configuração. "Encerrar", ícone no topo, termina antes, pelo placar ou sem vencedor (RF-05.11).
+- PRO-05.2 **"Desfazer"** volta a última vez confirmada para a conferência, inclusive depois do fim. Desfazer um "Encerrar" no meio da vez volta com ela pausada. Começar a vez seguinte apaga o desfazer.
+- PRO-05.3 O estado fica salvo a cada palavra (RF-01.6). Se quem descreve sai da sessão, a vez recomeça com o próximo do time; se sai durante a conferência, a vez continua valendo. As outras entradas e saídas seguem o RF-01.7.
+
+## Fluxo de telas
+
+```
+[Menu principal] aba Jogar ──► "Palavra proibida" ──► [Configurar] times, categoria, tempo, rodadas
+   ├─ "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
+   └─ "Começar Palavra proibida" ──► "Passe o celular" ──► deslizar ──► [Vez] "Acertou" / "Pular" / "Falou proibida"
+        ──► tempo esgotado ──► [Conferir] ──► "Confirmar e passar a vez" ──► "Passe o celular"
+        ──► última vez ──► [Colocação final] ──► "Jogar de novo" / "Voltar ao menu"
+```
+
+## Regras confirmadas
+
+- 2026-12-23 (Yuiti). O jogo segue a proposta da issue #130 com 1 ponto por acerto, −1 por palavra proibida (ligado por padrão, dá para desligar), pulos sem limite e conferência no fim da vez.
+
+## Itens em aberto
+
+1. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+2. Usar palavras escritas pelo grupo (issue #174).

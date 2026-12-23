@@ -240,7 +240,7 @@ function Controles({ sessionId, canUndo }: { sessionId: number; canUndo: boolean
   const [confirmar, setConfirmar] = useState(false);
   return (
     <>
-      <GameHeader endLabel="Encerrar" onEnd={() => setConfirmar(true)} />
+      <GameHeader onEnd={() => setConfirmar(true)} />
       <PrimaryButton
         label="Desfazer"
         variant="secondary"

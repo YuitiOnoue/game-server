@@ -48,12 +48,12 @@ Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Ad
 
 ### T4. Jogo em andamento
 
-Partida, Fodinha, Impostor, Quem sou eu?, Adivinhe a frase, Relógio de xadrez, Timer por jogador e por time.
+Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Timer por jogador e por time.
 
 - **Cabeçalho:** nome do jogo; à direita, com `GameHeader`, o ícone **Encerrar** em `danger` e, na ponta, o de consulta (Evolução do placar, Rodadas), quando existe. O toque em Encerrar sempre pede confirmação, e o ícone some quando o jogo acaba. A tela fica ligada (`KeepAwake`, RNF-07).
 - **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
 - **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo) e, acima, **Desfazer** (`secondary`), em botão médio. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
-- **Voltar** não pergunta quando o jogo fica salvo (Partida, Fodinha, Impostor, Quem sou eu?, Adivinhe a frase) e pergunta quando algo se perde (relógios).
+- **Voltar** não pergunta quando o jogo fica salvo (Partida e os jogos com tela própria) e pergunta quando algo se perde (relógios).
 
 ### T5. Resultado
 
