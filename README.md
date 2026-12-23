@@ -128,6 +128,19 @@ As Actions externas ficam fixadas pelo SHA, com a versão em comentário. Ao atu
 
 O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome e no Safari/WebKit em dois jobs paralelos, em todo pull request e em todo push na `main`. Cada PR cancela sua execução anterior quando chega um novo commit. Na `main`, os pushes ficam em fila na **CI da main** (`.github/workflows/ci-main.yml`), que chama a mesma CI (`.github/workflows/ci.yml`) sem substituir execuções pendentes. PR ou push que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias. Quanto tempo a etapa do Playwright leva e por que o Chrome não é dividido em mais jobs: [tempo do Playwright](docs/tempo-playwright.md).
 
+### Revisão do Claude
+
+Todo PR pronto para revisão passa pelo Claude (`.github/workflows/revisao.yml`), que segue as "Review guidelines" do [AGENTS.md](AGENTS.md#review-guidelines) e só comenta: não corrige nem faz push. A checagem **Revisão do Claude** fica verde ("pode mergear") ou vermelha, quando há problema que bloqueia ou a revisão não terminou. Sugestões não travam o merge.
+
+- **Commit novo pede revisão nova**, menos quando o diff do PR continua igual (por exemplo, um merge da `main` sem conflito): aí vale o último veredito.
+- **Passam sem revisão:** rascunhos (até ficarem prontos), o PR de release e os PRs só de `.md` (fora o `CHANGELOG.md`).
+- **Rótulo `revisar`:** pede outra revisão. É o caminho nos PRs do Dependabot, que não recebem os segredos das Actions.
+- **Rótulo `revisao-dispensada`:** libera o merge sem a revisão, até o próximo commit. Serve para um achado de que o Yuiti discorda ou para quando o limite da assinatura acabar. Só o Yuiti usa.
+
+A revisão gasta o limite da assinatura do Claude. Ela precisa do segredo `CLAUDE_CODE_OAUTH_TOKEN` (gere com `claude setup-token`) e, para travar o merge, da checagem "Revisão do Claude" marcada em "Require status checks to pass" na regra da `main`. O modelo fica em `--model`, no workflow.
+
+### Publicação
+
 **Versão web:** só o merge do PR de release publica (a versão do `app.json` muda). O job `deploy-web` aguarda as checagens e o Playwright antes de publicar. Os outros merges na `main` rodam a CI, mas só chegam à web no próximo release. Se a publicação falhar, use **Re-run failed jobs** na execução **CI da main** daquele merge. O job gera a web estática com `npm run web:export` (pasta `dist/`, como aplicativo de página única: ver `app.config.js`; o script também liga o manifesto e gera o service worker `dist/sw.js` a partir de `scripts/web/sw.js`, para instalar na tela inicial e abrir sem internet) e publica na Cloudflare (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). O mesmo Worker tem a sala do modo online (RF-14): os arquivos são servidos direto, e só as rotas `/api/*` passam pelo script `worker/index.ts`, com um Durable Object por sala (`worker/sala.ts`). O job precisa dos segredos `CLOUDFLARE_API_TOKEN` ([permissões do token](docs/token-cloudflare.md)) e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `npm run web:export` e `npm run web:serve` (abre em `localhost:8082` com os mesmos cabeçalhos) ou `npm run sala` (página e sala juntas em `localhost:8787`).
 
 ## Scripts

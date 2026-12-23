@@ -194,7 +194,7 @@ if (openPr) {
 
 // PRs criados pelo GITHUB_TOKEN podem ficar aguardando aprovação. O dispatch
 // roda os checks no commit do branch de release, inclusive ao repetir a Action.
-for (const workflow of ['ci.yml', 'versao.yml']) {
+for (const workflow of ['ci.yml', 'versao.yml', 'revisao.yml']) {
   api(`repos/${repo}/actions/workflows/${workflow}/dispatches`, {
     method: 'POST',
     body: { ref: RELEASE_BRANCH },
