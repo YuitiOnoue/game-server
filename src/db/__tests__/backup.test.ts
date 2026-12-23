@@ -257,6 +257,8 @@ describe('cópia de segurança (RF-15.9)', () => {
     delete file.tabelas.phrase_results;
     delete file.tabelas.profiles;
     delete file.tabelas.player_profiles;
+    delete file.tabelas.role_lists;
+    delete file.tabelas.role_games;
     for (const row of file.tabelas.dice_rolls) delete row.kind;
     const target = createTestDatabase();
     restoreBackup(target, parseBackup(JSON.stringify(file)));

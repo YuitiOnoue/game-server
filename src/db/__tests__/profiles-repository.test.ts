@@ -169,6 +169,8 @@ it('a cópia de segurança leva os perfis, e a anterior a eles liga pelo nome (R
   file.banco = 31;
   delete file.tabelas.profiles;
   delete file.tabelas.player_profiles;
+  delete file.tabelas.role_lists;
+  delete file.tabelas.role_games;
   const old = createTestDatabase();
   restoreBackup(old, parseBackup(JSON.stringify(file)));
   expect(summary(old)).toEqual(['Ana: 2', 'Bia: 1']);

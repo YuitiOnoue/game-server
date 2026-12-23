@@ -32,17 +32,20 @@ import { fodinhaGameQuery } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
 import { qseGameQuery } from '@/db/qse-repository';
+import { roleGameQuery } from '@/db/secret-roles-repository';
 import {
   fodinhaGames,
   impostorGames,
   matches,
   players as playersTable,
   qseGames,
+  roleGames,
   sessions,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
+import { MIN_ROLES_PLAYERS, rolesDealt } from '@/domain/secret-roles';
 import { MIN_FORBIDDEN_PLAYERS } from '@/domain/palavra-proibida';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -91,6 +94,11 @@ export default function SessionMenuScreen() {
   const activeQse = useDbQuery(
     () => qseGameQuery(db, sessionId).get() ?? null,
     [qseGames],
+    sessionId,
+  );
+  const rolesActive = useDbQuery(
+    () => rolesDealt(roleGameQuery(db, sessionId).get()?.state),
+    [roleGames],
     sessionId,
   );
   const session = sessionRows[0];
@@ -168,6 +176,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/jogadores'
       | '/sessao/[id]/sortear'
       | '/sessao/[id]/personagens'
+      | '/sessao/[id]/funcoes'
       | '/sessao/[id]/dados'
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
@@ -300,6 +309,14 @@ export default function SessionMenuScreen() {
                     onPress={() => goTo('/sessao/[id]/palavra-proibida')}
                   />
                 )}
+              {/* RF-07.5: a distribuição em andamento continua daqui. */}
+              {(rolesActive || players.length >= MIN_ROLES_PLAYERS) && (
+                <PrimaryButton
+                  label={rolesActive ? 'Continuar Funções secretas' : 'Funções secretas'}
+                  icon="card-account-details-outline"
+                  onPress={() => goTo('/sessao/[id]/funcoes')}
+                />
+              )}
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
               <PrimaryButton
                 label="Sortear personagens"

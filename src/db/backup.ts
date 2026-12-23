@@ -50,6 +50,8 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.qseGames,
   schema.phraseGames,
   schema.phraseResults,
+  schema.roleLists,
+  schema.roleGames,
 ];
 
 const APP_ID = 'auxiliar-de-jogos';

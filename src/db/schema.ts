@@ -17,6 +17,7 @@ import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import type { PresetConfig } from '../domain/preset';
+import type { RolesConfig, RolesState } from '../domain/secret-roles';
 import type { QseState } from '../domain/quem-sou-eu';
 import type { ChessClock } from '../domain/chess-clock';
 import type { PlayerClock, TimerSettings } from '../domain/timer';
@@ -609,3 +610,18 @@ export const phraseResults = sqliteTable(
   },
   (table) => [index('phrase_results_session_idx').on(table.sessionId)],
 );
+
+/** Listas de funções secretas salvas, globais como as da roleta (RF-07.4). */
+export const roleLists = sqliteTable('role_lists', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  config: text('config', { mode: 'json' }).$type<RolesConfig>().notNull(),
+});
+
+/** Distribuição de funções secretas da sessão e a última configuração usada (RF-07.7). */
+export const roleGames = sqliteTable('role_games', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  state: text('state', { mode: 'json' }).$type<RolesState>().notNull(),
+});

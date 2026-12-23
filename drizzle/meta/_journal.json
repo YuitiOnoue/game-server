@@ -225,6 +225,13 @@
       "when": 1798000677714,
       "tag": "0031_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798027468437,
+      "tag": "0032_secret_roles",
+      "breakpoints": true
     }
   ]
 }
