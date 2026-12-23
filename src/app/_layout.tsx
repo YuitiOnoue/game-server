@@ -8,6 +8,7 @@ import { ThemePreferenceProvider } from '@/components/theme-preference-provider'
 import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
+import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
@@ -58,7 +59,9 @@ export default function RootLayout() {
 }
 
 function HostNavigation() {
-  usePhraseGameOnline(useDatabase());
+  const db = useDatabase();
+  usePhraseGameOnline(db);
+  useImpostorOnline(db);
   return <Navigation />;
 }
 
@@ -117,6 +120,10 @@ function Navigation() {
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
         <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
         <Stack.Screen name="sessao/[id]/adivinhe-a-frase" options={{ title: 'Adivinhe a frase' }} />
+        <Stack.Screen
+          name="sessao/[id]/adivinhe-a-frase-perolas"
+          options={{ title: 'Pérolas da partida' }}
+        />
         <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
         <Stack.Screen
           name="sessao/[id]/partida-evolucao"

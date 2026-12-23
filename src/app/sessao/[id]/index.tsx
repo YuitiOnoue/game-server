@@ -6,7 +6,7 @@ import {
   useNavigation,
   usePreventRemove,
 } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -43,7 +43,6 @@ import {
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
-import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { MIN_STOP_PLAYERS } from '@/domain/stop';
@@ -106,15 +105,6 @@ export default function SessionMenuScreen() {
     [sessionId, players, slots, salaAberta?.sessionId],
   );
   const lastDraw = useLastDraw(db, sessionId);
-  // Impostor no modo online (IMP-10): segredos e votos nos aparelhos conectados.
-  const impostorNameOf = useCallback(
-    (playerId: number) =>
-      players.find((p) => p.id === playerId)?.name ??
-      activeImpostor?.state.names?.[playerId] ??
-      'Jogador removido',
-    [players, activeImpostor],
-  );
-  useImpostorOnline(db, sessionId, activeImpostor, impostorNameOf);
 
   // RF-01.14: o menu não tem seta no topo; o voltar do Android (ou do navegador) pergunta
   // "Sair da sessão?". Só vale com o menu em foco: "Trocar sessão" limpa a pilha com o

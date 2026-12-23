@@ -6,6 +6,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { cleanPhrase, MAX_PHRASE_LENGTH, type PhrasePlayerAction } from '@/domain/adivinhe-a-frase';
 import type { PhraseView } from '@/domain/online/adivinhe-a-frase';
@@ -99,11 +100,12 @@ function PhrasePhaseView({
             <>
               <PrimaryButton
                 label="Acertou"
-                icon="check"
+                icon={ACTION_ICONS.confirmar}
                 onPress={() => send({ kind: 'answer', guessed: true })}
               />
               <PrimaryButton
                 label="Desistir"
+                icon={ACTION_ICONS.cancelar}
                 variant="secondary"
                 onPress={() => send({ kind: 'answer', guessed: false })}
               />
@@ -145,7 +147,12 @@ function WritePhrase({ name, send }: { name: string; send: (action: PhrasePlayer
         placeholder="Sua frase"
         onSubmitEditing={submit}
       />
-      <PrimaryButton label="Enviar frase" disabled={!text} onPress={submit} />
+      <PrimaryButton
+        label="Enviar frase"
+        icon={ACTION_ICONS.confirmar}
+        disabled={!text}
+        onPress={submit}
+      />
     </>
   );
 }

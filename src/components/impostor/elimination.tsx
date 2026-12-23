@@ -4,6 +4,7 @@ import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
+import { GuessAnswer, GuessQuestion } from '@/components/impostor/guess-question';
 import { GuessFromList } from '@/components/impostor/word-list';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
@@ -21,6 +22,8 @@ type EliminationProps = {
   notice: ImpostorNotice | null;
   nameOf: (id: PlayerId) => string;
   colors: PlayerColorMap;
+  /** Jogadores com aparelho na sala online: o palpite vem dele (IMP-10.8). */
+  remote: readonly PlayerId[];
   /** IMP-05.4: resposta do "acertou a palavra?" (só na fase `guess`). */
   onAnswerGuess: (correct: boolean) => void;
   onContinue: () => void;
@@ -39,14 +42,16 @@ export function Elimination({
   notice,
   nameOf,
   colors,
+  remote,
   onAnswerGuess,
   onContinue,
   onEndByGroup,
   onUndo,
 }: EliminationProps) {
   const theme = useTheme();
-  const guessing = game.phase === 'guess' && game.guessingId != null;
-  const playerId = notice?.playerId ?? (guessing ? game.guessingId : null);
+  const guessingId = game.phase === 'guess' ? game.guessingId : null;
+  const guessing = guessingId != null;
+  const playerId = notice?.playerId ?? guessingId;
   const wasImpostor = notice?.wasImpostor ?? guessing;
 
   const title =
@@ -81,8 +86,14 @@ export function Elimination({
           </ThemedText>
         </View>
       )}
-      {guessing ? (
-        <>
+      {guessingId != null ? (
+        <GuessQuestion
+          game={game}
+          playerId={guessingId}
+          nameOf={nameOf}
+          colors={colors}
+          remote={remote.includes(guessingId)}
+          onAnswer={onAnswerGuess}>
           {game.wordList ? (
             <>
               {/* IMP-01.12: o palpite é escolhido na lista e o app confere. */}
@@ -103,20 +114,10 @@ export function Elimination({
                 Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou
                 a palavra?
               </ThemedText>
-              <PrimaryButton
-                icon="check-circle-outline"
-                label="Acertou"
-                onPress={() => onAnswerGuess(true)}
-              />
-              <PrimaryButton
-                icon="close-circle-outline"
-                label="Errou"
-                variant="secondary"
-                onPress={() => onAnswerGuess(false)}
-              />
+              <GuessAnswer onAnswer={onAnswerGuess} />
             </>
           )}
-        </>
+        </GuessQuestion>
       ) : asksForAnotherRound(game) ? (
         <>
           {/* IMP-01.10: o grupo combina em voz alta e quem está com o celular toca. */}

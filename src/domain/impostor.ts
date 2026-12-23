@@ -334,6 +334,11 @@ export type ImpostorGame = {
   eliminated: PlayerId[];
   /** Impostor eliminado que vai dar o palpite (fase `guess`). */
   guessingId: PlayerId | null;
+  /**
+   * IMP-10.8: palpite no aparelho do impostor. Sem `text`, o host espera o palpite; com ele, o
+   * grupo decide se acertou. Na fase `guess`, só existe depois de um palpite que não bateu.
+   */
+  pendingGuess?: { playerId: PlayerId; text: string | null };
   /** IMP-04.1: quem começa a rodada de dicas atual. */
   starterId: PlayerId | null;
   /** Aviso pendente da última eliminação, até o grupo seguir (`dismissNotice`). */
@@ -581,7 +586,7 @@ export function applyVote(
   eliminatedId: PlayerId | null,
   random: Random,
 ): ImpostorGame {
-  if (game.phase !== 'round') return game;
+  if (game.phase !== 'round' || game.pendingGuess) return game;
   return withUndo(game, voteOutcome(game, eliminatedId, random));
 }
 
@@ -619,7 +624,7 @@ function voteOutcome(
 export function answerGuess(game: ImpostorGame, correct: boolean, random: Random): ImpostorGame {
   if (game.phase !== 'guess' || game.guessingId == null) return game;
   // A tela de eliminação já mostrou o aviso junto com a pergunta.
-  const answered = { ...game, notice: null };
+  const answered = { ...withoutPendingGuess(game), notice: null };
   if (correct) {
     return withUndo(
       game,
@@ -631,6 +636,61 @@ export function answerGuess(game: ImpostorGame, correct: boolean, random: Random
   // "Mais uma rodada?".
   const keepNotice = game.config.length === 'dynamic' && next.phase === 'round';
   return withUndo(game, keepNotice ? { ...next, notice: game.notice } : next);
+}
+
+function withoutPendingGuess(game: ImpostorGame): ImpostorGame {
+  const { pendingGuess, ...rest } = game;
+  return rest;
+}
+
+/**
+ * IMP-10.8: o jogador pode arriscar a palavra agora, no próprio aparelho? Só um impostor ainda no
+ * jogo, durante a rodada de dicas e com IMP-01.4 ligada.
+ */
+export function canRiskGuess(game: ImpostorGame, playerId: PlayerId): boolean {
+  return (
+    game.phase === 'round' &&
+    !game.notice &&
+    !game.pendingGuess &&
+    game.config.impostorCanGuess &&
+    isImpostor(game, playerId) &&
+    aliveOf(game).includes(playerId)
+  );
+}
+
+/** IMP-10.8: "Arriscar a palavra": o impostor se revela e o host espera o palpite dele. */
+export function riskGuess(game: ImpostorGame, playerId: PlayerId): ImpostorGame {
+  if (!canRiskGuess(game, playerId)) return game;
+  return { ...game, pendingGuess: { playerId, text: null } };
+}
+
+/** Impostor que está dando o palpite agora: o eliminado (IMP-05.4) ou quem arriscou (IMP-10.8). */
+export function guesserOf(game: ImpostorGame): PlayerId | null {
+  if (game.phase === 'guess') return game.guessingId;
+  return game.phase === 'round' ? (game.pendingGuess?.playerId ?? null) : null;
+}
+
+/**
+ * IMP-10.8: palpite digitado no aparelho; `null` = "Não vou tentar", que conta como erro. O app
+ * confere sozinho quando bate ou quando foi escolhido na lista (IMP-01.12). Senão, fica para o
+ * grupo decidir, porque pode ser só erro de digitação.
+ */
+export function submitGuess(
+  game: ImpostorGame,
+  playerId: PlayerId,
+  text: string | null,
+  random: Random,
+): ImpostorGame {
+  if (guesserOf(game) !== playerId || game.pendingGuess?.text) return game;
+  const guess = text?.trim().replace(/\s+/g, ' ');
+  if (guess === '') return game;
+  const correct = guess !== undefined && isCorrectGuess(game, guess);
+  if (guess !== undefined && !correct && !game.wordList?.words.includes(guess)) {
+    return { ...game, pendingGuess: { playerId, text: guess } };
+  }
+  if (game.phase === 'guess') return answerGuess(game, correct, random);
+  const outcome = guessDuringRound(game, playerId, correct, random);
+  return outcome.ok ? outcome.game : game;
 }
 
 export type GuessError = 'notAllowed' | 'notImpostor';
@@ -650,12 +710,13 @@ export function guessDuringRound(
   if (!isImpostor(game, playerId) || game.eliminated.includes(playerId)) {
     return { ok: false, error: 'notImpostor' };
   }
+  const base = withoutPendingGuess(game);
   if (correct) {
     return {
       ok: true,
       game: withUndo(
         game,
-        finish(game, { winner: 'impostors', reason: 'wordGuessed', guesserId: playerId }),
+        finish(base, { winner: 'impostors', reason: 'wordGuessed', guesserId: playerId }),
       ),
     };
   }
@@ -665,7 +726,7 @@ export function guessDuringRound(
       game,
       afterImpostorOut(
         {
-          ...game,
+          ...base,
           eliminated: [...game.eliminated, playerId],
           notice: { via: 'guess', playerId, wasImpostor: true },
         },
@@ -708,7 +769,7 @@ export { formatSeconds } from './timer';
 
 /** IMP-05.2: começa a votação fechada (passa e repassa). */
 export function startClosedVote(game: ImpostorGame): ImpostorGame {
-  if (game.phase !== 'round' || game.config.voting !== 'closed') return game;
+  if (game.phase !== 'round' || game.pendingGuess || game.config.voting !== 'closed') return game;
   return { ...game, phase: 'voting', ballots: {} };
 }
 
