@@ -98,7 +98,7 @@ export function startMatch(
   });
 }
 
-function saveState(db: Database, matchId: number, state: MatchState): void {
+export function saveState(db: Database, matchId: number, state: MatchState): void {
   const finished = state.status === 'finished';
   db.update(matches)
     .set({ state, status: state.status, finishedAt: finished ? new Date() : null })

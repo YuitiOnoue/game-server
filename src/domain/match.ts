@@ -45,6 +45,7 @@ import {
   type TurnState,
   type TurnUnit,
 } from './turns';
+import type { StopGame } from './stop';
 
 export type MatchConfig = {
   turnUnit: TurnUnit;
@@ -91,6 +92,8 @@ type MatchCore = {
   dismissedVictory: ScoreKey[] | null;
   /** Nome de quem saiu no meio, para o placar congelado continuar legível (RF-01.7). */
   departed?: Record<PlayerId, string>;
+  /** Letra e conferência da rodada no jogo Stop (STP-01). Ausente nas outras partidas. */
+  stop?: StopGame;
   /**
    * Times da partida (do último sorteio), mais quem entrou no meio. Servem para
    * creditar vitórias de time aos jogadores no resumo da sessão (RF-01.8).
@@ -148,6 +151,8 @@ export type TieOutcome = 'draw' | 'none';
 export type NewMatch = {
   config: MatchConfig;
   players: readonly PlayerId[];
+  /** Partida do jogo Stop (STP-01). */
+  stop?: StopGame;
   /** Times do último sorteio. Obrigatórios nos modos por time. */
   teams: Teams;
   order?: readonly number[];
@@ -183,6 +188,7 @@ export function createMatch(
       turns: createTurnState({ unit: config.turnUnit, players, teams: usableTeams, order }),
       score: createScoreSheet(competitors),
       status: 'playing',
+      ...(setup.stop ? { stop: setup.stop } : {}),
       result: null,
       dismissedVictory: null,
       teams: usableTeams.map((team) => [...team]),

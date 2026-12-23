@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -100,6 +100,18 @@ export default function MatchScreen() {
 
   const names: Record<number, string> = { ...state.departed };
   for (const p of players) names[p.id] = p.name;
+
+  // STP-01.6: a partida de Stop continua na tela do jogo.
+  if (state.stop) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/sessao/[id]/stop',
+          params: { id: String(sessionId), matchId: String(matchId) },
+        }}
+      />
+    );
+  }
 
   const act = (action: MatchAction) => applyMatchAction(db, matchId, action);
   const undo = () => {

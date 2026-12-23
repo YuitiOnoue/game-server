@@ -1,4 +1,5 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
+import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
 import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
 import { ORDER_VIEWS } from '../domain/turns';
 
@@ -60,6 +61,25 @@ const winEnd: Check = (value) => {
   }
 };
 
+const stopGame = shape({
+  config: shape({
+    categories: strings,
+    seconds: oneOf(...STOP_ROUND_OPTIONS),
+    rounds: int,
+    hardLetters: bool,
+  }),
+  used: strings,
+  round: nullable(
+    shape({
+      letter: str,
+      phase: oneOf('writing', 'scoring'),
+      leftMs: nullable(num),
+      category: int,
+      marks: array(record(oneOf(...STOP_MARKS))),
+    }),
+  ),
+});
+
 const matchConfig = shape({
   turnUnit,
   rules: shape({ reverse: bool, skip: bool, eliminate: bool }),
@@ -99,6 +119,7 @@ const matchCore = shape({
   result: nullable(shape({ winners: strings, draw: bool, stopped: optional(bool) })),
   dismissedVictory: nullable(strings),
   departed: optional(record(str)),
+  stop: optional(stopGame),
   teams: optional(teams),
   roundStartTurn: optional(int),
 });

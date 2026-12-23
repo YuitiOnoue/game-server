@@ -1,0 +1,55 @@
+# Stop
+
+> Prefixo: STP · Fase e status: [registro de IDs](../README.md#registro-de-ids)
+> Utilitários usados: RF-04 (timer), RF-05 (placar), RF-06.14 (letra), RF-11 (desfazer)
+> Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
+
+## Resumo do jogo
+
+Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no papel uma palavra por categoria que comece com ela. Quem termina primeiro grita "Stop!", todos param e o grupo confere as respostas. Ganha quem tem mais pontos no fim das rodadas.
+
+- As respostas ficam **no papel**: o app cuida da letra, do tempo, da conferência e do placar, com um celular só e **100% offline** (RNF-01).
+- É uma partida da sessão, por jogador e sem turno (RF-03.8): só uma em andamento (RF-01.3), e entra no histórico (RF-09), no resumo e no ranking (RF-02.3) com o nome "Stop".
+- Abre pela aba Jogar do menu da sessão, numa tela própria (template T4 do [guia de interface](../../interface.md)).
+
+## Requisitos
+
+### STP-01 — Começar o jogo
+- STP-01.1 A aba Jogar mostra **"Stop"** com 2 ou mais jogadores. Jogam todos os da sessão.
+- STP-01.2 **"Categorias"**: Nome, Animal, Comida, Objeto, Cor e Lugar vêm marcadas; Profissão, Marca, Filme ou série e Parte do corpo são sugestões. O grupo pode digitar outras em "Adicionar categoria", sem repetir. De 1 a 12 por partida.
+- STP-01.3 **"Tempo da rodada"**: sem timer, 1 min, 2 min (padrão) ou 3 min. **"Rodadas"**: de 1 a 20 (padrão 5).
+- STP-01.4 As letras difíceis (K, Q, W, X, Y e Z) ficam de fora, a não ser com a opção "Incluir letras difíceis".
+- STP-01.5 A configuração do último Stop da sessão volta preenchida na próxima partida.
+- STP-01.6 Com uma partida em andamento, o botão da aba Jogar dá lugar a **"Continuar Stop"**, que volta para ela.
+
+### STP-02 — Letra e escrita
+- STP-02.1 **"Sortear letra"** mostra a letra em tamanho grande, com as categorias, e já começa o tempo. A letra não se repete na partida até todas saírem.
+- STP-02.2 Quando o tempo acaba, o celular vibra e toca. A rodada não fecha sozinha.
+- STP-02.3 **"Sortear outra letra"** troca a letra e recomeça o tempo.
+- STP-02.4 Ao sair da tela ou minimizar o app, o tempo para e fica guardado. Na volta, "Retomar" continua.
+
+### STP-03 — Conferir as respostas
+- STP-03.1 **"Stop!"** encerra a escrita e abre a conferência, uma categoria por vez.
+- STP-03.2 Cada jogador recebe **10** (resposta única), **5** (repetida) ou **0** (vazia ou errada). Todos começam com 10, e o grupo muda só as exceções. A soma da rodada aparece ao lado do nome.
+- STP-03.3 "Próxima categoria" e "Categoria anterior" navegam sem perder o que foi marcado.
+- STP-03.4 Na última categoria, **"Fechar rodada"** soma os pontos de todos e fecha a rodada.
+
+### STP-04 — Fim, desfazer e saída de jogador
+- STP-04.1 Fechar a última rodada encerra a partida e mostra o vencedor (ou o empate) e a colocação final (RF-05.9). "Encerrar" termina antes, pelo placar ou sem vencedor (RF-05.11).
+- STP-04.2 **"Desfazer"** volta a última rodada fechada para a conferência, inclusive depois do fim. Sortear a letra seguinte apaga o desfazer.
+- STP-04.3 O estado fica salvo a cada passo (RF-01.6). Entradas e saídas seguem o RF-01.7; quem chega durante a conferência não pontua naquela rodada, a não ser que o grupo marque.
+
+## Fluxo de telas
+
+```
+[Menu principal] aba Jogar ──► "Stop" ──► [Configurar] categorias, tempo, rodadas e letras ──► "Começar Stop"
+   ──► [Rodada] placar ──► "Sortear letra" ──► [Letra] tempo, "Sortear outra letra" ──► "Stop!"
+   ──► [Conferir] uma categoria por vez ──► "Fechar rodada" ──► [Rodada] seguinte
+   ──► última rodada ──► [Colocação final] ──► "Jogar de novo" / "Voltar ao menu"
+```
+
+## Itens em aberto
+
+1. As regras acima são a proposta da implementação da issue #129, a validar com o Yuiti: respostas no papel, pontos 10/5/0, categorias sugeridas e letras difíceis de fora.
+2. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+3. Escrever as respostas no próprio celular, com a sala online (RF-14).
