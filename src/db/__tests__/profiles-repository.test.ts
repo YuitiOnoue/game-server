@@ -88,6 +88,30 @@ describe('troca de nome na sessão (RF-18.2)', () => {
     expect(summary()).toEqual(['Ana: 2']);
   });
 
+  it('a correção vale também para quem saiu e voltou à sessão', () => {
+    createSession(db, 'Uma', ['Ana']);
+    const id = createSession(db, 'Duas', ['Aan', 'Biia']);
+    for (const [wrong, right] of [
+      ['Aan', 'Ana'],
+      ['Biia', 'Bia'],
+    ]) {
+      removePlayer(db, id, playerId(id, wrong));
+      addPlayer(db, id, wrong);
+      renamePlayer(db, id, playerId(id, wrong), right);
+    }
+    expect(summary()).toEqual(['Ana: 2', 'Bia: 1']);
+    const links = db.select().from(schema.playerProfiles).all();
+    expect(links.filter((l) => l.profileId === profileId('Ana'))).toHaveLength(3);
+    expect(links.filter((l) => l.profileId === profileId('Bia'))).toHaveLength(2);
+  });
+
+  it('não tira o perfil de quem ganha o nome do perfil de outro presente', () => {
+    const id = createSession(db, 'Uma', ['Ana', 'Bia']);
+    renameProfile(db, profileId('Ana'), 'Ana Paula');
+    renamePlayer(db, id, playerId(id, 'Bia'), 'Ana Paula');
+    expect(summary()).toEqual(['Ana Paula: 1', 'Bia: 1']);
+  });
+
   it('trocar por outra pessoa não mexe no perfil usado em outra sessão', () => {
     createSession(db, 'Uma', ['Ana']);
     const id = createSession(db, 'Duas', ['Ana']);
@@ -142,7 +166,7 @@ it('a cópia de segurança leva os perfis, e a anterior a eles liga pelo nome (R
   restoreBackup(same, parseBackup(JSON.stringify(file)));
   expect(summary(same)).toEqual(['Ana: 2', 'Beatriz: 1']);
 
-  file.banco = 30;
+  file.banco = 31;
   delete file.tabelas.profiles;
   delete file.tabelas.player_profiles;
   const old = createTestDatabase();

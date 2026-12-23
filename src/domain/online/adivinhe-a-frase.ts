@@ -1,9 +1,12 @@
 import {
   cleanPhrase,
+  pearlHighlights,
   phrasePlayerOnTurn,
   type PhraseGame,
+  type PhrasePearl,
   type PhrasePlayerAction,
 } from '../adivinhe-a-frase';
+import { corDoLobby } from './impostor';
 
 type BallotOption = { option: number; text: string; own: boolean };
 
@@ -186,4 +189,121 @@ export function readPhraseView(data: Record<string, unknown>): PhraseView | null
     };
   }
   return null;
+}
+
+type PearlPlayer = { name: string; cor?: number };
+type PearlHighlight = { player: PearlPlayer; elapsedMs: number };
+export type PearlView = {
+  turn: PearlPlayer;
+  author: PearlPlayer;
+  text: string;
+  votes: number;
+  elapsedMs: number;
+  guessed: boolean;
+};
+
+/** FRA-05: "Pérolas da partida", igual no host e nos convidados. */
+export type PearlsView = {
+  tela: 'adivinhe-a-frase-perolas';
+  fastest: PearlHighlight | null;
+  slowest: PearlHighlight | null;
+  pearls: PearlView[];
+  /** Frases do começo que não couberam na mensagem da sala. */
+  omitted: number;
+};
+
+/** Folga sob o MAX_BYTES_HOST do protocolo, para o envelope da mensagem. */
+export const MAX_PEARLS_BYTES = 14 * 1024;
+
+function utf8Bytes(text: string): number {
+  let bytes = 0;
+  for (const char of text) {
+    const code = char.codePointAt(0)!;
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+export function pearlsView(
+  pearls: readonly PhrasePearl[],
+  colorSlots: Readonly<Partial<Record<number, number>>>,
+): PearlsView {
+  const player = (id: number, name: string): PearlPlayer => ({
+    name,
+    ...corDoLobby(colorSlots[id]),
+  });
+  const highlight = (pearl: PhrasePearl | null): PearlHighlight | null =>
+    pearl && { player: player(pearl.turnId, pearl.turnName), elapsedMs: pearl.elapsedMs };
+  const { fastest, slowest } = pearlHighlights(pearls);
+  return {
+    tela: 'adivinhe-a-frase-perolas',
+    fastest: highlight(fastest),
+    slowest: highlight(slowest),
+    pearls: pearls.map((pearl) => ({
+      turn: player(pearl.turnId, pearl.turnName),
+      author: player(pearl.authorId, pearl.authorName),
+      text: pearl.text,
+      votes: pearl.votes,
+      elapsedMs: pearl.elapsedMs,
+      guessed: pearl.guessed,
+    })),
+    omitted: 0,
+  };
+}
+
+/** A sala recusa mensagens grandes: numa partida muito longa, vão só as últimas frases. */
+export function fitPearlsView(view: PearlsView, maxBytes = MAX_PEARLS_BYTES): PearlsView {
+  let bytes = utf8Bytes(JSON.stringify({ ...view, pearls: [] }));
+  let first = view.pearls.length;
+  while (first > 0) {
+    bytes += utf8Bytes(JSON.stringify(view.pearls[first - 1])) + 1;
+    if (bytes > maxBytes) break;
+    first -= 1;
+  }
+  return first === 0 ? view : { ...view, pearls: view.pearls.slice(first), omitted: first };
+}
+
+function readPearlPlayer(value: unknown): PearlPlayer | null {
+  if (!object(value) || typeof value.name !== 'string') return null;
+  return { name: value.name, ...corDoLobby(value.cor) };
+}
+
+function readHighlight(value: unknown): PearlHighlight | null | undefined {
+  if (value === null) return null;
+  if (!object(value) || !natural(value.elapsedMs)) return undefined;
+  const player = readPearlPlayer(value.player);
+  return player ? { player, elapsedMs: value.elapsedMs } : undefined;
+}
+
+export function readPearlsView(data: Record<string, unknown>): PearlsView | null {
+  const fastest = readHighlight(data.fastest);
+  const slowest = readHighlight(data.slowest);
+  if (
+    data.tela !== 'adivinhe-a-frase-perolas' ||
+    fastest === undefined ||
+    slowest === undefined ||
+    !natural(data.omitted) ||
+    !Array.isArray(data.pearls)
+  ) {
+    return null;
+  }
+  const pearls: PearlView[] = [];
+  for (const item of data.pearls as unknown[]) {
+    if (!object(item)) return null;
+    const { text, votes, elapsedMs, guessed } = item;
+    const turn = readPearlPlayer(item.turn);
+    const author = readPearlPlayer(item.author);
+    if (
+      !turn ||
+      !author ||
+      typeof text !== 'string' ||
+      !natural(votes) ||
+      !natural(elapsedMs) ||
+      typeof guessed !== 'boolean'
+    ) {
+      return null;
+    }
+    pearls.push({ turn, author, text, votes, elapsedMs, guessed });
+  }
+  return { tela: data.tela, fastest, slowest, pearls, omitted: data.omitted };
 }

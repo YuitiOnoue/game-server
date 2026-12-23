@@ -6,10 +6,18 @@ import {
   fodinhaHistoryEntry,
   impostorHistoryEntry,
   matchHistoryEntry,
+  phraseHistoryEntry,
   sortHistory,
   type HistoryEntry,
 } from '../domain/history';
-import { externalResults, fodinhaResults, impostorGames, matches, players } from './schema';
+import {
+  externalResults,
+  fodinhaResults,
+  impostorGames,
+  matches,
+  phraseResults,
+  players,
+} from './schema';
 import type { AppDatabase as Database } from './types';
 
 /** Tabelas que mudam o histórico, para refazer a consulta (useDbQuery). */
@@ -18,13 +26,14 @@ export const HISTORY_TABLES = [
   impostorGames,
   externalResults,
   fodinhaResults,
+  phraseResults,
   players,
 ] as const;
 
 /**
  * Histórico de partidas da sessão (RF-09.1, RF-09.3): partidas do app e do Impostor
- * encerradas, resultados de jogos fora do app (RF-02.10) e Fodinhas encerradas (RF-09.4),
- * da mais recente para a mais antiga. Partidas em andamento ou canceladas não entram.
+ * encerradas, resultados de jogos fora do app (RF-02.10), Fodinhas (RF-09.4) e partidas de
+ * Adivinhe a frase encerradas (RF-09.5), da mais recente para a mais antiga. Partidas em andamento ou canceladas não entram.
  */
 export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
   const inSession = (column: SQLiteColumn) => eq(column, sessionId);
@@ -95,6 +104,12 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
     .where(inSession(fodinhaResults.sessionId))
     .all();
 
+  const phraseRows = db
+    .select()
+    .from(phraseResults)
+    .where(inSession(phraseResults.sessionId))
+    .all();
+
   return sortHistory([
     ...matchRows.map((r) => matchHistoryEntry({ ...r, at: r.finishedAt ?? r.createdAt }, r, names)),
     ...impostorRows.map((r) =>
@@ -102,5 +117,6 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
     ),
     ...externalRows.map((r) => externalHistoryEntry({ ...r, at: r.createdAt }, r)),
     ...fodinhaRows.map((r) => fodinhaHistoryEntry({ ...r, at: r.createdAt }, r)),
+    ...phraseRows.map((r) => phraseHistoryEntry({ ...r, at: r.createdAt }, r)),
   ]);
 }
