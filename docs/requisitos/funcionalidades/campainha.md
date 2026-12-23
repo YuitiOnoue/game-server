@@ -1,6 +1,6 @@
 # Campainha
 
-> Requisitos: RF-17 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
+> Requisitos: RF-17, RF-19 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 
 ## RF-17 — Campainha offline
 
@@ -10,7 +10,19 @@ Na aba **Ferramentas** da sessão (RF-01.13) ou no atalho da partida (RF-10.1), 
 - Vale o primeiro toque recebido pelo aparelho, mesmo que o jogador ainda esteja com o dedo na tela. O vencedor ganha um troféu na tela e o outro lado fica cinza. Um aviso informa quem venceu, com som e vibração quando disponíveis.
 - O resultado fica travado até **Nova rodada**, que libera as duas áreas. Ao sair, o resultado é descartado.
 
+## RF-19 — Campainha online
+
+Com a [sala online](modo-online.md) aberta, cada jogador aperta no próprio aparelho e quem apertar primeiro vence a rodada.
+
+- RF-19.1 **Abrir:** a aba Ferramentas mostra **"Campainha online"** enquanto a sala da sessão está aberta (template T2, ação "Zerar"). Os aparelhos dos convidados acompanham: mostram a campainha enquanto o host está nessa tela e voltam para a espera quando ele sai.
+- RF-19.2 **Apertar:** o host e cada convidado têm um botão grande, que vale ao encostar o dedo. Todos veem quem venceu e, abaixo, a ordem de quem apertou depois. Cada pessoa entra uma vez por rodada. Quem não tem aparelho na sala fica de fora.
+- RF-19.3 **Ordem justa:** vale a ordem de chegada na sala, na nuvem. O toque do host também vai até ela e volta, para ele não ganhar por estar no aparelho que conduz o jogo. A tela avisa que, com internet mais lenta, o toque pode chegar depois mesmo tendo sido antes.
+- RF-19.4 **Zerar:** só o host libera a próxima rodada. Um toque da rodada anterior que chega atrasado não conta, nem o dedo que ficou no botão.
+- RF-19.5 **Um jogo online por vez:** com Impostor ou Adivinhe a frase em andamento, a campainha não abre e pede para encerrar a partida.
+- RF-19.6 A rodada vive só na tela do host e nada fica salvo. Quem recarrega ou perde a conexão volta com o mesmo lugar na ordem. Se o host recarregar ou sair, começa uma rodada vazia.
+
 ## Regras confirmadas
 
 - 2026-12-13 (Yuiti): a disputa offline usa exatamente duas áreas no mesmo aparelho.
+- 2026-12-13 (Yuiti): na versão online, cada jogador usa o próprio celular, quem apertar primeiro vence a rodada e todos veem o mesmo vencedor (RF-19).
 - 2026-12-15 (Yuiti): a Campainha pode ser habilitada como atalho de uma partida com placar (RF-10.1).

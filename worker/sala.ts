@@ -135,6 +135,9 @@ export class Sala extends DurableObject {
         for (const c of this.doAparelho(m.aparelho)) this.fechar(c, FECHAMENTO.desligado);
         this.enviar(ws, { t: 'saiu', aparelho: m.aparelho });
         return;
+      case 'eco':
+        this.enviar(ws, { t: 'eco', dados: m.dados });
+        return;
       case 'fechar':
         return this.encerrar();
       case 'sair': {

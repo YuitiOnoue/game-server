@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { KeepAwake } from '@/components/keep-awake';
+import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { TextField } from '@/components/text-field';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
@@ -18,6 +19,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { mensagemCampainha } from '@/domain/online/campainha';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { normalizarCodigo } from '@/domain/online/protocolo';
@@ -139,6 +141,11 @@ function Convidado({ codigo }: { codigo: string }) {
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
+  if (tela.tela === 'campainha') {
+    return (
+      <CampainhaOnline tela={tela} apertar={() => sala.enviar(mensagemCampainha(tela.rodada))} />
+    );
+  }
   if (tela.tela === 'adivinhe-a-frase') {
     return <PhraseTurn view={tela} send={(action) => sala.enviar(phraseMessage(tela, action))} />;
   }

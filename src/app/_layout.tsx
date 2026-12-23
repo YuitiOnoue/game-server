@@ -112,6 +112,7 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/contadores" options={{ title: 'Contadores' }} />
         <Stack.Screen name="sessao/[id]/contador" options={{ title: 'Contador' }} />
         <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
+        <Stack.Screen name="sessao/[id]/campainha-online" options={{ title: 'Campainha online' }} />
         <Stack.Screen name="sessao/[id]/campainha" options={{ title: 'Campainha' }} />
         <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />
