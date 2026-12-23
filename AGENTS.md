@@ -2,6 +2,8 @@
 
 App mobile em Expo/React Native, com interface e docs em português (PT-BR). Funciona 100% offline no passa e repassa e tem um modo online opcional (RF-14). Estas regras valem para pessoas e agentes de IA (Claude e Codex trabalham aqui ao mesmo tempo). O Codex lê este arquivo direto; o `CLAUDE.md` só importa este arquivo, então não escreva regras no `CLAUDE.md`.
 
+**Assinatura de commits:** todo commit do `game-server` precisa de assinatura verificada, inclusive nas branches de PR. Ao publicar via GitHub, use um fluxo que assine o commit, como `createCommitOnBranch` pela API GraphQL. Confira o selo `Verified` de todos os commits na aba Commits antes de considerar a PR pronta.
+
 ## Documentação
 
 A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/README.md` (índice e registro de IDs), leia o `geral.md` e depois o arquivo da funcionalidade (`funcionalidades/`) ou do jogo (`jogos/`) em que vai trabalhar.
