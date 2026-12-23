@@ -2,6 +2,7 @@
 import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
 import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
+import { isTop5Order, TOP5_BONUSES, TOP5_SECONDS_OPTIONS } from '../domain/meu-top-5';
 import { ORDER_VIEWS } from '../domain/turns';
 
 type Check = (value: unknown) => boolean;
@@ -81,6 +82,39 @@ const stopGame = shape({
   ),
 });
 
+const top5Order: Check = (value) => Array.isArray(value) && isTop5Order(value);
+const top5Phase: Check = (value) => {
+  if (!isPlainObject(value)) return false;
+  switch (value.kind) {
+    case 'writing':
+      return record(strings)(value.lists);
+    case 'guessing':
+      return (
+        nullable(top5Order)(value.ranking) &&
+        record(top5Order)(value.guesses) &&
+        nullable(num)(value.endsAt)
+      );
+    case 'reveal':
+      return (
+        top5Order(value.ranking) && record(top5Order)(value.guesses) && record(int)(value.points)
+      );
+    case 'skipped':
+      return true;
+    default:
+      return false;
+  }
+};
+const top5Game = shape({
+  config: shape({
+    theme: str,
+    seconds: oneOf(...TOP5_SECONDS_OPTIONS),
+    bonus: oneOf(...TOP5_BONUSES),
+  }),
+  deals: array(shape({ playerId: int, authorId: int, items: strings })),
+  turn: int,
+  phase: top5Phase,
+});
+
 const matchConfig = shape({
   turnUnit,
   rules: shape({ reverse: bool, skip: bool, eliminate: bool }),
@@ -138,6 +172,7 @@ const matchCore = shape({
   dismissedVictory: nullable(strings),
   departed: optional(record(str)),
   stop: optional(stopGame),
+  top5: optional(top5Game),
   teams: optional(teams),
   roundStartTurn: optional(int),
   proibida: optional(forbiddenGame),

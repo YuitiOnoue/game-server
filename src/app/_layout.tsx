@@ -10,6 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
+import { useTop5Online } from '@/hooks/use-top5-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
 // Versão web instalável e offline (RF-15.4, RF-15.5).
@@ -62,6 +63,7 @@ function HostNavigation() {
   const db = useDatabase();
   usePhraseGameOnline(db);
   useImpostorOnline(db);
+  useTop5Online(db);
   return <Navigation />;
 }
 
@@ -114,6 +116,7 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
         <Stack.Screen name="sessao/[id]/campainha" options={{ title: 'Campainha' }} />
         <Stack.Screen name="sessao/[id]/stop" options={{ title: 'Stop' }} />
+        <Stack.Screen name="sessao/[id]/meu-top-5" options={{ title: 'Meu top 5' }} />
         <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
         <Stack.Screen name="sessao/[id]/palavra-proibida" options={{ title: 'Palavra proibida' }} />
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />

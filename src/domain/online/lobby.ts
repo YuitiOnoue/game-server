@@ -7,6 +7,7 @@
 
 import { idPublicoValido } from './protocolo';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
+import { readTop5View, type Top5View } from './meu-top-5';
 import {
   readPearlsView,
   readPhraseView,
@@ -36,6 +37,7 @@ export type TelaConvidado =
     }
   | { tela: 'espera'; nome: string; cor?: number }
   | TelaImpostor
+  | Top5View
   | PhraseView
   | PearlsView;
 
@@ -195,6 +197,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
     return { tela: 'espera', nome: d.nome, ...corDoLobby(d.cor) };
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
   if (d.tela === 'adivinhe-a-frase') return readPhraseView(d);
+  if (d.tela === 'meu-top-5') return readTop5View(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
   if (d.tela === 'nome' || d.tela === 'escolher') {
     const jogadores = lerJogadores(d.jogadores);

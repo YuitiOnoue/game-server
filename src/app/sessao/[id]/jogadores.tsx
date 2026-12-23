@@ -102,7 +102,9 @@ export default function SessionPlayersScreen() {
     sessionId,
   );
   // Quem chega no meio das partidas escolhe o time e/ou os pontos iniciais em cada uma (RF-01.7).
+  // No Meu top 5 ele só joga na próxima partida (TOP-01.5).
   const newcomerMatches = activeMatches
+    .filter((row) => !row.state.top5)
     .map(newcomerQuestions)
     .filter((m) => m.askTeam || m.askPoints);
   // "Por colocação" usa a última partida encerrada com colocação (RF-01.12).

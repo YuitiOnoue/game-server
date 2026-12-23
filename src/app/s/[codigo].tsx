@@ -14,12 +14,14 @@ import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
 import { PhraseTurn } from '@/components/online/phrase-turn';
+import { Top5Turn } from '@/components/online/top5-turn';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
+import { top5Message } from '@/domain/online/meu-top-5';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
 import type { SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
@@ -141,6 +143,9 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
   if (tela.tela === 'adivinhe-a-frase') {
     return <PhraseTurn view={tela} send={(action) => sala.enviar(phraseMessage(tela, action))} />;
+  }
+  if (tela.tela === 'meu-top-5') {
+    return <Top5Turn view={tela} send={(action) => sala.enviar(top5Message(tela, action))} />;
   }
   if (tela.tela === 'adivinhe-a-frase-perolas') {
     return (
