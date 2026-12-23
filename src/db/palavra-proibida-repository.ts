@@ -117,19 +117,19 @@ export function beginTurn(db: Database, matchId: number, random: Random = Math.r
   });
 }
 
-/** PRO-03: registra a palavra atual e sorteia a próxima. Falso se não há palavras. */
+/** PRO-03: registra a palavra atual e sorteia a próxima; sem palavras, a vez acaba. */
 export function markWord(
   db: Database,
   matchId: number,
   outcome: WordOutcome,
   leftMs: number,
   random: Random = Math.random,
-): boolean {
-  return update(db, matchId, (state, tx, sessionId) => {
+): void {
+  update(db, matchId, (state, tx, sessionId) => {
     const game = state.proibida;
     if (state.status !== 'playing' || !game?.turn || game.turn.over) return state;
     const word = drawWord(tx, sessionId, game.config.category, random);
-    return word && markForbiddenWord(state, outcome, word, leftMs);
+    return markForbiddenWord(state, outcome, word, leftMs);
   });
 }
 

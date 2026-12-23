@@ -50,7 +50,7 @@ export type ForbiddenTurn = {
   results: { text: string; outcome: WordOutcome }[];
   /** Tempo que faltava quando a vez parou pela última vez. */
   leftMs: number;
-  /** `false` = descrevendo; `true` = tempo esgotado, conferindo as palavras (PRO-04). */
+  /** `false` = descrevendo; `true` = a vez acabou, conferindo as palavras (PRO-04). */
   over: boolean;
 };
 
@@ -91,16 +91,20 @@ export function beginForbiddenTurn(state: MatchState, word: ForbiddenWord): Matc
   return { ...withTurn(state, { word, results: [], leftMs, over: false }), undo: null };
 }
 
-/** PRO-03: registra a palavra atual e mostra a próxima. */
+/**
+ * PRO-03: registra a palavra atual e mostra a próxima. Sem próxima (dicionário esvaziado no meio
+ * da vez), a vez acaba e vai para a conferência.
+ */
 export function markForbiddenWord(
   state: MatchState,
   outcome: WordOutcome,
-  next: ForbiddenWord,
+  next: ForbiddenWord | null,
   leftMs: number,
 ): MatchState {
   const turn = state.proibida?.turn;
   if (state.status !== 'playing' || !turn || turn.over) return state;
   const results = [...turn.results, { text: turn.word.text, outcome }];
+  if (!next) return withTurn(state, { ...turn, results, leftMs, over: true });
   return withTurn(state, { ...turn, word: next, results, leftMs });
 }
 
@@ -141,10 +145,12 @@ export function forbiddenTurnPoints(game: ForbiddenGame): number {
   return count('hit') - (game.config.penalty ? count('foul') : 0);
 }
 
-/** A vez atual fecha a rodada? Cada time joga uma vez por rodada (PRO-02.1). */
-export function isLastForbiddenTurn(state: MatchState): boolean {
-  const played = state.turns.turnNumber - (state.roundStartTurn ?? 0) + 1;
-  return played >= state.turns.order.length;
+/**
+ * A vez atual fecha a rodada? Cada time joga uma vez por rodada (PRO-02.1), sempre na mesma
+ * ordem. Vale a posição na ordem, e não a conta das vezes, porque um time pode sair no meio.
+ */
+export function isLastForbiddenTurn({ turns }: MatchState): boolean {
+  return turns.current >= turns.order.length - 1;
 }
 
 /** A vez atual é a última da partida? */

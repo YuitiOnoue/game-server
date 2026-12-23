@@ -117,4 +117,41 @@ describe('Palavra proibida (PRO)', () => {
     // Sair alguém que não descreve não interrompe a vez.
     expect(removePlayerFromMatch(state, 4, 'Duda').proibida!.turn).not.toBeNull();
   });
+
+  it('quem sai durante a conferência não apaga a vez já jogada (PRO-05.3)', () => {
+    const without = removePlayerFromMatch(play(start(), ['hit']), 1, 'Ana');
+    const next = confirmForbiddenTurn(without);
+    expect(totals(next.score)).toEqual({ 't:0': 1, 't:1': 0 });
+    expect(currentTurn(next.turns).player).toBe(3);
+  });
+
+  it('time que acaba no meio da rodada não tira a vez dos outros (PRO-02.1)', () => {
+    const config = { ...DEFAULT_FORBIDDEN_CONFIG, rounds: 1 };
+    const created = createMatch({
+      config: forbiddenMatchConfig(config),
+      players: [1, 2, 3, 4, 5, 6],
+      teams: [
+        [1, 2],
+        [3, 4],
+        [5, 6],
+      ],
+      proibida: { config, turn: null },
+    });
+    if (!created.ok) throw new Error(created.error);
+    let state = confirmForbiddenTurn(play(created.match, ['hit']));
+    state = removePlayerFromMatch(removePlayerFromMatch(state, 1, 'Ana'), 2, 'Bia');
+    state = confirmForbiddenTurn(play(state, ['hit']));
+    expect(state.status).toBe('playing');
+    expect(currentTurn(state.turns)).toEqual({ team: 2, player: 5 });
+    expect(confirmForbiddenTurn(play(state, ['hit'])).status).toBe('finished');
+  });
+
+  it('sem próxima palavra, a vez vai para a conferência com o que já valeu (PRO-04.1)', () => {
+    const state = markForbiddenWord(beginForbiddenTurn(start(), word('p0')), 'hit', null, 5000);
+    expect(state.proibida!.turn).toMatchObject({
+      over: true,
+      leftMs: 5000,
+      results: [{ text: 'p0', outcome: 'hit' }],
+    });
+  });
 });

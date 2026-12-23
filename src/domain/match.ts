@@ -395,11 +395,14 @@ export function removePlayerFromMatch(
       : state.score;
   if (turns === state.turns && score === state.score) return state;
   const departed = name != null ? { ...state.departed, [playerId]: name } : state.departed;
-  // PRO-05.3: quem descrevia saiu, então a vez recomeça com o próximo do time.
-  const proibida =
-    state.proibida && currentTurn(turns).player !== matchTurn(state).player
-      ? { ...state.proibida, turn: null }
-      : state.proibida;
+  // PRO-05.3: quem descrevia saiu, então a vez recomeça com o próximo do time. Na conferência, a
+  // vez já foi jogada: os pontos continuam valendo, a não ser que o time tenha acabado.
+  const before = currentTurn(state.turns);
+  const after = currentTurn(turns);
+  const restart = state.proibida?.turn?.over
+    ? after.team !== before.team
+    : after.player !== before.player;
+  const proibida = state.proibida && restart ? { ...state.proibida, turn: null } : state.proibida;
   return {
     ...state,
     turns,

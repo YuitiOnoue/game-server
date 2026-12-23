@@ -35,15 +35,15 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 - PRO-03.6 **"Pausar"**, minimizar o app ou sair da tela para o tempo e esconde a palavra. "Continuar" segue de onde parou.
 
 ### PRO-04 — Conferir a vez
-- PRO-04.1 Com o tempo esgotado, a tela lista as palavras da vez. A que estava na tela entra como "Pulou".
+- PRO-04.1 Com o tempo esgotado, a tela lista as palavras da vez. A que estava na tela entra como "Pulou". Se o dicionário ficar sem palavras com proibidas no meio da vez, ela acaba e vai para a conferência.
 - PRO-04.2 O grupo corrige cada palavra entre "Acertou", "Pulou" e "Proibida".
 - PRO-04.3 O total da vez aparece no topo e muda com as correções.
 - PRO-04.4 **"Confirmar e passar a vez"** soma os pontos ao time e passa a vez. Quando todos os times jogaram, fecha a rodada.
 
 ### PRO-05 — Fim, desfazer e saída de jogador
 - PRO-05.1 Confirmar a última vez da última rodada encerra a partida e mostra o vencedor (ou o empate) e a colocação final (RF-05.9). "Jogar de novo" volta para a configuração. "Encerrar" termina antes, pelo placar ou sem vencedor (RF-05.11).
-- PRO-05.2 **"Desfazer"** volta a última vez confirmada para a conferência, inclusive depois do fim. Começar a vez seguinte apaga o desfazer.
-- PRO-05.3 O estado fica salvo a cada palavra (RF-01.6). Se quem descreve sai da sessão, a vez recomeça com o próximo do time. As outras entradas e saídas seguem o RF-01.7.
+- PRO-05.2 **"Desfazer"** volta a última vez confirmada para a conferência, inclusive depois do fim. Desfazer um "Encerrar" no meio da vez volta com ela pausada. Começar a vez seguinte apaga o desfazer.
+- PRO-05.3 O estado fica salvo a cada palavra (RF-01.6). Se quem descreve sai da sessão, a vez recomeça com o próximo do time; se sai durante a conferência, a vez continua valendo. As outras entradas e saídas seguem o RF-01.7.
 
 ## Fluxo de telas
 

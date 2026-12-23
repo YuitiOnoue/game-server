@@ -250,7 +250,15 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   for (const p of players) names[p.id] = p.name;
 
   if (state.status === 'finished') {
-    return <Fim sessionId={sessionId} matchId={matchId} state={state} />;
+    return (
+      <Fim
+        sessionId={sessionId}
+        matchId={matchId}
+        state={state}
+        // Desfazer o fim no meio de uma vez também volta pausado, sem mostrar a palavra.
+        onUndo={() => setRevealed(false)}
+      />
+    );
   }
   const props = { sessionId, matchId, state, game, names };
   if (!game.turn) {
@@ -556,7 +564,7 @@ function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn:
       <EvolucaoNoTopo sessionId={sessionId} matchId={matchId} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="subtitle" accessibilityRole="header">
-          Tempo esgotado!
+          {turn.leftMs > 0 ? 'Acabaram as palavras!' : 'Tempo esgotado!'}
         </ThemedText>
         <Notice
           tone="success"
@@ -601,10 +609,12 @@ function Fim({
   sessionId,
   matchId,
   state,
+  onUndo,
 }: {
   sessionId: number;
   matchId: number;
   state: MatchState;
+  onUndo: () => void;
 }) {
   const db = useDatabase();
   const [conflito, setConflito] = useState<number | null>(null);
@@ -616,6 +626,7 @@ function Fim({
     });
   const desfazer = () => {
     try {
+      onUndo();
       applyMatchAction(db, matchId, { type: 'undo' });
     } catch (error) {
       if (!(error instanceof MatchReopenConflict)) throw error;
