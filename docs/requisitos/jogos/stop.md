@@ -48,8 +48,11 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
    ──► última rodada ──► [Colocação final] ──► "Jogar de novo" / "Voltar ao menu"
 ```
 
+## Regras confirmadas
+
+- 2026-12-23 (Yuiti). O jogo segue a proposta da issue #129 com respostas no papel, pontos 10/5/0, categorias sugeridas e letras K, Q, W, X, Y e Z de fora por padrão.
+
 ## Itens em aberto
 
-1. As regras acima são a proposta da implementação da issue #129, a validar com o Yuiti: respostas no papel, pontos 10/5/0, categorias sugeridas e letras difíceis de fora.
-2. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
-3. Escrever as respostas no próprio celular, com a sala online (RF-14).
+1. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+2. Escrever as respostas no próprio celular, com a sala online (RF-14).
