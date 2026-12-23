@@ -108,7 +108,7 @@ export default function ProfileScreen() {
       <ConfirmDialog
         visible={confirmDelete}
         title="Excluir perfil?"
-        message={`"${profile.name}" sai da lista de perfis. As sessões e as partidas continuam salvas.`}
+        message={`"${profile.name}" sai da lista e perde as estatísticas. As sessões e as partidas continuam salvas.`}
         confirmLabel="Excluir"
         tone="danger"
         onConfirm={() => {

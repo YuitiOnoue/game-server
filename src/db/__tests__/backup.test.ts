@@ -165,6 +165,35 @@ describe('cópia de segurança (RF-15.9)', () => {
     expectRejected(file, /danificado/);
   });
 
+  it('restaura as Pérolas da partida e recusa frase com formato inválido (FRA-05.3)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const players = sessionPlayersQuery(source, sessionId)
+      .all()
+      .map(({ id, name }) => ({ id, name }));
+    const pearl = {
+      turnId: players[0].id,
+      turnName: players[0].name,
+      authorId: players[1].id,
+      authorName: players[1].name,
+      text: 'Bora lá',
+      votes: 2,
+      elapsedMs: 12_000,
+      guessed: true,
+    };
+    source
+      .insert(schema.phraseResults)
+      .values({ sessionId, players, pearls: [pearl] })
+      .run();
+    const file = exported(source);
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    expect(exported(target).tabelas.phrase_results).toEqual(file.tabelas.phrase_results);
+
+    file.tabelas.phrase_results[0].pearls = [{ ...pearl, votes: 'dois' }];
+    expectRejected(file, /danificado/);
+  });
+
   it('continua numerando depois dos dados importados', () => {
     const source = createTestDatabase();
     seed(source);
@@ -225,6 +254,7 @@ describe('cópia de segurança (RF-15.9)', () => {
     file.banco = 25;
     delete file.tabelas.qse_games;
     delete file.tabelas.phrase_games;
+    delete file.tabelas.phrase_results;
     delete file.tabelas.profiles;
     delete file.tabelas.player_profiles;
     for (const row of file.tabelas.dice_rolls) delete row.kind;

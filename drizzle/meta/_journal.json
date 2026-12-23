@@ -215,8 +215,15 @@
     {
       "idx": 30,
       "version": "6",
-      "when": 1797998882566,
-      "tag": "0030_profiles",
+      "when": 1797997424526,
+      "tag": "0030_perolas_da_partida",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1798000677714,
+      "tag": "0031_profiles",
       "breakpoints": true
     }
   ]

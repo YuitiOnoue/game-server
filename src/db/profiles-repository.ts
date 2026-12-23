@@ -73,6 +73,8 @@ export function relinkPlayer(
     // Perfil renomeado à mão pela tela Perfis: o nome da sessão não mexe mais nele.
     const curated = nameKey(current.name) !== nameKey(oldName);
     if (curated && !target) return;
+    // O perfil do nome novo já é de outra pessoa presente: cada um fica com o seu.
+    if (target && sessionProfileIds(tx, sessionId).includes(target.id)) return;
     const session = tx.select().from(sessions).where(eq(sessions.id, sessionId)).get();
     const links = tx
       .select()
@@ -80,13 +82,24 @@ export function relinkPlayer(
       .where(eq(playerProfiles.profileId, current.id))
       .all();
     const onlyHere =
-      !curated && links.length === 1 && !!session && current.createdAt >= session.createdAt;
-    if (onlyHere && !target) {
-      tx.update(profiles).set({ name: newName }).where(eq(profiles.id, current.id)).run();
+      !curated &&
+      links.every((l) => l.sessionId === sessionId) &&
+      !!session &&
+      current.createdAt >= session.createdAt;
+    if (onlyHere) {
+      if (!target) {
+        tx.update(profiles).set({ name: newName }).where(eq(profiles.id, current.id)).run();
+        return;
+      }
+      // Leva junto quem saiu e voltou à sessão: são dois jogadores da mesma pessoa.
+      tx.update(playerProfiles)
+        .set({ profileId: target.id })
+        .where(eq(playerProfiles.profileId, current.id))
+        .run();
+      tx.delete(profiles).where(eq(profiles.id, current.id)).run();
       return;
     }
     tx.delete(playerProfiles).where(eq(playerProfiles.playerId, playerId)).run();
-    if (onlyHere) tx.delete(profiles).where(eq(profiles.id, current.id)).run();
   }
   linkPlayer(tx, sessionId, { id: playerId, name: newName });
 }
