@@ -16,11 +16,39 @@ async function write(page: Page, author: string) {
   await button(page, 'Enviar itens').click();
 }
 
-/** Toca nos itens do autor pela numeração, na ordem dada. */
+/** Alça do item, pelo número que o autor deu. */
+const handle = (page: Page, n: number) =>
+  page.getByLabel(new RegExp(`^\\S+ ${n}, \\dº lugar$`)).filter({ visible: true });
+
+/** Espera a animação: os cinco itens parados, um embaixo do outro, com o mesmo espaço. */
+async function settled(page: Page) {
+  const gaps = async () => {
+    const boxes = await page
+      .getByLabel(/, \dº lugar$/)
+      .filter({ visible: true })
+      .evaluateAll((all) => all.map((el) => el.getBoundingClientRect().y));
+    const ys = boxes.sort((a, b) => a - b);
+    return ys.slice(1).map((y, i) => Math.round(y - ys[i]));
+  };
+  await expect.poll(gaps).toEqual([72, 72, 72, 72]);
+}
+
+/** Arrasta cada item do autor para a sua posição, na ordem dada. */
 async function order(page: Page, places: number[], submit: string) {
-  await expect(button(page, submit)).toBeDisabled();
-  for (const n of places) {
-    await page.getByRole('button', { name: new RegExp(`^\\S+ ${n}, sem posição$`) }).click();
+  await settled(page);
+  for (const [i, n] of places.entries()) {
+    const place = `${i + 1}º lugar`;
+    const target = page.getByLabel(new RegExp(`, ${place}$`)).filter({ visible: true });
+    await handle(page, n).scrollIntoViewIfNeeded();
+    const from = (await handle(page, n).boundingBox())!;
+    const to = (await target.boundingBox())!;
+    const x = from.x + from.width / 2;
+    await page.mouse.move(x, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, to.y + to.height / 2, { steps: 8 });
+    await page.mouse.up();
+    await expect(handle(page, n)).toHaveAccessibleName(new RegExp(`, ${place}$`));
+    await settled(page);
   }
   await button(page, submit).click();
 }
@@ -81,7 +109,13 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await expect(bruno.getByLabel(/^Tempo restante:/)).toBeVisible();
   // RF-14.9: recarregar no meio mantém a vez nos dois aparelhos.
   await bruno.reload();
-  await expect(bruno.getByText('Qual é o top 5 de Ana?')).toBeVisible();
+  await expect(bruno.getByRole('heading', { name: /^O top 5 de/ })).toBeVisible();
+  // Pelo teclado, as setas movem o item, uma posição por vez (TOP-03.1).
+  await handle(bruno, 3).focus();
+  for (let i = 0; i < 4; i++) await bruno.keyboard.press('ArrowUp');
+  await expect(handle(bruno, 3)).toHaveAccessibleName(/, 1º lugar$/);
+  await bruno.keyboard.press('ArrowDown');
+  await expect(handle(bruno, 3)).toHaveAccessibleName(/, 2º lugar$/);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Carla' })).toBeVisible();
   await swipe(page);
@@ -123,6 +157,6 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await points(bruno, '2º Bruno', '10 pontos');
   await button(page, 'Desfazer').click();
   await button(page, 'Próxima vez').click();
-  await expect(bruno.getByText('Qual é o top 5 de Carla?')).toBeVisible();
+  await expect(bruno.getByRole('heading', { name: /^O top 5 de.*Carla$/ })).toBeVisible();
   await context.close();
 });
