@@ -61,3 +61,11 @@ export async function openAppList(page: Page, name: 'Presets' | 'Dicionário' | 
   await openMenuTab(page, 'Ferramentas');
   await page.getByRole('button', { name, exact: true }).filter({ visible: true }).click();
 }
+
+/** "Desfazer" do topo dos jogos: o ícone abre a confirmação, que diz o que será desfeito (RF-11.3). */
+export async function undoMove(page: Page, label: string) {
+  await page.getByRole('button', { name: label, exact: true }).filter({ visible: true }).click();
+  const dialog = page.getByRole('alert', { name: `${label}?` });
+  await dialog.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}

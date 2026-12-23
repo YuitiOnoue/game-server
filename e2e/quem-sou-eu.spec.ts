@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, visibleText, undoMove } from './helpers';
 
 import { swipe } from './swipe';
 
@@ -66,7 +66,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await vezDe(page, 'Ana');
 
   // Desfazer volta o acerto de Caio (QSE-06.2).
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer acerto');
   await vezDe(page, 'Caio');
   await button(page, 'Acertou').click();
 

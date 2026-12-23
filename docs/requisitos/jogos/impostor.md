@@ -94,7 +94,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - "Fulano (impostor) acertou a palavra";
   - "O impostor escapou da votação" (rodada única);
   - "O grupo encerrou sem pegar o impostor" (dinâmica, IMP-01.10).
-- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?".
+- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?". Durante a rodada, é um ícone no topo com confirmação (RF-11.3); nas telas de eliminação e de resultado, um botão com texto.
 - IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
 - IMP-06.6 *(rodada única)* Depois da primeira votação o jogo acaba:
   - eliminado **era o impostor**: os inocentes vencem, a menos que ele acerte a palavra (IMP-05.4);

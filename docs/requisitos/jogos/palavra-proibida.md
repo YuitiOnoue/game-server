@@ -42,7 +42,7 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 
 ### PRO-05 — Fim, desfazer e saída de jogador
 - PRO-05.1 Confirmar a última vez da última rodada encerra a partida e mostra o vencedor (ou o empate) e a colocação final (RF-05.9). "Jogar de novo" volta para a configuração. "Encerrar", ícone no topo, termina antes, pelo placar ou sem vencedor (RF-05.11).
-- PRO-05.2 **"Desfazer"** volta a última vez confirmada para a conferência, inclusive depois do fim. Desfazer um "Encerrar" no meio da vez volta com ela pausada. Começar a vez seguinte apaga o desfazer.
+- PRO-05.2 **"Desfazer"** volta a última vez confirmada para a conferência, inclusive depois do fim. Desfazer um "Encerrar" no meio da vez volta com ela pausada. Começar a vez seguinte apaga o desfazer. Durante o jogo, pede confirmação (RF-11.3).
 - PRO-05.3 O estado fica salvo a cada palavra (RF-01.6). Se quem descreve sai da sessão, a vez recomeça com o próximo do time; se sai durante a conferência, a vez continua valendo. As outras entradas e saídas seguem o RF-01.7.
 
 ## Fluxo de telas

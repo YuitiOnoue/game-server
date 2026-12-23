@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, visibleText, undoMove } from './helpers';
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -45,7 +45,7 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
     await button(page, 'Rodadas').click();
     await expect(page.getByLabel('Ana: apostou 2, rounds feitos 1, vidas −1')).toBeVisible();
     await page.goBack();
-    await button(page, 'Desfazer').click();
+    await undoMove(page, 'Desfazer fim da rodada');
     await expect(value(page, 'vidas de Ana')).toHaveText('5');
     await expect(value(page, 'aposta de Ana')).toHaveText('2');
   });
@@ -90,7 +90,7 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
     await expect(value(page, 'vidas de Bia')).toHaveText('1');
 
     // Desfazer volta o fechamento (FOD-05).
-    await button(page, 'Desfazer').click();
+    await undoMove(page, 'Desfazer fim da rodada');
     await expect(
       page.getByLabel('Rodada 1', { exact: true }).filter({ visible: true }),
     ).toBeVisible();

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -75,7 +75,7 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await score(page, 'Bia: 5 pontos');
 
   // STP-04.2: desfazer volta para a conferência.
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer fim da rodada');
   await expect(page.getByRole('radio', { name: 'Bia: 0 pontos' })).toBeChecked();
   await button(page, 'Fechar rodada').click();
 

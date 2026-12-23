@@ -41,6 +41,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 
 ### FOD-05 — Desfazer
 - FOD-05.1 Desfaz a **última ação** do jogo: um toque em − ou +, ou um "Fechar rodada" (que volta as vidas, apostas, histórico e rodada como estavam antes do fechamento). Um nível só, como no RF-11.2.
+- FOD-05.2 A confirmação (RF-11.3) diz o que será desfeito: o fim da rodada ou o ajuste nas vidas ou na aposta de um jogador.
 
 ### FOD-06 — Salvar e encerrar
 - FOD-06.1 O jogo em andamento fica salvo na sessão e volta igual ao reabrir o app (RF-01.6).
@@ -55,7 +56,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
    ├─ "Fechar rodada" ──► apuração (automático) ou direto (manual) ──► guarda a rodada, zera apostas, rodada + 1
    ├─ "Ajustes" ──► diálogo de contabilização manual/automática
    ├─ ícone de tabela no topo ──► [Rodadas] (tabela)
-   ├─ "Desfazer" (rodapé)
+   ├─ "Desfazer" (ícone no topo) ──► confirmação
    └─ "Encerrar Fodinha" (ícone no topo) ──► confirmação ──► [Menu principal]
 ```
 

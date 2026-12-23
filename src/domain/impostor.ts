@@ -581,6 +581,15 @@ export function canUndo(game: ImpostorGame): boolean {
   return !!game.previous;
 }
 
+/** O que o "Desfazer" da rodada vai desfazer (IMP-06.4), comparando com o estado guardado. */
+export function undoLabel(game: ImpostorGame): string {
+  if (!game.previous) return 'Desfazer';
+  if (game.previous.phase === 'guess') return 'Desfazer resposta do palpite';
+  return game.previous.eliminated.length !== game.eliminated.length
+    ? 'Desfazer eliminação'
+    : 'Desfazer votação';
+}
+
 export function applyVote(
   game: ImpostorGame,
   eliminatedId: PlayerId | null,
