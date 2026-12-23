@@ -1,9 +1,11 @@
 import {
   copyName,
   gameOptions,
+  presetLabel,
   CUSTOM,
   IMPOSTOR,
   FODINHA,
+  QUEM_SOU_EU,
   FODINHA_PRESET_QR_PREFIX,
   DEFAULT_FODINHA_PRESET,
   decodePresetShare,
@@ -197,7 +199,7 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     const place = { ...EXAMPLE_PRESETS[4], id: 42, hidden: !local };
     const options = gameOptions(
       [place],
-      new Set([FODINHA, ...(impostor ? [] : ([IMPOSTOR] as const))]),
+      new Set([FODINHA, QUEM_SOU_EU, ...(impostor ? [] : ([IMPOSTOR] as const))]),
       4,
       false,
     );
@@ -211,7 +213,7 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
       config: { ...DEFAULT_PRESET_CONFIG, fodinha: DEFAULT_FODINHA_PRESET },
     };
     const list = (players: number, active = false) =>
-      gameOptions([preset], new Set([IMPOSTOR]), players, active);
+      gameOptions([preset], new Set([IMPOSTOR, QUEM_SOU_EU]), players, active);
     const free = { value: CUSTOM, label: 'Partida livre' };
     expect(list(1)).toEqual([free]);
     expect(list(2)).toEqual([
@@ -220,6 +222,14 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
       { value: FODINHA, label: 'Fodinha' },
     ]);
     expect(list(2, true)).toEqual([free, { value: FODINHA, label: 'Fodinha' }]);
+  });
+  it('oferece o Quem sou eu? com 2 ou mais jogadores, se não estiver oculto (QSE-01.1)', () => {
+    const labels = (players: number, hidden: (typeof FODINHA | typeof QUEM_SOU_EU)[] = []) =>
+      gameOptions([], new Set(hidden), players, false).map((o) => o.label);
+    expect(labels(1)).toEqual(['Partida livre']);
+    expect(labels(2)).toEqual(['Partida livre', 'Fodinha', 'Quem sou eu?']);
+    expect(labels(2, [QUEM_SOU_EU])).toEqual(['Partida livre', 'Fodinha']);
+    expect(presetLabel('quem sou eu?')).toBe('quem sou eu? (preset)');
   });
 });
 describe('preset da Fodinha (RF-10.12)', () => {

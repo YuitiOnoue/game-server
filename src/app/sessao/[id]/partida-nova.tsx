@@ -9,6 +9,7 @@ import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { MatchConfigForm } from '@/components/match-config-form';
 import { PrimaryButton } from '@/components/primary-button';
+import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -32,6 +33,7 @@ import {
 } from '@/db/matches-repository';
 import { phraseGameQuery, startPhraseGame } from '@/db/phrase-game-repository';
 import { createPreset, listPresets, updatePreset, hiddenGames } from '@/db/presets-repository';
+import { qseGameQuery } from '@/db/qse-repository';
 import {
   appSettings,
   fodinhaGames,
@@ -40,6 +42,7 @@ import {
   phraseGames,
   players as playersTable,
   presets as presetsTable,
+  qseGames,
 } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
@@ -52,6 +55,7 @@ import {
   CUSTOM,
   IMPOSTOR,
   FODINHA,
+  QUEM_SOU_EU,
   gameOptions,
   DEFAULT_FODINHA_PRESET,
   DEFAULT_PRESET_CONFIG,
@@ -96,6 +100,12 @@ export default function NewMatchScreen() {
     [fodinhaGames],
     sessionId,
   );
+  const activeQse = useDbQuery(
+    () => qseGameQuery(db, sessionId).get() ?? null,
+    [qseGames],
+    sessionId,
+  );
+  const qseSetup = useQseSetup(sessionId);
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const options = gameOptions(presetList, hidden, players.length, !!activeFodinha);
   const sala = useSalaHost();
@@ -148,7 +158,7 @@ export default function NewMatchScreen() {
       setFodinha(preset?.config.fodinha ?? DEFAULT_FODINHA_PRESET);
       return;
     }
-    if (value === IMPOSTOR || value === PHRASE_GAME) return;
+    if (value === IMPOSTOR || value === PHRASE_GAME || value === QUEM_SOU_EU) return;
     // Preset do Impostor (RF-10.9): a configuração vai para o ImpostorSetup.
     if (preset?.config.impostor) return;
     if (!preset) {
@@ -164,6 +174,7 @@ export default function NewMatchScreen() {
   // RF-10.9: preset do Impostor escolhido (ex.: Local secreto, LOC-09).
   const impostorPreset = presetList.find((p) => p.id === presetId && p.config.impostor);
   const fodinhaPreset = presetList.find((p) => p.id === presetId && p.config.fodinha);
+  const isQse = presetId === QUEM_SOU_EU;
   const isFodinha = presetId === FODINHA || !!fodinhaPreset;
   const savedFodinha = fodinhaPreset?.config.fodinha;
   const fodinhaChanged =
@@ -265,6 +276,12 @@ export default function NewMatchScreen() {
     }
   };
 
+  const openQse = () =>
+    router.replace({
+      pathname: '/sessao/[id]/quem-sou-eu',
+      params: { id: String(sessionId) },
+    });
+
   const openPhraseGame = () => {
     const current = salaHost.getSnapshot();
     if (current.fase !== 'aberta' || current.sessionId !== sessionId) return;
@@ -319,6 +336,12 @@ export default function NewMatchScreen() {
           {isPhraseGame ? (
             <ThemedText type="small" themeColor="textSecondary">
               O grupo escreve e escolhe uma frase para o jogador da vez adivinhar com dicas faladas.
+            </ThemedText>
+          ) : isQse ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {activeQse
+                ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
+                : `${QSE_RULES} O jogo não entra no placar nem no ranking.`}
             </ThemedText>
           ) : isFodinha ? (
             <>
@@ -381,6 +404,20 @@ export default function NewMatchScreen() {
               onPress={openPhraseGame}
             />
           </>
+        ) : isQse ? (
+          activeQse ? (
+            <PrimaryButton
+              label="Continuar Quem sou eu?"
+              icon="play-circle-outline"
+              onPress={openQse}
+            />
+          ) : (
+            <>
+              {/* QSE-01: as mesmas opções do "Jogar de novo". */}
+              <QseSetupFields setup={qseSetup} />
+              <QseStartButton setup={qseSetup} onStarted={openQse} />
+            </>
+          )
         ) : isFodinha ? (
           <>
             {presetNotice && <ThemedText accessibilityRole="alert">{presetNotice}</ThemedText>}

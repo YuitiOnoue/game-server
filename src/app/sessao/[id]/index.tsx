@@ -257,6 +257,14 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/fodinha')}
                 />
               )}
+              {/* O Quem sou eu? também começa pela Nova partida (QSE-01.1). */}
+              {activeQse && (
+                <PrimaryButton
+                  label="Continuar Quem sou eu?"
+                  icon="account-question-outline"
+                  onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
+                />
+              )}
               <PrimaryButton
                 label="Nova partida"
                 icon="cards-playing-outline"
@@ -281,14 +289,6 @@ export default function SessionMenuScreen() {
                   label="Stop"
                   icon="alphabetical-variant"
                   onPress={() => goTo('/sessao/[id]/stop')}
-                />
-              )}
-              {/* QSE-01.1: com 2 ou mais jogadores; o jogo em andamento continua daqui. */}
-              {(activeQse || players.length >= 2) && (
-                <PrimaryButton
-                  label={activeQse ? 'Continuar Quem sou eu?' : 'Quem sou eu?'}
-                  icon="account-question-outline"
-                  onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
                 />
               )}
               {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}

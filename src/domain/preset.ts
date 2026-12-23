@@ -22,6 +22,7 @@ import {
   type ImpostorPresetConfig,
 } from './impostor';
 import type { MatchConfig } from './match';
+import { canOfferQse } from './quem-sou-eu';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
 import { ORDER_VIEWS } from './turns';
@@ -73,10 +74,13 @@ export function presetKindOf(config: Pick<PresetConfig, 'impostor' | 'fodinha'>)
 export const CUSTOM = 0;
 export const IMPOSTOR = -1;
 export const FODINHA = -2;
+// -3 é "Adivinhe a frase", que só aparece com a sala online (FRA-01.1).
+export const QUEM_SOU_EU = -4;
 const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
 export const BUILT_IN_GAMES = [
   { value: IMPOSTOR, label: 'Impostor' },
   { value: FODINHA, label: 'Fodinha' },
+  { value: QUEM_SOU_EU, label: 'Quem sou eu?' },
 ] as const;
 export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
 
@@ -96,7 +100,8 @@ export function gameOptions(
     ({ value }) =>
       !hidden.has(value) &&
       (value !== IMPOSTOR || canOfferImpostor(players)) &&
-      (value !== FODINHA || canOfferFodinha(players)),
+      (value !== FODINHA || canOfferFodinha(players)) &&
+      (value !== QUEM_SOU_EU || canOfferQse(players)),
   );
   const available = presets.filter(
     ({ hidden, config }) =>
