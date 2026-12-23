@@ -45,7 +45,7 @@ export default defineConfig({
       timeout: 300_000,
       env: { CI: '1', EXPO_OFFLINE: '1' },
     },
-    // Sala do modo online (RF-14) no runtime local da Cloudflare: só o e2e/sala.spec.ts usa.
+    // Sala do modo online (RF-14) no runtime local da Cloudflare: usada pelos testes do modo online.
     {
       command: `node -e "require('fs').mkdirSync('dist',{recursive:true})" && npx wrangler dev --port ${SALA_PORT} --ip 127.0.0.1 --var SEM_LIMITE:1`,
       url: `http://127.0.0.1:${SALA_PORT}/api/sala`,
