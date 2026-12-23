@@ -89,8 +89,8 @@ export default function SessionPlayersScreen() {
   const newcomerMatches = activeMatches
     .map(newcomerQuestions)
     .filter((m) => m.askTeam || m.askPoints);
-  // "Por colocação" usa a última partida encerrada (RF-01.12).
-  const hasFinishedMatch = useDbQuery(
+  // "Por colocação" usa a última partida encerrada com colocação (RF-01.12).
+  const hasPlacement = useDbQuery(
     () => lastMatchWithPlacementQuery(db, sessionId).get() !== undefined,
     [matches],
     sessionId,
@@ -250,13 +250,13 @@ export default function SessionPlayersScreen() {
                     iconPosition="top"
                     size="medium"
                     style={styles.sortButton}
-                    disabled={option.value === 'placement' && !hasFinishedMatch}
+                    disabled={option.value === 'placement' && !hasPlacement}
                     onPress={() => run(() => sortSessionPlayers(db, sessionId, option.value))}
                   />
                 ))}
               </View>
               <ThemedText type="small" themeColor="textSecondary">
-                {hasFinishedMatch
+                {hasPlacement
                   ? 'Por colocação usa a última partida com colocação.'
                   : 'Por colocação fica disponível depois que uma partida tiver colocação.'}
                 {activeMatches.length > 0

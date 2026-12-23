@@ -2,8 +2,6 @@
 
 App mobile em Expo/React Native, com interface e docs em português (PT-BR). Funciona 100% offline no passa e repassa e tem um modo online opcional (RF-14). Estas regras valem para pessoas e agentes de IA (Claude e Codex trabalham aqui ao mesmo tempo). O Codex lê este arquivo direto; o `CLAUDE.md` só importa este arquivo, então não escreva regras no `CLAUDE.md`.
 
-**Assinatura de commits:** todo commit do `game-server` precisa de assinatura verificada, inclusive nas branches de PR. Ao publicar via GitHub, use um fluxo que assine o commit, como `createCommitOnBranch` pela API GraphQL. Confira o selo `Verified` de todos os commits na aba Commits antes de considerar a PR pronta.
-
 ## Documentação
 
 A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/README.md` (índice e registro de IDs), leia o `geral.md` e depois o arquivo da funcionalidade (`funcionalidades/`) ou do jogo (`jogos/`) em que vai trabalhar.
@@ -62,6 +60,7 @@ Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 - **Migração do banco:** o número sai do `drizzle/meta/_journal.json`. Se a `main` ganhou uma migração depois que você gerou a sua, apague a sua (o `.sql`, o snapshot, a entrada no `_journal.json` e o import em `drizzle/migrations.js`), faça merge da `main` e rode `npm run db:generate` de novo. Nunca deixe duas migrações com o mesmo número.
 - **ID de requisito novo:** se outro PR entrou na `main` com o mesmo número, troque o ID do seu PR (ele ainda não existe na `main`) para o maior + 1. `npm run check:docs` acusa o ID repetido.
 - **Decisões ficam nos docs**, em "Regras confirmadas", e não na memória ou nas notas de um agente: o outro agente não as vê.
+- **Assinatura de commits:** todo commit do `game-server` precisa de assinatura verificada, inclusive nas branches de PR. Ao publicar via GitHub, use um fluxo que assine o commit, como `createCommitOnBranch` pela API GraphQL. Confira o selo `Verified` de todos os commits na aba Commits antes de considerar a PR pronta.
 
 ## Review guidelines
 
