@@ -15,7 +15,6 @@ import {
   PRESET_QR_PREFIX,
   IMPOSTOR_PRESET_QR_PREFIX,
   presetKindOf,
-  sameMatchConfig,
   presetForGame,
   validatePresetName,
   type PresetConfig,
@@ -94,16 +93,6 @@ describe('presets (RF-10)', () => {
     expect(presetKindOf(EXAMPLE_PRESETS[0].config)).toBe('match');
     // RF-03.8: o Truco não controla turnos.
     expect(EXAMPLE_PRESETS[0].config.match.turnUnit).toBe('none');
-  });
-});
-
-describe('mudanças em relação ao preset (RF-10.11)', () => {
-  it('compara a configuração sem contar a ordem dos atalhos', () => {
-    const base = { ...EXAMPLE_PRESETS[2].config.match, shortcuts: ['dados', 'roleta'] as const };
-    const a = { ...base, shortcuts: [...base.shortcuts] };
-    expect(sameMatchConfig(a, { ...base, shortcuts: ['roleta', 'dados'] })).toBe(true);
-    expect(sameMatchConfig(a, { ...base, shortcuts: ['dados'] })).toBe(false);
-    expect(sameMatchConfig(a, { ...a, turnUnit: 'team' })).toBe(false);
   });
 });
 

@@ -109,3 +109,26 @@ test('RF-19.5: com um Impostor em andamento, a campainha online espera a partida
   await expect(page.getByText(/^Impostor está em andamento na sala\./)).toBeVisible();
   await expect(button(page, 'Apertar a campainha')).toHaveCount(0);
 });
+
+test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo acabar', async ({
+  page,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Um jogo por vez', ['Ana', 'Bia', 'Caio']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Quem sou eu?').click();
+  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await button(page, 'Começar Quem sou eu?').click();
+  await expect(button(page, 'Encerrar')).toBeVisible();
+  await page.goBack();
+  await openMenuTab(page, 'Ferramentas');
+  await button(page, 'Campainha online').click();
+  await expect(page.getByText(/^Quem sou eu\? está em andamento na sala\./)).toBeVisible();
+  await expect(button(page, 'Apertar a campainha')).toHaveCount(0);
+});

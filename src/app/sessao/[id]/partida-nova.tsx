@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -7,18 +7,19 @@ import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { ImpostorSetup } from '@/components/impostor/setup';
-import {
-  configFromForm,
-  endValueOf,
-  formFromConfig,
-  MatchConfigForm,
-  type MatchForm,
-} from '@/components/match-config-form';
+import { MatchConfigForm } from '@/components/match-config-form';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import {
+  configFromForm,
+  endValueOf,
+  formFromConfig,
+  matchFormSnapshot,
+  type MatchForm,
+} from '@/domain/match-form';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
@@ -57,7 +58,6 @@ import {
   FREE_MATCH_CONFIG,
   MAX_PRESET_NAME,
   presetNameErrorMessage,
-  sameMatchConfig,
 } from '@/domain/preset';
 import { hasTurns } from '@/domain/turns';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
@@ -212,13 +212,15 @@ export default function NewMatchScreen() {
   const matchPreset = presetList.find(
     (p) => p.id === presetId && !p.config.impostor && !p.config.fodinha,
   );
+  const original = matchPreset?.config;
+  const originalSnapshot = useMemo(
+    () =>
+      original && JSON.stringify(matchFormSnapshot(formFromConfig(original.match, original.order))),
+    [original],
+  );
   const presetChanged =
-    !!matchPreset &&
-    (form.order !== matchPreset.config.order ||
-      !sameMatchConfig(
-        configFromForm(formFromConfig(matchPreset.config.match, matchPreset.config.order)),
-        config,
-      ));
+    originalSnapshot !== undefined &&
+    originalSnapshot !== JSON.stringify(matchFormSnapshot(form, config));
 
   const saveToPreset = () => {
     if (!matchPreset) return;

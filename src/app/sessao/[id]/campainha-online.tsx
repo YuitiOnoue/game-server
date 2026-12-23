@@ -14,7 +14,8 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
-import { impostorGames, phraseGames, players as playersTable } from '@/db/schema';
+import { qseGameQuery } from '@/db/qse-repository';
+import { impostorGames, phraseGames, players as playersTable, qseGames } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useCampainhaOnline } from '@/hooks/use-campainha-online';
@@ -47,11 +48,14 @@ export default function CampainhaOnlineScreen() {
     [impostorGames],
     sessionId,
   );
+  const qse = useDbQuery(() => qseGameQuery(db, sessionId).get(), [qseGames], sessionId);
   const outroJogo = impostor
     ? 'Impostor'
     : sala && frase?.roomCode === sala.codigo && frase.state.hostId === sala.hostId
       ? 'Adivinhe a frase'
-      : null;
+      : qse && qse.state.phase !== 'fim'
+        ? 'Quem sou eu?'
+        : null;
 
   const { tela, apertar, zerar } = useCampainhaOnline(
     sessionId,

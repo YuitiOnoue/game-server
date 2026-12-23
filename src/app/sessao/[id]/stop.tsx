@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
@@ -278,7 +278,6 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
 
   return (
     <>
-      <EvolucaoNoTopo sessionId={sessionId} matchId={matchId} />
       {state.status === 'playing' && <KeepAwake />}
       {state.status === 'finished' ? (
         // Desfazer o fim no meio da escrita volta com o tempo parado, como ao reabrir a tela.
@@ -291,28 +290,6 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
         <Conferir {...props} round={game.round} />
       )}
     </>
-  );
-}
-
-/** Ícone da evolução do placar (RF-05.10). */
-function EvolucaoNoTopo({ sessionId, matchId }: { sessionId: number; matchId: number }) {
-  return (
-    <Stack.Screen
-      options={{
-        headerRight: () => (
-          <HeaderIconButton
-            icon="chart-line"
-            accessibilityLabel="Ver evolução do placar"
-            onPress={() =>
-              router.push({
-                pathname: '/sessao/[id]/partida-evolucao',
-                params: { id: String(sessionId), matchId: String(matchId) },
-              })
-            }
-          />
-        ),
-      }}
-    />
   );
 }
 
@@ -345,8 +322,8 @@ function Placar({ state, names, colors }: FaseProps) {
   );
 }
 
-/** Desfazer e Encerrar, em botões médios (guia de interface, T4). */
-function Controles({ matchId, state }: { matchId: number; state: MatchState }) {
+/** Desfazer, em botão médio, e os ícones do cabeçalho (guia de interface, T4). */
+function Controles({ sessionId, matchId, state }: FaseProps) {
   const db = useDatabase();
   const [confirmar, setConfirmar] = useState(false);
   const encerrar = (stopped: boolean) => {
@@ -355,25 +332,15 @@ function Controles({ matchId, state }: { matchId: number; state: MatchState }) {
   };
   return (
     <>
-      <View style={styles.row}>
-        <PrimaryButton
-          label="Desfazer"
-          variant="secondary"
-          size="medium"
-          icon={ACTION_ICONS.desfazer}
-          style={styles.flex}
-          disabled={!state.undo}
-          onPress={() => applyMatchAction(db, matchId, { type: 'undo' })}
-        />
-        <PrimaryButton
-          label="Encerrar"
-          variant="danger"
-          size="medium"
-          icon={ACTION_ICONS.encerrar}
-          style={styles.flex}
-          onPress={() => setConfirmar(true)}
-        />
-      </View>
+      <GameHeader onEnd={() => setConfirmar(true)} consult={scoreTimeline(sessionId, matchId)} />
+      <PrimaryButton
+        label="Desfazer"
+        variant="secondary"
+        size="medium"
+        icon={ACTION_ICONS.desfazer}
+        disabled={!state.undo}
+        onPress={() => applyMatchAction(db, matchId, { type: 'undo' })}
+      />
       <ConfirmDialog
         visible={confirmar}
         title="Encerrar partida?"
@@ -402,7 +369,7 @@ const rodada = (state: MatchState, game: StopGame) =>
 
 /** STP-02.1: entre as rodadas, o placar e o sorteio da letra. */
 function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
-  const { matchId, state, game } = props;
+  const { state, game } = props;
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
@@ -420,7 +387,7 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
         )}
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
+        <Controles {...props} />
         <PrimaryButton label="Sortear letra" icon="alphabetical-variant" onPress={onDraw} />
       </ScreenFooter>
     </>
@@ -429,13 +396,12 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
 
 /** STP-02: a letra em tamanho grande, as categorias e o tempo. */
 function Escrever({
-  matchId,
-  state,
-  game,
   round,
   autoStart,
   onDraw,
+  ...props
 }: FaseProps & { round: StopRound; autoStart: boolean; onDraw: () => void }) {
+  const { matchId, state, game } = props;
   const db = useDatabase();
   const theme = useTheme();
   return (
@@ -471,7 +437,7 @@ function Escrever({
         />
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
+        <Controles {...props} />
         <PrimaryButton
           label="Stop!"
           icon="hand-back-left-outline"
@@ -483,14 +449,8 @@ function Escrever({
 }
 
 /** STP-03: uma categoria por vez, com os pontos de cada jogador. */
-function Conferir({
-  matchId,
-  state,
-  game,
-  round,
-  names,
-  colors,
-}: FaseProps & { round: StopRound }) {
+function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
+  const { matchId, state, game, names, colors } = props;
   const db = useDatabase();
   const theme = useTheme();
   const index = round.category;
@@ -542,7 +502,7 @@ function Conferir({
         )}
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
+        <Controles {...props} />
         <PrimaryButton
           label={
             !last
@@ -583,6 +543,7 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
   };
   return (
     <>
+      <GameHeader consult={scoreTimeline(sessionId, matchId)} />
       <ScrollView contentContainerStyle={styles.content}>
         <Notice
           tone="success"

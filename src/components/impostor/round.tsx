@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { GameHeader } from '@/components/game-header';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PlayerChips } from '@/components/player-chips';
@@ -83,6 +84,7 @@ export function Round(props: RoundProps) {
         )}
         <RoundStage {...props} stage={stage} setStage={setStage} />
       </ScrollView>
+      {tips && <GameHeader endLabel="Encerrar partida" onEnd={props.onEndGame} />}
       {tips && <RoundFooter {...props} setStage={setStage} />}
     </>
   );
@@ -244,36 +246,24 @@ function RoundStage({
   );
 }
 
-/** Rodapé da rodada de dicas (T4): Desfazer + Encerrar e, embaixo, Fechar rodada. */
+/** Rodapé da rodada de dicas (T4): Desfazer e, embaixo, Fechar rodada. */
 function RoundFooter({
   game,
-  onEndGame,
   onStartClosedVote,
   onUndo,
   setStage,
 }: RoundProps & { setStage: (stage: Stage) => void }) {
   return (
     <ScreenFooter>
-      <View style={styles.footerRow}>
-        {canUndo(game) && (
-          <PrimaryButton
-            icon={ACTION_ICONS.desfazer}
-            label="Desfazer eliminação"
-            variant="secondary"
-            size="medium"
-            style={styles.grow}
-            onPress={onUndo}
-          />
-        )}
+      {canUndo(game) && (
         <PrimaryButton
-          icon={ACTION_ICONS.encerrar}
-          label="Encerrar partida"
-          variant="danger"
+          icon={ACTION_ICONS.desfazer}
+          label="Desfazer eliminação"
+          variant="secondary"
           size="medium"
-          style={styles.grow}
-          onPress={onEndGame}
+          onPress={onUndo}
         />
-      </View>
+      )}
       <PrimaryButton
         icon="check-circle-outline"
         label="Fechar rodada"
@@ -292,13 +282,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  grow: {
-    flex: 1,
   },
   hidden: {
     display: 'none',

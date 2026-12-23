@@ -10,7 +10,7 @@ Toda tela tem três faixas:
 
 | Faixa | O que vai nela | Como fazer |
 |---|---|---|
-| **Cabeçalho** | Seta de voltar, título de até 3 palavras e até 2 ícones de consulta à direita | `Stack.Screen`; ícone com `HeaderIconButton` |
+| **Cabeçalho** | Seta de voltar, título de até 3 palavras e até 2 ícones à direita (consulta e, nos jogos, Encerrar) | `Stack.Screen`; ícone com `HeaderIconButton` |
 | **Corpo** | O conteúdo, rolável, com largura máxima | `ScrollView` com `...ScreenContent` no `contentContainerStyle` |
 | **Rodapé fixo** (opcional) | A ação principal, ao alcance do polegar, e no máximo uma linha de ações médias | `ScreenFooter` |
 
@@ -43,16 +43,16 @@ Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Ad
 
 - **Cabeçalho:** o que se edita (ex.: "Dado personalizado"); sem ícones à direita.
 - **Corpo:** campos agrupados em cartões com `FieldLabel`; o erro aparece abaixo do campo. **Excluir** é o último item do corpo, em `danger` com ícone, só ao editar algo que já existe, sempre com confirmação.
-- **Rodapé fixo:** um botão só: **Salvar** ao editar, **Criar …** ao criar, desabilitado enquanto houver erro.
+- **Rodapé fixo:** um botão só: **Salvar** ao editar, **Criar …** ao criar, desabilitado enquanto houver erro. No editor de presets e em Ajustes da partida, **Salvar** também fica desabilitado enquanto nada mudou.
 - **Voltar** com mudança não salva (seta do topo, voltar do Android ou do navegador) pergunta "Descartar alterações?", com `useConfirmLeave`. Depois de salvar ou excluir, a tela sai sem perguntar. Não há botão Cancelar: a seta do cabeçalho já cancela.
 
 ### T4. Jogo em andamento
 
 Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Timer por jogador e por time.
 
-- **Cabeçalho:** nome do jogo; à direita os ícones de consulta (Evolução do placar, Rodadas). A tela fica ligada (`KeepAwake`, RNF-07).
+- **Cabeçalho:** nome do jogo; à direita, com `GameHeader`, o ícone **Encerrar** em `danger` e, na ponta, o de consulta (Evolução do placar, Rodadas), quando existe. O toque em Encerrar sempre pede confirmação, e o ícone some quando o jogo acaba. A tela fica ligada (`KeepAwake`, RNF-07).
 - **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
-- **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo) e, acima, a linha **Desfazer** (`secondary`) + **Encerrar** (`danger`), nessa ordem, em botões médios. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
+- **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo) e, acima, **Desfazer** (`secondary`), em botão médio. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
 - **Voltar** não pergunta quando o jogo fica salvo (Partida e os jogos com tela própria) e pergunta quando algo se perde (relógios).
 
 ### T5. Resultado
@@ -94,7 +94,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
   | `danger` | Encerra, apaga ou descarta |
   | `warning` | Zera ou reinicia algo que dá para refazer, ou encerra sem registrar resultado |
 
-- **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: os botões dos diálogos e as escolhas de opção única, inclusive as frases da votação de Adivinhe a frase, em que cada botão é uma opção.
+- **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: o **Encerrar** dos jogos, só com ícone no [cabeçalho](#cabeçalho), os botões dos diálogos e as escolhas de opção única, inclusive as frases da votação de Adivinhe a frase, em que cada botão é uma opção.
 - **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
 - Botões lado a lado: no máximo 3, tamanho `medium`, ícone em cima (`iconPosition="top"`) quando o texto não cabe.
 - **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
@@ -102,6 +102,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Cabeçalho
 
 - Atalho para uma tela de consulta (histórico de jogadas dos Dados e da Roleta, rodadas da Fodinha, evolução do placar) fica só como **ícone no canto superior direito**, com `HeaderIconButton` e nome acessível *(decidido em 2026-12-08)*. No máximo 2 ícones.
+- **Encerrar um jogo** também fica só como ícone no cabeçalho, em vermelho, para não se confundir com os de consulta *(decidido em 2026-12-23)*. Vale para os jogos (T4); "Encerrar sessão" continua como botão no menu, e "Encerrar" como resposta a uma pergunta (diálogos, "Mais uma rodada?" do Impostor) continua como botão com texto.
 - O título diz onde a pessoa está.
 
 ## Avisos e resultados
@@ -137,4 +138,4 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Itens em aberto
 
-Nenhuma tela fora do guia no momento.
+- **Desfazer nos jogos (T4)** vai sair do rodapé e virar ícone no cabeçalho, à esquerda do Encerrar, com uma confirmação que diz o que será desfeito; nos jogos, o limite passa a 3 ícones *(decidido com o Yuiti em 2026-12-23)*. Falta implementar (issue #270).

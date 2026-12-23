@@ -6,7 +6,7 @@ import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
@@ -285,28 +285,6 @@ type FaseProps = {
   names: Record<number, string>;
 };
 
-/** Ícone da evolução do placar (RF-05.10), só fora da vez para não expor a palavra ao voltar. */
-function EvolucaoNoTopo({ sessionId, matchId }: { sessionId: number; matchId: number }) {
-  return (
-    <Stack.Screen
-      options={{
-        headerRight: () => (
-          <HeaderIconButton
-            icon="chart-line"
-            accessibilityLabel="Ver evolução do placar"
-            onPress={() =>
-              router.push({
-                pathname: '/sessao/[id]/partida-evolucao',
-                params: { id: String(sessionId), matchId: String(matchId) },
-              })
-            }
-          />
-        ),
-      }}
-    />
-  );
-}
-
 function Placar({ state }: { state: MatchState }) {
   const theme = useTheme();
   const teamColor = usePlayerPalette();
@@ -344,8 +322,17 @@ function Placar({ state }: { state: MatchState }) {
   );
 }
 
-/** Desfazer e Encerrar, em botões médios (guia de interface, T4). */
-function Controles({ matchId, state }: { matchId: number; state: MatchState }) {
+/** Desfazer, em botão médio, e os ícones do cabeçalho (guia de interface, T4). */
+function Controles({
+  matchId,
+  state,
+  consult,
+}: {
+  matchId: number;
+  state: MatchState;
+  /** Fica de fora durante a vez, para não expor a palavra ao voltar da evolução. */
+  consult?: ReturnType<typeof scoreTimeline>;
+}) {
   const db = useDatabase();
   const [confirmar, setConfirmar] = useState(false);
   const encerrar = (stopped: boolean) => {
@@ -354,25 +341,15 @@ function Controles({ matchId, state }: { matchId: number; state: MatchState }) {
   };
   return (
     <>
-      <View style={styles.row}>
-        <PrimaryButton
-          label="Desfazer"
-          variant="secondary"
-          size="medium"
-          icon={ACTION_ICONS.desfazer}
-          style={styles.flex}
-          disabled={!state.undo}
-          onPress={() => applyMatchAction(db, matchId, { type: 'undo' })}
-        />
-        <PrimaryButton
-          label="Encerrar"
-          variant="danger"
-          size="medium"
-          icon={ACTION_ICONS.encerrar}
-          style={styles.flex}
-          onPress={() => setConfirmar(true)}
-        />
-      </View>
+      <GameHeader onEnd={() => setConfirmar(true)} consult={consult} />
+      <PrimaryButton
+        label="Desfazer"
+        variant="secondary"
+        size="medium"
+        icon={ACTION_ICONS.desfazer}
+        disabled={!state.undo}
+        onPress={() => applyMatchAction(db, matchId, { type: 'undo' })}
+      />
       <ConfirmDialog
         visible={confirmar}
         title="Encerrar partida?"
@@ -410,7 +387,6 @@ function Passar({
   return (
     <>
       <KeepAwake />
-      <EvolucaoNoTopo sessionId={sessionId} matchId={matchId} />
       <ScrollView contentContainerStyle={styles.content}>
         <PassPhone
           key={state.turns.turnNumber}
@@ -427,7 +403,7 @@ function Passar({
         <Placar state={state} />
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
+        <Controles matchId={matchId} state={state} consult={scoreTimeline(sessionId, matchId)} />
       </ScreenFooter>
     </>
   );
@@ -477,7 +453,6 @@ function Descrever({
   return (
     <>
       <KeepAwake />
-      <Stack.Screen options={{ headerRight: undefined }} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
           Vez de {turnLabel(matchTurn(state), names)} · {hits} {hits === 1 ? 'acerto' : 'acertos'}
@@ -561,7 +536,6 @@ function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn:
   return (
     <>
       <KeepAwake />
-      <EvolucaoNoTopo sessionId={sessionId} matchId={matchId} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="subtitle" accessibilityRole="header">
           {turn.leftMs > 0 ? 'Acabaram as palavras!' : 'Tempo esgotado!'}
@@ -591,7 +565,7 @@ function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn:
         <Placar state={state} />
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
+        <Controles matchId={matchId} state={state} consult={scoreTimeline(sessionId, matchId)} />
         <PrimaryButton
           label={
             isFinalForbiddenTurn(state) ? 'Confirmar e ver o resultado' : 'Confirmar e passar a vez'
@@ -635,7 +609,7 @@ function Fim({
   };
   return (
     <>
-      <EvolucaoNoTopo sessionId={sessionId} matchId={matchId} />
+      <GameHeader consult={scoreTimeline(sessionId, matchId)} />
       <ScrollView contentContainerStyle={styles.content}>
         <Notice
           tone="success"
