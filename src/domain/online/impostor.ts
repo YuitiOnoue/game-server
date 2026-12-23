@@ -5,6 +5,7 @@
  */
 import {
   aliveOf,
+  canRiskGuess,
   castBallot,
   confirmReveal,
   pendingReveals,
@@ -13,7 +14,10 @@ import {
   voteOptions,
   MAX_HINT_LENGTH,
   MAX_WORD_LENGTH,
+  guesserOf,
   hasManyRounds,
+  riskGuess,
+  submitGuess,
   savedTimerMs,
   winnersOf,
   winReasonText,
@@ -81,7 +85,21 @@ export type TelaImpostor =
         votacao: boolean;
         timer: TimerOnline | null;
         palavras: PalavrasPossiveis | null;
+        /** IMP-10.8: só no aparelho do impostor, que pode arriscar a palavra. */
+        podeArriscar: boolean;
       }
+    /** IMP-10.8: o impostor digita o palpite ou, com a lista (IMP-01.12), escolhe nela. */
+    | {
+        tela: 'impostor-palpite';
+        nome: string;
+        /** Já saiu na votação (IMP-05.4); senão, arriscou durante a rodada. */
+        eliminado: boolean;
+        opcoes: string[] | null;
+        /** O palpite não bateu, e o grupo está decidindo no host. */
+        enviado: boolean;
+      }
+    /** IMP-10.8: outro jogador arriscou a palavra durante a rodada. */
+    | { tela: 'impostor-adivinhando'; nome: string; quem: JogadorLobby }
     /** IMP-10.7: quem saiu, ou ninguém. */
     | {
         tela: 'impostor-eliminacao';
@@ -120,7 +138,13 @@ export function lerPalavraOnline(dados: unknown): PalavraOnline | null {
   return { palavra: d.palavra, dica: d.dica };
 }
 
-export type AcaoImpostor = { acao: 'impostor-vi' } | { acao: 'impostor-voto'; jogador: PlayerId };
+export type AcaoImpostor =
+  | { acao: 'impostor-vi' }
+  | { acao: 'impostor-voto'; jogador: PlayerId }
+  /** IMP-10.8: o impostor se revela durante a rodada para tentar a palavra. */
+  | { acao: 'impostor-arriscar' }
+  /** IMP-10.8: `null` = não vai tentar. */
+  | { acao: 'impostor-palpite'; palavra: string | null };
 
 /**
  * A mensagem do host tem limite (RF-14.13). Uma lista de palavras maior que isto não vai para o
@@ -182,6 +206,19 @@ export function telaImpostor(
     return null;
   }
   const pessoa = (id: PlayerId): JogadorLobby => ({ id, name: nomeDe(id) });
+  const adivinha = guesserOf(game);
+  if (adivinha === jogador) {
+    return {
+      tela: 'impostor-palpite',
+      nome,
+      eliminado: game.phase === 'guess',
+      opcoes: palavrasPossiveis(game)?.palavras ?? null,
+      enviado: !!game.pendingGuess?.text,
+    };
+  }
+  if (adivinha != null && game.phase === 'round') {
+    return { tela: 'impostor-adivinhando', nome, quem: pessoa(adivinha) };
+  }
   // Como no host, o aviso de quem saiu vem antes da próxima rodada e do resultado.
   if (game.notice || game.phase === 'guess') {
     const eliminado = game.notice ? game.notice.playerId : game.guessingId;
@@ -218,6 +255,7 @@ export function telaImpostor(
     votacao,
     timer: votacao ? null : timer,
     palavras: palavrasPossiveis(game),
+    podeArriscar: canRiskGuess(game, jogador),
   };
 }
 
@@ -240,6 +278,8 @@ export function comCores(
         comeca: tela.comeca && pintar(tela.comeca),
         sairam: tela.sairam.map(pintar),
       };
+    case 'impostor-adivinhando':
+      return { ...tela, quem: pintar(tela.quem) };
     case 'impostor-eliminacao':
       return { ...tela, eliminado: tela.eliminado && pintar(tela.eliminado) };
     case 'impostor-resultado':
@@ -257,6 +297,8 @@ export function aplicarAcaoImpostor(
   random: Random,
 ): ImpostorGame {
   if (acao.acao === 'impostor-vi') return confirmReveal(game, random, jogador);
+  if (acao.acao === 'impostor-arriscar') return riskGuess(game, jogador);
+  if (acao.acao === 'impostor-palpite') return submitGuess(game, jogador, acao.palavra, random);
   return castBallot(game, acao.jogador, random, jogador);
 }
 
@@ -266,6 +308,13 @@ export function lerAcaoImpostor(dados: unknown): AcaoImpostor | null {
   if (d.acao === 'impostor-vi') return { acao: 'impostor-vi' };
   if (d.acao === 'impostor-voto' && Number.isInteger(d.jogador)) {
     return { acao: 'impostor-voto', jogador: d.jogador as number };
+  }
+  if (d.acao === 'impostor-arriscar') return { acao: 'impostor-arriscar' };
+  if (d.acao === 'impostor-palpite') {
+    if (d.desistir === true) return { acao: 'impostor-palpite', palavra: null };
+    if (ehTexto(d.palavra) && d.palavra.trim() && d.palavra.length <= MAX_WORD_LENGTH) {
+      return { acao: 'impostor-palpite', palavra: d.palavra };
+    }
   }
   return null;
 }
@@ -317,7 +366,8 @@ function lerTelaDaPartida(d: Record<string, unknown>, nome: string): TelaImposto
       !ehBooleano(d.saiu) ||
       !ehBooleano(d.votacao) ||
       (d.timer !== null && !timer) ||
-      (d.palavras !== null && !palavras)
+      (d.palavras !== null && !palavras) ||
+      !ehBooleano(d.podeArriscar)
     ) {
       return null;
     }
@@ -331,7 +381,18 @@ function lerTelaDaPartida(d: Record<string, unknown>, nome: string): TelaImposto
       votacao: d.votacao,
       timer,
       palavras,
+      podeArriscar: d.podeArriscar,
     };
+  }
+  if (d.tela === 'impostor-palpite') {
+    const { eliminado, opcoes, enviado } = d;
+    if (!ehBooleano(eliminado) || !ehBooleano(enviado)) return null;
+    if (opcoes !== null && !(Array.isArray(opcoes) && opcoes.every(ehTexto))) return null;
+    return { tela: d.tela, ...base, eliminado, opcoes, enviado };
+  }
+  if (d.tela === 'impostor-adivinhando') {
+    const quem = lerJogador(d.quem);
+    return quem && { tela: d.tela, ...base, quem };
   }
   if (d.tela === 'impostor-eliminacao') {
     const eliminado = d.eliminado === null ? null : lerJogador(d.eliminado);

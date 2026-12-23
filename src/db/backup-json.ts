@@ -149,6 +149,7 @@ const impostorState: Check = (value) =>
     round: int,
     eliminated: ints,
     guessingId: nullable(int),
+    pendingGuess: optional(shape({ playerId: int, text: nullable(str) })),
     starterId: nullable(int),
     notice: nullable(
       shape({ via: oneOf('vote', 'guess'), playerId: nullable(int), wasImpostor: bool }),

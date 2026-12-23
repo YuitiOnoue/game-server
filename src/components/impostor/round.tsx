@@ -8,8 +8,9 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
+import { RoundGuess } from '@/components/impostor/guess-question';
 import { RoundTimer } from '@/components/impostor/round-timer';
-import { GuessFromList, PossibleWords } from '@/components/impostor/word-list';
+import { PossibleWords } from '@/components/impostor/word-list';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
@@ -210,41 +211,14 @@ function RoundStage({
 
   if (stage.kind === 'askGuess') {
     return (
-      <>
-        <ThemedText type="subtitle">
-          <InlinePlayerName name={nameOf(stage.playerId)} color={colors[stage.playerId]} /> é
-          impostor
-        </ThemedText>
-        {game.wordList ? (
-          <>
-            {/* IMP-01.12: o palpite é escolhido na lista e o app confere. */}
-            <ThemedText themeColor="textSecondary">Qual é a palavra? Escolha na lista.</ThemedText>
-            <GuessFromList game={game} onAnswer={(correct) => onGuess(stage.playerId, correct)} />
-          </>
-        ) : (
-          <>
-            <ThemedText themeColor="textSecondary">
-              Peça o palpite em voz alta. O impostor acertou a palavra?
-            </ThemedText>
-            <PrimaryButton
-              icon="check-circle-outline"
-              label="Acertou"
-              onPress={() => onGuess(stage.playerId, true)}
-            />
-            <PrimaryButton
-              icon="close-circle-outline"
-              label="Errou"
-              variant="secondary"
-              onPress={() => onGuess(stage.playerId, false)}
-            />
-          </>
-        )}
-        <ThemedText type="small" themeColor="textSecondary">
-          Se errar,{' '}
-          <InlinePlayerName name={nameOf(stage.playerId)} color={colors[stage.playerId]} /> sai do
-          jogo.
-        </ThemedText>
-      </>
+      <RoundGuess
+        game={game}
+        playerId={stage.playerId}
+        nameOf={nameOf}
+        colors={colors}
+        remote={false}
+        onAnswer={(correct) => onGuess(stage.playerId, correct)}
+      />
     );
   }
 

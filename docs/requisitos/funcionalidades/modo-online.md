@@ -24,7 +24,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.12 **Jogos com suporte:** cada jogo diz o que acontece no aparelho de cada um. Têm suporte o Impostor ([IMP-10](../jogos/impostor.md#imp-10--modo-online)) e [Adivinhe a frase](../jogos/adivinhe-a-frase.md), que só existe no modo online. A sala tem um jogo online por vez (FRA-01.4). Os jogos e utilitários sem suporte ao modo online seguem só no celular do host.
 - RF-14.13 **Só o host é o host:** ao abrir a sala, o app do host recebe uma chave secreta. Sem ela, ninguém se conecta como host, nem sabendo o código. A sala só aceita mensagens pequenas no formato esperado, e o host confere toda ação de convidado com as regras do jogo.
 - RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera e as telas de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e “O host vai começar o próximo jogo.”
-  - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos, participa da votação e acompanha a rodada, o timer, a eliminação e o resultado. O placar fica no host.
+  - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos, participa da votação, digita o palpite quando é o impostor e acompanha a rodada, o timer, a eliminação e o resultado. O placar fica no host.
   - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou** ou **Desistir** (FRA-03.1, FRA-03.2).
 
 ## Regras confirmadas

@@ -67,6 +67,13 @@ async function escreverNoAparelho(pagina: Page, palavra: string, dica: string, b
   await pagina.getByRole('button', { name: botao }).click();
 }
 
+/** Sorteio fixo no host: com Ana de mestre, entre Davi, Bruno e Carla o impostor é Bruno. */
+async function sortearBruno(page: Page) {
+  await page.evaluate(() => {
+    Math.random = () => 0;
+  });
+}
+
 test('papel e voto no aparelho de cada um, com passa e repassa para quem não tem', async ({
   page,
   newContext,
@@ -85,6 +92,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await swipe(page);
   await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
   await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await sortearBruno(page);
   await button(page, 'Confirmar').click();
 
   // IMP-10.1: o host só passa o celular para Davi; Bruno e Carla veem no próprio aparelho.
@@ -164,9 +172,17 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
         name: nome === impostor ? 'Você saiu do jogo' : `${impostor} saiu do jogo`,
       }),
     ).toBeVisible();
-    await expect(pagina.getByText('Era impostor!')).toBeVisible();
+    // O impostor já vê o campo do palpite (IMP-10.8).
+    if (nome !== impostor) await expect(pagina.getByText('Era impostor!')).toBeVisible();
     await expect(pagina.getByText('Praia')).toHaveCount(0);
   }
+  // IMP-10.8: o palpite que não bate fica para o grupo decidir no host.
+  expect(impostor).toBe('Bruno');
+  await expect(page.getByLabel('Esperando o palpite de Bruno')).toBeVisible();
+  await bruno.getByRole('textbox', { name: 'Palpite' }).fill('Praya');
+  await button(bruno, 'Confirmar palpite').click();
+  await expect(bruno.getByText('Palpite enviado. O grupo decide se você acertou.')).toBeVisible();
+  await expect(page.getByLabel('Bruno chutou “Praya”. Acertou?')).toBeVisible();
   await button(page, 'Errou').click();
   await expect(visibleText(page, 'Os inocentes venceram!')).toBeVisible();
   for (const [nome, pagina] of Object.entries(convidados)) {
@@ -309,5 +325,57 @@ test('mestre desconectado só escreve no host após escolha explícita (IMP-10.3
   await button(page, 'Escrever neste celular').click();
   await expect(visibleText(page, 'Vire o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
+  await carla.context().close();
+});
+
+test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada (IMP-10.8)', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Ana' }).click();
+  await button(page, 'Começar Impostor').click();
+  await swipe(page);
+  await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+  await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await sortearBruno(page);
+  await button(page, 'Confirmar').click();
+  await swipe(page);
+  await button(page, 'Confirmar').click();
+  expect(await verPapel(bruno)).toBe(true);
+  expect(await verPapel(carla)).toBe(false);
+
+  await expect(carla.getByText('Rodada 1', { exact: true })).toBeVisible();
+  await expect(carla.getByRole('button', { name: 'Arriscar a palavra' })).toHaveCount(0);
+  await button(bruno, 'Arriscar a palavra').click();
+  await expect(
+    bruno.getByText('Você vai se revelar como impostor. Se errar, sai do jogo.'),
+  ).toBeVisible();
+  await button(bruno, 'Arriscar').click();
+  await expect(page.getByLabel('Esperando o palpite de Bruno')).toBeVisible();
+  await expect(carla.getByRole('heading', { name: 'Bruno é impostor' })).toBeVisible();
+
+  // Acerto sem diferenciar maiúsculas: o app confere sozinho.
+  await bruno.getByRole('textbox', { name: 'Palpite' }).fill('PRAIA');
+  await button(bruno, 'Confirmar palpite').click();
+  await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
+  await expect(bruno.getByRole('heading', { name: 'Você venceu' })).toBeVisible();
+  await expect(carla.getByRole('heading', { name: 'Você perdeu' })).toBeVisible();
+
+  // IMP-06.4: desfazer volta à espera, e o host pode responder por quem caiu.
+  await button(page, 'Desfazer última marcação').click();
+  await expect(bruno.getByRole('textbox', { name: 'Palpite' })).toBeVisible();
+  await bruno.context().close();
+  await button(page, 'Responder neste celular').click();
+  await button(page, 'Errou').click();
+  await expect(visibleText(page, 'Bruno errou a palavra e saiu do jogo')).toBeVisible();
+  await expect(
+    carla.getByRole('heading', { name: 'Bruno errou a palavra e saiu do jogo' }),
+  ).toBeVisible();
   await carla.context().close();
 });

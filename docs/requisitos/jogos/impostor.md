@@ -72,6 +72,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-04.3 Ao zerar o timer, o app **avisa** (vibração e "Tempo esgotado!" na tela) e **não** encerra a rodada sozinho.
 - IMP-04.4 Sem timer, a tela mostra quem começa e o botão "Fechar rodada".
 - IMP-04.5 Com IMP-01.4 ligada, a tela da rodada tem o botão **"Impostor vai adivinhar"**, para quando um impostor ainda no jogo se revela e arrisca a palavra em voz alta a qualquer momento. O app pergunta quem é o jogador e se ele é mesmo impostor (o app confere) e depois "Acertou a palavra?" (com IMP-01.12, o palpite é escolhido na lista e o app confere):
+  - No modo online, o impostor conectado arrisca no próprio aparelho (IMP-10.8).
   - **Sim:** os impostores vencem na hora (IMP-06.2).
   - **Não:** esse impostor é eliminado e o jogo segue (ou termina, se era o último impostor).
   - Se o jogador indicado não for impostor, o app avisa e nada muda.
@@ -82,7 +83,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-05.3 **Empate** na votação fechada: **ninguém é eliminado** e o jogo segue para a próxima rodada (no modo rodada única, ver IMP-06.6).
 - IMP-05.4 **Tela de eliminação:** mostra quem a maioria escolheu e se ele **era ou não impostor**.
   - Não era impostor: no modo várias rodadas, o jogo continua com nova rodada de dicas (IMP-04), sem o eliminado. No modo rodada única, os impostores vencem (IMP-06.6).
-  - Era impostor e IMP-01.4 ligada: o impostor tenta adivinhar a palavra **em voz alta**, e o app pergunta "O impostor acertou a palavra?" (sim/não). Com IMP-01.12, ele escolhe a palavra na lista (ou "Não vai tentar", que conta como erro) e o app confere.
+  - Era impostor e IMP-01.4 ligada: o impostor tenta adivinhar a palavra **em voz alta**, e o app pergunta "O impostor acertou a palavra?" (sim/não). Com IMP-01.12, ele escolhe a palavra na lista (ou "Não vai tentar", que conta como erro) e o app confere. No modo online, o impostor conectado responde no próprio aparelho (IMP-10.8).
 
 ### IMP-06 — Fim de jogo e resultado
 - IMP-06.1 *(várias rodadas e dinâmica)* **Inocentes vencem** só quando **todos** os impostores forem eliminados (e nenhum acertou a palavra). Eliminar um impostor quando ainda há outros não encerra o jogo.
@@ -135,13 +136,19 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
 - IMP-10.7 **Eliminação e resultado:** o aparelho mostra "<nome> saiu do jogo" e se era ou não impostor, ou "Ninguém saiu". Quem foi eliminado vê "Você saiu do jogo" e continua acompanhando.
   - No fim, mostra o lado vencedor, o motivo (IMP-06.3), a palavra, quem eram os impostores e "Você venceu" ou "Você perdeu" (o mestre não vê essa linha). A palavra só vai ao aparelho do impostor nesta tela (RF-14.8).
   - Quando o host sai do resultado, o aparelho volta para "Aguardando o host".
+- IMP-10.8 **Palpite do impostor:** o impostor conectado tenta a palavra no próprio aparelho, digitando (ou escolhendo na lista, com IMP-01.12).
+  - **Eliminado** com IMP-01.4 ligada (IMP-05.4): o aparelho mostra "Tente adivinhar a palavra", com "Confirmar palpite" e "Não vou tentar", que conta como erro.
+  - **Durante a rodada** (IMP-04.5): o impostor ainda no jogo tem o botão **"Arriscar a palavra"**, com a confirmação "Você vai se revelar como impostor. Se errar, sai do jogo." Os outros aparelhos mostram "<nome> é impostor", e o jogo espera o palpite.
+  - O host confere sem diferenciar maiúsculas e acentos. Um palpite digitado que não bate pode ser erro de digitação: o celular do host mostra "<nome> chutou “<palpite>”. Acertou?", e o grupo decide. Um palpite escolhido na lista o app confere sozinho.
+  - Enquanto espera, o host mostra "Esperando o palpite de <nome>", com "Responder neste celular" para quem caiu. Desfazer a resposta (IMP-06.4) volta para essa pergunta.
+  - Se o impostor é o host ou não tem aparelho, o palpite continua falado, no celular do host.
 
 ## Regras confirmadas
 
 Decisões de Yuiti na entrevista de 2026-12-04:
 - É um **jogo pronto**, e não um preset montado com utilitários genéricos, porque o fluxo de votação não existe em nenhum utilitário.
 - Tudo é configurado **antes** da partida: origem da palavra, mestre, número de impostores, se o impostor recebe a dica, se pode adivinhar, tipo de votação, timer e pontos.
-- O palpite do impostor é **falado**, não digitado. O app só registra se acertou.
+- O palpite do impostor é **falado**, não digitado, e o app só registra se acertou. No modo online, quem tem aparelho digita (IMP-10.8, 2026-12-14).
 - O app só sorteia **quem começa** a rodada de dicas. A ordem a partir daí é do grupo.
 - Palavras não sorteadas são **reutilizadas** nas próximas partidas da sessão; "Nova rodada de palavras" fica no menu do jogo.
 - Vitória **por lado**: inocentes só vencem eliminando todos os impostores; se um impostor vence, todos vencem. Eliminados do lado vencedor também pontuam.
@@ -177,7 +184,7 @@ Decisões de 2026-12-06:
 
 2026-12-17 (Yuiti): "Dinâmica" é a primeira opção da duração e o padrão do Impostor, sem preset e nos presets (preset novo e o exemplo "Local secreto"). Uma sessão que já jogou o Impostor continua com a última configuração (IMP-01.9).
 
-2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7). Pontos e placar continuam no host.
+2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7), e o impostor conectado digita o palpite nele (IMP-10.8). Pontos e placar continuam no host.
 
 Decisões da implementação (2026-12-15), a validar:
 - A pergunta também aparece depois de um palpite errado durante a rodada (IMP-04.5), porque ele também leva a uma rodada nova.

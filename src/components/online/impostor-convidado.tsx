@@ -6,7 +6,9 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
 import {
+  AdivinhandoConvidado,
   EliminacaoConvidado,
+  PalpiteConvidado,
   ResultadoConvidado,
   RodadaConvidado,
 } from '@/components/online/impostor-partida-convidado';
@@ -40,7 +42,9 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
       </>
     );
   }
-  if (tela.tela === 'impostor-rodada') return <RodadaConvidado tela={tela} />;
+  if (tela.tela === 'impostor-rodada') return <RodadaConvidado tela={tela} enviar={enviar} />;
+  if (tela.tela === 'impostor-palpite') return <PalpiteConvidado tela={tela} enviar={enviar} />;
+  if (tela.tela === 'impostor-adivinhando') return <AdivinhandoConvidado tela={tela} />;
   if (tela.tela === 'impostor-eliminacao') return <EliminacaoConvidado tela={tela} />;
   if (tela.tela === 'impostor-resultado') return <ResultadoConvidado tela={tela} />;
   if (tela.tela === 'impostor-votar') {
