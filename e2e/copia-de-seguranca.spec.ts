@@ -46,6 +46,30 @@ test.describe('Cópia de segurança (RF-15.9)', () => {
     ).setFiles({ name: 'outro.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
     await expect(visibleText(page, /não é uma cópia de segurança/)).toBeVisible();
 
+    // Cabeçalho válido, mas sem uma tabela obrigatória da versão.
+    const incomplete = JSON.parse(readFileSync(backupPath, 'utf8'));
+    delete incomplete.tabelas.players;
+    chooserPromise = page.waitForEvent('filechooser');
+    await button(page, 'Importar').click();
+    await (
+      await chooserPromise
+    ).setFiles({
+      name: 'incompleta.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(incomplete)),
+    });
+    await expect(visibleText(page, /cópia está danificado/)).toBeVisible();
+    await expect(page.getByText('Importar cópia?')).toHaveCount(0);
+    await page.goBack();
+    await page.getByText('Retomar sessão').click();
+    await expect(visibleText(page, 'Buraco')).toBeVisible();
+    await page
+      .getByRole('button', { name: /Buraco/ })
+      .filter({ visible: true })
+      .click();
+    await leaveSession(page);
+    await openBackup(page);
+
     // Importar pede confirmação e troca todos os dados.
     chooserPromise = page.waitForEvent('filechooser');
     await button(page, 'Importar').click();
