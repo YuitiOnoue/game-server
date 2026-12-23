@@ -21,7 +21,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-02 — Personagens escritos pelos jogadores
 - QSE-02.1 Cada jogador escreve, em segredo, o personagem do **seguinte** na roda; o último escreve o do primeiro.
-- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "<seguinte>, não olhe!", depois o campo **"Personagem de <seguinte>"** e **"Salvar personagem"**. Depois do último, começa a distribuição.
+- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "<seguinte>, não olhe!", depois o campo **"Personagem de <seguinte>"** e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
 
 ### QSE-03 — Distribuição
 - QSE-03.1 O celular mostra para a mesa, na ordem da roda, **"<nome>, não olhe!"** e, ao tocar em **"Mostrar personagem"**, o personagem dele.
