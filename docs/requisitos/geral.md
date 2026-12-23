@@ -109,6 +109,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
+   │  ├─ "Stop" (2+ jogadores; em andamento, "Continuar Stop") ──► [Stop] (categorias e tempo, letra, conferência, colocação final) ──► [Menu principal]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
    │  ├─ "Quem sou eu?" (2+ jogadores; em andamento, "Continuar Quem sou eu?") ──► [Quem sou eu?] (personagens e timer, escrita, distribuição, vez, colocação final) ──► [Menu principal]

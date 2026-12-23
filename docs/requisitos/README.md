@@ -127,6 +127,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | IMP-10.8 | Palpite no aparelho do impostor | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Preset "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
+| STP-01 a STP-04 | Jogo Stop | [stop.md](jogos/stop.md) | — | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |
 | QSE-01 a QSE-06 | Jogo Quem sou eu? | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 6 | Implementado (em validação) |
 | PRO-01 a PRO-05 | Jogo Palavra proibida | [palavra-proibida.md](jogos/palavra-proibida.md) | — | Implementado (em validação) |

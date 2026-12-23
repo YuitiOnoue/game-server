@@ -46,6 +46,7 @@ import { continueLabel } from '@/domain/active-matches';
 import { MIN_FORBIDDEN_PLAYERS } from '@/domain/palavra-proibida';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
+import { MIN_STOP_PLAYERS } from '@/domain/stop';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
 
@@ -173,6 +174,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/contadores'
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/campainha'
+      | '/sessao/[id]/stop'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/quem-sou-eu'
@@ -271,6 +273,14 @@ export default function SessionMenuScreen() {
                   label="Sortear times"
                   icon="shuffle-variant"
                   onPress={() => goTo('/sessao/[id]/sortear')}
+                />
+              )}
+              {/* STP-01.1: o jogo em andamento continua pelo "Continuar Stop", acima. */}
+              {players.length >= MIN_STOP_PLAYERS && !activeMatches.some((m) => m.state.stop) && (
+                <PrimaryButton
+                  label="Stop"
+                  icon="alphabetical-variant"
+                  onPress={() => goTo('/sessao/[id]/stop')}
                 />
               )}
               {/* QSE-01.1: com 2 ou mais jogadores; o jogo em andamento continua daqui. */}
