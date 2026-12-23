@@ -138,6 +138,8 @@ function Navigation() {
         <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
         <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />
         <Stack.Screen name="presets/importar" options={{ title: 'Importar preset' }} />
+        <Stack.Screen name="perfis/index" options={{ title: 'Perfis' }} />
+        <Stack.Screen name="perfis/[id]" options={{ title: 'Perfil' }} />
         <Stack.Screen name="dicionario/index" options={{ title: 'Dicionário' }} />
         <Stack.Screen name="dicionario/categoria" options={{ title: 'Categoria' }} />
         <Stack.Screen name="dicionario/adicionar" options={{ title: 'Adicionar palavras' }} />

@@ -27,7 +27,7 @@ Sessão ──► Jogadores ──► Partida(s) ──► Jogo / Preset ──�
 ```
 
 1. **Sessão:** encontro do grupo. O usuário cria uma sessão e informa os jogadores.
-2. **Jogadores:** nomes digitados na hora, sem cadastro nem perfil persistente.
+2. **Jogadores:** nomes digitados na hora ou escolhidos entre os [perfis](funcionalidades/perfis.md) de quem já jogou (RF-18).
 3. **Partida:** dentro da sessão, escolhe-se o jogo ou um preset e quais utilitários estarão ativos.
 4. **Preset (jogo configurado):** um conjunto salvo de utilitários habilitados e seus parâmetros (ex.: "Noite de Truco": 2 times, placar até 12, sem timer). Pode ser reutilizado em sessões futuras.
 5. Uma sessão pode ter **várias partidas**, e o histórico delas alimenta a divisão ranqueada de times (RF-02).
@@ -79,7 +79,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
-**Futuro / despriorizado:** funções secretas ([RF-07](funcionalidades/funcoes-secretas.md)), perfis persistentes de jogador, estatísticas por jogador, outros idiomas.
+**Futuro / despriorizado:** funções secretas ([RF-07](funcionalidades/funcoes-secretas.md)), estatísticas por jogador, outros idiomas.
 
 ## 8. Mapa de navegação
 
@@ -140,6 +140,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │  │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
+   │  ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, "Excluir perfil")
    │  └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
    │                           │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
    │                           │                                        ├─ "QR code" ──► [QR code da categoria] (ou aviso se for grande demais)

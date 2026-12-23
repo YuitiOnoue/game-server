@@ -211,6 +211,13 @@
       "when": 1797811651723,
       "tag": "0029_adivinhe_a_frase",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797998882566,
+      "tag": "0030_profiles",
+      "breakpoints": true
     }
   ]
 }

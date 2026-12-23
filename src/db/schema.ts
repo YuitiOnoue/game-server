@@ -74,6 +74,36 @@ export const playerColors = sqliteTable(
   (table) => [index('player_colors_session_idx').on(table.sessionId)],
 );
 
+/** Perfil de jogador (RF-18): a mesma pessoa em várias sessões. Não pertence a nenhuma sessão. */
+export const profiles = sqliteTable('profiles', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .default(sql`(unixepoch() * 1000)`),
+});
+
+/**
+ * Perfil de cada jogador da sessão (RF-18.2). Sem FK para `players`: quem saiu da sessão
+ * continua ligado ao perfil, porque as partidas guardam o id dele.
+ */
+export const playerProfiles = sqliteTable(
+  'player_profiles',
+  {
+    playerId: integer('player_id').primaryKey(),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    profileId: integer('profile_id')
+      .notNull()
+      .references(() => profiles.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    index('player_profiles_session_idx').on(table.sessionId),
+    index('player_profiles_profile_idx').on(table.profileId),
+  ],
+);
+
 /** Configuração do sorteio salva por sessão, inclusive as restrições (RF-02.5). */
 export const teamDrawSettings = sqliteTable('team_draw_settings', {
   sessionId: integer('session_id')

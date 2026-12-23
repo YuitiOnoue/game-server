@@ -5,6 +5,7 @@ import { inferRollKind, type RollGroup } from '../domain/dice';
 import journal from '../../drizzle/meta/_journal.json';
 import { isPlainObject, isValidBackupJson } from './backup-json';
 import { columnVersion, tableVersion } from './backup-versions';
+import { linkAllPlayers } from './profiles-repository';
 import * as schema from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -20,6 +21,8 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.sessions,
   schema.playerColors,
   schema.players,
+  schema.profiles,
+  schema.playerProfiles,
   schema.teamDrawSettings,
   schema.teamDraws,
   schema.teamDrawMembers,
@@ -93,6 +96,8 @@ export type BackupFile = {
 export type ParsedBackup = {
   criadaEm: string;
   versaoApp: string | null;
+  /** Versão do banco de onde a cópia veio. */
+  banco: number;
   rows: Map<SQLiteTable, Row[]>;
   /** Quantas sessões a cópia tem, para a confirmação. */
   sessionCount: number;
@@ -274,6 +279,7 @@ export function parseBackup(text: string): ParsedBackup {
   return {
     criadaEm,
     versaoApp: versaoApp as string | null,
+    banco,
     rows,
     sessionCount: rows.get(schema.sessions)?.length ?? 0,
   };
@@ -301,6 +307,8 @@ export function restoreBackup(db: Database, backup: ParsedBackup): void {
             .run();
         }
       }
+      // Cópia anterior aos perfis: cada jogador ganha o dele pelo nome (RF-18.2).
+      if (backup.banco < tableVersion.profiles) linkAllPlayers(tx);
       // Uma cópia pode conter cores de IDs maiores que os dos jogadores ainda presentes.
       tx.run(sql`UPDATE sqlite_sequence
         SET seq = MAX(seq, COALESCE((SELECT MAX(player_id) FROM player_colors), 0))

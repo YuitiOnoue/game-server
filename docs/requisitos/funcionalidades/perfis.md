@@ -1,0 +1,26 @@
+# Perfis de jogador
+
+> Requisitos: RF-18 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
+> Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
+
+Reconhece a mesma pessoa em várias sessões, para não digitar os nomes de novo a cada encontro.
+
+## RF-18 — Perfis de jogador
+- RF-18.1 O perfil é só um **nome salvo neste aparelho**, que vale para todas as sessões. Não tem conta, senha nem foto (RNF-05).
+- RF-18.2 **Ligação automática pelo nome:** quem entra numa sessão (nova sessão, tela Jogadores ou sala online) é ligado ao perfil de mesmo nome, sem diferenciar maiúsculas e acentos. Se não existe, o perfil é criado.
+  - Dois jogadores da mesma sessão nunca dividem um perfil. Quem sai da sessão continua ligado ao dele.
+  - **Trocar o nome** de um jogador na sessão liga ao perfil do nome novo. Se o perfil nasceu nessa sessão e não é usado em outra, a troca é uma correção: o perfil muda de nome junto, sem deixar o nome errado na lista. Um perfil renomeado na tela Perfis continua ligado, a não ser que o nome novo seja o de outro perfil.
+  - Os jogadores que já estavam nas sessões, e os de uma cópia de segurança anterior aos perfis (RF-15.9), ganham o perfil pela mesma regra.
+- RF-18.3 **Adicionar com um toque:** "Nova sessão" e "Jogadores" mostram, abaixo do campo do nome, até 12 perfis que ainda não estão na lista, quem jogou em mais sessões primeiro. Digitar no campo filtra os perfis. Numa partida em andamento, valem o time e os pontos escolhidos na tela (RF-01.7).
+- RF-18.4 **Tela Perfis:** fica em "Listas do app", na aba Ferramentas (RF-01.13), e segue o template T6. Cada linha mostra o nome e em quantas sessões a pessoa jogou.
+- RF-18.5 **Editar perfil** (template T3): muda o nome, que não se repete entre os perfis, ou exclui o perfil. As sessões e as partidas não mudam em nenhum dos dois casos. Excluir uma sessão arquivada também não apaga perfis.
+
+## Regras confirmadas
+
+Decisões da implementação (2026-12-23), a validar com o Yuiti:
+- O perfil nasce sozinho pelo nome, sem um cadastro à parte (RF-18.2).
+- Os perfis ficam em "Listas do app", junto de Presets e Dicionário (RF-18.4).
+
+## Itens em aberto
+
+1. Juntar dois perfis da mesma pessoa (ex.: "Bia" e "Beatriz").
