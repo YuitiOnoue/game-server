@@ -18,6 +18,7 @@ import {
 } from './matches-repository';
 import { deferFodinhaGuest } from '../domain/fodinha';
 import { fodinhaGames, playerColors, players, sessions } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /**
@@ -108,6 +109,7 @@ export function addPlayer(
   matchOptions: Record<number, NewcomerOptions> = {},
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const added = insertPlayer(tx, sessionId, rawName);
     onPlayerAdded(tx, sessionId, added.id, matchOptions);
   });
@@ -164,6 +166,7 @@ export function renamePlayer(
   rawName: string,
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const current = sessionPlayersQuery(tx, sessionId).all();
     const index = current.findIndex((p) => p.id === playerId);
     if (index < 0) throw new PlayerValidationError('Jogador não encontrado.');
@@ -190,6 +193,7 @@ function writePositions(db: Database, orderedIds: readonly number[]): void {
 /** Move um jogador de posição (RF-01.2). */
 export function movePlayer(db: Database, sessionId: number, from: number, to: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const ids = sessionPlayersQuery(tx, sessionId)
       .all()
       .map((p) => p.id);
@@ -209,6 +213,7 @@ export function sortSessionPlayers(
   random: Random = Math.random,
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const current = sessionPlayersQuery(tx, sessionId).all();
     let placement: Map<number, number> | undefined;
     if (sort === 'placement') {
@@ -227,6 +232,7 @@ export function sortSessionPlayers(
  */
 export function removePlayer(db: Database, sessionId: number, playerId: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const current = sessionPlayersQuery(tx, sessionId).all();
     if (!current.some((p) => p.id === playerId)) return;
     if (current.length <= MIN_PLAYERS) {

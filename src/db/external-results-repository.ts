@@ -3,6 +3,7 @@ import { asc, desc, eq } from 'drizzle-orm';
 import { normalizeGameName, type ExternalResult } from '../domain/external-result';
 import { externalResults } from './schema';
 import { drawMembersQuery, groupMembersByTeam, lastDrawQuery } from './teams-repository';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** Último resultado registrado para o sorteio (RF-02.10). */
@@ -37,6 +38,7 @@ export function registerExternalResult(
   input: { gameName: string; winnerTeam: number | null },
 ): { ok: true; id: number } | { ok: false; error: RegisterResultError } {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const draw = lastDrawQuery(tx, sessionId).get();
     if (!draw) return { ok: false, error: 'noDraw' } as const;
     const teams = groupMembersByTeam(draw.teamCount, drawMembersQuery(tx, draw.id).all()).map(
@@ -67,6 +69,7 @@ export function registerExternalResult(
  */
 export function undoExternalResult(db: Database, sessionId: number): boolean {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const draw = lastDrawQuery(tx, sessionId).get();
     if (!draw) return false;
     const latest = resultForDrawQuery(tx, draw.id).get();

@@ -1,3 +1,4 @@
+import { assertSessionOpen } from './open-session';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
 
 import type { Random } from '../domain/random';
@@ -20,6 +21,7 @@ export function remainingBankWordsQuery(db: Database, bank: Bank) {
 }
 
 export function addBankWord(db: Database, bank: Bank, word: BankWord): void {
+  assertSessionOpen(db, bank.sessionId);
   db.insert(bankTables[bank.game])
     .values({
       sessionId: bank.sessionId,
@@ -31,6 +33,7 @@ export function addBankWord(db: Database, bank: Bank, word: BankWord): void {
 }
 
 export function drawBankWord(db: Database, bank: Bank, random: Random) {
+  assertSessionOpen(db, bank.sessionId);
   const word = pickBankWord(
     bank,
     (scope) => {
