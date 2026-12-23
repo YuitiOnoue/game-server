@@ -7,7 +7,7 @@ let atual: TimerImpostor | null = null;
 const ouvintes = new Set<() => void>();
 
 /**
- * Ponte entre o timer, que vive na tela da partida, e o menu da sessão, que manda as telas aos
+ * Ponte entre o timer, que vive na tela da partida, e a raiz do app, que manda as telas aos
  * aparelhos (IMP-10.6). Fica só na memória: o tempo salvo é o do banco (IMP-08.1).
  */
 export const timerImpostor = {

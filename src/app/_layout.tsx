@@ -8,6 +8,7 @@ import { ThemePreferenceProvider } from '@/components/theme-preference-provider'
 import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
+import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
@@ -58,7 +59,9 @@ export default function RootLayout() {
 }
 
 function HostNavigation() {
-  usePhraseGameOnline(useDatabase());
+  const db = useDatabase();
+  usePhraseGameOnline(db);
+  useImpostorOnline(db);
   return <Navigation />;
 }
 
