@@ -1,5 +1,6 @@
 import { enderecoSala } from '@/constants/online';
 import { lerTelaConvidado, type AcaoConvidado, type TelaConvidado } from '@/domain/online/lobby';
+import { lerParte, type ParteSessao } from '@/domain/online/passar-host';
 import {
   BYTES_CHAVE,
   FECHAMENTO,
@@ -71,6 +72,7 @@ export class SalaConvidado {
   private readonly timers = new SalaTimers();
   private ativa = false;
   private pronta = false;
+  private aoReceberParte: ((parte: ParteSessao) => void) | null = null;
 
   constructor(
     private readonly codigo: string,
@@ -128,6 +130,11 @@ export class SalaConvidado {
     }
   }
 
+  /** Partes da sessão, para quem aceitou ser o host (RF-14.15). `null` para de receber. */
+  receberPartes(ouvinte: ((parte: ParteSessao) => void) | null): void {
+    this.aoReceberParte = ouvinte;
+  }
+
   private enviarSaida(): void {
     if (this.pronta && this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ t: 'sair' }));
@@ -158,6 +165,11 @@ export class SalaConvidado {
       } else if (m.t === 'host') {
         this.aoMudarHost(m.conectado);
       } else if (m.t === 'dados') {
+        const parte = lerParte(m.dados);
+        if (parte) {
+          this.aoReceberParte?.(parte);
+          return;
+        }
         const tela = lerTelaConvidado(m.dados);
         if (!tela) return;
         this.tela = tela;

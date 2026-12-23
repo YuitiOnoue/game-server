@@ -2,7 +2,9 @@
 import { AppState } from 'react-native';
 
 import { FECHAMENTO, PING } from '../domain/online/protocolo';
+import { hasRunningGame } from '../db/session-transfer';
 import type { AppDatabase } from '../db/types';
+import { registroHost } from './registro-host';
 import { SalaHost } from './sala-host';
 
 jest.mock('react-native', () => ({
@@ -11,6 +13,10 @@ jest.mock('react-native', () => ({
 }));
 jest.mock('../db/sessions-repository', () => ({
   sessionByIdQuery: () => ({ get: () => ({ status: 'open' }) }),
+}));
+jest.mock('../db/session-transfer', () => ({
+  hasRunningGame: jest.fn(() => false),
+  exportSession: () => ({ banco: 1, tabelas: {} }),
 }));
 jest.mock('./registro-host', () => ({
   registroHost: { getItemSync: jest.fn(), setItemSync: jest.fn(), removeItemSync: jest.fn() },
@@ -90,5 +96,147 @@ describe('reconexão do host (RF-14.9)', () => {
     expect(Socket.made).toHaveLength(2);
     expect(current.send.mock.calls.filter(([message]) => message === PING)).toHaveLength(1);
     expect(sala.getSnapshot()).toMatchObject({ fase: 'fechada', motivo: 'encerrada' });
+  });
+
+  describe('passar o host (RF-14.15)', () => {
+    const ANA = '0123456789ab';
+    const BIA = 'ba9876543210';
+    const db = {} as AppDatabase;
+    const jogadores = [
+      { id: 1, name: 'Caio' },
+      { id: 2, name: 'Ana' },
+      { id: 3, name: 'Bia' },
+    ];
+
+    /** Sala de Caio com Ana e Bia conectadas. */
+    async function abrir() {
+      const sala = new SalaHost();
+      await sala.abrir(db, 1, jogadores, 1);
+      const socket = Socket.made.at(-1)!;
+      const receber = (mensagem: object) => socket.onmessage?.({ data: JSON.stringify(mensagem) });
+      const de = (aparelho: string, dados: object) => receber({ t: 'de', aparelho, dados });
+      socket.confirm();
+      for (const [aparelho, jogador] of [
+        [ANA, 2],
+        [BIA, 3],
+      ] as const) {
+        receber({ t: 'entrou', aparelho });
+        de(aparelho, { acao: 'sou', jogador });
+      }
+      const paraAna = () =>
+        socket.send.mock.calls
+          .map(([texto]) => (texto === PING ? {} : JSON.parse(texto)))
+          .filter((m) => m.t === 'para' && m.aparelho === ANA)
+          .map((m) => m.dados);
+      return { sala, socket, receber, de, paraAna };
+    }
+
+    it('convida, manda a sessão só depois do aceite e vira convidado quando o outro assume', async () => {
+      const { sala, socket, de, receber, paraAna } = await abrir();
+      sala.convidarParaHost(ANA);
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'passar-host', nome: 'Ana' });
+      expect(JSON.stringify(paraAna())).not.toContain('a'.repeat(32));
+
+      // Só vale a resposta de quem foi chamado.
+      de(BIA, { acao: 'host', resposta: 'aceitar' });
+      expect(sala.getSnapshot()).toMatchObject({ passagem: { fase: 'convite' } });
+
+      de(ANA, { acao: 'host', resposta: 'aceitar' });
+      expect(sala.getSnapshot()).toMatchObject({ passagem: { fase: 'enviando' } });
+      expect(JSON.parse(paraAna().at(-1).parteSessao.texto)).toEqual({
+        chave: 'a'.repeat(32),
+        hostId: 2,
+        ligacoes: { [BIA]: 3 },
+        sessao: { banco: 1, tabelas: {} },
+      });
+
+      receber({ t: 'saiu', aparelho: ANA });
+      expect(sala.getSnapshot()).toMatchObject({ fase: 'aberta', passagem: { fase: 'enviando' } });
+      socket.onclose?.({ code: FECHAMENTO.substituida });
+      const passado = { codigo: 'ABCDE', novoHost: 'Ana', nome: 'Caio' };
+      expect(sala.getSnapshot()).toEqual({ fase: 'fechada', sessionId: 1, passado });
+    });
+
+    it('reconhece a passagem mesmo se a rede caiu enquanto o outro assumia', async () => {
+      const { sala, socket, de } = await abrir();
+      sala.convidarParaHost(ANA);
+      de(ANA, { acao: 'host', resposta: 'aceitar' });
+      socket.onclose?.({ code: 1006 });
+      jest.advanceTimersByTime(1000);
+      Socket.made.at(-1)!.onclose?.({ code: FECHAMENTO.chaveInvalida });
+      expect(sala.getSnapshot()).toMatchObject({ fase: 'fechada', passado: { novoHost: 'Ana' } });
+    });
+
+    it('continua host se o convidado recusa, cai, falha ou não responde', async () => {
+      const { sala, de, receber, paraAna } = await abrir();
+      const aviso = (avisoPassagem: string) => {
+        expect(sala.getSnapshot()).toMatchObject({ fase: 'aberta', avisoPassagem });
+        expect(sala.getSnapshot()).not.toHaveProperty('passagem.fase');
+        expect(paraAna().at(-1)).toMatchObject({ tela: 'espera' });
+      };
+      const aceitar = () => {
+        sala.convidarParaHost(ANA);
+        de(ANA, { acao: 'host', resposta: 'aceitar' });
+      };
+      sala.convidarParaHost(ANA);
+      de(ANA, { acao: 'host', resposta: 'recusar' });
+      aviso('recusou');
+      aceitar();
+      de(ANA, { acao: 'host', resposta: 'falhou' });
+      aviso('falhou');
+      aceitar();
+      jest.advanceTimersByTime(45_000);
+      aviso('falhou');
+      aceitar();
+      receber({ t: 'entrou', aparelho: ANA });
+      aviso('falhou');
+      sala.convidarParaHost(ANA);
+      receber({ t: 'saiu', aparelho: ANA });
+      expect(sala.getSnapshot()).toMatchObject({ avisoPassagem: 'caiu' });
+    });
+
+    it('não passa com partida em andamento, nem se ela começou depois do convite', async () => {
+      const { sala, de, paraAna } = await abrir();
+      jest.mocked(hasRunningGame).mockReturnValueOnce(true);
+      sala.convidarParaHost(ANA);
+      expect(sala.getSnapshot()).toMatchObject({ avisoPassagem: 'partida' });
+      sala.convidarParaHost(ANA);
+      jest.mocked(hasRunningGame).mockReturnValueOnce(true);
+      de(ANA, { acao: 'host', resposta: 'aceitar' });
+      expect(sala.getSnapshot()).toMatchObject({ avisoPassagem: 'partida' });
+      expect(paraAna().some((dados) => dados.parteSessao)).toBe(false);
+    });
+
+    it('o novo host troca a chave ao entrar e a repete até a sala confirmar', () => {
+      const sala = new SalaHost();
+      const chaves = { chaveAnterior: 'a'.repeat(32), chave: 'c'.repeat(32) };
+      sala.assumir(
+        db,
+        { sessionId: 9, hostId: 2, codigo: 'ABCDE', ...chaves, ligacoes: { [BIA]: 3 } },
+        jogadores,
+      );
+      const enviadas = () => JSON.parse(Socket.made.at(-1)!.send.mock.calls[0][0]);
+      const abrirSocket = () => {
+        Socket.made.at(-1)!.readyState = Socket.OPEN;
+        Socket.made.at(-1)!.onopen?.();
+      };
+      abrirSocket();
+      expect(enviadas()).toMatchObject({ chave: 'a'.repeat(32), nova: 'c'.repeat(32) });
+      Socket.made.at(-1)!.onclose?.({ code: 1006 });
+      jest.advanceTimersByTime(1000);
+      abrirSocket();
+      expect(enviadas()).toMatchObject({ chave: 'a'.repeat(32), nova: 'c'.repeat(32) });
+      Socket.made.at(-1)!.confirm();
+      expect(sala.getSnapshot()).toMatchObject({
+        conexao: 'conectada',
+        hostId: 2,
+        lobby: { ligacoes: { [BIA]: 3 } },
+      });
+      const guardado = JSON.parse(
+        jest.mocked(registroHost.setItemSync).mock.calls.at(-1)![1] as string,
+      );
+      expect(guardado).toMatchObject({ chave: 'c'.repeat(32), sessionId: 9 });
+      expect(guardado).not.toHaveProperty('chaveAnterior');
+    });
   });
 });

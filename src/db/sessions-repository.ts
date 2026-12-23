@@ -16,6 +16,7 @@ import {
   onPlayerRemoved,
   type NewcomerOptions,
 } from './matches-repository';
+import { playerColorsQuery } from './player-colors-repository';
 import { linkPlayer, relinkPlayer } from './profiles-repository';
 import { deferFodinhaGuest } from '../domain/fodinha';
 import { fodinhaGames, playerColors, players, sessions } from './schema';
@@ -69,6 +70,18 @@ export function sessionPlayersQuery(db: Database, sessionId: number) {
     .from(players)
     .where(eq(players.sessionId, sessionId))
     .orderBy(asc(players.position));
+}
+
+/** Jogadores da sessão com a cor de cada um, como a sala online os conhece (RF-14.6). */
+export function lobbyPlayers(db: Database, sessionId: number) {
+  const slots = new Map(
+    playerColorsQuery(db, sessionId)
+      .all()
+      .map((row) => [row.playerId, row.slot]),
+  );
+  return sessionPlayersQuery(db, sessionId)
+    .all()
+    .map(({ id, name }) => ({ id, name, cor: slots.get(id) }));
 }
 
 /** Sessões abertas com a quantidade de jogadores. A ordenação fica com o domínio. */

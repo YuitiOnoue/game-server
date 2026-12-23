@@ -1,13 +1,15 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams } from 'expo-router';
+import * as Linking from 'expo-linking';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
+import { PassarHost } from '@/components/online/passar-host';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { QrCode } from '@/components/qr-code';
@@ -25,7 +27,12 @@ import { aparelhoDe, escolhendo, situacao, type SituacaoJogador } from '@/domain
 import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
-import { salaHost, type ConexaoSala, type MotivoFechada } from '@/utils/sala-host';
+import {
+  salaHost,
+  type ConexaoSala,
+  type HostPassado,
+  type MotivoFechada,
+} from '@/utils/sala-host';
 
 const MOTIVOS: Record<MotivoFechada, string> = {
   indisponivel:
@@ -45,6 +52,10 @@ const SITUACOES: Record<SituacaoJogador, string> = {
   caiu: 'Caiu',
   'sem-aparelho': 'Sem aparelho',
 };
+
+/** RF-14.15: o link da sala com o nome de quem passou o host, para entrar sem escolher. */
+const linkComNome = ({ codigo, nome }: HostPassado) =>
+  `${linkConvite(codigo)}?nome=${encodeURIComponent(nome)}`;
 
 /**
  * Sala online do host (RF-14.2, RF-14.4, RF-14.6, RF-14.10): abrir a sala, mostrar o código e o
@@ -75,6 +86,16 @@ export default function SalaOnlineScreen() {
     [sessionId, jogadores, sala.fase],
   );
 
+  // RF-14.15: na web, a mesma aba vira o convidado; no app instalado, o botão abre o navegador.
+  const focada = useIsFocused();
+  const passado =
+    sala.fase === 'fechada' && sala.sessionId === sessionId ? sala.passado : undefined;
+  useEffect(() => {
+    if (!passado || !focada || Platform.OS !== 'web') return;
+    // Página nova: a rota do convidado não monta o banco de que esta tela precisa.
+    window.location.replace(linkComNome(passado));
+  }, [passado, focada]);
+
   const outraSessao = sala.fase !== 'fechada' && sala.sessionId !== sessionId;
   const aberta = sala.fase === 'aberta' && !outraSessao ? sala : null;
   const motivo =
@@ -88,6 +109,18 @@ export default function SalaOnlineScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {outraSessao && <Notice text="A sala online está aberta em outra sessão." />}
 
+        {passado && (
+          <>
+            <Notice tone="success" text={`${passado.novoHost} agora é o host da sala.`} />
+            <PrimaryButton
+              size="medium"
+              variant="secondary"
+              icon={ACTION_ICONS.salaOnline}
+              label="Entrar como convidado"
+              onPress={() => Linking.openURL(linkComNome(passado))}
+            />
+          </>
+        )}
         {!aberta && !outraSessao && (
           <>
             <ThemedText>
@@ -202,6 +235,7 @@ export default function SalaOnlineScreen() {
                 }
               />
             )}
+            <PassarHost sala={aberta} jogadores={jogadores} />
           </>
         )}
       </ScrollView>

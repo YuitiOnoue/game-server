@@ -79,9 +79,9 @@ export class BackupError extends Error {
 const NOT_A_BACKUP = 'Esse arquivo não é uma cópia de segurança do Auxiliar de Jogos.';
 const NEWER_BACKUP =
   'Essa cópia foi feita numa versão mais nova do app. Atualize o app e tente de novo.';
-const DAMAGED = 'O arquivo da cópia está danificado ou foi alterado.';
+export const DAMAGED = 'O arquivo da cópia está danificado ou foi alterado.';
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 export type BackupFile = {
   app: typeof APP_ID;
@@ -104,6 +104,15 @@ export type ParsedBackup = {
   sessionCount: number;
 };
 
+/** Linha do banco no formato do arquivo: datas viram milissegundos. */
+export function exportRow(row: Row): Row {
+  const out: Row = {};
+  for (const [key, value] of Object.entries(row)) {
+    out[key] = value instanceof Date ? value.getTime() : value;
+  }
+  return out;
+}
+
 /** Lê todas as tabelas e monta o arquivo. Datas viram milissegundos. */
 export function createBackup(
   db: Database,
@@ -113,13 +122,7 @@ export function createBackup(
   const tabelas: Record<string, Row[]> = {};
   for (const table of BACKUP_TABLES) {
     const rows = db.select().from(table).all() as Row[];
-    tabelas[getTableName(table)] = rows.map((row) => {
-      const out: Row = {};
-      for (const [key, value] of Object.entries(row)) {
-        out[key] = value instanceof Date ? value.getTime() : value;
-      }
-      return out;
-    });
+    tabelas[getTableName(table)] = rows.map(exportRow);
   }
   return {
     app: APP_ID,
@@ -221,35 +224,15 @@ function convertRow(
   return row;
 }
 
-/** Lê o texto do arquivo e confere tudo. Lança `BackupError` com a frase para a tela. */
-export function parseBackup(text: string): ParsedBackup {
-  if (text.length > MAX_FILE_CHARS) throw new BackupError(NOT_A_BACKUP, 'arquivo grande demais');
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new BackupError(NOT_A_BACKUP, 'não é JSON');
-  }
-  if (!isPlainObject(data) || data.app !== APP_ID || data.tipo !== FILE_TYPE) {
-    throw new BackupError(NOT_A_BACKUP, 'identificação');
-  }
-  const { formato, banco, versaoApp, criadaEm, tabelas } = data;
-  if (typeof formato !== 'number' || typeof banco !== 'number' || !Number.isInteger(banco)) {
-    throw new BackupError(DAMAGED, 'cabeçalho');
-  }
-  if (formato > FORMAT_VERSION || banco > DATABASE_VERSION) {
-    throw new BackupError(NEWER_BACKUP, `formato ${formato}, banco ${banco}`);
-  }
-  if (formato !== FORMAT_VERSION || banco < 1) throw new BackupError(DAMAGED, 'cabeçalho');
-  if (typeof criadaEm !== 'string' || Number.isNaN(Date.parse(criadaEm))) {
-    throw new BackupError(DAMAGED, 'criadaEm');
-  }
-  if (versaoApp !== null && (typeof versaoApp !== 'string' || versaoApp.length > 50)) {
-    throw new BackupError(DAMAGED, 'versaoApp');
-  }
+/** Confere as tabelas de uma cópia ou de uma sessão recebida pela sala (RF-14.15). */
+export function parseTables(
+  tabelas: unknown,
+  banco: number,
+  tables: readonly SQLiteTable[],
+): Map<SQLiteTable, Row[]> {
   if (!isPlainObject(tabelas)) throw new BackupError(DAMAGED, 'tabelas');
 
-  const byName = new Map(BACKUP_TABLES.map((table) => [getTableName(table), table]));
+  const byName = new Map(tables.map((table) => [getTableName(table), table]));
   for (const name of Object.keys(tabelas)) {
     if (!byName.has(name)) throw new BackupError(DAMAGED, `tabela ${name}`);
   }
@@ -276,6 +259,36 @@ export function parseBackup(text: string): ParsedBackup {
     }
     rows.set(table, converted);
   }
+  return rows;
+}
+
+/** Lê o texto do arquivo e confere tudo. Lança `BackupError` com a frase para a tela. */
+export function parseBackup(text: string): ParsedBackup {
+  if (text.length > MAX_FILE_CHARS) throw new BackupError(NOT_A_BACKUP, 'arquivo grande demais');
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new BackupError(NOT_A_BACKUP, 'não é JSON');
+  }
+  if (!isPlainObject(data) || data.app !== APP_ID || data.tipo !== FILE_TYPE) {
+    throw new BackupError(NOT_A_BACKUP, 'identificação');
+  }
+  const { formato, banco, versaoApp, criadaEm, tabelas } = data;
+  if (typeof formato !== 'number' || typeof banco !== 'number' || !Number.isInteger(banco)) {
+    throw new BackupError(DAMAGED, 'cabeçalho');
+  }
+  if (formato > FORMAT_VERSION || banco > DATABASE_VERSION) {
+    throw new BackupError(NEWER_BACKUP, `formato ${formato}, banco ${banco}`);
+  }
+  if (formato !== FORMAT_VERSION || banco < 1) throw new BackupError(DAMAGED, 'cabeçalho');
+  if (typeof criadaEm !== 'string' || Number.isNaN(Date.parse(criadaEm))) {
+    throw new BackupError(DAMAGED, 'criadaEm');
+  }
+  if (versaoApp !== null && (typeof versaoApp !== 'string' || versaoApp.length > 50)) {
+    throw new BackupError(DAMAGED, 'versaoApp');
+  }
+  const rows = parseTables(tabelas, banco, BACKUP_TABLES);
 
   return {
     criadaEm,
@@ -287,7 +300,7 @@ export function parseBackup(text: string): ParsedBackup {
 }
 
 /** Linhas por comando INSERT: bem abaixo do limite de parâmetros do SQLite. */
-const INSERT_CHUNK = 50;
+export const INSERT_CHUNK = 50;
 
 /**
  * Troca todos os dados do app pelos da cópia, numa transação só: se algo falhar (ex.: um

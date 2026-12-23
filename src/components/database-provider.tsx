@@ -7,8 +7,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getDatabase, getTemporaryDatabase, type Database } from '@/db/client';
-import { playerColorsQuery } from '@/db/player-colors-repository';
-import { sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
+import { lobbyPlayers, sessionByIdQuery } from '@/db/sessions-repository';
 import {
   askOtherTabToRelease,
   claimTab,
@@ -63,17 +62,9 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
       });
     retryWhileFileBusy(getDatabase).then(
       (db) => {
-        salaHost.restaurar(db, (id) => {
-          if (sessionByIdQuery(db, id).get()?.status !== 'open') return [];
-          const slots = new Map(
-            playerColorsQuery(db, id)
-              .all()
-              .map((row) => [row.playerId, row.slot]),
-          );
-          return sessionPlayersQuery(db, id)
-            .all()
-            .map(({ id, name }) => ({ id, name, cor: slots.get(id) }));
-        });
+        salaHost.restaurar(db, (id) =>
+          sessionByIdQuery(db, id).get()?.status === 'open' ? lobbyPlayers(db, id) : [],
+        );
         setState({ status: 'ready', db, temporary: false });
       },
       (error: unknown) => {

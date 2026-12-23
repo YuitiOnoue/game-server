@@ -72,6 +72,16 @@ describe('mensagens para a sala', () => {
     expect(
       ler(JSON.stringify({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: CHAVE }), 'novo'),
     ).toEqual({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: CHAVE });
+    const nova = 'c'.repeat(32);
+    expect(ler(JSON.stringify({ t: 'ola-host', v: 1, chave: CHAVE, nova }), 'novo')).toEqual({
+      t: 'ola-host',
+      v: 1,
+      chave: CHAVE,
+      nova,
+    });
+    expect(
+      ler(JSON.stringify({ t: 'ola-host', v: 1, chave: CHAVE, nova: 'x' }), 'novo'),
+    ).toBeNull();
     expect(
       ler(JSON.stringify({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: CHAVE }), 'novo'),
     ).toEqual({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: CHAVE });

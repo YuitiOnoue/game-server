@@ -27,6 +27,32 @@ async function convidado(codigo: string, chave: string): Promise<[Conexao, Mensa
   return [c, await c.proxima()];
 }
 
+test('quem assume a sala troca a chave e tranca o host anterior (RF-14.15)', async () => {
+  const { codigo, chaveHost } = await abrirSala();
+  const [antigo] = await host(codigo, chaveHost);
+  const nova = 'c'.repeat(32);
+  const assumir = async () => {
+    const c = new Conexao(codigo);
+    await c.enviar({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: chaveHost, nova });
+    return [c, await c.proxima()] as const;
+  };
+  const [primeiro, pronto] = await assumir();
+  expect(pronto).toEqual({ t: 'pronto-host', aparelhos: [] });
+  expect(await antigo.fechou).toBe(FECHAMENTO.substituida);
+
+  // Repetir o pedido vale: a confirmação pode ter se perdido na rede.
+  const [segundo, deNovo] = await assumir();
+  expect(deNovo).toEqual({ t: 'pronto-host', aparelhos: [] });
+  expect(await primeiro.fechou).toBe(FECHAMENTO.substituida);
+
+  // A chave antiga não derruba o novo host.
+  const intruso = new Conexao(codigo);
+  await intruso.enviar({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: chaveHost });
+  expect(await intruso.fechou).toBe(FECHAMENTO.chaveInvalida);
+  await segundo.enviar({ t: 'fechar' });
+  expect(await segundo.fechou).toBe(FECHAMENTO.encerrada);
+});
+
 const CHAVE_A = 'a'.repeat(32);
 const CHAVE_B = 'b'.repeat(32);
 

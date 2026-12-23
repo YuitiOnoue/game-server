@@ -53,7 +53,8 @@ export type CodigoFechamento = (typeof FECHAMENTO)[keyof typeof FECHAMENTO];
 
 /** Mensagens que chegam à sala. `dados` é o conteúdo do jogo, que a sala não lê. */
 export type MensagemParaSala =
-  | { t: 'ola-host'; v: number; chave: string }
+  /** `nova` troca a chave do host: quem assume a sala tranca o host anterior (RF-14.15). */
+  | { t: 'ola-host'; v: number; chave: string; nova?: string }
   | { t: 'ola-convidado'; v: number; aparelho: string }
   | { t: 'para'; aparelho: string; dados: unknown }
   | { t: 'desligar'; aparelho: string }
@@ -149,8 +150,10 @@ export function lerMensagemParaSala(texto: string, papel: Papel): MensagemParaSa
   if (!PERMITIDAS[papel].includes(tipo)) return null;
   switch (tipo) {
     case 'ola-host':
-      return m.v === VERSAO_PROTOCOLO && chaveValida(m.chave)
-        ? { t: tipo, v: m.v, chave: m.chave }
+      return m.v === VERSAO_PROTOCOLO &&
+        chaveValida(m.chave) &&
+        (m.nova === undefined || chaveValida(m.nova))
+        ? { t: tipo, v: m.v, chave: m.chave, ...(m.nova === undefined ? {} : { nova: m.nova }) }
         : null;
     case 'ola-convidado':
       return m.v === VERSAO_PROTOCOLO && chaveValida(m.aparelho)
