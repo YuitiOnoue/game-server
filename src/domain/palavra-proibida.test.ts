@@ -1,0 +1,120 @@
+import { applyAction, createMatch, removePlayerFromMatch, type MatchState } from './match';
+import {
+  beginForbiddenTurn,
+  canPlayForbidden,
+  confirmForbiddenTurn,
+  correctForbiddenWord,
+  DEFAULT_FORBIDDEN_CONFIG,
+  endForbiddenTurn,
+  forbiddenMatchConfig,
+  forbiddenTurnPoints,
+  isFinalForbiddenTurn,
+  markForbiddenWord,
+  pauseForbiddenTurn,
+  type ForbiddenConfig,
+  type WordOutcome,
+} from './palavra-proibida';
+import { totals } from './scoring';
+import { currentTurn } from './turns';
+
+const word = (text: string) => ({ text, forbidden: ['x'] });
+
+function start(config: Partial<ForbiddenConfig> = {}): MatchState {
+  const full = { ...DEFAULT_FORBIDDEN_CONFIG, ...config };
+  const created = createMatch({
+    config: forbiddenMatchConfig(full),
+    players: [1, 2, 3, 4],
+    teams: [
+      [1, 2],
+      [3, 4],
+    ],
+    proibida: { config: full, turn: null },
+  });
+  if (!created.ok) throw new Error(created.error);
+  return created.match;
+}
+
+/** Joga uma vez com estes resultados, até a conferência. */
+function play(state: MatchState, outcomes: WordOutcome[]): MatchState {
+  let next = beginForbiddenTurn(state, word('p0'));
+  outcomes.forEach((outcome, i) => {
+    next = markForbiddenWord(next, outcome, word(`p${i + 1}`), 1000);
+  });
+  return endForbiddenTurn(next);
+}
+
+describe('Palavra proibida (PRO)', () => {
+  it('exige 2 times com 2 jogadores cada (PRO-01.1)', () => {
+    expect(canPlayForbidden([[1, 2], [3, 4], []])).toBe(true);
+    expect(canPlayForbidden([[1, 2], [3]])).toBe(false);
+    expect(canPlayForbidden([[1, 2]])).toBe(false);
+  });
+
+  it('conta acertos e tira ponto por palavra proibida só com a opção (PRO-04.3)', () => {
+    const outcomes: WordOutcome[] = ['hit', 'hit', 'skipped', 'foul'];
+    expect(forbiddenTurnPoints(play(start(), outcomes).proibida!)).toBe(1);
+    expect(forbiddenTurnPoints(play(start({ penalty: false }), outcomes).proibida!)).toBe(2);
+  });
+
+  it('a palavra da tela entra na conferência e pode virar acerto (PRO-04.1, PRO-04.2)', () => {
+    const over = play(start(), ['hit']);
+    expect(over.proibida!.turn!.results).toEqual([
+      { text: 'p0', outcome: 'hit' },
+      { text: 'p1', outcome: 'skipped' },
+    ]);
+    expect(forbiddenTurnPoints(correctForbiddenWord(over, 1, 'hit').proibida!)).toBe(2);
+    // Com o tempo esgotado, não entram palavras novas.
+    expect(markForbiddenWord(over, 'hit', word('z'), 1)).toBe(over);
+  });
+
+  it('confirma os pontos, alterna os times e roda quem descreve (PRO-02.1, PRO-04.4)', () => {
+    let state = confirmForbiddenTurn(play(start(), ['hit', 'hit']));
+    expect(totals(state.score)).toEqual({ 't:0': 2, 't:1': 0 });
+    expect(currentTurn(state.turns)).toEqual({ team: 1, player: 3 });
+    expect(state.score.rounds).toHaveLength(1);
+    state = confirmForbiddenTurn(play(state, ['foul']));
+    expect(totals(state.score)).toEqual({ 't:0': 2, 't:1': -1 });
+    expect(state.score.rounds).toHaveLength(2);
+    expect(currentTurn(state.turns)).toEqual({ team: 0, player: 2 });
+  });
+
+  it('desfazer volta para a conferência, com as palavras (PRO-05.2)', () => {
+    const checking = play(start(), ['hit']);
+    const undone = applyAction(confirmForbiddenTurn(checking), { type: 'undo' });
+    expect(undone.proibida).toEqual(checking.proibida);
+    expect(totals(undone.score)).toEqual({ 't:0': 0, 't:1': 0 });
+  });
+
+  it('a vez nova apaga o desfazer (PRO-05.2)', () => {
+    const passed = confirmForbiddenTurn(play(start(), ['hit']));
+    expect(passed.undo).not.toBeNull();
+    expect(beginForbiddenTurn(passed, word('a')).undo).toBeNull();
+  });
+
+  it('encerra sozinha na última vez da última rodada, e o desfazer reabre (PRO-05.1)', () => {
+    const first = confirmForbiddenTurn(play(start({ rounds: 1 }), ['hit']));
+    expect(first.status).toBe('playing');
+    const last = play(first, []);
+    expect(isFinalForbiddenTurn(last)).toBe(true);
+    const finished = confirmForbiddenTurn(last);
+    expect(finished.status).toBe('finished');
+    expect(finished.result).toEqual({ winners: ['t:0'], draw: false });
+    const reopened = applyAction(finished, { type: 'undo' });
+    expect(reopened.status).toBe('playing');
+    expect(reopened.proibida!.turn!.over).toBe(true);
+  });
+
+  it('guarda o tempo ao pausar (PRO-03.6)', () => {
+    const state = beginForbiddenTurn(start(), word('a'));
+    expect(pauseForbiddenTurn(state, 1234).proibida!.turn!.leftMs).toBe(1234);
+  });
+
+  it('se quem descreve sai da sessão, a vez recomeça com o próximo do time (PRO-05.3)', () => {
+    const state = beginForbiddenTurn(start(), word('a'));
+    const without = removePlayerFromMatch(state, 1, 'Ana');
+    expect(without.proibida!.turn).toBeNull();
+    expect(currentTurn(without.turns)).toEqual({ team: 0, player: 2 });
+    // Sair alguém que não descreve não interrompe a vez.
+    expect(removePlayerFromMatch(state, 4, 'Duda').proibida!.turn).not.toBeNull();
+  });
+});

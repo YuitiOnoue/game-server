@@ -1,0 +1,159 @@
+import { and, desc, eq, sql } from 'drizzle-orm';
+
+import type { MatchState } from '../domain/match';
+import {
+  beginForbiddenTurn,
+  canPlayForbidden,
+  confirmForbiddenTurn,
+  correctForbiddenWord,
+  endForbiddenTurn,
+  FORBIDDEN_GAME_NAME,
+  forbiddenMatchConfig,
+  markForbiddenWord,
+  pauseForbiddenTurn,
+  type ForbiddenConfig,
+  type ForbiddenWord,
+  type WordOutcome,
+} from '../domain/palavra-proibida';
+import type { Random } from '../domain/random';
+import type { PlayerId, Teams } from '../domain/teams';
+import { dictionaryWordCount, drawDictionaryWord } from './dictionary-repository';
+import { MatchError, saveState, startMatch } from './matches-repository';
+import { assertSessionOpen } from './open-session';
+import { matches } from './schema';
+import type { AppDatabase as Database } from './types';
+
+export type StartForbiddenResult =
+  { ok: true; matchId: number } | { ok: false; error: 'teams' | 'words' | 'alreadyPlaying' };
+
+/** PRO-01: começa a partida com os times do último sorteio. */
+export function startForbidden(
+  db: Database,
+  sessionId: number,
+  setup: { players: readonly PlayerId[]; teams: Teams; config: ForbiddenConfig },
+): StartForbiddenResult {
+  const { players, teams, config } = setup;
+  if (!canPlayForbidden(teams)) return { ok: false, error: 'teams' };
+  const filter = { category: config.category, requireForbidden: true };
+  if (dictionaryWordCount(db, sessionId, filter).total === 0) return { ok: false, error: 'words' };
+  try {
+    const matchId = startMatch(
+      db,
+      sessionId,
+      {
+        config: forbiddenMatchConfig(config),
+        players,
+        teams,
+        proibida: { config, turn: null },
+      },
+      { gameName: FORBIDDEN_GAME_NAME },
+    );
+    return { ok: true, matchId };
+  } catch (error) {
+    if (error instanceof MatchError && error.code === 'alreadyPlaying') {
+      return { ok: false, error: 'alreadyPlaying' };
+    }
+    throw error;
+  }
+}
+
+/** PRO-01.6: configuração da última partida da sessão, para jogar de novo. */
+export function lastForbiddenConfig(db: Database, sessionId: number): ForbiddenConfig | null {
+  const row = db
+    .select({ state: matches.state })
+    .from(matches)
+    .where(
+      and(
+        eq(matches.sessionId, sessionId),
+        sql`json_type(${matches.state}, '$.proibida') = 'object'`,
+      ),
+    )
+    .orderBy(desc(matches.id))
+    .limit(1)
+    .get();
+  return row?.state.proibida?.config ?? null;
+}
+
+/** Aplica uma mudança do jogo e salva na hora (RF-01.6). */
+function update(
+  db: Database,
+  matchId: number,
+  change: (state: MatchState, tx: Database, sessionId: number) => MatchState | null,
+): boolean {
+  return db.transaction((tx) => {
+    const row = tx.select().from(matches).where(eq(matches.id, matchId)).get();
+    if (!row) return false;
+    assertSessionOpen(tx, row.sessionId);
+    const next = change(row.state, tx, row.sessionId);
+    if (!next) return false;
+    if (next !== row.state) saveState(tx, matchId, next);
+    return true;
+  });
+}
+
+/**
+ * Próxima palavra (RF-08.3). Se a categoria escolhida foi apagada no meio da partida, sorteia
+ * de todas; null quando o dicionário não tem mais nenhuma palavra com proibidas.
+ */
+function drawWord(
+  db: Database,
+  sessionId: number,
+  category: string | null,
+  random: Random,
+): ForbiddenWord | null {
+  const drawn =
+    drawDictionaryWord(db, sessionId, { category, requireForbidden: true }, random) ??
+    drawDictionaryWord(db, sessionId, { category: null, requireForbidden: true }, random);
+  return drawn && { text: drawn.word.text, forbidden: drawn.word.forbidden };
+}
+
+/** PRO-02.2: revela a primeira palavra da vez. Falso se não há palavras. */
+export function beginTurn(db: Database, matchId: number, random: Random = Math.random): boolean {
+  return update(db, matchId, (state, tx, sessionId) => {
+    const game = state.proibida;
+    if (state.status !== 'playing' || !game || game.turn) return state;
+    const word = drawWord(tx, sessionId, game.config.category, random);
+    return word && beginForbiddenTurn(state, word);
+  });
+}
+
+/** PRO-03: registra a palavra atual e sorteia a próxima. Falso se não há palavras. */
+export function markWord(
+  db: Database,
+  matchId: number,
+  outcome: WordOutcome,
+  leftMs: number,
+  random: Random = Math.random,
+): boolean {
+  return update(db, matchId, (state, tx, sessionId) => {
+    const game = state.proibida;
+    if (state.status !== 'playing' || !game?.turn || game.turn.over) return state;
+    const word = drawWord(tx, sessionId, game.config.category, random);
+    return word && markForbiddenWord(state, outcome, word, leftMs);
+  });
+}
+
+/** PRO-03.6: guarda o tempo que falta. */
+export function pauseTurn(db: Database, matchId: number, leftMs: number): void {
+  update(db, matchId, (state) => pauseForbiddenTurn(state, leftMs));
+}
+
+/** PRO-04.1: tempo esgotado. */
+export function endTurn(db: Database, matchId: number): void {
+  update(db, matchId, endForbiddenTurn);
+}
+
+/** PRO-04.2: corrige uma palavra na conferência. */
+export function correctWord(
+  db: Database,
+  matchId: number,
+  index: number,
+  outcome: WordOutcome,
+): void {
+  update(db, matchId, (state) => correctForbiddenWord(state, index, outcome));
+}
+
+/** PRO-04.4: confirma os pontos e passa a vez. */
+export function confirmTurn(db: Database, matchId: number): void {
+  update(db, matchId, confirmForbiddenTurn);
+}

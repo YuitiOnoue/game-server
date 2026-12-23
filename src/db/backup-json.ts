@@ -1,5 +1,6 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
 import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
+import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
 import { ORDER_VIEWS } from '../domain/turns';
 
 type Check = (value: unknown) => boolean;
@@ -77,6 +78,23 @@ const matchConfig = shape({
   adjustOnClose: optional(bool),
 });
 
+const forbiddenGame = shape({
+  config: shape({
+    category: nullable(str),
+    turnSeconds: oneOf(...FORBIDDEN_TURN_OPTIONS),
+    rounds: int,
+    penalty: bool,
+  }),
+  turn: nullable(
+    shape({
+      word: shape({ text: str, forbidden: strings }),
+      results: array(shape({ text: str, outcome: oneOf(...WORD_OUTCOMES) })),
+      leftMs: num,
+      over: bool,
+    }),
+  ),
+});
+
 const matchCore = shape({
   config: matchConfig,
   turns: shape({
@@ -101,6 +119,7 @@ const matchCore = shape({
   departed: optional(record(str)),
   teams: optional(teams),
   roundStartTurn: optional(int),
+  proibida: optional(forbiddenGame),
 });
 
 const matchState: Check = (value) =>

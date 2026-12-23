@@ -1,0 +1,173 @@
+/**
+ * Jogo Palavra proibida (docs/requisitos/jogos/palavra-proibida.md, PRO-01 a PRO-05).
+ * TypeScript puro: sem dependência de React Native ou do banco.
+ *
+ * É uma partida por time com rodízio interno (RF-03.5) e placar por time (RF-05). Este
+ * módulo cuida só do que é do jogo: as palavras da vez e a conferência no fim do tempo.
+ */
+import { applyAction, type MatchConfig, type MatchState } from './match';
+import { addPoints, currentRoundNumber, teamKey } from './scoring';
+import type { Teams } from './teams';
+import { currentTurn } from './turns';
+
+export const FORBIDDEN_GAME_NAME = 'Palavra proibida';
+
+/** PRO-01.1: quem descreve precisa de alguém do time para adivinhar. */
+export const MIN_FORBIDDEN_TEAM_SIZE = 2;
+export const MIN_FORBIDDEN_PLAYERS = 4;
+
+/** PRO-01.3: tempo de cada vez, em segundos. */
+export const FORBIDDEN_TURN_OPTIONS = [30, 60, 90, 120] as const;
+export type ForbiddenTurnSeconds = (typeof FORBIDDEN_TURN_OPTIONS)[number];
+
+export const MAX_FORBIDDEN_ROUNDS = 20;
+
+export type ForbiddenConfig = {
+  /** Categoria do dicionário; null = todas (RF-08.7). */
+  category: string | null;
+  turnSeconds: ForbiddenTurnSeconds;
+  /** Rodadas da partida: em cada uma, todos os times jogam uma vez. */
+  rounds: number;
+  /** PRO-03.4: falar uma palavra proibida tira 1 ponto. */
+  penalty: boolean;
+};
+
+export const DEFAULT_FORBIDDEN_CONFIG: ForbiddenConfig = {
+  category: null,
+  turnSeconds: 60,
+  rounds: 3,
+  penalty: true,
+};
+
+/** O que aconteceu com uma palavra da vez. */
+export const WORD_OUTCOMES = ['hit', 'skipped', 'foul'] as const;
+export type WordOutcome = (typeof WORD_OUTCOMES)[number];
+
+export type ForbiddenWord = { text: string; forbidden: string[] };
+
+export type ForbiddenTurn = {
+  word: ForbiddenWord;
+  results: { text: string; outcome: WordOutcome }[];
+  /** Tempo que faltava quando a vez parou pela última vez. */
+  leftMs: number;
+  /** `false` = descrevendo; `true` = tempo esgotado, conferindo as palavras (PRO-04). */
+  over: boolean;
+};
+
+/** Parte do jogo dentro do estado da partida. Sem `turn`, o celular está passando de mão. */
+export type ForbiddenGame = { config: ForbiddenConfig; turn: ForbiddenTurn | null };
+
+/** PRO-01.1: há 2 ou mais times, e todos têm quem descreva e quem adivinhe? */
+export function canPlayForbidden(teams: Teams): boolean {
+  const used = teams.filter((team) => team.length > 0);
+  return used.length >= 2 && used.every((team) => team.length >= MIN_FORBIDDEN_TEAM_SIZE);
+}
+
+export function forbiddenMatchConfig(config: ForbiddenConfig): MatchConfig {
+  return {
+    turnUnit: 'teamRotation',
+    rules: { reverse: false, skip: false, eliminate: false },
+    scoring: {
+      by: 'team',
+      allowNegative: config.penalty,
+      win: { winner: 'highest', end: { type: 'rounds', count: config.rounds } },
+      tie: 'draw',
+    },
+  };
+}
+
+function withTurn(state: MatchState, turn: ForbiddenTurn | null): MatchState {
+  return state.proibida ? { ...state, proibida: { ...state.proibida, turn } } : state;
+}
+
+/**
+ * PRO-02.2: quem descreve revelou a primeira palavra e o tempo começa. A vez anterior não
+ * pode mais ser desfeita.
+ */
+export function beginForbiddenTurn(state: MatchState, word: ForbiddenWord): MatchState {
+  const game = state.proibida;
+  if (state.status !== 'playing' || !game || game.turn) return state;
+  const leftMs = game.config.turnSeconds * 1000;
+  return { ...withTurn(state, { word, results: [], leftMs, over: false }), undo: null };
+}
+
+/** PRO-03: registra a palavra atual e mostra a próxima. */
+export function markForbiddenWord(
+  state: MatchState,
+  outcome: WordOutcome,
+  next: ForbiddenWord,
+  leftMs: number,
+): MatchState {
+  const turn = state.proibida?.turn;
+  if (state.status !== 'playing' || !turn || turn.over) return state;
+  const results = [...turn.results, { text: turn.word.text, outcome }];
+  return withTurn(state, { ...turn, word: next, results, leftMs });
+}
+
+/** PRO-03.6: guarda o tempo que falta ao pausar ou sair da tela. */
+export function pauseForbiddenTurn(state: MatchState, leftMs: number): MatchState {
+  const turn = state.proibida?.turn;
+  if (state.status !== 'playing' || !turn || turn.over || turn.leftMs === leftMs) return state;
+  return withTurn(state, { ...turn, leftMs });
+}
+
+/**
+ * PRO-04.1: o tempo acabou. A palavra que estava na tela entra como "Pulou", para o grupo
+ * poder contá-la se o acerto veio junto com o alarme.
+ */
+export function endForbiddenTurn(state: MatchState): MatchState {
+  const turn = state.proibida?.turn;
+  if (state.status !== 'playing' || !turn || turn.over) return state;
+  const results = [...turn.results, { text: turn.word.text, outcome: 'skipped' as const }];
+  return withTurn(state, { ...turn, results, leftMs: 0, over: true });
+}
+
+/** PRO-04.2: corrige uma palavra na conferência. */
+export function correctForbiddenWord(
+  state: MatchState,
+  index: number,
+  outcome: WordOutcome,
+): MatchState {
+  const turn = state.proibida?.turn;
+  if (state.status !== 'playing' || !turn?.over || !turn.results[index]) return state;
+  const results = turn.results.map((r, i) => (i === index ? { ...r, outcome } : r));
+  return withTurn(state, { ...turn, results });
+}
+
+/** PRO-04.3: pontos da vez, 1 por acerto e, com a opção ligada, −1 por palavra proibida. */
+export function forbiddenTurnPoints(game: ForbiddenGame): number {
+  const results = game.turn?.results ?? [];
+  const count = (outcome: WordOutcome) => results.filter((r) => r.outcome === outcome).length;
+  return count('hit') - (game.config.penalty ? count('foul') : 0);
+}
+
+/** A vez atual fecha a rodada? Cada time joga uma vez por rodada (PRO-02.1). */
+export function isLastForbiddenTurn(state: MatchState): boolean {
+  const played = state.turns.turnNumber - (state.roundStartTurn ?? 0) + 1;
+  return played >= state.turns.order.length;
+}
+
+/** A vez atual é a última da partida? */
+export function isFinalForbiddenTurn(state: MatchState): boolean {
+  const rounds = state.proibida?.config.rounds ?? 0;
+  return isLastForbiddenTurn(state) && currentRoundNumber(state.score) >= rounds;
+}
+
+/**
+ * PRO-04.4: soma os pontos, passa a vez e, quando for o caso, fecha a rodada e encerra a
+ * partida. Tudo é um só passo de desfazer (RF-11), que volta para a conferência.
+ */
+export function confirmForbiddenTurn(state: MatchState): MatchState {
+  const game = state.proibida;
+  const { team } = currentTurn(state.turns);
+  if (state.status !== 'playing' || !game?.turn?.over || team == null) return state;
+  const { undo: _undo, ...previous } = state;
+  const final = isFinalForbiddenTurn(state);
+  const scored: MatchState = {
+    ...state,
+    score: addPoints(state.score, state.config.scoring, teamKey(team), forbiddenTurnPoints(game)),
+  };
+  const passed = applyAction(scored, { type: 'pass', closeRound: isLastForbiddenTurn(state) });
+  const next = final ? applyAction(passed, { type: 'finish' }) : passed;
+  return { ...withTurn(next, null), undo: { action: final ? 'finish' : 'pass', previous } };
+}

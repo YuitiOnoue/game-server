@@ -30,7 +30,9 @@ export default function DrawResultScreen() {
         ? 'Voltar para o contador'
         : voltar === 'timer' // Timer por time (RF-04.16).
           ? 'Voltar para o Timer'
-          : null;
+          : voltar === 'proibida' // Palavra proibida (PRO-01.1).
+            ? 'Voltar para Palavra proibida'
+            : null;
   const sessionId = Number(id);
   const lastDraw = useLastDraw(db, sessionId);
   const playerColors = usePlayerColors(sessionId);
