@@ -2,6 +2,9 @@
 
 <!-- Uma ou duas frases. Cite os IDs dos requisitos (ex.: RF-05.8, IMP-03). -->
 
+<!-- Para concluir uma issue ao integrar este PR na branch padrão, use Closes #número.
+     Para uma entrega parcial, use Ref #número e descreva o que fica pendente. -->
+
 ## Como testar
 
 <!-- Passos no app ou testes novos. -->
