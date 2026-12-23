@@ -6,7 +6,6 @@ import { createSession, openHome, openMenuTab, visibleText } from './helpers';
  * Convidado do modo online pelo navegador (RF-14.3, RF-14.4, RF-14.9, RF-14.10, RF-14.14): o
  * host abre a sala na prévia e o convidado entra em outro navegador, contra a sala local.
  */
-test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
 
 test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e vê a sala fechar', async ({
   page,

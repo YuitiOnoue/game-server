@@ -3,7 +3,10 @@ import { expect, test } from './fixtures';
 import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 /** Tocar no link de convite copia o link da sala (RF-14.2). */
-test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
+test.skip(
+  ({ browserName }) => browserName !== 'chromium',
+  'A fixture concede clipboard-read e clipboard-write, permissões disponíveis no Chromium.',
+);
 
 test('tocar no link da sala copia o convite', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);

@@ -8,7 +8,6 @@ import { entrarComoConvidado } from './sala-helpers';
  * Sala online do host (RF-14.2, RF-14.4, RF-14.6, RF-14.10): o app abre a sala no `wrangler dev`
  * e o teste faz o papel do aparelho do convidado, direto por WebSocket.
  */
-test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
 
 test('host abre a sala, vê o convidado escolher ou digitar o nome, desliga e fecha', async ({
   page,

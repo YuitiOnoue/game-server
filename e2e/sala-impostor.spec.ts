@@ -9,7 +9,6 @@ import { swipe as dragSwipe } from './swipe';
  * Impostor no modo online (IMP-10): Bruno e Carla entram pelo navegador e veem o papel e votam
  * no próprio aparelho; Davi segue no passa e repassa no celular do host (RF-14.5).
  */
-test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
