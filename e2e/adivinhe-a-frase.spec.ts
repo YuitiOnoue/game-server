@@ -126,7 +126,11 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await page
         .getByRole('alert', { name: 'Encerrar partida?' })
         .getByRole('button', { name: 'Encerrar' })
-        .click();
+        // Toque duplo: o segundo não pode tirar o host das pérolas.
+        .evaluate((button: HTMLElement) => {
+          button.click();
+          button.click();
+        });
 
       // FRA-05: todos veem as pérolas até o host voltar ao menu.
       for (const device of [page, bruno, carla]) {

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -30,6 +30,7 @@ export default function AdivinheAFraseScreen() {
   const sala = useSalaHost();
   const game = useDbQuery(() => phraseGameQuery(db, sessionId).get(), [phraseGames], sessionId);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const ended = useRef(false);
   if (!game) return <NotFound message="Não há uma partida de Adivinhe a frase em andamento." />;
 
   const { state } = game;
@@ -49,6 +50,9 @@ export default function AdivinheAFraseScreen() {
     if (connected) applyPhraseAction(db, sessionId, game.id, state.hostId, state.turn, action);
   };
   const end = () => {
+    // Um segundo toque não acha mais a partida e tiraria o host das Pérolas da partida.
+    if (ended.current) return;
+    ended.current = true;
     const resultId = endPhraseGame(db, sessionId, game.id);
     if (resultId !== null) {
       router.replace({
