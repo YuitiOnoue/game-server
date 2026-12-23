@@ -53,7 +53,7 @@ Partida, Fodinha, Impostor, Quem sou eu?, Adivinhe a frase, Relógio de xadrez, 
 - **Cabeçalho:** nome do jogo; à direita os ícones de consulta (Evolução do placar, Rodadas). A tela fica ligada (`KeepAwake`, RNF-07).
 - **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
 - **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo) e, acima, a linha **Desfazer** (`secondary`) + **Encerrar** (`danger`), nessa ordem, em botões médios. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
-- **Voltar** não pergunta quando o jogo fica salvo (Partida, Fodinha, Impostor, Quem sou eu?) e pergunta quando algo se perde (relógios).
+- **Voltar** não pergunta quando o jogo fica salvo (Partida, Fodinha, Impostor, Quem sou eu?, Adivinhe a frase) e pergunta quando algo se perde (relógios).
 
 ### T5. Resultado
 
