@@ -138,4 +138,4 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Itens em aberto
 
-- **Desfazer nos jogos (T4)** vai sair do rodapé e virar ícone no cabeçalho, à esquerda do Encerrar; nos jogos, o limite passa a 3 ícones *(decidido com o Yuiti em 2026-12-23)*. Falta implementar (issue #270).
+- **Desfazer nos jogos (T4)** vai sair do rodapé e virar ícone no cabeçalho, à esquerda do Encerrar, com uma confirmação que diz o que será desfeito; nos jogos, o limite passa a 3 ícones *(decidido com o Yuiti em 2026-12-23)*. Falta implementar (issue #270).
