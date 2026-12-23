@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
 
 import { cleanEntry, pickWord, planAdd, type DictionaryEntry } from '../domain/dictionary';
 import { DICTIONARY_SEED } from '../domain/dictionary-seed';
@@ -7,6 +7,10 @@ import { dictionaryDraws, dictionaryWords, type DictionaryWordRow } from './sche
 import type { AppDatabase as Database } from './types';
 
 export type DictionaryWord = DictionaryWordRow;
+
+// Há quatro valores de uma palavra. Mantém cada INSERT abaixo de 999
+// parâmetros mesmo em builds do SQLite com o limite padrão antigo.
+const INSERT_BATCH = 200;
 
 /** Todas as palavras do dicionário (RF-08), por categoria e em ordem alfabética. */
 export function dictionaryWordsQuery(db: Database) {
@@ -30,7 +34,11 @@ export function addDictionaryWords(
 ): { added: number; duplicates: number } {
   return db.transaction((tx) => {
     const { added, duplicates } = planAdd(dictionaryWordsQuery(tx).all(), entries);
-    if (added.length > 0) tx.insert(dictionaryWords).values(added).run();
+    for (let offset = 0; offset < added.length; offset += INSERT_BATCH) {
+      tx.insert(dictionaryWords)
+        .values(added.slice(offset, offset + INSERT_BATCH))
+        .run();
+    }
     return { added: added.length, duplicates };
   });
 }
@@ -82,15 +90,20 @@ export type WordFilter = {
   requireHint?: boolean;
 };
 
+function wordFilter({ category, requireHint }: WordFilter) {
+  return and(
+    category == null ? undefined : eq(dictionaryWords.category, category),
+    requireHint ? and(isNotNull(dictionaryWords.hint), ne(dictionaryWords.hint, '')) : undefined,
+  );
+}
+
 function candidates(db: Database, filter: WordFilter): DictionaryWord[] {
-  const where = filter.category == null ? undefined : eq(dictionaryWords.category, filter.category);
   return db
     .select()
     .from(dictionaryWords)
-    .where(where)
+    .where(wordFilter(filter))
     .orderBy(asc(dictionaryWords.id))
-    .all()
-    .filter((w) => !filter.requireHint || !!w.hint);
+    .all();
 }
 
 function drawnIds(db: Database, sessionId: number): Set<number> {
@@ -102,6 +115,16 @@ function drawnIds(db: Database, sessionId: number): Set<number> {
       .all()
       .map((r) => r.wordId),
   );
+}
+
+function resetDictionaryCycle(db: Database, sessionId: number, filter: WordFilter): void {
+  const words = db
+    .select({ id: dictionaryWords.id })
+    .from(dictionaryWords)
+    .where(wordFilter(filter));
+  db.delete(dictionaryDraws)
+    .where(and(eq(dictionaryDraws.sessionId, sessionId), inArray(dictionaryDraws.wordId, words)))
+    .run();
 }
 
 /** RF-08.3: quantas palavras o filtro tem e quantas ainda não saíram na sessão. */
@@ -130,19 +153,7 @@ export function drawDictionaryWord(
     const list = candidates(tx, filter);
     const picked = pickWord(list, drawnIds(tx, sessionId), random);
     if (!picked) return null;
-    if (picked.restarted) {
-      tx.delete(dictionaryDraws)
-        .where(
-          and(
-            eq(dictionaryDraws.sessionId, sessionId),
-            inArray(
-              dictionaryDraws.wordId,
-              list.map((w) => w.id),
-            ),
-          ),
-        )
-        .run();
-    }
+    if (picked.restarted) resetDictionaryCycle(tx, sessionId, filter);
     tx.insert(dictionaryDraws).values({ sessionId, wordId: picked.word.id }).run();
     return picked;
   });
