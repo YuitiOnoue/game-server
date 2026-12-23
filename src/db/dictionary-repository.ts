@@ -106,7 +106,7 @@ function candidates(db: Database, filter: WordFilter): DictionaryWord[] {
     .all();
 }
 
-function drawnIds(db: Database, sessionId: number): Set<number> {
+export function drawnIds(db: Database, sessionId: number): Set<number> {
   return new Set(
     db
       .select({ wordId: dictionaryDraws.wordId })
@@ -158,3 +158,5 @@ export function drawDictionaryWord(
     return picked;
   });
 }
+
+export { resetDictionaryCycle };

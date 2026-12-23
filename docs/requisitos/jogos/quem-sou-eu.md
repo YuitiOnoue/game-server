@@ -16,7 +16,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 ### QSE-01 — Começar o jogo
 - QSE-01.1 A aba Jogar mostra **"Quem sou eu?"** com 2 ou mais jogadores. Com um jogo em andamento, o botão vira **"Continuar Quem sou eu?"** e volta para ele.
 - QSE-01.2 Antes de começar, o grupo escolhe de onde vêm os personagens: **"Do dicionário"** (padrão) ou **"Os jogadores escrevem"** (QSE-02).
-- QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
+- QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se os inéditos acabarem durante a distribuição, os sorteios restantes contam para o novo ciclo da categoria. Um personagem só aparece uma vez por partida. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
 - QSE-01.4 **"Timer por vez"** opcional: sem timer (padrão), 30 s, 1 min ou 2 min. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
 
 ### QSE-02 — Personagens escritos pelos jogadores

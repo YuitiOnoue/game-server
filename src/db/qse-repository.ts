@@ -13,6 +13,7 @@ import {
   type QseTurnSeconds,
 } from '../domain/quem-sou-eu';
 import type { Random } from '../domain/random';
+import { drawnIds, resetDictionaryCycle } from './dictionary-repository';
 import { dictionaryDraws, dictionaryWords, qseGames } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -57,27 +58,22 @@ export function startQse(
 
     let characters: string[] | undefined;
     if (options.source === 'dicionario') {
-      const drawn = new Set(
-        tx
-          .select({ wordId: dictionaryDraws.wordId })
-          .from(dictionaryDraws)
-          .where(eq(dictionaryDraws.sessionId, sessionId))
-          .all()
-          .map((d) => d.wordId),
-      );
       const picked = pickCharacters(
         qseCategoryWords(tx, options.category),
-        drawn,
+        drawnIds(tx, sessionId),
         options.players.length,
         random,
       );
       if (!picked) return 'poucosPersonagens';
-      characters = picked.map((w) => w.text);
-      // Ficam marcados como sorteados na sessão, como no RF-08.3.
-      tx.insert(dictionaryDraws)
-        .values(picked.map((w) => ({ sessionId, wordId: w.id })))
-        .onConflictDoNothing()
-        .run();
+      characters = picked.words.map((w) => w.text);
+      if (picked.nextCycle) resetDictionaryCycle(tx, sessionId, { category: options.category });
+      const consumed = picked.nextCycle ?? picked.words;
+      if (consumed.length > 0) {
+        tx.insert(dictionaryDraws)
+          .values(consumed.map((w) => ({ sessionId, wordId: w.id })))
+          .onConflictDoNothing()
+          .run();
+      }
     }
     const state = createQse({ ...options, characters });
     tx.insert(qseGames).values({ sessionId, state, previous: null }).onConflictDoNothing().run();
