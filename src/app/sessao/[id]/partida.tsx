@@ -1,5 +1,5 @@
 import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -44,6 +44,8 @@ import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
+import type { CountdownState } from '@/domain/timer';
+import { useSharedMatch } from '@/hooks/use-shared-match';
 import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns, type TurnHolder } from '@/domain/turns';
 import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useScoreColors } from '@/hooks/use-score-colors';
@@ -99,6 +101,34 @@ export default function MatchScreen() {
   const [editValue, setEditValue] = useState('');
   const [conflictingMatch, setConflictingMatch] = useState<number | null>(null);
 
+  const names: Record<number, string> = useMemo(
+    () => ({ ...state?.departed, ...Object.fromEntries(players.map((p) => [p.id, p.name])) }),
+    [state?.departed, players],
+  );
+  const timerSeconds =
+    state && hasTurns(state.config.turnUnit) ? state.config.timer?.seconds : undefined;
+  const timerKey = `${matchId}:${turnNumber}:${timerSeconds ?? ''}`;
+  const [clock, setClock] = useState<{ key: string; snapshot: CountdownState } | null>(null);
+  const reportClock = useCallback(
+    (snapshot: CountdownState) => setClock({ key: timerKey, snapshot }),
+    [timerKey],
+  );
+  const canShare =
+    row?.sessionId === sessionId && row.presetId === null && !state?.proibida && !state?.stop;
+  const sharedClock = useMemo(() => {
+    if (timerSeconds === undefined || turnNumber > seenTurn) return null;
+    if (clock?.key === timerKey) return clock.snapshot;
+    return { leftMs: timerSeconds * 1000 };
+  }, [clock, seenTurn, timerKey, timerSeconds, turnNumber]);
+  useSharedMatch(
+    sessionId,
+    focused && canShare,
+    state,
+    row?.gameName || 'Partida livre',
+    names,
+    sharedClock,
+  );
+
   if (!row || row.sessionId !== sessionId || !state) {
     return <NotFound message="Partida não encontrada." />;
   }
@@ -113,9 +143,6 @@ export default function MatchScreen() {
       />
     );
   }
-
-  const names: Record<number, string> = { ...state.departed };
-  for (const p of players) names[p.id] = p.name;
 
   // STP-01.6: a partida de Stop continua na tela do jogo.
   if (state.stop) {
@@ -175,8 +202,6 @@ export default function MatchScreen() {
     if (hitKey !== null || lastOfRound) setDialog('pass');
     else act({ type: 'pass' });
   };
-
-  const timerKey = `${turnNumber}:${config.timer?.seconds}`;
 
   const finishOrTieBreak = () => {
     if (tied) setDialog('tieBreak');
@@ -303,6 +328,7 @@ export default function MatchScreen() {
               <CountdownTimer
                 key={timerKey}
                 seconds={config.timer.seconds}
+                onChange={canShare ? reportClock : undefined}
                 alert={config.timer.alert}
                 savedLeftMs={pausedTimer?.key === timerKey ? pausedTimer.leftMs : null}
                 onSave={(leftMs) =>

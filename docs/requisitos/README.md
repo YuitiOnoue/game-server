@@ -101,7 +101,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-13.10 | Dedos na tela sem zoom na web | [dedos-na-tela.md](funcionalidades/dedos-na-tela.md) | 7 | Implementado (em validação) |
 | RF-14 | Modo online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Concluído |
 | RF-14.4 | Entrada e saída do convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
-| RF-14.14 | Telas do convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
+| RF-14.14 | Telas e placares do convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
 | RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
 | RF-15.4 | Instalar na tela inicial (PWA) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |

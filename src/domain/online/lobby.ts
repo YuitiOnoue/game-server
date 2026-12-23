@@ -6,6 +6,7 @@
  */
 
 import { idPublicoValido } from './protocolo';
+import { readSharedScore, type SharedScoreView } from './shared-score';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
 import {
   readPearlsView,
@@ -37,6 +38,7 @@ export type TelaConvidado =
     }
   | { tela: 'espera'; nome: string; cor?: number }
   | TelaImpostor
+  | SharedScoreView
   | PhraseView
   | PearlsView
   | TelaQse;
@@ -195,6 +197,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   const d = dados as Record<string, unknown>;
   if (d.tela === 'espera' && typeof d.nome === 'string')
     return { tela: 'espera', nome: d.nome, ...corDoLobby(d.cor) };
+  if (d.tela === 'partida-compartilhada' || d.tela === 'impostor-placar') return readSharedScore(d);
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
   if (d.tela === 'adivinhe-a-frase') return readPhraseView(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
