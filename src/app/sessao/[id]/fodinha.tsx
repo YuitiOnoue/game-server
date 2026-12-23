@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader } from '@/components/game-header';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -31,6 +31,7 @@ import {
   fodinhaMode,
   fodinhaRows,
   fodinhaSettlement,
+  fodinhaUndoLabel,
   formatLivesDelta,
   MAX_FODINHA_BET,
   type FodinhaField,
@@ -38,6 +39,7 @@ import {
 } from '@/domain/fodinha';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { PlayerColorMark } from '@/components/player-color-mark';
+import { UndoDialog } from '@/components/undo-dialog';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Fodinha: vidas e apostas de cada jogador, marcadas pelo mestre (FOD-02 a FOD-06). */
@@ -48,6 +50,7 @@ export default function FodinhaScreen() {
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [confirmUndo, setConfirmUndo] = useState(false);
   const [confirmRound, setConfirmRound] = useState(false);
   const [settings, setSettings] = useState(false);
   const [mode, setMode] = useState<FodinhaMode>('manual');
@@ -67,6 +70,7 @@ export default function FodinhaScreen() {
   if (!game) return <NotFound message="Nenhuma Fodinha em andamento." title="Fodinha" />;
 
   const rows = fodinhaRows(game.state, players);
+  const undoText = fodinhaUndoLabel(game.previous, game.state, players);
   const sum = betSum(game.state, players);
   const adjust = (playerId: number, field: FodinhaField, delta: number) =>
     adjustFodinhaValue(db, sessionId, playerId, field, delta);
@@ -96,19 +100,21 @@ export default function FodinhaScreen() {
       <Stack.Screen
         options={{
           title: 'Fodinha',
-          // Rodadas como ícone no topo (FOD-05).
-          headerRight: () => (
-            <HeaderIconButton
-              icon="table"
-              accessibilityLabel="Rodadas"
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/fodinha-rodadas',
-                  params: { id: String(sessionId) },
-                })
-              }
-            />
-          ),
+        }}
+      />
+      {/* No topo: desfazer (FOD-05), encerrar (FOD-06.2) e Rodadas (FOD-04.1). */}
+      <GameHeader
+        undo={{ label: undoText, disabled: !game.previous, onPress: () => setConfirmUndo(true) }}
+        endLabel="Encerrar Fodinha"
+        onEnd={() => setConfirmEnd(true)}
+        consult={{
+          icon: 'table',
+          label: 'Rodadas',
+          onPress: () =>
+            router.push({
+              pathname: '/sessao/[id]/fodinha-rodadas',
+              params: { id: String(sessionId) },
+            }),
         }}
       />
       <ScrollView contentContainerStyle={styles.content}>
@@ -189,25 +195,6 @@ export default function FodinhaScreen() {
       </ScrollView>
 
       <ScreenFooter>
-        <View style={styles.footerRow}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!game.previous}
-            onPress={() => undoFodinha(db, sessionId)}
-          />
-          <PrimaryButton
-            label="Encerrar Fodinha"
-            variant="danger"
-            size="medium"
-            icon="stop-circle-outline"
-            style={styles.flex}
-            onPress={() => setConfirmEnd(true)}
-          />
-        </View>
         <PrimaryButton label="Fechar rodada" icon="check-circle-outline" onPress={openRound} />
       </ScreenFooter>
 
@@ -282,6 +269,16 @@ export default function FodinhaScreen() {
         })}
       </ConfirmDialog>
 
+      <UndoDialog
+        visible={confirmUndo}
+        label={undoText}
+        onConfirm={() => {
+          setConfirmUndo(false);
+          undoFodinha(db, sessionId);
+        }}
+        onCancel={() => setConfirmUndo(false)}
+      />
+
       <ConfirmDialog
         visible={confirmEnd}
         title="Encerrar a Fodinha?"
@@ -341,12 +338,5 @@ const styles = StyleSheet.create({
   counter: {
     gap: Spacing.one,
     alignItems: 'center',
-  },
-  flex: {
-    flex: 1,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
   },
 });

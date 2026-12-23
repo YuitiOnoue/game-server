@@ -11,6 +11,7 @@ import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
+import { useQseOnline } from '@/hooks/use-qse-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
 // Versão web instalável e offline (RF-15.4, RF-15.5).
@@ -61,6 +62,7 @@ export default function RootLayout() {
 
 function HostNavigation() {
   const db = useDatabase();
+  useQseOnline(db);
   usePhraseGameOnline(db);
   useImpostorOnline(db);
   useTop5Online(db);
@@ -114,6 +116,7 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/contadores" options={{ title: 'Contadores' }} />
         <Stack.Screen name="sessao/[id]/contador" options={{ title: 'Contador' }} />
         <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
+        <Stack.Screen name="sessao/[id]/campainha-online" options={{ title: 'Campainha online' }} />
         <Stack.Screen name="sessao/[id]/campainha" options={{ title: 'Campainha' }} />
         <Stack.Screen name="sessao/[id]/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="sessao/[id]/meu-top-5" options={{ title: 'Meu top 5' }} />

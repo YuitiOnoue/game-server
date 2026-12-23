@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 import { swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
@@ -61,7 +61,7 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await score(page, 'Time 1', '2 pontos');
 
   // PRO-05.2: desfazer volta para a conferência.
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer passagem de vez');
   await expect(visibleText(page, 'Time 1: 2 pontos nesta vez')).toBeVisible();
   await button(page, 'Confirmar e passar a vez').click();
 
@@ -85,11 +85,20 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
 test('Palavra proibida: encerrar sem vencedor e jogar de novo', async ({ page }) => {
   await openGame(page);
   await button(page, 'Começar Palavra proibida').click();
+  await expect(button(page, 'Ver evolução do placar')).toBeVisible();
+  await expect(button(page, 'Encerrar')).toBeVisible();
   await swipe(page);
+  // Com a palavra na tela, o topo fica sem ícones; na pausa, só dá para encerrar.
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await expect(button(page, 'Encerrar')).toHaveCount(0);
+  await expect(button(page, 'Ver evolução do placar')).toHaveCount(0);
   await button(page, 'Pausar').click();
+  await expect(button(page, 'Ver evolução do placar')).toHaveCount(0);
   await button(page, 'Encerrar').click();
   await button(page, 'Encerrar sem vencedor').click();
   await expect(visibleText(page, 'Placar ao encerrar')).toBeVisible();
+  await expect(button(page, 'Encerrar')).toHaveCount(0);
+  await expect(button(page, 'Ver evolução do placar')).toBeVisible();
   // PRO-05.2: desfazer volta para a vez pausada, sem mostrar a palavra.
   await button(page, 'Desfazer').click();
   await expect(visibleText(page, /^Vez pausada/)).toBeVisible();

@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
@@ -51,6 +51,7 @@ import {
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import { top5View, type Top5PersonOf } from '@/domain/online/meu-top-5';
 import type { PlayerId } from '@/domain/teams';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -226,27 +227,15 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   const props = { sessionId, matchId, state, game: state.top5, personOf };
   return (
     <>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderIconButton
-              icon="chart-line"
-              accessibilityLabel="Ver evolução do placar"
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/partida-evolucao',
-                  params: { id: String(sessionId), matchId: String(matchId) },
-                })
-              }
-            />
-          ),
-        }}
-      />
       {state.status === 'finished' ? (
-        <Fim {...props} />
+        <>
+          <GameHeader consult={scoreTimeline(sessionId, matchId)} />
+          <Fim {...props} />
+        </>
       ) : (
         <>
           <KeepAwake />
+          <Cabecalho sessionId={sessionId} matchId={matchId} />
           <Jogo {...props} />
         </>
       )}
@@ -267,6 +256,7 @@ function Jogo({ sessionId, matchId, state, game, personOf }: FaseProps) {
   const db = useDatabase();
   const colors = usePlayerColors(sessionId);
   const room = useRoom(sessionId);
+  const bottomInset = useBottomInsetPadding();
   const { phase, turn } = game;
   const step = `${turn}:${phase.kind}`;
   // “Mostrar neste celular” vale só para a fase em que o host tocou.
@@ -299,7 +289,6 @@ function Jogo({ sessionId, matchId, state, game, personOf }: FaseProps) {
           {view && <Top5Turn view={shared ? forGroup(view) : view} send={() => {}} />}
         </ScrollView>
         <ScreenFooter>
-          <Encerrar matchId={matchId} />
           <PrimaryButton
             label={last ? 'Ver resultado' : 'Próxima vez'}
             icon={last ? ACTION_ICONS.vitoria : 'arrow-right-circle-outline'}
@@ -313,23 +302,18 @@ function Jogo({ sessionId, matchId, state, game, personOf }: FaseProps) {
   if (player === undefined) {
     const total = top5Players(state).length;
     return (
-      <>
-        <ScrollView contentContainerStyle={styles.grow}>
-          <RemoteWait
-            title={
-              phase.kind === 'writing' ? 'Cada um escreve os seus itens' : 'O grupo está jogando'
-            }
-            progress={`${total - pending.length} de ${total} já enviaram`}
-            waitingFor={pending.map((id) => ({ name: personOf(id).nome, color: colors[id] }))}
-            useThisPhoneLabel="Jogar neste celular"
-            onUseThisPhone={() => setHereStep(step)}>
-            {endsAt !== null && <Top5Clock key={endsAt} endsAt={endsAt} />}
-          </RemoteWait>
-        </ScrollView>
-        <ScreenFooter>
-          <Encerrar matchId={matchId} />
-        </ScreenFooter>
-      </>
+      <ScrollView contentContainerStyle={[styles.grow, bottomInset]}>
+        <RemoteWait
+          title={
+            phase.kind === 'writing' ? 'Cada um escreve os seus itens' : 'O grupo está jogando'
+          }
+          progress={`${total - pending.length} de ${total} já enviaram`}
+          waitingFor={pending.map((id) => ({ name: personOf(id).nome, color: colors[id] }))}
+          useThisPhoneLabel="Jogar neste celular"
+          onUseThisPhone={() => setHereStep(step)}>
+          {endsAt !== null && <Top5Clock key={endsAt} endsAt={endsAt} />}
+        </RemoteWait>
+      </ScrollView>
     );
   }
 
@@ -337,28 +321,25 @@ function Jogo({ sessionId, matchId, state, game, personOf }: FaseProps) {
   const alone = player === hostId && local.length === 1;
   if (!alone && openFor !== secretKey) {
     return (
-      <>
-        <PassPhone
-          own={player === hostId}
-          fallback={linked.includes(player)}
-          name={personOf(player).nome}
-          color={colors[player]}
-          note={
-            phase.kind === 'writing' ? 'Para escrever os itens' : 'Só esta pessoa pode ver a tela'
-          }
-          onReveal={() => setOpenFor(secretKey)}
-        />
-        <ScreenFooter>
-          <Encerrar matchId={matchId} />
-        </ScreenFooter>
-      </>
+      <PassPhone
+        own={player === hostId}
+        fallback={linked.includes(player)}
+        name={personOf(player).nome}
+        color={colors[player]}
+        note={
+          phase.kind === 'writing' ? 'Para escrever os itens' : 'Só esta pessoa pode ver a tela'
+        }
+        onReveal={() => setOpenFor(secretKey)}
+      />
     );
   }
 
   const view = viewOf(player);
   return (
     <KeyboardAvoidingScreen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={[styles.content, bottomInset]}
+        keyboardShouldPersistTaps="handled">
         {!alone && (
           <ThemedText type="smallBold" themeColor="textSecondary">
             {personOf(player).nome}
@@ -376,9 +357,6 @@ function Jogo({ sessionId, matchId, state, game, personOf }: FaseProps) {
           />
         )}
       </ScrollView>
-      <ScreenFooter>
-        <Encerrar matchId={matchId} />
-      </ScreenFooter>
     </KeyboardAvoidingScreen>
   );
 }
@@ -392,8 +370,8 @@ function forGroup(view: NonNullable<ReturnType<typeof top5View>>) {
   };
 }
 
-/** Encerrar antes da última vez (TOP-05.2), em botão médio (guia de interface, T4). */
-function Encerrar({ matchId }: { matchId: number }) {
+/** Ícones do jogo em andamento: Encerrar antes da última vez (TOP-05.2) e evolução do placar. */
+function Cabecalho({ sessionId, matchId }: { sessionId: number; matchId: number }) {
   const db = useDatabase();
   const [confirm, setConfirm] = useState(false);
   const end = (stopped: boolean) => {
@@ -402,13 +380,7 @@ function Encerrar({ matchId }: { matchId: number }) {
   };
   return (
     <>
-      <PrimaryButton
-        label="Encerrar"
-        variant="danger"
-        size="medium"
-        icon={ACTION_ICONS.encerrar}
-        onPress={() => setConfirm(true)}
-      />
+      <GameHeader onEnd={() => setConfirm(true)} consult={scoreTimeline(sessionId, matchId)} />
       <ConfirmDialog
         visible={confirm}
         title="Encerrar partida?"

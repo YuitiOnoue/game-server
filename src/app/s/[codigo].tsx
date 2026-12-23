@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { KeepAwake } from '@/components/keep-awake';
+import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { TextField } from '@/components/text-field';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
@@ -13,12 +14,15 @@ import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
+import { SharedScore } from '@/components/online/shared-score';
 import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
+import { QseConvidado } from '@/components/online/qse-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { mensagemCampainha } from '@/domain/online/campainha';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
@@ -141,6 +145,11 @@ function Convidado({ codigo }: { codigo: string }) {
 
 function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
+  if (tela.tela === 'campainha') {
+    return (
+      <CampainhaOnline tela={tela} apertar={() => sala.enviar(mensagemCampainha(tela.rodada))} />
+    );
+  }
   if (tela.tela === 'adivinhe-a-frase') {
     return <PhraseTurn view={tela} send={(action) => sala.enviar(phraseMessage(tela, action))} />;
   }
@@ -154,6 +163,18 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
           Pérolas da partida
         </ThemedText>
         <PhrasePearls view={tela} />
+      </>
+    );
+  }
+  if (tela.tela === 'quem-sou-eu') {
+    return <QseConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
+  }
+  if (tela.tela === 'partida-compartilhada') return <SharedScore view={tela} />;
+  if (tela.tela === 'impostor-placar') {
+    return (
+      <>
+        <SharedScore view={tela} />
+        <Carregando texto="Aguardando o host" />
       </>
     );
   }

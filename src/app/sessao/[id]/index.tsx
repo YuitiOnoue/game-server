@@ -173,6 +173,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
+      | '/sessao/[id]/campainha-online'
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/campainha'
       | '/sessao/[id]/stop'
@@ -261,6 +262,14 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/fodinha')}
                 />
               )}
+              {/* O Quem sou eu? também começa pela Nova partida (QSE-01.1). */}
+              {activeQse && (
+                <PrimaryButton
+                  label="Continuar Quem sou eu?"
+                  icon="account-question-outline"
+                  onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
+                />
+              )}
               <PrimaryButton
                 label="Nova partida"
                 icon="cards-playing-outline"
@@ -297,14 +306,6 @@ export default function SessionMenuScreen() {
                     onPress={() => goTo('/sessao/[id]/meu-top-5')}
                   />
                 )}
-              {/* QSE-01.1: com 2 ou mais jogadores; o jogo em andamento continua daqui. */}
-              {(activeQse || players.length >= 2) && (
-                <PrimaryButton
-                  label={activeQse ? 'Continuar Quem sou eu?' : 'Quem sou eu?'}
-                  icon="account-question-outline"
-                  onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
-                />
-              )}
               {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}
               {players.length >= MIN_FORBIDDEN_PLAYERS &&
                 !activeMatches.some((match) => match.state.proibida) && (
@@ -357,6 +358,14 @@ export default function SessionMenuScreen() {
               icon={UTILITY_ICONS.campainha}
               onPress={() => goTo('/sessao/[id]/campainha')}
             />
+            {/* RF-19.1: cada jogador no próprio aparelho, só com a sala aberta. */}
+            {salaAberta && (
+              <PrimaryButton
+                label="Campainha online"
+                icon={ACTION_ICONS.salaOnline}
+                onPress={() => goTo('/sessao/[id]/campainha-online')}
+              />
+            )}
             <PrimaryButton
               label="Palavras"
               icon={UTILITY_ICONS.palavras}

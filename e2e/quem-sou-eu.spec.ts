@@ -1,25 +1,29 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { createSession, openHome, visibleText, undoMove } from './helpers';
 
 import { swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
-/** Arrasta a alça "Deslize para revelar" até o fim do trilho (QSE-02.2). */
-
 const vezDe = (page: Page, name: string) =>
   expect(
     page.getByLabel(`Vez de ${name}`, { exact: true }).filter({ visible: true }),
   ).toBeVisible();
 
+/** O jogo começa pela Nova partida, como opção do seletor "Jogo" (QSE-01.1). */
+async function openQse(page: Page) {
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
+}
+
 test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async ({ page }) => {
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
 
-  await button(page, 'Quem sou eu?').click();
+  await openQse(page);
   await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
@@ -33,8 +37,11 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
       visibleText(page, `Escreva o personagem de ${target}. ${target}, não olhe!`),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: writer, exact: true })).toBeVisible();
+    await expect(button(page, 'Encerrar')).toBeVisible();
     await swipe(page);
     await page.getByLabel(`Personagem de ${target}`).fill(character);
+    // Quem escreve em segredo não encerra: o ícone sai do topo.
+    await expect(button(page, 'Encerrar')).toHaveCount(0);
     await button(page, 'Salvar personagem').click();
   }
 
@@ -63,7 +70,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await vezDe(page, 'Ana');
 
   // Desfazer volta o acerto de Caio (QSE-06.2).
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer acerto');
   await vezDe(page, 'Caio');
   await button(page, 'Acertou').click();
 
@@ -71,22 +78,36 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await page.goBack();
   await button(page, 'Continuar Quem sou eu?').click();
   await vezDe(page, 'Ana');
+
+  // Pela Nova partida, também continua o que está em andamento (QSE-01.1).
+  await page.goBack();
+  await openQse(page);
+  await expect(page.getByRole('radiogroup', { name: 'Timer por vez' })).toHaveCount(0);
+  await button(page, 'Continuar Quem sou eu?').click();
+  await vezDe(page, 'Ana');
   await button(page, 'Acertou').click();
 
   // QSE-05: sobrou Bia, que perde.
   await expect(visibleText(page, 'Bia perdeu! Era Shrek.')).toBeVisible();
+  // Acabou: o ícone de encerrar sai do topo.
+  await expect(button(page, 'Encerrar')).toHaveCount(0);
   await expect(page.getByLabel('1º Caio, Saci')).toBeVisible();
   await expect(page.getByLabel('2º Ana, Batman')).toBeVisible();
   await expect(page.getByLabel('3º Bia, Shrek')).toBeVisible();
-  await button(page, 'Voltar ao menu').click();
-  await expect(button(page, 'Quem sou eu?')).toBeVisible();
+
+  // QSE-05.2: "Jogar de novo" volta para a escolha dos personagens.
+  await button(page, 'Jogar de novo').click();
+  await expect(button(page, 'Começar Quem sou eu?')).toBeVisible();
+  await page.goBack();
+  await expect(button(page, 'Nova partida')).toBeVisible();
+  await expect(button(page, 'Continuar Quem sou eu?')).toHaveCount(0);
 });
 
 test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) => {
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia']);
 
-  await button(page, 'Quem sou eu?').click();
+  await openQse(page);
   await expect(page.getByRole('radio', { name: 'Personagens', exact: true })).toBeChecked();
   await page.getByRole('radio', { name: '1 min' }).click();
   await button(page, 'Começar Quem sou eu?').click();
@@ -102,5 +123,6 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
 
   await button(page, 'Encerrar').click();
   await page.getByRole('button', { name: 'Encerrar', exact: true }).last().click();
-  await expect(button(page, 'Quem sou eu?')).toBeVisible();
+  await expect(button(page, 'Nova partida')).toBeVisible();
+  await expect(button(page, 'Continuar Quem sou eu?')).toHaveCount(0);
 });

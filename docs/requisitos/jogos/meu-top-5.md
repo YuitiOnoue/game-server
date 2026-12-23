@@ -17,7 +17,7 @@ O grupo escolhe um tema, e cada jogador escreve 5 itens sobre ele. Cada um receb
 - TOP-01.1 A aba Jogar mostra **"Meu top 5"** enquanto a sala da sessão estiver aberta, com 2 ou mais jogadores. O host também joga.
 - TOP-01.2 **"Tema"** é um texto livre de até 60 letras. Tocar num dos exemplos preenche o campo.
 - TOP-01.3 **"Tempo para adivinhar"**: 30 s, 1 min (padrão), 2 min ou 3 min. **"Pontos de quem ordena"**: ver TOP-04.2. O tempo e a pontuação da última partida da sessão voltam preenchidos.
-- TOP-01.4 A partida fica salva no host a cada jogada (RF-01.6). Com uma em andamento, o botão dá lugar a **"Continuar Meu top 5"**. Se a sala fechar no meio, o grupo termina a partida no celular do host. Vale a regra de um jogo online por vez (FRA-01.4): o jogo não começa com o Impostor ou Adivinhe a frase em andamento, nem eles com o Meu top 5.
+- TOP-01.4 A partida fica salva no host a cada jogada (RF-01.6). Com uma em andamento, o botão dá lugar a **"Continuar Meu top 5"**. Se a sala fechar no meio, o grupo termina a partida no celular do host. Vale a regra de um jogo online por vez (FRA-01.4): o jogo não começa com o Impostor ou Adivinhe a frase em andamento, nem eles com o Meu top 5. Com o Meu top 5 em andamento, a Campainha online não abre (RF-19.5) e Quem sou eu? segue só no celular do host (QSE-07.5).
 - TOP-01.5 Jogam todos os jogadores da sessão. Quem entra depois só joga na próxima partida.
 
 ### TOP-02 — Escrever os itens
@@ -38,7 +38,7 @@ O grupo escolhe um tema, e cada jogador escreve 5 itens sobre ele. Cada um receb
 
 ### TOP-05 — Fim, desfazer e saída de jogador
 - TOP-05.1 O jogo acaba quando todos tiveram a sua vez. O host e os convidados veem a colocação final (RF-05.9). Os convidados voltam a "Aguardando o host" quando o host sai da tela.
-- TOP-05.2 **"Encerrar"** termina antes, pelo placar ou sem vencedor (RF-05.11). **"Desfazer"**, na colocação final, reabre a partida; no meio da adivinhação, o tempo recomeça inteiro. As jogadas não têm desfazer.
+- TOP-05.2 **"Encerrar"**, ícone no topo, termina antes, pelo placar ou sem vencedor (RF-05.11). **"Desfazer"**, na colocação final, reabre a partida; no meio da adivinhação, o tempo recomeça inteiro. As jogadas não têm desfazer.
 - TOP-05.3 Quem sai da sessão fica no placar com os pontos que tinha (RF-01.7), e o grupo não espera mais por ele. Se era a vez dele, ela é pulada.
 
 ## Fluxo de telas

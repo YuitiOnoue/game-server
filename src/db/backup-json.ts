@@ -1,5 +1,6 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
 import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
+import { groupWordsPerPlayer } from '../domain/group-words';
 import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
 import { isTop5Order, TOP5_BONUSES, TOP5_SECONDS_OPTIONS } from '../domain/meu-top-5';
@@ -126,6 +127,7 @@ const matchConfig = shape({
   }),
   timer: optional(shape({ seconds: int, onExpire: oneOf('alert', 'pass'), alert })),
   shortcuts: optional(strings),
+  groupWords: optional((value) => groupWordsPerPlayer(value) !== undefined),
   orderView: optional(oneOf(...ORDER_VIEWS)),
   hitPoints: optional(int),
   offerCloseRound: optional(bool),

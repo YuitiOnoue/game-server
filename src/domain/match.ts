@@ -57,6 +57,8 @@ export type MatchConfig = {
   timer?: MatchTimer;
   /** Atalhos de utilitários na tela da partida (RF-10.1). */
   shortcuts?: UtilityShortcut[];
+  /** Atalho Palavras com origem do grupo (RF-08.8): quantidade por pessoa. */
+  groupWords?: number;
   /** Como mostrar a ordem dos turnos (RF-03.9). Ausente = só o próximo. */
   orderView?: OrderView;
   /**

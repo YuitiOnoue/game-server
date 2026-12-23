@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
+import { GameHeader } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
@@ -20,11 +21,13 @@ import { useDbQuery } from '@/db/use-db-query';
 import type { PhraseAction } from '@/domain/adivinhe-a-frase';
 import { phraseView } from '@/domain/online/adivinhe-a-frase';
 import { situacao } from '@/domain/online/lobby';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
 /** FRA-01 a FRA-04: o host joga pela mesma visão dos convidados e conduz a partida. */
 export default function AdivinheAFraseScreen() {
   const db = useDatabase();
+  const bottomInset = useBottomInsetPadding();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const sala = useSalaHost();
@@ -39,6 +42,7 @@ export default function AdivinheAFraseScreen() {
       ? sala
       : null;
   const connected = room?.conexao === 'conectada';
+  const roundEnd = connected && state.phase.kind === 'round-end';
   const startedAt = state.phase.kind === 'guessing' ? state.phase.startedAt : undefined;
   const view = room && phraseView(game.id, state, state.hostId, startedAt ?? 0);
   const missing =
@@ -67,8 +71,12 @@ export default function AdivinheAFraseScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeepAwake />
+      <GameHeader onEnd={() => setConfirmEnd(true)} />
       <KeyboardAvoidingScreen>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          // Sem rodapé, o conteúdo deixa o espaço da barra de navegação do sistema.
+          contentContainerStyle={[styles.content, !roundEnd && bottomInset]}
+          keyboardShouldPersistTaps="handled">
           {!room && (
             <Notice text="A sala desta partida foi fechada. Encerre para começar outra partida." />
           )}
@@ -78,30 +86,21 @@ export default function AdivinheAFraseScreen() {
           )}
           {connected && view && <PhraseTurn view={view} send={send} startedAt={startedAt} />}
         </ScrollView>
-        <ScreenFooter>
-          {connected && state.phase.kind === 'round-end' && (
-            <>
-              <PrimaryButton
-                label="Usar as outras frases"
-                icon={ACTION_ICONS.repetir}
-                onPress={() => send({ kind: 'next-round', reuse: true })}
-              />
-              <PrimaryButton
-                label="Escrever frases novas"
-                icon={ACTION_ICONS.criar}
-                variant="secondary"
-                onPress={() => send({ kind: 'next-round', reuse: false })}
-              />
-            </>
-          )}
-          <PrimaryButton
-            label="Encerrar"
-            icon={ACTION_ICONS.encerrar}
-            variant="danger"
-            size="medium"
-            onPress={() => setConfirmEnd(true)}
-          />
-        </ScreenFooter>
+        {roundEnd && (
+          <ScreenFooter>
+            <PrimaryButton
+              label="Usar as outras frases"
+              icon={ACTION_ICONS.repetir}
+              onPress={() => send({ kind: 'next-round', reuse: true })}
+            />
+            <PrimaryButton
+              label="Escrever frases novas"
+              icon={ACTION_ICONS.criar}
+              variant="secondary"
+              onPress={() => send({ kind: 'next-round', reuse: false })}
+            />
+          </ScreenFooter>
+        )}
       </KeyboardAvoidingScreen>
       <ConfirmDialog
         visible={confirmEnd}

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { GameHeader } from '@/components/game-header';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PlayerChips } from '@/components/player-chips';
@@ -11,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { RoundGuess } from '@/components/impostor/guess-question';
 import { RoundTimer } from '@/components/impostor/round-timer';
 import { PossibleWords } from '@/components/impostor/word-list';
+import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
@@ -19,6 +21,7 @@ import {
   hasManyRounds,
   isImpostor,
   savedTimerMs,
+  undoLabel,
   type ImpostorGame,
 } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -63,6 +66,7 @@ type RoundProps = {
 export function Round(props: RoundProps) {
   const { game } = props;
   const [stage, setStage] = useState<Stage>({ kind: 'tips' });
+  const [confirmUndo, setConfirmUndo] = useState(false);
   const bottomInset = useBottomInsetPadding();
   // O timer continua montado durante a votação, para "Voltar à rodada" não zerar o tempo.
   const tips = stage.kind === 'tips';
@@ -83,6 +87,26 @@ export function Round(props: RoundProps) {
         )}
         <RoundStage {...props} stage={stage} setStage={setStage} />
       </ScrollView>
+      {tips && (
+        <GameHeader
+          undo={{
+            label: undoLabel(game),
+            disabled: !canUndo(game),
+            onPress: () => setConfirmUndo(true),
+          }}
+          endLabel="Encerrar partida"
+          onEnd={props.onEndGame}
+        />
+      )}
+      <UndoDialog
+        visible={tips && confirmUndo}
+        label={undoLabel(game)}
+        onConfirm={() => {
+          setConfirmUndo(false);
+          props.onUndo();
+        }}
+        onCancel={() => setConfirmUndo(false)}
+      />
       {tips && <RoundFooter {...props} setStage={setStage} />}
     </>
   );
@@ -244,36 +268,14 @@ function RoundStage({
   );
 }
 
-/** Rodapé da rodada de dicas (T4): Desfazer + Encerrar e, embaixo, Fechar rodada. */
+/** Rodapé da rodada de dicas (T4): Fechar rodada. */
 function RoundFooter({
   game,
-  onEndGame,
   onStartClosedVote,
-  onUndo,
   setStage,
 }: RoundProps & { setStage: (stage: Stage) => void }) {
   return (
     <ScreenFooter>
-      <View style={styles.footerRow}>
-        {canUndo(game) && (
-          <PrimaryButton
-            icon={ACTION_ICONS.desfazer}
-            label="Desfazer eliminação"
-            variant="secondary"
-            size="medium"
-            style={styles.grow}
-            onPress={onUndo}
-          />
-        )}
-        <PrimaryButton
-          icon={ACTION_ICONS.encerrar}
-          label="Encerrar partida"
-          variant="danger"
-          size="medium"
-          style={styles.grow}
-          onPress={onEndGame}
-        />
-      </View>
       <PrimaryButton
         icon="check-circle-outline"
         label="Fechar rodada"
@@ -292,13 +294,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  grow: {
-    flex: 1,
   },
   hidden: {
     display: 'none',

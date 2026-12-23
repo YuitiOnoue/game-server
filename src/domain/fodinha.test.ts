@@ -9,6 +9,7 @@ import {
   deferFodinhaGuest,
   fodinhaFinalLives,
   fodinhaRows,
+  fodinhaUndoLabel,
   formatLivesDelta,
 } from './fodinha';
 
@@ -168,5 +169,30 @@ describe('apuração automática (FOD-03)', () => {
     expect(fodinhaMode(legacy)).toBe('manual');
     expect(closeRound(legacy, [ana]).round).toBe(2);
     expect(fodinhaMode(changeFodinhaMode(legacy, 'automatic'))).toBe('automatic');
+  });
+});
+
+describe('o que o "Desfazer" vai desfazer (FOD-05.2)', () => {
+  const start = createFodinha(5);
+  const players = [ana, bia];
+
+  it('diz o jogador e o que mudou', () => {
+    expect(fodinhaUndoLabel(null, start, players)).toBe('Desfazer');
+    expect(fodinhaUndoLabel(start, adjustFodinha(start, bia.id, 'lives', -1), players)).toBe(
+      'Desfazer ajuste nas vidas de Bia',
+    );
+    expect(fodinhaUndoLabel(start, adjustFodinha(start, ana.id, 'bet', 1), players)).toBe(
+      'Desfazer ajuste na aposta de Ana',
+    );
+  });
+
+  it('diz quando é a rodada fechada, mesmo com vidas alteradas', () => {
+    const closed = closeRound(start, players, { 1: 2, 2: 0 });
+    expect(fodinhaUndoLabel(start, closed, players)).toBe('Desfazer fim da rodada');
+  });
+
+  it('não quebra se o jogador do ajuste saiu', () => {
+    const next = adjustFodinha(start, bia.id, 'bet', 1);
+    expect(fodinhaUndoLabel(start, next, [ana])).toBe('Desfazer última jogada');
   });
 });

@@ -5,6 +5,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
+import { GroupWordEntry } from '@/components/group-word-entry';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -13,6 +14,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { WordsSource } from '@/components/words-source';
 import { UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
@@ -21,15 +23,36 @@ import {
   drawDictionaryWord,
   type DictionaryWord,
 } from '@/db/dictionary-repository';
-import { dictionaryDraws, dictionaryWords } from '@/db/schema';
+import { drawGroupWord, groupWordCount, replaceGroupWords } from '@/db/group-words-repository';
+import {
+  dictionaryDraws,
+  dictionaryWords,
+  groupWords as groupWordsTable,
+  players,
+} from '@/db/schema';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { ALL_CATEGORIES_LABEL, categoriesOf, categoryLabel } from '@/domain/dictionary';
+import { groupWordsPerPlayer } from '@/domain/group-words';
+import { useHideSecret } from '@/hooks/use-hide-secret';
+import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Valor da opção "Todas (aleatório)" no seletor (nenhuma categoria tem esse nome). */
 const ALL = '\u0000todas';
 
-type Drawn = { word: DictionaryWord; restarted: boolean; visible: boolean };
+type Drawn = {
+  text: string;
+  dictionary?: DictionaryWord;
+  restarted?: boolean;
+  visible: boolean;
+};
+
+type Collection = {
+  perPlayer: number;
+  participants: { id: number; name: string }[];
+  words: string[];
+};
 
 const remainingText = ({ total, remaining }: { total: number; remaining: number }) =>
   remaining === 0
@@ -59,11 +82,22 @@ const wordAccessibilityLabel = (
 export default function WordsScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, grupo } = useLocalSearchParams<{ id: string; grupo?: string }>();
   const sessionId = Number(id);
   const [selected, setSelected] = useState<string | null>(null);
   const [showForbidden, setShowForbidden] = useState(false);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
+  const [groupSize, setGroupSize] = useState(() => groupWordsPerPlayer(Number(grupo)));
+  const [collection, setCollection] = useState<Collection | null>(null);
+  const useGroup = groupSize !== undefined;
+  const colors = usePlayerColors(sessionId);
+  const participants = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all(),
+    [players],
+    sessionId,
+  );
+  const bank = useDbQuery(() => groupWordCount(db, sessionId), [groupWordsTable], sessionId);
+  useHideSecret(() => setDrawn((current) => current && { ...current, visible: false }));
 
   const categories = useDbQuery(
     () => categoriesOf(dictionaryWordsQuery(db).all()),
@@ -86,23 +120,58 @@ export default function WordsScreen() {
     setDrawn((current) => current && { ...current, visible });
 
   const draw = () => {
+    if (useGroup) {
+      const text = drawGroupWord(db, sessionId);
+      setDrawn(text === null ? null : { text, visible: false });
+      return;
+    }
     const result = drawDictionaryWord(db, sessionId, { category });
-    setDrawn(result && { ...result, visible: false });
+    setDrawn(
+      result && {
+        text: result.word.text,
+        dictionary: result.word,
+        restarted: result.restarted,
+        visible: false,
+      },
+    );
   };
 
-  if (categories.length === 0) {
+  const startCollection = () => {
+    if (groupSize === undefined || !participants.length) return;
+    setDrawn(null);
+    setCollection({ perPlayer: groupSize, participants, words: [] });
+  };
+
+  if (collection) {
+    const writer =
+      collection.participants[Math.floor(collection.words.length / collection.perPlayer)];
+    const save = (words: string[]) => {
+      const combined = [...collection.words, ...words];
+      if (combined.length === collection.participants.length * collection.perPlayer) {
+        replaceGroupWords(db, sessionId, combined);
+        setCollection(null);
+      } else {
+        setCollection({ ...collection, words: combined });
+      }
+    };
     return (
       <ThemedView style={styles.container}>
-        <ScrollView contentContainerStyle={styles.content}>
-          <Notice text="O dicionário está vazio. Adicione palavras em Dicionário, no fim da aba Ferramentas." />
-        </ScrollView>
+        <GroupWordEntry
+          key={writer.id}
+          name={writer.name}
+          color={colors[writer.id]}
+          count={collection.perPlayer}
+          previous={collection.words}
+          onSave={save}
+          onCancel={() => setCollection(null)}
+        />
       </ThemedView>
     );
   }
 
   // Palavra sorteada: escondida, aparece só enquanto alguém segura o cartão.
   if (drawn) {
-    const forbidden = showForbidden ? drawn.word.forbidden : [];
+    const forbidden = showForbidden ? (drawn.dictionary?.forbidden ?? []) : [];
     return (
       <ThemedView style={styles.container}>
         <KeepAwake />
@@ -115,7 +184,9 @@ export default function WordsScreen() {
             accessibilityRole="button"
             accessibilityLabel={
               drawn.visible
-                ? wordAccessibilityLabel(drawn.word, forbidden, showForbidden)
+                ? drawn.dictionary
+                  ? wordAccessibilityLabel(drawn.dictionary, forbidden, showForbidden)
+                  : `Palavra sorteada: ${drawn.text}.`
                 : 'Segure para ver a palavra'
             }
             accessibilityHint={
@@ -160,11 +231,13 @@ export default function WordsScreen() {
               ]}>
               {drawn.visible ? (
                 <>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {categoryLabel(drawn.word.category)}
-                  </ThemedText>
+                  {drawn.dictionary && (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {categoryLabel(drawn.dictionary.category)}
+                    </ThemedText>
+                  )}
                   <ThemedText type="title" style={styles.center} accessibilityRole="header">
-                    {drawn.word.text}
+                    {drawn.text}
                   </ThemedText>
                   {forbidden.length > 0 && (
                     <View style={styles.forbidden}>
@@ -176,7 +249,7 @@ export default function WordsScreen() {
                       </ThemedText>
                     </View>
                   )}
-                  {showForbidden && forbidden.length === 0 && (
+                  {drawn.dictionary && showForbidden && forbidden.length === 0 && (
                     <ThemedText type="small" themeColor="textSecondary">
                       Esta palavra não tem palavras proibidas.
                     </ThemedText>
@@ -203,10 +276,10 @@ export default function WordsScreen() {
           </Pressable>
 
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-            {remainingText(count)}
+            {useGroup ? `Palavras restantes: ${bank.remaining}` : remainingText(count)}
           </ThemedText>
           <PrimaryButton
-            label="Mudar categoria"
+            label={useGroup ? 'Voltar às opções' : 'Mudar categoria'}
             icon="tune-variant"
             variant="secondary"
             onPress={() => setDrawn(null)}
@@ -214,12 +287,21 @@ export default function WordsScreen() {
         </ScrollView>
         <ScreenFooter>
           {/* RF-08.8: deslizar, para um toque sem querer não descartar a palavra em jogo. */}
-          <SwipeToReveal
-            label="Deslize para a próxima palavra"
-            actionLabel="Próxima palavra"
-            hint="Arraste até o fim para sortear outra palavra"
-            onReveal={draw}
-          />
+          {useGroup && bank.remaining === 0 ? (
+            <PrimaryButton
+              label="Nova rodada de palavras"
+              icon="restart"
+              onPress={startCollection}
+              disabled={!participants.length}
+            />
+          ) : (
+            <SwipeToReveal
+              label="Deslize para a próxima palavra"
+              actionLabel="Próxima palavra"
+              hint="Arraste até o fim para sortear outra palavra"
+              onReveal={draw}
+            />
+          )}
         </ScreenFooter>
       </ThemedView>
     );
@@ -229,35 +311,71 @@ export default function WordsScreen() {
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <SegmentedControl
-            label="Categoria"
-            options={[
-              { value: ALL, label: ALL_CATEGORIES_LABEL },
-              ...categories.map((c) => ({ value: c.category, label: categoryLabel(c.category) })),
-            ]}
-            value={category ?? ALL}
-            onChange={(value) => setSelected(value === ALL ? null : value)}
-            accessibilityLabel="Categoria"
-            wrap
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            {remainingText(count)}
-          </ThemedText>
+          <WordsSource groupWords={groupSize} onChange={setGroupSize} />
         </View>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <CheckboxRow
-            label="Mostrar palavras proibidas"
-            checked={showForbidden}
-            onChange={setShowForbidden}
+        {useGroup ? (
+          <Notice
+            text={
+              participants.length === 0
+                ? 'Adicione jogadores à sessão para escrever palavras.'
+                : bank.remaining > 0
+                  ? `Palavras restantes: ${bank.remaining}`
+                  : 'Passe o celular para que cada jogador escreva suas palavras em segredo.'
+            }
           />
-          <ThemedText type="small" themeColor="textSecondary">
-            Para o jogo da palavra proibida: quem descreve não pode falar essas palavras.
-          </ThemedText>
-        </View>
-        <Notice text="O app sorteia uma palavra e ela fica escondida: só aparece enquanto alguém segura o dedo no cartão. Serve para Mímica, palavra proibida e jogos de descrever." />
+        ) : categories.length > 0 ? (
+          <>
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <SegmentedControl
+                label="Categoria"
+                options={[
+                  { value: ALL, label: ALL_CATEGORIES_LABEL },
+                  ...categories.map((c) => ({
+                    value: c.category,
+                    label: categoryLabel(c.category),
+                  })),
+                ]}
+                value={category ?? ALL}
+                onChange={(value) => setSelected(value === ALL ? null : value)}
+                accessibilityLabel="Categoria"
+                wrap
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {remainingText(count)}
+              </ThemedText>
+            </View>
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <CheckboxRow
+                label="Mostrar palavras proibidas"
+                checked={showForbidden}
+                onChange={setShowForbidden}
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                Para o jogo da palavra proibida: quem descreve não pode falar essas palavras.
+              </ThemedText>
+            </View>
+            <Notice text="O app sorteia uma palavra e ela fica escondida: só aparece enquanto alguém segura o dedo no cartão. Serve para Mímica, palavra proibida e jogos de descrever." />
+          </>
+        ) : (
+          <Notice text="O dicionário está vazio. Adicione palavras em Dicionário, no fim da aba Ferramentas." />
+        )}
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton label="Sortear palavra" icon={UTILITY_ICONS.palavras} onPress={draw} />
+        {useGroup && bank.remaining === 0 ? (
+          <PrimaryButton
+            label={bank.total > 0 ? 'Nova rodada de palavras' : 'Escrever palavras'}
+            icon={UTILITY_ICONS.palavras}
+            onPress={startCollection}
+            disabled={!participants.length}
+          />
+        ) : (
+          <PrimaryButton
+            label="Sortear palavra"
+            icon={UTILITY_ICONS.palavras}
+            onPress={draw}
+            disabled={!useGroup && count.total === 0}
+          />
+        )}
       </ScreenFooter>
     </ThemedView>
   );
