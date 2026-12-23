@@ -34,6 +34,7 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.impostorSettings,
   schema.impostorGames,
   schema.impostorWords,
+  schema.groupWords,
   schema.externalResults,
   schema.counterTypes,
   schema.timerStates,

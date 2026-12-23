@@ -20,6 +20,7 @@ import {
   startClosedVote,
   tallyBallots,
   undo,
+  undoLabel,
   voteOptions,
   applyVote,
   canOfferImpostor,
@@ -510,6 +511,15 @@ describe('desfazer (IMP-06.4)', () => {
     expect(back.phase).toBe('guess');
     expect(back.result).toBeNull();
     expect(answerGuess(back, false, rnd).result?.winner).toBe('innocents');
+  });
+
+  it('diz o que vai ser desfeito', () => {
+    const round = inRound(multi, [3, 5]);
+    expect(undoLabel(round)).toBe('Desfazer');
+    expect(undoLabel(applyVote(round, null, rnd))).toBe('Desfazer votação');
+    expect(undoLabel(applyVote(round, 2, rnd))).toBe('Desfazer eliminação');
+    const guess = applyVote(round, 3, rnd);
+    expect(undoLabel(answerGuess(guess, false, rnd))).toBe('Desfazer resposta do palpite');
   });
 
   it('só um nível', () => {

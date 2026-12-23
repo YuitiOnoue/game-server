@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
+import { GameHeader } from '@/components/game-header';
 import { IconButton } from '@/components/icon-button';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
@@ -320,6 +321,7 @@ function Distribuir({ sessionId, state, colors }: FaseProps) {
 
   return (
     <>
+      {(proximo || !jogador) && <GameHeader onEnd={() => setDialogo('encerrar')} />}
       <ScrollView contentContainerStyle={styles.content}>
         {jogador ? (
           <PassPhone
@@ -350,31 +352,24 @@ function Distribuir({ sessionId, state, colors }: FaseProps) {
           </>
         )}
       </ScrollView>
-      <ScreenFooter>
-        {!proximo && jogador ? (
-          <PrimaryButton
-            label="Cancelar"
-            icon={ACTION_ICONS.cancelar}
-            variant="secondary"
-            onPress={() => setDeNovo(null)}
-          />
-        ) : (
-          <PrimaryButton
-            label="Encerrar"
-            icon={ACTION_ICONS.encerrar}
-            variant="danger"
-            size="medium"
-            onPress={() => setDialogo('encerrar')}
-          />
-        )}
-        {!jogador && (
-          <PrimaryButton
-            label="Mostrar todas"
-            icon="eye-outline"
-            onPress={() => setDialogo('mostrar')}
-          />
-        )}
-      </ScreenFooter>
+      {!proximo && (
+        <ScreenFooter>
+          {jogador ? (
+            <PrimaryButton
+              label="Cancelar"
+              icon={ACTION_ICONS.cancelar}
+              variant="secondary"
+              onPress={() => setDeNovo(null)}
+            />
+          ) : (
+            <PrimaryButton
+              label="Mostrar todas"
+              icon="eye-outline"
+              onPress={() => setDialogo('mostrar')}
+            />
+          )}
+        </ScreenFooter>
+      )}
       <ConfirmDialog
         visible={dialogo === 'mostrar'}
         title="Mostrar todas as funções?"

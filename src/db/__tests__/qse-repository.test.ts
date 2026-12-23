@@ -15,8 +15,10 @@ import {
   qseCategoryWords,
   qseGameQuery,
   startQse,
+  startQsePlay,
   undoQse,
   writeQseCharacter,
+  writeQseCharacterOnline,
 } from '../qse-repository';
 import {
   addDictionaryWords,
@@ -145,6 +147,31 @@ describe('Quem sou eu? no banco (QSE)', () => {
     expect(state().characters).toEqual({ [players()[1].id]: 'Shrek' });
     undoQse(db, sessionId);
     expect(state().step).toBe(1);
+  });
+
+  it('aceita o personagem do aparelho só de quem está escrevendo e começa direto (QSE-07)', () => {
+    startQse(db, sessionId, {
+      players: players(),
+      source: 'jogadores',
+      category: QSE_DEFAULT_CATEGORY,
+      turnSeconds: null,
+    });
+    const [ana, bia, caio] = players();
+    writeQseCharacterOnline(db, sessionId, bia.id, 0, 'Errado');
+    expect(state().step).toBe(0);
+    writeQseCharacterOnline(db, sessionId, ana.id, 0, 'Shrek');
+    writeQseCharacterOnline(db, sessionId, ana.id, 0, 'Repetido');
+    writeQseCharacterOnline(db, sessionId, bia.id, 1, 'Saci');
+    writeQseCharacterOnline(db, sessionId, caio.id, 2, 'Batman');
+    expect(state().characters).toEqual({
+      [ana.id]: 'Batman',
+      [bia.id]: 'Shrek',
+      [caio.id]: 'Saci',
+    });
+    startQsePlay(db, sessionId);
+    expect(currentQsePlayer(state())?.name).toBe('Ana');
+    undoQse(db, sessionId);
+    expect(state().phase).toBe('distribuir');
   });
 
   it('não começa se a categoria tem menos personagens que jogadores', () => {

@@ -13,7 +13,9 @@ import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
+import { SharedScore } from '@/components/online/shared-score';
 import { PhraseTurn } from '@/components/online/phrase-turn';
+import { QseConvidado } from '@/components/online/qse-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -149,6 +151,18 @@ function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
           Pérolas da partida
         </ThemedText>
         <PhrasePearls view={tela} />
+      </>
+    );
+  }
+  if (tela.tela === 'quem-sou-eu') {
+    return <QseConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
+  }
+  if (tela.tela === 'partida-compartilhada') return <SharedScore view={tela} />;
+  if (tela.tela === 'impostor-placar') {
+    return (
+      <>
+        <SharedScore view={tela} />
+        <Carregando texto="Aguardando o host" />
       </>
     );
   }

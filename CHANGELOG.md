@@ -2,6 +2,29 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.33.0
+
+- Valida a cópia de segurança antes de substituir os dados.
+- Ordena jogadores pelo resultado mais recente que tem colocação.
+- Acelera o sorteio ranqueado de times quando há muitas divisões parecidas.
+- Protege o resultado anterior quando já há uma partida do mesmo jogo.
+- Salva listas grandes de palavras no dicionário.
+- Reinicia o ciclo da categoria quando Quem sou eu? esgota os personagens novos.
+- Protege os dados das sessões arquivadas contra alterações.
+- Organiza as tentativas de reconexão na sala online.
+- Cancela a abertura da sala online ao encerrar a sessão.
+- Mostra as Pérolas da partida ao encerrar Adivinhe a frase.
+- Coloca ícones nos botões de Adivinhe a frase.
+- Pausa o timer da vez ao abrir outra tela e usa a duração salva em Ajustes.
+- Impostor online: rodada, timer e resultado no celular de cada convidado.
+- Impostor online: o impostor dá o palpite no próprio celular.
+- Mantém as Pérolas da partida abertas com toque duplo em Encerrar.
+- Perfis: quem já jogou entra na nova sessão com um toque.
+- Jogo novo: Palavra proibida, em times e com timer.
+- Jogo novo: Stop, com letra sorteada, tempo e conferência.
+- Organiza o envio das Pérolas da partida para os celulares dos convidados.
+- Campainha: opções para ligar e desligar o som e a vibração.
+
 ## 0.32.0
 
 - Correções internas do Expo e do React Native.

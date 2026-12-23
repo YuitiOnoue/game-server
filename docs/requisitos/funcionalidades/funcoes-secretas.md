@@ -12,7 +12,7 @@ Distribuição aleatória de funções que cada jogador vê em segredo, no modo 
 - RF-07.4 **Listas salvas:** "Salvar lista" guarda as funções e quantidades com um nome, para usar em qualquer sessão. Um nome que já existe atualiza a lista dele. Tocar numa lista preenche a tela, e "Excluir lista" apaga a que está marcada.
 - RF-07.5 Depois que todos viram, quem esqueceu toca no próprio nome e vê de novo, com o mesmo "passe para X". A distribuição fica salva na sessão (RF-01.6), e a aba Jogar mostra **"Continuar Funções secretas"**.
 - RF-07.6 **"Mostrar todas"** pede confirmação e mostra a função de cada jogador, para o fim do jogo.
-- RF-07.7 "Encerrar", com confirmação, descarta a distribuição. As funções e quantidades ficam preenchidas para a próxima.
+- RF-07.7 "Encerrar", ícone no topo, pede confirmação e descarta a distribuição. As funções e quantidades ficam preenchidas para a próxima.
 
 ## Fluxo de telas
 

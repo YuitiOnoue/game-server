@@ -21,7 +21,9 @@ import {
   type ImpostorConfig,
   type ImpostorPresetConfig,
 } from './impostor';
+import { groupWordsPerPlayer } from './group-words';
 import type { MatchConfig } from './match';
+import { canOfferQse } from './quem-sou-eu';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
 import { ORDER_VIEWS } from './turns';
@@ -73,10 +75,13 @@ export function presetKindOf(config: Pick<PresetConfig, 'impostor' | 'fodinha'>)
 export const CUSTOM = 0;
 export const IMPOSTOR = -1;
 export const FODINHA = -2;
+// -3 é "Adivinhe a frase", que só aparece com a sala online (FRA-01.1).
+export const QUEM_SOU_EU = -4;
 const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
 export const BUILT_IN_GAMES = [
   { value: IMPOSTOR, label: 'Impostor' },
   { value: FODINHA, label: 'Fodinha' },
+  { value: QUEM_SOU_EU, label: 'Quem sou eu?' },
 ] as const;
 export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
 
@@ -96,7 +101,8 @@ export function gameOptions(
     ({ value }) =>
       !hidden.has(value) &&
       (value !== IMPOSTOR || canOfferImpostor(players)) &&
-      (value !== FODINHA || canOfferFodinha(players)),
+      (value !== FODINHA || canOfferFodinha(players)) &&
+      (value !== QUEM_SOU_EU || canOfferQse(players)),
   );
   const available = presets.filter(
     ({ hidden, config }) =>
@@ -153,8 +159,15 @@ export function normalizePresetConfig(
       },
     };
   }
-  const { orderView, hitPoints, offerCloseRound, adjustOnClose, ...match }: Partial<MatchConfig> =
-    config?.match ?? {};
+  const {
+    orderView,
+    hitPoints,
+    offerCloseRound,
+    adjustOnClose,
+    groupWords,
+    ...match
+  }: Partial<MatchConfig> = config?.match ?? {};
+  const words = groupWordsPerPlayer(groupWords);
   return {
     match: {
       ...DEFAULT_MATCH_CONFIG,
@@ -165,6 +178,9 @@ export function normalizePresetConfig(
       ...(Number.isInteger(hitPoints) && (hitPoints as number) > 0 ? { hitPoints } : {}),
       ...(adjustOnClose === true ? { adjustOnClose } : {}),
       ...(offerCloseRound === true ? { offerCloseRound } : {}),
+      ...(words !== undefined && match.shortcuts?.includes('palavras')
+        ? { groupWords: words }
+        : {}),
       rules: { ...DEFAULT_MATCH_CONFIG.rules, ...match.rules },
       scoring: { ...DEFAULT_SCORING, ...match.scoring },
       shortcuts: (match.shortcuts ?? []).filter((s) =>
@@ -184,16 +200,6 @@ export function normalizePresetConfig(
 /** Configuração nova de preset do Impostor (RF-10.9), com o padrão do jogo. */
 export function defaultImpostorPresetConfig(): PresetConfig {
   return { ...DEFAULT_PRESET_CONFIG, impostor: normalizePresetImpostorConfig(null) };
-}
-
-/**
- * RF-10.11: a configuração da partida é a mesma do preset? A ordem dos atalhos não
- * conta.
- */
-export function sameMatchConfig(a: MatchConfig, b: MatchConfig): boolean {
-  const canonical = (c: MatchConfig) =>
-    JSON.stringify({ ...c, shortcuts: [...(c.shortcuts ?? [])].sort() });
-  return canonical(a) === canonical(b);
 }
 
 export type PresetNameError = 'empty' | 'duplicate';

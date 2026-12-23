@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
@@ -20,6 +20,7 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
@@ -36,7 +37,7 @@ import {
   startStop,
 } from '@/db/stop-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { competitorLabel, joinNames, type MatchState } from '@/domain/match';
+import { competitorLabel, joinNames, type MatchState, undoLabel } from '@/domain/match';
 import { matchPlacement, ordinal } from '@/domain/placement';
 import { currentRoundNumber, totals } from '@/domain/scoring';
 import {
@@ -278,7 +279,6 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
 
   return (
     <>
-      <EvolucaoNoTopo sessionId={sessionId} matchId={matchId} />
       {state.status === 'playing' && <KeepAwake />}
       {state.status === 'finished' ? (
         // Desfazer o fim no meio da escrita volta com o tempo parado, como ao reabrir a tela.
@@ -291,28 +291,6 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
         <Conferir {...props} round={game.round} />
       )}
     </>
-  );
-}
-
-/** Ícone da evolução do placar (RF-05.10). */
-function EvolucaoNoTopo({ sessionId, matchId }: { sessionId: number; matchId: number }) {
-  return (
-    <Stack.Screen
-      options={{
-        headerRight: () => (
-          <HeaderIconButton
-            icon="chart-line"
-            accessibilityLabel="Ver evolução do placar"
-            onPress={() =>
-              router.push({
-                pathname: '/sessao/[id]/partida-evolucao',
-                params: { id: String(sessionId), matchId: String(matchId) },
-              })
-            }
-          />
-        ),
-      }}
-    />
   );
 }
 
@@ -345,37 +323,33 @@ function Placar({ state, names, colors }: FaseProps) {
   );
 }
 
-/** Desfazer e Encerrar, em botões médios (guia de interface, T4). */
-function Controles({ matchId, state }: { matchId: number; state: MatchState }) {
+/** Ícones do cabeçalho, com as confirmações (guia de interface, T4). */
+function Topo({ sessionId, matchId, state }: FaseProps) {
   const db = useDatabase();
-  const [confirmar, setConfirmar] = useState(false);
+  const [confirmar, setConfirmar] = useState<'desfazer' | 'encerrar' | null>(null);
+  const desfazer = state.undo ? undoLabel[state.undo.action] : 'Desfazer';
   const encerrar = (stopped: boolean) => {
-    setConfirmar(false);
+    setConfirmar(null);
     applyMatchAction(db, matchId, { type: 'finish', stopped });
   };
   return (
     <>
-      <View style={styles.row}>
-        <PrimaryButton
-          label="Desfazer"
-          variant="secondary"
-          size="medium"
-          icon={ACTION_ICONS.desfazer}
-          style={styles.flex}
-          disabled={!state.undo}
-          onPress={() => applyMatchAction(db, matchId, { type: 'undo' })}
-        />
-        <PrimaryButton
-          label="Encerrar"
-          variant="danger"
-          size="medium"
-          icon={ACTION_ICONS.encerrar}
-          style={styles.flex}
-          onPress={() => setConfirmar(true)}
-        />
-      </View>
+      <GameHeader
+        undo={{ label: desfazer, disabled: !state.undo, onPress: () => setConfirmar('desfazer') }}
+        onEnd={() => setConfirmar('encerrar')}
+        consult={scoreTimeline(sessionId, matchId)}
+      />
+      <UndoDialog
+        visible={confirmar === 'desfazer'}
+        label={desfazer}
+        onConfirm={() => {
+          setConfirmar(null);
+          applyMatchAction(db, matchId, { type: 'undo' });
+        }}
+        onCancel={() => setConfirmar(null)}
+      />
       <ConfirmDialog
-        visible={confirmar}
+        visible={confirmar === 'encerrar'}
         title="Encerrar partida?"
         tone="danger"
         message={
@@ -391,7 +365,7 @@ function Controles({ matchId, state }: { matchId: number; state: MatchState }) {
           variant: 'warning',
           onPress: () => encerrar(true),
         }}
-        onCancel={() => setConfirmar(false)}
+        onCancel={() => setConfirmar(null)}
       />
     </>
   );
@@ -402,9 +376,10 @@ const rodada = (state: MatchState, game: StopGame) =>
 
 /** STP-02.1: entre as rodadas, o placar e o sorteio da letra. */
 function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
-  const { matchId, state, game } = props;
+  const { state, game } = props;
   return (
     <>
+      <Topo {...props} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="subtitle" accessibilityRole="header">
           {rodada(state, game)}
@@ -420,7 +395,6 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
         )}
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
         <PrimaryButton label="Sortear letra" icon="alphabetical-variant" onPress={onDraw} />
       </ScreenFooter>
     </>
@@ -429,17 +403,17 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
 
 /** STP-02: a letra em tamanho grande, as categorias e o tempo. */
 function Escrever({
-  matchId,
-  state,
-  game,
   round,
   autoStart,
   onDraw,
+  ...props
 }: FaseProps & { round: StopRound; autoStart: boolean; onDraw: () => void }) {
+  const { matchId, state, game } = props;
   const db = useDatabase();
   const theme = useTheme();
   return (
     <>
+      <Topo {...props} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
           {rodada(state, game)} · Letra
@@ -471,7 +445,6 @@ function Escrever({
         />
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
         <PrimaryButton
           label="Stop!"
           icon="hand-back-left-outline"
@@ -483,14 +456,8 @@ function Escrever({
 }
 
 /** STP-03: uma categoria por vez, com os pontos de cada jogador. */
-function Conferir({
-  matchId,
-  state,
-  game,
-  round,
-  names,
-  colors,
-}: FaseProps & { round: StopRound }) {
+function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
+  const { matchId, state, game, names, colors } = props;
   const db = useDatabase();
   const theme = useTheme();
   const index = round.category;
@@ -498,6 +465,7 @@ function Conferir({
   const last = index === categories.length - 1;
   return (
     <>
+      <Topo {...props} />
       <ScrollView key={index} contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary">
           Categoria {index + 1} de {categories.length}
@@ -542,7 +510,6 @@ function Conferir({
         )}
       </ScrollView>
       <ScreenFooter>
-        <Controles matchId={matchId} state={state} />
         <PrimaryButton
           label={
             !last
@@ -583,6 +550,7 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
   };
   return (
     <>
+      <GameHeader consult={scoreTimeline(sessionId, matchId)} />
       <ScrollView contentContainerStyle={styles.content}>
         <Notice
           tone="success"

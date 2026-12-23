@@ -11,6 +11,7 @@ import {
   DEFAULT_PRESET_CONFIG,
   IMPOSTOR,
   FODINHA,
+  QUEM_SOU_EU,
 } from '../../domain/preset';
 import {
   applyMatchAction,
@@ -185,6 +186,9 @@ it('mantém visibilidade de cada jogo sem alterar os presets (RF-10.8)', () => {
   expect([...hiddenGames(db)]).toEqual([]);
   setGameHidden(db, FODINHA, true);
   setGameHidden(db, IMPOSTOR, true);
+  setGameHidden(db, QUEM_SOU_EU, true);
+  expect(hiddenGames(db)).toEqual(new Set([IMPOSTOR, FODINHA, QUEM_SOU_EU]));
+  setGameHidden(db, QUEM_SOU_EU, false);
   expect(hiddenGames(db)).toEqual(new Set([IMPOSTOR, FODINHA]));
   expect(listPresets(db)).toEqual(presets);
 });

@@ -146,7 +146,12 @@ export function revealing(state: QseState): { player: QsePlayer; character: stri
 export function nextReveal(state: QseState): QseState {
   if (state.phase !== 'distribuir') return state;
   const step = state.step + 1;
-  if (step < state.players.length) return { ...state, step };
+  return step < state.players.length ? { ...state, step } : startQseTurns(state);
+}
+
+/** QSE-07.4: com todos no próprio aparelho, a distribuição acaba sem mostrar um por um. */
+export function startQseTurns(state: QseState): QseState {
+  if (state.phase !== 'distribuir') return state;
   return { ...state, phase: 'jogo', step: 0, turn: 0, moves: state.moves + 1 };
 }
 
@@ -191,6 +196,18 @@ export function markQseGuessed(state: QseState): QseState {
     return { ...state, guessed, phase: 'fim', moves };
   }
   return { ...state, guessed, turn: nextTurn(state, state.turn, guessed), moves };
+}
+
+/** QSE-06.2: o que o "Desfazer" vai desfazer, comparando com o estado guardado. */
+export function qseUndoLabel(previous: QseState | null, state: QseState): string {
+  if (!previous) return 'Desfazer';
+  if (previous.phase === 'escrever') return 'Desfazer personagem escrito';
+  if (previous.phase === 'distribuir') {
+    return state.phase === 'jogo' ? 'Desfazer começo do jogo' : 'Desfazer próximo personagem';
+  }
+  return previous.guessed.length !== state.guessed.length
+    ? 'Desfazer acerto'
+    : 'Desfazer passagem de vez';
 }
 
 export type QsePlacement = {

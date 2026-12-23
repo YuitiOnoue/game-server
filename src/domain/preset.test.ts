@@ -1,9 +1,11 @@
 import {
   copyName,
   gameOptions,
+  presetLabel,
   CUSTOM,
   IMPOSTOR,
   FODINHA,
+  QUEM_SOU_EU,
   FODINHA_PRESET_QR_PREFIX,
   DEFAULT_FODINHA_PRESET,
   decodePresetShare,
@@ -15,7 +17,6 @@ import {
   PRESET_QR_PREFIX,
   IMPOSTOR_PRESET_QR_PREFIX,
   presetKindOf,
-  sameMatchConfig,
   presetForGame,
   validatePresetName,
   type PresetConfig,
@@ -63,6 +64,21 @@ describe('presets (RF-10)', () => {
     expect(config.match.shortcuts).toEqual(['dados']);
   });
 
+  it('compartilha a configuração do banco do grupo e preserva o padrão dos presets antigos', () => {
+    const match = { ...DEFAULT_PRESET_CONFIG.match, shortcuts: ['palavras'] as const };
+    const config: PresetConfig = {
+      ...DEFAULT_PRESET_CONFIG,
+      match: { ...match, shortcuts: [...match.shortcuts], groupWords: 4 },
+    };
+    const shared = (groupWords?: number) =>
+      decodePresetShare(
+        encodePresetShare('Mímica', { ...config, match: { ...config.match, groupWords } }),
+      )?.config.match.groupWords;
+    expect(shared(4)).toBe(4);
+    expect(shared()).toBeUndefined();
+    expect(shared(11)).toBeUndefined();
+  });
+
   it('mantém a exibição da ordem válida e descarta a desconhecida (RF-03.9)', () => {
     const base = DEFAULT_PRESET_CONFIG.match;
     expect(normalizePresetConfig({ match: { ...base, orderView: 'all' } }).match.orderView).toBe(
@@ -94,16 +110,6 @@ describe('presets (RF-10)', () => {
     expect(presetKindOf(EXAMPLE_PRESETS[0].config)).toBe('match');
     // RF-03.8: o Truco não controla turnos.
     expect(EXAMPLE_PRESETS[0].config.match.turnUnit).toBe('none');
-  });
-});
-
-describe('mudanças em relação ao preset (RF-10.11)', () => {
-  it('compara a configuração sem contar a ordem dos atalhos', () => {
-    const base = { ...EXAMPLE_PRESETS[2].config.match, shortcuts: ['dados', 'roleta'] as const };
-    const a = { ...base, shortcuts: [...base.shortcuts] };
-    expect(sameMatchConfig(a, { ...base, shortcuts: ['roleta', 'dados'] })).toBe(true);
-    expect(sameMatchConfig(a, { ...base, shortcuts: ['dados'] })).toBe(false);
-    expect(sameMatchConfig(a, { ...a, turnUnit: 'team' })).toBe(false);
   });
 });
 
@@ -208,7 +214,7 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     const place = { ...EXAMPLE_PRESETS[4], id: 42, hidden: !local };
     const options = gameOptions(
       [place],
-      new Set([FODINHA, ...(impostor ? [] : ([IMPOSTOR] as const))]),
+      new Set([FODINHA, QUEM_SOU_EU, ...(impostor ? [] : ([IMPOSTOR] as const))]),
       4,
       false,
     );
@@ -222,7 +228,7 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
       config: { ...DEFAULT_PRESET_CONFIG, fodinha: DEFAULT_FODINHA_PRESET },
     };
     const list = (players: number, active = false) =>
-      gameOptions([preset], new Set([IMPOSTOR]), players, active);
+      gameOptions([preset], new Set([IMPOSTOR, QUEM_SOU_EU]), players, active);
     const free = { value: CUSTOM, label: 'Partida livre' };
     expect(list(1)).toEqual([free]);
     expect(list(2)).toEqual([
@@ -231,6 +237,14 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
       { value: FODINHA, label: 'Fodinha' },
     ]);
     expect(list(2, true)).toEqual([free, { value: FODINHA, label: 'Fodinha' }]);
+  });
+  it('oferece o Quem sou eu? com 2 ou mais jogadores, se não estiver oculto (QSE-01.1)', () => {
+    const labels = (players: number, hidden: (typeof FODINHA | typeof QUEM_SOU_EU)[] = []) =>
+      gameOptions([], new Set(hidden), players, false).map((o) => o.label);
+    expect(labels(1)).toEqual(['Partida livre']);
+    expect(labels(2)).toEqual(['Partida livre', 'Fodinha', 'Quem sou eu?']);
+    expect(labels(2, [QUEM_SOU_EU])).toEqual(['Partida livre', 'Fodinha']);
+    expect(presetLabel('quem sou eu?')).toBe('quem sou eu? (preset)');
   });
 });
 describe('preset da Fodinha (RF-10.12)', () => {

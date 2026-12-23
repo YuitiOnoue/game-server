@@ -21,6 +21,7 @@ import { hasBackupJsonValidator } from '../backup-json';
 import { columnVersion, tableVersion } from '../backup-versions';
 import { rollHistoryQuery, saveRoll } from '../dice-repository';
 import { addDictionaryWords } from '../dictionary-repository';
+import { drawGroupWord, groupWordCount, replaceGroupWords } from '../group-words-repository';
 import { startMatch, applyMatchAction } from '../matches-repository';
 import { DEFAULT_MATCH_CONFIG } from '../../domain/preset';
 import { createQse, nextReveal } from '../../domain/quem-sou-eu';
@@ -252,18 +253,26 @@ describe('cópia de segurança (RF-15.9)', () => {
     saveRoll(source, sessionId, { groups: [die], total: 3 });
     const file = exported(source);
     file.banco = 25;
-    delete file.tabelas.qse_games;
-    delete file.tabelas.phrase_games;
-    delete file.tabelas.phrase_results;
-    delete file.tabelas.profiles;
-    delete file.tabelas.player_profiles;
-    delete file.tabelas.role_lists;
-    delete file.tabelas.role_games;
+    for (const [table, version] of Object.entries(tableVersion)) {
+      if (version > file.banco) delete file.tabelas[table];
+    }
     for (const row of file.tabelas.dice_rolls) delete row.kind;
     const target = createTestDatabase();
     restoreBackup(target, parseBackup(JSON.stringify(file)));
     expect(rollHistoryQuery(target, sessionId, 'wheel').all()).toMatchObject([{ groups: [wheel] }]);
     expect(rollHistoryQuery(target, sessionId, 'dice').all()).toMatchObject([{ groups: [die] }]);
+  });
+
+  it('restaura o banco do grupo sem colocar palavras já sorteadas de volta', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    replaceGroupWords(source, sessionId, ['Navio', 'Trem']);
+    expect(drawGroupWord(source, sessionId, () => 0)).toBe('Navio');
+
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(exported(source))));
+    expect(groupWordCount(target, sessionId)).toEqual({ total: 2, remaining: 1 });
+    expect(drawGroupWord(target, sessionId, () => 0)).toBe('Trem');
   });
 
   it('recusa arquivo que não é cópia do app', () => {
