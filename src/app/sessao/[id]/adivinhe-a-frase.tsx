@@ -12,6 +12,7 @@ import { PhraseTurn } from '@/components/online/phrase-turn';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedView } from '@/components/themed-view';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyPhraseAction, endPhraseGame, phraseGameQuery } from '@/db/phrase-game-repository';
 import { phraseGames } from '@/db/schema';
@@ -78,10 +79,12 @@ export default function AdivinheAFraseScreen() {
             <>
               <PrimaryButton
                 label="Usar as outras frases"
+                icon={ACTION_ICONS.repetir}
                 onPress={() => send({ kind: 'next-round', reuse: true })}
               />
               <PrimaryButton
                 label="Escrever frases novas"
+                icon={ACTION_ICONS.criar}
                 variant="secondary"
                 onPress={() => send({ kind: 'next-round', reuse: false })}
               />
@@ -89,6 +92,7 @@ export default function AdivinheAFraseScreen() {
           )}
           <PrimaryButton
             label="Encerrar"
+            icon={ACTION_ICONS.encerrar}
             variant="danger"
             size="medium"
             onPress={() => setConfirmEnd(true)}
