@@ -20,6 +20,7 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
@@ -50,7 +51,7 @@ import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type RoundAction = Extract<MatchAction, { type: 'closeRound' | 'pass' }>;
-type Dialog = 'finish' | 'tieBreak' | 'pass' | RoundAction | null;
+type Dialog = 'undo' | 'finish' | 'tieBreak' | 'pass' | RoundAction | null;
 
 const SHORTCUT_ROUTES = {
   dados: '/sessao/[id]/dados',
@@ -138,6 +139,7 @@ export default function MatchScreen() {
       setConflictingMatch(error.activeMatchId);
     }
   };
+  const undoText = state.undo ? undoLabel[state.undo.action] : 'Desfazer';
   const { config, turns, score } = state;
   const playing = state.status === 'playing';
   const holder = matchTurn(state);
@@ -169,7 +171,8 @@ export default function MatchScreen() {
   // rodada, oferece fechar a rodada. Sem nada a perguntar, passa direto.
   const hitKey = asksHit(state) ? hitScoreKey(state) : null;
   const lastOfRound = !!config.offerCloseRound && isLastTurnOfRound(state);
-  // Se o grupo já está passando a vez, o timer não deve pedir outra passagem (RF-04.6).
+  // Se o grupo já está passando a vez, o timer não deve pedir outra passagem (RF-04.6). Na
+  // confirmação do desfazer também não: a passagem cairia na vez que acabou de voltar.
   const passing = dialog === 'pass' || (typeof dialog === 'object' && dialog?.type === 'pass');
   const requestPass = () => {
     if (hitKey !== null || lastOfRound) setDialog('pass');
@@ -234,8 +237,9 @@ export default function MatchScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {/* No topo: encerrar e o atalho para a evolução do placar (RF-05.10). */}
+      {/* No topo: desfazer (RF-11), encerrar e a evolução do placar (RF-05.10). */}
       <GameHeader
+        undo={{ label: undoText, disabled: !state.undo, onPress: () => setDialog('undo') }}
         endLabel="Encerrar partida"
         onEnd={playing ? () => setDialog('finish') : undefined}
         consult={scoreTimeline(sessionId, matchId)}
@@ -310,7 +314,7 @@ export default function MatchScreen() {
                   setPausedTimer(navigation.isFocused() ? null : { key: timerKey, leftMs })
                 }
                 onExpire={
-                  config.timer.onExpire === 'pass' && !passing
+                  config.timer.onExpire === 'pass' && !passing && dialog !== 'undo'
                     ? () => {
                         if (navigation.isFocused()) requestPass();
                       }
@@ -504,17 +508,8 @@ export default function MatchScreen() {
         )}
       </ScrollView>
 
-      {/* Rodapé do jogo (T4): Desfazer e, embaixo, a jogada principal. */}
+      {/* Rodapé do jogo (T4): a jogada principal. */}
       <ScreenFooter>
-        {/* Desfazer: um nível só (RF-11.2). */}
-        <PrimaryButton
-          label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
-          icon={ACTION_ICONS.desfazer}
-          variant="secondary"
-          size="medium"
-          disabled={!state.undo}
-          onPress={undo}
-        />
         {!playing ? (
           <PrimaryButton
             label="Voltar ao menu"
@@ -556,6 +551,17 @@ export default function MatchScreen() {
         cancelLabel="Continuar jogando"
         onConfirm={finishOrTieBreak}
         onCancel={() => act({ type: 'dismissVictory' })}
+      />
+
+      {/* Desfazer: um nível só (RF-11.2), com confirmação (RF-11.3). */}
+      <UndoDialog
+        visible={dialog === 'undo'}
+        label={undoText}
+        onConfirm={() => {
+          setDialog(null);
+          undo();
+        }}
+        onCancel={() => setDialog(null)}
       />
 
       <ConfirmDialog

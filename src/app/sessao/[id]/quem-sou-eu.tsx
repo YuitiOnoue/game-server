@@ -17,6 +17,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { dictionaryWordsQuery } from '@/db/dictionary-repository';
@@ -45,6 +46,7 @@ import {
   QSE_DEFAULT_CATEGORY,
   QSE_TURN_OPTIONS,
   qsePlacement,
+  qseUndoLabel,
   revealing,
   writingPair,
   type QseSource,
@@ -52,6 +54,7 @@ import {
   type QseTurnSeconds,
 } from '@/domain/quem-sou-eu';
 import { escondidosNoHost, todosNoProprioAparelho } from '@/domain/online/quem-sou-eu';
+import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useQseSala, type QseSala } from '@/hooks/use-qse-online';
 import { useTheme } from '@/hooks/use-theme';
@@ -94,7 +97,7 @@ export default function QuemSouEuScreen() {
           sessionId={sessionId}
           state={game.state}
           colors={colors}
-          canUndo={!!game.previous}
+          previous={game.previous}
           sala={sala}
         />
       ) : game.state.phase === 'distribuir' ? (
@@ -103,7 +106,7 @@ export default function QuemSouEuScreen() {
           sessionId={sessionId}
           state={game.state}
           colors={colors}
-          canUndo={!!game.previous}
+          previous={game.previous}
           sala={sala}
         />
       ) : game.state.phase === 'jogo' ? (
@@ -111,11 +114,11 @@ export default function QuemSouEuScreen() {
           sessionId={sessionId}
           state={game.state}
           colors={colors}
-          canUndo={!!game.previous}
+          previous={game.previous}
           sala={sala}
         />
       ) : (
-        <Fim sessionId={sessionId} state={game.state} colors={colors} canUndo={!!game.previous} />
+        <Fim sessionId={sessionId} state={game.state} colors={colors} previous={game.previous} />
       )}
     </ThemedView>
   );
@@ -248,45 +251,51 @@ function Configurar({ sessionId }: { sessionId: number }) {
   );
 }
 
-type FaseProps = { sessionId: number; state: QseState; colors: Colors; canUndo: boolean };
+type FaseProps = { sessionId: number; state: QseState; colors: Colors; previous: QseState | null };
 /** `sala`: sala online do jogo (QSE-07), ou `null` no passa e repassa. */
 type FaseComSala = FaseProps & { sala: QseSala | null };
 
-/** Desfazer, em botão médio, e Encerrar, no cabeçalho (guia de interface, T4). */
-function Controles({ sessionId, canUndo }: { sessionId: number; canUndo: boolean }) {
+/** Desfazer e Encerrar, no cabeçalho, com as confirmações (guia de interface, T4). */
+function Topo({ sessionId, state, previous }: Pick<FaseProps, 'sessionId' | 'state' | 'previous'>) {
   const db = useDatabase();
-  const [confirmar, setConfirmar] = useState(false);
+  const [confirmar, setConfirmar] = useState<'desfazer' | 'encerrar' | null>(null);
+  const desfazer = qseUndoLabel(previous, state);
   return (
     <>
-      <GameHeader onEnd={() => setConfirmar(true)} />
-      <PrimaryButton
-        label="Desfazer"
-        variant="secondary"
-        size="medium"
-        icon={ACTION_ICONS.desfazer}
-        disabled={!canUndo}
-        onPress={() => undoQse(db, sessionId)}
+      <GameHeader
+        undo={{ label: desfazer, disabled: !previous, onPress: () => setConfirmar('desfazer') }}
+        onEnd={() => setConfirmar('encerrar')}
+      />
+      <UndoDialog
+        visible={confirmar === 'desfazer'}
+        label={desfazer}
+        onConfirm={() => {
+          setConfirmar(null);
+          undoQse(db, sessionId);
+        }}
+        onCancel={() => setConfirmar(null)}
       />
       <ConfirmDialog
-        visible={confirmar}
+        visible={confirmar === 'encerrar'}
         title="Encerrar o Quem sou eu?"
         tone="danger"
         message="O jogo sai da sessão, sem colocação."
         confirmLabel="Encerrar"
         onConfirm={() => {
-          setConfirmar(false);
+          setConfirmar(null);
           endQse(db, sessionId);
           voltarAoMenu(sessionId);
         }}
-        onCancel={() => setConfirmar(false)}
+        onCancel={() => setConfirmar(null)}
       />
     </>
   );
 }
 
 /** QSE-02: passa e repassa; cada um escreve, em segredo, o personagem do seguinte. */
-function Escrever({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
+function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const db = useDatabase();
+  const bottomInset = useBottomInsetPadding();
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
   const pair = writingPair(state);
@@ -296,7 +305,8 @@ function Escrever({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
   if (!aberto) {
     return (
       <>
-        <ScrollView contentContainerStyle={styles.content}>
+        <Topo sessionId={sessionId} state={state} previous={previous} />
+        <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
           {sala?.conectados.includes(pair.writer.id) && (
             <Notice
               text={`${pair.writer.name} pode escrever no próprio celular. Se preferir, passe este.`}
@@ -310,9 +320,6 @@ function Escrever({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
             onReveal={() => setAberto(true)}
           />
         </ScrollView>
-        <ScreenFooter>
-          <Controles sessionId={sessionId} canUndo={canUndo} />
-        </ScreenFooter>
       </>
     );
   }
@@ -359,7 +366,7 @@ function Escrever({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
 }
 
 /** QSE-03: o celular mostra para a mesa o personagem de cada um, que não pode olhar. */
-function Distribuir({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
+function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const db = useDatabase();
   const theme = useTheme();
   const [mostrando, setMostrando] = useState(false);
@@ -370,6 +377,7 @@ function Distribuir({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
   if (sala && todosNoProprioAparelho(state, sala.hostId, sala.conectados)) {
     return (
       <>
+        <Topo sessionId={sessionId} state={state} previous={previous} />
         <ScrollView contentContainerStyle={styles.content}>
           <ThemedText type="subtitle" accessibilityRole="header">
             Personagens prontos
@@ -379,7 +387,6 @@ function Distribuir({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
           </ThemedText>
         </ScrollView>
         <ScreenFooter>
-          <Controles sessionId={sessionId} canUndo={canUndo} />
           <PrimaryButton
             label="Começar o jogo"
             icon={ACTION_ICONS.comecar}
@@ -392,6 +399,7 @@ function Distribuir({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
 
   return (
     <>
+      <Topo sessionId={sessionId} state={state} previous={previous} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary">
           Mostre para a mesa ({state.step + 1} de {state.players.length})
@@ -421,7 +429,6 @@ function Distribuir({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
         )}
       </ScrollView>
       <ScreenFooter>
-        <Controles sessionId={sessionId} canUndo={canUndo} />
         <PrimaryButton
           label={ultimo ? 'Começar o jogo' : 'Próximo'}
           icon={ultimo ? ACTION_ICONS.comecar : 'skip-next'}
@@ -434,7 +441,7 @@ function Distribuir({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
 }
 
 /** QSE-04: a vez, a lista de personagens com o de quem está na vez escondido e os palpites. */
-function Jogo({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
+function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const db = useDatabase();
   const theme = useTheme();
   const vez = currentQsePlayer(state);
@@ -445,6 +452,7 @@ function Jogo({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
 
   return (
     <>
+      <Topo sessionId={sessionId} state={state} previous={previous} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText type="small" themeColor="textSecondary">
@@ -526,7 +534,6 @@ function Jogo({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
         </View>
       </ScrollView>
       <ScreenFooter>
-        <Controles sessionId={sessionId} canUndo={canUndo} />
         <PrimaryButton
           label="Não, passar a vez"
           icon="arrow-right-circle-outline"
@@ -538,7 +545,7 @@ function Jogo({ sessionId, state, colors, canUndo, sala }: FaseComSala) {
 }
 
 /** QSE-05: colocação final pela ordem de acerto; o último perde. */
-function Fim({ sessionId, state, colors, canUndo }: FaseProps) {
+function Fim({ sessionId, state, colors, previous }: FaseProps) {
   const db = useDatabase();
   const theme = useTheme();
   const colocacao = qsePlacement(state);
@@ -576,7 +583,7 @@ function Fim({ sessionId, state, colors, canUndo }: FaseProps) {
             size="medium"
             icon={ACTION_ICONS.desfazer}
             style={styles.flex}
-            disabled={!canUndo}
+            disabled={!previous}
             onPress={() => undoQse(db, sessionId)}
           />
           <PrimaryButton

@@ -8,6 +8,7 @@ import {
   pickCharacters,
   playersInPlay,
   qsePlacement,
+  qseUndoLabel,
   revealing,
   writeCharacter,
   writingPair,
@@ -128,5 +129,30 @@ describe('Quem sou eu? (QSE)', () => {
     const s = emJogo();
     expect(passQseTurn(s).moves).toBe(s.moves + 1);
     expect(markQseGuessed(s).moves).toBe(s.moves + 1);
+  });
+});
+
+describe('o que o "Desfazer" vai desfazer (QSE-06.2)', () => {
+  it('muda com a fase e a jogada', () => {
+    const escrita = createQse({ players, source: 'jogadores', turnSeconds: null });
+    expect(qseUndoLabel(null, escrita)).toBe('Desfazer');
+    expect(qseUndoLabel(escrita, writeCharacter(escrita, 'Shrek'))).toBe(
+      'Desfazer personagem escrito',
+    );
+
+    const inicio = createQse({
+      players,
+      source: 'dicionario',
+      turnSeconds: null,
+      characters: ['Batman', 'Shrek', 'Saci'],
+    });
+    const segundo = nextReveal(inicio);
+    const terceiro = nextReveal(segundo);
+    expect(qseUndoLabel(inicio, segundo)).toBe('Desfazer próximo personagem');
+    expect(qseUndoLabel(terceiro, nextReveal(terceiro))).toBe('Desfazer começo do jogo');
+
+    const jogo = emJogo();
+    expect(qseUndoLabel(jogo, passQseTurn(jogo))).toBe('Desfazer passagem de vez');
+    expect(qseUndoLabel(jogo, markQseGuessed(jogo))).toBe('Desfazer acerto');
   });
 });
