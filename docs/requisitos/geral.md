@@ -140,6 +140,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
    │  ├─ "Campainha" ──► [Campainha]
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Deslize para a próxima palavra"
+   │  │   "Escritas pelo grupo" ──► "Escrever palavras" ──► passar o celular e guardar as palavras de cada jogador ──► "Sortear palavra" ──► "Nova rodada de palavras" quando o banco esgotar
    │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │  │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)

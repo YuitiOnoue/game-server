@@ -480,7 +480,12 @@ export default function MatchScreen() {
                 onPress={() =>
                   router.push({
                     pathname: SHORTCUT_ROUTES[shortcut],
-                    params: { id: String(sessionId) },
+                    params: {
+                      id: String(sessionId),
+                      ...(shortcut === 'palavras' && config.groupWords !== undefined
+                        ? { grupo: String(config.groupWords) }
+                        : {}),
+                    },
                   })
                 }
               />

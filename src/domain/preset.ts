@@ -21,6 +21,7 @@ import {
   type ImpostorConfig,
   type ImpostorPresetConfig,
 } from './impostor';
+import { groupWordsPerPlayer } from './group-words';
 import type { MatchConfig } from './match';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
@@ -153,8 +154,15 @@ export function normalizePresetConfig(
       },
     };
   }
-  const { orderView, hitPoints, offerCloseRound, adjustOnClose, ...match }: Partial<MatchConfig> =
-    config?.match ?? {};
+  const {
+    orderView,
+    hitPoints,
+    offerCloseRound,
+    adjustOnClose,
+    groupWords,
+    ...match
+  }: Partial<MatchConfig> = config?.match ?? {};
+  const words = groupWordsPerPlayer(groupWords);
   return {
     match: {
       ...DEFAULT_MATCH_CONFIG,
@@ -165,6 +173,9 @@ export function normalizePresetConfig(
       ...(Number.isInteger(hitPoints) && (hitPoints as number) > 0 ? { hitPoints } : {}),
       ...(adjustOnClose === true ? { adjustOnClose } : {}),
       ...(offerCloseRound === true ? { offerCloseRound } : {}),
+      ...(words !== undefined && match.shortcuts?.includes('palavras')
+        ? { groupWords: words }
+        : {}),
       rules: { ...DEFAULT_MATCH_CONFIG.rules, ...match.rules },
       scoring: { ...DEFAULT_SCORING, ...match.scoring },
       shortcuts: (match.shortcuts ?? []).filter((s) =>

@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import journal from '../../../drizzle/meta/_journal.json';
 import { createBackup, parseBackup, restoreBackup } from '../backup';
+import { tableVersion } from '../backup-versions';
 import {
   deleteProfile,
   getProfile,
@@ -167,8 +168,9 @@ it('a cópia de segurança leva os perfis, e a anterior a eles liga pelo nome (R
   expect(summary(same)).toEqual(['Ana: 2', 'Beatriz: 1']);
 
   file.banco = 31;
-  delete file.tabelas.profiles;
-  delete file.tabelas.player_profiles;
+  for (const [table, version] of Object.entries(tableVersion)) {
+    if (version > file.banco) delete file.tabelas[table];
+  }
   const old = createTestDatabase();
   restoreBackup(old, parseBackup(JSON.stringify(file)));
   expect(summary(old)).toEqual(['Ana: 2', 'Bia: 1']);

@@ -6,6 +6,7 @@ import { DurationStepper } from '@/components/duration-stepper';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
+import { WordsSource } from '@/components/words-source';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { canAskHit, endValueOf, MAX_HIT_POINTS, type MatchForm } from '@/domain/match-form';
@@ -337,6 +338,12 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
               }
             />
           ))}
+          {form.shortcuts.includes('palavras') && (
+            <WordsSource
+              groupWords={form.groupWords}
+              onChange={(groupWords) => update({ groupWords })}
+            />
+          )}
         </>,
       )}
     </>
