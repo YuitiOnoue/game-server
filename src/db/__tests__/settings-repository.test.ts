@@ -3,8 +3,11 @@
  */
 import { createSession } from '../sessions-repository';
 import {
+  BUZZER_ALERT_KEYS,
+  getBuzzerAlert,
   getSetting,
   hasAnySession,
+  setBuzzerAlert,
   setSetting,
   WHATS_NEW_SEEN_VERSION,
 } from '../settings-repository';
@@ -29,5 +32,26 @@ describe('preferências do app (RNF-10)', () => {
     expect(hasAnySession(db)).toBe(false);
     createSession(db, 'Noite', ['Ana']);
     expect(hasAnySession(db)).toBe(true);
+  });
+});
+
+describe('som e vibração da Campainha (RF-17.1)', () => {
+  it('começa com os dois ligados', () => {
+    expect(getBuzzerAlert(db)).toEqual({ sound: true, vibrate: true });
+  });
+
+  it('grava cada opção sem mexer na outra', () => {
+    setBuzzerAlert(db, 'sound', false);
+    expect(getBuzzerAlert(db)).toEqual({ sound: false, vibrate: true });
+    setBuzzerAlert(db, 'vibrate', false);
+    expect(getBuzzerAlert(db)).toEqual({ sound: false, vibrate: false });
+    setBuzzerAlert(db, 'sound', true);
+    expect(getBuzzerAlert(db)).toEqual({ sound: true, vibrate: false });
+  });
+
+  it('conta valor desconhecido como ligado', () => {
+    setSetting(db, BUZZER_ALERT_KEYS.sound, 'talvez');
+    setSetting(db, BUZZER_ALERT_KEYS.vibrate, '');
+    expect(getBuzzerAlert(db)).toEqual({ sound: true, vibrate: true });
   });
 });

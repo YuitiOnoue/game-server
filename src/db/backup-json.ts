@@ -1,5 +1,7 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
+import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
 import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
+import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
 import { ORDER_VIEWS } from '../domain/turns';
 
 type Check = (value: unknown) => boolean;
@@ -60,6 +62,25 @@ const winEnd: Check = (value) => {
   }
 };
 
+const stopGame = shape({
+  config: shape({
+    categories: strings,
+    seconds: oneOf(...STOP_ROUND_OPTIONS),
+    rounds: int,
+    hardLetters: bool,
+  }),
+  used: strings,
+  round: nullable(
+    shape({
+      letter: str,
+      phase: oneOf('writing', 'scoring'),
+      leftMs: nullable(num),
+      category: int,
+      marks: array(record(oneOf(...STOP_MARKS))),
+    }),
+  ),
+});
+
 const matchConfig = shape({
   turnUnit,
   rules: shape({ reverse: bool, skip: bool, eliminate: bool }),
@@ -75,6 +96,23 @@ const matchConfig = shape({
   hitPoints: optional(int),
   offerCloseRound: optional(bool),
   adjustOnClose: optional(bool),
+});
+
+const forbiddenGame = shape({
+  config: shape({
+    category: nullable(str),
+    turnSeconds: oneOf(...FORBIDDEN_TURN_OPTIONS),
+    rounds: int,
+    penalty: bool,
+  }),
+  turn: nullable(
+    shape({
+      word: shape({ text: str, forbidden: strings }),
+      results: array(shape({ text: str, outcome: oneOf(...WORD_OUTCOMES) })),
+      leftMs: num,
+      over: bool,
+    }),
+  ),
 });
 
 const matchCore = shape({
@@ -99,8 +137,10 @@ const matchCore = shape({
   result: nullable(shape({ winners: strings, draw: bool, stopped: optional(bool) })),
   dismissedVictory: nullable(strings),
   departed: optional(record(str)),
+  stop: optional(stopGame),
   teams: optional(teams),
   roundStartTurn: optional(int),
+  proibida: optional(forbiddenGame),
 });
 
 const matchState: Check = (value) =>

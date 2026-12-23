@@ -12,7 +12,7 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
   - O jogo de uma partida de placar é o nome dela (o preset ou o "Nome no ranking"), comparado como no ranking (RF-02.3.2); as partidas sem nome ("Partida livre", RF-10.4) contam como um jogo só. Cada jogo pronto (ex.: Impostor) também tem no máximo uma partida em andamento.
   - A aba Jogar mostra um botão **"Continuar <jogo>"** para cada partida em andamento (ex.: "Continuar Truco", "Continuar Impostor"); a partida sem nome aparece como **"Continuar partida"**. A "Nova partida" fica sempre visível.
   - Na "Nova partida", escolher (ou digitar) um jogo que já tem partida em andamento troca "Começar partida" por "Continuar <jogo>".
-- RF-01.4 Não há cadastro/perfil persistente de jogador.
+- RF-01.4 Os jogadores são cadastrados em cada sessão. O nome liga cada um ao seu [perfil](perfis.md), que vale para todas as sessões (RF-18).
 - RF-01.5 A sessão é **encerrada manualmente** pelo usuário. Até lá ela fica aberta e pode ser retomada (inclusive em outro dia).
   - Ao encerrar, a sessão é **arquivada**: fica disponível **apenas para consulta** e **não pode ser reaberta**.
   - **Excluir** só é possível para sessões arquivadas (fluxo: aberta → arquivada → excluída).
@@ -31,7 +31,7 @@ Criação, retomada, troca e arquivamento de sessões, e o gerenciamento dos jog
   - As partidas em andamento **não mudam** (vez e ordem dos turnos): a nova ordem vale a partir da próxima.
 - RF-01.13 **Menu da sessão em abas:** três abas fixas embaixo da tela, cada uma com ícone desenhado e nome (RNF-06); a escolhida fica em azul, com um traço azul em cima. O menu abre na aba **Jogar**. A aba escolhida continua ao voltar de outra tela.
   - **Jogar:** card de jogadores, último sorteio (RF-02.9), um "Continuar <jogo>" para cada partida em andamento (RF-01.3), "Nova partida", "Sortear times" e "Sortear personagens" (RF-16). O Impostor e a Fodinha começam pela "Nova partida" (IMP-01.8, FOD-01.1). [Quem sou eu?](../jogos/quem-sou-eu.md) começa diretamente pela aba **Jogar** com dois ou mais jogadores (QSE-01.1).
-  - **Ferramentas:** "Dados e moeda", "Roleta", "Timer", "Contadores", "Dedos na tela", "Campainha" (RF-17), "Campainha online" com a sala aberta (RF-19.1) e "Palavras" (RF-08.8). Os históricos de dados e da roleta abrem pelo topo dessas telas (RF-06.11). No fim, sob o título "Listas do app", ficam **"Presets"** (RF-10) e **"Dicionário"** (RF-08.1), que valem para todas as sessões. Fora de uma sessão aberta, não há como abrir essas duas telas.
+  - **Ferramentas:** "Dados e moeda", "Roleta", "Timer", "Contadores", "Dedos na tela", "Campainha" (RF-17), "Campainha online" com a sala aberta (RF-19.1) e "Palavras" (RF-08.8). Os históricos de dados e da roleta abrem pelo topo dessas telas (RF-06.11). No fim, sob o título "Listas do app", ficam **"Presets"** (RF-10), **"Dicionário"** (RF-08.1) e **"Perfis"** (RF-18.4), que valem para todas as sessões. Fora de uma sessão aberta, não há como abrir essas telas.
   - **Sessão:** "Jogadores", "Sala online" (RF-14.2), "Histórico de partidas" (RF-09.3), "Trocar sessão", "Sair da sessão" (RF-01.14) e "Encerrar sessão".
 - RF-01.14 **Sair da sessão:** o menu da sessão não tem seta no topo. Para ir à tela inicial, o botão **"Sair da sessão"** da aba Sessão sai direto, sem perguntar. O voltar do Android (e o do navegador, na versão web) pergunta "Sair da sessão?" antes de sair. Nos dois casos a sessão continua salva e aberta; "Cancelar" fica no menu. "Trocar sessão" e "Encerrar sessão" não perguntam de novo.
 

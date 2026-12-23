@@ -56,8 +56,8 @@ export async function leaveSession(page: Page) {
   await expect(page.getByText('Nova sessão').filter({ visible: true })).toBeVisible();
 }
 
-/** Abre Presets ou Dicionário, no fim da aba Ferramentas do menu da sessão (RF-01.13). */
-export async function openAppList(page: Page, name: 'Presets' | 'Dicionário') {
+/** Abre Presets, Dicionário ou Perfis, no fim da aba Ferramentas do menu da sessão (RF-01.13). */
+export async function openAppList(page: Page, name: 'Presets' | 'Dicionário' | 'Perfis') {
   await openMenuTab(page, 'Ferramentas');
   await page.getByRole('button', { name, exact: true }).filter({ visible: true }).click();
 }

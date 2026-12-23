@@ -114,7 +114,9 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
         <Stack.Screen name="sessao/[id]/campainha-online" options={{ title: 'Campainha online' }} />
         <Stack.Screen name="sessao/[id]/campainha" options={{ title: 'Campainha' }} />
+        <Stack.Screen name="sessao/[id]/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
+        <Stack.Screen name="sessao/[id]/palavra-proibida" options={{ title: 'Palavra proibida' }} />
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />
         <Stack.Screen name="s/index" options={{ title: 'Entrar na sala' }} />
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
@@ -146,6 +148,8 @@ function Navigation() {
         <Stack.Screen name="presets/[id]" options={{ title: 'Preset' }} />
         <Stack.Screen name="presets/qr" options={{ title: 'Compartilhar preset' }} />
         <Stack.Screen name="presets/importar" options={{ title: 'Importar preset' }} />
+        <Stack.Screen name="perfis/index" options={{ title: 'Perfis' }} />
+        <Stack.Screen name="perfis/[id]" options={{ title: 'Perfil' }} />
         <Stack.Screen name="dicionario/index" options={{ title: 'Dicionário' }} />
         <Stack.Screen name="dicionario/categoria" options={{ title: 'Categoria' }} />
         <Stack.Screen name="dicionario/adicionar" options={{ title: 'Adicionar palavras' }} />
