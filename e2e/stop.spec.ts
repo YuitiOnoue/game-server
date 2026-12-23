@@ -47,6 +47,16 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await expect(letter(page)).toBeVisible();
   await expect(button(page, 'Retomar')).toBeVisible();
 
+  // STP-04.2: desfazer o "Encerrar" no meio da escrita volta com o tempo parado.
+  await button(page, 'Sortear outra letra').click();
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await button(page, 'Encerrar').click();
+  await button(page, 'Encerrar sem vencedor').click();
+  await button(page, 'Desfazer').click();
+  await expect(letter(page)).toBeVisible();
+  await expect(button(page, 'Começar')).toBeVisible();
+  await expect(button(page, 'Pausar')).toHaveCount(0);
+
   // STP-03: uma categoria por vez.
   await button(page, 'Stop!').click();
   await expect(page.getByRole('heading', { name: /^Nome com [A-Z]$/ })).toBeVisible();

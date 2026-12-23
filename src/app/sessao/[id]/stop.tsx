@@ -281,7 +281,8 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
       <EvolucaoNoTopo sessionId={sessionId} matchId={matchId} />
       {state.status === 'playing' && <KeepAwake />}
       {state.status === 'finished' ? (
-        <Fim {...props} />
+        // Desfazer o fim no meio da escrita volta com o tempo parado, como ao reabrir a tela.
+        <Fim {...props} onUndo={() => setDrawn(false)} />
       ) : !game.round ? (
         <Sortear {...props} onDraw={sortear} />
       ) : game.round.phase === 'writing' ? (
@@ -561,7 +562,7 @@ function Conferir({
 }
 
 /** STP-04: resultado e colocação final (RF-05.9). */
-function Fim(props: FaseProps) {
+function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
   const { sessionId, matchId, state, names } = props;
   const db = useDatabase();
   const [conflito, setConflito] = useState<number | null>(null);
@@ -573,6 +574,7 @@ function Fim(props: FaseProps) {
     });
   const desfazer = () => {
     try {
+      onUndo();
       applyMatchAction(db, matchId, { type: 'undo' });
     } catch (error) {
       if (!(error instanceof MatchReopenConflict)) throw error;
