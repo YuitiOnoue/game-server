@@ -55,8 +55,11 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
         ──► última vez ──► [Colocação final] ──► "Jogar de novo" / "Voltar ao menu"
 ```
 
+## Regras confirmadas
+
+- 2026-12-23 (Yuiti). O jogo segue a proposta da issue #130 com 1 ponto por acerto, −1 por palavra proibida (ligado por padrão, dá para desligar), pulos sem limite e conferência no fim da vez.
+
 ## Itens em aberto
 
-1. As regras acima são a proposta da implementação da issue #130, a validar com o Yuiti: pontos, penalidade ligada por padrão, pulos sem limite e conferência no fim da vez.
-2. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
-3. Usar palavras escritas pelo grupo (issue #174).
+1. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+2. Usar palavras escritas pelo grupo (issue #174).
