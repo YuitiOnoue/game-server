@@ -9,6 +9,8 @@ import {
   applyMatchAction,
   finishedMatchesQuery,
   MatchError,
+  MatchReopenConflict,
+  matchByIdQuery,
   sessionMatchesQuery,
   startMatch,
 } from '../matches-repository';
@@ -98,6 +100,39 @@ it('encerrar move a partida para as encerradas; desfazer reabre', () => {
   expect(finishedMatchesQuery(db, sessionId).all()).toHaveLength(1);
   applyMatchAction(db, id, { type: 'undo' });
   expect(activeMatchesQuery(db, sessionId).get()?.id).toBe(id);
+});
+
+it.each([
+  ['', '  '],
+  ['  TrúcO   Paulista ', 'truco paulista'],
+])('preserva o resultado se já houver partida do mesmo jogo (%p e %p)', (finished, active) => {
+  const setup = { config, players: ids, teams: [] };
+  const old = startMatch(db, sessionId, setup, { gameName: finished });
+  applyMatchAction(db, old, { type: 'finish' });
+  const other = startMatch(db, sessionId, setup, { gameName: active });
+  const before = matchByIdQuery(db, old).get();
+  const activeBefore = matchByIdQuery(db, other).get();
+  expect(() => applyMatchAction(db, old, { type: 'undo' })).toThrow(MatchReopenConflict);
+  expect(matchByIdQuery(db, old).get()).toEqual(before);
+  expect(matchByIdQuery(db, other).get()).toEqual(activeBefore);
+  expect(
+    activeMatchesQuery(db, sessionId)
+      .all()
+      .map((row) => row.id),
+  ).toEqual([other]);
+});
+
+it('desfazer pode reabrir com outro jogo na sessão e mesmo nome em outra sessão', () => {
+  const setup = { config, players: ids, teams: [] };
+  const old = startMatch(db, sessionId, setup, { gameName: 'Truco' });
+  applyMatchAction(db, old, { type: 'finish' });
+  startMatch(db, sessionId, setup, { gameName: 'Uno' });
+  const otherSession = createSession(db, 'Outra', ['Eva']);
+  const players = sessionPlayersQuery(db, otherSession)
+    .all()
+    .map((p) => p.id);
+  startMatch(db, otherSession, { ...setup, players }, { gameName: 'TRUCO' });
+  expect(applyMatchAction(db, old, { type: 'undo' }).status).toBe('playing');
 });
 
 it('jogador que sai ou chega ajusta a partida (RF-01.7)', () => {

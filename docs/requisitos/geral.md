@@ -117,6 +117,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
    │  │   na partida: atalhos dos utilitários selecionados, incluindo "Campainha" ──► [Utilitário]; "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
+   │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
