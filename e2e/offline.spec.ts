@@ -8,9 +8,10 @@ import { createSession, leaveSession, REFUSE_OPFS, visibleText } from './helpers
  * porta 8082 (playwright.config.ts): o service worker é bloqueado nos outros testes.
  */
 const WEB = 'http://localhost:8082/';
-const SW = 'dist/sw.js';
+// Cópia do dist/ (playwright.config.ts): alterar o original reinicia o Wrangler no meio dos outros testes.
+const SW = 'node_modules/.cache/e2e-offline/sw.js';
 
-// Os testes mexem no mesmo dist/sw.js: um de cada vez.
+// Os testes mexem no mesmo sw.js: um de cada vez.
 test.describe.configure({ mode: 'serial' });
 
 // Os outros testes bloqueiam o service worker (playwright.config.ts).
