@@ -374,10 +374,13 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     expect(author).not.toBe(impostor);
 
     // IMP-05.2: votação fechada, passa e repassa; ninguém vota em si.
+    await expect(button(page, 'Encerrar partida')).toBeVisible();
     await button(page, 'Fechar rodada').click();
     const scapegoat = PLAYERS.find((n) => n !== impostor)!;
     for (const name of PLAYERS) {
       await expectPassTo(page, name);
+      // Só a rodada pode ser encerrada: o ícone sai do topo na votação.
+      await expect(button(page, 'Encerrar partida')).toHaveCount(0);
       await swipe(page);
       await expect(page.getByRole('radio', { name, exact: true })).toHaveCount(0);
       await page

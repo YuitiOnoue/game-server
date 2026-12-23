@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
+import { GameHeader } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { Notice } from '@/components/notice';
@@ -233,31 +234,21 @@ function Configurar({ sessionId }: { sessionId: number }) {
 
 type FaseProps = { sessionId: number; state: QseState; colors: Colors; canUndo: boolean };
 
-/** Desfazer e Encerrar, em botões médios (guia de interface, T4). */
+/** Desfazer, em botão médio, e Encerrar, no cabeçalho (guia de interface, T4). */
 function Controles({ sessionId, canUndo }: { sessionId: number; canUndo: boolean }) {
   const db = useDatabase();
   const [confirmar, setConfirmar] = useState(false);
   return (
     <>
-      <View style={styles.footerRow}>
-        <PrimaryButton
-          label="Desfazer"
-          variant="secondary"
-          size="medium"
-          icon={ACTION_ICONS.desfazer}
-          style={styles.flex}
-          disabled={!canUndo}
-          onPress={() => undoQse(db, sessionId)}
-        />
-        <PrimaryButton
-          label="Encerrar"
-          variant="danger"
-          size="medium"
-          icon={ACTION_ICONS.encerrar}
-          style={styles.flex}
-          onPress={() => setConfirmar(true)}
-        />
-      </View>
+      <GameHeader onEnd={() => setConfirmar(true)} />
+      <PrimaryButton
+        label="Desfazer"
+        variant="secondary"
+        size="medium"
+        icon={ACTION_ICONS.desfazer}
+        disabled={!canUndo}
+        onPress={() => undoQse(db, sessionId)}
+      />
       <ConfirmDialog
         visible={confirmar}
         title="Encerrar o Quem sou eu?"

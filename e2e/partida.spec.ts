@@ -65,6 +65,9 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Encerrar partida').click();
     await button(page, 'Encerrar').click();
     await expect(visibleText(page, 'Bruno venceu')).toBeVisible();
+    // Encerrada, o ícone some do topo e a evolução continua (docs/interface.md, T4).
+    await expect(button(page, 'Encerrar partida')).toHaveCount(0);
+    await expect(button(page, 'Ver evolução do placar')).toBeVisible();
 
     // A partida encerrada some do menu: volta a oferecer "Nova partida".
     await button(page, 'Voltar ao menu').click();
