@@ -15,10 +15,9 @@ import { useTheme } from '@/hooks/use-theme';
  * IMP-01.12: "Ver palavras possíveis" na rodada. Mostra a todos as palavras da
  * categoria, sem destacar a sorteada.
  */
-export function PossibleWords({ game }: { game: ImpostorGame }) {
+export function PossibleWords({ list }: { list: ImpostorGame['wordList'] }) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
-  const list = game.wordList;
   if (!list) return null;
   return (
     <>

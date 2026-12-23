@@ -30,6 +30,9 @@ export function stepDuration(seconds: number, direction: 1 | -1): number {
   return Math.min(MAX_TIMER_SECONDS, Math.max(MIN_TIMER_SECONDS, seconds + direction * step));
 }
 
+/** Contagem regressiva: correndo, quando acaba; parada, quanto falta (RF-04.1, RF-04.4). */
+export type CountdownState = { endsAt: number } | { leftMs: number };
+
 /** RF-04.3: alerta ao zerar, som e vibração configuráveis. */
 export type TimerAlert = { vibrate: boolean; sound: boolean };
 

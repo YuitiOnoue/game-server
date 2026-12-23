@@ -6,7 +6,7 @@ import {
   useNavigation,
   usePreventRemove,
 } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -43,9 +43,10 @@ import {
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
-import { useImpostorOnline } from '@/hooks/use-impostor-online';
+import { MIN_FORBIDDEN_PLAYERS } from '@/domain/palavra-proibida';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
+import { MIN_STOP_PLAYERS } from '@/domain/stop';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
 
@@ -105,15 +106,6 @@ export default function SessionMenuScreen() {
     [sessionId, players, slots, salaAberta?.sessionId],
   );
   const lastDraw = useLastDraw(db, sessionId);
-  // Impostor no modo online (IMP-10): segredos e votos nos aparelhos conectados.
-  const impostorNameOf = useCallback(
-    (playerId: number) =>
-      players.find((p) => p.id === playerId)?.name ??
-      activeImpostor?.state.names?.[playerId] ??
-      'Jogador removido',
-    [players, activeImpostor],
-  );
-  useImpostorOnline(db, sessionId, activeImpostor, impostorNameOf);
 
   // RF-01.14: o menu não tem seta no topo; o voltar do Android (ou do navegador) pergunta
   // "Sair da sessão?". Só vale com o menu em foco: "Trocar sessão" limpa a pilha com o
@@ -182,9 +174,11 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/contadores'
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/campainha'
+      | '/sessao/[id]/stop'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/quem-sou-eu'
+      | '/sessao/[id]/palavra-proibida'
       | '/sessao/[id]/partidas'
       | '/sessao/[id]/sala',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
@@ -234,7 +228,9 @@ export default function SessionMenuScreen() {
                   icon="play-circle-outline"
                   onPress={() =>
                     router.push({
-                      pathname: '/sessao/[id]/partida',
+                      pathname: match.state.proibida
+                        ? '/sessao/[id]/palavra-proibida'
+                        : '/sessao/[id]/partida',
                       params: { id: String(sessionId), matchId: String(match.id) },
                     })
                   }
@@ -279,6 +275,14 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/sortear')}
                 />
               )}
+              {/* STP-01.1: o jogo em andamento continua pelo "Continuar Stop", acima. */}
+              {players.length >= MIN_STOP_PLAYERS && !activeMatches.some((m) => m.state.stop) && (
+                <PrimaryButton
+                  label="Stop"
+                  icon="alphabetical-variant"
+                  onPress={() => goTo('/sessao/[id]/stop')}
+                />
+              )}
               {/* QSE-01.1: com 2 ou mais jogadores; o jogo em andamento continua daqui. */}
               {(activeQse || players.length >= 2) && (
                 <PrimaryButton
@@ -287,6 +291,15 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
                 />
               )}
+              {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}
+              {players.length >= MIN_FORBIDDEN_PLAYERS &&
+                !activeMatches.some((match) => match.state.proibida) && (
+                  <PrimaryButton
+                    label="Palavra proibida"
+                    icon="message-off-outline"
+                    onPress={() => goTo('/sessao/[id]/palavra-proibida')}
+                  />
+                )}
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
               <PrimaryButton
                 label="Sortear personagens"

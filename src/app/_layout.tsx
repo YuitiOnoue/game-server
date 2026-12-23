@@ -8,6 +8,7 @@ import { ThemePreferenceProvider } from '@/components/theme-preference-provider'
 import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
+import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
@@ -58,7 +59,9 @@ export default function RootLayout() {
 }
 
 function HostNavigation() {
-  usePhraseGameOnline(useDatabase());
+  const db = useDatabase();
+  usePhraseGameOnline(db);
+  useImpostorOnline(db);
   return <Navigation />;
 }
 
@@ -110,7 +113,9 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/contador" options={{ title: 'Contador' }} />
         <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
         <Stack.Screen name="sessao/[id]/campainha" options={{ title: 'Campainha' }} />
+        <Stack.Screen name="sessao/[id]/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
+        <Stack.Screen name="sessao/[id]/palavra-proibida" options={{ title: 'Palavra proibida' }} />
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />
         <Stack.Screen name="s/index" options={{ title: 'Entrar na sala' }} />
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />

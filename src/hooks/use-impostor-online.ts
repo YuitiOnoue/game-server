@@ -1,42 +1,90 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
-import { applyImpostorOnline } from '@/db/impostor-repository';
+import { activeImpostorGameQuery, applyImpostorOnline } from '@/db/impostor-repository';
+import { impostorGames, players as playersTable } from '@/db/schema';
+import { sessionPlayersQuery } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
+import { useDbQuery } from '@/db/use-db-query';
 import type { ImpostorGame } from '@/domain/impostor';
-import { lerAcaoImpostor, telaImpostor } from '@/domain/online/impostor';
+import { lerAcaoImpostor, telaImpostor, timerDaRodada } from '@/domain/online/impostor';
 import type { PlayerId } from '@/domain/teams';
+import { useLatest } from '@/hooks/use-app-lifecycle';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
+import { timerImpostor } from '@/utils/timer-impostor';
 
 /**
  * Liga a partida de Impostor em andamento à sala online (IMP-10): cada aparelho conectado recebe
- * a própria tela e as respostas viram jogadas salvas no host. Fica no menu da sessão, que segue
- * montado embaixo das outras telas, para valer em qualquer tela da sessão.
+ * a própria tela e as respostas viram jogadas salvas no host. Fica na raiz do app para valer em
+ * qualquer tela, inclusive quando o host recarrega no meio da partida (RF-14.9).
  */
-export function useImpostorOnline(
-  db: AppDatabase,
-  sessionId: number,
-  game: { id: number; state: ImpostorGame } | null,
-  nameOf: (id: PlayerId) => string,
-) {
+export function useImpostorOnline(db: AppDatabase) {
   const sala = useSalaHost();
-  const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId;
+  const sessionId = sala.fase === 'aberta' ? sala.sessionId : null;
+  const game = useDbQuery(
+    () => (sessionId === null ? null : (activeImpostorGameQuery(db, sessionId).get() ?? null)),
+    [impostorGames],
+    sessionId ?? '',
+  );
+  const players = useDbQuery(
+    () => (sessionId === null ? [] : sessionPlayersQuery(db, sessionId).all()),
+    [playersTable],
+    sessionId ?? '',
+  );
+  const timer = useSyncExternalStore(
+    timerImpostor.subscribe,
+    timerImpostor.getSnapshot,
+    timerImpostor.getSnapshot,
+  );
+  // IMP-10.6: só o timer da rodada atual desta partida.
+  const estadoTimer =
+    game && timer?.gameId === game.id && timer.round === game.state.round ? timer.estado : null;
 
   useEffect(() => {
-    if (!aberta || !game) {
+    if (sessionId === null) return;
+    if (!game) {
       salaHost.definirJogo(sessionId, null);
       return;
     }
     const { id, state } = game;
+    const nameOf = (playerId: PlayerId) =>
+      players.find((p) => p.id === playerId)?.name ?? state.names?.[playerId] ?? 'Jogador removido';
     salaHost.definirJogo(sessionId, {
-      telaDe: (jogador) => telaImpostor(state, jogador, nameOf),
+      telaDe: (jogador) =>
+        telaImpostor(state, jogador, nameOf, timerDaRodada(state, estadoTimer, Date.now())),
       aoReceber: (jogador, dados) => {
         const acao = lerAcaoImpostor(dados);
         if (acao) applyImpostorOnline(db, id, jogador, acao);
       },
     });
-  }, [aberta, db, game, nameOf, sessionId]);
+  }, [db, estadoTimer, game, players, sessionId]);
+}
 
-  // Saindo da sessão, os aparelhos voltam para a espera.
-  useEffect(() => () => salaHost.definirJogo(sessionId, null), [sessionId]);
+const RESULTADO = 'impostor-resultado';
+
+/**
+ * IMP-10.7: resultado nos aparelhos enquanto o host está na tela dele. A partida terminada não
+ * está mais em andamento, por isso quem liga o resultado à sala é a tela da partida.
+ */
+export function useResultadoImpostorOnline(
+  sessionId: number,
+  state: ImpostorGame | null,
+  nameOf: (id: PlayerId) => string,
+) {
+  const sala = useSalaHost();
+  const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId;
+  const nomes = useLatest(nameOf);
+
+  useEffect(() => {
+    if (!aberta || !state) return;
+    salaHost.definirJogo(
+      sessionId,
+      {
+        telaDe: (jogador) => telaImpostor(state, jogador, (id) => nomes.current(id)),
+        aoReceber: () => {},
+      },
+      RESULTADO,
+    );
+    return () => salaHost.definirJogo(sessionId, null, RESULTADO);
+  }, [aberta, nomes, sessionId, state]);
 }

@@ -7,6 +7,7 @@ import {
   type PhrasePlayerAction,
 } from '../adivinhe-a-frase';
 import { corDoLobby } from './impostor';
+import { bytesUtf8 } from './protocolo';
 
 type BallotOption = { option: number; text: string; own: boolean };
 
@@ -215,15 +216,6 @@ export type PearlsView = {
 /** Folga sob o MAX_BYTES_HOST do protocolo, para o envelope da mensagem. */
 export const MAX_PEARLS_BYTES = 14 * 1024;
 
-function utf8Bytes(text: string): number {
-  let bytes = 0;
-  for (const char of text) {
-    const code = char.codePointAt(0)!;
-    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-  }
-  return bytes;
-}
-
 export function pearlsView(
   pearls: readonly PhrasePearl[],
   colorSlots: Readonly<Partial<Record<number, number>>>,
@@ -253,10 +245,10 @@ export function pearlsView(
 
 /** A sala recusa mensagens grandes: numa partida muito longa, vão só as últimas frases. */
 export function fitPearlsView(view: PearlsView, maxBytes = MAX_PEARLS_BYTES): PearlsView {
-  let bytes = utf8Bytes(JSON.stringify({ ...view, pearls: [] }));
+  let bytes = bytesUtf8(JSON.stringify({ ...view, pearls: [] }));
   let first = view.pearls.length;
   while (first > 0) {
-    bytes += utf8Bytes(JSON.stringify(view.pearls[first - 1])) + 1;
+    bytes += bytesUtf8(JSON.stringify(view.pearls[first - 1])) + 1;
     if (bytes > maxBytes) break;
     first -= 1;
   }

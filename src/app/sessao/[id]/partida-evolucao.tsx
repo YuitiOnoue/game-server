@@ -68,7 +68,13 @@ export default function MatchTimelineScreen() {
           )}
         </View>
         {noRounds && (
-          <Notice text='A evolução é por rodada. Toque em "Fechar rodada" na partida a cada rodada para ver o placar evoluir.' />
+          <Notice
+            text={
+              state.proibida // PRO-04.4: a rodada fecha sozinha.
+                ? 'A evolução é por rodada. Ela aparece quando todos os times jogarem a primeira.'
+                : 'A evolução é por rodada. Toque em "Fechar rodada" na partida a cada rodada para ver o placar evoluir.'
+            }
+          />
         )}
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>

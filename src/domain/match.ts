@@ -7,6 +7,7 @@
  * para ser salvo continuamente e retomado (RF-01.6).
  */
 
+import type { ForbiddenGame } from './palavra-proibida';
 import type { UtilityShortcut } from './preset';
 import type { Random } from './random';
 import type { MatchTimer } from './timer';
@@ -45,6 +46,7 @@ import {
   type TurnState,
   type TurnUnit,
 } from './turns';
+import type { StopGame } from './stop';
 
 export type MatchConfig = {
   turnUnit: TurnUnit;
@@ -91,6 +93,8 @@ type MatchCore = {
   dismissedVictory: ScoreKey[] | null;
   /** Nome de quem saiu no meio, para o placar congelado continuar legível (RF-01.7). */
   departed?: Record<PlayerId, string>;
+  /** Letra e conferência da rodada no jogo Stop (STP-01). Ausente nas outras partidas. */
+  stop?: StopGame;
   /**
    * Times da partida (do último sorteio), mais quem entrou no meio. Servem para
    * creditar vitórias de time aos jogadores no resumo da sessão (RF-01.8).
@@ -98,6 +102,8 @@ type MatchCore = {
   teams?: Teams;
   /** Número da vez em que a rodada atual começou (RF-03.10). Ausente = 0. */
   roundStartTurn?: number;
+  /** Palavras da vez no jogo Palavra proibida (PRO-01). Ausente nas outras partidas. */
+  proibida?: ForbiddenGame;
 };
 
 /** Ações que podem ser desfeitas (RF-11.1). */
@@ -148,9 +154,13 @@ export type TieOutcome = 'draw' | 'none';
 export type NewMatch = {
   config: MatchConfig;
   players: readonly PlayerId[];
+  /** Partida do jogo Stop (STP-01). */
+  stop?: StopGame;
   /** Times do último sorteio. Obrigatórios nos modos por time. */
   teams: Teams;
   order?: readonly number[];
+  /** Partida do jogo Palavra proibida (PRO-01). */
+  proibida?: ForbiddenGame;
 };
 
 export type MatchSetupError = 'noPlayers' | 'needsTeams';
@@ -170,7 +180,7 @@ export function needsTeams(config: MatchConfig): boolean {
 export function createMatch(
   setup: NewMatch,
 ): { ok: true; match: MatchState } | { ok: false; error: MatchSetupError } {
-  const { config, players, teams, order } = setup;
+  const { config, players, teams, order, proibida } = setup;
   if (players.length === 0) return { ok: false, error: 'noPlayers' };
   const usableTeams = teams.filter((team) => team.length > 0);
   if (needsTeams(config) && usableTeams.length < 2) return { ok: false, error: 'needsTeams' };
@@ -183,9 +193,11 @@ export function createMatch(
       turns: createTurnState({ unit: config.turnUnit, players, teams: usableTeams, order }),
       score: createScoreSheet(competitors),
       status: 'playing',
+      ...(setup.stop ? { stop: setup.stop } : {}),
       result: null,
       dismissedVictory: null,
       teams: usableTeams.map((team) => [...team]),
+      ...(proibida ? { proibida } : {}),
       undo: null,
     },
   };
@@ -389,7 +401,22 @@ export function removePlayerFromMatch(
       : state.score;
   if (turns === state.turns && score === state.score) return state;
   const departed = name != null ? { ...state.departed, [playerId]: name } : state.departed;
-  return { ...state, turns, score, departed, undo: null };
+  // PRO-05.3: quem descrevia saiu, então a vez recomeça com o próximo do time. Na conferência, a
+  // vez já foi jogada: os pontos continuam valendo, a não ser que o time tenha acabado.
+  const before = currentTurn(state.turns);
+  const after = currentTurn(turns);
+  const restart = state.proibida?.turn?.over
+    ? after.team !== before.team
+    : after.player !== before.player;
+  const proibida = state.proibida && restart ? { ...state.proibida, turn: null } : state.proibida;
+  return {
+    ...state,
+    turns,
+    score,
+    departed,
+    ...(proibida ? { proibida } : {}),
+    undo: null,
+  };
 }
 
 /**
