@@ -3,23 +3,18 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
 
+import { swipe } from './swipe';
+
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
 
 /** Arrasta a alça "Deslize para a próxima palavra" até o fim do trilho (RF-08.8). */
 async function swipeNext(page: Page) {
-  const handle = page.getByTestId('swipe-handle').filter({ visible: true });
-  const track = page.getByTestId('swipe-track').filter({ visible: true });
-  await expect(track).toHaveAccessibleName('Deslize para a próxima palavra');
-  const h = (await handle.boundingBox())!;
-  const t = (await track.boundingBox())!;
-  const y = h.y + h.height / 2;
-  await page.mouse.move(h.x + h.width / 2, y);
-  await page.mouse.down();
-  await page.mouse.move(h.x + h.width / 2 + (t.width - h.width), y, { steps: 10 });
-  await page.mouse.up();
+  await expect(page.getByTestId('swipe-track').filter({ visible: true })).toHaveAccessibleName(
+    'Deslize para a próxima palavra',
+  );
+  await swipe(page);
 }
-
 /** Cria a sessão "Noite" e adiciona uma categoria pelo Dicionário da aba Ferramentas. */
 async function addCategory(page: Page, category: string, text: string) {
   await createSession(page, 'Noite', ['Ana', 'Bruno']);

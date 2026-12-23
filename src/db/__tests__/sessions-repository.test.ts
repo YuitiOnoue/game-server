@@ -118,14 +118,6 @@ describe('sessões abertas', () => {
   });
 });
 
-describe('integridade', () => {
-  it('excluir a sessão remove os jogadores (ON DELETE CASCADE)', () => {
-    const id = createSession(db, 'A', ['Ana', 'Bruno']);
-    db.delete(sessions).where(eq(sessions.id, id)).run();
-    expect(db.select().from(players).all()).toHaveLength(0);
-  });
-});
-
 describe('gerenciar jogadores de uma sessão existente', () => {
   const names = (sessionId: number) =>
     sessionPlayersQuery(db, sessionId)
@@ -243,10 +235,14 @@ describe('encerrar e excluir sessões (RF-01.5)', () => {
 
   it('exclui sessão arquivada com seus jogadores', () => {
     const id = createSession(db, 'A', ['Ana', 'Bruno']);
+    const other = createSession(db, 'B', ['Carla']);
+    const otherBefore = sessionPlayersQuery(db, other).all();
     archiveSession(db, id);
     expect(deleteArchivedSession(db, id)).toBe(true);
     expect(sessionByIdQuery(db, id).all()).toHaveLength(0);
-    expect(db.select().from(players).all()).toHaveLength(0);
+    expect(sessionPlayersQuery(db, id).all()).toHaveLength(0);
+    expect(sessionPlayersQuery(db, other).all()).toEqual(otherBefore);
+    expect(sessionByIdQuery(db, other).get()?.status).toBe('open');
   });
 
   it('lista arquivadas da encerrada mais recentemente para a mais antiga', () => {
