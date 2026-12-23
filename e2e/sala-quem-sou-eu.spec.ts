@@ -35,7 +35,8 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   const bia = await join(code, 'Bia');
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Quem sou eu?').click();
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
@@ -89,5 +90,5 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByText('Ana perdeu! Era Batman.')).toBeVisible();
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
-  await expect(button(page, 'Quem sou eu?')).toBeVisible();
+  await expect(button(page, 'Nova partida')).toBeVisible();
 });

@@ -12,15 +12,14 @@ import { Notice } from '@/components/notice';
 import { PassPhone } from '@/components/pass-phone';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
+import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import { ScreenFooter } from '@/components/screen-footer';
-import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { dictionaryWordsQuery } from '@/db/dictionary-repository';
 import {
   endQse,
   guessedQse,
@@ -28,30 +27,21 @@ import {
   passQse,
   qseGameQuery,
   startQsePlay,
-  startQse,
   undoQse,
   writeQseCharacter,
 } from '@/db/qse-repository';
-import { dictionaryWords, players as playersTable, qseGames } from '@/db/schema';
-import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { qseGames } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
-import { categoriesOf, categoryLabel, wordKey } from '@/domain/dictionary';
 import { ordinal } from '@/domain/placement';
 import {
-  canOfferQse,
   currentQsePlayer,
   MAX_QSE_CHARACTER_LENGTH,
-  MIN_QSE_PLAYERS,
   playersInPlay,
-  QSE_DEFAULT_CATEGORY,
-  QSE_TURN_OPTIONS,
   qsePlacement,
   qseUndoLabel,
   revealing,
   writingPair,
-  type QseSource,
   type QseState,
-  type QseTurnSeconds,
 } from '@/domain/quem-sou-eu';
 import { escondidosNoHost, todosNoProprioAparelho } from '@/domain/online/quem-sou-eu';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
@@ -61,13 +51,6 @@ import { useTheme } from '@/hooks/use-theme';
 
 /** QSE-04.5: o timer da vez só vibra, como o da rodada do Impostor. */
 const QSE_ALERT = { vibrate: true, sound: false };
-
-const TURN_LABELS: Record<string, string> = {
-  null: 'Sem timer',
-  30: '30 s',
-  60: '1 min',
-  120: '2 min',
-};
 
 /** Funciona também depois de recarregar a página, quando não há tela anterior. */
 const voltarAoMenu = (sessionId: number) =>
@@ -124,128 +107,17 @@ export default function QuemSouEuScreen() {
   );
 }
 
-/** QSE-01: de onde vêm os personagens e o timer da vez. */
+/** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Nova partida. */
 function Configurar({ sessionId }: { sessionId: number }) {
-  const db = useDatabase();
-  const theme = useTheme();
-  const players = useDbQuery(
-    () => sessionPlayersQuery(db, sessionId).all(),
-    [playersTable],
-    sessionId,
-  );
-  const categories = useDbQuery(
-    () => categoriesOf(dictionaryWordsQuery(db).all()),
-    [dictionaryWords],
-  );
-  const [source, setSource] = useState<QseSource>('dicionario');
-  const [chosen, setChosen] = useState<string>();
-  const [turnSeconds, setTurnSeconds] = useState<QseTurnSeconds>(null);
-  const [erro, setErro] = useState<string>();
-
-  const category =
-    chosen !== undefined && categories.some((c) => c.category === chosen)
-      ? chosen
-      : // QSE-01.3: a categoria pode ter outra grafia ("personagens"), que a migração preserva.
-        (
-          categories.find((c) => wordKey(c.category) === wordKey(QSE_DEFAULT_CATEGORY)) ??
-          categories[0]
-        )?.category;
-  const enough = canOfferQse(players.length);
-
-  const comecar = () => {
-    const result = startQse(db, sessionId, {
-      players: players.map((p) => ({ id: p.id, name: p.name })),
-      source,
-      category: category ?? '',
-      turnSeconds,
-    });
-    setErro(
-      result === 'poucosPersonagens'
-        ? `A categoria precisa de pelo menos ${players.length} palavras diferentes, uma por jogador.`
-        : undefined,
-    );
-  };
-
+  const setup = useQseSetup(sessionId);
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText>
-          Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas
-          de sim ou não para descobrir quem é. Quem acerta sai da roda; o último perde.
-        </ThemedText>
-        {!enough && (
-          <Notice text={`O Quem sou eu? precisa de pelo menos ${MIN_QSE_PLAYERS} jogadores.`} />
-        )}
-
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <SegmentedControl<QseSource>
-            label="Personagens"
-            accessibilityLabel="Personagens"
-            options={[
-              {
-                value: 'dicionario',
-                label: 'Do dicionário',
-                description:
-                  'Cada jogador recebe um personagem diferente. Quando os inéditos acabam, a categoria recomeça.',
-              },
-              {
-                value: 'jogadores',
-                label: 'Os jogadores escrevem',
-                description: 'Cada um escreve, em segredo, o personagem do seguinte na roda.',
-              },
-            ]}
-            value={source}
-            onChange={setSource}
-          />
-          {source === 'dicionario' &&
-            (categories.length === 0 ? (
-              <Notice text="O dicionário está vazio. Adicione palavras ou restaure a lista inicial no Dicionário." />
-            ) : (
-              <SegmentedControl<string>
-                label="Categoria"
-                accessibilityLabel="Categoria"
-                wrap
-                options={categories.map((c) => ({
-                  value: c.category,
-                  label: categoryLabel(c.category),
-                }))}
-                value={category}
-                onChange={(value) => {
-                  setChosen(value);
-                  setErro(undefined);
-                }}
-              />
-            ))}
-        </View>
-
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <SegmentedControl<string>
-            label="Timer por vez"
-            accessibilityLabel="Timer por vez"
-            options={QSE_TURN_OPTIONS.map((s) => ({
-              value: String(s),
-              label: TURN_LABELS[String(s)],
-            }))}
-            value={String(turnSeconds)}
-            onChange={(value) =>
-              setTurnSeconds(value === 'null' ? null : (Number(value) as QseTurnSeconds))
-            }
-          />
-        </View>
-
-        {erro && (
-          <ThemedText accessibilityRole="alert" themeColor="danger">
-            {erro}
-          </ThemedText>
-        )}
+        <ThemedText>{QSE_RULES}</ThemedText>
+        <QseSetupFields setup={setup} />
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton
-          label="Começar Quem sou eu?"
-          icon={ACTION_ICONS.comecar}
-          disabled={!enough || (source === 'dicionario' && category === undefined)}
-          onPress={comecar}
-        />
+        <QseStartButton setup={setup} />
       </ScreenFooter>
     </>
   );

@@ -9,12 +9,12 @@
 Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda; a ordem de acerto vira a colocação final, e o último perde.
 
 - Roda no passa e repassa, **100% offline** (RNF-01), ou com cada um no próprio celular pela sala online (QSE-07), com os jogadores da **sessão ativa**, na ordem da tela Jogadores.
-- Abre pela aba Jogar do menu da sessão, numa tela própria (template T4 do [guia de interface](../../interface.md)), fora da Nova partida e dos presets.
+- Começa pela Nova partida, como o Impostor e a Fodinha, e roda numa tela própria (template T4 do [guia de interface](../../interface.md)), com vez e colocação próprias, sem placar da partida.
 
 ## Requisitos
 
 ### QSE-01 — Começar o jogo
-- QSE-01.1 A aba Jogar mostra **"Quem sou eu?"** com 2 ou mais jogadores. Com um jogo em andamento, o botão vira **"Continuar Quem sou eu?"** e volta para ele.
+- QSE-01.1 Com 2 ou mais jogadores, **"Quem sou eu?"** aparece no seletor "Jogo" da **Nova partida**, se estiver marcado em Presets ([RF-10.8](../funcionalidades/presets.md)). Escolhido, a tela troca a configuração de placar por uma explicação curta e pelas opções abaixo, com o botão **"Começar Quem sou eu?"**. Com um jogo em andamento (um por sessão, RF-01.3), as opções dão lugar a **"Continuar Quem sou eu?"**, que também fica na aba Jogar.
 - QSE-01.2 Antes de começar, o grupo escolhe de onde vêm os personagens: **"Do dicionário"** (padrão) ou **"Os jogadores escrevem"** (QSE-02).
 - QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se os inéditos acabarem durante a distribuição, os sorteios restantes contam para o novo ciclo da categoria. Um personagem só aparece uma vez por partida. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
 - QSE-01.4 **"Timer por vez"** opcional: sem timer (padrão), 30 s, 1 min ou 2 min. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
@@ -55,7 +55,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 ## Fluxo de telas
 
 ```
-[Menu principal] aba Jogar ──► "Quem sou eu?" ──► [Quem sou eu?] personagens (dicionário ou jogadores) e timer ──► "Começar Quem sou eu?"
+[Nova partida] "Quem sou eu?" ──► personagens (dicionário ou jogadores) e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?]
    ├─ jogadores escrevem: "Passe o celular" ──► "Personagem de <seguinte>" ──► "Salvar personagem" (um por jogador)
    └─ distribuição: "<nome>, não olhe!" ──► "Mostrar personagem" ──► "Próximo" / "Começar o jogo"
       (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
@@ -67,10 +67,12 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 
 ## Regras confirmadas
 
-- 2026-12-17 (Yuiti). O jogo segue a proposta da issue #115 e fica numa tela própria, aberta pela aba Jogar, fora da Nova partida e dos presets.
+- 2026-12-17 (Yuiti). O jogo segue a proposta da issue #115 e fica numa tela própria.
+- 2026-12-23 (Yuiti). O jogo começa pela Nova partida, como a Fodinha (issue #254). Preset próprio, histórico e ranking ficam fora desta etapa.
 
 ## Itens em aberto
 
 1. Levar o resultado para o histórico de partidas (RF-09) e para o ranking.
-2. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+2. Preset próprio do jogo, como o Impostor e a Fodinha.
 3. Confirmar com o Yuiti as regras do modo online (QSE-07): escrever no próprio aparelho, na ordem da roda, e o timer só no celular do host.
+4. Confirmar com o Yuiti a aba Jogar sem o botão "Quem sou eu?", só com "Continuar Quem sou eu?" (QSE-01.1).
