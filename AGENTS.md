@@ -54,12 +54,13 @@ Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 
 - **Um branch e um PR por tarefa**, criado a partir da `main` atualizada (`git fetch origin main`). O prefixo do branch diz quem cuida dele: `claude/…` para o Claude, `codex/…` para o Codex; pessoas usam outro nome.
 - **Não mexa em branch ou PR de outro agente** (push, merge, rebase, fechar, resolver conversa) sem pedido do Yuiti. Só a Action Release mexe sozinha num PR: o PR de release (branch `release/proxima`). Se precisar do trabalho de outro PR, espere o merge e parta da `main`.
-- **Antes de começar, veja os PRs abertos.** Se outro PR já mexe nos mesmos arquivos ou na mesma funcionalidade, diga isso ao Yuiti em vez de trabalhar por cima.
+- **Antes de começar, veja os PRs abertos.** Se outro PR já mexe nos mesmos arquivos ou na mesma funcionalidade, diga isso ao Yuiti em vez de trabalhar por cima. Antes de implementar uma issue aberta, consulte também os PRs já integrados que a referenciam. Se houver entrega anterior, confirme o escopo restante e use o vínculo descrito no modelo de PR.
 - **Nada de push na `main`.** A regra do repositório exige PR e commits assinados; também não force push em branch que já tem PR.
 - **Versão e `CHANGELOG.md` só no PR de release.** Cada PR traz o seu fragmento em `.changes/` (arquivo novo, com o nome do branch), então PRs em paralelo não entram em conflito por causa da versão. O Yuiti decide quando fazer o merge do PR de release.
 - **Migração do banco:** o número sai do `drizzle/meta/_journal.json`. Se a `main` ganhou uma migração depois que você gerou a sua, apague a sua (o `.sql`, o snapshot, a entrada no `_journal.json` e o import em `drizzle/migrations.js`), faça merge da `main` e rode `npm run db:generate` de novo. Nunca deixe duas migrações com o mesmo número.
 - **ID de requisito novo:** se outro PR entrou na `main` com o mesmo número, troque o ID do seu PR (ele ainda não existe na `main`) para o maior + 1. `npm run check:docs` acusa o ID repetido.
 - **Decisões ficam nos docs**, em "Regras confirmadas", e não na memória ou nas notas de um agente: o outro agente não as vê.
+- **Assinatura de commits:** todo commit do `game-server` precisa de assinatura verificada, inclusive nas branches de PR. Ao publicar via GitHub, use um fluxo que assine o commit, como `createCommitOnBranch` pela API GraphQL. Confira o selo `Verified` de todos os commits na aba Commits antes de considerar a PR pronta.
 
 ## Review guidelines
 

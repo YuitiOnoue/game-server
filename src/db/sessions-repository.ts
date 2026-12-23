@@ -11,7 +11,7 @@ import {
 import { placementByPlayer, sortPlayers, type PlayerSort } from '../domain/player-order';
 import type { Random } from '../domain/random';
 import {
-  finishedMatchesQuery,
+  lastMatchWithPlacementQuery,
   onPlayerAdded,
   onPlayerRemoved,
   type NewcomerOptions,
@@ -213,9 +213,7 @@ export function sortSessionPlayers(
     let placement: Map<number, number> | undefined;
     if (sort === 'placement') {
       // A encerrada sem vencedor no meio não tem colocação que valha (RF-05.11).
-      const last = finishedMatchesQuery(tx, sessionId)
-        .all()
-        .find((m) => !m.state.result?.stopped);
+      const last = lastMatchWithPlacementQuery(tx, sessionId).get();
       if (!last) return;
       placement = placementByPlayer(last.state);
     }

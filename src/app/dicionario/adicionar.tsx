@@ -5,6 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -42,6 +43,7 @@ export default function DictionaryAddScreen() {
   const categories = categoriesOf(existing).filter((c) => c.category !== '');
   const [category, setCategory] = useState(() => categoryFromLabel(categoria));
   const [text, setText] = useState(texto ?? '');
+  const [saveError, setSaveError] = useState(false);
   // RF-08.9: o texto lido do QR code chega pelos parâmetros, ao voltar da câmera.
   const [readText, setReadText] = useState(texto);
   if (texto !== readText) {
@@ -57,7 +59,12 @@ export default function DictionaryAddScreen() {
   const selected = categories.find((c) => wordKey(c.category) === wordKey(category))?.category;
 
   const save = () => {
-    addDictionaryWords(db, plan.added);
+    try {
+      addDictionaryWords(db, plan.added);
+    } catch {
+      setSaveError(true);
+      return;
+    }
     leave(() => router.back());
   };
 
@@ -116,6 +123,9 @@ export default function DictionaryAddScreen() {
           </View>
         </ScrollView>
         <ScreenFooter>
+          {saveError && (
+            <Notice text="Não deu para salvar as palavras. Seu texto está aqui para tentar de novo." />
+          )}
           <ThemedText accessibilityLabel="Prévia">
             {plural(plan.added.length, 'nova', 'novas')}
             {plan.duplicates > 0 && `, ${plural(plan.duplicates, 'repetida', 'repetidas')}`}

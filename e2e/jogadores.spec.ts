@@ -93,13 +93,20 @@ test.describe('Ordenar jogadores (RF-01.12)', () => {
     await expect(visibleText(page, /^(Ana|Bruno|Carla)$/)).toHaveText(['Bruno', 'Ana', 'Carla']);
   });
 
-  test('"Por colocação" fica desativado sem partida encerrada', async ({ page }) => {
+  test('"Por colocação" fica desativado quando só há partida encerrada sem vencedor', async ({
+    page,
+  }) => {
     await openHome(page);
     await createSession(page, 'Mesa', ['Ana', 'Bruno']);
+    await button(page, 'Nova partida').click();
+    await button(page, 'Começar partida').click();
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar sem vencedor').click();
+    await button(page, 'Voltar ao menu').click();
     await openMenuTab(page, 'Sessão');
     await page.getByText('Jogadores', { exact: true }).click();
     await button(page, 'Ordenar').click();
     await expect(button(page, 'Por colocação')).toBeDisabled();
-    await expect(visibleText(page, /depois que uma partida for encerrada/)).toBeVisible();
+    await expect(visibleText(page, /depois que uma partida tiver colocação/)).toBeVisible();
   });
 });

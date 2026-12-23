@@ -18,7 +18,7 @@ import {
   type RankingEntry,
 } from './ranking';
 import { DEFAULT_SCORING, type WinCondition } from './scoring';
-import { divisionKey, enumerateTeams, seededRandom } from './teams';
+import { divisionKey, drawTeams, enumerateTeams, seededRandom } from './teams';
 import { DEFAULT_TURN_RULES } from './turns';
 
 function match(
@@ -332,6 +332,62 @@ describe('sorteio ranqueado (RF-02.3)', () => {
     expect(
       imbalance(result.teams, values) === 20 && pairwiseImbalance(result.teams, values) === 75,
     ).toBe(false);
+  });
+
+  it('preserva os candidatos do filtro quadrático com empate, tolerância e amostragem', () => {
+    const ids = [1, 2, 3, 4, 5, 6, 7, 8];
+    const constraints = { fixed: { 1: 0 }, together: [], apart: [[1, 2]] };
+    const all = enumerateTeams(ids, 4, constraints, 1000);
+    if (!all.ok || !all.divisions) throw new Error('sem divisões');
+    const previous = all.divisions[0];
+    const previousKey = divisionKey(previous);
+    const epsilon = 1e-9;
+    const profiles = [
+      Object.fromEntries(ids.map((id) => [id, 50])),
+      { 1: 70, 2: 80, 3: 30 + epsilon, 4: 70 - epsilon, 5: 10, 6: 60, 7: 80, 8: 50 },
+    ];
+    for (const strengths of profiles) {
+      for (const sampled of [false, true]) {
+        for (let seed = 1; seed <= 30; seed++) {
+          const random = seededRandom(seed);
+          const first = drawTeams(ids, 4, constraints, random);
+          if (!first.ok) throw new Error(first.error);
+          const sample = new Map([[divisionKey(first.teams), first.teams]]);
+          if (sampled) {
+            for (let attempt = 1; attempt < 20; attempt++) {
+              const next = drawTeams(ids, 4, constraints, random);
+              if (next.ok) sample.set(divisionKey(next.teams), next.teams);
+            }
+          }
+          const divisions = sampled ? [...sample.values()] : all.divisions;
+          const scored = divisions
+            .map((teams) => ({
+              key: divisionKey(teams),
+              score: imbalance(teams, strengths),
+              pairs: pairwiseImbalance(teams, strengths),
+            }))
+            .sort((a, b) => a.score - b.score || a.pairs - b.pairs);
+          const close = scored.filter((d) => d.score <= scored[0].score + RANKED_MARGIN + epsilon);
+          const fresh = close.filter((d) => d.key !== previousKey);
+          const eligible = fresh.length > 0 ? fresh : close;
+          const pool = eligible.filter((d) =>
+            eligible.every(
+              (other) =>
+                Math.abs(other.score - d.score) > epsilon || other.pairs >= d.pairs - epsilon,
+            ),
+          );
+          const expected = pool[Math.floor(random() * pool.length)].key;
+          const actual = drawRankedTeams(ids, 4, strengths, constraints, {
+            previous,
+            random: seededRandom(seed),
+            fullSearchLimit: sampled ? 1 : 1000,
+            attempts: 20,
+          });
+          if (!actual.ok) throw new Error(actual.error);
+          expect(divisionKey(actual.teams)).toBe(expected);
+        }
+      }
+    }
   });
 
   it('desempata pela soma das diferenças entre todos os pares', () => {

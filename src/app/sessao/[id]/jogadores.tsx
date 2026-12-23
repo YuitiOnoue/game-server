@@ -12,7 +12,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { activeMatchesQuery, finishedMatchesQuery } from '@/db/matches-repository';
+import { activeMatchesQuery, lastMatchWithPlacementQuery } from '@/db/matches-repository';
 import { matches, players as playersTable, type MatchRow } from '@/db/schema';
 import {
   addPlayer,
@@ -89,9 +89,9 @@ export default function SessionPlayersScreen() {
   const newcomerMatches = activeMatches
     .map(newcomerQuestions)
     .filter((m) => m.askTeam || m.askPoints);
-  // "Por colocação" usa a última partida encerrada (RF-01.12).
-  const hasFinishedMatch = useDbQuery(
-    () => finishedMatchesQuery(db, sessionId).get() !== undefined,
+  // "Por colocação" usa a última partida encerrada com colocação (RF-01.12).
+  const hasPlacement = useDbQuery(
+    () => lastMatchWithPlacementQuery(db, sessionId).get() !== undefined,
     [matches],
     sessionId,
   );
@@ -250,15 +250,15 @@ export default function SessionPlayersScreen() {
                     iconPosition="top"
                     size="medium"
                     style={styles.sortButton}
-                    disabled={option.value === 'placement' && !hasFinishedMatch}
+                    disabled={option.value === 'placement' && !hasPlacement}
                     onPress={() => run(() => sortSessionPlayers(db, sessionId, option.value))}
                   />
                 ))}
               </View>
               <ThemedText type="small" themeColor="textSecondary">
-                {hasFinishedMatch
-                  ? 'Por colocação usa a última partida encerrada.'
-                  : 'Por colocação fica disponível depois que uma partida for encerrada.'}
+                {hasPlacement
+                  ? 'Por colocação usa a última partida com colocação.'
+                  : 'Por colocação fica disponível depois que uma partida tiver colocação.'}
                 {activeMatches.length > 0
                   ? ' As partidas em andamento não mudam: a nova ordem vale na próxima.'
                   : ''}

@@ -1,8 +1,10 @@
 import { getTableColumns, getTableName, sql, type Column } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
-import { inferRollKind, type RollGroup, type RollKind } from '../domain/dice';
+import { inferRollKind, type RollGroup } from '../domain/dice';
 import journal from '../../drizzle/meta/_journal.json';
+import { isPlainObject, isValidBackupJson } from './backup-json';
+import { columnVersion, tableVersion } from './backup-versions';
 import * as schema from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -43,6 +45,7 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.characterDrawSettings,
   schema.characterDraws,
   schema.qseGames,
+  schema.phraseGames,
 ];
 
 const APP_ID = 'auxiliar-de-jogos';
@@ -129,10 +132,6 @@ export function backupFileName(now = new Date()): string {
   return `${APP_ID}-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
 }
 
-function isPlainObject(value: unknown): value is Row {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function jsonDepth(value: unknown, depth = 0): number {
   if (depth > MAX_JSON_DEPTH) return depth;
   if (Array.isArray(value)) {
@@ -159,7 +158,8 @@ function convertValue(column: Column, value: unknown, where: string): unknown {
       break;
     case 'SQLiteTimestamp':
       if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
-        return new Date(value);
+        const date = new Date(value);
+        if (Number.isFinite(date.getTime())) return date;
       }
       break;
     case 'SQLiteBoolean':
@@ -172,8 +172,7 @@ function convertValue(column: Column, value: unknown, where: string): unknown {
       return value;
     }
     case 'SQLiteTextJson':
-      if (jsonDepth(value) <= MAX_JSON_DEPTH) return value;
-      break;
+      return value; // A estrutura da coluna já foi conferida em convertRow.
     default:
       // Tipo de coluna novo no schema: a cópia precisa aprender a conferir antes de aceitar.
       throw new BackupError(DAMAGED, `${where}: tipo ${column.columnType} sem conferência`);
@@ -181,7 +180,13 @@ function convertValue(column: Column, value: unknown, where: string): unknown {
   throw new BackupError(DAMAGED, `${where}: valor inválido`);
 }
 
-function convertRow(table: SQLiteTable, raw: unknown, where: string): Row {
+function convertRow(
+  table: SQLiteTable,
+  name: string,
+  raw: unknown,
+  where: string,
+  version: number,
+): Row {
   if (!isPlainObject(raw)) throw new BackupError(DAMAGED, `${where}: linha não é objeto`);
   const columns = getTableColumns(table) as Record<string, Column>;
   for (const key of Object.keys(raw)) {
@@ -189,29 +194,25 @@ function convertRow(table: SQLiteTable, raw: unknown, where: string): Row {
   }
   const row: Row = {};
   for (const [key, column] of Object.entries(columns)) {
+    const since = columnVersion[name]?.[key] ?? tableVersion[name] ?? DATABASE_VERSION;
+    const field = `${where}.${key}`;
     if (!Object.hasOwn(raw, key)) {
-      // Campo criado depois da versão da cópia: fica com o padrão do banco.
-      if (column.notNull && !column.hasDefault) {
-        throw new BackupError(DAMAGED, `${where}.${key}: faltando`);
+      if (since <= version || (column.notNull && !column.hasDefault)) {
+        throw new BackupError(DAMAGED, `${field}: faltando`);
       }
       continue;
     }
-    row[key] = convertValue(column, raw[key], `${where}.${key}`);
+    if (since > version) throw new BackupError(DAMAGED, `${field}: fora da versão`);
+    if (
+      column.columnType === 'SQLiteTextJson' &&
+      raw[key] !== null &&
+      (jsonDepth(raw[key]) > MAX_JSON_DEPTH || !isValidBackupJson(name, key, raw[key]))
+    ) {
+      throw new BackupError(DAMAGED, `${field}: estrutura inválida`);
+    }
+    row[key] = convertValue(column, raw[key], field);
   }
   return row;
-}
-
-function legacyRollKind(groups: unknown): RollKind {
-  const valid =
-    Array.isArray(groups) &&
-    groups.every(
-      (g) =>
-        isPlainObject(g) &&
-        typeof g.label === 'string' &&
-        typeof g.summable === 'boolean' &&
-        Array.isArray(g.values),
-    );
-  return valid ? inferRollKind(groups as RollGroup[]) : 'dice';
 }
 
 /** Lê o texto do arquivo e confere tudo. Lança `BackupError` com a frase para a tela. */
@@ -249,16 +250,22 @@ export function parseBackup(text: string): ParsedBackup {
 
   const rows = new Map<SQLiteTable, Row[]>();
   for (const [name, table] of byName) {
-    // Tabela que não existia na versão da cópia: fica vazia.
-    const list = Object.hasOwn(tabelas, name) ? tabelas[name] : [];
+    const present = Object.hasOwn(tabelas, name);
+    const expected = (tableVersion[name] ?? DATABASE_VERSION) <= banco;
+    if (present !== expected) {
+      throw new BackupError(DAMAGED, `tabela ${name}: ${expected ? 'faltando' : 'fora da versão'}`);
+    }
+    const list = present ? tabelas[name] : [];
     if (!Array.isArray(list) || list.length > MAX_ROWS_PER_TABLE) {
       throw new BackupError(DAMAGED, `tabela ${name}`);
     }
-    const converted = list.map((raw, index) => convertRow(table, raw, `${name}[${index}]`));
+    const converted = list.map((raw, index) =>
+      convertRow(table, name, raw, `${name}[${index}]`, banco),
+    );
     // Cópia anterior à coluna `kind`: a origem sai do rótulo, como na migração (RF-06.11).
     if (table === schema.diceRolls) {
       for (const row of converted) {
-        row.kind ??= legacyRollKind(row.groups);
+        row.kind ??= inferRollKind(row.groups as RollGroup[]);
       }
     }
     rows.set(table, converted);
