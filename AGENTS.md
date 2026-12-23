@@ -34,19 +34,9 @@ A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/READM
 - **Testes de ponta a ponta** rodam na prévia web com Playwright (`e2e/`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`: a fixture faz o teste falhar em qualquer erro no console do navegador. Exceção: teste que não abre página, como o `e2e/sala.spec.ts`, importa direto do Playwright. Cada teste começa com o banco vazio. Fluxo de tela novo ganha teste de ponta a ponta.
 - **Interface:** textos em PT-BR, preparados para internacionalização futura. Botões grandes, alto contraste e leitura à distância (RNF-06). Tela nova segue um template do [guia de interface](docs/interface.md) (rodapé fixo com `ScreenFooter`, ícones de `src/constants/icons.ts`); mudou uma regra de tela, atualize o guia no mesmo PR.
 
-## Checagens antes de dar a tarefa por pronta ou abrir PR
+## Checagens antes de abrir PR
 
-```bash
-npm run lint
-npm run format:check  # se falhar: npm run format
-npm run typecheck
-npm run check:docs
-npm run check:changes  # título do PR com tipo (feat, fix, docs…) e fragmento em .changes/: npm run change (README, "Versionamento")
-npm test            # Jest: unidade + integração
-npm run test:e2e    # Playwright; sobe o servidor de desenvolvimento na porta 8081 sozinho
-```
-
-A CI (`.github/workflows/ci.yml` e `versao.yml`) roda as mesmas checagens em todo pull request e em todo push na `main`, com o Playwright no Chrome e no Safari/WebKit em paralelo, pulado em PR só de docs (README, "Integração contínua"). Preencha o modelo de PR (`.github/pull_request_template.md`).
+Siga a lista do [README](README.md#checagens-antes-do-pr) e preencha o [modelo de PR](.github/pull_request_template.md). Registre as checagens executadas e o motivo de qualquer dispensa.
 
 ## Trabalho em paralelo (Claude, Codex e pessoas)
 
@@ -56,7 +46,7 @@ Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 - **Não mexa em branch ou PR de outro agente** (push, merge, rebase, fechar, resolver conversa) sem pedido do Yuiti. Só a Action Release mexe sozinha num PR: o PR de release (branch `release/proxima`). Se precisar do trabalho de outro PR, espere o merge e parta da `main`.
 - **Antes de começar, veja os PRs abertos.** Se outro PR já mexe nos mesmos arquivos ou na mesma funcionalidade, diga isso ao Yuiti em vez de trabalhar por cima. Antes de implementar uma issue aberta, consulte também os PRs já integrados que a referenciam. Se houver entrega anterior, confirme o escopo restante e use o vínculo descrito no modelo de PR.
 - **Nada de push na `main`.** A regra do repositório exige PR e commits assinados; também não force push em branch que já tem PR.
-- **Versão e `CHANGELOG.md` só no PR de release.** Cada PR traz o seu fragmento em `.changes/` (arquivo novo, com o nome do branch), então PRs em paralelo não entram em conflito por causa da versão. O Yuiti decide quando fazer o merge do PR de release.
+- **Versão e `CHANGELOG.md`** seguem o [versionamento do README](README.md#versionamento). Use um arquivo novo por branch quando o tipo do PR exigir fragmento. O Yuiti decide quando fazer o merge do PR de release.
 - **Migração do banco:** o número sai do `drizzle/meta/_journal.json`. Se a `main` ganhou uma migração depois que você gerou a sua, apague a sua (o `.sql`, o snapshot, a entrada no `_journal.json` e o import em `drizzle/migrations.js`), faça merge da `main` e rode `npm run db:generate` de novo. Nunca deixe duas migrações com o mesmo número.
 - **ID de requisito novo:** se outro PR entrou na `main` com o mesmo número, troque o ID do seu PR (ele ainda não existe na `main`) para o maior + 1. `npm run check:docs` acusa o ID repetido.
 - **Decisões ficam nos docs**, em "Regras confirmadas", e não na memória ou nas notas de um agente: o outro agente não as vê.
@@ -66,7 +56,7 @@ Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 
 Ao revisar um PR (inclusive com `@codex review`), confira:
 
-- As regras de "Documentação" acima: requisito, status no registro de IDs, mapa de navegação, README e fragmento em `.changes/` no mesmo PR.
+- As regras de "Documentação" acima e os itens aplicáveis de [Versionamento](README.md#versionamento).
 - Regra de jogo em `src/domain/` sem React Native e com teste; tela nova com teste de ponta a ponta; migração nova gerada pelo `db:generate`, sem editar migração que já está na `main`.
 - Textos de interface em PT-BR e seguindo o [guia de interface](docs/interface.md).
 
