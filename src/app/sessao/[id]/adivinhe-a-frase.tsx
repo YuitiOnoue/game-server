@@ -48,7 +48,14 @@ export default function AdivinheAFraseScreen() {
     if (connected) applyPhraseAction(db, sessionId, game.id, state.hostId, state.turn, action);
   };
   const end = () => {
-    endPhraseGame(db, sessionId, game.id);
+    const resultId = endPhraseGame(db, sessionId, game.id);
+    if (resultId !== null) {
+      router.replace({
+        pathname: '/sessao/[id]/adivinhe-a-frase-perolas',
+        params: { id: String(sessionId), resultado: String(resultId), sala: '1' },
+      });
+      return;
+    }
     router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } });
   };
 
