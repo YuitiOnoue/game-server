@@ -223,3 +223,55 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     await expect(remaining).toHaveText(new RegExp(`^${left - 4} de ${total} `));
   });
 });
+
+test('guarda a origem no preset e esgota uma rodada de palavras do grupo (RF-08.8)', async ({
+  page,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Mesa', ['Ana', 'Bruno']);
+  await button(page, 'Nova partida').click();
+  await page.getByRole('checkbox', { name: 'Palavras' }).click();
+  await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Salvar como preset').click();
+  await page.getByRole('textbox', { name: 'Nome do preset' }).fill('Mímica da mesa');
+  await button(page, 'Criar preset').click();
+  await page.getByRole('radio', { name: 'Partida livre', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mímica da mesa', exact: true }).click();
+  await button(page, 'Começar partida').click();
+  await button(page, 'Palavras').click();
+
+  await expect(page.getByRole('radio', { name: 'Escritas pelo grupo' })).toBeChecked();
+  await expect(page.getByLabel('Palavras por jogador: 1')).toBeVisible();
+  await button(page, 'Escrever palavras').click();
+  for (const [name, word] of [
+    ['Ana', 'Avião'],
+    ['Bruno', 'Navio'],
+  ] as const) {
+    await expect(
+      page.getByRole('heading', { name, exact: true }).filter({ visible: true }),
+    ).toBeVisible();
+    await swipe(page);
+    await page.getByRole('textbox', { name: 'Palavra 1' }).fill(word);
+    await button(page, 'Guardar palavra').click();
+  }
+
+  await expect(visibleText(page, /^(Avião|Navio)$/)).toHaveCount(0);
+  await button(page, 'Sortear palavra').click();
+  const revealed = page.getByRole('heading', { name: /^(Avião|Navio)$/ }).filter({ visible: true });
+  await button(page, 'Segure para ver a palavra').hover();
+  await page.mouse.down();
+  await expect(revealed).toBeVisible();
+  const first = await revealed.textContent();
+  await page.mouse.up();
+  await swipeNext(page);
+  await button(page, 'Segure para ver a palavra').hover();
+  await page.mouse.down();
+  await expect(revealed).toHaveText(first === 'Avião' ? 'Navio' : 'Avião');
+  await page.mouse.up();
+  await button(page, 'Nova rodada de palavras').click();
+  await expect(
+    page.getByRole('heading', { name: 'Ana', exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+});

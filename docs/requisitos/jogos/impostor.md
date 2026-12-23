@@ -94,7 +94,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - "Fulano (impostor) acertou a palavra";
   - "O impostor escapou da votação" (rodada única);
   - "O grupo encerrou sem pegar o impostor" (dinâmica, IMP-01.10).
-- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?".
+- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?". Durante a rodada, é um ícone no topo com confirmação (RF-11.3); nas telas de eliminação e de resultado, um botão com texto.
 - IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
 - IMP-06.6 *(rodada única)* Depois da primeira votação o jogo acaba:
   - eliminado **era o impostor**: os inocentes vencem, a menos que ele acerte a palavra (IMP-05.4);
@@ -184,7 +184,7 @@ Decisões de 2026-12-06:
 
 2026-12-17 (Yuiti): "Dinâmica" é a primeira opção da duração e o padrão do Impostor, sem preset e nos presets (preset novo e o exemplo "Local secreto"). Uma sessão que já jogou o Impostor continua com a última configuração (IMP-01.9).
 
-2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7), e o impostor conectado digita o palpite nele (IMP-10.8). Pontos e placar continuam no host.
+2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7), e o impostor conectado digita o palpite nele (IMP-10.8). O placar acumulado é compartilhado conforme RF-14.14.
 
 Decisões da implementação (2026-12-15), a validar:
 - A pergunta também aparece depois de um palpite errado durante a rodada (IMP-04.5), porque ele também leva a uma rodada nova.

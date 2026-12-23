@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 import { swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
@@ -61,7 +61,7 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await score(page, 'Time 1', '2 pontos');
 
   // PRO-05.2: desfazer volta para a conferência.
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer passagem de vez');
   await expect(visibleText(page, 'Time 1: 2 pontos nesta vez')).toBeVisible();
   await button(page, 'Confirmar e passar a vez').click();
 

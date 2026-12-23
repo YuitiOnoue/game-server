@@ -1,11 +1,15 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { activeImpostorGameQuery, applyImpostorOnline } from '@/db/impostor-repository';
+import {
+  activeImpostorGameQuery,
+  applyImpostorOnline,
+  finishedImpostorGamesQuery,
+} from '@/db/impostor-repository';
 import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
-import type { ImpostorGame } from '@/domain/impostor';
+import { impostorStandings, type ImpostorGame } from '@/domain/impostor';
 import { lerAcaoImpostor, telaImpostor, timerDaRodada } from '@/domain/online/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useLatest } from '@/hooks/use-app-lifecycle';
@@ -31,6 +35,39 @@ export function useImpostorOnline(db: AppDatabase) {
     [playersTable],
     sessionId ?? '',
   );
+  const finished = useDbQuery(
+    () =>
+      sessionId === null
+        ? []
+        : finishedImpostorGamesQuery(db, sessionId)
+            .all()
+            .map((row) => row.state),
+    [impostorGames],
+    sessionId ?? '',
+  );
+  useEffect(() => {
+    if (sessionId === null) return;
+    const names = Object.fromEntries(players.map((player) => [player.id, player.name]));
+    const scores = impostorStandings(finished, names).map(({ playerId, name, points }) => ({
+      key: String(playerId),
+      name,
+      points,
+    }));
+    salaHost.definirJogo(
+      sessionId,
+      scores.length > 0
+        ? {
+            leitura: 'placar',
+            telaDe: () => ({ tela: 'impostor-placar', scores }),
+          }
+        : null,
+      PLACAR,
+    );
+  }, [finished, players, sessionId]);
+  useEffect(() => {
+    if (sessionId !== null) return () => salaHost.definirJogo(sessionId, null, PLACAR);
+  }, [sessionId]);
+
   const timer = useSyncExternalStore(
     timerImpostor.subscribe,
     timerImpostor.getSnapshot,
@@ -61,6 +98,7 @@ export function useImpostorOnline(db: AppDatabase) {
 }
 
 const RESULTADO = 'impostor-resultado';
+const PLACAR = 'placar-impostor';
 
 /**
  * IMP-10.7: resultado nos aparelhos enquanto o host está na tela dele. A partida terminada não

@@ -20,6 +20,7 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
@@ -36,7 +37,7 @@ import {
   startStop,
 } from '@/db/stop-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { competitorLabel, joinNames, type MatchState } from '@/domain/match';
+import { competitorLabel, joinNames, type MatchState, undoLabel } from '@/domain/match';
 import { matchPlacement, ordinal } from '@/domain/placement';
 import { currentRoundNumber, totals } from '@/domain/scoring';
 import {
@@ -322,27 +323,33 @@ function Placar({ state, names, colors }: FaseProps) {
   );
 }
 
-/** Desfazer, em botão médio, e os ícones do cabeçalho (guia de interface, T4). */
-function Controles({ sessionId, matchId, state }: FaseProps) {
+/** Ícones do cabeçalho, com as confirmações (guia de interface, T4). */
+function Topo({ sessionId, matchId, state }: FaseProps) {
   const db = useDatabase();
-  const [confirmar, setConfirmar] = useState(false);
+  const [confirmar, setConfirmar] = useState<'desfazer' | 'encerrar' | null>(null);
+  const desfazer = state.undo ? undoLabel[state.undo.action] : 'Desfazer';
   const encerrar = (stopped: boolean) => {
-    setConfirmar(false);
+    setConfirmar(null);
     applyMatchAction(db, matchId, { type: 'finish', stopped });
   };
   return (
     <>
-      <GameHeader onEnd={() => setConfirmar(true)} consult={scoreTimeline(sessionId, matchId)} />
-      <PrimaryButton
-        label="Desfazer"
-        variant="secondary"
-        size="medium"
-        icon={ACTION_ICONS.desfazer}
-        disabled={!state.undo}
-        onPress={() => applyMatchAction(db, matchId, { type: 'undo' })}
+      <GameHeader
+        undo={{ label: desfazer, disabled: !state.undo, onPress: () => setConfirmar('desfazer') }}
+        onEnd={() => setConfirmar('encerrar')}
+        consult={scoreTimeline(sessionId, matchId)}
+      />
+      <UndoDialog
+        visible={confirmar === 'desfazer'}
+        label={desfazer}
+        onConfirm={() => {
+          setConfirmar(null);
+          applyMatchAction(db, matchId, { type: 'undo' });
+        }}
+        onCancel={() => setConfirmar(null)}
       />
       <ConfirmDialog
-        visible={confirmar}
+        visible={confirmar === 'encerrar'}
         title="Encerrar partida?"
         tone="danger"
         message={
@@ -358,7 +365,7 @@ function Controles({ sessionId, matchId, state }: FaseProps) {
           variant: 'warning',
           onPress: () => encerrar(true),
         }}
-        onCancel={() => setConfirmar(false)}
+        onCancel={() => setConfirmar(null)}
       />
     </>
   );
@@ -372,6 +379,7 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
   const { state, game } = props;
   return (
     <>
+      <Topo {...props} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="subtitle" accessibilityRole="header">
           {rodada(state, game)}
@@ -387,7 +395,6 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
         )}
       </ScrollView>
       <ScreenFooter>
-        <Controles {...props} />
         <PrimaryButton label="Sortear letra" icon="alphabetical-variant" onPress={onDraw} />
       </ScreenFooter>
     </>
@@ -406,6 +413,7 @@ function Escrever({
   const theme = useTheme();
   return (
     <>
+      <Topo {...props} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
           {rodada(state, game)} · Letra
@@ -437,7 +445,6 @@ function Escrever({
         />
       </ScrollView>
       <ScreenFooter>
-        <Controles {...props} />
         <PrimaryButton
           label="Stop!"
           icon="hand-back-left-outline"
@@ -458,6 +465,7 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
   const last = index === categories.length - 1;
   return (
     <>
+      <Topo {...props} />
       <ScrollView key={index} contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary">
           Categoria {index + 1} de {categories.length}
@@ -502,7 +510,6 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
         )}
       </ScrollView>
       <ScreenFooter>
-        <Controles {...props} />
         <PrimaryButton
           label={
             !last

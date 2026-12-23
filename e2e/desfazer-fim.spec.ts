@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome } from './helpers';
+import { createSession, openHome, undoMove } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -24,7 +24,7 @@ test('preserva o resultado se outra partida livre já estiver ativa (RF-01.3, RF
   await page.getByLabel('Dar 1 ponto a Bia').click();
 
   await page.goto(previous);
-  await button(page, 'Desfazer fim da partida').click();
+  await undoMove(page, 'Desfazer fim da partida');
   await expect(page.getByText('Já há uma partida em andamento', { exact: true })).toBeVisible();
   await button(page, 'Abrir partida em andamento').click();
   await expect(page.getByLabel(/^Pontos de Bia: 1/)).toBeVisible();

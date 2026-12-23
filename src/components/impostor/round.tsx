@@ -12,6 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { RoundGuess } from '@/components/impostor/guess-question';
 import { RoundTimer } from '@/components/impostor/round-timer';
 import { PossibleWords } from '@/components/impostor/word-list';
+import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
@@ -20,6 +21,7 @@ import {
   hasManyRounds,
   isImpostor,
   savedTimerMs,
+  undoLabel,
   type ImpostorGame,
 } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
@@ -64,6 +66,7 @@ type RoundProps = {
 export function Round(props: RoundProps) {
   const { game } = props;
   const [stage, setStage] = useState<Stage>({ kind: 'tips' });
+  const [confirmUndo, setConfirmUndo] = useState(false);
   const bottomInset = useBottomInsetPadding();
   // O timer continua montado durante a votação, para "Voltar à rodada" não zerar o tempo.
   const tips = stage.kind === 'tips';
@@ -84,7 +87,26 @@ export function Round(props: RoundProps) {
         )}
         <RoundStage {...props} stage={stage} setStage={setStage} />
       </ScrollView>
-      {tips && <GameHeader endLabel="Encerrar partida" onEnd={props.onEndGame} />}
+      {tips && (
+        <GameHeader
+          undo={{
+            label: undoLabel(game),
+            disabled: !canUndo(game),
+            onPress: () => setConfirmUndo(true),
+          }}
+          endLabel="Encerrar partida"
+          onEnd={props.onEndGame}
+        />
+      )}
+      <UndoDialog
+        visible={tips && confirmUndo}
+        label={undoLabel(game)}
+        onConfirm={() => {
+          setConfirmUndo(false);
+          props.onUndo();
+        }}
+        onCancel={() => setConfirmUndo(false)}
+      />
       {tips && <RoundFooter {...props} setStage={setStage} />}
     </>
   );
@@ -246,24 +268,14 @@ function RoundStage({
   );
 }
 
-/** Rodapé da rodada de dicas (T4): Desfazer e, embaixo, Fechar rodada. */
+/** Rodapé da rodada de dicas (T4): Fechar rodada. */
 function RoundFooter({
   game,
   onStartClosedVote,
-  onUndo,
   setStage,
 }: RoundProps & { setStage: (stage: Stage) => void }) {
   return (
     <ScreenFooter>
-      {canUndo(game) && (
-        <PrimaryButton
-          icon={ACTION_ICONS.desfazer}
-          label="Desfazer eliminação"
-          variant="secondary"
-          size="medium"
-          onPress={onUndo}
-        />
-      )}
       <PrimaryButton
         icon="check-circle-outline"
         label="Fechar rodada"

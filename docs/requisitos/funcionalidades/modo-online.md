@@ -21,15 +21,18 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.9 **Queda de conexão:** o convidado que recarrega a página ou perde a rede volta como o mesmo jogador, na tela em que estava. Cada aparelho de convidado guarda uma chave própria no navegador, que o identifica ao voltar. Quando o host recarrega o app com a sala ativa, recupera a mesma sala, sua identidade e os vínculos dos convidados pelo registro local. O servidor determina se a sala expirou (RF-14.10). Se o host cair, os convidados veem "Aguardando o host". O jogo fica salvo no host (RF-01.6) e continua quando ele voltar.
 - RF-14.10 **Fechar a sala:** o host fecha a sala a qualquer momento, e os convidados veem "Sala encerrada". Encerrar a sessão fecha sua sala e cancela uma abertura em andamento. Uma sala sem o host conectado por 30 minutos fecha sozinha.
 - RF-14.11 **Privacidade:** nada do jogo fica na nuvem depois que a sala fecha. Sem conta e sem coleta de dados (RNF-05).
-- RF-14.12 **Jogos com suporte:** cada jogo diz o que acontece no aparelho de cada um. Têm suporte o Impostor ([IMP-10](../jogos/impostor.md#imp-10--modo-online)), [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online) e [Adivinhe a frase](../jogos/adivinhe-a-frase.md), que só existe no modo online. A [Campainha online](campainha.md#rf-19--campainha-online) também usa os aparelhos. A sala tem um jogo online por vez (FRA-01.4, RF-19.5). Os jogos e utilitários sem suporte ao modo online seguem só no celular do host.
+- RF-14.12 **Jogos com suporte:** cada jogo diz o que acontece no aparelho de cada um. A Partida livre compartilha vez, cronômetro e placar. Têm suporte interativo o Impostor ([IMP-10](../jogos/impostor.md#imp-10--modo-online)), [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online) e [Adivinhe a frase](../jogos/adivinhe-a-frase.md), que só existe no modo online. A [Campainha online](campainha.md#rf-19--campainha-online) também usa os aparelhos. A sala tem um jogo online por vez (FRA-01.4, RF-19.5). Os jogos e utilitários sem suporte ao modo online seguem só no celular do host.
 - RF-14.13 **Só o host é o host:** ao abrir a sala, o app do host recebe uma chave secreta. Sem ela, ninguém se conecta como host, nem sabendo o código. A sala só aceita mensagens pequenas no formato esperado, e o host confere toda ação de convidado com as regras do jogo.
 - RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera e as telas de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e “O host vai começar o próximo jogo.”
-  - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos, participa da votação, digita o palpite quando é o impostor e acompanha a rodada, o timer, a eliminação e o resultado. O placar fica no host.
+  - Na **Partida livre**, os convidados acompanham a vez, o cronômetro e os pontos da partida que o host abriu. Os controles ficam no host.
+  - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos, participa da votação, digita o palpite quando é o impostor e acompanha a rodada, o timer, a eliminação e o resultado. O placar acumulado das partidas encerradas aparece entre as ações do jogo.
   - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou** ou **Desistir** (FRA-03.1, FRA-03.2). Ao encerrar, todos veem as Pérolas da partida (FRA-05).
   - Em [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online), o convidado vê os personagens dos outros, nunca o próprio, e escreve o do seguinte quando os personagens são dos jogadores.
   - Na [Campainha online](campainha.md#rf-19--campainha-online), o convidado aperta o botão grande e vê a ordem de quem apertou (RF-19.2).
 
 ## Regras confirmadas
+
+- 2026-12-23 (Yuiti). Os convidados acompanham a Partida livre aberta pelo host, incluindo o cronômetro e o placar, e veem os pontos públicos do Impostor (RF-14.14).
 
 - 2026-12-15 (Yuiti). Em Adivinhe a frase, o convidado também escreve, vota e vê a frase, o cronômetro e os botões **Acertou** e **Desistir** (RF-14.14).
 - 2026-12-15 (Yuiti). O convidado escolhe um nome livre da sessão (o aparelho fica ligado a esse jogador, que segue nas partidas em andamento) ou digita um nome novo, que vira um jogador cadastrado sem aprovação do host e joga a partir da próxima partida. Nome digitado igual a um da sessão é recusado (RF-14.4). O host cadastra quem joga sem aparelho. A reconexão mantém a identidade (RF-14.9).
@@ -47,7 +50,6 @@ Decisões de Yuiti (2026-12-05):
 
 2026-12-10 (Yuiti, plano da Fase 8):
 - A sala é um **Durable Object da Cloudflare** (um por código), no mesmo Worker e no mesmo endereço da versão web, no plano grátis. Se o limite diário grátis acabar, a sala fica indisponível até o dia seguinte, sem cobrança, e o passa e repassa segue normal.
-- A vez e o placar no aparelho do convidado ficam para depois (RF-14.14).
 - O endereço continua o da versão web (`*.workers.dev`), sem domínio próprio.
 - O host também pode ser a versão web (RF-14.2).
 - Sem criptografia de ponta a ponta por enquanto: a sala é do próprio app e não grava os dados do jogo (RF-14.11).

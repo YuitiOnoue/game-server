@@ -14,11 +14,13 @@ export function HeaderIconButton({
   accessibilityLabel,
   onPress,
   tone,
+  disabled,
 }: {
   icon: ButtonIconName;
   accessibilityLabel: string;
   onPress: () => void;
   tone?: 'default' | 'danger';
+  disabled?: boolean;
 }) {
   return (
     <IconButton
@@ -26,6 +28,7 @@ export function HeaderIconButton({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       tone={tone}
+      disabled={disabled}
     />
   );
 }

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla'];
 
@@ -38,7 +38,13 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await passPhoneTo(page, 'Carla');
 
     // Desfazer o pulo devolve a vez a Bruno, sem pedir para passar o celular.
+    // RF-11.3: cancelar a confirmação não muda nada.
     await button(page, 'Desfazer pulo').click();
+    await expect(visibleText(page, 'Desfazer pulo?')).toBeVisible();
+    await button(page, 'Cancelar').click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await expect(page.getByLabel('Vez de Carla')).toBeVisible();
+    await undoMove(page, 'Desfazer pulo');
     await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
     await expect(button(page, 'Desfazer')).toBeDisabled();
 
@@ -46,7 +52,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await page.getByLabel('Dar 1 ponto a Ana').click();
     await page.getByLabel('Dar 1 ponto a Ana').click();
     await expect(page.getByLabel(/^Pontos de Ana: 2/)).toBeVisible();
-    await button(page, 'Desfazer pontos').click();
+    await undoMove(page, 'Desfazer pontos');
     await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
 
     // Sem pontuação negativa: −1 com zero pontos não muda nada.
@@ -250,7 +256,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Confirmar e fechar').click();
     await expect(page.getByLabel(/^Pontos de Ana: 0/)).toBeVisible();
     await expect(page.getByLabel(/^Pontos de Bruno: 5/)).toBeVisible();
-    await button(page, 'Desfazer fim da rodada').click();
+    await undoMove(page, 'Desfazer fim da rodada');
     await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
     await expect(page.getByLabel(/^Pontos de Ana: 1/)).toBeVisible();
     await expect(page.getByLabel(/^Pontos de Bruno: 0/)).toBeVisible();
@@ -285,7 +291,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Confirmar e fechar').click();
     await passPhoneTo(page, 'Ana');
     await expect(page.getByLabel(/^Pontos de Carla: 2/)).toBeVisible();
-    await button(page, 'Desfazer passagem de vez').click();
+    await undoMove(page, 'Desfazer passagem de vez');
     await expect(page.getByLabel('Vez de Carla')).toBeVisible();
     await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();
     await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
@@ -372,7 +378,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
       page.getByLabel('Empate: Ana e Bruno', { exact: true }).filter({ visible: true }),
     ).toBeVisible();
 
-    await button(page, 'Desfazer fim da partida').click();
+    await undoMove(page, 'Desfazer fim da partida');
     await button(page, 'Encerrar partida').click();
     await button(page, 'Encerrar').click();
     await button(page, 'Sem vencedor').click();
@@ -446,6 +452,30 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await expect(page.getByLabel('Vez de Bruno')).toBeVisible();
   });
 
+  test('tempo que zera na confirmação do desfazer não passa a vez que voltou (RF-11.3)', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    await page.getByText('Nova partida').click();
+    await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
+    await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
+    await button(page, 'Começar partida').click();
+    await button(page, 'Passar a vez').click();
+    await passPhoneTo(page, 'Bruno');
+    await button(page, 'Começar').click();
+    await button(page, 'Desfazer passagem de vez').click();
+    const dialog = page.getByRole('alert', { name: 'Desfazer passagem de vez?' });
+    await expect(dialog).toBeVisible();
+    await page.clock.fastForward('01:01');
+    await expect(visibleText(page, 'Tempo esgotado!')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Desfazer', exact: true }).click();
+    await expect(page.getByLabel('Vez de Ana')).toBeVisible();
+    await expect(page.getByLabel('Tempo restante: 1:00')).toBeVisible();
+    await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
+  });
+
   test('timer espera Começar, pergunta se acertou e oferece fechar a rodada', async ({ page }) => {
     await page.clock.install();
     await openHome(page);
@@ -495,7 +525,7 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await expect(page.getByLabel(/^Pontos de Carla: 1/)).toBeVisible();
 
     // Desfazer volta o ponto, a rodada e a vez num passo só.
-    await button(page, 'Desfazer passagem de vez').click();
+    await undoMove(page, 'Desfazer passagem de vez');
     await expect(page.getByLabel('Vez de Carla')).toBeVisible();
     await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
     await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();

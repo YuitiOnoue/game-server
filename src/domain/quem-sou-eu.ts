@@ -198,6 +198,18 @@ export function markQseGuessed(state: QseState): QseState {
   return { ...state, guessed, turn: nextTurn(state, state.turn, guessed), moves };
 }
 
+/** QSE-06.2: o que o "Desfazer" vai desfazer, comparando com o estado guardado. */
+export function qseUndoLabel(previous: QseState | null, state: QseState): string {
+  if (!previous) return 'Desfazer';
+  if (previous.phase === 'escrever') return 'Desfazer personagem escrito';
+  if (previous.phase === 'distribuir') {
+    return state.phase === 'jogo' ? 'Desfazer começo do jogo' : 'Desfazer próximo personagem';
+  }
+  return previous.guessed.length !== state.guessed.length
+    ? 'Desfazer acerto'
+    : 'Desfazer passagem de vez';
+}
+
 export type QsePlacement = {
   position: number;
   player: QsePlayer;

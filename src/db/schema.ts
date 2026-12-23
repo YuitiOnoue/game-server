@@ -346,6 +346,20 @@ export const impostorWords = sqliteTable(
   (table) => [index('impostor_words_session_idx').on(table.sessionId)],
 );
 
+/** Banco de Palavras por sessão (RF-08.8), separado do Impostor. */
+export const groupWords = sqliteTable(
+  'group_words',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    drawnAt: integer('drawn_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [index('group_words_session_idx').on(table.sessionId)],
+);
+
 /**
  * Resultados de jogos fora do app (RF-02.10). `drawId` aponta para o
  * sorteio em que foi registrado e vira nulo quando um novo sorteio substitui aquele,
