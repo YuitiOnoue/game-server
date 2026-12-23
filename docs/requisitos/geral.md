@@ -173,6 +173,7 @@ Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as tel
 ```
 Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o host"
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
+[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, eliminação e resultado; Adivinhe a frase) ──► "Aguardando o host"
 [Sala do convidado] ──► "Aguardando o host" (host caiu) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
 ```

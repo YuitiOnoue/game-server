@@ -5,8 +5,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
 import { Spacing } from '@/constants/theme';
-import { formatRemaining, type TimerAlert } from '@/domain/timer';
-import { useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
+import { formatRemaining, type CountdownState, type TimerAlert } from '@/domain/timer';
+import { useLatest, useOnLeave, useTicker } from '@/hooks/use-app-lifecycle';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 type CountdownTimerProps = {
@@ -18,6 +18,8 @@ type CountdownTimerProps = {
   savedLeftMs?: number | null;
   /** Chamado ao sair da tela ou minimizar o app, com o tempo que falta. */
   onSave?: (leftMs: number) => void;
+  /** Chamado ao abrir e a cada começo, pausa, reinício, fim ou saída da tela (IMP-10.6). */
+  onChange?: (state: CountdownState) => void;
   /** Chamado uma vez quando o tempo zera, depois do alerta. */
   onExpire?: () => void;
   /** O alerta continua imediato, mas a ação espera o diálogo fechar (RF-04.6). */
@@ -38,6 +40,7 @@ export function CountdownTimer({
   autoStart = false,
   savedLeftMs = null,
   onSave,
+  onChange,
   onExpire,
   deferExpire = false,
   size = 'medium',
@@ -76,6 +79,21 @@ export function CountdownTimer({
       else onExpire?.();
     }
   });
+
+  // Ao sair da tela, o timer fica parado de onde estava (IMP-08.1).
+  const latest = useLatest({ endsAt, left, onChange });
+  const stoppedAt = endsAt == null ? left : null;
+  useEffect(() => {
+    latest.current.onChange?.(endsAt != null ? { endsAt } : { leftMs: stoppedAt ?? 0 });
+  }, [endsAt, latest, stoppedAt]);
+  useEffect(
+    () => () => {
+      const last = latest.current;
+      const leftMs = last.endsAt == null ? last.left : Math.max(0, last.endsAt - Date.now());
+      last.onChange?.({ leftMs });
+    },
+    [latest],
+  );
 
   const running = endsAt != null;
   const done = left === 0;

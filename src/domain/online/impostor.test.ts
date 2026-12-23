@@ -1,17 +1,23 @@
 import {
+  answerGuess,
+  applyVote,
   confirmReveal,
   createGame,
   DEFAULT_IMPOSTOR_CONFIG,
+  dismissNotice,
+  endByGroup,
   startClosedVote,
   type ImpostorGame,
 } from '../impostor';
 import { seededRandom } from '../random';
 import {
   aplicarAcaoImpostor,
+  comCores,
   lerAcaoImpostor,
   lerPalavraOnline,
   lerTelaImpostor,
   telaImpostor,
+  timerDaRodada,
 } from './impostor';
 
 const rnd = seededRandom(3);
@@ -53,11 +59,11 @@ describe('telas do Impostor no aparelho (IMP-10.1, IMP-10.4, IMP-10.5)', () => {
     expect(telaImpostor(game, 3, nomeDe)?.tela).toBe('impostor-revelar');
   });
 
-  it('votação fechada: vota, depois espera; na rodada não mostra nada', () => {
+  it('votação fechada: vota, depois espera; na rodada, acompanha (IMP-10.6)', () => {
     let game = partida();
     for (const id of [2, 3, 4]) game = confirmReveal(game, rnd, id);
     expect(game.phase).toBe('round');
-    expect(telaImpostor(game, 2, nomeDe)).toBeNull();
+    expect(telaImpostor(game, 2, nomeDe)?.tela).toBe('impostor-rodada');
     game = startClosedVote(game);
     expect(telaImpostor(game, 2, nomeDe)).toEqual({
       tela: 'impostor-votar',
@@ -120,5 +126,142 @@ describe('palavra escrita no aparelho (IMP-10.2, IMP-10.3)', () => {
       tela: 'impostor-escreveu',
       nome: 'Bruno',
     });
+  });
+});
+
+describe('rodada, eliminação e resultado no aparelho (IMP-10.6, IMP-10.7)', () => {
+  const naRodada = (voting: 'open' | 'closed' = 'open') => {
+    let game = partida(voting);
+    for (const id of [2, 3, 4]) game = confirmReveal(game, rnd, id);
+    return { ...game, starterId: 4 };
+  };
+  const idaEVolta = (tela: unknown) => lerTelaImpostor(JSON.parse(JSON.stringify(tela)));
+
+  it('mostra a rodada a quem joga e ao mestre, não a quem chegou depois', () => {
+    const game = naRodada();
+    const timer = { restanteMs: 90_000, rodando: true };
+    const rodada = {
+      tela: 'impostor-rodada',
+      nome: 'Carla',
+      rodada: 1,
+      comeca: { id: 4, name: 'Davi' },
+      sairam: [],
+      saiu: false,
+      votacao: false,
+      timer,
+      palavras: null,
+    };
+    expect(telaImpostor(game, 3, nomeDe, timer)).toEqual(rodada);
+    expect(idaEVolta(rodada)).toEqual(rodada);
+    expect(telaImpostor(game, 1, nomeDe, timer)).toEqual({ ...rodada, nome: 'Ana' });
+    expect(telaImpostor(game, 9, () => 'Eva', timer)).toBeNull();
+    const unica = { ...game, config: { ...game.config, length: 'single' as const } };
+    expect(telaImpostor(unica, 3, nomeDe)).toMatchObject({ rodada: null, timer: null });
+  });
+
+  it('a palavra só vai ao aparelho do impostor no resultado (RF-14.8)', () => {
+    const rodada = naRodada();
+    const palpite = applyVote(rodada, 3, rnd);
+    for (const game of [partida(), rodada, startClosedVote(naRodada('closed')), palpite]) {
+      expect(JSON.stringify(telaImpostor(game, 3, nomeDe))).not.toContain('Praia');
+    }
+    expect(telaImpostor(answerGuess(palpite, false, rnd), 3, nomeDe)).toMatchObject({
+      tela: 'impostor-resultado',
+      palavra: 'Praia',
+    });
+  });
+
+  it('mostra quem saiu, e o eliminado continua acompanhando', () => {
+    // Com 5 na partida, tirar um inocente não termina o jogo.
+    let game: ImpostorGame = { ...naRodada('closed'), participants: [2, 3, 4, 5, 6] };
+    game = applyVote(game, 2, rnd);
+    const eliminacao = {
+      tela: 'impostor-eliminacao',
+      nome: 'Bruno',
+      eliminado: { id: 2, name: 'Bruno' },
+      eraImpostor: false,
+      errouPalpite: false,
+      voce: true,
+      vaiAdivinhar: false,
+    };
+    expect(telaImpostor(game, 2, nomeDe)).toEqual(eliminacao);
+    expect(idaEVolta(eliminacao)).toEqual(eliminacao);
+    expect(telaImpostor(game, 3, nomeDe)).toMatchObject({ voce: false });
+    game = dismissNotice(game);
+    expect(telaImpostor(game, 2, nomeDe)).toMatchObject({
+      tela: 'impostor-rodada',
+      rodada: 2,
+      saiu: true,
+      sairam: [{ id: 2, name: 'Bruno' }],
+    });
+    game = startClosedVote(game);
+    expect(telaImpostor(game, 2, nomeDe)).toMatchObject({ votacao: true, timer: null });
+    expect(telaImpostor(game, 3, nomeDe)?.tela).toBe('impostor-votar');
+  });
+
+  it('ninguém saiu e impostor eliminado que vai adivinhar', () => {
+    expect(telaImpostor(applyVote(naRodada(), null, rnd), 2, nomeDe)).toMatchObject({
+      tela: 'impostor-eliminacao',
+      eliminado: null,
+    });
+    expect(telaImpostor(applyVote(naRodada(), 3, rnd), 2, nomeDe)).toMatchObject({
+      eliminado: { id: 3, name: 'Carla' },
+      eraImpostor: true,
+      vaiAdivinhar: true,
+    });
+  });
+
+  it('resultado por lado, sem venceu/perdeu para o mestre', () => {
+    const game = endByGroup(applyVote(naRodada(), null, rnd));
+    const resultado = {
+      tela: 'impostor-resultado',
+      nome: 'Carla',
+      vencedor: 'impostores',
+      motivo: 'O grupo encerrou sem pegar o impostor',
+      palavra: 'Praia',
+      impostores: [{ id: 3, name: 'Carla' }],
+      venceu: true,
+    };
+    expect(telaImpostor(game, 3, nomeDe)).toEqual(resultado);
+    expect(idaEVolta(resultado)).toEqual(resultado);
+    expect(telaImpostor(game, 2, nomeDe)).toMatchObject({ venceu: false });
+    expect(telaImpostor(game, 1, nomeDe)).toMatchObject({ venceu: null });
+  });
+
+  it('timer: o da tela do host, o salvo ou o tempo cheio', () => {
+    const game = naRodada();
+    expect(timerDaRodada(game, { endsAt: 5_000 }, 2_000)).toEqual({
+      restanteMs: 3_000,
+      rodando: true,
+    });
+    expect(timerDaRodada(game, { endsAt: 5_000 }, 9_000)).toEqual({ restanteMs: 0, rodando: true });
+    expect(timerDaRodada(game, { leftMs: 700 }, 0)).toEqual({ restanteMs: 700, rodando: false });
+    expect(timerDaRodada({ ...game, timer: { round: 1, leftMs: 40 } }, null, 0)).toEqual({
+      restanteMs: 40,
+      rodando: false,
+    });
+    expect(timerDaRodada(game, null, 0)).toEqual({ restanteMs: 120_000, rodando: false });
+    const semTimer = { ...game.config, timer: { enabled: false, seconds: 120 } };
+    expect(timerDaRodada({ ...game, config: semTimer }, null, 0)).toBeNull();
+  });
+
+  it('manda as palavras possíveis, menos a lista grande demais para a sala (RF-14.13)', () => {
+    const com = (words: string[]) =>
+      telaImpostor({ ...naRodada(), wordList: { category: 'Lugares', words } }, 3, nomeDe);
+    expect(com(['Cinema', 'Praia'])).toMatchObject({
+      palavras: { categoria: 'Lugares', palavras: ['Cinema', 'Praia'] },
+    });
+    expect(com(Array.from({ length: 400 }, (_, i) => `${'é'.repeat(30)}${i}`))).toMatchObject({
+      palavras: null,
+    });
+  });
+
+  it('põe a cor dos jogadores citados e recusa tela malformada', () => {
+    const tela = telaImpostor(applyVote(naRodada(), 3, rnd), 2, nomeDe)!;
+    expect(comCores(tela, (id) => id * 10)).toMatchObject({ eliminado: { id: 3, cor: 30 } });
+    expect(lerTelaImpostor({ ...tela, eliminado: { id: 'x', name: 'Y' } })).toBeNull();
+    const rodada = telaImpostor(naRodada(), 2, nomeDe)!;
+    expect(lerTelaImpostor({ ...rodada, timer: { restanteMs: -1, rodando: true } })).toBeNull();
+    expect(lerTelaImpostor({ ...rodada, palavras: { categoria: 'X', palavras: [1] } })).toBeNull();
   });
 });

@@ -21,6 +21,7 @@ import {
   type ImpostorGame,
 } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
+import type { CountdownState } from '@/domain/timer';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -48,6 +49,8 @@ type RoundProps = {
   onUndo: () => void;
   /** IMP-08.1: guarda o tempo do timer. */
   onSaveTimer: (leftMs: number) => void;
+  /** IMP-10.6: estado do timer para os aparelhos conectados. */
+  onTimerChange: (state: CountdownState) => void;
   onEndGame: () => void;
 };
 
@@ -73,6 +76,7 @@ export function Round(props: RoundProps) {
               seconds={game.config.timer.seconds}
               savedLeftMs={savedTimerMs(game)}
               onSave={props.onSaveTimer}
+              onChange={props.onTimerChange}
             />
           </View>
         )}
@@ -246,7 +250,7 @@ function RoundStage({
 
   return (
     <>
-      <PossibleWords game={game} />
+      <PossibleWords list={game.wordList} />
       {game.config.impostorCanGuess && (
         <PrimaryButton
           icon="head-question-outline"

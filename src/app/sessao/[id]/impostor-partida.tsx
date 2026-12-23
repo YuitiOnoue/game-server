@@ -34,8 +34,10 @@ import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import type { PlayerId } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useResultadoImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
+import { timerImpostor } from '@/utils/timer-impostor';
 
 /**
  * Partida de Impostor: distribuição secreta (IMP-02), rodada de dicas (IMP-04),
@@ -69,6 +71,7 @@ export default function ImpostorGameScreen() {
     players.find((p) => p.id === playerId)?.name ??
     row?.state.names?.[playerId] ??
     'Jogador removido';
+  useResultadoImpostorOnline(sessionId, row?.status === 'finished' ? row.state : null, nameOf);
 
   if (!row || row.status === 'cancelled') {
     return (
@@ -161,6 +164,9 @@ export default function ImpostorGameScreen() {
         onStartClosedVote={() => startImpostorClosedVote(db, row.id)}
         onUndo={undoLast}
         onSaveTimer={(leftMs) => saveImpostorTimer(db, row.id, leftMs)}
+        onTimerChange={(estado) =>
+          timerImpostor.publicar({ gameId: row.id, round: game.round, estado })
+        }
         onEndGame={() => setConfirmEnd(true)}
       />
     );

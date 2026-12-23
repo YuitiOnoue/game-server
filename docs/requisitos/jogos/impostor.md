@@ -116,7 +116,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-10 — Modo online
 
-Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado. O resto do jogo (configuração, rodada de dicas, timer, eliminação e resultado) continua no celular do host.
+Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado, que também acompanha a rodada, o timer, a eliminação e o resultado. O jogo é conduzido no celular do host: configuração, timer, votação aberta, desfazer, pontos e placar.
 
 Quando participa da etapa, o host joga primeiro no próprio celular. A tela mostra "Sua vez" e exige deslizar para revelar, escrever ou votar. Quem não vinculou um aparelho entra no passa e repassa com o aviso "Passe o celular para" e o nome.
 
@@ -126,7 +126,15 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
 - IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros. O celular do host passa só por quem não tem aparelho, depois mostra quantos já escreveram e quem falta, com "Escrever neste celular". A partida começa quando todos escreveram.
 - IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4), e o host espera, com "Escrever neste celular". O host confere a palavra e, se faltar algo (como a dica obrigatória), o aviso aparece no aparelho do mestre.
 - IMP-10.4 **Votação fechada:** cada jogador ainda no jogo vota no próprio aparelho (IMP-05.2). O host vê quantos já votaram, mas não em quem, e o resultado sai quando todos votarem. Quem não tem aparelho vota no celular do host, e "Mostrar neste celular" também serve para quem caiu.
-- IMP-10.5 Enquanto não há uma ação no aparelho do convidado, ele vê a tela “Aguardando o host” (RF-14.14), com seu nome. Ao confirmar a saída da sala durante o jogo, ele passa a usar o celular do host (RF-14.4, RF-14.5).
+- IMP-10.5 Enquanto não há nada da partida para o aparelho do convidado, ele vê a tela “Aguardando o host” (RF-14.14), com seu nome. Ao confirmar a saída da sala durante o jogo, ele passa a usar o celular do host (RF-14.4, RF-14.5).
+- IMP-10.6 **Rodada e timer:** na rodada de dicas, o aparelho de quem joga e o do mestre mostram "Rodada N" ("Rodada de dicas" na rodada única), quem começa e quem já saiu do jogo.
+  - Com o timer ligado, o aparelho mostra o mesmo tempo do host, só para ler: começa, pausa e reinicia junto. Ao zerar, mostra "Tempo esgotado!" e não vibra. O host manda o tempo a cada mudança, e o aparelho conta sozinho.
+  - Com IMP-01.12, o aparelho também tem "Ver palavras possíveis". Uma lista grande demais para uma mensagem da sala (RF-14.13) fica só no celular do host.
+  - Na votação fechada, quem não vota (eliminado ou mestre) vê "Votação em andamento."
+  - Quem entrou na sessão depois da distribuição não está na partida e continua em "Aguardando o host".
+- IMP-10.7 **Eliminação e resultado:** o aparelho mostra "<nome> saiu do jogo" e se era ou não impostor, ou "Ninguém saiu". Quem foi eliminado vê "Você saiu do jogo" e continua acompanhando.
+  - No fim, mostra o lado vencedor, o motivo (IMP-06.3), a palavra, quem eram os impostores e "Você venceu" ou "Você perdeu" (o mestre não vê essa linha). A palavra só vai ao aparelho do impostor nesta tela (RF-14.8).
+  - Quando o host sai do resultado, o aparelho volta para "Aguardando o host".
 
 ## Regras confirmadas
 
@@ -168,6 +176,8 @@ Decisões de 2026-12-06:
 2026-12-15 (Yuiti): duração **"Dinâmica"** (IMP-01.10). Entre as rodadas, o app pergunta "Mais uma rodada?"; se o grupo encerrar, os impostores vencem. Vale para o Local secreto e todos os presets do Impostor. O QR code de preset leva a opção nova, e um app antigo que o lê fica com "Várias rodadas". No modo online a pergunta fica só no host.
 
 2026-12-17 (Yuiti): "Dinâmica" é a primeira opção da duração e o padrão do Impostor, sem preset e nos presets (preset novo e o exemplo "Local secreto"). Uma sessão que já jogou o Impostor continua com a última configuração (IMP-01.9).
+
+2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7). Pontos e placar continuam no host.
 
 Decisões da implementação (2026-12-15), a validar:
 - A pergunta também aparece depois de um palpite errado durante a rodada (IMP-04.5), porque ele também leva a uma rodada nova.

@@ -121,6 +121,8 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | IMP-01.10 | Duração do jogo (Dinâmica) | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Concluído |
 | IMP-10.5 | Espera e saída do convidado | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
+| IMP-10.6 | Rodada e timer no aparelho do convidado | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
+| IMP-10.7 | Eliminação e resultado no aparelho do convidado | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Preset "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |

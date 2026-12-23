@@ -104,9 +104,28 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   papeis.Carla = await verPapel(carla);
   expect(Object.values(papeis).filter(Boolean)).toHaveLength(1);
 
-  // Rodada de dicas no host; os aparelhos voltam à espera (IMP-10.5).
+  // IMP-10.6: a rodada e o timer do host, só para ler, no aparelho de quem joga.
   await expect(button(page, 'Fechar rodada')).toBeVisible();
-  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
+  for (const pagina of [bruno, carla]) {
+    await expect(pagina.getByText('Rodada 1', { exact: true })).toBeVisible();
+    await expect(pagina.getByLabel(/^Quem começa: /)).toBeVisible();
+    await expect(pagina.getByLabel('Tempo restante: 2:00')).toBeVisible();
+    await expect(pagina.getByText('Timer parado')).toBeVisible();
+    await expect(pagina.getByText('Praia')).toHaveCount(0);
+  }
+  await button(page, 'Começar').click();
+  await expect(bruno.getByLabel(/^Tempo restante: 1:5/)).toBeVisible();
+  await expect(bruno.getByText('Timer parado')).toHaveCount(0);
+  await expect(bruno.getByRole('button', { name: /Pausar|Reiniciar/ })).toHaveCount(0);
+  await button(page, 'Pausar').click();
+  await expect(bruno.getByText('Timer parado')).toBeVisible();
+  await button(page, 'Reiniciar').click();
+  await expect(bruno.getByText('Timer parado')).toHaveCount(0);
+  // Fora da tela da partida, o timer fica parado também nos aparelhos (IMP-08.1).
+  await page.goBack();
+  await expect(bruno.getByText('Timer parado')).toBeVisible();
+  await button(page, 'Continuar Impostor').click();
+  await expect(eva.getByText('Aguardando o host')).toBeVisible();
 
   // IMP-10.4: votação fechada. Bruno e Carla votam no aparelho; Davi no celular do host.
   const impostor = Object.keys(papeis).find((n) => papeis[n])!;
@@ -136,6 +155,29 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   // O mais votado é o impostor: sai do jogo (IMP-05.4).
   await expect(visibleText(page, `${impostor} saiu do jogo`)).toBeVisible();
   await expect(visibleText(page, 'Era impostor!')).toBeVisible();
+
+  // IMP-10.7: quem saiu e o resultado nos aparelhos; a palavra só no fim.
+  const convidados = { Bruno: bruno, Carla: carla };
+  for (const [nome, pagina] of Object.entries(convidados)) {
+    await expect(
+      pagina.getByRole('heading', {
+        name: nome === impostor ? 'Você saiu do jogo' : `${impostor} saiu do jogo`,
+      }),
+    ).toBeVisible();
+    await expect(pagina.getByText('Era impostor!')).toBeVisible();
+    await expect(pagina.getByText('Praia')).toHaveCount(0);
+  }
+  await button(page, 'Errou').click();
+  await expect(visibleText(page, 'Os inocentes venceram!')).toBeVisible();
+  for (const [nome, pagina] of Object.entries(convidados)) {
+    await expect(
+      pagina.getByRole('heading', { name: nome === impostor ? 'Você perdeu' : 'Você venceu' }),
+    ).toBeVisible();
+    await expect(pagina.getByText('Os inocentes eliminaram todos os impostores')).toBeVisible();
+    await expect(pagina.getByLabel('Palavra: Praia')).toBeVisible();
+  }
+  // O host sai do resultado: os aparelhos voltam para a espera.
+  await button(page, 'Ver placar do Impostor').click();
   await expect(bruno.getByText('Aguardando o host')).toBeVisible();
 
   await bruno.context().close();

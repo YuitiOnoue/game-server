@@ -5,7 +5,12 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
-import { InlinePlayerName } from '@/components/player-color-mark';
+import {
+  EliminacaoConvidado,
+  ResultadoConvidado,
+  RodadaConvidado,
+} from '@/components/online/impostor-partida-convidado';
+import { NomeConvidado as Nome } from '@/components/online/nome-convidado';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -20,7 +25,7 @@ type Props = {
   enviar: (dados: Record<string, unknown>) => void;
 };
 
-/** Telas do Impostor no aparelho do convidado (IMP-10.1, IMP-10.4). */
+/** Telas do Impostor no aparelho do convidado (IMP-10). */
 export function ImpostorConvidado({ tela, enviar }: Props) {
   if (tela.tela === 'impostor-revelar') return <Revelar tela={tela} enviar={enviar} />;
   if (tela.tela === 'impostor-escrever') {
@@ -35,6 +40,9 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
       </>
     );
   }
+  if (tela.tela === 'impostor-rodada') return <RodadaConvidado tela={tela} />;
+  if (tela.tela === 'impostor-eliminacao') return <EliminacaoConvidado tela={tela} />;
+  if (tela.tela === 'impostor-resultado') return <ResultadoConvidado tela={tela} />;
   if (tela.tela === 'impostor-votar') {
     // `key`: um voto novo (outra rodada) começa sem escolha marcada.
     return <Votar key={tela.opcoes.map((o) => o.id).join()} tela={tela} enviar={enviar} />;
@@ -249,23 +257,6 @@ function Escrever({
         onPress={confirmar}
       />
     </>
-  );
-}
-
-function Nome({ nome, slot, inline = false }: { nome: string; slot?: number; inline?: boolean }) {
-  const colorAt = usePlayerPalette();
-  const marked = (
-    <InlinePlayerName name={nome} color={slot === undefined ? undefined : colorAt(slot)} />
-  );
-  if (inline) return marked;
-  return (
-    <ThemedText
-      type="title"
-      style={styles.center}
-      accessibilityRole="header"
-      accessibilityLabel={nome}>
-      {marked}
-    </ThemedText>
   );
 }
 
