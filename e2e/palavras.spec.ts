@@ -23,6 +23,9 @@ async function addCategory(page: Page, category: string, text: string) {
   await page.getByLabel('Categoria', { exact: true }).filter({ visible: true }).fill(category);
   await page.getByLabel('Palavras, uma por linha').filter({ visible: true }).fill(text);
   await button(page, 'Salvar').click();
+  // Espera o formulário fechar: voltar antes disso para no Dicionário, e não no menu.
+  await expect(page).toHaveURL(/\/dicionario$/);
+  await expect(button(page, new RegExp(`^${category}\\. `))).toBeVisible();
 }
 
 test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
@@ -189,8 +192,12 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     // RF-08.8, na web: Tab chega ao controle de deslizar; cada Enter ou Espaço sorteia exatamente uma vez.
     await button(page, 'Mudar categoria').click();
     await page.getByRole('radio', { name: 'Todas (aleatório)' }).click();
-    await button(page, 'Sortear palavra').click();
     const remaining = visibleText(page, /ainda não saíram nesta sessão/);
+    const beforeDraw = (await remaining.textContent())!;
+    await button(page, 'Sortear palavra').click();
+    await expect(card).toBeVisible();
+    // A contagem muda um pouco depois da palavra: ler antes disso pega o número antigo.
+    await expect(remaining).not.toHaveText(beforeDraw);
     const [left, total] = ((await remaining.textContent())!.match(/\d+/g) ?? []).map(Number);
     // O controle fica no rodapé, logo depois de "Mudar categoria".
     await button(page, 'Mudar categoria').focus();
