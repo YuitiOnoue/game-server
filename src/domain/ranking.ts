@@ -201,12 +201,19 @@ export function teamStrength(
 /** Diferença entre o time mais forte e o mais fraco (quanto menor, mais equilibrado). */
 export function imbalance(teams: Teams, strengths: Record<PlayerId, number>): number {
   const values = teams.map((team) => teamStrength(team, strengths));
+  return strengthSpread(values);
+}
+
+function strengthSpread(values: readonly number[]): number {
   return Math.max(...values) - Math.min(...values);
 }
 
 /** Soma das diferenças entre todos os pares de times: desempate entre divisões (RF-02.3.4). */
 export function pairwiseImbalance(teams: Teams, strengths: Record<PlayerId, number>): number {
-  const values = teams.map((team) => teamStrength(team, strengths));
+  return pairwiseSpread(teams.map((team) => teamStrength(team, strengths)));
+}
+
+function pairwiseSpread(values: readonly number[]): number {
   let sum = 0;
   for (let i = 0; i < values.length; i++) {
     for (let j = i + 1; j < values.length; j++) sum += Math.abs(values[i] - values[j]);
@@ -228,13 +235,28 @@ const EPSILON = 1e-9;
 
 type ScoredDivision = { teams: Teams; key: string; score: number; pairs: number };
 
-/** Para cada diferença (máximo − mínimo), mantém só as divisões de menor soma entre pares. */
+/**
+ * As divisões chegam ordenadas por diferença. Para cada divisão, percorre a janela
+ * de diferenças equivalentes e mantém os índices em ordem crescente de soma entre
+ * pares. Cada índice entra e sai da fila no máximo uma vez.
+ */
 function keepBestPairs(divisions: readonly ScoredDivision[]): ScoredDivision[] {
-  return divisions.filter((d) =>
-    divisions.every(
-      (other) => Math.abs(other.score - d.score) > EPSILON || other.pairs >= d.pairs - EPSILON,
-    ),
-  );
+  const minima: number[] = [];
+  let head = 0;
+  let right = 0;
+  return divisions.filter((division) => {
+    while (right < divisions.length && divisions[right].score - division.score <= EPSILON) {
+      while (
+        minima.length > head &&
+        divisions[minima[minima.length - 1]].pairs >= divisions[right].pairs
+      ) {
+        minima.pop();
+      }
+      minima.push(right++);
+    }
+    while (division.score - divisions[minima[head]].score > EPSILON) head++;
+    return divisions[minima[head]].pairs >= division.pairs - EPSILON;
+  });
 }
 
 export type RankedDrawOptions = {
@@ -281,12 +303,15 @@ export function drawRankedTeams(
     divisions = [...sampled.values()];
   }
 
-  const scored: ScoredDivision[] = divisions.map((teams) => ({
-    teams,
-    key: divisionKey(teams),
-    score: imbalance(teams, strengths),
-    pairs: pairwiseImbalance(teams, strengths),
-  }));
+  const scored: ScoredDivision[] = divisions.map((teams) => {
+    const means = teams.map((team) => teamStrength(team, strengths));
+    return {
+      teams,
+      key: divisionKey(teams),
+      score: strengthSpread(means),
+      pairs: pairwiseSpread(means),
+    };
+  });
   scored.sort((a, b) => a.score - b.score || a.pairs - b.pairs);
   const best = scored[0];
   const close = scored.filter((d) => d.score <= best.score + RANKED_MARGIN + EPSILON);
