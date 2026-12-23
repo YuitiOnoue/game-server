@@ -55,9 +55,7 @@ test('tela inicial cabe e rola em celular pequeno, sem o título atrás dos bot�
 test.describe('aparelho no modo escuro desde o início', () => {
   test.use({ colorScheme: 'dark' });
 
-  test('abre escuro sem aviso de hidratação no console (RNF-11)', async ({ page }) => {
-    // O HTML do servidor de desenvolvimento sai no tema claro; a fixture falha se a
-    // hidratação reclamar da diferença ("A tree hydrated but some attributes…").
+  test('abre escuro sem erro no console (RNF-11)', async ({ page }) => {
     await openHome(page);
     const title = page.getByText('Auxiliar de Jogos', { exact: true });
     await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
