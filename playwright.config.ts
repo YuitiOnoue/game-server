@@ -35,7 +35,13 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
       // A prévia conversa com a sala local (RF-14).
-      env: { CI: '1', EXPO_OFFLINE: '1', EXPO_PUBLIC_SALA_URL: `http://127.0.0.1:${SALA_PORT}` },
+      env: {
+        CI: '1',
+        EXPO_OFFLINE: '1',
+        EXPO_PUBLIC_SALA_URL: `http://127.0.0.1:${SALA_PORT}`,
+        // O servidor acumula memória a cada teste e, na suíte completa, passa dos 4 GB padrão do Node.
+        NODE_OPTIONS: '--max-old-space-size=8192',
+      },
     },
     // Versão web exportada, com service worker (RF-15.5): só o e2e/offline.spec.ts usa.
     {
