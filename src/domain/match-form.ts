@@ -37,6 +37,7 @@ export type MatchForm = {
   /** Oferecer fechar a rodada na última vez (RF-03.10). */
   offerCloseRound: boolean;
   shortcuts: UtilityShortcut[];
+  groupWords?: number;
 };
 
 export const MAX_HIT_POINTS = 99;
@@ -72,6 +73,7 @@ export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm
     hitPoints: match.hitPoints ?? 1,
     offerCloseRound: !!match.offerCloseRound,
     shortcuts: match.shortcuts ?? [],
+    groupWords: match.groupWords,
   };
 }
 
@@ -111,6 +113,9 @@ export function configFromForm(form: MatchForm): MatchConfig {
     ...(form.adjustOnClose ? { adjustOnClose: true } : {}),
     ...(turns && form.offerCloseRound ? { offerCloseRound: true } : {}),
     shortcuts: [...form.shortcuts],
+    ...(form.shortcuts.includes('palavras') && form.groupWords !== undefined
+      ? { groupWords: form.groupWords }
+      : {}),
   };
 }
 

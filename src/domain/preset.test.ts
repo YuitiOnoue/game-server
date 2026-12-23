@@ -64,6 +64,21 @@ describe('presets (RF-10)', () => {
     expect(config.match.shortcuts).toEqual(['dados']);
   });
 
+  it('compartilha a configuração do banco do grupo e preserva o padrão dos presets antigos', () => {
+    const match = { ...DEFAULT_PRESET_CONFIG.match, shortcuts: ['palavras'] as const };
+    const config: PresetConfig = {
+      ...DEFAULT_PRESET_CONFIG,
+      match: { ...match, shortcuts: [...match.shortcuts], groupWords: 4 },
+    };
+    const shared = (groupWords?: number) =>
+      decodePresetShare(
+        encodePresetShare('Mímica', { ...config, match: { ...config.match, groupWords } }),
+      )?.config.match.groupWords;
+    expect(shared(4)).toBe(4);
+    expect(shared()).toBeUndefined();
+    expect(shared(11)).toBeUndefined();
+  });
+
   it('mantém a exibição da ordem válida e descarta a desconhecida (RF-03.9)', () => {
     const base = DEFAULT_PRESET_CONFIG.match;
     expect(normalizePresetConfig({ match: { ...base, orderView: 'all' } }).match.orderView).toBe(
