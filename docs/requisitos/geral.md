@@ -79,7 +79,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
-**Futuro / despriorizado:** funções secretas ([RF-07](funcionalidades/funcoes-secretas.md)), estatísticas por jogador, outros idiomas.
+**Futuro / despriorizado:** funções secretas ([RF-07](funcionalidades/funcoes-secretas.md)), outros idiomas.
 
 ## 8. Mapa de navegação
 
@@ -143,7 +143,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │  │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
-   │  ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, "Excluir perfil")
+   │  ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, estatísticas, "Excluir perfil")
    │  └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
    │                           │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
    │                           │                                        ├─ "QR code" ──► [QR code da categoria] (ou aviso se for grande demais)
