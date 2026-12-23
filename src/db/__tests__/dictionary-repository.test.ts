@@ -86,7 +86,9 @@ describe('dicionário (RF-08)', () => {
   });
 
   it('reinicia uma categoria grande só para a sessão e o filtro escolhidos', () => {
-    const text = Array.from({ length: 1200 }, (_, i) => `Nome ${i} ; dica`).join('\n');
+    // Mais palavras que o limite de 32.766 parâmetros do SQLite de teste.
+    const wordCount = 33_000;
+    const text = Array.from({ length: wordCount }, (_, i) => `Nome ${i} ; dica`).join('\n');
     addDictionaryWords(db, parseBulkText(text + '\nSem dica', 'Coleção'));
     const one = createSession(db, 'Um', ['Ana']);
     const two = createSession(db, 'Dois', ['Bia']);
@@ -97,8 +99,11 @@ describe('dicionário (RF-08)', () => {
     }
     const filter = { category: 'Coleção', requireHint: true };
     expect(drawDictionaryWord(db, one, filter, () => 0)?.restarted).toBe(true);
-    expect(dictionaryWordCount(db, one, filter)).toEqual({ total: 1200, remaining: 1199 });
-    expect(dictionaryWordCount(db, one, { category: null }).remaining).toBe(1199);
+    expect(dictionaryWordCount(db, one, filter)).toEqual({
+      total: wordCount,
+      remaining: wordCount - 1,
+    });
+    expect(dictionaryWordCount(db, one, { category: null }).remaining).toBe(wordCount - 1);
     expect(dictionaryWordCount(db, two, filter).remaining).toBe(0);
   });
 
