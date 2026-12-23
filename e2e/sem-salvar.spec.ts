@@ -81,13 +81,13 @@ test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({
  * recusa o banco de verdade. Roda só no projeto webkit.
  */
 test('abre sem salvar na navegação privada do Safari (RF-15.13)', async ({
-  browser,
+  newContext,
   browserName,
 }, testInfo) => {
   test.skip(browserName !== 'webkit', 'Só o WebKit recusa o OPFS no contexto efêmero.');
   const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } =
     testInfo.project.use;
-  const privateContext = await browser.newContext({
+  const privateContext = await newContext({
     viewport,
     userAgent,
     deviceScaleFactor,
@@ -102,5 +102,4 @@ test('abre sem salvar na navegação privada do Safari (RF-15.13)', async ({
   });
   await createSession(page, 'Mesa da sala', ['Ana']);
   await confirmReloadIsGuarded(page);
-  await privateContext.close();
 });

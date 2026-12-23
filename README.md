@@ -109,7 +109,7 @@ Passos da rede espelhada:
 | **Ponta a ponta:** fluxos de tela na prévia web, com o banco do navegador | `e2e/` | `npm run test:e2e` |
 
 - Os testes de ponta a ponta sobem o servidor de desenvolvimento sozinhos (ou reaproveitam um já aberto na porta 8081). Cada teste começa com o banco vazio, e rodam 2 por vez. O `e2e/offline.spec.ts` usa a versão exportada, com service worker: o Playwright gera o export e o serve na porta 8082 sozinho.
-- Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`.
+- Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`; só testes que não abrem página, como o `e2e/sala.spec.ts`, importam direto do Playwright.
 - Os testes rodam no Chrome (Pixel 7) e no Safari/WebKit (iPhone 15). Para um só: `npm run test:e2e -- --project=chromium`. Na CI, os dois rodam em paralelo.
 - Na primeira vez, instale os navegadores do Playwright: `npx playwright install chromium webkit`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium webkit`.
 - Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.
