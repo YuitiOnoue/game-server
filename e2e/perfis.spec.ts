@@ -59,4 +59,29 @@ test.describe('Perfis de jogador (RF-18)', () => {
     await openMenuTab(page, 'Jogar');
     await expect(visibleText(page, /^(Ana|Bruno)$/)).toHaveText(['Ana', 'Bruno']);
   });
+
+  test('soma partidas e vitórias de sessões diferentes, no total e por jogo (RF-18.6)', async ({
+    page,
+  }) => {
+    const winWith = async (name: string) => {
+      await button(page, 'Nova partida').click();
+      await button(page, 'Começar partida').click();
+      await page.getByLabel(`Dar 1 ponto a ${name}`).click();
+      await button(page, 'Encerrar partida').click();
+      await button(page, 'Encerrar').click();
+      await button(page, 'Voltar ao menu').click();
+    };
+    await openHome(page);
+    await createSession(page, 'Primeira', ['Ana', 'Bruno']);
+    await winWith('Ana');
+    await leaveSession(page);
+    await createSession(page, 'Segunda', ['ana', 'Carla']);
+    await winWith('Carla');
+
+    await openAppList(page, 'Perfis');
+    await expect(button(page, 'Bruno. 1 sessão · 1 partida · 0 vitórias')).toBeVisible();
+    await button(page, 'Ana. 2 sessões · 2 partidas · 1 vitória').click();
+    await expect(visibleText(page, 'Partida livre')).toBeVisible();
+    await expect(visibleText(page, '2 partidas · 1 vitória')).toHaveCount(2);
+  });
 });

@@ -14,7 +14,9 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
+import { loadProfileStats } from '@/db/player-stats-repository';
 import { deleteProfile, getProfile, renameProfile } from '@/db/profiles-repository';
+import { formatStats } from '@/domain/player-stats';
 import { formatSessionCount, profileNameErrorMessage } from '@/domain/profiles';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
@@ -26,6 +28,7 @@ export default function ProfileScreen() {
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [profile] = useState(() => getProfile(db, Number(id)));
+  const [stats] = useState(() => loadProfileStats(db).get(Number(id)));
   const [name, setName] = useState(profile?.name ?? '');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -64,6 +67,27 @@ export default function ProfileScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {`Jogou em ${formatSessionCount(profile.sessionCount)}. O nome nas sessões já criadas não muda.`}
             </ThemedText>
+          </View>
+          {/* RF-18.6: total e cada jogo, do mais jogado para o menos. */}
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <FieldLabel>Estatísticas</FieldLabel>
+            {stats ? (
+              <>
+                <ThemedText type="smallBold">{formatStats(stats)}</ThemedText>
+                {stats.games.map((game) => (
+                  <View key={game.key} style={[styles.game, { borderTopColor: theme.border }]}>
+                    <ThemedText>{game.game}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {formatStats(game)}
+                    </ThemedText>
+                  </View>
+                ))}
+              </>
+            ) : (
+              <ThemedText type="small" themeColor="textSecondary">
+                Nenhuma partida encerrada ainda.
+              </ThemedText>
+            )}
           </View>
           <PrimaryButton
             icon={ACTION_ICONS.excluir}
@@ -111,5 +135,9 @@ const styles = StyleSheet.create({
     padding: Spacing.three,
     borderRadius: Spacing.three,
     gap: Spacing.two,
+  },
+  game: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: Spacing.two,
   },
 });

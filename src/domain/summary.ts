@@ -1,6 +1,6 @@
 /**
  * Resumo ao encerrar a sessão (docs/requisitos/funcionalidades/sessao-e-jogadores.md, RF-01.8): resultado de cada partida
- * e placar geral da sessão. Não gera estatística persistente por jogador (RF-09.2).
+ * e placar geral da sessão. A soma de várias sessões fica em player-stats.ts (RF-18.6).
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
