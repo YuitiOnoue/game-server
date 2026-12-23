@@ -38,6 +38,9 @@ test('timer usa a duração salva e volta pausado à partida (RF-04.6, RF-04.15)
     await button(page, 'Retomar').click();
     await button(page, shortcut).click();
     await expect(visibleText(page, inside).first()).toBeVisible();
+    // "Dados e moeda" também é o texto do atalho na partida: só adianta o relógio depois
+    // que a partida saiu de foco e o timer dela foi desmontado.
+    await expect(page.getByLabel(/^Tempo restante/)).toHaveCount(0);
     await page.clock.fastForward(60_000);
     await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
     await page.goBack();
