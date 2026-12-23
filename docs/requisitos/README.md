@@ -131,6 +131,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | STP-01 a STP-04 | Jogo Stop | [stop.md](jogos/stop.md) | — | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |
 | QSE-01 a QSE-06 | Jogo Quem sou eu? | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 6 | Implementado (em validação) |
+| QSE-07 | Quem sou eu? no modo online | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 8 | Implementado (em validação) |
 | PRO-01 a PRO-05 | Jogo Palavra proibida | [palavra-proibida.md](jogos/palavra-proibida.md) | — | Implementado (em validação) |
 | FRA-01 a FRA-04 | Jogo Adivinhe a frase | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | FRA-05 | Pérolas da partida (Adivinhe a frase) | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |

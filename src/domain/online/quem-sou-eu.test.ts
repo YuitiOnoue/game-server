@@ -1,0 +1,145 @@
+import {
+  createQse,
+  markQseGuessed,
+  passQseTurn,
+  startQseTurns,
+  writeCharacter,
+  type QseState,
+} from '../quem-sou-eu';
+import { lerTelaConvidado } from './lobby';
+import {
+  escondidosNoHost,
+  lerMensagemQse,
+  mensagemQse,
+  podeEscrever,
+  telaQse,
+  todosNoProprioAparelho,
+} from './quem-sou-eu';
+
+const ANA = 1;
+const BIA = 2;
+const CAIO = 3;
+const players = [
+  { id: ANA, name: 'Ana' },
+  { id: BIA, name: 'Bia' },
+  { id: CAIO, name: 'Caio' },
+];
+const novo = (): QseState =>
+  createQse({
+    players,
+    source: 'dicionario',
+    turnSeconds: null,
+    characters: ['Batman', 'Shrek', 'Saci'],
+  });
+
+describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
+  it('nunca envia ao jogador o próprio personagem antes de ele acertar', () => {
+    const jogo = startQseTurns(novo());
+    for (const state of [novo(), jogo, passQseTurn(jogo)]) {
+      for (const { id } of players) {
+        const texto = JSON.stringify(telaQse(state, id));
+        for (const outro of players) {
+          expect(texto.includes(state.characters[outro.id])).toBe(outro.id !== id);
+        }
+      }
+    }
+  });
+
+  it('mostra a vez, a cor e quem já acertou', () => {
+    const state = markQseGuessed(startQseTurns(novo()));
+    expect(telaQse(state, BIA, { [ANA]: 4 })).toEqual({
+      tela: 'quem-sou-eu',
+      nome: 'Bia',
+      fase: {
+        tipo: 'jogo',
+        vez: { id: BIA, name: 'Bia' },
+        minhaVez: true,
+        naRoda: [
+          { jogador: { id: BIA, name: 'Bia' }, personagem: null },
+          { jogador: { id: CAIO, name: 'Caio' }, personagem: 'Saci' },
+        ],
+        acertaram: [
+          {
+            posicao: 1,
+            jogador: { id: ANA, name: 'Ana', cor: 4 },
+            personagem: 'Batman',
+            perdeu: false,
+          },
+        ],
+      },
+    });
+  });
+
+  it('no fim, todos veem a colocação; quem não está no jogo não tem tela', () => {
+    const fim = markQseGuessed(markQseGuessed(startQseTurns(novo())));
+    expect(telaQse(fim, CAIO)?.fase).toMatchObject({
+      tipo: 'fim',
+      colocacao: [{ perdeu: false }, { perdeu: false }, { personagem: 'Saci', perdeu: true }],
+    });
+    expect(telaQse(fim, 99)).toBeNull();
+  });
+
+  it('o convidado lê as telas de todas as fases e recusa as fora do formato', () => {
+    const escrita = createQse({ players, source: 'jogadores', turnSeconds: null });
+    const jogo = startQseTurns(novo());
+    const fim = markQseGuessed(markQseGuessed(jogo));
+    for (const state of [escrita, novo(), jogo, markQseGuessed(jogo), fim]) {
+      for (const { id } of players) {
+        const tela = telaQse(state, id, { [ANA]: 0 });
+        expect(lerTelaConvidado(JSON.parse(JSON.stringify(tela)))).toEqual(tela);
+      }
+    }
+    const tela = { tela: 'quem-sou-eu', nome: 'Bia' };
+    for (const fase of [
+      null,
+      { tipo: 'outra' },
+      { tipo: 'fim', colocacao: [{}] },
+      { tipo: 'escrever', passo: 0, quem: { id: 1, name: 'Ana' } },
+      { tipo: 'jogo', vez: null, minhaVez: false, naRoda: [{ personagem: 'x' }], acertaram: [] },
+    ]) {
+      expect(lerTelaConvidado({ ...tela, fase })).toBeNull();
+    }
+  });
+});
+
+describe('celular do host (QSE-07.2, QSE-07.4)', () => {
+  it('esconde sempre o do host, e o da vez só de quem está sem aparelho', () => {
+    const vezDaBia = passQseTurn(startQseTurns(novo()));
+    expect(escondidosNoHost(vezDaBia, ANA, [BIA])).toEqual([ANA]);
+    expect(escondidosNoHost(vezDaBia, ANA, [CAIO])).toEqual([ANA, BIA]);
+    expect(escondidosNoHost(startQseTurns(novo()), ANA, [])).toEqual([ANA]);
+  });
+
+  it('sabe quando todos acompanham no próprio aparelho', () => {
+    expect(todosNoProprioAparelho(novo(), ANA, [BIA, CAIO])).toBe(true);
+    expect(todosNoProprioAparelho(novo(), ANA, [BIA])).toBe(false);
+  });
+});
+
+describe('escrever no próprio aparelho (QSE-07.3)', () => {
+  it('só quem está escrevendo vê o alvo e pode mandar', () => {
+    const state = createQse({ players, source: 'jogadores', turnSeconds: null });
+    expect(telaQse(state, ANA)?.fase).toMatchObject({ alvo: { name: 'Bia' } });
+    expect(telaQse(state, BIA)?.fase).toMatchObject({ alvo: null, quem: { name: 'Ana' } });
+    expect(podeEscrever(state, ANA, 0)).toBe(true);
+    expect(podeEscrever(state, BIA, 0)).toBe(false);
+    expect(podeEscrever(writeCharacter(state, 'Shrek'), ANA, 0)).toBe(false);
+    expect(podeEscrever(novo(), ANA, 0)).toBe(false);
+  });
+
+  it('confere a mensagem do convidado', () => {
+    expect(lerMensagemQse(mensagemQse(1, '  Saci   Pererê '))).toEqual(
+      mensagemQse(1, 'Saci Pererê'),
+    );
+    for (const ruim of [
+      null,
+      'x',
+      mensagemQse(1, '  '),
+      mensagemQse(-1, 'a'),
+      { acao: 'quem-sou-eu', passo: 0, texto: 3 },
+      { acao: 'outra', passo: 0, texto: 'a' },
+    ]) {
+      expect(lerMensagemQse(ruim)).toBeNull();
+    }
+  });
+});

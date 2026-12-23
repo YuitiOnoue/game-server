@@ -5,6 +5,7 @@ import {
   markQseGuessed,
   nextReveal,
   passQseTurn,
+  startQseTurns,
   pickCharacters,
   writeCharacter,
   type QsePlayer,
@@ -12,10 +13,11 @@ import {
   type QseState,
   type QseTurnSeconds,
 } from '../domain/quem-sou-eu';
+import { podeEscrever } from '../domain/online/quem-sou-eu';
 import type { Random } from '../domain/random';
 import { drawnIds, resetDictionaryCycle } from './dictionary-repository';
 import { dictionaryDraws, dictionaryWords, qseGames } from './schema';
-import { assertSessionOpen } from './open-session';
+import { assertSessionOpen, isSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** "Quem sou eu?" em andamento na sessão, se houver (QSE-06.1). */
@@ -106,6 +108,25 @@ export function writeQseCharacter(db: Database, sessionId: number, text: string)
 /** QSE-03.2: próximo personagem na distribuição. */
 export function nextQseReveal(db: Database, sessionId: number): void {
   update(db, sessionId, nextReveal);
+}
+
+/** QSE-07.4: todos veem os personagens no próprio aparelho; o jogo começa direto. */
+export function startQsePlay(db: Database, sessionId: number): void {
+  update(db, sessionId, startQseTurns);
+}
+
+/** QSE-07.3: personagem escrito no aparelho do convidado. */
+export function writeQseCharacterOnline(
+  db: Database,
+  sessionId: number,
+  playerId: number,
+  step: number,
+  text: string,
+): void {
+  if (!isSessionOpen(db, sessionId)) return;
+  update(db, sessionId, (state) =>
+    podeEscrever(state, playerId, step) ? writeCharacter(state, text) : state,
+  );
 }
 
 /** QSE-04.2 e QSE-04.3: "Não" ou "Errou". */

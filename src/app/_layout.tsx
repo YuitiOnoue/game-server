@@ -10,6 +10,7 @@ import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
+import { useQseOnline } from '@/hooks/use-qse-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
 // Versão web instalável e offline (RF-15.4, RF-15.5).
@@ -60,6 +61,7 @@ export default function RootLayout() {
 
 function HostNavigation() {
   const db = useDatabase();
+  useQseOnline(db);
   usePhraseGameOnline(db);
   useImpostorOnline(db);
   return <Navigation />;
