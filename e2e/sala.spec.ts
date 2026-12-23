@@ -125,6 +125,28 @@ test('convidados sabem quando o host cai e volta (RF-14.9)', async () => {
   expect(await h2.fechou).toBe(FECHAMENTO.encerrada);
 });
 
+test('a jogada do host volta pela sala, na ordem de chegada com as dos convidados (RF-19.3)', async () => {
+  const { codigo, chaveHost } = await abrirSala();
+  const [h] = await host(codigo, chaveHost);
+  const [a, pronto] = await convidado(codigo, CHAVE_A);
+  const aparelho = pronto.aparelho;
+  expect(await h.proxima()).toEqual({ t: 'entrou', aparelho });
+
+  await a.enviar({ t: 'enviar', dados: 1 });
+  expect(await h.proxima()).toEqual({ t: 'de', aparelho, dados: 1 });
+  await h.enviar({ t: 'eco', dados: 2 });
+  expect(await h.proxima()).toEqual({ t: 'eco', dados: 2 });
+
+  // Só o host usa o eco, e o convidado não o recebe.
+  await h.enviar({ t: 'para', aparelho, dados: 3 });
+  expect(await a.proxima()).toEqual({ t: 'dados', dados: 3 });
+  await a.enviar({ t: 'eco', dados: 4 });
+  expect(await a.fechou).toBe(FECHAMENTO.mensagemInvalida);
+
+  await h.enviar({ t: 'fechar' });
+  expect(await h.fechou).toBe(FECHAMENTO.encerrada);
+});
+
 test('a sala confirma a saída de um aparelho sem depender de resposta do host (RF-14.4)', async () => {
   const { codigo, chaveHost } = await abrirSala();
   const [h] = await host(codigo, chaveHost);

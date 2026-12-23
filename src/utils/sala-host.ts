@@ -263,6 +263,14 @@ export class SalaHost {
     this.mandarTelas(this.estado.lobby);
   }
 
+  /**
+   * Jogada do host que disputa a ordem com as dos convidados (RF-19.3): vai até a sala e volta,
+   * e o jogo a recebe em `aoReceber`, com o jogador do host.
+   */
+  enviarComoHost(dados: unknown): void {
+    this.mandar({ t: 'eco', dados });
+  }
+
   /** Volta a conectar na hora (o app voltou ao primeiro plano). */
   reconectarAgora(): void {
     if (this.estado.fase !== 'aberta' || this.estado.conexao !== 'reconectando' || this.ws) return;
@@ -323,6 +331,9 @@ export class SalaHost {
       case 'saiu':
         this.mudarLobby(saiu(lobby, mensagem.aparelho));
         return;
+      case 'eco':
+        this.entregar(this.estado.hostId, mensagem.dados);
+        return;
       case 'de': {
         const acao = lerAcaoConvidado(mensagem.dados);
         if (acao) {
@@ -366,10 +377,14 @@ export class SalaHost {
         // Resposta do jogo (ex.: voto): só de aparelho ligado a um jogador.
         const jogador = lobby.ligacoes[mensagem.aparelho];
         if (jogador === undefined) return;
-        for (const jogo of this.jogos.values()) jogo.aoReceber?.(jogador, mensagem.dados);
+        this.entregar(jogador, mensagem.dados);
         return;
       }
     }
+  }
+
+  private entregar(jogador: number, dados: unknown): void {
+    for (const jogo of this.jogos.values()) jogo.aoReceber?.(jogador, dados);
   }
 
   /** Troca o lobby e manda a tela de cada aparelho conectado (RF-14.8). */

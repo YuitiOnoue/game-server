@@ -181,6 +181,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
+      | '/sessao/[id]/campainha-online'
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/campainha'
       | '/sessao/[id]/stop'
@@ -360,6 +361,14 @@ export default function SessionMenuScreen() {
               icon={UTILITY_ICONS.campainha}
               onPress={() => goTo('/sessao/[id]/campainha')}
             />
+            {/* RF-19.1: cada jogador no próprio aparelho, só com a sala aberta. */}
+            {salaAberta && (
+              <PrimaryButton
+                label="Campainha online"
+                icon={ACTION_ICONS.salaOnline}
+                onPress={() => goTo('/sessao/[id]/campainha-online')}
+              />
+            )}
             <PrimaryButton
               label="Palavras"
               icon={UTILITY_ICONS.palavras}

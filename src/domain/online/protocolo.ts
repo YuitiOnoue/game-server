@@ -58,6 +58,8 @@ export type MensagemParaSala =
   | { t: 'para'; aparelho: string; dados: unknown }
   | { t: 'desligar'; aparelho: string }
   | { t: 'fechar' }
+  /** Jogada do próprio host: volta para ele na ordem em que a sala a recebeu (RF-19.3). */
+  | { t: 'eco'; dados: unknown }
   | { t: 'sair' }
   | { t: 'enviar'; dados: unknown };
 
@@ -68,6 +70,7 @@ export type MensagemDaSala =
   | { t: 'entrou'; aparelho: string }
   | { t: 'saiu'; aparelho: string }
   | { t: 'de'; aparelho: string; dados: unknown }
+  | { t: 'eco'; dados: unknown }
   | { t: 'dados'; dados: unknown }
   | { t: 'host'; conectado: boolean };
 
@@ -77,7 +80,7 @@ export type Papel = 'novo' | 'host' | 'convidado';
 /** Mensagens que cada papel pode mandar. */
 const PERMITIDAS: Record<Papel, readonly MensagemParaSala['t'][]> = {
   novo: ['ola-host', 'ola-convidado'],
-  host: ['para', 'desligar', 'fechar'],
+  host: ['para', 'desligar', 'fechar', 'eco'],
   convidado: ['enviar', 'sair'],
 };
 
@@ -166,6 +169,7 @@ export function lerMensagemParaSala(texto: string, papel: Papel): MensagemParaSa
     case 'sair':
       return { t: tipo };
     case 'enviar':
+    case 'eco':
       return 'dados' in m ? { t: tipo, dados: m.dados } : null;
     default:
       return null;
@@ -199,6 +203,7 @@ export function lerMensagemDaSala(texto: string): MensagemDaSala | null {
         ? { t: m.t, aparelho: m.aparelho, dados: m.dados }
         : null;
     case 'dados':
+    case 'eco':
       return 'dados' in m ? { t: m.t, dados: m.dados } : null;
     case 'host':
       return typeof m.conectado === 'boolean' ? { t: m.t, conectado: m.conectado } : null;
