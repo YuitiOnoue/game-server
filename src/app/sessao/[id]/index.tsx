@@ -325,7 +325,7 @@ export default function SessionMenuScreen() {
               icon={UTILITY_ICONS.palavras}
               onPress={() => goTo('/sessao/[id]/palavras')}
             />
-            {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
+            {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1, RF-18.4). */}
             <View style={styles.sectionLabel}>
               <FieldLabel>Listas do app</FieldLabel>
             </View>
@@ -340,6 +340,12 @@ export default function SessionMenuScreen() {
               icon="book-open-variant"
               variant="secondary"
               onPress={() => router.push('/dicionario')}
+            />
+            <PrimaryButton
+              label="Perfis"
+              icon="card-account-details-outline"
+              variant="secondary"
+              onPress={() => router.push('/perfis')}
             />
           </View>
         )}
