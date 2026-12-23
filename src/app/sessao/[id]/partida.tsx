@@ -1,4 +1,11 @@
-import { router, Stack, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import {
+  Redirect,
+  router,
+  Stack,
+  useIsFocused,
+  useLocalSearchParams,
+  useNavigation,
+} from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -101,6 +108,17 @@ export default function MatchScreen() {
 
   if (!row || row.sessionId !== sessionId || !state) {
     return <NotFound message="Partida não encontrada." />;
+  }
+  // PRO-01.5: a partida de Palavra proibida continua na tela do jogo.
+  if (state.proibida) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/sessao/[id]/palavra-proibida',
+          params: { id: String(sessionId), matchId: String(matchId) },
+        }}
+      />
+    );
   }
 
   const names: Record<number, string> = { ...state.departed };

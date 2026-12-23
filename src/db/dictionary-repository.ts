@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, ne } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm';
 
 import { cleanEntry, pickWord, planAdd, type DictionaryEntry } from '../domain/dictionary';
 import { DICTIONARY_SEED } from '../domain/dictionary-seed';
@@ -89,12 +89,15 @@ export type WordFilter = {
   category: string | null;
   /** Só palavras com dica (o Impostor exige dica, RF-08.6). */
   requireHint?: boolean;
+  /** Só palavras com proibidas (PRO-01.2). */
+  requireForbidden?: boolean;
 };
 
-function wordFilter({ category, requireHint }: WordFilter) {
+function wordFilter({ category, requireHint, requireForbidden }: WordFilter) {
   return and(
     category == null ? undefined : eq(dictionaryWords.category, category),
     requireHint ? and(isNotNull(dictionaryWords.hint), ne(dictionaryWords.hint, '')) : undefined,
+    requireForbidden ? sql`json_array_length(${dictionaryWords.forbidden}) > 0` : undefined,
   );
 }
 

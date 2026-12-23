@@ -43,6 +43,7 @@ import {
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
+import { MIN_FORBIDDEN_PLAYERS } from '@/domain/palavra-proibida';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
@@ -175,6 +176,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/quem-sou-eu'
+      | '/sessao/[id]/palavra-proibida'
       | '/sessao/[id]/partidas'
       | '/sessao/[id]/sala',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
@@ -224,7 +226,9 @@ export default function SessionMenuScreen() {
                   icon="play-circle-outline"
                   onPress={() =>
                     router.push({
-                      pathname: '/sessao/[id]/partida',
+                      pathname: match.state.proibida
+                        ? '/sessao/[id]/palavra-proibida'
+                        : '/sessao/[id]/partida',
                       params: { id: String(sessionId), matchId: String(match.id) },
                     })
                   }
@@ -277,6 +281,15 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
                 />
               )}
+              {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}
+              {players.length >= MIN_FORBIDDEN_PLAYERS &&
+                !activeMatches.some((match) => match.state.proibida) && (
+                  <PrimaryButton
+                    label="Palavra proibida"
+                    icon="message-off-outline"
+                    onPress={() => goTo('/sessao/[id]/palavra-proibida')}
+                  />
+                )}
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
               <PrimaryButton
                 label="Sortear personagens"
