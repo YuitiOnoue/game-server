@@ -41,6 +41,48 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
   });
 
+  test('abrir e voltar não grava no banco nem reserva memória a cada consulta (RF-06.9)', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const counts = { reads: 0, writes: 0, buffers: 0 };
+      Object.assign(window, { dbCounts: counts });
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+        const source = (args[0] as { data?: { source?: string } }).data?.source ?? '';
+        if (/^select/i.test(source)) counts.reads++;
+        if (/^(insert|update|delete)/i.test(source)) counts.writes++;
+        return post.apply(this, args as Parameters<typeof post>);
+      };
+      window.SharedArrayBuffer = new Proxy(window.SharedArrayBuffer, {
+        construct(target, args) {
+          counts.buffers++;
+          return Reflect.construct(target, args);
+        },
+      });
+    });
+    const counts = () =>
+      page.evaluate(
+        () =>
+          (window as unknown as { dbCounts: { reads: number; writes: number; buffers: number } })
+            .dbCounts,
+      );
+
+    for (let i = 0; i < 3; i++) {
+      await page.goBack();
+      await button(page, 'Dados e moeda').click();
+      await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
+    }
+    const opened = await counts();
+    expect(opened.reads).toBeGreaterThan(0);
+    expect(opened).toMatchObject({ writes: 0, buffers: 0 });
+
+    // Mudar a seleção continua gravando.
+    await add(page, 'd6');
+    await expect(visibleText(page, '1×d6')).toBeVisible();
+    expect((await counts()).writes).toBe(1);
+  });
+
   test('combina tipos, mostra cada valor e a soma, e mantém a seleção', async ({ page }) => {
     await expect(button(page, 'Jogar')).toBeDisabled();
     await add(page, 'd20');

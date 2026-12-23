@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
@@ -50,19 +50,20 @@ function describeDie(die: DieType): string {
 
 /**
  * Campos "De" e "Até" do dado "Número" (RF-06.13). O intervalo é salvo na sessão
- * assim que os dois valores são inteiros válidos; "De" maior que "Até" é aceito.
+ * a cada mudança em que os dois valores são inteiros válidos; "De" maior que "Até" é aceito.
  */
 function NumberRangeFields({ db, sessionId }: { db: AppDatabase; sessionId: number }) {
   const theme = useTheme();
   const [initial] = useState(() => getNumberRange(db, sessionId));
   const [from, setFrom] = useState(String(initial.min));
   const [to, setTo] = useState(String(initial.max));
-  const min = parseRangeBound(from);
-  const max = parseRangeBound(to);
 
-  useEffect(() => {
+  // Grava só quando a pessoa muda um campo: abrir a tela não escreve no banco (RF-06.9).
+  const save = (nextFrom: string, nextTo: string) => {
+    const min = parseRangeBound(nextFrom);
+    const max = parseRangeBound(nextTo);
     if (min !== null && max !== null) saveNumberRange(db, sessionId, { min, max });
-  }, [db, sessionId, min, max]);
+  };
 
   const field = (label: string, value: string, onChange: (text: string) => void) => (
     <View style={styles.rangeField}>
@@ -84,8 +85,14 @@ function NumberRangeFields({ db, sessionId }: { db: AppDatabase; sessionId: numb
 
   return (
     <View style={styles.rangeRow}>
-      {field('De', from, setFrom)}
-      {field('Até', to, setTo)}
+      {field('De', from, (text) => {
+        setFrom(text);
+        save(text, to);
+      })}
+      {field('Até', to, (text) => {
+        setTo(text);
+        save(from, text);
+      })}
     </View>
   );
 }
@@ -108,12 +115,14 @@ export default function DiceScreen() {
   const selection = sanitizeSelection(rawSelection, dice);
   const count = selectedDiceCount(selection);
 
-  useEffect(() => {
-    saveDiceSelection(db, sessionId, rawSelection);
-  }, [db, sessionId, rawSelection]);
+  // Grava só quando a pessoa muda a seleção: abrir a tela não escreve no banco (RF-06.9).
+  const changeSelection = (next: DiceSelection) => {
+    setRawSelection(next);
+    saveDiceSelection(db, sessionId, next);
+  };
 
   const setCount = (key: string, value: number) =>
-    setRawSelection(sanitizeSelection({ ...selection, [key]: value }, dice));
+    changeSelection(sanitizeSelection({ ...selection, [key]: value }, dice));
 
   const play = () => {
     const rollId = saveRoll(db, sessionId, rollDice(selection, dice));
@@ -223,7 +232,7 @@ export default function DiceScreen() {
               icon={ACTION_ICONS.zerar}
               variant="warning"
               size="medium"
-              onPress={() => setRawSelection({})}
+              onPress={() => changeSelection({})}
             />
           )}
         </View>
