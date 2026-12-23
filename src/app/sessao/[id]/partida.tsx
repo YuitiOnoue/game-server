@@ -91,6 +91,9 @@ export default function MatchScreen() {
   // Desfazer uma passagem de vez faz a vez voltar: não pede para passar o celular de novo.
   if (turnNumber < seenTurn) setSeenTurn(turnNumber);
 
+  // RF-04.15: tempo que faltava ao abrir outra tela, só para a mesma vez e a mesma duração.
+  const [pausedTimer, setPausedTimer] = useState<{ key: string; leftMs: number } | null>(null);
+
   const [dialog, setDialog] = useState<Dialog>(null);
   const [editing, setEditing] = useState<ScoreKey | null>(null);
   const [editValue, setEditValue] = useState('');
@@ -140,6 +143,8 @@ export default function MatchScreen() {
     if (hitKey !== null || lastOfRound) setDialog('pass');
     else act({ type: 'pass' });
   };
+
+  const timerKey = `${turnNumber}:${config.timer?.seconds}`;
 
   const finishOrTieBreak = () => {
     if (tied) setDialog('tieBreak');
@@ -272,12 +277,18 @@ export default function MatchScreen() {
                 Sentido: {turns.direction === 1 ? 'normal' : 'invertido'}
               </ThemedText>
             )}
-            {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular". */}
+            {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular".
+                Com outra tela em foco, sai da tela e volta pausado (RF-04.15). */}
             {focused && config.timer && !showHandoff && (
               <CountdownTimer
-                key={`${turnNumber}:${config.timer.seconds}`}
+                key={timerKey}
                 seconds={config.timer.seconds}
                 alert={config.timer.alert}
+                savedLeftMs={pausedTimer?.key === timerKey ? pausedTimer.leftMs : null}
+                onSave={(leftMs) =>
+                  // Em foco, o timer só sai porque a vez mudou: não há o que retomar.
+                  setPausedTimer(navigation.isFocused() ? null : { key: timerKey, leftMs })
+                }
                 onExpire={
                   config.timer.onExpire === 'pass' && !passing
                     ? () => {
