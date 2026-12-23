@@ -170,6 +170,7 @@ Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" �
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
 [Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase) ──► "Aguardando o host"
 [Sala do convidado] ──► "Aguardando o host" (host caiu) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
+[Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
 [Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
 ```
 

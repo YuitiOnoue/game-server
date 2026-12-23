@@ -40,7 +40,9 @@ import { SalaTimers } from './sala-timers';
  */
 export type JogoOnline = {
   telaDe: (jogador: number) => TelaConvidado | null;
-  aoReceber: (jogador: number, dados: unknown) => void;
+  aoReceber?: (jogador: number, dados: unknown) => void;
+  /** Projeções públicas aparecem depois das ações, com a partida aberta antes do placar acumulado. */
+  leitura?: 'partida' | 'placar';
   /** Jogos que ocupam o aparelho a partida toda têm precedência sobre avisos de outros jogos. */
   prioritario?: boolean;
 };
@@ -364,7 +366,7 @@ export class SalaHost {
         // Resposta do jogo (ex.: voto): só de aparelho ligado a um jogador.
         const jogador = lobby.ligacoes[mensagem.aparelho];
         if (jogador === undefined) return;
-        for (const jogo of this.jogos.values()) jogo.aoReceber(jogador, mensagem.dados);
+        for (const jogo of this.jogos.values()) jogo.aoReceber?.(jogador, mensagem.dados);
         return;
       }
     }
@@ -401,12 +403,17 @@ export class SalaHost {
 
   private telaDoJogo(jogador: number): TelaConvidado | null {
     let primeiraTela: TelaConvidado | null = null;
+    let partida: TelaConvidado | null = null;
+    let placar: TelaConvidado | null = null;
     for (const jogo of this.jogos.values()) {
       const tela = jogo.telaDe(jogador);
-      if (tela && jogo.prioritario) return tela;
-      primeiraTela ??= tela;
+      if (!tela) continue;
+      if (jogo.prioritario) return tela;
+      if (jogo.leitura === 'partida') partida ??= tela;
+      else if (jogo.leitura === 'placar') placar ??= tela;
+      else primeiraTela ??= tela;
     }
-    return primeiraTela;
+    return primeiraTela ?? partida ?? placar;
   }
 
   private mandar(mensagem: MensagemParaSala): void {
