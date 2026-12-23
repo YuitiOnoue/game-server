@@ -1,6 +1,6 @@
-import type { Browser, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, type NewContext } from './fixtures';
 import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
@@ -8,8 +8,8 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
-async function join(browser: Browser, baseURL: string, code: string, name: string) {
-  const context = await browser.newContext({ baseURL });
+async function join(newContext: NewContext, baseURL: string, code: string, name: string) {
+  const context = await newContext({ baseURL });
   const page = await context.newPage();
   await page.goto(`/s/${code}`);
   await page.getByRole('textbox', { name: 'Seu nome' }).fill(name);
@@ -32,7 +32,7 @@ async function vote(first: Page, second: Page, firstPhrase: string, secondPhrase
 
 test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opções de rodada', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
   test.setTimeout(110_000);
@@ -48,7 +48,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
   await button(page, 'Abrir sala').click();
   const code = await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent();
 
-  const bruno = await join(browser, baseURL!, code!, 'Bruno');
+  const bruno = await join(newContext, baseURL!, code!, 'Bruno');
   try {
     await page.goBack();
     await openMenuTab(page, 'Jogar');
@@ -56,7 +56,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
     await page.getByRole('radio', { name: 'Adivinhe a frase', exact: true }).click();
     await expect(button(page, 'Começar Adivinhe a frase')).toBeDisabled();
 
-    const carla = await join(browser, baseURL!, code!, 'Carla');
+    const carla = await join(newContext, baseURL!, code!, 'Carla');
     try {
       await button(page, 'Começar Adivinhe a frase').click();
       await expect(page.getByText('O grupo está escolhendo a sua frase')).toBeVisible();
