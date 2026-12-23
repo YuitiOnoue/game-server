@@ -59,6 +59,8 @@ describe('configuração compartilhada da partida (RF-10.4, RF-10.5, RF-10.11)',
     expect(matchFormSnapshot({ ...old, shortcuts: ['palavras', 'dados'] })).toEqual(
       matchFormSnapshot(old),
     );
+    expect(matchFormSnapshot({ ...old, shortcuts: ['dados'] })).not.toEqual(matchFormSnapshot(old));
+    expect(matchFormSnapshot({ ...old, turnUnit: 'team' })).not.toEqual(matchFormSnapshot(old));
     const reloaded = formFromConfig(configFromForm(old), order);
     expect(matchFormSnapshot(reloaded)).toEqual(matchFormSnapshot(old));
     expect(matchFormSnapshot({ ...old, adjustOnClose: true })).not.toEqual(matchFormSnapshot(old));
