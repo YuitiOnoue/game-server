@@ -34,6 +34,14 @@ const SKIP_DIRS = new Set([
 const errors = [];
 const rel = (p) => relative(ROOT, p);
 const fail = (file, msg) => errors.push(`${rel(file)}: ${msg}`);
+const linkPattern = /\]\(([^)\s]+)\)/g;
+
+function localLink(file, href) {
+  if (/^[a-z]+:/i.test(href)) return null; // http:, mailto:…
+  const [path, anchor] = href.split('#');
+  const target = path ? resolve(dirname(file), decodeURIComponent(path)) : file;
+  return { target, anchor };
+}
 
 function walk(dir, filter, out = []) {
   for (const name of readdirSync(dir)) {
@@ -87,11 +95,10 @@ const reqFiles = mdFiles.filter((p) => p.startsWith(REQ_DIR));
 // 1. Links e âncoras.
 for (const file of mdFiles) {
   for (const { n, line } of proseLines(readFileSync(file, 'utf8'))) {
-    for (const m of line.matchAll(/\]\(([^)\s]+)\)/g)) {
-      const href = m[1];
-      if (/^[a-z]+:/i.test(href)) continue; // http:, mailto:…
-      const [path, anchor] = href.split('#');
-      const target = path ? resolve(dirname(file), decodeURIComponent(path)) : file;
+    for (const [, href] of line.matchAll(linkPattern)) {
+      const link = localLink(file, href);
+      if (!link) continue;
+      const { target, anchor } = link;
       if (!existsSync(target)) {
         fail(file, `linha ${n}: link quebrado "${href}"`);
         continue;
@@ -155,7 +162,8 @@ const linkedFiles = new Set();
 const explicitLines = new Map();
 const rangeRe = new RegExp(String.raw`^(${ID}) a (${ID})$`);
 const rowRe = new RegExp(String.raw`^${ID}$`);
-for (const [offset, line] of registryText.slice(headingEnd).split('\n').entries()) {
+for (const [offset, rawLine] of registryText.slice(headingEnd).split('\n').entries()) {
+  const line = rawLine.replace(/^ {1,3}(?=\|)/, '');
   if (!line.startsWith('|') || /^\|\s*(ID|---)/.test(line)) continue;
   const lineNumber = firstLine + offset;
   const [idCell, , fileCell, , status] = line
@@ -165,9 +173,11 @@ for (const [offset, line] of registryText.slice(headingEnd).split('\n').entries(
   if (!STATUSES.includes(status)) {
     fail(REGISTRY, `linha ${lineNumber}: status "${status}" inválido em "${idCell}"`);
   }
-  const files = new Set(
-    [...(fileCell ?? '').matchAll(/\]\(([^)#]+)/g)].map((m) => resolve(REQ_DIR, m[1])),
-  );
+  const files = new Set();
+  for (const [, href] of (fileCell ?? '').matchAll(linkPattern)) {
+    const link = localLink(REGISTRY, href);
+    if (link) files.add(link.target);
+  }
   const range = rangeRe.exec(idCell);
   let ids;
   if (range) {

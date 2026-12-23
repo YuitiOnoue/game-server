@@ -37,6 +37,14 @@ test('aceita uma faixa com linha individual e links ancorados', (t) => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test('aceita um caminho relativo codificado com âncora', (t) => {
+  const result = run(t, (dir) => {
+    const file = join(dir, index);
+    writeFileSync(file, readFileSync(file, 'utf8').replace('a.md#rf-01', '%61.md#rf-01'));
+  });
+  assert.equal(result.status, 0, result.stderr);
+});
+
 for (const file of ['worker/sala.ts', 'scripts/web/sw.js']) {
   test(`acusa ID inexistente em ${file}`, (t) => {
     const result = run(t, (dir) => writeFileSync(join(dir, file), '// RF-99.999'));
@@ -46,15 +54,17 @@ for (const file of ['worker/sala.ts', 'scripts/web/sw.js']) {
   });
 }
 
-test('acusa as duas posições de uma linha explícita duplicada', (t) => {
-  const result = run(t, (dir) => {
-    const file = join(dir, index);
-    const text = readFileSync(file, 'utf8');
-    writeFileSync(file, text + '\n' + text.split('\n')[5]);
+for (const spaces of [0, 1, 3]) {
+  test(`acusa as duas posições de uma linha duplicada com recuo de ${spaces}`, (t) => {
+    const result = run(t, (dir) => {
+      const file = join(dir, index);
+      const text = readFileSync(file, 'utf8');
+      writeFileSync(file, text + '\n' + ' '.repeat(spaces) + text.split('\n')[5]);
+    });
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, /linha 8: RF-01 repete a linha 6/);
   });
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /linha 8: RF-01 repete a linha 6/);
-});
+}
 
 test('acusa link válido que aponta para a definição de outro requisito', (t) => {
   const result = run(t, (dir) => {
