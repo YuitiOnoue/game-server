@@ -168,6 +168,7 @@ const impostorState: Check = (value) =>
     round: int,
     eliminated: ints,
     guessingId: nullable(int),
+    pendingGuess: optional(shape({ playerId: int, text: nullable(str) })),
     starterId: nullable(int),
     notice: nullable(
       shape({ via: oneOf('vote', 'guess'), playerId: nullable(int), wasImpostor: bool }),
@@ -247,6 +248,19 @@ const presetConfig: Check = (value) => {
 const timeControl = shape({ baseSeconds: int, incrementSeconds: int });
 const phrase = shape({ authorId: int, text: str });
 const phraseVote = shape({ voterId: int, option: int });
+const phrasePlayers = array(shape({ id: int, name: str }));
+const phrasePearls = array(
+  shape({
+    turnId: int,
+    turnName: str,
+    authorId: int,
+    authorName: str,
+    text: str,
+    votes: int,
+    elapsedMs: num,
+    guessed: bool,
+  }),
+);
 const phrasePhase: Check = (value) => {
   if (!isPlainObject(value)) return false;
   switch (value.kind) {
@@ -349,13 +363,15 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
   qse_games: { state: qseState, previous: qseState },
   phrase_games: {
     state: shape({
-      players: array(shape({ id: int, name: str })),
+      players: phrasePlayers,
       hostId: int,
       turn: int,
       leftovers: record(array(phrase)),
       phase: phrasePhase,
+      pearls: optional(phrasePearls),
     }),
   },
+  phrase_results: { players: phrasePlayers, pearls: phrasePearls },
 };
 
 export function hasBackupJsonValidator(table: string, key: string): boolean {

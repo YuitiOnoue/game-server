@@ -35,7 +35,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
   newContext,
   baseURL,
 }) => {
-  test.setTimeout(110_000);
+  test.setTimeout(130_000);
   await openHome(page);
   await createSession(page, 'Frases', ['Ana']);
   await button(page, 'Nova partida').click();
@@ -127,7 +127,30 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
         .getByRole('alert', { name: 'Encerrar partida?' })
         .getByRole('button', { name: 'Encerrar' })
         .click();
+
+      // FRA-05: todos veem as pérolas até o host voltar ao menu.
+      for (const device of [page, bruno, carla]) {
+        await expect(device.getByLabel(/^Acerto mais rápido: \w+, \d+:\d\d$/)).toBeVisible();
+        await expect(device.getByLabel(/^Acerto mais demorado: \w+, \d+:\d\d$/)).toBeVisible();
+        await expect(device.getByLabel(/Vez de \w+\. Escrita por \w+\./)).toHaveCount(6);
+        await expect(
+          device.getByLabel(/Vez de Bruno\. Escrita por \w+\. 1 voto\. Não acertou\.$/),
+        ).toHaveCount(1);
+        await expect(device.getByLabel(/Sem votação\. Acertou em \d+:\d\d\.$/)).toHaveCount(3);
+      }
+      await page.reload();
+      await expect(page.getByLabel(/^Acerto mais rápido:/)).toBeVisible();
+      await expect(bruno.getByLabel(/^Acerto mais rápido:/)).toBeVisible();
+      await button(page, 'Voltar ao menu').click();
       await expect(button(page, 'Nova partida')).toBeVisible();
+      await expect(bruno.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
+
+      // RF-09.5: a mesma tela abre pelo histórico, só no celular do host.
+      await openMenuTab(page, 'Sessão');
+      await button(page, 'Histórico de partidas').click();
+      await page.getByRole('button', { name: /^Adivinhe a frase, .*5 de 6 frases/ }).click();
+      await expect(page.getByLabel(/Vez de \w+\. Escrita por \w+\./)).toHaveCount(6);
+      await expect(button(page, 'Voltar ao menu')).toHaveCount(0);
       await expect(bruno.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
     } finally {
       await carla.context().close();

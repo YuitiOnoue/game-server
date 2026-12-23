@@ -1,4 +1,11 @@
-import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import {
+  Redirect,
+  router,
+  Stack,
+  useIsFocused,
+  useLocalSearchParams,
+  useNavigation,
+} from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -69,6 +76,8 @@ const shortcutLabel = (shortcut: UtilityShortcut) =>
 export default function MatchScreen() {
   const theme = useTheme();
   const db = useDatabase();
+  const focused = useIsFocused();
+  const navigation = useNavigation();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
   const sessionId = Number(id);
   const matchId = Number(rawMatchId);
@@ -88,6 +97,9 @@ export default function MatchScreen() {
   const [seenTurn, setSeenTurn] = useState(turnNumber);
   // Desfazer uma passagem de vez faz a vez voltar: não pede para passar o celular de novo.
   if (turnNumber < seenTurn) setSeenTurn(turnNumber);
+
+  // RF-04.15: tempo que faltava ao abrir outra tela, só para a mesma vez e a mesma duração.
+  const [pausedTimer, setPausedTimer] = useState<{ key: string; leftMs: number } | null>(null);
 
   const [dialog, setDialog] = useState<Dialog>(null);
   const [editing, setEditing] = useState<ScoreKey | null>(null);
@@ -158,6 +170,8 @@ export default function MatchScreen() {
     if (hitKey !== null || lastOfRound) setDialog('pass');
     else act({ type: 'pass' });
   };
+
+  const timerKey = `${turnNumber}:${config.timer?.seconds}`;
 
   const finishOrTieBreak = () => {
     if (tied) setDialog('tieBreak');
@@ -290,13 +304,25 @@ export default function MatchScreen() {
                 Sentido: {turns.direction === 1 ? 'normal' : 'invertido'}
               </ThemedText>
             )}
-            {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular". */}
-            {config.timer && !showHandoff && (
+            {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular".
+                Com outra tela em foco, sai da tela e volta pausado (RF-04.15). */}
+            {focused && config.timer && !showHandoff && (
               <CountdownTimer
-                key={turnNumber}
+                key={timerKey}
                 seconds={config.timer.seconds}
                 alert={config.timer.alert}
-                onExpire={config.timer.onExpire === 'pass' && !passing ? requestPass : undefined}
+                savedLeftMs={pausedTimer?.key === timerKey ? pausedTimer.leftMs : null}
+                onSave={(leftMs) =>
+                  // Em foco, o timer só sai porque a vez mudou: não há o que retomar.
+                  setPausedTimer(navigation.isFocused() ? null : { key: timerKey, leftMs })
+                }
+                onExpire={
+                  config.timer.onExpire === 'pass' && !passing
+                    ? () => {
+                        if (navigation.isFocused()) requestPass();
+                      }
+                    : undefined
+                }
                 deferExpire={dialog !== null || editing !== null || !!victory}
               />
             )}

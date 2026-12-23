@@ -1,12 +1,21 @@
 import {
   createPhraseGame,
+  pearlHighlights,
   PHRASE_REVEAL_MS,
   phrasePlayerOnTurn,
   playPhraseGame,
   type PhraseAction,
   type PhraseGame,
+  type PhrasePearl,
 } from './adivinhe-a-frase';
-import { phraseView, readPhraseMessage } from './online/adivinhe-a-frase';
+import {
+  fitPearlsView,
+  MAX_PEARLS_BYTES,
+  pearlsView,
+  phraseView,
+  readPhraseMessage,
+} from './online/adivinhe-a-frase';
+import { lerTelaConvidado } from './online/lobby';
 
 const people = [
   { id: 1, name: 'Ana' },
@@ -138,4 +147,81 @@ test('FRA-02.3: a cédula só expõe os textos anônimos e identifica a própria
       action: { kind: 'write', text: 'x'.repeat(161) },
     }),
   ).toBeNull();
+});
+
+const pearl = (changes: Partial<PhrasePearl> = {}): PhrasePearl => ({
+  turnId: 1,
+  turnName: 'Ana',
+  authorId: 2,
+  authorName: 'Bruno',
+  text: 'Bora lá',
+  votes: 1,
+  elapsedMs: 1000,
+  guessed: true,
+  ...changes,
+});
+
+test('FRA-05.1: guarda só a frase vencedora de cada vez revelada, com autor, votos e tempo', () => {
+  const guessing = voteOnTurn(game(), 'Opção A', 'Opção B', 1000);
+  expect(guessing.pearls).toBeUndefined();
+  const revealed = play(guessing, 3, { kind: 'answer', guessed: false }, 4000);
+  expect(revealed.pearls).toEqual([
+    {
+      turnId: 1,
+      turnName: 'Ana',
+      authorId: 3,
+      authorName: 'Carla',
+      text: 'Opção B',
+      votes: 1,
+      elapsedMs: 3000,
+      guessed: false,
+    },
+  ]);
+  const next = play(revealed, 1, { kind: 'advance' }, 4000 + PHRASE_REVEAL_MS);
+  const again = play(
+    voteOnTurn(next, 'C', 'D', 10_000),
+    1,
+    { kind: 'answer', guessed: true },
+    12_000,
+  );
+  expect(again.pearls).toMatchObject([{ guessed: false }, { turnId: 2, guessed: true }]);
+});
+
+test('FRA-05.2: mais rápido e mais demorado contam só os acertos', () => {
+  const quick = pearl({ elapsedMs: 2000 });
+  const slow = pearl({ elapsedMs: 9000 });
+  const gaveUp = [
+    pearl({ elapsedMs: 100, guessed: false }),
+    pearl({ elapsedMs: 99_000, guessed: false }),
+  ];
+  expect(pearlHighlights([slow, ...gaveUp, quick])).toEqual({ fastest: quick, slowest: slow });
+  expect(pearlHighlights([quick, ...gaveUp])).toEqual({ fastest: quick, slowest: null });
+  expect(pearlHighlights(gaveUp)).toEqual({ fastest: null, slowest: null });
+});
+
+test('FRA-05.1: o convidado lê a tela do host e recusa dados inválidos', () => {
+  const view = pearlsView([pearl(), pearl({ guessed: false })], { 1: 4 });
+  expect(view.pearls[0]).toMatchObject({
+    turn: { name: 'Ana', cor: 4 },
+    author: { name: 'Bruno' },
+  });
+  const sent = JSON.parse(JSON.stringify(view));
+  expect(lerTelaConvidado(sent)).toEqual(view);
+  expect(lerTelaConvidado({ ...sent, pearls: [{ text: 'x' }] })).toBeNull();
+  expect(lerTelaConvidado({ ...sent, fastest: 'Ana' })).toBeNull();
+});
+
+test('FRA-05.1: numa partida longa, a mensagem da sala leva as últimas frases que cabem', () => {
+  const short = pearlsView([pearl()], {});
+  expect(fitPearlsView(short)).toBe(short);
+  const long = pearlsView(
+    Array.from({ length: 80 }, (_, votes) => pearl({ votes, text: '😀'.repeat(80) })),
+    {},
+  );
+  const fitted = fitPearlsView(long);
+  expect(Buffer.byteLength(JSON.stringify(fitted))).toBeLessThanOrEqual(MAX_PEARLS_BYTES + 10);
+  expect(fitted.pearls.length).toBeGreaterThan(10);
+  expect(fitted.omitted + fitted.pearls.length).toBe(80);
+  expect(fitted.pearls.at(-1)?.votes).toBe(79);
+  expect(fitted.fastest).toEqual(long.fastest);
 });

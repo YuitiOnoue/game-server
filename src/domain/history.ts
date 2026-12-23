@@ -4,6 +4,7 @@
  * TypeScript puro: sem dependência de React Native ou do banco.
  */
 
+import { ADIVINHE_A_FRASE, pearlHighlights, type PhrasePearl } from './adivinhe-a-frase';
 import { gameLabel, outcomeText, type ExternalResult } from './external-result';
 import type { FodinhaFinalLives } from './fodinha';
 import { winnersOf, winReasonText, type ImpostorGame } from './impostor';
@@ -12,14 +13,19 @@ import { ordinal } from './placement';
 import { externalOutcomeParts, matchOutcome, STOPPED_TEXT } from './summary';
 import { teamName, type PlayerId } from './teams';
 import { playerKey, teamKey } from './scoring';
-import { joinParticipantText, type ParticipantText } from './participant-text';
+import {
+  joinParticipantText,
+  participantTextValue,
+  type ParticipantText,
+} from './participant-text';
+import { formatSeconds } from './timer';
 
 /** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Nova partida). */
 export const FREE_MATCH_LABEL = 'Partida livre';
 export const IMPOSTOR_LABEL = 'Impostor';
 export const FODINHA_LABEL = 'Fodinha';
 
-export type HistoryKind = 'match' | 'impostor' | 'fodinha' | 'external';
+export type HistoryKind = 'match' | 'impostor' | 'fodinha' | 'external' | 'phrase';
 
 export type HistoryEntry = {
   /** Único na lista, ex.: "match-12". */
@@ -39,6 +45,8 @@ export type HistoryEntry = {
   details: string[];
   /** Nomes de quem jogou, na ordem da partida. */
   participants: string[];
+  /** Resultado de Adivinhe a frase que abre "Pérolas da partida" (RF-09.5). */
+  pearlsId?: number;
 };
 
 type Origin = { id: number; sessionId: number; at: Date };
@@ -248,6 +256,37 @@ export function fodinhaHistoryEntry(
 }
 
 const livesText = (lives: number) => (Math.abs(lives) === 1 ? `${lives} vida` : `${lives} vidas`);
+
+/** Adivinhe a frase encerrada (RF-09.5): quantas frases foram adivinhadas e o acerto mais rápido. */
+export function phraseHistoryEntry(
+  origin: Origin,
+  result: { players: readonly { id: PlayerId; name: string }[]; pearls: readonly PhrasePearl[] },
+): HistoryEntry {
+  const { players, pearls } = result;
+  const hits = pearls.filter(({ guessed }) => guessed).length;
+  const { fastest } = pearlHighlights(pearls);
+  const detail: ParticipantText | null = fastest && [
+    'Acerto mais rápido: ',
+    { key: playerKey(fastest.turnId), name: fastest.turnName },
+    ` (${formatSeconds(Math.floor(fastest.elapsedMs / 1000))})`,
+  ];
+  return {
+    key: `phrase-${origin.id}`,
+    kind: 'phrase',
+    sessionId: origin.sessionId,
+    at: origin.at,
+    game: ADIVINHE_A_FRASE,
+    result:
+      pearls.length === 1
+        ? `${hits} de 1 frase adivinhada`
+        : `${hits} de ${pearls.length} frases adivinhadas`,
+    detailParts: detail ? [detail] : [],
+    details: detail ? [participantTextValue(detail)] : [],
+    participantIds: players.map(({ id }) => id),
+    participants: players.map(({ name }) => name),
+    pearlsId: origin.id,
+  };
+}
 
 /** Mais recente primeiro. */
 export function sortHistory(entries: readonly HistoryEntry[]): HistoryEntry[] {
