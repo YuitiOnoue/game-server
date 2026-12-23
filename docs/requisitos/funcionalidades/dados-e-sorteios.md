@@ -29,7 +29,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - é possível **combinar tipos diferentes** na mesma jogada (ex.: 1×d20 + 2×d6 + 1 moeda);
   - um botão **"Jogar"** rola tudo o que foi selecionado de uma vez;
   - um botão **"Adicionar dado personalizado"** cria um novo dado ali mesmo (RF-06.12);
-  - ao voltar do resultado, **as quantidades escolhidas continuam selecionadas**.
+  - ao voltar do resultado, **as quantidades escolhidas continuam selecionadas**. A seleção e o intervalo do "Número" são gravados só quando mudam: abrir a tela não grava nada.
 - RF-06.10 **Tela de resultado da jogada:**
   - mostra **cada valor individualmente** (ex.: "Moeda: Cara · d6: 3, 5 · d20: 14");
   - mostra a **soma total** dos valores numéricos (dados padrão e faces numéricas de dados personalizados). Moeda e faces de texto não entram na soma;
