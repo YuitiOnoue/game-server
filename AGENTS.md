@@ -60,6 +60,7 @@ Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 - **Migração do banco:** o número sai do `drizzle/meta/_journal.json`. Se a `main` ganhou uma migração depois que você gerou a sua, apague a sua (o `.sql`, o snapshot, a entrada no `_journal.json` e o import em `drizzle/migrations.js`), faça merge da `main` e rode `npm run db:generate` de novo. Nunca deixe duas migrações com o mesmo número.
 - **ID de requisito novo:** se outro PR entrou na `main` com o mesmo número, troque o ID do seu PR (ele ainda não existe na `main`) para o maior + 1. `npm run check:docs` acusa o ID repetido.
 - **Decisões ficam nos docs**, em "Regras confirmadas", e não na memória ou nas notas de um agente: o outro agente não as vê.
+- **Assinatura de commits:** todo commit do `game-server` precisa de assinatura verificada, inclusive nas branches de PR. Ao publicar via GitHub, use um fluxo que assine o commit, como `createCommitOnBranch` pela API GraphQL. Confira o selo `Verified` de todos os commits na aba Commits antes de considerar a PR pronta.
 
 ## Review guidelines
 

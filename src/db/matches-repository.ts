@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import {
   addPlayerToMatch,
@@ -182,4 +182,24 @@ export function matchByIdQuery(db: Database, matchId: number) {
 /** Todas as partidas da sessão, na ordem em que começaram (RF-01.8). */
 export function sessionMatchesQuery(db: Database, sessionId: number) {
   return db.select().from(matches).where(eq(matches.sessionId, sessionId)).orderBy(asc(matches.id));
+}
+
+/**
+ * RF-01.12: resultado mais recente com colocação. Cópias antigas podem não
+ * ter a data de término, então esses registros usam a data de criação.
+ */
+export function lastMatchWithPlacementQuery(db: Database, sessionId: number) {
+  return db
+    .select({ state: matches.state })
+    .from(matches)
+    .where(
+      and(
+        eq(matches.sessionId, sessionId),
+        eq(matches.status, 'finished'),
+        sql`json_type(${matches.state}, '$.result') = 'object'`,
+        sql`COALESCE(json_extract(${matches.state}, '$.result.stopped'), 0) = 0`,
+      ),
+    )
+    .orderBy(desc(sql`COALESCE(${matches.finishedAt}, ${matches.createdAt})`), desc(matches.id))
+    .limit(1);
 }
