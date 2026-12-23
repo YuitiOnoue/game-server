@@ -1,11 +1,11 @@
-import { router, Stack, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader } from '@/components/game-header';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PassTurnDialog } from '@/components/pass-turn-dialog';
@@ -217,17 +217,11 @@ export default function MatchScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {/* Atalho no topo para a evolução do placar (RF-05.10). */}
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderIconButton
-              icon="chart-line"
-              accessibilityLabel="Ver evolução do placar"
-              onPress={openTimeline}
-            />
-          ),
-        }}
+      {/* No topo: encerrar e o atalho para a evolução do placar (RF-05.10). */}
+      <GameHeader
+        endLabel="Encerrar partida"
+        onEnd={playing ? () => setDialog('finish') : undefined}
+        consult={{ icon: 'chart-line', label: 'Ver evolução do placar', onPress: openTimeline }}
       />
       <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
@@ -493,30 +487,17 @@ export default function MatchScreen() {
         )}
       </ScrollView>
 
-      {/* Rodapé do jogo (T4): Desfazer + Encerrar e, embaixo, a jogada principal. */}
+      {/* Rodapé do jogo (T4): Desfazer e, embaixo, a jogada principal. */}
       <ScreenFooter>
-        <View style={styles.row}>
-          {/* Desfazer: um nível só (RF-11.2). */}
-          <PrimaryButton
-            label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
-            icon={ACTION_ICONS.desfazer}
-            variant="secondary"
-            size="medium"
-            style={styles.grow}
-            disabled={!state.undo}
-            onPress={undo}
-          />
-          {playing && (
-            <PrimaryButton
-              label="Encerrar partida"
-              icon={ACTION_ICONS.encerrar}
-              variant="danger"
-              size="medium"
-              style={styles.grow}
-              onPress={() => setDialog('finish')}
-            />
-          )}
-        </View>
+        {/* Desfazer: um nível só (RF-11.2). */}
+        <PrimaryButton
+          label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
+          icon={ACTION_ICONS.desfazer}
+          variant="secondary"
+          size="medium"
+          disabled={!state.undo}
+          onPress={undo}
+        />
         {!playing ? (
           <PrimaryButton
             label="Voltar ao menu"

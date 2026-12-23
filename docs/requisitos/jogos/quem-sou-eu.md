@@ -41,7 +41,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 ### QSE-06 — Salvar, desfazer e encerrar
 - QSE-06.1 O jogo em andamento fica salvo na sessão e volta igual ao reabrir o app (RF-01.6), inclusive na escrita e na distribuição. Os jogadores e os nomes ficam como estavam ao começar.
 - QSE-06.2 **"Desfazer"** volta a última jogada (personagem escrito, próximo da distribuição, passar a vez, acertou), um nível só, como no RF-11.2.
-- QSE-06.3 **"Encerrar"** pede confirmação e tira o jogo da sessão, sem colocação.
+- QSE-06.3 **"Encerrar"**, ícone no topo, pede confirmação e tira o jogo da sessão, sem colocação.
 
 ## Fluxo de telas
 
@@ -51,7 +51,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
    └─ distribuição: "<nome>, não olhe!" ──► "Mostrar personagem" ──► "Próximo" / "Começar o jogo"
 [Quem sou eu?] vez: personagens dos outros, timer opcional
    ├─ "Acertou" / "Errou" / "Não, passar a vez"
-   ├─ "Desfazer" e "Encerrar" (rodapé)
+   ├─ "Desfazer" (rodapé) e "Encerrar" (ícone no topo)
    └─ sobra um ──► colocação final ──► "Jogar de novo" / "Voltar ao menu"
 ```
 

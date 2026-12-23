@@ -47,7 +47,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - **gráfico de linhas** do total acumulado de cada jogador ou time, do início ao fim de cada rodada; linhas com o mesmo total no mesmo ponto ficam lado a lado, para nenhuma ficar escondida; tocar no gráfico mostra os totais da rodada mais próxima; passando de 8, o gráfico mostra os 8 primeiros colocados;
   - **tabela** com os pontos e o total de cada rodada, na ordem da colocação;
   - a evolução é **por rodada** (RF-05.2): a rodada aberta entra se já tem pontos e, sem nenhuma rodada fechada, a tela avisa para usar "Fechar rodada".
-- RF-05.11 **Encerrar sem vencedor:** o diálogo "Encerrar partida?" tem também **"Encerrar sem vencedor"**, a qualquer momento, para a partida que parou no meio (alguém foi embora, acabou o tempo…).
+- RF-05.11 **Encerrar sem vencedor:** o diálogo "Encerrar partida?", aberto pelo ícone de encerrar no topo, tem também **"Encerrar sem vencedor"**, a qualquer momento, para a partida que parou no meio (alguém foi embora, acabou o tempo…).
   - A tela mostra "Partida interrompida / Sem vencedor" e o **placar de quando parou**, sem colocação; "Desfazer fim da partida" continua valendo.
   - Fica no histórico (RF-09.1) e no resumo da sessão (RF-01.8) como **"Sem vencedor (interrompida)"**, ninguém ganha vitória nem empate.
   - Fica **fora do ranqueado** (RF-02.3) e não serve para ordenar por colocação (RF-01.12).

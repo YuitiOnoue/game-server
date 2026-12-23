@@ -33,8 +33,11 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
       visibleText(page, `Escreva o personagem de ${target}. ${target}, não olhe!`),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: writer, exact: true })).toBeVisible();
+    await expect(button(page, 'Encerrar')).toBeVisible();
     await swipe(page);
     await page.getByLabel(`Personagem de ${target}`).fill(character);
+    // Quem escreve em segredo não encerra: o ícone sai do topo.
+    await expect(button(page, 'Encerrar')).toHaveCount(0);
     await button(page, 'Salvar personagem').click();
   }
 
@@ -75,6 +78,8 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
 
   // QSE-05: sobrou Bia, que perde.
   await expect(visibleText(page, 'Bia perdeu! Era Shrek.')).toBeVisible();
+  // Acabou: o ícone de encerrar sai do topo.
+  await expect(button(page, 'Encerrar')).toHaveCount(0);
   await expect(page.getByLabel('1º Caio, Saci')).toBeVisible();
   await expect(page.getByLabel('2º Ana, Batman')).toBeVisible();
   await expect(page.getByLabel('3º Bia, Shrek')).toBeVisible();

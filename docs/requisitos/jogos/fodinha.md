@@ -44,7 +44,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 
 ### FOD-06 — Salvar e encerrar
 - FOD-06.1 O jogo em andamento fica salvo na sessão e volta igual ao reabrir o app (RF-01.6).
-- FOD-06.2 **"Encerrar Fodinha"**, no rodapé fixo ao lado de "Desfazer", pede confirmação (só "Encerrar", "Encerrar sem vencedor" e "Cancelar", sem texto) e tira o jogo da sessão. As vidas finais vão para o histórico de partidas (RF-09.4); sem vencedor, a linha mostra só as vidas de quando parou (RF-05.11); a Fodinha não vai para o placar, a colocação, o ranking nem o resumo da sessão.
+- FOD-06.2 **"Encerrar Fodinha"**, ícone vermelho no topo ao lado de "Rodadas", pede confirmação (só "Encerrar", "Encerrar sem vencedor" e "Cancelar", sem texto) e tira o jogo da sessão. As vidas finais vão para o histórico de partidas (RF-09.4); sem vencedor, a linha mostra só as vidas de quando parou (RF-05.11); a Fodinha não vai para o placar, a colocação, o ranking nem o resumo da sessão.
 - FOD-06.3 Jogador adicionado pelo host durante o jogo aparece com as vidas iniciais e aposta 0. Quem entra pelo próprio aparelho na sala online com um nome novo espera a próxima partida (RF-14.4). Quem sai some da tela, mas continua nas rodadas já fechadas.
 
 ## Fluxo de telas
@@ -56,7 +56,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
    ├─ "Ajustes" ──► diálogo de contabilização manual/automática
    ├─ ícone de tabela no topo ──► [Rodadas] (tabela)
    ├─ "Desfazer" (rodapé)
-   └─ "Encerrar Fodinha" (rodapé) ──► confirmação ──► [Menu principal]
+   └─ "Encerrar Fodinha" (ícone no topo) ──► confirmação ──► [Menu principal]
 ```
 
 ## Regras confirmadas
@@ -67,7 +67,8 @@ Decisões do Yuiti (2026-12-06):
 - A soma das apostas aparece na tela.
 - "Fechar rodada" registra as apostas e a variação de vidas de cada jogador.
 - 2026-12-13 (Yuiti): apuração automática no fechamento com o termo "Rounds feitos", uma vida por round de diferença, ajuste manual de vidas e apostas permitido, modo alterável nos ajustes, sem controle das cartas distribuídas ou eliminação.
-- 2026-12-08 (Yuiti): "Rodadas" vira ícone no topo, e "Encerrar Fodinha" vai para o rodapé fixo, ao lado de "Desfazer" (FOD-04.1, FOD-06.2).
+- 2026-12-08 (Yuiti): "Rodadas" vira ícone no topo (FOD-04.1).
+- 2026-12-23 (Yuiti): "Encerrar Fodinha" vira ícone no topo (FOD-06.2, [guia de interface](../../interface.md#cabeçalho)).
 
 Decisão da implementação (2026-12-06), a validar:
 - Como o Impostor, a Fodinha começa pela "Nova partida" e pode ficar aberta junto com partidas de placar e com o Impostor (uma por jogo, RF-01.3).

@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader } from '@/components/game-header';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -96,19 +96,20 @@ export default function FodinhaScreen() {
       <Stack.Screen
         options={{
           title: 'Fodinha',
-          // Rodadas como ícone no topo (FOD-05).
-          headerRight: () => (
-            <HeaderIconButton
-              icon="table"
-              accessibilityLabel="Rodadas"
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/fodinha-rodadas',
-                  params: { id: String(sessionId) },
-                })
-              }
-            />
-          ),
+        }}
+      />
+      {/* No topo: encerrar (FOD-06.2) e Rodadas (FOD-05). */}
+      <GameHeader
+        endLabel="Encerrar Fodinha"
+        onEnd={() => setConfirmEnd(true)}
+        consult={{
+          icon: 'table',
+          label: 'Rodadas',
+          onPress: () =>
+            router.push({
+              pathname: '/sessao/[id]/fodinha-rodadas',
+              params: { id: String(sessionId) },
+            }),
         }}
       />
       <ScrollView contentContainerStyle={styles.content}>
@@ -189,25 +190,14 @@ export default function FodinhaScreen() {
       </ScrollView>
 
       <ScreenFooter>
-        <View style={styles.footerRow}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!game.previous}
-            onPress={() => undoFodinha(db, sessionId)}
-          />
-          <PrimaryButton
-            label="Encerrar Fodinha"
-            variant="danger"
-            size="medium"
-            icon="stop-circle-outline"
-            style={styles.flex}
-            onPress={() => setConfirmEnd(true)}
-          />
-        </View>
+        <PrimaryButton
+          label="Desfazer"
+          variant="secondary"
+          size="medium"
+          icon={ACTION_ICONS.desfazer}
+          disabled={!game.previous}
+          onPress={() => undoFodinha(db, sessionId)}
+        />
         <PrimaryButton label="Fechar rodada" icon="check-circle-outline" onPress={openRound} />
       </ScreenFooter>
 
@@ -341,12 +331,5 @@ const styles = StyleSheet.create({
   counter: {
     gap: Spacing.one,
     alignItems: 'center',
-  },
-  flex: {
-    flex: 1,
-  },
-  footerRow: {
-    flexDirection: 'row',
-    gap: Spacing.two,
   },
 });
