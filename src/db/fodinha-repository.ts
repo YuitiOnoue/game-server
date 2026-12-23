@@ -14,6 +14,7 @@ import {
 } from '../domain/fodinha';
 import { fodinhaGames, fodinhaResults } from './schema';
 import { sessionPlayersQuery } from './sessions-repository';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** Fodinha em andamento na sessão, se houver (FOD-01.3, FOD-06.1). */
@@ -35,6 +36,7 @@ export function startFodinha(
   initialLives: number,
   mode: FodinhaMode = 'automatic',
 ): void {
+  assertSessionOpen(db, sessionId);
   db.insert(fodinhaGames)
     .values({ sessionId, state: createFodinha(initialLives, mode), previous: null })
     .onConflictDoNothing()
@@ -48,6 +50,7 @@ function update(
   change: (state: FodinhaState, players: FodinhaPlayer[]) => FodinhaState,
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = fodinhaGameQuery(tx, sessionId).get();
     if (!row) return;
     const players = sessionPlayersQuery(tx, sessionId)
@@ -85,6 +88,7 @@ export function closeFodinhaRound(
 /** FOD-02: ajustes não substituem a última jogada disponível para desfazer. */
 export function setFodinhaMode(db: Database, sessionId: number, mode: FodinhaMode): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = fodinhaGameQuery(tx, sessionId).get();
     if (!row || fodinhaMode(row.state) === mode) return;
     tx.update(fodinhaGames)
@@ -100,6 +104,7 @@ export function setFodinhaMode(db: Database, sessionId: number, mode: FodinhaMod
 /** FOD-05: volta ao estado antes da última ação (um nível só). */
 export function undoFodinha(db: Database, sessionId: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = fodinhaGameQuery(tx, sessionId).get();
     if (!row?.previous) return;
     tx.update(fodinhaGames)
@@ -119,6 +124,7 @@ export function endFodinha(
   { stopped = false }: { stopped?: boolean } = {},
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = fodinhaGameQuery(tx, sessionId).get();
     if (!row) return;
     const players = sessionPlayersQuery(tx, sessionId)

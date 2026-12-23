@@ -1,7 +1,10 @@
 /**
  * @jest-environment node
  */
-import { is } from 'drizzle-orm';
+import Database from 'better-sqlite3';
+import { getTableColumns, getTableName, is } from 'drizzle-orm';
+import { readMigrationFiles } from 'drizzle-orm/migrator';
+import path from 'node:path';
 import { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import {
@@ -14,9 +17,15 @@ import {
   restoreBackup,
   type BackupFile,
 } from '../backup';
+import { hasBackupJsonValidator } from '../backup-json';
+import { columnVersion, tableVersion } from '../backup-versions';
 import { rollHistoryQuery, saveRoll } from '../dice-repository';
 import { addDictionaryWords } from '../dictionary-repository';
+import { startMatch, applyMatchAction } from '../matches-repository';
+import { DEFAULT_MATCH_CONFIG } from '../../domain/preset';
+import { createQse, nextReveal } from '../../domain/quem-sou-eu';
 import { listPresets } from '../presets-repository';
+import { startPhraseGame } from '../phrase-game-repository';
 import { playerColorsQuery } from '../player-colors-repository';
 import * as schema from '../schema';
 import {
@@ -51,6 +60,53 @@ describe('cópia de segurança (RF-15.9)', () => {
     const tables = Object.values(schema).filter((value) => is(value, SQLiteTable));
     expect(new Set(BACKUP_TABLES)).toEqual(new Set(tables));
     expect(BACKUP_TABLES).toHaveLength(tables.length);
+  });
+
+  it('reflete as tabelas e colunas de cada versão das migrações', () => {
+    const db = new Database(':memory:');
+    const migrations = readMigrationFiles({
+      migrationsFolder: path.resolve(__dirname, '../../../drizzle'),
+    });
+    try {
+      for (const [idx, migration] of migrations.entries()) {
+        for (const statement of migration.sql) db.exec(statement);
+        const version = idx + 1;
+        const names = db
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+          )
+          .all() as { name: string }[];
+        expect(names.map(({ name }) => name).sort()).toEqual(
+          Object.keys(tableVersion)
+            .filter((name) => tableVersion[name] <= version)
+            .sort(),
+        );
+        for (const { name } of names) {
+          const table = BACKUP_TABLES.find((table) => getTableName(table) === name)!;
+          const columns = getTableColumns(table);
+          const expected = Object.entries(columns)
+            .filter(([key]) => (columnVersion[name]?.[key] ?? tableVersion[name]) <= version)
+            .map(([, column]) => column.name)
+            .sort();
+          const actual = db.prepare('SELECT name FROM pragma_table_info(?)').all(name) as {
+            name: string;
+          }[];
+          expect(actual.map((column) => column.name).sort()).toEqual(expected);
+        }
+      }
+    } finally {
+      db.close();
+    }
+  });
+
+  it('mantém um validador para cada coluna JSON', () => {
+    for (const table of BACKUP_TABLES) {
+      for (const [key, column] of Object.entries(getTableColumns(table))) {
+        if (column.columnType === 'SQLiteTextJson') {
+          expect(hasBackupJsonValidator(getTableName(table), key)).toBe(true);
+        }
+      }
+    }
   });
 
   it('exporta e importa os mesmos dados em outro aparelho', () => {
@@ -94,6 +150,21 @@ describe('cópia de segurança (RF-15.9)', () => {
     expect(listPresets(target)).toEqual([]);
   });
 
+  it('restaura Adivinhe a frase e recusa votos com formato inválido (FRA-01.3)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const players = sessionPlayersQuery(source, sessionId).all();
+    startPhraseGame(source, sessionId, 'ABCDE', players, players[0].id);
+    const file = exported(source);
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    expect(exported(target).tabelas.phrase_games).toEqual(file.tabelas.phrase_games);
+
+    const row = file.tabelas.phrase_games[0];
+    row.state = { ...(row.state as object), phase: { kind: 'voting', phrases: [], votes: [{}] } };
+    expectRejected(file, /danificado/);
+  });
+
   it('continua numerando depois dos dados importados', () => {
     const source = createTestDatabase();
     seed(source);
@@ -129,8 +200,7 @@ describe('cópia de segurança (RF-15.9)', () => {
     seed(source);
     const file = exported(source);
     file.banco = 1;
-    delete file.tabelas.character_lists;
-    delete file.tabelas.player_colors;
+    file.tabelas = { sessions: file.tabelas.sessions, players: file.tabelas.players };
     file.tabelas.players.reverse();
     for (const row of file.tabelas.sessions) delete row.lastOpenedAt;
     const parsed = parseBackup(JSON.stringify(file));
@@ -152,6 +222,9 @@ describe('cópia de segurança (RF-15.9)', () => {
     saveRoll(source, sessionId, { groups: [wheel], total: null }, 'wheel');
     saveRoll(source, sessionId, { groups: [die], total: 3 });
     const file = exported(source);
+    file.banco = 25;
+    delete file.tabelas.qse_games;
+    delete file.tabelas.phrase_games;
     for (const row of file.tabelas.dice_rolls) delete row.kind;
     const target = createTestDatabase();
     restoreBackup(target, parseBackup(JSON.stringify(file)));
@@ -209,6 +282,99 @@ describe('cópia de segurança (RF-15.9)', () => {
     for (let i = 0; i < 40; i++) nested = [nested];
     deepJson.tabelas.dictionary_words[0].forbidden = nested;
     expectRejected(deepJson, /danificado/);
+  });
+
+  it('restaura uma cópia completa com todas as tabelas vazias', () => {
+    const db = createTestDatabase();
+    seed(db);
+    const file = exported(db);
+    for (const table of Object.keys(file.tabelas)) file.tabelas[table] = [];
+    const backup = parseBackup(JSON.stringify(file));
+    expect(backup.sessionCount).toBe(0);
+    restoreBackup(db, backup);
+    expect(exported(db).tabelas).toEqual(file.tabelas);
+  });
+
+  it('preserva o destino quando faltar tabela ou coluna da versão declarada', () => {
+    const db = createTestDatabase();
+    seed(db);
+    const before = exported(db).tabelas;
+    const missingTable = exported(db);
+    delete missingTable.tabelas.players;
+    const missingNullable = exported(db);
+    delete missingNullable.tabelas.sessions[0].lastOpenedAt;
+    const missingDefault = exported(db);
+    delete missingDefault.tabelas.sessions[0].status;
+    const emptyMap = { ...exported(db), tabelas: {} };
+    for (const file of [missingTable, missingNullable, missingDefault, emptyMap]) {
+      expect(() => restoreBackup(db, parseBackup(JSON.stringify(file)))).toThrow(/danificado/);
+      expect(exported(db).tabelas).toEqual(before);
+    }
+  });
+
+  it('valida os tipos internos do preset e do estado da partida, inclusive o desfazer', () => {
+    const db = createTestDatabase();
+    const sessionId = seed(db);
+    const id = startMatch(db, sessionId, {
+      config: DEFAULT_MATCH_CONFIG,
+      players: [1, 2, 3],
+      teams: [],
+    });
+    applyMatchAction(db, id, { type: 'addPoints', key: 'p:1', delta: 1 });
+    const before = exported(db).tabelas;
+    expect(() => parseBackup(JSON.stringify(exported(db)))).not.toThrow();
+
+    const presetText = exported(db);
+    presetText.tabelas.presets[0].config = 'texto';
+    const presetNested = exported(db);
+    presetNested.tabelas.presets[0].config = {
+      ...(presetNested.tabelas.presets[0].config as object),
+      match: { ...DEFAULT_MATCH_CONFIG, scoring: { ...DEFAULT_MATCH_CONFIG.scoring, win: [] } },
+    };
+    const undoNested = exported(db);
+    const state = undoNested.tabelas.matches[0].state as {
+      undo: { previous: { score: { rounds: unknown } } };
+    };
+    state.undo.previous.score.rounds = [{ 'p:1': 'ponto' }];
+
+    for (const file of [presetText, presetNested, undoNested]) {
+      expect(() => restoreBackup(db, parseBackup(JSON.stringify(file)))).toThrow(/danificado/);
+      expect(exported(db).tabelas).toEqual(before);
+    }
+  });
+
+  it('valida a roda e os índices da partida de Quem sou eu? e do desfazer', () => {
+    const db = createTestDatabase();
+    const sessionId = seed(db);
+    const previous = createQse({
+      players: sessionPlayersQuery(db, sessionId).all(),
+      source: 'dicionario',
+      turnSeconds: null,
+      characters: ['Astronauta', 'Cientista', 'Pianista'],
+    });
+    const state = nextReveal(previous);
+    db.insert(schema.qseGames).values({ sessionId, state, previous }).run();
+
+    const before = exported(db).tabelas;
+    const restored = createTestDatabase();
+    restoreBackup(restored, parseBackup(JSON.stringify(exported(db))));
+    expect(restored.select().from(schema.qseGames).get()).toEqual({ sessionId, state, previous });
+
+    const invalidStates = [
+      { ...state, players: [] },
+      { ...state, players: state.players.slice(0, 1), step: 0 },
+      { ...state, step: -1 },
+      { ...state, step: state.players.length },
+      { ...state, phase: 'jogo', turn: state.players.length },
+    ];
+    for (const column of ['state', 'previous']) {
+      for (const invalid of invalidStates) {
+        const file = exported(db);
+        file.tabelas.qse_games[0][column] = invalid;
+        expect(() => restoreBackup(db, parseBackup(JSON.stringify(file)))).toThrow(/danificado/);
+        expect(exported(db).tabelas).toEqual(before);
+      }
+    }
   });
 
   it('não muda nada se a gravação falhar no meio', () => {

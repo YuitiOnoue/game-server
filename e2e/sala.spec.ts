@@ -1,10 +1,10 @@
-import { expect, test } from './fixtures';
+import { expect, test } from '@playwright/test';
 import { FECHAMENTO, VERSAO_PROTOCOLO } from '../src/domain/online/protocolo';
 import { Conexao, SALA, type Mensagem } from './sala-helpers';
 
 /**
  * Sala do modo online (RF-14) rodando de verdade no `wrangler dev` (porta 8787, ver
- * playwright.config.ts). Conversa direto com a sala por WebSocket, sem abrir o app.
+ * playwright.config.ts). Usa a fixture base porque o protocolo roda no Node sem página.
  */
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'A sala não depende do navegador.');

@@ -109,7 +109,7 @@ Passos da rede espelhada:
 | **Ponta a ponta:** fluxos de tela na prévia web, com o banco do navegador | `e2e/` | `npm run test:e2e` |
 
 - O Playwright inicia três serviços locais. A prévia do Expo fica em 8081, a versão exportada com service worker fica em 8082 e o Wrangler, usado nos testes do modo online, fica em 8787. Deixe as portas livres ou rode serviços compatíveis nessas portas. Fora da CI, o Playwright reaproveita o que já estiver respondendo. Cada teste de tela começa com o banco vazio e rodam até dois por vez.
-- Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`.
+- Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`; só testes que não abrem página, como o `e2e/sala.spec.ts`, importam direto do Playwright.
 - Os testes rodam no Chrome (Pixel 7) e no Safari/WebKit (iPhone 15). Para executar um por vez, use `npm run test:e2e -- --project=chromium` ou `npm run test:e2e -- --project=webkit`. Na CI, os dois rodam em paralelo.
 - Na primeira vez, instale os navegadores do Playwright: `npx playwright install chromium webkit`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium webkit`.
 - Para investigar uma falha com o histórico passo a passo: `npx playwright test --trace on` e depois `npx playwright show-report`.

@@ -9,15 +9,6 @@ test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
     await expect(page.getByLabel('Nome do novo jogador')).toBeVisible();
   });
 
-  test('exige pelo menos 1 jogador para começar', async ({ page }) => {
-    const start = page.getByRole('button', { name: 'Começar sessão' });
-    await expect(start).toBeDisabled();
-    const input = page.getByLabel('Nome do novo jogador');
-    await input.fill('Ana');
-    await input.press('Enter');
-    await expect(start).toBeEnabled();
-  });
-
   test('edita, reordena e remove jogadores e salva a sessão', async ({ page }) => {
     await page.getByLabel('Nome da sessão').fill('Noite de Truco');
     const input = page.getByLabel('Nome do novo jogador');
@@ -46,10 +37,13 @@ test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
   });
 
   test('usa data e hora como nome quando vazio', async ({ page }) => {
+    const start = page.getByRole('button', { name: 'Começar sessão' });
+    await expect(start).toBeDisabled();
     const input = page.getByLabel('Nome do novo jogador');
     await input.fill('Ana');
     await input.press('Enter');
-    await page.getByRole('button', { name: 'Começar sessão' }).click();
+    await expect(start).toBeEnabled();
+    await start.click();
     await expect(page.getByText(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/)).toBeVisible();
   });
 });

@@ -1,6 +1,8 @@
 /**
  * @jest-environment node
  */
+import { sql } from 'drizzle-orm';
+
 import { parseBulkText } from '../../domain/dictionary';
 import { DICTIONARY_SEED } from '../../domain/dictionary-seed';
 import {
@@ -13,6 +15,7 @@ import {
   restoreDictionarySeed,
   updateDictionaryWord,
 } from '../dictionary-repository';
+import { dictionaryDraws, dictionaryWords } from '../schema';
 import { createSession } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -57,6 +60,51 @@ describe('dicionário (RF-08)', () => {
         .all()
         .some((w) => w.text === 'zebra'),
     ).toBe(true);
+  });
+
+  it('importa 9.000 palavras, respeita a grafia e conta as repetições entre lotes', () => {
+    addDictionaryWords(db, parseBulkText('Original', 'Coleção'));
+    const text = Array.from({ length: 9000 }, (_, i) => `Nome ${i}`).join('\n');
+    const entries = parseBulkText(text + '\nNome 0\nOriginal', 'colecao');
+    expect(addDictionaryWords(db, entries)).toEqual({ added: 9000, duplicates: 2 });
+    expect(
+      dictionaryWordsQuery(db)
+        .all()
+        .filter((row) => row.category === 'Coleção'),
+    ).toHaveLength(9001);
+  });
+
+  it('reverte os lotes anteriores quando o último falha', () => {
+    db.run(sql`CREATE TRIGGER reject_test_word BEFORE INSERT ON dictionary_words
+      WHEN NEW.text = 'Falha do teste' BEGIN SELECT RAISE(ABORT, 'lote recusado'); END`);
+    const before = dictionaryWordsQuery(db).all();
+    const text = Array.from({ length: 401 }, (_, i) => `Válida ${i}`).join('\n');
+    expect(() =>
+      addDictionaryWords(db, parseBulkText(text + '\nFalha do teste', 'Coleção')),
+    ).toThrow();
+    expect(dictionaryWordsQuery(db).all()).toEqual(before);
+  });
+
+  it('reinicia uma categoria grande só para a sessão e o filtro escolhidos', () => {
+    // Mais palavras que o limite de 32.766 parâmetros do SQLite de teste.
+    const wordCount = 33_000;
+    const text = Array.from({ length: wordCount }, (_, i) => `Nome ${i} ; dica`).join('\n');
+    addDictionaryWords(db, parseBulkText(text + '\nSem dica', 'Coleção'));
+    const one = createSession(db, 'Um', ['Ana']);
+    const two = createSession(db, 'Dois', ['Bia']);
+    for (const id of [one, two]) {
+      // Consome todas as palavras sem precisar executar milhares de sorteios neste caso.
+      db.run(sql`INSERT INTO ${dictionaryDraws} (session_id, word_id)
+        SELECT ${id}, id FROM ${dictionaryWords}`);
+    }
+    const filter = { category: 'Coleção', requireHint: true };
+    expect(drawDictionaryWord(db, one, filter, () => 0)?.restarted).toBe(true);
+    expect(dictionaryWordCount(db, one, filter)).toEqual({
+      total: wordCount,
+      remaining: wordCount - 1,
+    });
+    expect(dictionaryWordCount(db, one, { category: null }).remaining).toBe(wordCount - 1);
+    expect(dictionaryWordCount(db, two, filter).remaining).toBe(0);
   });
 
   it('edita uma palavra sem deixar repetir na categoria', () => {

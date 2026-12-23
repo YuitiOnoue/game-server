@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import type { ChessClock } from '../domain/chess-clock';
 import { normalizeTimerSettings, type PlayerClock, type TimerSettings } from '../domain/timer';
 import { timerStates } from './schema';
+import { isSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 export type SavedTimer = {
@@ -38,6 +39,7 @@ export function getTimer(db: Database, sessionId: number): SavedTimer {
 
 /** Grava as partes informadas do timer, mantendo as outras. */
 export function saveTimer(db: Database, sessionId: number, changes: Partial<SavedTimer>): void {
+  if (!isSessionOpen(db, sessionId)) return;
   const next = { ...getTimer(db, sessionId), ...changes };
   db.insert(timerStates)
     .values({ sessionId, ...next })

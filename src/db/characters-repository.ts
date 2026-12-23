@@ -8,6 +8,7 @@ import {
   characterLists,
   type CharacterDrawResult,
 } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** Listas de personagens, na ordem de criação (RF-16.1). */
@@ -69,6 +70,7 @@ export function saveCharacterDrawSettings(
   sessionId: number,
   settings: CharacterDrawSettings,
 ): void {
+  assertSessionOpen(db, sessionId);
   db.insert(characterDrawSettings)
     .values({ sessionId, ...settings })
     .onConflictDoUpdate({ target: characterDrawSettings.sessionId, set: settings })
@@ -87,6 +89,7 @@ export function saveCharacterDraw(
   listName: string,
   results: CharacterDrawResult[],
 ): void {
+  assertSessionOpen(db, sessionId);
   const values = { listName, results, createdAt: new Date() };
   db.insert(characterDraws)
     .values({ sessionId, ...values })

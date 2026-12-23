@@ -2,11 +2,13 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
 
-import { DatabaseProvider } from '@/components/database-provider';
+import { DatabaseProvider, useDatabase } from '@/components/database-provider';
+import { SessionRouteGuard } from '@/components/session-route-guard';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
 import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
+import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
 // Versão web instalável e offline (RF-15.4, RF-15.5).
@@ -49,10 +51,15 @@ export default function RootLayout() {
   return (
     <DatabaseProvider>
       <ThemePreferenceProvider>
-        <Navigation />
+        <HostNavigation />
       </ThemePreferenceProvider>
     </DatabaseProvider>
   );
+}
+
+function HostNavigation() {
+  usePhraseGameOnline(useDatabase());
+  return <Navigation />;
 }
 
 /** Navegação nas cores do tema escolhido (RNF-11). */
@@ -61,7 +68,17 @@ function Navigation() {
   return (
     <ThemeProvider value={NAVIGATION_THEMES[colorScheme]}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-      <Stack>
+      <Stack
+        screenLayout={({ route, children }) => {
+          if (!route.name.startsWith('sessao/[id]/') || route.name === 'sessao/[id]/index') {
+            return <>{children}</>;
+          }
+          return (
+            <SessionRouteGuard id={(route.params as { id?: unknown } | undefined)?.id}>
+              {children}
+            </SessionRouteGuard>
+          );
+        }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
         <Stack.Screen name="sessao/nova" options={{ title: 'Nova sessão' }} />
         <Stack.Screen name="sessao/[id]/index" options={{ title: 'Sessão' }} />
@@ -98,6 +115,7 @@ function Navigation() {
         <Stack.Screen name="s/index" options={{ title: 'Entrar na sala' }} />
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
         <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
+        <Stack.Screen name="sessao/[id]/adivinhe-a-frase" options={{ title: 'Adivinhe a frase' }} />
         <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
         <Stack.Screen
           name="sessao/[id]/partida-evolucao"

@@ -5,9 +5,14 @@ import { eq } from 'drizzle-orm';
 
 import { DEFAULT_SCORING } from '../../domain/scoring';
 import { DEFAULT_TURN_RULES } from '../../domain/turns';
-import { applyMatchAction, matchByIdQuery, startMatch } from '../matches-repository';
+import {
+  applyMatchAction,
+  lastMatchWithPlacementQuery,
+  matchByIdQuery,
+  startMatch,
+} from '../matches-repository';
 import { playerColorsQuery } from '../player-colors-repository';
-import { players, sessions } from '../schema';
+import { matches, players, sessions } from '../schema';
 import {
   addPlayer,
   addOnlineGuest,
@@ -110,14 +115,6 @@ describe('sessões abertas', () => {
     markSessionOpened(db, id);
     const [archived] = sessionByIdQuery(db, id).all();
     expect(archived.lastOpenedAt!.getTime()).toBe(old.getTime());
-  });
-});
-
-describe('integridade', () => {
-  it('excluir a sessão remove os jogadores (ON DELETE CASCADE)', () => {
-    const id = createSession(db, 'A', ['Ana', 'Bruno']);
-    db.delete(sessions).where(eq(sessions.id, id)).run();
-    expect(db.select().from(players).all()).toHaveLength(0);
   });
 });
 
@@ -238,10 +235,14 @@ describe('encerrar e excluir sessões (RF-01.5)', () => {
 
   it('exclui sessão arquivada com seus jogadores', () => {
     const id = createSession(db, 'A', ['Ana', 'Bruno']);
+    const other = createSession(db, 'B', ['Carla']);
+    const otherBefore = sessionPlayersQuery(db, other).all();
     archiveSession(db, id);
     expect(deleteArchivedSession(db, id)).toBe(true);
     expect(sessionByIdQuery(db, id).all()).toHaveLength(0);
-    expect(db.select().from(players).all()).toHaveLength(0);
+    expect(sessionPlayersQuery(db, id).all()).toHaveLength(0);
+    expect(sessionPlayersQuery(db, other).all()).toEqual(otherBefore);
+    expect(sessionByIdQuery(db, other).get()?.status).toBe('open');
   });
 
   it('lista arquivadas da encerrada mais recentemente para a mais antiga', () => {
@@ -303,4 +304,57 @@ describe('sortSessionPlayers (RF-01.12)', () => {
     // A partida em andamento (vez e ordem dos turnos) continua igual.
     expect(matchByIdQuery(db, next).get()!.state).toEqual(before);
   });
+});
+
+it('ordena pela data de término, ignora interrupções e considera a reabertura (RF-01.12)', () => {
+  const id = createSession(db, 'Mesa', ['Ana', 'Bruno', 'Carla']);
+  const ids = sessionPlayersQuery(db, id)
+    .all()
+    .map((p) => p.id);
+  const config = {
+    turnUnit: 'player' as const,
+    rules: DEFAULT_TURN_RULES,
+    scoring: DEFAULT_SCORING,
+  };
+  const start = (gameName: string) =>
+    startMatch(db, id, { config, players: ids, teams: [] }, { gameName });
+  const first = start('Truco');
+  const second = start('Uno');
+  const stopped = start('Buraco');
+  applyMatchAction(db, stopped, { type: 'finish', stopped: true });
+  db.update(matches)
+    .set({ finishedAt: new Date(3000) })
+    .where(eq(matches.id, stopped))
+    .run();
+  expect(lastMatchWithPlacementQuery(db, id).get()).toBeUndefined();
+  applyMatchAction(db, second, { type: 'addPoints', key: `p:${ids[1]}`, delta: 2 });
+  applyMatchAction(db, second, { type: 'finish' });
+  db.update(matches)
+    .set({ finishedAt: new Date(1000) })
+    .where(eq(matches.id, second))
+    .run();
+  applyMatchAction(db, first, { type: 'addPoints', key: `p:${ids[2]}`, delta: 3 });
+  applyMatchAction(db, first, { type: 'finish' });
+  db.update(matches)
+    .set({ finishedAt: new Date(2000) })
+    .where(eq(matches.id, first))
+    .run();
+  sortSessionPlayers(db, id, 'placement');
+  expect(sessionPlayersQuery(db, id).get()?.id).toBe(ids[2]);
+
+  // Uma cópia antiga sem data de fim usa criação. Empates usam o id mais recente.
+  db.update(matches)
+    .set({ finishedAt: null, createdAt: new Date(1000) })
+    .where(eq(matches.id, first))
+    .run();
+  expect(lastMatchWithPlacementQuery(db, id).get()?.state).toEqual(
+    matchByIdQuery(db, second).get()?.state,
+  );
+  db.update(matches)
+    .set({ finishedAt: new Date(2000) })
+    .where(eq(matches.id, first))
+    .run();
+  applyMatchAction(db, first, { type: 'undo' });
+  sortSessionPlayers(db, id, 'placement');
+  expect(sessionPlayersQuery(db, id).get()?.id).toBe(ids[1]);
 });

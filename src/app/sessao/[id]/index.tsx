@@ -192,8 +192,8 @@ export default function SessionMenuScreen() {
   const archive = () => {
     setDialog(null);
     // Sessão encerrada fecha a sala online dela (RF-14.10).
-    if (salaAberta) salaHost.fechar();
     archiveSession(db, sessionId);
+    salaHost.fecharDaSessao(sessionId);
     setExit('archive');
   };
 
@@ -327,7 +327,7 @@ export default function SessionMenuScreen() {
             />
             <PrimaryButton
               label="Campainha"
-              icon={ACTION_ICONS.campainha}
+              icon={UTILITY_ICONS.campainha}
               onPress={() => goTo('/sessao/[id]/campainha')}
             />
             <PrimaryButton

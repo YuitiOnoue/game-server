@@ -7,6 +7,12 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
     await openHome(page);
     await createSession(page, 'Truco', ['Ana', 'Bruno']);
 
+    await openMenuTab(page, 'Sessão');
+    await visibleText(page, 'Jogadores').click();
+    await expect(page.getByLabel('Nome do novo jogador')).toBeVisible();
+    const oldPlayersUrl = page.url();
+    await page.goBack();
+
     // Cancelar mantém a sessão aberta.
     await openMenuTab(page, 'Sessão');
     await page.getByText('Encerrar sessão').click();
@@ -22,7 +28,17 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
     // abertas, "Retomar" some.
     await expect(page.getByText('Resumo da sessão')).toBeVisible();
     await expect(page.getByText('Nenhuma partida jogada.')).toBeVisible();
-    await page.goBack();
+    const summaryUrl = page.url();
+    await page.goto(oldPlayersUrl, { waitUntil: 'commit' });
+    await expect(page).toHaveURL(summaryUrl);
+    await expect(visibleText(page, 'Resumo da sessão')).toBeVisible();
+    await expect(page.getByLabel('Nome do novo jogador')).toHaveCount(0);
+    await page.reload();
+    await expect(visibleText(page, 'Resumo da sessão')).toBeVisible();
+    await expect(visibleText(page, 'Ana')).toBeVisible();
+    await expect(visibleText(page, 'Bruno')).toBeVisible();
+    // Acesso direto sem uma entrada anterior no histórico.
+    await page.goto('/');
     await expect(page.getByText('Nova sessão')).toBeVisible();
     await expect(page.getByText('Retomar sessão')).toHaveCount(0);
 

@@ -13,7 +13,9 @@ import {
   type QseTurnSeconds,
 } from '../domain/quem-sou-eu';
 import type { Random } from '../domain/random';
+import { drawnIds, resetDictionaryCycle } from './dictionary-repository';
 import { dictionaryDraws, dictionaryWords, qseGames } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** "Quem sou eu?" em andamento na sessão, se houver (QSE-06.1). */
@@ -53,31 +55,27 @@ export function startQse(
   random: Random = Math.random,
 ): StartQseResult {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     if (qseGameQuery(tx, sessionId).get()) return 'ok';
 
     let characters: string[] | undefined;
     if (options.source === 'dicionario') {
-      const drawn = new Set(
-        tx
-          .select({ wordId: dictionaryDraws.wordId })
-          .from(dictionaryDraws)
-          .where(eq(dictionaryDraws.sessionId, sessionId))
-          .all()
-          .map((d) => d.wordId),
-      );
       const picked = pickCharacters(
         qseCategoryWords(tx, options.category),
-        drawn,
+        drawnIds(tx, sessionId),
         options.players.length,
         random,
       );
       if (!picked) return 'poucosPersonagens';
-      characters = picked.map((w) => w.text);
-      // Ficam marcados como sorteados na sessão, como no RF-08.3.
-      tx.insert(dictionaryDraws)
-        .values(picked.map((w) => ({ sessionId, wordId: w.id })))
-        .onConflictDoNothing()
-        .run();
+      characters = picked.words.map((w) => w.text);
+      if (picked.nextCycle) resetDictionaryCycle(tx, sessionId, { category: options.category });
+      const consumed = picked.nextCycle ?? picked.words;
+      if (consumed.length > 0) {
+        tx.insert(dictionaryDraws)
+          .values(consumed.map((w) => ({ sessionId, wordId: w.id })))
+          .onConflictDoNothing()
+          .run();
+      }
     }
     const state = createQse({ ...options, characters });
     tx.insert(qseGames).values({ sessionId, state, previous: null }).onConflictDoNothing().run();
@@ -88,6 +86,7 @@ export function startQse(
 /** Aplica uma jogada e guarda o estado anterior para o desfazer (QSE-06.2). */
 function update(db: Database, sessionId: number, change: (state: QseState) => QseState): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = qseGameQuery(tx, sessionId).get();
     if (!row) return;
     const state = change(row.state);
@@ -122,6 +121,7 @@ export function guessedQse(db: Database, sessionId: number): void {
 /** QSE-06.2: desfaz a última jogada (um nível só). */
 export function undoQse(db: Database, sessionId: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const row = qseGameQuery(tx, sessionId).get();
     if (!row?.previous) return;
     tx.update(qseGames)
@@ -133,5 +133,6 @@ export function undoQse(db: Database, sessionId: number): void {
 
 /** QSE-06.3: encerra e tira o jogo da sessão. */
 export function endQse(db: Database, sessionId: number): void {
+  assertSessionOpen(db, sessionId);
   db.delete(qseGames).where(eq(qseGames.sessionId, sessionId)).run();
 }

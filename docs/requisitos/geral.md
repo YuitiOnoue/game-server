@@ -54,20 +54,9 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-10 | **Novidades da versão.** Tocar na versão do rodapé da tela inicial abre a tela **Novidades**, com o que mudou em cada versão, da mais nova para a mais antiga, em linhas curtas escritas para quem usa o app. A tela abre sozinha uma vez quando o app é aberto numa versão nova que traz linhas novas, com o selo "Novo" nas versões que a pessoa ainda não tinha visto; na primeira instalação ela não abre. O texto é o [CHANGELOG.md](../../CHANGELOG.md), e cada PR que muda o app traz a sua linha num fragmento, que o PR de release junta na versão nova ([README](../../README.md#versionamento)) *(decidido em 2026-12-06)*. |
 | RNF-11 | **Identidade visual e tema.** A cor principal é um **azul** (claro `#1A73D9`, escuro `#1F6FD1`), e cada cor tem um significado só: **azul** é a ação principal, **vermelho** encerra, apaga ou mostra erro, **âmbar** zera algo que dá para refazer (Zerar, Reiniciar o relógio de xadrez e a roleta) ou encerra sem registrar resultado (Encerrar sem vencedor) e **verde** mostra resultado. Texto sobre cor cheia tem contraste de pelo menos 4,5:1 nos modos claro e escuro. Jogadores e times têm cor de identificação em toda a sessão (RF-01.15, RF-05.14), e eles, a roleta, os dedos na tela e o gráfico da evolução do placar usam o mesmo conjunto de 8 **cores de jogador**, na mesma ordem. O ícone do app e a tela de abertura são um dado branco sobre o azul. A tela inicial tem a escolha de **Tema**: Automático (segue o aparelho, padrão), Claro ou Escuro; a escolha fica salva no aparelho e vale para o app inteiro. Temas além de claro e escuro ficam para o futuro *(decidido em 2026-12-08)*. |
 
-## 6. Stack recomendada
+## 6. Arquitetura e tecnologias
 
-> **Decisão (2026-11-30):** stack alterada de Flutter para **React Native + Expo + TypeScript**.
-
-| Camada | Escolha | Justificativa |
-|---|---|---|
-| Framework | **React Native + Expo** | Uma base de código para Android e iOS, testes rápidos no aparelho via Expo Go, offline por natureza. |
-| Linguagem | **TypeScript** | Tipagem estática. A lógica de jogo é a mesma no app e na página web do modo online. |
-| Persistência | **expo-sqlite + Drizzle ORM** | Relacional, tipado, bom para sessão → partidas → resultados. |
-| Estado | **Zustand** | Simples, pouco boilerplate, fácil de testar. |
-| Animações e desenho | **Reanimated** + **react-native-svg** | Giro da roleta (disco desenhado em SVG). |
-| Recursos nativos | `expo-haptics`, `expo-audio`, `expo-keep-awake` | Vibração e som do timer (RF-04.3) e tela ligada (RNF-07). |
-| Build / distribuição | **EAS Build** | Gera builds iOS sem precisar de Mac. Permite atualizações OTA. |
-| Versão web | **Export estático do Expo** | A mesma base de código vira uma página estática, publicada a cada merge na `main` ([versao-web.md](funcionalidades/versao-web.md)). |
+A [seção de tecnologias do README](../../README.md#stack) lista as dependências e as opções de evolução. O alerta do timer usa a vibração do React Native e áudio do Expo (RF-04.3).
 
 **Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
@@ -86,7 +75,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
 | **6. Novos jogos** | Dicionário de palavras, histórico de partidas, Local secreto como preset do Impostor ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)), jogo Quem sou eu? ([quem-sou-eu.md](jogos/quem-sou-eu.md)) | Implementada (em validação) |
 | **7. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Em desenvolvimento |
-| **8. Modo online** | Sala online com QR code, convidados pelo navegador, segredos e votação do Impostor no aparelho de cada um ([modo-online.md](funcionalidades/modo-online.md)) | Concluída |
+| **8. Modo online** | Sala online com QR code, segredos e votação do Impostor no aparelho de cada um e [Adivinhe a frase](jogos/adivinhe-a-frase.md) ([modo-online.md](funcionalidades/modo-online.md)) | Implementada (em validação) |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
@@ -111,11 +100,13 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
    │  ├─ "Nova partida" ──► [Configurar partida] (Partida livre, preset, Impostor ou Fodinha) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │  │   com sala aberta: "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação)
    │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
    │  │   Partida livre: "Salvar como preset" (RF-10.10) abre o diálogo de nome e, ao confirmar, seleciona o novo preset
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
-   │  │   na partida: atalhos do preset (dados, roleta, timer, contadores, dedos, palavras) e "Ajustes" ──► [Ajustes da partida]
+   │  │   na partida: atalhos dos utilitários selecionados, incluindo "Campainha" ──► [Utilitário]; "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
+   │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
@@ -180,4 +171,4 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 
 Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela.
 
-1. **Identidade.** Nome do app e identidade visual.
+1. **Identidade.** Confirmar o nome para a publicação. Ícone, cores e temas seguem RNF-11.

@@ -22,7 +22,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
+import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
@@ -59,6 +59,7 @@ const SHORTCUT_ROUTES = {
   contadores: '/sessao/[id]/contadores',
   dedos: '/sessao/[id]/dedos',
   palavras: '/sessao/[id]/palavras',
+  campainha: '/sessao/[id]/campainha',
 } as const satisfies Record<UtilityShortcut, string>;
 
 const shortcutLabel = (shortcut: UtilityShortcut) =>
@@ -91,8 +92,9 @@ export default function MatchScreen() {
   const [dialog, setDialog] = useState<Dialog>(null);
   const [editing, setEditing] = useState<ScoreKey | null>(null);
   const [editValue, setEditValue] = useState('');
+  const [conflictingMatch, setConflictingMatch] = useState<number | null>(null);
 
-  if (!row || !state) {
+  if (!row || row.sessionId !== sessionId || !state) {
     return <NotFound message="Partida não encontrada." />;
   }
 
@@ -100,6 +102,14 @@ export default function MatchScreen() {
   for (const p of players) names[p.id] = p.name;
 
   const act = (action: MatchAction) => applyMatchAction(db, matchId, action);
+  const undo = () => {
+    try {
+      act({ type: 'undo' });
+    } catch (error) {
+      if (!(error instanceof MatchReopenConflict)) throw error;
+      setConflictingMatch(error.activeMatchId);
+    }
+  };
   const { config, turns, score } = state;
   const playing = state.status === 'playing';
   const holder = matchTurn(state);
@@ -475,7 +485,7 @@ export default function MatchScreen() {
             size="medium"
             style={styles.grow}
             disabled={!state.undo}
-            onPress={() => act({ type: 'undo' })}
+            onPress={undo}
           />
           {playing && (
             <PrimaryButton
@@ -554,6 +564,23 @@ export default function MatchScreen() {
           },
         }}
         onCancel={() => setDialog(null)}
+      />
+
+      <ConfirmDialog
+        visible={conflictingMatch !== null}
+        title="Já há uma partida em andamento"
+        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
+        confirmLabel="Abrir partida em andamento"
+        cancelLabel="Voltar ao resultado"
+        onConfirm={() => {
+          if (conflictingMatch === null) return;
+          setConflictingMatch(null);
+          router.replace({
+            pathname: '/sessao/[id]/partida',
+            params: { id: String(sessionId), matchId: String(conflictingMatch) },
+          });
+        }}
+        onCancel={() => setConflictingMatch(null)}
       />
 
       <PassTurnDialog

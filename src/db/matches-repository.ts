@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 
 import {
   addPlayerToMatch,
@@ -14,9 +14,10 @@ import {
   type NewMatch,
 } from '../domain/match';
 import { normalizeGameName } from '../domain/external-result';
-import { findSameGame } from '../domain/active-matches';
+import { sameGame } from '../domain/active-matches';
 import { applySettingsToPreset } from './presets-repository';
 import { matches } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /**
@@ -32,8 +33,15 @@ export function activeMatchesQuery(db: Database, sessionId: number) {
 }
 
 /** Partida em andamento do mesmo jogo (mesmo nome, RF-01.3), se houver. */
-export function activeMatchOfGame(db: Database, sessionId: number, gameName: string) {
-  return findSameGame(activeMatchesQuery(db, sessionId).all(), gameName);
+export function activeMatchOfGame(
+  db: Database,
+  sessionId: number,
+  gameName: string | null,
+  exceptId?: number,
+) {
+  return activeMatchesQuery(db, sessionId)
+    .all()
+    .find((row) => row.id !== exceptId && sameGame(row.gameName, gameName));
 }
 
 /** Partidas encerradas da sessão, da mais recente para a mais antiga (base do RF-01.8). */
@@ -43,6 +51,12 @@ export function finishedMatchesQuery(db: Database, sessionId: number) {
     .from(matches)
     .where(and(eq(matches.sessionId, sessionId), eq(matches.status, 'finished')))
     .orderBy(desc(matches.id));
+}
+
+export class MatchReopenConflict extends Error {
+  constructor(readonly activeMatchId: number) {
+    super('Já há uma partida deste jogo em andamento.');
+  }
 }
 
 export class MatchError extends Error {
@@ -65,6 +79,7 @@ export function startMatch(
   origin: MatchOrigin = {},
 ): number {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     if (activeMatchOfGame(tx, sessionId, origin.gameName ?? '')) {
       throw new MatchError('alreadyPlaying');
     }
@@ -99,7 +114,13 @@ export function applyMatchAction(db: Database, matchId: number, action: MatchAct
   return db.transaction((tx) => {
     const row = tx.select().from(matches).where(eq(matches.id, matchId)).get();
     if (!row) throw new Error('Partida não encontrada.');
+    assertSessionOpen(tx, row.sessionId);
     const next = applyAction(row.state, action);
+    // RF-01.3, RF-11.2: desfazer o fim também está sujeito a uma partida por jogo.
+    if (row.status === 'finished' && next.status === 'playing') {
+      const active = activeMatchOfGame(tx, row.sessionId, row.gameName, row.id);
+      if (active) throw new MatchReopenConflict(active.id);
+    }
     if (next !== row.state) saveState(tx, matchId, next);
     return next;
   });
@@ -118,6 +139,7 @@ export function changeMatchSettings(
   return db.transaction((tx) => {
     const row = tx.select().from(matches).where(eq(matches.id, matchId)).get();
     if (!row) throw new Error('Partida não encontrada.');
+    assertSessionOpen(tx, row.sessionId);
     const next = updateMatchSettings(row.state, change);
     if (next !== row.state) saveState(tx, matchId, next);
     if (saveToPreset && row.presetId != null) applySettingsToPreset(tx, row.presetId, change);
@@ -135,6 +157,7 @@ export function onPlayerRemoved(
   playerId: number,
   name?: string,
 ): void {
+  assertSessionOpen(db, sessionId);
   if (name != null) {
     // Partidas encerradas guardam o nome de quem saiu, para o resumo (RF-01.8) e o
     // histórico (RF-09.1) continuarem legíveis.
@@ -166,6 +189,7 @@ export function onPlayerAdded(
   playerId: number,
   options: Record<number, NewcomerOptions> = {},
 ): void {
+  assertSessionOpen(db, sessionId);
   for (const row of activeMatchesQuery(db, sessionId).all()) {
     const own = options[row.id] ?? {};
     const { turnUnit } = row.state.config;
@@ -182,4 +206,24 @@ export function matchByIdQuery(db: Database, matchId: number) {
 /** Todas as partidas da sessão, na ordem em que começaram (RF-01.8). */
 export function sessionMatchesQuery(db: Database, sessionId: number) {
   return db.select().from(matches).where(eq(matches.sessionId, sessionId)).orderBy(asc(matches.id));
+}
+
+/**
+ * RF-01.12: resultado mais recente com colocação. Cópias antigas podem não
+ * ter a data de término, então esses registros usam a data de criação.
+ */
+export function lastMatchWithPlacementQuery(db: Database, sessionId: number) {
+  return db
+    .select({ state: matches.state })
+    .from(matches)
+    .where(
+      and(
+        eq(matches.sessionId, sessionId),
+        eq(matches.status, 'finished'),
+        sql`json_type(${matches.state}, '$.result') = 'object'`,
+        sql`COALESCE(json_extract(${matches.state}, '$.result.stopped'), 0) = 0`,
+      ),
+    )
+    .orderBy(desc(sql`COALESCE(${matches.finishedAt}, ${matches.createdAt})`), desc(matches.id))
+    .limit(1);
 }

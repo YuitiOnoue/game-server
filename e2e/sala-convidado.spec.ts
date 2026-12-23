@@ -6,11 +6,10 @@ import { createSession, openHome, openMenuTab, visibleText } from './helpers';
  * Convidado do modo online pelo navegador (RF-14.3, RF-14.4, RF-14.9, RF-14.10, RF-14.14): o
  * host abre a sala na prévia e o convidado entra em outro navegador, contra a sala local.
  */
-test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chrome, como a sala.');
 
 test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e vê a sala fechar', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
   await openHome(page);
@@ -24,10 +23,8 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   await expect(codigoTexto).toBeVisible();
   const codigo = (await codigoTexto.textContent()) as string;
 
-  const outro = await browser.newContext({ baseURL, colorScheme: 'light' });
+  const outro = await newContext({ baseURL, colorScheme: 'light' });
   const convidado = await outro.newPage();
-  const erros: string[] = [];
-  convidado.on('pageerror', (e) => erros.push(e.message));
 
   // Entra digitando o código (sem o QR code).
   await convidado.goto('/s');
@@ -84,14 +81,11 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   // Código de uma sala que não existe mais.
   await convidado.goto(`/s/${codigo}`);
   await expect(convidado.getByText('Sala não encontrada')).toBeVisible();
-
-  expect(erros).toEqual([]);
-  await outro.close();
 });
 
 test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4)', async ({
   page,
-  browser,
+  newContext,
   baseURL,
 }) => {
   await openHome(page);
@@ -104,7 +98,7 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   await expect(codigoTexto).toBeVisible();
   const link = `/s/${await codigoTexto.textContent()}`;
 
-  const outro = await browser.newContext({ baseURL });
+  const outro = await newContext({ baseURL });
   const convidado = await outro.newPage();
   await convidado.goto(link);
   const sair = convidado.getByRole('button', { name: 'Sair da sala', exact: true });
@@ -154,8 +148,6 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   await expect(page.getByLabel('Bia: Sem aparelho')).toBeVisible();
   await convidado.goto(link);
   await expect(bia).toBeVisible();
-
-  await outro.close();
 });
 
 test('código inválido no link pede para digitar de novo', async ({ page }) => {

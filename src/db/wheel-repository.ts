@@ -2,6 +2,7 @@ import { and, asc, eq } from 'drizzle-orm';
 
 import { listSource, normalizeWheelList, type WheelSource } from '../domain/wheel';
 import { wheelLists, wheelStates } from './schema';
+import { assertSessionOpen, isSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** Listas da roleta da sessão, na ordem de criação (RF-06.3). */
@@ -18,6 +19,7 @@ type WheelListInput = { name: string; options: readonly string[] };
 /** Cria a lista e passa a usá-la na roleta. A validação fica em `validateWheelList`. */
 export function createWheelList(db: Database, sessionId: number, input: WheelListInput): number {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     const id = tx
       .insert(wheelLists)
       .values({ sessionId, ...normalizeWheelList(input) })
@@ -36,6 +38,7 @@ export function updateWheelList(
   input: WheelListInput,
 ): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     tx.update(wheelLists)
       .set(normalizeWheelList(input))
       .where(and(eq(wheelLists.sessionId, sessionId), eq(wheelLists.id, listId)))
@@ -48,6 +51,7 @@ export function updateWheelList(
 /** Exclui a lista. Se era a da roleta, a roleta volta para os jogadores. */
 export function deleteWheelList(db: Database, sessionId: number, listId: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     tx.delete(wheelLists)
       .where(and(eq(wheelLists.sessionId, sessionId), eq(wheelLists.id, listId)))
       .run();
@@ -78,6 +82,7 @@ export function saveWheelState(
   sessionId: number,
   changes: Partial<WheelState>,
 ): void {
+  if (!isSessionOpen(db, sessionId)) return;
   const next = { ...getWheelState(db, sessionId), ...changes };
   db.insert(wheelStates)
     .values({ sessionId, ...next })

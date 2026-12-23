@@ -2,6 +2,16 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.32.0
+
+- Correções internas do Expo e do React Native.
+- Jogo novo "Quem sou eu?": descubra o personagem que todos veem, menos você.
+- Truco, Tranca e Copas já deixam alterar a pontuação ao fechar a rodada.
+- Convidados podem sair da sala online e ver quando estão aguardando o host.
+- Reorganiza o banco de palavras do Impostor para reutilizá-lo em outros jogos.
+- Abra a Campainha por um atalho configurado antes de começar a partida.
+- Jogue Adivinhe a frase com o grupo na sala online.
+
 ## 0.31.0
 
 - Dados e roleta têm históricos separados, cada um no ícone do topo da sua tela.

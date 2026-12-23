@@ -2,6 +2,7 @@ import { and, asc, desc, eq } from 'drizzle-orm';
 
 import { EMPTY_CONSTRAINTS, type TeamConstraints, type Teams } from '../domain/teams';
 import { players, teamDrawMembers, teamDraws, teamDrawSettings } from './schema';
+import { assertSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 export type DrawMode = 'random' | 'manual' | 'ranked';
@@ -44,6 +45,7 @@ export function getDrawSettings(db: Database, sessionId: number): DrawSettings {
 
 /** Salva (ou substitui) a configuração do sorteio da sessão. */
 export function saveDrawSettings(db: Database, sessionId: number, settings: DrawSettings): void {
+  assertSessionOpen(db, sessionId);
   db.insert(teamDrawSettings)
     .values({ sessionId, ...settings })
     .onConflictDoUpdate({ target: teamDrawSettings.sessionId, set: settings })
@@ -65,6 +67,7 @@ export function saveDraw(
   ranked?: RankedDrawInfo,
 ): number {
   return db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     tx.delete(teamDraws).where(eq(teamDraws.sessionId, sessionId)).run();
     const draw = tx
       .insert(teamDraws)

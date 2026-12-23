@@ -1,8 +1,13 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { expect, test as base } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type BrowserContext,
+  type BrowserContextOptions,
+} from '@playwright/test';
 
 /**
  * `test` que falha se a página registrar erros no console ou exceções não tratadas.
@@ -10,7 +15,34 @@ import { expect, test as base } from '@playwright/test';
  */
 const IGNORED = [/Download the React DevTools/];
 
-export const test = base.extend<{ consoleErrors: string[]; ignoredErrors: RegExp[] }>({
+export type NewContext = (options?: BrowserContextOptions) => Promise<BrowserContext>;
+
+export function observeContextErrors(
+  context: BrowserContext,
+  errors: string[],
+  ignored: RegExp[],
+): void {
+  const record = (source: string, text: string) => {
+    if (!ignored.some((pattern) => pattern.test(text))) errors.push(`[${source}] ${text}`);
+  };
+  context.on('weberror', (error) =>
+    record(error.page()?.url() || 'página', `pageerror: ${error.error().message}`),
+  );
+  context.on('console', (message) => {
+    if (message.type() === 'error') {
+      record(
+        message.page()?.url() || message.location().url || 'contexto',
+        `console: ${message.text()}`,
+      );
+    }
+  });
+}
+
+export const test = base.extend<{
+  consoleErrors: string[];
+  ignoredErrors: RegExp[];
+  newContext: NewContext;
+}>({
   /** Erros a mais que um arquivo aceita: `test.use({ ignoredErrors: [[/padrão/], { scope: 'test' }] })`. */
   ignoredErrors: [[], { option: true }],
   // WebKit (RF-15.2): o contexto padrão do Playwright é efêmero, como uma aba anônima, e nele o
@@ -20,30 +52,49 @@ export const test = base.extend<{ consoleErrors: string[]; ignoredErrors: RegExp
     if (browserName !== 'webkit') return use(context);
     const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } =
       testInfo.project.use;
-    const persistent = await playwright.webkit.launchPersistentContext(
-      // Pasta só com ASCII: o WebKit não aceita acento no caminho do perfil.
-      mkdtempSync(join(tmpdir(), 'perfil-webkit-')),
-      { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL },
-    );
-    await use(persistent);
-    await persistent.close();
+    // Pasta só com ASCII: o WebKit não aceita acento no caminho do perfil.
+    const directory = mkdtempSync(join(tmpdir(), 'perfil-webkit-'));
+    try {
+      const persistent = await playwright.webkit.launchPersistentContext(directory, {
+        viewport,
+        userAgent,
+        deviceScaleFactor,
+        isMobile,
+        hasTouch,
+        baseURL,
+      });
+      try {
+        await use(persistent);
+      } finally {
+        await persistent.close();
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   },
   consoleErrors: [
-    async ({ page, ignoredErrors }, use) => {
+    async ({ context, ignoredErrors }, use) => {
       const errors: string[] = [];
-      const ignored = [...IGNORED, ...ignoredErrors];
-      const record = (text: string) => {
-        if (!ignored.some((pattern) => pattern.test(text))) errors.push(text);
-      };
-      page.on('pageerror', (error) => record(`pageerror: ${error.message}`));
-      page.on('console', (message) => {
-        if (message.type() === 'error') record(`console: ${message.text()}`);
-      });
+      observeContextErrors(context, errors, [...IGNORED, ...ignoredErrors]);
       await use(errors);
       expect(errors, 'Erros no console do navegador').toEqual([]);
     },
     { auto: true },
   ],
+  newContext: async ({ browser, consoleErrors, ignoredErrors }, use) => {
+    const contexts = new Set<BrowserContext>();
+    try {
+      await use(async (options) => {
+        const context = await browser.newContext(options);
+        contexts.add(context);
+        context.once('close', () => contexts.delete(context));
+        observeContextErrors(context, consoleErrors, [...IGNORED, ...ignoredErrors]);
+        return context;
+      });
+    } finally {
+      await Promise.all([...contexts].map((context) => context.close()));
+    }
+  },
 });
 
 export { expect };

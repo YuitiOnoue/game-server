@@ -31,7 +31,7 @@ A especificação fica em `docs/requisitos/`. Comece pelo `docs/requisitos/READM
 - **Regras de jogo em TypeScript puro** em `src/domain/` (sem importar React Native), cada uma com teste unitário ao lado (`*.test.ts`). Isso também permite reaproveitar a lógica na página web do modo online (RF-14).
 - **Somente rotas em `src/app/`.** Componentes, hooks e utilitários ficam fora dessa pasta.
 - **Banco:** `expo-sqlite` + Drizzle. Altere `src/db/schema.ts` e rode `npm run db:generate` para criar a migração em `drizzle/`. Nunca edite uma migração que já está na `main`. Consulta nova ganha teste de integração em `src/db/__tests__/`, que roda num SQLite em memória com as migrações do app (`src/db/testing/`).
-- **Testes de ponta a ponta** rodam na prévia web com Playwright (`e2e/`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`: a fixture faz o teste falhar em qualquer erro no console do navegador. Cada teste começa com o banco vazio. Fluxo de tela novo ganha teste de ponta a ponta.
+- **Testes de ponta a ponta** rodam na prévia web com Playwright (`e2e/`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`: a fixture faz o teste falhar em qualquer erro no console do navegador. Exceção: teste que não abre página, como o `e2e/sala.spec.ts`, importa direto do Playwright. Cada teste começa com o banco vazio. Fluxo de tela novo ganha teste de ponta a ponta.
 - **Interface:** textos em PT-BR, preparados para internacionalização futura. Botões grandes, alto contraste e leitura à distância (RNF-06). Tela nova segue um template do [guia de interface](docs/interface.md) (rodapé fixo com `ScreenFooter`, ícones de `src/constants/icons.ts`); mudou uma regra de tela, atualize o guia no mesmo PR.
 
 ## Checagens antes de abrir PR
@@ -44,12 +44,13 @@ Mais de um agente abre PRs ao mesmo tempo. Para um não atrapalhar o outro:
 
 - **Um branch e um PR por tarefa**, criado a partir da `main` atualizada (`git fetch origin main`). O prefixo do branch diz quem cuida dele: `claude/…` para o Claude, `codex/…` para o Codex; pessoas usam outro nome.
 - **Não mexa em branch ou PR de outro agente** (push, merge, rebase, fechar, resolver conversa) sem pedido do Yuiti. Só a Action Release mexe sozinha num PR: o PR de release (branch `release/proxima`). Se precisar do trabalho de outro PR, espere o merge e parta da `main`.
-- **Antes de começar, veja os PRs abertos.** Se outro PR já mexe nos mesmos arquivos ou na mesma funcionalidade, diga isso ao Yuiti em vez de trabalhar por cima.
+- **Antes de começar, veja os PRs abertos.** Se outro PR já mexe nos mesmos arquivos ou na mesma funcionalidade, diga isso ao Yuiti em vez de trabalhar por cima. Antes de implementar uma issue aberta, consulte também os PRs já integrados que a referenciam. Se houver entrega anterior, confirme o escopo restante e use o vínculo descrito no modelo de PR.
 - **Nada de push na `main`.** A regra do repositório exige PR e commits assinados; também não force push em branch que já tem PR.
 - **Versão e `CHANGELOG.md`** seguem o [versionamento do README](README.md#versionamento). Use um arquivo novo por branch quando o tipo do PR exigir fragmento. O Yuiti decide quando fazer o merge do PR de release.
 - **Migração do banco:** o número sai do `drizzle/meta/_journal.json`. Se a `main` ganhou uma migração depois que você gerou a sua, apague a sua (o `.sql`, o snapshot, a entrada no `_journal.json` e o import em `drizzle/migrations.js`), faça merge da `main` e rode `npm run db:generate` de novo. Nunca deixe duas migrações com o mesmo número.
 - **ID de requisito novo:** se outro PR entrou na `main` com o mesmo número, troque o ID do seu PR (ele ainda não existe na `main`) para o maior + 1. `npm run check:docs` acusa o ID repetido.
 - **Decisões ficam nos docs**, em "Regras confirmadas", e não na memória ou nas notas de um agente: o outro agente não as vê.
+- **Assinatura de commits:** todo commit do `game-server` precisa de assinatura verificada, inclusive nas branches de PR. Ao publicar via GitHub, use um fluxo que assine o commit, como `createCommitOnBranch` pela API GraphQL. Confira o selo `Verified` de todos os commits na aba Commits antes de considerar a PR pronta.
 
 ## Review guidelines
 

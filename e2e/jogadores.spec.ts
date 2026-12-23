@@ -37,13 +37,23 @@ test.describe('Jogadores da sessão (RF-01.7)', () => {
     await expect(visibleText(page, 'Jogadores (2)')).toBeVisible();
   });
 
-  test('não permite remover o último jogador e esconde "Sortear times" com 1', async ({ page }) => {
+  test('não permite remover o último jogador e esconde Sortear times em Jogar com um jogador', async ({
+    page,
+  }) => {
+    await page.goBack();
+    await openMenuTab(page, 'Jogar');
+    const sort = page
+      .getByRole('button', { name: 'Sortear times', exact: true })
+      .filter({ visible: true });
+    await expect(sort).toBeVisible();
+    await openMenuTab(page, 'Sessão');
+    await visibleText(page, 'Jogadores').click();
     await page.getByLabel('Remover Ana').click();
     await expect(page.getByLabel('Remover Bruno')).toBeDisabled();
     await expect(visibleText(page, 'A sessão precisa de pelo menos 1 jogador.')).toBeVisible();
     await page.goBack();
-    await expect(visibleText(page, 'Trocar sessão')).toBeVisible();
-    await expect(visibleText(page, 'Sortear times')).toHaveCount(0);
+    await openMenuTab(page, 'Jogar');
+    await expect(sort).toHaveCount(0);
   });
 });
 
@@ -93,13 +103,20 @@ test.describe('Ordenar jogadores (RF-01.12)', () => {
     await expect(visibleText(page, /^(Ana|Bruno|Carla)$/)).toHaveText(['Bruno', 'Ana', 'Carla']);
   });
 
-  test('"Por colocação" fica desativado sem partida encerrada', async ({ page }) => {
+  test('"Por colocação" fica desativado quando só há partida encerrada sem vencedor', async ({
+    page,
+  }) => {
     await openHome(page);
     await createSession(page, 'Mesa', ['Ana', 'Bruno']);
+    await button(page, 'Nova partida').click();
+    await button(page, 'Começar partida').click();
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar sem vencedor').click();
+    await button(page, 'Voltar ao menu').click();
     await openMenuTab(page, 'Sessão');
     await page.getByText('Jogadores', { exact: true }).click();
     await button(page, 'Ordenar').click();
     await expect(button(page, 'Por colocação')).toBeDisabled();
-    await expect(visibleText(page, /depois que uma partida for encerrada/)).toBeVisible();
+    await expect(visibleText(page, /depois que uma partida tiver colocação/)).toBeVisible();
   });
 });

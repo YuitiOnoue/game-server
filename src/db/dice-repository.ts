@@ -10,6 +10,7 @@ import {
   type RollResult,
 } from '../domain/dice';
 import { customDice, diceRolls, diceSelections } from './schema';
+import { assertSessionOpen, isSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
 /** Dados personalizados da sessão, na ordem de criação (RF-06.12). */
@@ -32,6 +33,7 @@ type CustomDieInput = { name: string; faces: readonly string[] };
 
 /** Cria um dado personalizado. A validação (nome único etc.) fica em `validateCustomDie`. */
 export function createCustomDie(db: Database, sessionId: number, input: CustomDieInput): number {
+  assertSessionOpen(db, sessionId);
   const { name, faces } = normalizeCustomDie(input);
   return db
     .insert(customDice)
@@ -46,6 +48,7 @@ export function updateCustomDie(
   dieId: number,
   input: CustomDieInput,
 ): void {
+  assertSessionOpen(db, sessionId);
   const { name, faces } = normalizeCustomDie(input);
   db.update(customDice)
     .set({ name, faces })
@@ -56,6 +59,7 @@ export function updateCustomDie(
 /** Exclui o dado e o tira da seleção atual. O histórico de jogadas não muda. */
 export function deleteCustomDie(db: Database, sessionId: number, dieId: number): void {
   db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
     tx.delete(customDice)
       .where(and(eq(customDice.sessionId, sessionId), eq(customDice.id, dieId)))
       .run();
@@ -75,6 +79,7 @@ export function getDiceSelection(db: Database, sessionId: number): DiceSelection
 }
 
 export function saveDiceSelection(db: Database, sessionId: number, counts: DiceSelection): void {
+  if (!isSessionOpen(db, sessionId)) return;
   db.insert(diceSelections)
     .values({ sessionId, counts })
     .onConflictDoUpdate({ target: diceSelections.sessionId, set: { counts } })
@@ -92,6 +97,7 @@ export function getNumberRange(db: Database, sessionId: number): NumberRange {
 }
 
 export function saveNumberRange(db: Database, sessionId: number, range: NumberRange): void {
+  if (!isSessionOpen(db, sessionId)) return;
   const set = { numberMin: range.min, numberMax: range.max };
   db.insert(diceSelections)
     .values({ sessionId, ...set })
@@ -109,6 +115,7 @@ export function saveRoll(
   result: RollResult,
   kind: RollKind = 'dice',
 ): number {
+  assertSessionOpen(db, sessionId);
   return db
     .insert(diceRolls)
     .values({ sessionId, groups: result.groups, total: result.total, kind })

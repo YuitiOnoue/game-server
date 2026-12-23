@@ -61,7 +61,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
-- RF-11.2 Apenas um nível de desfazer; não há histórico navegável de ações.
+- RF-11.2 Apenas um nível de desfazer. Desfazer o fim reabre a partida quando não há outra do mesmo jogo em andamento (RF-01.3). Se já houver uma, o resultado fica salvo e a tela oferece abrir a que está em andamento.
 
 ## Regras confirmadas
 
