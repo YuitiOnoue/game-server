@@ -6,12 +6,7 @@ import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
-import {
-  endOf,
-  endValueOf,
-  ORDER_VIEW_OPTIONS,
-  RoundAdjustmentOption,
-} from '@/components/match-config-form';
+import { ORDER_VIEW_OPTIONS, RoundAdjustmentOption } from '@/components/match-config-form';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -23,17 +18,11 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { changeMatchSettings, matchByIdQuery } from '@/db/matches-repository';
 import { getPreset } from '@/db/presets-repository';
-import type { MatchSettingsChange } from '@/domain/match';
+import { DEFAULT_MATCH_TIMER, formFromConfig, settingsChangeFromForm } from '@/domain/match-form';
 import type { MatchTimer } from '@/domain/timer';
 import { DEFAULT_ORDER_VIEW, hasTurns, type OrderView } from '@/domain/turns';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
-
-const DEFAULT_TIMER: MatchTimer = {
-  seconds: 60,
-  onExpire: 'alert',
-  alert: { vibrate: true, sound: true },
-};
 
 /**
  * Mudar a configuração durante a partida (RF-10.5): exibição da ordem (RF-03.9),
@@ -51,36 +40,35 @@ export default function MatchSettingsScreen() {
   const config = row?.state.config;
   const end = config?.scoring.win.end;
   const [timerOn, setTimerOn] = useState(!!config?.timer);
-  const [timer, setTimer] = useState<MatchTimer>(config?.timer ?? DEFAULT_TIMER);
+  const [timer, setTimer] = useState<MatchTimer>(config?.timer ?? DEFAULT_MATCH_TIMER);
   const [endValue, setEndValue] = useState(
     end?.type === 'score' ? String(end.target) : end?.type === 'rounds' ? String(end.count) : '',
   );
   const [orderView, setOrderView] = useState<OrderView>(config?.orderView ?? DEFAULT_ORDER_VIEW);
   const [adjustOnClose, setAdjustOnClose] = useState(!!config?.adjustOnClose);
   const [saveToPreset, setSaveToPreset] = useState(false);
-  const [snapshot] = useState(() =>
-    JSON.stringify({ timerOn, timer, endValue, orderView, adjustOnClose }),
-  );
-  const { dialog: leaveDialog, leave } = useConfirmLeave(
-    JSON.stringify({ timerOn, timer, endValue, orderView, adjustOnClose }) !== snapshot ||
-      saveToPreset,
-  );
+  const change =
+    config &&
+    end &&
+    settingsChangeFromForm(config.turnUnit, {
+      timerOn,
+      timer,
+      orderView,
+      endType: end.type,
+      endValue,
+      adjustOnClose,
+    });
+  const initial = config && settingsChangeFromForm(config.turnUnit, formFromConfig(config, 'list'));
+  const dirty = JSON.stringify(change) !== JSON.stringify(initial) || saveToPreset;
+  const { dialog: leaveDialog, leave } = useConfirmLeave(dirty);
 
   if (!row || !config || !end || row.state.status !== 'playing') {
     return <NotFound message="Partida não encontrada." />;
   }
-
-  const target = endValueOf({ endType: end.type, endValue });
-  // Sem turno (RF-03.8) não há timer por turno.
   const turns = hasTurns(config.turnUnit);
 
   const save = () => {
-    if (target === null) return;
-    const change: MatchSettingsChange = {
-      adjustOnClose,
-      ...(turns ? { timer: timerOn ? timer : null, orderView } : {}),
-      ...(end.type === 'manual' ? {} : { end: endOf(end.type, target) }),
-    };
+    if (!change || !dirty) return;
     changeMatchSettings(db, matchId, change, saveToPreset);
     leave(() => router.back());
   };
@@ -130,7 +118,7 @@ export default function MatchSettingsScreen() {
                 onChangeText={(text) => setEndValue(text.replace(/[^0-9]/g, ''))}
                 keyboardType="number-pad"
                 maxLength={4}
-                invalid={target === null}
+                invalid={change === null}
                 accessibilityLabel={
                   end.type === 'score' ? 'Pontos para acabar' : 'Número de rodadas'
                 }
@@ -151,7 +139,7 @@ export default function MatchSettingsScreen() {
           <PrimaryButton
             label="Salvar"
             icon={ACTION_ICONS.salvar}
-            disabled={target === null}
+            disabled={!change || !dirty}
             onPress={save}
           />
         </ScreenFooter>
