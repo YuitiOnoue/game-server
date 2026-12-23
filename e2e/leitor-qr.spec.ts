@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import QRCode from 'qrcode';
 
 import { DEFAULT_PRESET_CONFIG, encodePresetShare } from '../src/domain/preset';
 import { expect, test } from './fixtures';
@@ -7,14 +8,12 @@ import { createSession, openAppList, openHome, visibleText } from './helpers';
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
 
-async function mockCamera(page: Page, { offline = false } = {}) {
+async function mockCamera(page: Page, { fallback = false } = {}) {
   await page.addInitScript(
-    ({ offline }) => {
-      if (offline) {
-        Object.defineProperty(navigator, 'onLine', { get: () => false });
-        Reflect.set(window, 'BarcodeDetector', undefined);
-        return;
-      }
+    ({ fallback }) => {
+      Object.defineProperty(navigator, 'onLine', {
+        get: () => !Reflect.get(window, 'camera-test-offline'),
+      });
       const realQuery = navigator.permissions.query.bind(navigator.permissions);
       navigator.permissions.query = (request) =>
         request.name === ('camera' as PermissionName)
@@ -25,22 +24,33 @@ async function mockCamera(page: Page, { offline = false } = {}) {
           throw new DOMException('A câmera foi recusada', 'NotAllowedError');
         }
         const canvas = document.createElement('canvas');
-        canvas.width = 160;
-        canvas.height = 120;
+        canvas.width = 240;
+        canvas.height = 240;
         const paint = canvas.getContext('2d')!;
-        paint.fillRect(0, 0, 160, 120);
+        paint.fillRect(0, 0, canvas.width, canvas.height);
         const stream = canvas.captureStream(20);
+        const image = new Image();
         let frame = 0;
         const interval = window.setInterval(() => {
           if (!stream.getVideoTracks().some((track) => track.readyState === 'live')) {
             window.clearInterval(interval);
             return;
           }
-          paint.fillStyle = frame++ % 2 === 0 ? 'white' : 'black';
-          paint.fillRect(0, 0, 160, 120);
+          const qrImage = sessionStorage.getItem('camera-test-image');
+          if (qrImage && qrImage !== image.src) image.src = qrImage;
+          if (image.complete && image.naturalWidth) {
+            paint.drawImage(image, 0, 0, canvas.width, canvas.height);
+          } else {
+            paint.fillStyle = frame++ % 2 === 0 ? 'white' : 'black';
+            paint.fillRect(0, 0, canvas.width, canvas.height);
+          }
         }, 50);
         return stream;
       };
+      if (fallback) {
+        Reflect.set(window, 'BarcodeDetector', undefined);
+        return;
+      }
       Reflect.set(
         window,
         'BarcodeDetector',
@@ -48,17 +58,23 @@ async function mockCamera(page: Page, { offline = false } = {}) {
           async detect() {
             const text = sessionStorage.getItem('camera-test-qr');
             if (!text) return [];
+            if (sessionStorage.getItem('camera-test-hold')) {
+              await new Promise<void>((resolve) => {
+                Reflect.set(window, 'finishCameraTestRead', resolve);
+              });
+            }
             const barcode = {
               rawValue: text,
               format: 'qr_code',
               boundingBox: { x: 1, y: 1, width: 50, height: 50 },
             };
-            return [barcode, barcode];
+            // Quadros com o mesmo texto em posições distintas chegam ao leitor do app.
+            return [barcode, { ...barcode, boundingBox: { ...barcode.boundingBox, x: 2 } }];
           }
         },
       );
     },
-    { offline },
+    { fallback },
   );
 }
 
@@ -119,18 +135,96 @@ test('importa só um preset com dois eventos de leitura e cancelar conserva a li
   await expect(visibleText(page, 'Teste de câmera (2)')).toHaveCount(0);
 });
 
-test('informa a necessidade de rede no leitor web sem suporte nativo (RF-15.5)', async ({
-  page,
-}) => {
-  await mockCamera(page, { offline: true });
+test.describe('download do leitor web (RF-15.5)', () => {
+  test.use({
+    ignoredErrors: [
+      [/^console: Failed to load resource: net::ERR_INTERNET_DISCONNECTED$/],
+      { scope: 'test' },
+    ],
+  });
+
+  test('informa a necessidade de rede se o download do leitor falhar', async ({ page }) => {
+    await mockCamera(page, { fallback: true });
+    await page.route('**/zxing_reader.wasm', (route) => route.abort('internetdisconnected'));
+    await openHome(page);
+    await createSession(page, 'Mesa', ['Ana']);
+    await openAppList(page, 'Presets');
+    await page.evaluate(() => {
+      Reflect.set(window, 'camera-test-offline', true);
+      window.dispatchEvent(new Event('offline'));
+    });
+    expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+    await button(page, 'Importar por QR code').click();
+    await expect(
+      visibleText(page, /Este navegador precisa de internet para ler o QR code/),
+    ).toBeVisible();
+    await expect(button(page, 'Permitir câmera')).toHaveCount(0);
+    await button(page, 'Cancelar').click();
+    await expect(button(page, 'Importar por QR code')).toBeVisible();
+  });
+});
+
+test('voltar com uma leitura pendente preserva a lista de presets (RF-10.7)', async ({ page }) => {
+  await mockCamera(page);
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana']);
   await openAppList(page, 'Presets');
   await button(page, 'Importar por QR code').click();
-  await expect(
-    visibleText(page, /Este navegador precisa de internet para ler o QR code/),
-  ).toBeVisible();
-  await expect(button(page, 'Permitir câmera')).toHaveCount(0);
-  await button(page, 'Cancelar').click();
+  await allowCamera(page);
+
+  const qr = encodePresetShare('Leitura cancelada', DEFAULT_PRESET_CONFIG);
+  await page.evaluate((text) => {
+    sessionStorage.setItem('camera-test-hold', '1');
+    sessionStorage.setItem('camera-test-qr', text);
+  }, qr);
+  await expect
+    .poll(() => page.evaluate(() => typeof Reflect.get(window, 'finishCameraTestRead')))
+    .toBe('function');
+
+  await page.goBack();
   await expect(button(page, 'Importar por QR code')).toBeVisible();
+  await page.evaluate(async () => {
+    Reflect.get(window, 'finishCameraTestRead')();
+    // Aguarda os callbacks da leitura e a renderização que uma importação provocaria.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  });
+  await expect(button(page, 'Importar por QR code')).toBeVisible();
+  await page.goto('/presets');
+  await expect(button(page, 'Importar por QR code')).toBeVisible();
+  await expect(button(page, /Leitura cancelada/)).toHaveCount(0);
+});
+
+test('o leitor web já carregado lê sem rede (RF-15.5)', async ({ page }) => {
+  await mockCamera(page, { fallback: true });
+  await page.route('**/zxing_reader.wasm', (route) =>
+    route.fulfill({
+      path: require.resolve('zxing-wasm/reader/zxing_reader.wasm'),
+      contentType: 'application/wasm',
+      headers: {
+        'access-control-allow-origin': '*',
+        'cross-origin-resource-policy': 'cross-origin',
+      },
+    }),
+  );
+  await openHome(page);
+  await createSession(page, 'Mesa', ['Ana']);
+  await openAppList(page, 'Presets');
+  const download = page.waitForResponse((response) =>
+    response.url().endsWith('/zxing_reader.wasm'),
+  );
+  await button(page, 'Importar por QR code').click();
+  expect((await download).ok()).toBe(true);
+  await expect(button(page, 'Permitir câmera')).toBeVisible();
+  await page.route('**/zxing_reader.wasm', (route) => route.abort('internetdisconnected'));
+  await page.evaluate(() => {
+    Reflect.set(window, 'camera-test-offline', true);
+    window.dispatchEvent(new Event('offline'));
+  });
+  const qr = encodePresetShare('QR offline', DEFAULT_PRESET_CONFIG);
+  const image = await QRCode.toDataURL(qr, { width: 240 });
+  await page.evaluate((data) => sessionStorage.setItem('camera-test-image', data), image);
+  await allowCamera(page);
+  await expect(page.getByLabel('Nome do jogo').filter({ visible: true })).toHaveValue('QR offline');
 });

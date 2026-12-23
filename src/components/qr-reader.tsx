@@ -1,7 +1,7 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { useIsFocused } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, StyleSheet } from 'react-native';
+import { useIsFocused, useNavigation } from 'expo-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Linking, StyleSheet } from 'react-native';
 
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -12,6 +12,8 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
+import { useQrDecoder } from './qr-decoder';
+
 type QrReaderProps<T> = {
   prompt: string;
   invalidMessage: string;
@@ -21,15 +23,34 @@ type QrReaderProps<T> = {
 };
 
 const cameraUnavailable = 'Não deu para abrir o leitor. Confira a câmera e tente de novo.';
-const offlineUnavailable =
-  'Este navegador precisa de internet para ler o QR code. Conecte-se e volte ao leitor.';
 
-function needsNetwork(): boolean {
+function QrCamera({
+  onScanned,
+  onError,
+}: {
+  onScanned: (result: BarcodeScanningResult) => void;
+  onError: () => void;
+}) {
+  const active = useRef(false);
+  useLayoutEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
+
   return (
-    Platform.OS === 'web' &&
-    typeof navigator !== 'undefined' &&
-    !navigator.onLine &&
-    typeof Reflect.get(globalThis, 'BarcodeDetector') !== 'function'
+    <CameraView
+      style={styles.container}
+      facing="back"
+      barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+      onBarcodeScanned={(result) => {
+        if (active.current) onScanned(result);
+      }}
+      onMountError={() => {
+        if (active.current) onError();
+      }}
+    />
   );
 }
 
@@ -43,25 +64,15 @@ export function QrReader<T>({
 }: QrReaderProps<T>) {
   const theme = useTheme();
   const focused = useIsFocused();
+  const navigation = useNavigation();
+  const decoderNotice = useQrDecoder(focused);
   const [permission, requestPermission] = useCameraPermissions();
   const [error, setError] = useState<string | null>(null);
-  const [offline, setOffline] = useState(needsNetwork);
   const done = useRef(false);
   const lastInvalid = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const refresh = () => setOffline(needsNetwork());
-    window.addEventListener('online', refresh);
-    window.addEventListener('offline', refresh);
-    return () => {
-      window.removeEventListener('online', refresh);
-      window.removeEventListener('offline', refresh);
-    };
-  }, []);
-
   const onScanned = ({ data }: BarcodeScanningResult) => {
-    if (done.current || data === lastInvalid.current) return;
+    if (done.current || !navigation.isFocused() || data === lastInvalid.current) return;
     const decoded = decode(data);
     if (decoded === null) {
       lastInvalid.current = data;
@@ -78,9 +89,9 @@ export function QrReader<T>({
 
   return (
     <ThemedView style={styles.container}>
-      {offline ? (
+      {decoderNotice !== null ? (
         <ThemedView style={styles.padded}>
-          <Notice text={offlineUnavailable} />
+          <Notice text={decoderNotice} />
         </ThemedView>
       ) : !permission ? (
         <ThemedView style={styles.padded}>
@@ -110,16 +121,10 @@ export function QrReader<T>({
           )}
         </ThemedView>
       ) : focused ? (
-        <CameraView
-          style={styles.container}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={onScanned}
-          onMountError={() => setError(needsNetwork() ? offlineUnavailable : cameraUnavailable)}
-        />
+        <QrCamera onScanned={onScanned} onError={() => setError(cameraUnavailable)} />
       ) : null}
       <ScreenFooter>
-        {permission?.granted && !offline && (
+        {permission?.granted && decoderNotice === null && (
           <ThemedText type="small" themeColor="textSecondary">
             {prompt}
           </ThemedText>
