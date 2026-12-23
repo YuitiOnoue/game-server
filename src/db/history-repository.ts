@@ -33,7 +33,8 @@ export const HISTORY_TABLES = [
 /**
  * Histórico de partidas da sessão (RF-09.1, RF-09.3): partidas do app e do Impostor
  * encerradas, resultados de jogos fora do app (RF-02.10), Fodinhas (RF-09.4) e partidas de
- * Adivinhe a frase encerradas (RF-09.5), da mais recente para a mais antiga. Partidas em andamento ou canceladas não entram.
+ * Adivinhe a frase encerradas (RF-09.5), da mais recente para a mais antiga. Partidas em
+ * andamento ou canceladas não entram.
  */
 export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
   const inSession = (column: SQLiteColumn) => eq(column, sessionId);
