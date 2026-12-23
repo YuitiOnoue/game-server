@@ -10,6 +10,20 @@ type Phrase = { authorId: number; text: string };
 type Vote = { voterId: number; option: number };
 type Guess = { phrase: Phrase; votes: number; startedAt: number };
 
+/** FRA-05: frase que saiu numa vez, com o que aparece em "Pérolas da partida". */
+export type PhrasePearl = {
+  turnId: number;
+  turnName: string;
+  authorId: number;
+  authorName: string;
+  text: string;
+  /** 0 quando a sobra única foi usada direto, sem votação (FRA-04.2). */
+  votes: number;
+  /** Tempo até o "Acertou" ou o "Desistir". */
+  elapsedMs: number;
+  guessed: boolean;
+};
+
 export type PhrasePhase =
   | { kind: 'writing'; phrases: Phrase[] }
   | { kind: 'voting'; phrases: Phrase[]; votes: Vote[] }
@@ -24,6 +38,8 @@ export type PhraseGame = {
   turn: number;
   leftovers: Record<number, Phrase[]>;
   phase: PhrasePhase;
+  /** Frases já reveladas, na ordem das vezes (FRA-05). Falta em partidas de versões antigas. */
+  pearls?: PhrasePearl[];
 };
 
 export type PhrasePlayerAction =
@@ -139,7 +155,44 @@ export function playPhraseGame(
   }
 
   if (action.kind === 'answer' && phase.kind === 'guessing') {
-    return { ...game, phase: { ...phase, kind: 'reveal', guessed: action.guessed, endedAt: now } };
+    return {
+      ...game,
+      phase: { ...phase, kind: 'reveal', guessed: action.guessed, endedAt: now },
+      pearls: [...(game.pearls ?? []), pearlOf(game, phase, action.guessed, now)],
+    };
   }
   return game;
+}
+
+function pearlOf(game: PhraseGame, guess: Guess, guessed: boolean, now: number): PhrasePearl {
+  const onTurn = phrasePlayerOnTurn(game);
+  const { authorId, text } = guess.phrase;
+  return {
+    turnId: onTurn.id,
+    turnName: onTurn.name,
+    authorId,
+    authorName: game.players.find(({ id }) => id === authorId)?.name ?? '',
+    text,
+    votes: guess.votes,
+    elapsedMs: Math.max(0, now - guess.startedAt),
+    guessed,
+  };
+}
+
+/**
+ * FRA-05.2: acertos mais rápido e mais demorado; no empate, o primeiro. Com um acerto só,
+ * não há o mais demorado.
+ */
+export function pearlHighlights(pearls: readonly PhrasePearl[]): {
+  fastest: PhrasePearl | null;
+  slowest: PhrasePearl | null;
+} {
+  const hits = pearls.filter(({ guessed }) => guessed);
+  if (hits.length === 0) return { fastest: null, slowest: null };
+  const pick = (better: (a: number, b: number) => boolean) =>
+    hits.reduce((best, pearl) => (better(pearl.elapsedMs, best.elapsedMs) ? pearl : best));
+  return {
+    fastest: pick((a, b) => a < b),
+    slowest: hits.length > 1 ? pick((a, b) => a > b) : null,
+  };
 }

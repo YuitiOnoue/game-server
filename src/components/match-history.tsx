@@ -1,6 +1,7 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { ListRow } from '@/components/list-row';
@@ -92,11 +93,10 @@ export function MatchHistory({ sessionId }: { sessionId: number }) {
 function HistoryCard({ entry, colors }: { entry: HistoryEntry; colors: PlayerColorMap }) {
   const theme = useTheme();
   const when = formatDateTime(entry.at);
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${entry.game}, ${when}. ${entry.result}.`}
-      style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+  const label = `${entry.game}, ${when}. ${entry.result}.`;
+  const { pearlsId } = entry;
+  const content = (
+    <>
       <View style={styles.header}>
         <ThemedText type="smallBold" style={styles.game} numberOfLines={1}>
           {entry.game}
@@ -130,7 +130,33 @@ function HistoryCard({ entry, colors }: { entry: HistoryEntry; colors: PlayerCol
           lastSeparator=" e "
         />
       </ThemedText>
-    </View>
+    </>
+  );
+  const card = [styles.card, { backgroundColor: theme.backgroundElement }];
+  if (pearlsId === undefined) {
+    return (
+      <View accessible accessibilityLabel={label} style={card}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label} Ver Pérolas da partida`}
+      onPress={() =>
+        router.push({
+          pathname: '/sessao/[id]/adivinhe-a-frase-perolas',
+          params: { id: String(entry.sessionId), resultado: String(pearlsId) },
+        })
+      }
+      style={({ pressed }) => [card, pressed && styles.pressed]}>
+      {content}
+      <View style={styles.open}>
+        <ThemedText type="smallBold">Ver Pérolas da partida</ThemedText>
+        <MaterialCommunityIcons name="chevron-right" size={28} color={theme.textSecondary} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -150,6 +176,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  open: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  pressed: { opacity: 0.75 },
   game: { flexShrink: 1 },
   result: { fontSize: 22, lineHeight: 28 },
   empty: { paddingTop: Spacing.six, gap: Spacing.three },

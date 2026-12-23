@@ -211,6 +211,13 @@
       "when": 1797811651723,
       "tag": "0029_adivinhe_a_frase",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797997424526,
+      "tag": "0030_perolas_da_partida",
+      "breakpoints": true
     }
   ]
 }

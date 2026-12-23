@@ -116,6 +116,10 @@ function Navigation() {
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
         <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
         <Stack.Screen name="sessao/[id]/adivinhe-a-frase" options={{ title: 'Adivinhe a frase' }} />
+        <Stack.Screen
+          name="sessao/[id]/adivinhe-a-frase-perolas"
+          options={{ title: 'Pérolas da partida' }}
+        />
         <Stack.Screen name="sessao/[id]/partida" options={{ title: 'Partida' }} />
         <Stack.Screen
           name="sessao/[id]/partida-evolucao"

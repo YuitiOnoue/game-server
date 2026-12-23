@@ -57,7 +57,7 @@ Partida, Fodinha, Impostor, Quem sou eu?, Adivinhe a frase, Relógio de xadrez, 
 
 ### T5. Resultado
 
-Resultado dos dados, Times, Resultado do Impostor, Colocação final.
+Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas da partida.
 
 - **Cabeçalho:** "Resultado" ou o nome do resultado.
 - **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo.
