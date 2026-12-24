@@ -132,6 +132,8 @@ O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest nu
 
 Todo PR pronto para revisão passa pelo Claude (`.github/workflows/revisao.yml`), que segue as "Review guidelines" do [AGENTS.md](AGENTS.md#review-guidelines) e só comenta: não corrige nem faz push. A checagem **Revisão do Claude** fica verde ("pode mergear") ou vermelha, quando há problema que bloqueia ou a revisão não terminou. Sugestões não travam o merge.
 
+Um problema só bloqueia depois de duas conferências: o trecho citado precisa existir no arquivo, e uma segunda análise, que só roda nesse caso, precisa confirmar o erro. O que cai aparece contado no comentário.
+
 - **Uma revisão por PR**, quando ele fica pronto, para poupar o limite da assinatura. Commit novo não gera outra: vale o último veredito, verde ou vermelho.
 - **Passam sem revisão:** rascunhos (até ficarem prontos), o PR de release e os PRs só de `.md` (fora o `CHANGELOG.md`).
 - **Rótulo `revisar`:** pede outra revisão, por exemplo depois de ajustar um problema que bloqueia ou de mudar muito o PR. É o caminho nos PRs do Dependabot, que não recebem os segredos das Actions.
