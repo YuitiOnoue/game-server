@@ -15,6 +15,7 @@ import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import {
   PERSONAGEM_OCULTO,
+  QseHoldRow,
   QseOthersToggle,
   QseRevealButton,
   QseTurnCharacter,
@@ -57,7 +58,6 @@ import {
   revealing,
   writingPair,
   writtenCharacters,
-  type QseFinish,
   type QsePlacement,
   type QseState,
 } from '@/domain/quem-sou-eu';
@@ -78,6 +78,7 @@ const QSE_ALERT = { vibrate: true, sound: false };
 const voltarAoMenu = (sessionId: number) =>
   router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } });
 
+type LastOptions = Parameters<typeof useQseSetup>[1];
 type Colors = Record<number, string | undefined>;
 
 /** "Quem sou eu?" (docs/requisitos/jogos/quem-sou-eu.md): configurar, escrever, distribuir e jogar. */
@@ -87,7 +88,7 @@ export default function QuemSouEuScreen() {
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
   /** Opções do jogo que acabou, para o "Jogar de novo" (QSE-05.2). */
-  const [last, setLast] = useState<{ lastFinish?: QseFinish; oneDevice: boolean }>({
+  const [last, setLast] = useState<LastOptions>({
     oneDevice: false,
   });
   const game = useDbQuery(() => qseGameQuery(db, sessionId).get() ?? null, [qseGames], sessionId);
@@ -133,7 +134,11 @@ export default function QuemSouEuScreen() {
           colors={colors}
           previous={game.previous}
           onRepeat={() => {
-            setLast({ lastFinish: game.state.finish, oneDevice: !!game.state.oneDevice });
+            setLast({
+              lastFinish: game.state.finish,
+              lastTurnSeconds: game.state.turnSeconds,
+              oneDevice: !!game.state.oneDevice,
+            });
             endQse(db, sessionId);
           }}
         />
@@ -143,13 +148,7 @@ export default function QuemSouEuScreen() {
 }
 
 /** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Partida offline. */
-function Configurar({
-  sessionId,
-  last,
-}: {
-  sessionId: number;
-  last: { lastFinish?: QseFinish; oneDevice: boolean };
-}) {
+function Configurar({ sessionId, last }: { sessionId: number; last: LastOptions }) {
   const setup = useQseSetup(sessionId, last);
   return (
     <>
@@ -168,16 +167,20 @@ type FaseProps = { sessionId: number; state: QseState; colors: Colors; previous:
 /** `sala`: sala online do jogo (QSE-07), ou `null` no passa e repassa. */
 type FaseComSala = FaseProps & { sala: QseSala | null };
 
-/** Desfazer e Encerrar, no cabeçalho, com as confirmações (guia de interface, T4). */
+/**
+ * Desfazer e Encerrar, no cabeçalho, com as confirmações (guia de interface, T4). Com o jogo
+ * acabado, só o Desfazer (T5).
+ */
 function Topo({ sessionId, state, previous }: Pick<FaseProps, 'sessionId' | 'state' | 'previous'>) {
   const db = useDatabase();
   const [confirmar, setConfirmar] = useState<'desfazer' | 'encerrar' | null>(null);
   const desfazer = qseUndoLabel(previous, state);
+  const acabou = state.phase === 'fim';
   return (
     <>
       <GameHeader
         undo={{ label: desfazer, disabled: !previous, onPress: () => setConfirmar('desfazer') }}
-        onEnd={() => setConfirmar('encerrar')}
+        onEnd={acabou ? undefined : () => setConfirmar('encerrar')}
       />
       <UndoDialog
         visible={confirmar === 'desfazer'}
@@ -441,8 +444,8 @@ function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
 }
 
 /**
- * QSE-04: a vez, a lista de personagens com o de quem está na vez escondido e os palpites. Com a
- * sala, o de quem está na vez fica numa caixa e os outros jogadores ficam recolhidos (QSE-07).
+ * QSE-04: a vez, os outros jogadores recolhidos, com os personagens ocultos, e os palpites. Com a
+ * sala, o personagem de quem está na vez fica numa caixa (QSE-07.7).
  */
 function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const db = useDatabase();
@@ -455,15 +458,15 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const vez = currentQsePlayer(state);
   const proximo = nextQsePlayer(state);
   if (!vez) return null;
-  const naRoda = playersInPlay(state).filter((player) => !sala || player.id !== vez.id);
-  const escondidos = sala ? escondidosNoHost(state, sala.hostId, sala.conectados) : [vez.id];
+  const naRoda = playersInPlay(state).filter((player) => player.id !== vez.id);
+  const escondidos = sala ? escondidosNoHost(state, sala.hostId, sala.conectados) : [];
   const acertaram = qsePlacement(state);
   // QSE-07.6: com a sala, o personagem dos outros só aparece enquanto o host segura o botão.
   const linhas = naRoda.map((player) => {
     if (escondidos.includes(player.id)) {
       return { player, texto: '???', leitura: 'escondido', apagado: true };
     }
-    if (sala && !mostrando) {
+    if (!mostrando) {
       return { player, texto: PERSONAGEM_OCULTO, leitura: 'personagem oculto', apagado: true };
     }
     const personagem = state.characters[player.id];
@@ -520,12 +523,24 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
           <CountdownTimer key={state.moves} seconds={state.turnSeconds} alert={QSE_ALERT} />
         )}
 
-        {sala ? (
-          naRoda.length > 0 && <QseOthersToggle open={abertos} onChange={setAbertos} />
-        ) : (
-          <ThemedText type="smallBold">Personagens na roda</ThemedText>
+        {naRoda.length > 0 && <QseOthersToggle open={abertos} onChange={setAbertos} />}
+        {!sala && abertos && naRoda.length > 0 && (
+          <>
+            <ThemedText type="small" themeColor="textSecondary">
+              Segure o nome de um jogador para ver só o personagem dele. Não segure o seu.
+            </ThemedText>
+            {naRoda.map((player) => (
+              <QseHoldRow
+                key={player.id}
+                name={player.name}
+                color={colors[player.id]}
+                character={state.characters[player.id] ?? ''}
+              />
+            ))}
+          </>
         )}
-        {(!sala || abertos) &&
+        {sala &&
+          abertos &&
           linhas.map(({ player, texto, leitura, apagado }) => (
             <View
               key={player.id}
@@ -637,6 +652,7 @@ function Fim({
 
   return (
     <>
+      <Topo sessionId={sessionId} state={state} previous={previous} />
       <ScrollView contentContainerStyle={styles.content}>
         {perdeu && (
           <Notice tone="success" text={`${perdeu.player.name} perdeu! Era ${perdeu.character}.`} />
@@ -660,28 +676,16 @@ function Fim({
         ))}
       </ScrollView>
       <ScreenFooter>
-        <View style={styles.footerRow}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!previous}
-            onPress={() => undoQse(db, sessionId)}
-          />
-          <PrimaryButton
-            label="Voltar ao menu"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.voltarAoMenu}
-            style={styles.flex}
-            onPress={() => {
-              endQse(db, sessionId);
-              voltarAoMenu(sessionId);
-            }}
-          />
-        </View>
+        <PrimaryButton
+          label="Voltar ao menu"
+          variant="secondary"
+          size="medium"
+          icon={ACTION_ICONS.voltarAoMenu}
+          onPress={() => {
+            endQse(db, sessionId);
+            voltarAoMenu(sessionId);
+          }}
+        />
         <PrimaryButton label="Jogar de novo" icon={ACTION_ICONS.repetir} onPress={onRepeat} />
       </ScreenFooter>
     </>

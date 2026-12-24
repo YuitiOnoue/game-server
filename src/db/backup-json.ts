@@ -1,7 +1,7 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
 import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
 import { groupWordsPerPlayer } from '../domain/group-words';
-import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
+import { canOfferQse, isQseTurnSeconds } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
 import { isTop5Order, TOP5_BONUSES, TOP5_SECONDS_OPTIONS } from '../domain/meu-top-5';
 import { ORDER_VIEWS } from '../domain/turns';
@@ -285,7 +285,7 @@ const fodinhaState = shape({
 const qseShape = shape({
   players: array(shape({ id: int, name: str })),
   source: oneOf('dicionario', 'jogadores'),
-  turnSeconds: oneOf(...QSE_TURN_OPTIONS),
+  turnSeconds: isQseTurnSeconds,
   phase: oneOf('escrever', 'distribuir', 'jogo', 'fim'),
   characters: record(str),
   guessed: ints,

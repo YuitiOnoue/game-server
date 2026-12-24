@@ -6,7 +6,7 @@
 import { MAX_WORD_LENGTH } from './dictionary';
 import type { OneDevice } from './online/one-device';
 import { shuffle, type Random } from './random';
-import { formatSeconds } from './timer';
+import { formatSeconds, MAX_TIMER_SECONDS, MIN_TIMER_SECONDS } from './timer';
 
 /** QSE-01.1: precisa de pelo menos 2 jogadores. */
 export const MIN_QSE_PLAYERS = 2;
@@ -14,8 +14,18 @@ export const MAX_QSE_CHARACTER_LENGTH = MAX_WORD_LENGTH;
 /** QSE-01.3: categoria do dicionário sugerida (RF-08.4). */
 export const QSE_DEFAULT_CATEGORY = 'Personagens';
 /** QSE-01.4: tempo de cada vez, em segundos; `null` = sem timer. */
-export const QSE_TURN_OPTIONS = [null, 30, 60, 120] as const;
-export type QseTurnSeconds = (typeof QSE_TURN_OPTIONS)[number];
+export type QseTurnSeconds = number | null;
+export const QSE_DEFAULT_TURN_SECONDS = 120;
+
+/** Valor aceito num jogo salvo ou importado (RF-15.9.3). */
+export function isQseTurnSeconds(value: unknown): value is QseTurnSeconds {
+  return (
+    value === null ||
+    (Number.isSafeInteger(value) &&
+      (value as number) >= MIN_TIMER_SECONDS &&
+      (value as number) <= MAX_TIMER_SECONDS)
+  );
+}
 
 /** De onde vêm os personagens (QSE-01.2). */
 export type QseSource = 'dicionario' | 'jogadores';
