@@ -51,7 +51,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   2. Um novo gesto no cartão **"Segure para ver o seu papel"** mostra a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada. Aparece **só enquanto o dedo segura** e some ao soltar. Com leitor de tela, o toque duplo alterna entre mostrar e esconder.
   3. **"Deslize para passar"** vai para o próximo; no último, **"Deslize para começar"**. O controle só funciona depois de a pessoa ver o papel.
 - IMP-02.3 Com 2 ou mais impostores, eles **não sabem** quem são os outros impostores.
-- IMP-02.4 Não há como rever a palavra depois de deslizar para passar. Antes disso, dá para segurar de novo.
+- IMP-02.4 No celular compartilhado, não há como rever a palavra depois de deslizar para passar. Antes disso, dá para segurar de novo. No modo online, quem está com o próprio celular pode rever durante a rodada (IMP-10.9).
 
 ### IMP-03 — Palavras informadas pelos jogadores (modo custom)
 - IMP-03.1 Antes da distribuição, o celular passa por todos os participantes (mesmo fluxo de "passe para" + deslizar). Cada um escreve **uma palavra e uma dica**, sem que os outros vejam.
@@ -129,10 +129,11 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
 - IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros. O celular do host passa só por quem não tem aparelho, depois mostra quantos já escreveram e quem falta, com "Escrever neste celular". A partida começa quando todos escreveram.
 - IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4), e o host espera, com "Escrever neste celular". O host confere a palavra e, se faltar algo (como a dica obrigatória), o aviso aparece no aparelho do mestre.
 - IMP-10.4 **Votação fechada:** cada jogador ainda no jogo vota no próprio aparelho (IMP-05.2). O host vê quantos já votaram, mas não em quem, e o resultado sai quando todos votarem. Quem não tem aparelho vota no celular do host, e "Mostrar neste celular" também serve para quem caiu.
-- IMP-10.5 Enquanto não há nada da partida para o aparelho do convidado, ele vê a tela “Aguardando o host” (RF-14.14), com seu nome. Ao confirmar a saída da sala durante o jogo, ele passa a usar o celular do host (RF-14.4, RF-14.5).
+- IMP-10.5 Enquanto não há nada da partida para o aparelho do convidado, ele vê a tela “Aguardando o host” (RF-14.14), com seu nome e uma linha que diz o que está acontecendo. Na distribuição, quem já confirmou lê "Papel visto. Esperando os outros.", e o mestre, "Os outros estão vendo o papel.", os dois com quantos já viram. Quem não está na partida lê "Tem uma partida em andamento. Você entra na próxima." Ao confirmar a saída da sala durante o jogo, ele passa a usar o celular do host (RF-14.4, RF-14.5).
 - IMP-10.6 **Rodada e timer:** na rodada de dicas, o aparelho de quem joga e o do mestre mostram "Rodada N" ("Rodada de dicas" na rodada única), quem começa e quem já saiu do jogo.
   - Com o timer ligado, o aparelho mostra o mesmo tempo do host, só para ler: começa, pausa e reinicia junto. Ao zerar, mostra "Tempo esgotado!" e não vibra. O host manda o tempo a cada mudança, e o aparelho conta sozinho.
   - Com IMP-01.12, o aparelho também tem "Ver palavras possíveis". Uma lista grande demais para uma mensagem da sala (RF-14.13) fica só no celular do host.
+  - Na votação aberta (IMP-05.1), enquanto o host marca o resultado, o timer sai e o aparelho mostra **"Hora de votar: combinem em voz alta quem sai."** Quem já saiu do jogo vê "Votação em andamento."
   - Na votação fechada, quem não vota (eliminado ou mestre) vê "Votação em andamento."
   - Quem entrou na sessão depois da distribuição não está na partida e continua em "Aguardando o host".
 - IMP-10.7 **Eliminação e resultado:** o aparelho mostra "<nome> saiu do jogo" e se era ou não impostor, ou "Ninguém saiu". Quem foi eliminado vê "Você saiu do jogo" e continua acompanhando.
@@ -144,12 +145,17 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
   - O host confere sem diferenciar maiúsculas e acentos. Um palpite digitado que não bate pode ser erro de digitação: o celular do host mostra "<nome> chutou “<palpite>”. Acertou?", e o grupo decide. Um palpite escolhido na lista o app confere sozinho.
   - Enquanto espera, o host mostra "Esperando o palpite de <nome>", com "Responder neste celular" para quem caiu. Desfazer a resposta (IMP-06.4) volta para essa pergunta.
   - Se o impostor é o host ou não tem aparelho, o palpite continua falado, no celular do host.
+- IMP-10.9 **Rever o papel:** durante a rodada, o aparelho tem **"Segure para rever o seu papel"**, igual para inocente e impostor, e mostra a palavra ou "Você é o impostor" e a dica só enquanto o dedo segura.
+  - Só o aparelho que recebeu e confirmou o papel o mostra de novo, inclusive depois de recarregar a página. Quem viu no celular do host não ganha o botão, nem se entrar na sala depois. Sair da sala apaga o papel do aparelho.
+  - **Host que joga:** tem o mesmo botão na rodada, só enquanto todos os outros da partida (e o mestre) estiverem conectados. Se alguém cair, o botão some.
 
 ## Regras confirmadas
 
 Decisão de Yuiti em 2026-12-23: ver o papel e passar o celular usam o mesmo gesto da ferramenta Palavras, segurar para ver e deslizar para passar (IMP-02.2).
 
 Decisão de Yuiti em 2026-12-24: no celular compartilhado, cada jogador confirma que recebeu o celular antes de poder segurar para ver o papel (IMP-02.2).
+
+2026-12-24 (Yuiti, #355): dá para rever o papel durante a rodada só no próprio celular; no compartilhado continua sem rever. O host que joga também pode, enquanto todos os outros estiverem conectados (IMP-02.4, IMP-10.9).
 
 Decisões de Yuiti na entrevista de 2026-12-04:
 - É um **jogo pronto**, e não um preset montado com utilitários genéricos, porque o fluxo de votação não existe em nenhum utilitário.

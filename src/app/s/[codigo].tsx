@@ -34,6 +34,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
+import { textosDaEspera, type Andamento } from '@/domain/online/espera';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
@@ -313,21 +314,40 @@ function Tela({
     return (
       <>
         <SharedScore view={tela} />
-        <Carregando texto="Aguardando o host" />
+        <Espera andamento={tela.andamento} />
         {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
     );
   }
   if (tela.tela !== 'espera') {
     const { momento } = tela;
-    return <ImpostorConvidado tela={tela} enviar={(dados) => sala.jogar({ ...dados, momento })} />;
+    return (
+      <ImpostorConvidado
+        tela={tela}
+        papel={sala.papelParaRever(tela)}
+        enviar={(dados) => sala.jogar({ ...dados, momento })}
+      />
+    );
   }
   return (
     <>
       <Nome nome={tela.nome} slot={tela.cor} />
-      <Carregando texto="Aguardando o host" />
-      <ThemedText style={styles.center}>O host vai começar o próximo jogo.</ThemedText>
+      <Espera andamento={tela.andamento} />
       {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
+    </>
+  );
+}
+
+/** RF-14.14: a segunda linha diz o que está acontecendo enquanto a pessoa espera. */
+function Espera({ andamento }: { andamento?: Andamento }) {
+  return (
+    <>
+      <Carregando texto="Aguardando o host" />
+      {textosDaEspera(andamento).map((texto) => (
+        <ThemedText key={texto} style={styles.center}>
+          {texto}
+        </ThemedText>
+      ))}
     </>
   );
 }

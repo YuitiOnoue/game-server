@@ -35,14 +35,14 @@ import {
 import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { jogadoresVinculados } from '@/domain/online/lobby';
+import { jogadoresVinculados, todosConectados } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
-import { canUndo, undoLabel } from '@/domain/impostor';
+import { canUndo, revealFor, undoLabel } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useResultadoImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSessionRoom } from '@/hooks/use-session-room';
-import { timerImpostor } from '@/utils/timer-impostor';
+import { timerImpostor, votacaoImpostor } from '@/utils/timer-impostor';
 
 /**
  * Partida de Impostor: distribuição secreta (IMP-02), rodada de dicas (IMP-04),
@@ -107,6 +107,19 @@ export default function ImpostorGameScreen() {
       </ThemedView>
     );
   }
+
+  // IMP-10.9: o celular do host só é dele quando todos os outros estão com o próprio.
+  const { config, participants } = game;
+  const others = config.wordSource === 'master' ? [config.masterId] : [];
+  const ownPhone =
+    sala?.conexao === 'conectada' &&
+    participants.includes(sala.hostId) &&
+    todosConectados(
+      sala.lobby,
+      sala.hostId,
+      [...participants, ...others].filter((p) => p != null),
+    );
+  const ownReveal = ownPhone && game.phase === 'round' ? revealFor(game, sala.hostId) : null;
 
   const undoLast = () => undoImpostor(db, row.id);
   let content;
@@ -198,6 +211,15 @@ export default function ImpostorGameScreen() {
         onSaveTimer={(leftMs) => saveImpostorTimer(db, row.id, leftMs)}
         onTimerChange={(estado) =>
           timerImpostor.publicar({ gameId: row.id, round: game.round, estado })
+        }
+        onOpenVoteChange={(open) =>
+          votacaoImpostor.publicar(open ? { gameId: row.id, round: game.round } : null)
+        }
+        ownRole={
+          ownReveal &&
+          (ownReveal.role === 'innocent'
+            ? { word: ownReveal.word, hint: null }
+            : { word: null, hint: ownReveal.hint })
         }
         onEndGame={() => setConfirmEnd(true)}
       />

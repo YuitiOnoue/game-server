@@ -85,7 +85,7 @@ Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado 
 
 Interrompe qualquer template: o nome do jogador em destaque, deslizar para revelar e nenhum outro botão (`PassPhone`).
 
-**Segredo que só se lê** *(2026-12-23)*: em vez de deslizar para revelar, o cartão "Segure para…" (`SecretCard`) mostra o segredo enquanto o dedo segura, e um `SwipeToReveal` passa para o próximo, desativado até a pessoa ver. Vale para o papel do Impostor, as Funções secretas, a distribuição do Quem sou eu? e a ferramenta Palavras. Escrever e votar continuam com deslizar para revelar. Na vez da Palavra proibida, a palavra fica à vista para quem descreve, que toca nos botões com o tempo correndo; no modo online, os outros times seguram o cartão (PRO-06.2).
+**Segredo que só se lê** *(2026-12-23)*: em vez de deslizar para revelar, o cartão "Segure para…" (`SecretCard`) mostra o segredo enquanto o dedo segura, e um `SwipeToReveal` passa para o próximo, desativado até a pessoa ver. Vale para o papel do Impostor, as Funções secretas, a distribuição do Quem sou eu? e a ferramenta Palavras. Escrever e votar continuam com deslizar para revelar. Na vez da Palavra proibida, a palavra fica à vista para quem descreve, que toca nos botões com o tempo correndo; no modo online, os outros times seguram o cartão (PRO-06.2). Para rever um papel no próprio celular, durante a rodada do Impostor, o botão é menor e não muda de altura ao segurar (`RoleReview`, IMP-10.9).
 
 **Entrega no Impostor** *(2026-12-24, IMP-02.2)*: no celular compartilhado, a tela de entrega mostra "Sou <nome>" e "Deslize para confirmar". Após soltar o deslize, o cartão entra coberto. O próprio toque usado para confirmar a entrega termina antes de alguém poder segurar o cartão.
 

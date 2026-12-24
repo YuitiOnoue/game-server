@@ -17,7 +17,7 @@ import type { PlayerId } from '@/domain/teams';
 import { useLatest } from '@/hooks/use-app-lifecycle';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
-import { timerImpostor } from '@/utils/timer-impostor';
+import { timerImpostor, votacaoImpostor } from '@/utils/timer-impostor';
 
 /** A partida em andamento, se não for da Partida offline (RF-14.16). */
 function roomGame(db: AppDatabase, sessionId: number) {
@@ -84,6 +84,12 @@ export function useImpostorOnline(db: AppDatabase) {
   // IMP-10.6: só o timer da rodada atual desta partida.
   const estadoTimer =
     game && timer?.gameId === game.id && timer.round === game.state.round ? timer.estado : null;
+  const votacao = useSyncExternalStore(
+    votacaoImpostor.subscribe,
+    votacaoImpostor.getSnapshot,
+    votacaoImpostor.getSnapshot,
+  );
+  const votando = !!game && votacao?.gameId === game.id && votacao.round === game.state.round;
 
   useEffect(() => {
     if (sessionId === null) return;
@@ -98,7 +104,7 @@ export function useImpostorOnline(db: AppDatabase) {
     salaHost.definirJogo(sessionId, {
       telaDe: (jogador) => {
         const timer = timerDaRodada(state, estadoTimer, Date.now());
-        const tela = telaImpostor(state, jogador, nameOf, timer);
+        const tela = telaImpostor(state, jogador, nameOf, timer, votando);
         return tela && { ...tela, momento };
       },
       aoReceber: (jogador, dados) => {
@@ -106,7 +112,7 @@ export function useImpostorOnline(db: AppDatabase) {
         if (acao) applyImpostorOnline(db, id, jogador, acao);
       },
     });
-  }, [db, estadoTimer, game, players, sessionId]);
+  }, [db, estadoTimer, game, players, sessionId, votando]);
 }
 
 const RESULTADO = 'impostor-resultado';

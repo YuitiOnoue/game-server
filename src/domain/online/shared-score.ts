@@ -1,6 +1,7 @@
 import { competitorLabel, matchTurn, turnLabel, type MatchState } from '../match';
 import { totals } from '../scoring';
 import type { CountdownState } from '../timer';
+import { lerAndamento, type Andamento } from './espera';
 
 export type PublicScore = { key: string; name: string; points: number };
 
@@ -17,6 +18,8 @@ export type SharedScoreView =
       scores: PublicScore[];
       /** Nome de quem vê, para poder trocá-lo entre as partidas (RF-14.4). */
       nome?: string;
+      /** Jogo em andamento enquanto a pessoa espera, como na tela `espera`. */
+      andamento?: Andamento;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     };
@@ -76,6 +79,7 @@ export function readSharedScore(d: Record<string, unknown>): SharedScoreView | n
       tela: d.tela,
       scores,
       ...(typeof d.nome === 'string' ? { nome: d.nome } : {}),
+      ...lerAndamento(d.andamento),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   }

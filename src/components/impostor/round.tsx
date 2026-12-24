@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { GameHeader } from '@/components/game-header';
@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { RoundGuess } from '@/components/impostor/guess-question';
 import { PhaseLayout } from '@/components/impostor/phase-layout';
+import { RoleReview } from '@/components/impostor/role-review';
 import { RoundTimer } from '@/components/impostor/round-timer';
 import { PossibleWords } from '@/components/impostor/word-list';
 import { UndoDialog } from '@/components/undo-dialog';
@@ -27,6 +28,7 @@ import {
 } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import type { CountdownState } from '@/domain/timer';
+import { useLatest } from '@/hooks/use-app-lifecycle';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Valor de "Ninguém foi eliminado" na votação aberta. */
@@ -55,6 +57,10 @@ type RoundProps = {
   onSaveTimer: (leftMs: number) => void;
   /** IMP-10.6: estado do timer para os aparelhos conectados. */
   onTimerChange: (state: CountdownState) => void;
+  /** IMP-10.6: entrou na votação aberta ou saiu dela. */
+  onOpenVoteChange: (open: boolean) => void;
+  /** IMP-10.9: papel do host, quando ele pode rever; `null` esconde o botão. */
+  ownRole: { word: string | null; hint: string | null } | null;
   onEndGame: () => void;
 };
 
@@ -69,6 +75,14 @@ export function Round(props: RoundProps) {
   const [confirmUndo, setConfirmUndo] = useState(false);
   // O timer continua montado durante a votação, para "Voltar à rodada" não zerar o tempo.
   const tips = stage.kind === 'tips';
+  const openVote = stage.kind === 'vote';
+  const onOpenVoteChange = useLatest(props.onOpenVoteChange);
+  useEffect(() => {
+    if (!openVote) return;
+    const change = onOpenVoteChange.current;
+    change(true);
+    return () => change(false);
+  }, [onOpenVoteChange, openVote]);
   return (
     <>
       <ScrollView style={!tips && styles.hidden} contentContainerStyle={styles.content}>
@@ -82,6 +96,7 @@ export function Round(props: RoundProps) {
             onChange={props.onTimerChange}
           />
         )}
+        {tips && props.ownRole && <RoleReview {...props.ownRole} />}
         {tips && <RoundTips {...props} setStage={setStage} />}
       </ScrollView>
       {!tips && <RoundStage {...props} stage={stage} setStage={setStage} />}

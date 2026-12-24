@@ -14,6 +14,7 @@ export function SecretRole({
   word,
   hint,
   swipeLabel,
+  warning = 'Memorize: depois de deslizar, não dá para ver de novo.',
   onConfirm,
 }: {
   /** `null`: é o impostor. */
@@ -21,6 +22,8 @@ export function SecretRole({
   /** Dica do impostor, se ele a recebe (IMP-01.3). */
   hint?: string | null;
   swipeLabel: string;
+  /** O que muda depois de deslizar. */
+  warning?: string;
   onConfirm: () => void;
 }) {
   const theme = useTheme();
@@ -70,7 +73,7 @@ export function SecretRole({
         )}
       </SecretCard>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        Memorize: depois de deslizar, não dá para ver de novo.
+        {warning}
       </ThemedText>
       <SwipeToReveal
         label={swipeLabel}
