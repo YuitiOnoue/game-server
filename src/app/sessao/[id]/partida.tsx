@@ -548,6 +548,10 @@ export default function MatchScreen() {
                       ...(shortcut === 'palavras' && config.groupWords !== undefined
                         ? { grupo: String(config.groupWords) }
                         : {}),
+                      // RF-08.12: com a sala online, a palavra é de quem está na vez.
+                      ...(shortcut === 'palavras' && holder.player != null
+                        ? { vez: String(holder.player) }
+                        : {}),
                     },
                   })
                 }

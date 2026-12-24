@@ -79,7 +79,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
-**Próximas versões online:** Palavra proibida ([#313](https://github.com/YuitiOnoue/game-server/issues/313)), Funções secretas ([#314](https://github.com/YuitiOnoue/game-server/issues/314)) e a ferramenta Palavras ([#315](https://github.com/YuitiOnoue/game-server/issues/315)). Até lá, elas continuam no passa e repassa, mesmo com a sala aberta.
+**Próximas versões online:** Palavra proibida ([#313](https://github.com/YuitiOnoue/game-server/issues/313)) e Funções secretas ([#314](https://github.com/YuitiOnoue/game-server/issues/314)). Até lá, elas continuam no passa e repassa, mesmo com a sala aberta.
 
 **Futuro / despriorizado:** outros idiomas.
 
@@ -147,6 +147,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Campainha" ──► [Campainha]
    │  ├─ "Campainha online" (só com a sala online aberta) ──► [Campainha online]; se a sala fechar, "Sala online" ──► [Sala online]
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Deslize para a próxima palavra"
+   │  │     com a sala online: "De quem é a vez" ──► "Sortear palavra" ──► a palavra abre no aparelho da pessoa ──► "Passar a vez" ("Mostrar neste celular" traz para o host)
    │  │   "Escritas pelo grupo" ──► "Escrever palavras" ──► passar o celular e guardar as palavras de cada jogador ──► "Sortear palavra" ──► "Nova rodada de palavras" quando o banco esgotar
    │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
@@ -176,7 +177,7 @@ Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as tel
 ```
 Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o host"
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
-[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5) ──► "Aguardando o host"
+[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Palavras) ──► "Aguardando o host"
 [Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
 [Sala do convidado] ──► "Quer ser o host?" ──► "Aceitar" ──► [Menu principal], agora como host

@@ -197,6 +197,28 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(renomear).toHaveBeenCalledTimes(3);
     });
 
+    it('mostra a vez de Palavras depois da partida aberta e antes do placar (RF-08.12)', async () => {
+      const { sala, paraAna } = await abrir();
+      const partida = {
+        tela: 'partida-compartilhada' as const,
+        title: 'Mímica',
+        turn: 'Ana',
+        scores: [],
+        timer: null,
+      };
+      const vez = {
+        tela: 'palavras-espera' as const,
+        nome: 'Ana',
+        quem: { id: 9, name: 'Bia' },
+      };
+      const placar = { tela: 'impostor-placar' as const, scores: [], nome: 'Ana' };
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => placar }, 'placar');
+      sala.definirJogo(1, { leitura: 'vez', telaDe: () => vez }, 'palavras-espera');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'palavras-espera' });
+      sala.definirJogo(1, { leitura: 'partida', telaDe: () => partida });
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'partida-compartilhada' });
+    });
+
     it('convida, manda a sessão só depois do aceite e vira convidado quando o outro assume', async () => {
       const { sala, socket, de, receber, paraAna } = await abrir();
       sala.convidarParaHost(ANA);

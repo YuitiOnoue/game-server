@@ -49,8 +49,11 @@ import { SalaTimers } from './sala-timers';
 export type JogoOnline = {
   telaDe: (jogador: number) => TelaConvidado | null;
   aoReceber?: (jogador: number, dados: unknown) => void;
-  /** Projeções públicas aparecem depois das ações, com a partida aberta antes do placar acumulado. */
-  leitura?: 'partida' | 'placar';
+  /**
+   * Projeções públicas aparecem depois das ações, com a partida aberta antes da vez de Palavras
+   * (RF-08.12) e do placar acumulado.
+   */
+  leitura?: 'partida' | 'vez' | 'placar';
   /** Jogos que ocupam o aparelho a partida toda têm precedência sobre avisos de outros jogos. */
   prioritario?: boolean;
 };
@@ -609,16 +612,18 @@ export class SalaHost {
   private telaDoJogo(jogador: number): TelaConvidado | null {
     let primeiraTela: TelaConvidado | null = null;
     let partida: TelaConvidado | null = null;
+    let vez: TelaConvidado | null = null;
     let placar: TelaConvidado | null = null;
     for (const jogo of this.jogos.values()) {
       const tela = jogo.telaDe(jogador);
       if (!tela) continue;
       if (jogo.prioritario) return tela;
       if (jogo.leitura === 'partida') partida ??= tela;
+      else if (jogo.leitura === 'vez') vez ??= tela;
       else if (jogo.leitura === 'placar') placar ??= tela;
       else primeiraTela ??= tela;
     }
-    return primeiraTela ?? partida ?? placar;
+    return primeiraTela ?? partida ?? vez ?? placar;
   }
 
   private mandar(mensagem: MensagemParaSala): void {

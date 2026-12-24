@@ -31,6 +31,13 @@ Um dicionário de palavras para os jogos falados, com categoria, dica e palavras
   - Um QR code que não é de uma categoria mostra um aviso e a câmera continua lendo.
 - RF-08.10 **Local secreto:** a lista de lugares do jogo é a categoria "Lugares" do dicionário.
 - RF-08.11 **"De onde vêm as palavras" igual em todo lugar:** Palavras, Impostor (IMP-01.1), Palavra proibida (PRO-01.2) e Quem sou eu? (QSE-01.2) usam a mesma escolha, na mesma ordem: **"Dicionário"** e **"Escritas pelo grupo"**. Só o Impostor tem também **"Mestre"**, e no Quem sou eu? o texto fala em personagens. Cada jogo guarda as próprias palavras do grupo.
+- RF-08.12 **Palavras no modo online:** com a [sala online](modo-online.md) aberta, o host continua com as opções (origem, categoria e "Mostrar palavras proibidas") e escolhe **"De quem é a vez"**. Aberta como atalho da partida, a tela já marca quem está na vez dela.
+  - **No próprio celular:** a palavra vai só para o aparelho de quem está na vez (RF-14.8), que segura para ver e desliza para sortear a próxima, sem o host. Os outros aparelhos mostram de quem é a palavra ou, com uma partida aberta na tela do host, o placar dela.
+  - **No celular do host:** ele vê com quem está a palavra e quantas faltam, nunca a palavra dos outros. **"Passar a vez"** encerra a vez e sugere o próximo jogador.
+  - **Sem aparelho (RF-14.5):** a palavra do host e a de quem não está conectado aparecem no celular do host, no cartão do RF-08.8. Se a pessoa cair no meio da vez, **"Mostrar neste celular"** traz a palavra.
+  - **Escritas pelo grupo:** todos escrevem ao mesmo tempo, cada um no próprio aparelho. O host escreve no dele, que depois passa por quem não tem aparelho e então mostra quantos já escreveram e quem falta. Se alguém caiu, **"Escrever neste celular"** passa este celular por todos os que faltam. Na última palavra do banco, o aparelho avisa que o host pode pedir uma nova rodada.
+  - **A vez continua** com a pessoa enquanto o host usa outras telas, como a partida ou o Timer, e depois de o host recarregar (RF-14.9).
+  - **Um jogo online por vez (FRA-01.4):** Palavras cede a sala. Quando o Impostor, Quem sou eu?, Adivinhe a frase ou Meu top 5 começa, a vez acaba, e até o fim do jogo Palavras funciona só no celular do host. A Campainha online ocupa os aparelhos enquanto está aberta, e a palavra volta depois.
 
 ## Regras confirmadas
 
@@ -41,3 +48,7 @@ Um dicionário de palavras para os jogos falados, com categoria, dica e palavras
 - 2026-12-15: no utilitário Palavras, só "Próxima palavra" vira controle de deslizar (da esquerda para a direita, como no Impostor); o primeiro "Sortear palavra" continua botão (RF-08.8).
 - 2026-12-23 (Yuiti): toda palavra da lista inicial tem dica e palavras proibidas; quem já usa o app recebe as que faltavam, sem perder o que editou (RF-08.4).
 - 2026-12-23 (Yuiti): a escolha de onde vêm as palavras é a mesma em todos os jogos (RF-08.11). O sorteio (Palavras) e a edição (Dicionário) continuam em telas separadas.
+
+## Itens em aberto
+
+1. Confirmar com o Yuiti as escolhas do modo online (RF-08.12): os outros aparelhos mostram de quem é a palavra; "Passar a vez" sugere o próximo da lista; e Palavras cede a sala a qualquer jogo online.

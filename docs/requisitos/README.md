@@ -93,6 +93,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-08.9 | QR code de uma categoria | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.10 | Local secreto usa a categoria "Lugares" | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.11 | Mesma escolha "De onde vêm as palavras" nos jogos | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
+| RF-08.12 | Palavras no modo online | [palavras.md](funcionalidades/palavras.md) | 8 | Implementado (em validação) |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Implementado (em validação) |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Implementado (em validação) |
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |

@@ -9,6 +9,7 @@ import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
+import { usePalavrasVezOnline } from '@/hooks/use-palavras-vez-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
 import { useQseOnline } from '@/hooks/use-qse-online';
@@ -66,6 +67,7 @@ function HostNavigation() {
   usePhraseGameOnline(db);
   useImpostorOnline(db);
   useTop5Online(db);
+  usePalavrasVezOnline(db);
   return <Navigation />;
 }
 

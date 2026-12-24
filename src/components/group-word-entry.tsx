@@ -18,7 +18,7 @@ export type AuthoredWord = GroupWord & { playerId: number };
 
 const NO_WORDS: readonly string[] = [];
 
-const ERRORS = {
+export const GROUP_WORD_ERRORS = {
   repeated: 'Escolha palavras diferentes das que já foram escritas.',
   forbidden: 'Cada palavra precisa de pelo menos uma proibida, diferente dela.',
 };
@@ -68,85 +68,54 @@ export function GroupWordCollection({
   );
 }
 
-/** Só o participante atual vê os campos que está preenchendo. */
-function GroupWordEntry({
-  name,
-  color,
+/** Rascunho das palavras de uma pessoa, conferido ao guardar. */
+export function useGroupWordDraft({
   count,
-  withForbidden,
-  previous,
-  onSave,
-  onCancel,
+  withForbidden = false,
+  previous = NO_WORDS,
 }: {
-  name: string;
-  color?: string;
   count: number;
-  withForbidden: boolean;
-  previous: readonly string[];
-  onSave: (words: GroupWord[]) => void;
-  onCancel: () => void;
+  /** Cada palavra leva também as suas proibidas (PRO-01.7). */
+  withForbidden?: boolean;
+  previous?: readonly string[];
 }) {
-  const [open, setOpen] = useState(false);
   const [input, setInput] = useState(() =>
     Array.from({ length: count }, () => ({ text: '', forbidden: '' })),
   );
-  const [error, setError] = useState<keyof typeof ERRORS>();
-
-  const save = () => {
-    if (withForbidden) {
-      const result = prepareForbiddenWords(previous, input, count);
-      if (result.ok) onSave(result.words);
-      else setError(result.error);
-      return;
-    }
-    const words = prepareGroupWords(
-      previous,
-      input.map((word) => word.text),
-      count,
-    );
-    if (words) onSave(words.map((text) => ({ text, forbidden: [] })));
-    else setError('repeated');
+  const [error, setError] = useState<keyof typeof GROUP_WORD_ERRORS>();
+  return {
+    input,
+    error,
+    withForbidden,
+    ready: input.every((word) => word.text.trim() && (!withForbidden || word.forbidden.trim())),
+    change(index: number, patch: Partial<(typeof input)[number]>) {
+      setInput((current) => current.map((word, i) => (i === index ? { ...word, ...patch } : word)));
+      setError(undefined);
+    },
+    /** As palavras limpas, ou `null` com o erro na tela. */
+    check(): GroupWord[] | null {
+      if (withForbidden) {
+        const result = prepareForbiddenWords(previous, input, count);
+        if (result.ok) return result.words;
+        setError(result.error);
+        return null;
+      }
+      const words = prepareGroupWords(
+        previous,
+        input.map((word) => word.text),
+        count,
+      );
+      if (!words) setError('repeated');
+      return words && words.map((text) => ({ text, forbidden: [] }));
+    },
   };
-  const change = (index: number, patch: Partial<(typeof input)[number]>) => {
-    setInput((current) => current.map((word, i) => (i === index ? { ...word, ...patch } : word)));
-    setError(undefined);
-  };
-  const cancel = (
-    <PrimaryButton
-      label="Cancelar rodada de palavras"
-      icon={ACTION_ICONS.cancelar}
-      variant="secondary"
-      onPress={onCancel}
-    />
-  );
-  const what = count === 1 ? 'uma palavra' : `${count} palavras`;
+}
 
+/** Campos do rascunho, iguais no celular do host e no aparelho do convidado. */
+export function GroupWordFields({ draft }: { draft: ReturnType<typeof useGroupWordDraft> }) {
+  const { input, error, withForbidden, change } = draft;
   return (
-    <SecretEntry
-      open={open}
-      onOpenChange={setOpen}
-      pass={{
-        name,
-        color,
-        note: withForbidden
-          ? `Escreva ${what} e as proibidas em segredo.`
-          : `Escreva ${what} em segredo.`,
-      }}
-      passFooter={cancel}
-      footer={
-        <>
-          <PrimaryButton
-            label={count === 1 ? 'Guardar palavra' : 'Guardar palavras'}
-            icon={ACTION_ICONS.confirmar}
-            disabled={input.some(
-              (word) => !word.text.trim() || (withForbidden && !word.forbidden.trim()),
-            )}
-            onPress={save}
-          />
-          {cancel}
-        </>
-      }>
-      <ThemedText type="subtitle">{name}, escreva em segredo</ThemedText>
+    <>
       {withForbidden && (
         <ThemedText type="small" themeColor="textSecondary">
           Outro time vai descrever as suas palavras sem falar as proibidas. Separe as proibidas por
@@ -176,7 +145,82 @@ function GroupWordEntry({
           )}
         </View>
       ))}
-      {error && <Notice text={ERRORS[error]} />}
+      {error && <Notice text={GROUP_WORD_ERRORS[error]} />}
+    </>
+  );
+}
+
+/** Só o participante atual vê os campos que está preenchendo. */
+export function GroupWordEntry({
+  name,
+  color,
+  own,
+  fallback,
+  count,
+  withForbidden = false,
+  previous,
+  onOpenChange,
+  onSave,
+  onCancel,
+}: {
+  name: string;
+  color?: string;
+  /** Com a sala online: o próprio host, ou alguém cujo aparelho caiu. */
+  own?: boolean;
+  fallback?: boolean;
+  count: number;
+  withForbidden?: boolean;
+  previous: readonly string[];
+  onOpenChange?: (open: boolean) => void;
+  onSave: (words: GroupWord[]) => void;
+  onCancel: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const draft = useGroupWordDraft({ count, withForbidden, previous });
+  const save = () => {
+    const words = draft.check();
+    if (words) onSave(words);
+  };
+  const cancel = (
+    <PrimaryButton
+      label="Cancelar rodada de palavras"
+      icon={ACTION_ICONS.cancelar}
+      variant="secondary"
+      onPress={onCancel}
+    />
+  );
+  const what = count === 1 ? 'uma palavra' : `${count} palavras`;
+
+  return (
+    <SecretEntry
+      open={open}
+      onOpenChange={(value) => {
+        setOpen(value);
+        onOpenChange?.(value);
+      }}
+      pass={{
+        own,
+        fallback,
+        name,
+        color,
+        note: withForbidden
+          ? `Escreva ${what} e as proibidas em segredo.`
+          : `Escreva ${what} em segredo.`,
+      }}
+      passFooter={cancel}
+      footer={
+        <>
+          <PrimaryButton
+            label={count === 1 ? 'Guardar palavra' : 'Guardar palavras'}
+            icon={ACTION_ICONS.confirmar}
+            disabled={!draft.ready}
+            onPress={save}
+          />
+          {cancel}
+        </>
+      }>
+      <ThemedText type="subtitle">{name}, escreva em segredo</ThemedText>
+      <GroupWordFields draft={draft} />
     </SecretEntry>
   );
 }
