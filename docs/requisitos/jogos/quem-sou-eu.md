@@ -43,7 +43,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-04.10 **Começo do timer:** na primeira vez, ele espera "Começar" (RF-04.15). Depois, **"Não, passar a vez"**, "Errou" e "Acertou" já deixam o timer da vez seguinte correndo, no passa e repassa e na sala online. Desfazer ou voltar para a tela deixa o timer parado no tempo cheio, à espera de "Começar".
 
 ### QSE-05 — Fim
-- QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (faixa verde "<nome> perdeu! Era <personagem>."), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
+- QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (no celular do host, faixa verde "<nome> perdeu! Era <personagem>."; os convidados veem só a colocação final), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
 - QSE-05.2 **"Jogar de novo"** volta para a escolha dos personagens e mantém as opções do QSE-01.2, do QSE-01.4 e do QSE-01.5; **"Voltar ao menu"** encerra e volta ao menu da sessão.
 - QSE-05.3 Com **"3 acertarem"**, depois do terceiro acerto a rodada em andamento vai até o fim, com o aviso **"Última rodada"**, e então o jogo acaba. Quem acertar até lá entra na colocação e pode chegar ao pódio pelo tempo. Quem não acertou aparece no fim, com o personagem e "Não acertou", sem posição e sem a faixa de quem perdeu.
 - QSE-05.4 **O resultado fica guardado** assim que o jogo acaba, mesmo sem tocar em "Voltar ao menu": entra no histórico (RF-09.6), no resumo da sessão (RF-01.8), nas estatísticas do perfil (RF-18.6) e no ranking (RF-02.3), com o nome "Quem sou eu?". **Vence o 1º lugar.** No ranking, a nota de pontos é igual à de posição, porque o jogo não tem pontos, e quem não acertou divide a posição logo depois do último que acertou. "Desfazer" a última jogada tira o resultado.
@@ -56,7 +56,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 ### QSE-07 — Modo online
 Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo, conduzido no celular do host.
 
-- QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez, o próximo, a rodada e quem já acertou, com a rodada e o tempo de cada um, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
+- QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez, o próximo, a rodada e quem já acertou, com a rodada e o tempo de cada um, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host; passar a vez também pode ser no aparelho de quem joga (QSE-07.11).
 - QSE-07.2 **No celular do host**, o personagem do host fica sempre escondido. O de quem está na vez aparece quando esse jogador está com o próprio aparelho conectado; sem aparelho, ele joga pelo celular do host (RF-14.5) e o dele também fica escondido.
 - QSE-07.3 Com "Escritos pelo grupo", **todos escrevem ao mesmo tempo**, cada um o personagem do seguinte na roda, no próprio aparelho. Quem já enviou vê **"Personagem enviado"** e quem falta. A lista "Já escolhidos" (QSE-02.3) aparece antes e depois de enviar e se atualiza conforme os outros enviam, sem apagar o que a pessoa digita; o aparelho nunca recebe o personagem do dono (RF-14.8). Com a opção desligada, ninguém vê o que os outros escreveram. O host escreve no dele, que depois passa por quem não tem aparelho ("Passe o celular") e então mostra **"2 de 5 já escreveram"** e quem falta, com a mesma lista, sem o personagem do host nem os de quem não tem aparelho ou foi o último a escrever neste celular. Se alguém caiu, **"Escrever neste celular"** passa este celular por todos os que faltam.
 - QSE-07.4 Com todos os outros jogadores conectados, a distribuição vira a tela **"Personagens prontos"**, com **"Começar o jogo"**. Se faltar algum aparelho, vale a distribuição do QSE-03. Até a primeira vez, o convidado lê **"Veja quem são os outros. O seu fica escondido."** acima da lista dos outros jogadores, já aberta (QSE-07.8).
@@ -66,6 +66,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - QSE-07.8 **"Exibir outros jogadores"** abre a lista dos demais jogadores da roda, sem repetir quem está na vez; aberta, o botão vira **"Esconder outros jogadores"**. No aparelho do convidado, vem aberta antes de o jogo começar (QSE-07.4). Quando o jogo começa, fica fechada e continua como a pessoa deixar quando a vez muda. Se a conexão com o host cair e voltar, volta a esse estado inicial. No passa e repassa sem sala, a lista funciona igual, mas cada personagem é visto separado (QSE-04.9). Sem outros jogadores na roda, o botão não aparece.
 - QSE-07.9 No aparelho de quem joga em seguida, inclusive no do host, a linha do QSE-04.8 vira **"Você é o próximo"**.
 - QSE-07.10 **Timer nos convidados:** com o timer ligado (QSE-01.4), todos os convidados veem, só para ler, o tempo da vez que está no celular do host, abaixo do nome de quem joga. Ele acompanha começar, pausar, retomar e reiniciar; parado, mostra **"Timer parado"** e, ao zerar, "Tempo esgotado!", sem vibrar.
+- QSE-07.11 **Passar a vez no próprio aparelho:** o convidado que está na vez tem **"Passar a vez"** no rodapé, para quando não sabe mais o que perguntar. Vale como "Não, passar a vez" do host (QSE-04.2): conta o tempo, começa o timer da vez seguinte (QSE-04.10) e pode ser desfeito no host. Se o host estiver em outra tela do app, a vez passa e o timer espera "Começar". O toque repetido ou atrasado, de outra vez, não conta.
 
 ## Fluxo de telas
 
@@ -76,7 +77,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
    └─ distribuição: "<nome>, não olhe!" ──► "Segure para mostrar à mesa" ──► "Deslize para o próximo" / "Deslize para começar o jogo"
       (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
 [Quem sou eu?] vez: próximo, "Exibir outros jogadores" (segurar para ver), timer opcional
-   ├─ sala online: "Aperte e segure para exibir o personagem"
+   ├─ sala online: "Aperte e segure para exibir o personagem"; no celular de quem está na vez, "Passar a vez"
    ├─ "Acertou" / "Errou" / "Não, passar a vez"
    ├─ "Desfazer" e "Encerrar" (ícones no topo, com confirmação)
    └─ sobra um, ou acaba a rodada com 3 acertos ──► colocação final (vai para o histórico) ──► "Jogar de novo" / "Voltar ao menu"
@@ -95,6 +96,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-24 (Yuiti). Quem escreve vê os personagens já escolhidos para os outros, sempre à vista, com o próprio escondido e a opção ligada por padrão (QSE-02.3).
 - 2026-12-24 (Yuiti). O tempo do timer por vez é editável, com padrão de 1 min, e "Escritos pelo grupo" e "3 acertarem" vêm marcados (QSE-01.2, QSE-01.4 e QSE-01.5).
 - 2026-12-24 (Yuiti). O convidado também vê o timer da vez, que começa sozinho quando o host passa a vez (QSE-04.10 e QSE-07.10).
+- 2026-12-24 (Yuiti). O convidado da vez pode passá-la no próprio celular (QSE-07.11), e a colocação final dele não tem a faixa verde de quem perdeu (QSE-05.1).
 - 2026-12-24 (Yuiti). Na colocação final, "Desfazer" fica no topo, e não no rodapé (QSE-06.2).
 - 2026-12-24 (Yuiti). No passa e repassa, os personagens dos outros também ficam ocultos, como no modo online (QSE-04.9).
 - 2026-12-24 (Yuiti). Na sala online, a lista dos outros jogadores vem aberta no aparelho do convidado antes de o jogo começar (QSE-07.4 e QSE-07.8; issue #358).

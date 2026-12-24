@@ -10,9 +10,12 @@ import { lerTelaConvidado } from './lobby';
 import {
   escondidosNaEspera,
   escondidosNoHost,
+  lerMensagemPassarQse,
   lerMensagemQse,
+  mensagemPassarQse,
   mensagemQse,
   podeEscrever,
+  podePassar,
   telaQse,
   timerDaVez,
   todosNoProprioAparelho,
@@ -73,6 +76,7 @@ describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
         ],
         rodada: 1,
         ultimaRodada: false,
+        jogada: 2,
       },
     });
   });
@@ -117,6 +121,29 @@ describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
     ]) {
       expect(lerTelaConvidado({ ...tela, fase })).toBeNull();
     }
+  });
+});
+
+describe('passar a vez no próprio aparelho (QSE-07.11)', () => {
+  it('só quem está na vez recebe a jogada e pode passá-la, uma vez', () => {
+    const jogo = startQseTurns(novo());
+    const { moves } = jogo;
+    expect(telaQse(jogo, ANA)?.fase).toMatchObject({ jogada: moves });
+    expect(telaQse(jogo, BIA)?.fase).not.toHaveProperty('jogada');
+    expect(podePassar(jogo, ANA, moves)).toBe(true);
+    expect(podePassar(jogo, BIA, moves)).toBe(false);
+    expect(podePassar(passQseTurn(jogo), ANA, moves)).toBe(false);
+    expect(podePassar(passQseTurn(jogo), BIA, moves)).toBe(false);
+    expect(podePassar(novo(), ANA, 0)).toBe(false);
+  });
+
+  it('confere a mensagem e ignora a jogada de quem não está na vez', () => {
+    expect(lerMensagemPassarQse(mensagemPassarQse(3))).toEqual(mensagemPassarQse(3));
+    for (const ruim of [null, mensagemPassarQse(-1), { acao: 'quem-sou-eu', jogada: 1 }]) {
+      expect(lerMensagemPassarQse(ruim)).toBeNull();
+    }
+    const deBia = telaQse(startQseTurns(novo()), BIA)!;
+    expect(lerTelaConvidado({ ...deBia, fase: { ...deBia.fase, jogada: 1 } })).toEqual(deBia);
   });
 });
 

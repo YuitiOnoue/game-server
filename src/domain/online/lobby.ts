@@ -277,6 +277,19 @@ export function lerAcaoConvidado(dados: unknown): AcaoConvidado | null {
   return null;
 }
 
+/** Jogador ligado ao aparelho. O host manda o nome e a cor dele junto de qualquer tela. */
+export type DonoDaTela = { nome: string; cor?: number };
+
+/**
+ * RF-14.14: de quem é o aparelho que recebeu a tela. `null` antes de escolher o nome, ou em telas
+ * que um host com app anterior manda sem o nome.
+ */
+export function lerDono(dados: unknown): DonoDaTela | null {
+  if (typeof dados !== 'object' || dados === null) return null;
+  const { nome, cor } = dados as Record<string, unknown>;
+  return typeof nome === 'string' ? { nome, ...corDoLobby(cor) } : null;
+}
+
 /** Lê a tela mandada pelo host (no aparelho do convidado). `null` se não for conhecida. */
 export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (typeof dados !== 'object' || dados === null) return null;

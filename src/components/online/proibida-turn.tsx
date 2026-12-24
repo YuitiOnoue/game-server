@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { GroupWordFields, useGroupWordDraft } from '@/components/group-word-entry';
 import { Notice } from '@/components/notice';
-import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { SecretCard } from '@/components/secret-card';
@@ -392,7 +391,6 @@ export function ProibidaEscrever({
   };
   return (
     <>
-      <NomeConvidado nome={tela.nome} slot={tela.cor} />
       {tela.enviadas ? (
         <ThemedText type="subtitle" style={styles.center} accessibilityLiveRegion="polite">
           Palavras enviadas. Aguarde o grupo.

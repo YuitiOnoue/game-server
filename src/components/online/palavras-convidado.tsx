@@ -20,7 +20,6 @@ export function PalavrasConvidado({ tela, proxima }: { tela: TelaPalavras; proxi
   const [mostrando, setMostrando] = useState(false);
   return (
     <>
-      <NomeConvidado nome={tela.nome} slot={tela.cor} />
       <ThemedText style={styles.centro}>A palavra é sua.</ThemedText>
       {tela.recomecou && <Notice text="Todas as palavras já tinham saído. A lista recomeçou." />}
       <WordSecretCard
@@ -44,16 +43,15 @@ export function PalavrasConvidado({ tela, proxima }: { tela: TelaPalavras; proxi
 }
 
 /** RF-08.12: quem não está na vez vê só com quem está a palavra. */
-export function PalavrasEspera({ tela: { nome, cor, quem } }: { tela: TelaPalavrasEspera }) {
+export function PalavrasEspera({ tela: { nome, quem } }: { tela: TelaPalavrasEspera }) {
   return (
     <>
-      <NomeConvidado nome={nome} slot={cor} />
       <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
         {quem.name === nome ? (
           'Sua palavra está no celular do host.'
         ) : (
           <>
-            A palavra é de <NomeConvidado inline nome={quem.name} slot={quem.cor} />.
+            A palavra é de <NomeConvidado nome={quem.name} slot={quem.cor} />.
           </>
         )}
       </ThemedText>
@@ -76,7 +74,6 @@ export function PalavrasEscrever({
   };
   return (
     <>
-      <NomeConvidado nome={tela.nome} slot={tela.cor} />
       {tela.enviadas ? (
         <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
           Palavras enviadas. Aguarde o grupo.

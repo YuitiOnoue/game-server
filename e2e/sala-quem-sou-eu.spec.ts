@@ -111,6 +111,22 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByText(/^Próximo: .*Caio$/)).toBeVisible();
   await expect(caio.getByText('Você é o próximo')).toBeVisible();
 
+  // QSE-07.11: só quem está na vez passa a vez no próprio aparelho, com o mesmo efeito do host.
+  await expect(button(caio, 'Passar a vez')).toHaveCount(0);
+  await button(bia, 'Passar a vez').click();
+  await expect(caio.getByText('Sua vez!')).toBeVisible();
+  await expect(button(bia, 'Passar a vez')).toHaveCount(0);
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await expect(tempo(caio)).toHaveText(/^0:5\d$/);
+  // Com a tela do jogo fechada no host, a vez passa e o timer fica parado.
+  await page.goBack();
+  await button(caio, 'Passar a vez').click();
+  await expect(bia.getByText('Vez de')).toBeVisible();
+  await expect(bia.getByText('Timer parado')).toBeVisible();
+  await button(page, 'Continuar Quem sou eu?').click();
+  await button(page, 'Não, passar a vez').click();
+  await expect(bia.getByText('Sua vez!')).toBeVisible();
+
   // QSE-07.7: a caixa mostra só o personagem de quem está na vez, e só enquanto a pessoa segura.
   const caixa = 'Aperte e segure para exibir o personagem';
   await expect(button(bia, caixa)).toHaveCount(0);
@@ -155,7 +171,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(row(bia, 'Ana: personagem oculto')).toBeVisible();
 
   await button(page, 'Acertou').click();
-  await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 1 · /)).toBeVisible();
+  await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 2 · /)).toBeVisible();
   // A lista aberta continua aberta quando a vez muda, e a caixa não aparece na própria vez.
   await expect(caio.getByText('Sua vez!')).toBeVisible();
   await expect(button(caio, 'Esconder outros jogadores')).toBeVisible();
@@ -164,7 +180,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
 
   // Recarregar mantém o jogo nos dois lados (RF-14.9).
   await bia.reload();
-  await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 1 · /)).toBeVisible();
+  await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 2 · /)).toBeVisible();
   await page.reload();
   await expect(button(page, caixa)).toBeVisible();
   await expect(caio.getByText('Sua vez!')).toBeVisible();
@@ -177,7 +193,8 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(page.getByText('Saci')).toHaveCount(0);
 
   await button(page, 'Acertou').click();
-  await expect(bia.getByText('Ana perdeu! Era Batman.')).toBeVisible();
+  await expect(row(bia, '3º Ana, Batman')).toBeVisible();
+  await expect(bia.getByText(/perdeu!/)).toHaveCount(0);
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
   await expect(button(page, ONLINE)).toBeVisible();

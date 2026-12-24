@@ -15,7 +15,7 @@ import {
   type QseState,
   type QseTurnSeconds,
 } from '../domain/quem-sou-eu';
-import { podeEscrever } from '../domain/online/quem-sou-eu';
+import { podeEscrever, podePassar } from '../domain/online/quem-sou-eu';
 import { qseResultRows } from '../domain/qse-result';
 import type { Random } from '../domain/random';
 import { drawnIds, resetDictionaryCycle } from './dictionary-repository';
@@ -161,6 +161,19 @@ export function writeQseCharacterOnline(
 /** QSE-04.2 e QSE-04.3: "Não" ou "Errou". */
 export function passQse(db: Database, sessionId: number, elapsedMs: number): void {
   update(db, sessionId, passQseTurn, elapsedMs);
+}
+
+/** QSE-07.11: o convidado da vez passou a vez no próprio aparelho. */
+export function passQseOnline(
+  db: Database,
+  sessionId: number,
+  playerId: number,
+  move: number,
+  elapsedMs: number,
+): void {
+  if (!isSessionOpen(db, sessionId)) return;
+  const state = qseGameQuery(db, sessionId).get()?.state;
+  if (state && podePassar(state, playerId, move)) passQse(db, sessionId, elapsedMs);
 }
 
 /** QSE-04.4: "Acertou". */

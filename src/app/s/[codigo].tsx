@@ -9,11 +9,11 @@ import { Notice } from '@/components/notice';
 import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ConviteHost } from '@/components/online/convite-host';
+import { DonoDoAparelho } from '@/components/online/nome-convidado';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { TextField } from '@/components/text-field';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { PrimaryButton } from '@/components/primary-button';
-import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
@@ -28,7 +28,7 @@ import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
 import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
 import { ProibidaEscrever, ProibidaTurn } from '@/components/online/proibida-turn';
-import { QseConvidado } from '@/components/online/qse-convidado';
+import { QseConvidado, QseRodape } from '@/components/online/qse-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -120,6 +120,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const jogo = 'tela' in estado && estado.tela && continuaSemHost(estado.tela) ? estado.tela : null;
   const tela = estado.fase === 'tela' ? estado.tela : jogo;
   const aviso = textoDoAviso(estado, jogo);
+  const dono = 'dono' in estado ? estado.dono : null;
 
   return (
     <ThemedView style={styles.container}>
@@ -153,6 +154,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         </View>
       )}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {dono && <DonoDoAparelho nome={dono.nome} slot={dono.cor} />}
         {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
         {estado.fase === 'sem-conexao' && !jogo && (
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
@@ -161,15 +163,13 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
         {estado.fase === 'aguardando-host' && !jogo && (
-          <>
-            {estado.tela?.tela === 'espera' && (
-              <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
-            )}
-            <Carregando texto="Aguardando o host" alerta />
-          </>
+          <Carregando texto="Aguardando o host" alerta />
         )}
         {tela && <Tela tela={tela} sala={sala} codigo={codigo} alerta={alerta} />}
       </ScrollView>
+      {tela?.tela === 'quem-sou-eu' && (
+        <QseRodape tela={tela} enviar={(dados) => sala.jogar(dados)} />
+      )}
       <ConfirmDialog
         visible={confirmarSaida}
         title="Sair da sala?"
@@ -324,7 +324,6 @@ function Tela({
   }
   return (
     <>
-      <Nome nome={tela.nome} slot={tela.cor} />
       <Carregando texto="Aguardando o host" />
       <ThemedText style={styles.center}>O host vai começar o próximo jogo.</ThemedText>
       {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
@@ -424,19 +423,6 @@ function NomeNovo({
         Nome novo: se a partida já começou, você joga a partir da próxima.
       </ThemedText>
     </>
-  );
-}
-
-function Nome({ nome, slot }: { nome: string; slot?: number }) {
-  const colorAt = usePlayerPalette();
-  return (
-    <ThemedText
-      type="title"
-      style={styles.center}
-      accessibilityRole="header"
-      accessibilityLabel={nome}>
-      <InlinePlayerName name={nome} color={slot === undefined ? undefined : colorAt(slot)} />
-    </ThemedText>
   );
 }
 

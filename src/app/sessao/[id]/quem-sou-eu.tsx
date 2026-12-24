@@ -1,5 +1,5 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -38,6 +38,7 @@ import {
   guessedQse,
   nextQseReveal,
   passQse,
+  passQseOnline,
   qseGameQuery,
   saveQseTime,
   startQsePlay,
@@ -69,10 +70,12 @@ import {
   escondidosNoHost,
   todosNoProprioAparelho,
 } from '@/domain/online/quem-sou-eu';
+import { useLatest } from '@/hooks/use-app-lifecycle';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useQseSala, type QseSala } from '@/hooks/use-qse-online';
 import { useTheme } from '@/hooks/use-theme';
 import { useTurnClock } from '@/hooks/use-turn-clock';
+import { passarQse } from '@/utils/passar-qse';
 import { timerQse } from '@/utils/timer-qse';
 
 /** QSE-04.5: o timer da vez só vibra, como o da rodada do Impostor. */
@@ -467,11 +470,19 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
   );
   const vez = currentQsePlayer(state);
   const proximo = nextQsePlayer(state);
-  if (!vez) return null;
   const terminarVez = (salvar: typeof passQse) => {
     setVezPassada(state.moves + 1);
     salvar(db, sessionId, tempoDaVez());
   };
+  // QSE-07.11: o convidado da vez a passou no aparelho dele; vale como "Não, passar a vez" aqui.
+  const pelaSala = useLatest((sessao: number, jogador: number, jogada: number) => {
+    if (sessao !== sessionId || jogada !== state.moves) return;
+    terminarVez((banco, id, ms) => passQseOnline(banco, id, jogador, jogada, ms));
+  });
+  useFocusEffect(
+    useCallback(() => passarQse.registrar((...pedido) => pelaSala.current(...pedido)), [pelaSala]),
+  );
+  if (!vez) return null;
   const naRoda = playersInPlay(state).filter((player) => player.id !== vez.id);
   const escondidos = sala ? escondidosNoHost(state, sala.hostId, sala.conectados) : [];
   const acertaram = qsePlacement(state);

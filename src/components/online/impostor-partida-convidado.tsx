@@ -29,7 +29,6 @@ export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envi
   const { comeca, palavras } = tela;
   return (
     <>
-      <NomeConvidado nome={tela.nome} slot={tela.cor} />
       <ThemedText type="subtitle" style={styles.center}>
         {tela.rodada == null ? 'Rodada de dicas' : `Rodada ${tela.rodada}`}
       </ThemedText>
@@ -43,7 +42,7 @@ export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envi
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText themeColor="textSecondary">Quem começa</ThemedText>
             <ThemedText type="subtitle" accessibilityLabel={`Quem começa: ${comeca.name}`}>
-              <NomeConvidado nome={comeca.name} slot={comeca.cor} inline />
+              <NomeConvidado nome={comeca.name} slot={comeca.cor} />
             </ThemedText>
           </View>
         )
@@ -118,12 +117,9 @@ export function EliminacaoConvidado({ tela }: Tela<'impostor-eliminacao'>) {
   const { eliminado, eraImpostor } = tela;
   if (!eliminado) {
     return (
-      <>
-        <NomeConvidado nome={tela.nome} slot={tela.cor} />
-        <ThemedText type="subtitle" style={styles.center}>
-          Ninguém saiu
-        </ThemedText>
-      </>
+      <ThemedText type="subtitle" style={styles.center}>
+        Ninguém saiu
+      </ThemedText>
     );
   }
   const saiu = tela.errouPalpite ? ' errou a palavra e saiu do jogo' : ' saiu do jogo';
@@ -139,7 +135,7 @@ export function EliminacaoConvidado({ tela }: Tela<'impostor-eliminacao'>) {
           style={styles.center}
           accessibilityRole="header"
           accessibilityLabel={`${eliminado.name}${saiu}`}>
-          <NomeConvidado nome={eliminado.name} slot={eliminado.cor} inline />
+          <NomeConvidado nome={eliminado.name} slot={eliminado.cor} />
           {saiu}
         </ThemedText>
       )}
@@ -168,12 +164,9 @@ export function PalpiteConvidado({ tela, enviar }: Tela<'impostor-palpite'> & En
   const [palavra, setPalavra] = useState('');
   if (tela.enviado) {
     return (
-      <>
-        <NomeConvidado nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>
-          Palpite enviado. O grupo decide se você acertou.
-        </ThemedText>
-      </>
+      <ThemedText style={styles.center}>
+        Palpite enviado. O grupo decide se você acertou.
+      </ThemedText>
     );
   }
   const confirmar = () => {
@@ -234,7 +227,7 @@ export function AdivinhandoConvidado({ tela }: Tela<'impostor-adivinhando'>) {
         style={styles.center}
         accessibilityRole="header"
         accessibilityLabel={`${tela.quem.name} é impostor`}>
-        <NomeConvidado nome={tela.quem.name} slot={tela.quem.cor} inline /> é impostor
+        <NomeConvidado nome={tela.quem.name} slot={tela.quem.cor} /> é impostor
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.center}>
         O impostor se revelou e está tentando adivinhar a palavra.

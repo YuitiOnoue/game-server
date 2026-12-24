@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Notice } from '@/components/notice';
 import { TimerConvidado } from '@/components/online/impostor-partida-convidado';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
@@ -13,13 +12,16 @@ import {
   QseTurnCharacter,
 } from '@/components/qse-reveal-button';
 import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
+import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import {
+  mensagemPassarQse,
   mensagemQse,
+  type MensagemPassarQse,
   type MensagemQse,
   type NaRoda,
   type TelaQse,
@@ -33,7 +35,7 @@ type Fase<T extends TelaQse['fase']['tipo']> = Extract<TelaQse['fase'], { tipo: 
 
 /** "Quem sou eu?" no aparelho do convidado (QSE-07): escreve um personagem e acompanha. */
 export function QseConvidado({
-  tela: { nome, cor, fase },
+  tela: { fase },
   enviar,
 }: {
   tela: TelaQse;
@@ -41,7 +43,6 @@ export function QseConvidado({
 }) {
   return (
     <>
-      <NomeConvidado nome={nome} slot={cor} />
       {fase.tipo === 'escrever' && fase.alvo && (
         <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
       )}
@@ -53,6 +54,27 @@ export function QseConvidado({
       )}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
+  );
+}
+
+/** QSE-07.11: na própria vez, o convidado que não sabe o que perguntar passa a vez. */
+export function QseRodape({
+  tela: { fase },
+  enviar,
+}: {
+  tela: TelaQse;
+  enviar: (mensagem: MensagemPassarQse) => void;
+}) {
+  const jogada = fase.tipo === 'jogo' ? fase.jogada : undefined;
+  if (jogada === undefined) return null;
+  return (
+    <ScreenFooter>
+      <PrimaryButton
+        label="Passar a vez"
+        icon="arrow-right-circle-outline"
+        onPress={() => enviar(mensagemPassarQse(jogada))}
+      />
+    </ScreenFooter>
   );
 }
 
@@ -111,7 +133,7 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        Quem <NomeConvidado inline nome={alvo.name} slot={alvo.cor} /> vai ser?
+        Quem <NomeConvidado nome={alvo.name} slot={alvo.cor} /> vai ser?
       </ThemedText>
       <TextField
         accessibilityLabel={qseFieldLabel(alvo.name)}
@@ -167,7 +189,7 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
                 'Sua vez!'
               ) : (
                 <>
-                  Vez de <NomeConvidado inline nome={vez.name} slot={vez.cor} />
+                  Vez de <NomeConvidado nome={vez.name} slot={vez.cor} />
                 </>
               )}
             </ThemedText>
@@ -177,7 +199,7 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
                   'Você é o próximo'
                 ) : (
                   <>
-                    Próximo: <NomeConvidado inline nome={proximo.name} slot={proximo.cor} />
+                    Próximo: <NomeConvidado nome={proximo.name} slot={proximo.cor} />
                   </>
                 )}
               </ThemedText>
@@ -219,12 +241,8 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
 }
 
 function Fim({ fase: { colocacao } }: { fase: Fase<'fim'> }) {
-  const perdeu = colocacao.find((r) => r.perdeu);
   return (
     <>
-      {perdeu && (
-        <Notice tone="success" text={`${perdeu.jogador.name} perdeu! Era ${perdeu.personagem}.`} />
-      )}
       <ThemedText type="smallBold">Colocação final</ThemedText>
       {colocacao.map((r) => (
         <Linha key={r.jogador.id} {...r} />

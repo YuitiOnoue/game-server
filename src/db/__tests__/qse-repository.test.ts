@@ -14,6 +14,7 @@ import {
   guessedQse,
   nextQseReveal,
   passQse,
+  passQseOnline,
   qseCategoryWords,
   qseGameQuery,
   saveQseTime,
@@ -252,6 +253,18 @@ describe('Quem sou eu? no banco (QSE)', () => {
     expect(currentQsePlayer(state())?.name).toBe('Ana');
     undoQse(db, sessionId);
     expect(state().phase).toBe('distribuir');
+
+    // QSE-07.11: só quem está na vez a passa no próprio aparelho, e o toque repetido não conta.
+    startQsePlay(db, sessionId);
+    const { moves } = state();
+    passQseOnline(db, sessionId, bia.id, moves, 0);
+    expect(currentQsePlayer(state())?.name).toBe('Ana');
+    passQseOnline(db, sessionId, ana.id, moves, 2_000);
+    passQseOnline(db, sessionId, ana.id, moves, 2_000);
+    expect(currentQsePlayer(state())?.name).toBe('Bia');
+    expect(state().times).toEqual({ [ana.id]: 2_000 });
+    undoQse(db, sessionId);
+    expect(currentQsePlayer(state())?.name).toBe('Ana');
   });
 
   it('não começa se a categoria tem menos personagens que jogadores', () => {

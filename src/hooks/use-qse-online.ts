@@ -2,14 +2,21 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
 import { playerColorsQuery } from '@/db/player-colors-repository';
-import { qseGameQuery, writeQseCharacterOnline } from '@/db/qse-repository';
+import { passQseOnline, qseGameQuery, writeQseCharacterOnline } from '@/db/qse-repository';
 import { playerColors, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { inRoom } from '@/domain/online/one-device';
-import { lerMensagemQse, telaQse, timerDaVez } from '@/domain/online/quem-sou-eu';
+import {
+  lerMensagemPassarQse,
+  lerMensagemQse,
+  podePassar,
+  telaQse,
+  timerDaVez,
+} from '@/domain/online/quem-sou-eu';
 import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
+import { passarQse } from '@/utils/passar-qse';
 import { salaHost } from '@/utils/sala-host';
 import { timerQse } from '@/utils/timer-qse';
 
@@ -58,6 +65,15 @@ export function useQseOnline(db: AppDatabase) {
             telaDe: (jogador) =>
               telaQse(state, jogador, cores, timerDaVez(state, estadoTimer, Date.now())),
             aoReceber: (jogador, dados) => {
+              const passar = lerMensagemPassarQse(dados);
+              if (passar) {
+                const { jogada } = passar;
+                if (!podePassar(state, jogador, jogada)) return;
+                if (!passarQse.pedir(sessionId, jogador, jogada)) {
+                  passQseOnline(db, sessionId, jogador, jogada, 0);
+                }
+                return;
+              }
               const mensagem = lerMensagemQse(dados);
               if (mensagem) {
                 writeQseCharacterOnline(db, sessionId, jogador, mensagem.passo, mensagem.texto);

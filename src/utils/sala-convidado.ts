@@ -1,5 +1,11 @@
 import { enderecoSala } from '@/constants/online';
-import { lerTelaConvidado, type AcaoConvidado, type TelaConvidado } from '@/domain/online/lobby';
+import {
+  lerDono,
+  lerTelaConvidado,
+  type AcaoConvidado,
+  type DonoDaTela,
+  type TelaConvidado,
+} from '@/domain/online/lobby';
 import {
   aoReceberTela,
   dadosDaJogada,
@@ -28,9 +34,17 @@ export type FimConvidado =
 export type EstadoConvidado =
   | { fase: 'conectando' }
   | { fase: 'saindo' }
-  /** `guardada`: a jogada desta tela ainda não chegou ao host (RF-14.9). */
-  | { fase: 'sem-conexao' | 'aguardando-host'; tela: TelaConvidado | null; guardada: boolean }
-  | { fase: 'tela'; tela: TelaConvidado; guardada: boolean }
+  /**
+   * `guardada`: a jogada desta tela ainda não chegou ao host (RF-14.9). `dono`: o jogador deste
+   * aparelho, `null` enquanto ele não escolheu o nome (RF-14.14).
+   */
+  | {
+      fase: 'sem-conexao' | 'aguardando-host';
+      tela: TelaConvidado | null;
+      dono: DonoDaTela | null;
+      guardada: boolean;
+    }
+  | { fase: 'tela'; tela: TelaConvidado; dono: DonoDaTela | null; guardada: boolean }
   | { fase: 'fim'; motivo: FimConvidado };
 
 /** Sem tela nova do host nesse tempo, o convidado vê que a jogada ainda não chegou. */
@@ -79,6 +93,7 @@ export class SalaConvidado {
   private ouvintes = new Set<() => void>();
   private ws: WebSocket | null = null;
   private tela: TelaConvidado | null = null;
+  private dono: DonoDaTela | null = null;
   private readonly timers = new SalaTimers();
   private ativa = false;
   private pronta = false;
@@ -134,6 +149,7 @@ export class SalaConvidado {
   sair(): void {
     this.largarJogada();
     this.tela = null;
+    this.dono = null;
     this.definir({ fase: 'saindo' });
     this.enviarSaida();
   }
@@ -210,8 +226,9 @@ export class SalaConvidado {
     }
   }
 
-  private receberTela(tela: TelaConvidado): void {
+  private receberTela(tela: TelaConvidado, dono: DonoDaTela | null): void {
     this.tela = tela;
+    this.dono = dono;
     const destino = this.jogada && aoReceberTela(this.jogada, tela);
     if (destino === 'reenviar') this.enviarJogada();
     else if (destino === 'largar') this.largarJogada();
@@ -219,13 +236,13 @@ export class SalaConvidado {
   }
 
   private mostrar(fase: 'tela' | 'aguardando-host' | 'sem-conexao'): void {
-    const { tela, jogada } = this;
+    const { tela, dono, jogada } = this;
     const guardada =
       jogada !== null &&
       momentoDaTela(tela) === jogada.momento &&
       (fase !== 'tela' || this.atrasada);
-    if (fase !== 'tela') this.definir({ fase, tela, guardada });
-    else if (tela) this.definir({ fase, tela, guardada });
+    if (fase !== 'tela') this.definir({ fase, tela, dono, guardada });
+    else if (tela) this.definir({ fase, tela, dono, guardada });
   }
 
   private atualizar(): void {
@@ -276,7 +293,7 @@ export class SalaConvidado {
           return;
         }
         const tela = lerTelaConvidado(m.dados);
-        if (tela) this.receberTela(tela);
+        if (tela) this.receberTela(tela, lerDono(m.dados));
       }
     };
     ws.onclose = (evento) => {
