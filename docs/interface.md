@@ -77,7 +77,7 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 
 Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
 
-- **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7).
+- **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7); na espera, com partidas do Impostor encerradas, o ícone do placar, que abre numa janela (RF-14.14).
 - **Corpo:** uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o nome do jogador em destaque com o que esperar. Quando é a vez da pessoa, o aviso ("Sua vez!") é o maior texto da tela; o nome do jogo fica pequeno *(2026-12-24)*. O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
 - **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
 
@@ -108,6 +108,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
 - **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no Sortear times e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.
 - **Configuração de um jogo** usa `SetupScreen`, com a ação no rodapé por `SetupFooter`, para o mesmo formulário servir na Partida offline, na online e no "Jogar de novo" (RF-10.14).
+- **Começar apagado diz por quê** *(decidido em 2026-12-24, no Impostor)*: o motivo fica em vermelho logo acima do botão, no `SetupFooter`, e não no meio do corpo.
 - **Também tem versão online** *(decidido em 2026-12-24)*: ícone `ACTION_ICONS.salaOnline` no canto direito do botão (`online` no `PrimaryButton`) ou ao lado do nome da opção (`online` e `onlineLegend` no `SegmentedControl`), sempre com uma legenda na tela (`OnlineLegend`), que o leitor de tela lê junto com o item. Na Partida online, em que tudo é online, o ícone não aparece.
 - **Botão com uma linha de explicação** (`detail` do `PrimaryButton`) só quando o nome não basta para escolher, como em Partida offline e Partida online *(2026-12-24)*.
 

@@ -1,10 +1,19 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from './fixtures';
+import { expect, test, type NewContext } from './fixtures';
 import { ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
+
+/** Bia entra na sala aberta na tela, porque a Partida online pede um convidado (RF-14.16). */
+async function entrarBia(page: Page, newContext: NewContext, baseURL: string) {
+  const codigo = await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent();
+  const bia = await (await newContext({ baseURL })).newPage();
+  await bia.goto(`/s/${codigo}`);
+  await button(bia, 'Bia').click();
+  await expect(bia.getByRole('heading', { name: 'Bia' })).toBeVisible();
+}
 
 test('RF-19: cada um aperta no próprio aparelho, todos veem a mesma ordem e o host zera', async ({
   page,
@@ -186,6 +195,8 @@ test('RF-19.7: todos os aparelhos tocam e vibram, e cada um liga e desliga só o
 
 test('RF-19.5: com um Impostor em andamento, a campainha online espera a partida acabar', async ({
   page,
+  newContext,
+  baseURL,
 }) => {
   await openHome(page);
   await createSession(page, 'Um jogo por vez', ['Ana', 'Bia', 'Caio']);
@@ -193,7 +204,7 @@ test('RF-19.5: com um Impostor em andamento, a campainha online espera a partida
   await button(page, 'Sala online').click();
   await page.getByRole('radio', { name: 'Ana', exact: true }).click();
   await button(page, 'Abrir sala').click();
-  await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
+  await entrarBia(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
@@ -210,6 +221,8 @@ test('RF-19.5: com um Impostor em andamento, a campainha online espera a partida
 
 test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo acabar', async ({
   page,
+  newContext,
+  baseURL,
 }) => {
   await openHome(page);
   await createSession(page, 'Um jogo por vez', ['Ana', 'Bia', 'Caio']);
@@ -217,7 +230,7 @@ test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo a
   await button(page, 'Sala online').click();
   await page.getByRole('radio', { name: 'Ana', exact: true }).click();
   await button(page, 'Abrir sala').click();
-  await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
+  await entrarBia(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
@@ -234,6 +247,8 @@ test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo a
 
 test('RF-19.5: com Meu top 5 em andamento, a campainha online espera a partida acabar', async ({
   page,
+  newContext,
+  baseURL,
 }) => {
   await openHome(page);
   await createSession(page, 'Um jogo por vez', ['Ana', 'Bia', 'Caio']);
@@ -241,7 +256,7 @@ test('RF-19.5: com Meu top 5 em andamento, a campainha online espera a partida a
   await button(page, 'Sala online').click();
   await page.getByRole('radio', { name: 'Ana', exact: true }).click();
   await button(page, 'Abrir sala').click();
-  await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
+  await entrarBia(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();

@@ -15,7 +15,7 @@ export const MAX_QSE_CHARACTER_LENGTH = MAX_WORD_LENGTH;
 export const QSE_DEFAULT_CATEGORY = 'Personagens';
 /** QSE-01.4: tempo de cada vez, em segundos; `null` = sem timer. */
 export type QseTurnSeconds = number | null;
-export const QSE_DEFAULT_TURN_SECONDS = 120;
+export const QSE_DEFAULT_TURN_SECONDS = 60;
 
 /** Valor aceito num jogo salvo ou importado (RF-15.9.3). */
 export function isQseTurnSeconds(value: unknown): value is QseTurnSeconds {

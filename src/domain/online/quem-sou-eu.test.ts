@@ -14,6 +14,7 @@ import {
   mensagemQse,
   podeEscrever,
   telaQse,
+  timerDaVez,
   todosNoProprioAparelho,
 } from './quem-sou-eu';
 
@@ -176,6 +177,32 @@ describe('escrever no próprio aparelho (QSE-07.3)', () => {
       expect(texto.includes('Shrek')).toBe(id !== BIA);
       expect(lerTelaConvidado(JSON.parse(texto))).toEqual(enviada);
     }
+  });
+
+  it('manda o timer da vez, parado ou correndo, a todos os aparelhos (QSE-07.10)', () => {
+    const jogo = startQseTurns({ ...novo(), turnSeconds: 60 });
+    expect(timerDaVez(jogo, null, 0)).toEqual({ restanteMs: 60_000, rodando: false });
+    expect(timerDaVez(jogo, { leftMs: 5_000 }, 0)).toEqual({ restanteMs: 5_000, rodando: false });
+    expect(timerDaVez(jogo, { endsAt: 9_000 }, 2_000)).toEqual({
+      restanteMs: 7_000,
+      rodando: true,
+    });
+    expect(timerDaVez(jogo, { endsAt: 9_000 }, 10_000)?.restanteMs).toBe(0);
+    // Sem timer ou antes da primeira vez, não há o que mostrar.
+    expect(timerDaVez({ ...jogo, turnSeconds: null }, null, 0)).toBeNull();
+    expect(timerDaVez({ ...novo(), turnSeconds: 60 }, null, 0)).toBeNull();
+
+    const timer = { restanteMs: 7_000, rodando: true };
+    for (const { id } of players) {
+      const tela = telaQse(jogo, id, {}, timer);
+      expect(tela?.fase).toMatchObject({ timer });
+      expect(lerTelaConvidado(JSON.parse(JSON.stringify(tela)))).toEqual(tela);
+    }
+    // Host com app anterior ou timer fora do formato: a tela continua valendo, sem o timer.
+    const semTimer = telaQse(jogo, BIA)!;
+    expect(semTimer.fase).not.toHaveProperty('timer');
+    const ruim = { ...semTimer, fase: { ...semTimer.fase, timer: { restanteMs: -1 } } };
+    expect(lerTelaConvidado(ruim)).toEqual(semTimer);
   });
 
   it('na espera, o host esconde o dele e o de quem não tem aparelho', () => {

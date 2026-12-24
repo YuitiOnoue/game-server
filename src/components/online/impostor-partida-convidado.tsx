@@ -88,10 +88,10 @@ export function RodadaConvidado({
 }
 
 /**
- * IMP-10.6: o tempo do host, só para ler. O aparelho conta sozinho a partir do que faltava quando
+ * IMP-10.6 e QSE-07.10: o tempo do host, só para ler. O aparelho conta sozinho a partir do que faltava quando
  * a mensagem chegou; cada mensagem é um `timer` novo e acerta a contagem. Não vibra ao zerar.
  */
-function TimerConvidado({ timer }: { timer: TimerOnline }) {
+export function TimerConvidado({ timer }: { timer: TimerOnline }) {
   const [contado, setContado] = useState({ timer, restanteMs: timer.restanteMs });
   useEffect(() => {
     if (!timer.rodando) return;

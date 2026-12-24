@@ -97,6 +97,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-08.12 | Palavras no modo online | [palavras.md](funcionalidades/palavras.md) | 8 | Implementado (em validação) |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Implementado (em validação) |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Implementado (em validação) |
+| RF-10.15 | Abrir no último jogo da sessão | [presets.md](funcionalidades/presets.md) | 8 | Implementado (em validação) |
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-12.10 | Atalho para sortear no contador por time | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
@@ -106,7 +107,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-14.4 | Entrada e saída do convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-14.14 | Telas e placares do convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-14.15 | Passar o host | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
-| RF-14.16 | Partida offline com a sala aberta | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
+| RF-14.16 | Partida offline e Partida online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
 | RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
 | RF-15.4 | Instalar na tela inicial (PWA) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |

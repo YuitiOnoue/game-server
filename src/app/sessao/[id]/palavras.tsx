@@ -36,6 +36,7 @@ import { groupWordsPerPlayer } from '@/domain/group-words';
 import { proximoJogador, type OrigemPalavras, type Sorteio } from '@/domain/online/palavras';
 import { usePalavrasSala } from '@/hooks/use-palavras-vez-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
+import { useShortScreen } from '@/hooks/use-short-screen';
 import { useTheme } from '@/hooks/use-theme';
 import { palavrasVez } from '@/utils/palavras-vez';
 
@@ -52,6 +53,7 @@ const remainingText = ({ total, remaining }: { total: number; remaining: number 
  */
 export default function WordsScreen() {
   const theme = useTheme();
+  const { short, low } = useShortScreen();
   const db = useDatabase();
   const {
     id,
@@ -222,21 +224,26 @@ export default function WordsScreen() {
     return (
       <ThemedView style={styles.container}>
         <KeepAwake />
-        <ScrollView contentContainerStyle={styles.content}>
-          {turn && (
-            <View style={styles.who}>
-              <PassPhoneName
-                name={nameOf(turn.jogador)}
-                color={colors[turn.jogador]}
-                own={turn.jogador === sala?.hostId}
-              />
-            </View>
-          )}
+        <ScrollView contentContainerStyle={[styles.content, short && styles.contentShort]}>
           {shown.recomecou && (
             <Notice text="Todas as palavras já tinham saído. A lista recomeçou." />
           )}
           {/* RF-08.8: a palavra só aparece enquanto o dedo segura o cartão. */}
-          <WordSecretCard word={shown.palavra} visible={visible} onChange={setVisible} />
+          <View style={[styles.shown, short && styles.shownShort, low && styles.sideBySide]}>
+            {turn && (
+              <View style={[styles.who, low && styles.whoSide]}>
+                <PassPhoneName
+                  name={nameOf(turn.jogador)}
+                  color={colors[turn.jogador]}
+                  own={turn.jogador === sala?.hostId}
+                  compact={short}
+                />
+              </View>
+            )}
+            <View style={low && styles.cardSide}>
+              <WordSecretCard word={shown.palavra} visible={visible} onChange={setVisible} />
+            </View>
+          </View>
 
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
             {remaining}
@@ -383,6 +390,29 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: 'center',
+  },
+  contentShort: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    gap: Spacing.three,
+  },
+  shown: {
+    gap: Spacing.four,
+  },
+  shownShort: {
+    gap: Spacing.two,
+  },
+  /** Celular deitado: o nome de quem está na vez fica ao lado do cartão. */
+  sideBySide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  whoSide: {
+    flex: 2,
+  },
+  cardSide: {
+    flex: 3,
   },
   who: {
     alignItems: 'center',

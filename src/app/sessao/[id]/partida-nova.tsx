@@ -7,12 +7,14 @@ import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { RolesSetup } from '@/components/funcoes-setup';
+import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { MatchConfigForm } from '@/components/match-config-form';
 import { Top5Setup } from '@/components/meu-top-5-setup';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
+import { useRoomAction } from '@/components/room-action';
 import { RoomStatus } from '@/components/room-status';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SetupFooter, SetupScreen } from '@/components/setup-screen';
@@ -45,7 +47,7 @@ import {
   roleGames,
 } from '@/db/schema';
 import { roleGameQuery } from '@/db/secret-roles-repository';
-import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { saveLastGame, sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
@@ -109,7 +111,9 @@ export default function NewMatchScreen() {
     [playersTable],
     sessionId,
   );
-  const [presetId, setPresetId] = useState<number>(online ? NONE : CUSTOM);
+  const [lastGame] = useState(() => sessionByIdQuery(db, sessionId).get()?.lastGame);
+  // Nenhum ainda: a escolha inicial sai das opções disponíveis, mais abaixo (RF-10.15).
+  const [presetId, setPresetId] = useState<number>(NONE);
   // Ao salvar, consulte o preset novo antes de validar a seleção (RF-10.10).
   const presetList = useDbQuery(() => listPresets(db), [presetsTable], presetId);
   const activeMatches = useDbQuery(
@@ -130,7 +134,10 @@ export default function NewMatchScreen() {
   const qseSetup = useQseSetup(sessionId, { oneDevice: !online });
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const rolesActive = useDbQuery(
-    () => rolesDealt(roleGameQuery(db, sessionId).get()?.state),
+    () => {
+      const state = roleGameQuery(db, sessionId).get()?.state;
+      return state && rolesDealt(state) ? state : null;
+    },
     [roleGames],
     sessionId,
   );
@@ -286,6 +293,8 @@ export default function NewMatchScreen() {
     setPresetNotice(`Preset "${matchPreset.name}" atualizado.`);
   };
 
+  const rememberGame = () => saveLastGame(db, sessionId, presetId);
+
   const start = () => {
     try {
       const matchId = startMatch(
@@ -298,6 +307,7 @@ export default function NewMatchScreen() {
         },
         { gameName, presetId: presetId === CUSTOM ? null : presetId },
       );
+      rememberGame();
       // Ordem via sorteio (RF-03.4). Fica no desfazer, como os demais sorteios (RF-11.1).
       if (form.order === 'shuffle' && hasTurns(config.turnUnit)) {
         applyMatchAction(db, matchId, { type: 'shuffleOrder', random: Math.random });
@@ -351,6 +361,7 @@ export default function NewMatchScreen() {
         )
       )
         return;
+      saveLastGame(db, sessionId, PHRASE_GAME);
     }
     router.replace({
       pathname: '/sessao/[id]/adivinhe-a-frase',
@@ -358,10 +369,11 @@ export default function NewMatchScreen() {
     });
   };
 
-  // RF-10.8: se a opção deixou de estar disponível, volte à primeira que dá para jogar: na
-  // offline, a Partida livre. Na online pode não haver nenhuma, por falta de jogadores.
+  // RF-10.15 e RF-10.8: ao abrir, ou se a opção deixou de estar disponível, vale o último jogo da
+  // sessão ou, sem ele, o primeiro que dá para jogar: na offline, a Partida livre. Na online pode
+  // não haver nenhum, por falta de jogadores.
   const available = options.filter((o) => !o.disabledReason);
-  const fallback = available[0]?.value ?? NONE;
+  const fallback = (available.find((o) => o.value === lastGame) ?? available[0])?.value ?? NONE;
   if (presetId !== fallback && !available.some((o) => o.value === presetId)) {
     choosePreset(fallback);
   }
@@ -391,7 +403,7 @@ export default function NewMatchScreen() {
                 activeQse?.state.phase !== 'fim'
               ? { name: 'Quem sou eu?', open: openQse }
               : null;
-  const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && rolesActive);
+  const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && !!rolesActive);
 
   /** Partida em andamento do jogo pronto escolhido: continua em vez de começar outra. */
   const running =
@@ -404,10 +416,33 @@ export default function NewMatchScreen() {
           : undefined;
   const openMatch =
     (pathname: '/sessao/[id]/stop' | '/sessao/[id]/palavra-proibida' | '/sessao/[id]/meu-top-5') =>
-    (matchId: number) =>
+    (matchId: number) => {
+      rememberGame();
       router.replace({ pathname, params: { id: String(sessionId), matchId: String(matchId) } });
+    };
   const openRoles = () =>
     router.replace({ pathname: '/sessao/[id]/funcoes', params: { id: String(sessionId) } });
+
+  // RF-14.16: cada tela só começa partidas do próprio modo. A do outro modo tem que acabar antes.
+  const runningForbidden = running?.state.proibida;
+  const otherMode =
+    isQse && activeQse && inRoom(activeQse.state) !== online
+      ? { name: 'Quem sou eu?', open: openQse }
+      : isImpostor && activeImpostor && inRoom(activeImpostor.state.config) !== online
+        ? { name: 'Impostor', open: () => openImpostorGame(sessionId, activeImpostor.id) }
+        : presetId === SECRET_ROLES && rolesActive && inRoom(rolesActive) !== online
+          ? { name: 'Funções secretas', open: openRoles }
+          : running && runningForbidden && inRoom(runningForbidden) !== online
+            ? { name: running.gameName, open: () => continueExisting(running.id) }
+            : null;
+  const roomAction = useRoomAction(sessionId, online);
+  /** O botão é de continuar uma partida, que não depende de quem está na sala agora. */
+  const continuing =
+    !!otherMode ||
+    !!otherOnline ||
+    !!running ||
+    startedElsewhere ||
+    (isPhraseGame && continuePhrase);
 
   return (
     <ThemedView style={styles.container}>
@@ -484,19 +519,21 @@ export default function NewMatchScreen() {
             </View>
           </>
         }
-        footer={
-          online &&
-          !phraseRoom && (
-            <PrimaryButton
-              label="Abrir sala online"
-              icon={ACTION_ICONS.salaOnline}
-              onPress={() =>
-                router.push({ pathname: '/sessao/[id]/sala', params: { id: String(sessionId) } })
-              }
-            />
-          )
-        }>
-        {presetId === NONE ? null : otherOnline && !startedElsewhere ? (
+        footer={phraseRoom && continuing ? null : roomAction}>
+        {presetId === NONE ? null : otherMode ? (
+          <>
+            <ThemedText themeColor="textSecondary">
+              {`${otherMode.name} está em andamento na Partida ${online ? 'offline' : 'online'}. Encerre a partida para começar outra aqui.`}
+            </ThemedText>
+            <SetupFooter>
+              <PrimaryButton
+                label={continueLabel(otherMode.name)}
+                icon="play-circle-outline"
+                onPress={otherMode.open}
+              />
+            </SetupFooter>
+          </>
+        ) : otherOnline && !startedElsewhere ? (
           <>
             <ThemedText themeColor="textSecondary">
               {`${otherOnline.name} está em andamento na sala. Encerre a partida para começar outro jogo.`}
@@ -542,7 +579,14 @@ export default function NewMatchScreen() {
               />
             </SetupFooter>
           ) : (
-            <RolesSetup sessionId={sessionId} oneDevice={!online} onStarted={openRoles} />
+            <RolesSetup
+              sessionId={sessionId}
+              oneDevice={!online}
+              onStarted={() => {
+                rememberGame();
+                openRoles();
+              }}
+            />
           )
         ) : isPhraseGame ? (
           <>
@@ -574,7 +618,13 @@ export default function NewMatchScreen() {
               {/* QSE-01: as mesmas opções do "Jogar de novo". */}
               <QseSetupFields setup={qseSetup} />
               <SetupFooter>
-                <QseStartButton setup={qseSetup} onStarted={openQse} />
+                <QseStartButton
+                  setup={qseSetup}
+                  onStarted={() => {
+                    rememberGame();
+                    openQse();
+                  }}
+                />
               </SetupFooter>
             </>
           )
@@ -605,6 +655,7 @@ export default function NewMatchScreen() {
                 icon="play-circle-outline"
                 onPress={() => {
                   startFodinha(db, sessionId, fodinha.initialLives, fodinha.mode);
+                  rememberGame();
                   router.replace({
                     pathname: '/sessao/[id]/fodinha',
                     params: { id: String(sessionId) },
@@ -631,9 +682,15 @@ export default function NewMatchScreen() {
                   setPresetNotice(`Preset "${impostorPreset.name}" atualizado.`);
                 }}
                 notice={presetNotice}
+                onStart={rememberGame}
               />
             ) : (
-              <ImpostorSetup key="impostor" sessionId={sessionId} oneDevice={!online} />
+              <ImpostorSetup
+                key="impostor"
+                sessionId={sessionId}
+                oneDevice={!online}
+                onStart={rememberGame}
+              />
             )}
           </>
         ) : (

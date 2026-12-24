@@ -12,6 +12,7 @@ import { ListRow } from '@/components/list-row';
 import { PassPhoneName } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { RoleCard, RoleRow } from '@/components/role-card';
+import { useRoomAction } from '@/components/room-action';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SecretScreen } from '@/components/secret-screen';
 import { SetupScreen } from '@/components/setup-screen';
@@ -41,6 +42,9 @@ export default function FuncoesScreen() {
     [roleGames],
     sessionId,
   );
+  // "Distribuir de novo" mantém a Partida offline ou online (RF-14.16).
+  const oneDevice = !state || !!state.oneDevice;
+  const roomAction = useRoomAction(sessionId, !oneDevice);
   const dealt = state && rolesDealt(state) ? state : null;
 
   return (
@@ -49,9 +53,8 @@ export default function FuncoesScreen() {
       {/* A tela fica ligada durante a distribuição (RNF-07). */}
       {dealt && <KeepAwake />}
       {!dealt ? (
-        <SetupScreen>
-          {/* "Distribuir de novo" mantém a Partida offline ou online (RF-14.16). */}
-          <RolesSetup sessionId={sessionId} oneDevice={!!state?.oneDevice} />
+        <SetupScreen footer={roomAction}>
+          <RolesSetup sessionId={sessionId} oneDevice={oneDevice} />
         </SetupScreen>
       ) : dealt.revealed ? (
         <Todas sessionId={sessionId} state={dealt} colors={colors} />

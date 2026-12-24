@@ -6,7 +6,12 @@ const rnd = seededRandom(3);
 
 function partida(oneDevice?: true) {
   const created = createGame({
-    config: { ...DEFAULT_IMPOSTOR_CONFIG, masterId: 1, ...(oneDevice && { oneDevice }) },
+    config: {
+      ...DEFAULT_IMPOSTOR_CONFIG,
+      wordSource: 'master',
+      masterId: 1,
+      ...(oneDevice && { oneDevice }),
+    },
     players: [1, 2, 3, 4],
     word: { text: 'Praia', hint: 'Verão', authorId: null },
     random: rnd,

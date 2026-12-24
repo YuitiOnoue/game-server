@@ -4,6 +4,7 @@ import type { PlayerId } from '../teams';
 import type { CountdownState } from '../timer';
 import { DEFAULT_ORDER_VIEW, upcomingTurns, type TurnHolder } from '../turns';
 import { lerAndamento, type Andamento } from './espera';
+import { corDoLobby } from './impostor';
 
 export type PublicScore = { key: string; name: string; points: number };
 
@@ -29,6 +30,7 @@ export type SharedScoreView =
       scores: PublicScore[];
       /** Nome de quem vê, para poder trocá-lo entre as partidas (RF-14.4). */
       nome?: string;
+      cor?: number;
       /** Jogo em andamento enquanto a pessoa espera, como na tela `espera`. */
       andamento?: Andamento;
       /** Por que o nome novo foi recusado. */
@@ -123,6 +125,7 @@ export function readSharedScore(d: Record<string, unknown>): SharedScoreView | n
       tela: d.tela,
       scores,
       ...(typeof d.nome === 'string' ? { nome: d.nome } : {}),
+      ...corDoLobby(d.cor),
       ...lerAndamento(d.andamento),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
