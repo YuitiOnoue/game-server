@@ -27,9 +27,16 @@ export class SalaTimers {
     this.retry = null;
   }
 
+  /**
+   * A espera só volta ao começo quando a conexão dura até o primeiro ping: se a sala aceita e
+   * derruba em seguida, o app não fica reconectando a cada segundo.
+   */
   confirmouConexao(enviarPing: () => void): void {
-    this.reiniciar();
-    this.ping = setInterval(enviarPing, INTERVALO_PING);
+    this.desconectou();
+    this.ping = setInterval(() => {
+      this.tentativa = 0;
+      enviarPing();
+    }, INTERVALO_PING);
   }
 
   /**
