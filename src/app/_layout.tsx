@@ -11,6 +11,7 @@ import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
+import { useFuncoesOnline } from '@/hooks/use-funcoes-online';
 import { useQseOnline } from '@/hooks/use-qse-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
@@ -63,6 +64,7 @@ export default function RootLayout() {
 function HostNavigation() {
   const db = useDatabase();
   useQseOnline(db);
+  useFuncoesOnline(db);
   usePhraseGameOnline(db);
   useImpostorOnline(db);
   useTop5Online(db);

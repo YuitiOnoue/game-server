@@ -53,6 +53,13 @@ test.describe('Presets (RF-10)', () => {
     await expect(button(page, 'Buraco')).toBeVisible();
   });
 
+  test('a Mímica de exemplo já vem com o atalho Palavras (RF-10.6)', async ({ page }) => {
+    await createSession(page, 'Noite', ['Ana', 'Bruno', 'Caio', 'Duda']);
+    await button(page, OFFLINE).click();
+    await page.getByRole('radio', { name: 'Mímica', exact: true }).click();
+    await expect(page.getByRole('checkbox', { name: 'Palavras', exact: true })).toBeChecked();
+  });
+
   test('partida a partir de um preset, com atalho e ajustes (RF-10.4, RF-10.5)', async ({
     page,
   }) => {

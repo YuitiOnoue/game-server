@@ -61,6 +61,8 @@ export type QseState = {
   times?: Record<number, number>;
   /** Rodada em que cada um acertou (QSE-05.1). */
   guessedRounds?: Record<number, number>;
+  /** QSE-02.3: quem escreve vê os já escolhidos. Ausente nos jogos salvos antes dela: desligada. */
+  showWritten?: boolean;
 } & OneDevice;
 
 export function canOfferQse(playerCount: number): boolean {
@@ -84,6 +86,8 @@ export function createQse(options: {
   source: QseSource;
   turnSeconds: QseTurnSeconds;
   finish?: QseFinish;
+  /** Só vale com `jogadores` (QSE-02.3). */
+  showWritten?: boolean;
   /** Obrigatório com `dicionario`: um personagem por jogador, na ordem da roda. */
   characters?: readonly string[];
   /** Partida offline: só no celular do host (RF-14.16). */
@@ -109,6 +113,7 @@ export function createQse(options: {
     moves: 0,
     finish: options.finish === 'podio' && canOfferPodium(players.length) ? 'podio' : 'ultimo',
     ...(options.oneDevice ? { oneDevice: true } : {}),
+    ...(source === 'jogadores' && options.showWritten && { showWritten: true }),
   };
 }
 
@@ -178,6 +183,23 @@ export function writeCharacter(state: QseState, text: string, writerId?: number)
   return missing
     ? { ...next, step: state.players.indexOf(missing) }
     : { ...next, phase: 'distribuir', step: 0 };
+}
+
+/** `character` é `null` para quem não pode ver o próprio personagem. */
+export type QseWritten = { player: QsePlayer; character: string | null };
+
+/**
+ * QSE-02.3: os personagens já escolhidos, na ordem da roda, para quem escreve não repetir. Os de
+ * `hidden` nunca saem daqui, nem se já foram escritos. `null` fora da escrita ou com a opção
+ * desligada.
+ */
+export function writtenCharacters(state: QseState, hidden: readonly number[]): QseWritten[] | null {
+  if (state.phase !== 'escrever' || !state.showWritten) return null;
+  return state.players.flatMap((player): QseWritten[] => {
+    if (hidden.includes(player.id)) return [{ player, character: null }];
+    const character = state.characters[player.id];
+    return character ? [{ player, character }] : [];
+  });
 }
 
 /** QSE-03.1: de quem é o personagem que a mesa está vendo. */

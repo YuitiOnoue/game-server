@@ -109,7 +109,7 @@ export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
 /** Partida offline (tudo no celular do host) ou online (cada um no próprio), RF-10.14. */
 export type MatchMode = 'offline' | 'online';
 /** Jogos prontos que também usam o aparelho de cada um (RF-14.12). */
-const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([IMPOSTOR, QUEM_SOU_EU]);
+const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([IMPOSTOR, QUEM_SOU_EU, SECRET_ROLES]);
 /** Jogos que só existem na Partida online; aparecem sempre nela. */
 const ONLINE_ONLY_GAMES = [
   { value: PHRASE_GAME, label: ADIVINHE_A_FRASE, min: MIN_PHRASE_PLAYERS },
@@ -374,7 +374,8 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
         // RF-05.12, RF-03.10: "Time 2 acertou?" ao passar a vez e fechar a rodada.
         hitPoints: 1,
         offerCloseRound: true,
-        shortcuts: [],
+        // RF-08.8: a palavra da mímica sai do utilitário Palavras.
+        shortcuts: ['palavras'],
       },
       order: 'list',
       weights: DEFAULT_WEIGHTS,

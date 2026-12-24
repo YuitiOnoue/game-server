@@ -18,17 +18,20 @@ import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeTop5 } from '@/db/meu-top-5-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
+import { roleGameQuery } from '@/db/secret-roles-repository';
 import {
   impostorGames,
   matches,
   phraseGames,
   players as playersTable,
   qseGames,
+  roleGames,
 } from '@/db/schema';
 import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { inRoom } from '@/domain/online/one-device';
+import { rolesDealt } from '@/domain/secret-roles';
 import type { TimerAlert } from '@/domain/timer';
 import { useCampainhaOnline } from '@/hooks/use-campainha-online';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
@@ -62,6 +65,14 @@ export default function CampainhaOnlineScreen() {
   );
   const qse = useDbQuery(() => qseGameQuery(db, sessionId).get(), [qseGames], sessionId);
   const top5 = useDbQuery(() => activeTop5(db, sessionId), [matches], sessionId);
+  const funcoes = useDbQuery(
+    () => {
+      const state = roleGameQuery(db, sessionId).get()?.state;
+      return rolesDealt(state) && inRoom(state);
+    },
+    [roleGames],
+    sessionId,
+  );
   const outroJogo = inRoom(impostor?.state.config)
     ? 'Impostor'
     : sala && frase?.roomCode === sala.codigo && frase.state.hostId === sala.hostId
@@ -70,7 +81,9 @@ export default function CampainhaOnlineScreen() {
         ? 'Quem sou eu?'
         : top5
           ? 'Meu top 5'
-          : null;
+          : funcoes
+            ? 'Funções secretas'
+            : null;
 
   const { tela, apertar, zerar } = useCampainhaOnline(
     sessionId,

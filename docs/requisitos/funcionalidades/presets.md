@@ -16,7 +16,7 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
   - **Tranca:** por time, até 3000 pontos, aceita pontuação negativa.
   - **Copas:** por jogador, menor pontuação vence, acaba quando alguém chega a 100.
   - Truco, Tranca e Copas vêm com "Alterar pontuação ao fechar rodada" (RF-05.13) ligado. Quem já tinha o app ganha a opção só nos que ainda estavam como o exemplo; um preset editado fica como está.
-  - **Mímica:** por time com rodízio interno, timer de 60 s que passa a vez, até 10 pontos, pergunta se o time acertou (1 ponto, RF-05.12) e oferece fechar a rodada (RF-03.10).
+  - **Mímica:** por time com rodízio interno, timer de 60 s que passa a vez, até 10 pontos, pergunta se o time acertou (1 ponto, RF-05.12) e oferece fechar a rodada (RF-03.10). Vem com o atalho **Palavras** (RF-08.8) marcado. Quem já tinha o app ganha o atalho só se o preset ainda estava como o exemplo.
   - **Local secreto:** preset do Impostor (RF-10.9) com a configuração do [LOC-09](../jogos/local-secreto.md#loc-09--preset-local-secreto).
 - RF-10.7 **Compartilhar por QR code:** um aparelho exibe o QR code do preset ("Compartilhar por QR code" no editor) e outro o importa pela câmera ("Importar por QR code" na lista de presets), sem precisar de rede, com a ressalva de leitura na web descrita em [RF-15.5](versao-web.md). Depois de importar, o app abre o preset novo no editor.
   - A câmera só é pedida na tela de importar. Se a permissão estiver bloqueada, o app explica e oferece abrir as configurações do celular.
@@ -38,7 +38,7 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
 - RF-10.13 **Jogo que pede mais jogadores:** no seletor "Jogo" da "Nova partida" e nos botões da aba Jogar, o jogo que pede mais jogadores do que a sessão tem aparece **desabilitado**, com o motivo escrito, ex.: "Precisa de 4 jogadores. Faltam 2." O leitor de tela lê o motivo junto com o nome. Com jogadores suficientes, ele fica habilitado sem sair da tela. Continua oculto o jogo desmarcado em Presets (RF-10.8). O mínimo de cada jogo fica no arquivo dele.
 - RF-10.14 **Partida offline e Partida online:** a "Nova partida" são dois botões na aba Jogar, e todo jogo começa por um deles. Nos outros requisitos, "Nova partida" quer dizer a tela em que o jogo aparece.
   - **"Partida offline"** ("Um celular para todos"): Partida livre, presets, Impostor, Fodinha, Quem sou eu?, Stop, Palavra proibida e Funções secretas. Começa com a Partida livre selecionada.
-  - **"Partida online"** ("Cada um no próprio celular"): os jogos com suporte interativo ao modo online (RF-14.12), que são o Impostor e os presets dele, Quem sou eu?, Adivinhe a frase e Meu top 5. Começa com o primeiro que dá para jogar.
+  - **"Partida online"** ("Cada um no próprio celular"): os jogos com suporte interativo ao modo online (RF-14.12), que são o Impostor e os presets dele, Quem sou eu?, Funções secretas, Adivinhe a frase e Meu top 5. Começa com o primeiro que dá para jogar.
   - Um jogo com os dois modos aparece nas duas telas, com a mesma configuração. O modo vale para a partida toda (RF-14.16).
   - No topo da Partida online fica a situação da sala: o código e quantos convidados estão conectados, ou "A sala está fechada". Com a sala fechada, dá para ver e configurar os jogos, e o botão de começar dá lugar a **"Abrir sala online"**, que leva à [Sala online](modo-online.md); ao voltar, o jogo continua escolhido.
   - As duas seguem o T2 do [guia de interface](../../interface.md), com o botão de começar no rodapé fixo.
@@ -73,3 +73,6 @@ Decisões de 2026-12-15 (Yuiti, #165):
 
 Decisão de 2026-12-15 (Yuiti, #166):
 - A Campainha entra nos atalhos de partidas com placar. A Nova partida permite escolher os atalhos e gravá-los com "Salvar como preset" ou "Salvar no preset".
+
+Decisão de 2026-12-24 (Yuiti):
+- A Mímica de exemplo vem com o atalho Palavras (RF-08.8) ligado.

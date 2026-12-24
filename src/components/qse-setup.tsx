@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
+import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -57,6 +58,7 @@ export function useQseSetup(
   const [chosen, setChosen] = useState<string>();
   const [turnSeconds, setTurnSeconds] = useState<QseTurnSeconds>(null);
   const [finish, setFinish] = useState(lastFinish);
+  const [showWritten, setShowWritten] = useState(true);
   const [erro, setErro] = useState<string>();
 
   const category =
@@ -78,6 +80,7 @@ export function useQseSetup(
       turnSeconds,
       finish,
       oneDevice,
+      showWritten,
     });
     setErro(
       result === 'poucosPersonagens'
@@ -94,11 +97,13 @@ export function useQseSetup(
     erro,
     finish,
     podium: canOfferPodium(players.length),
+    showWritten,
     source,
     turnSeconds,
     canStart: enough && (source !== 'dicionario' || category !== undefined),
     setSource,
     setFinish,
+    setShowWritten,
     setTurnSeconds,
     chooseCategory: (value: string) => {
       setChosen(value);
@@ -128,7 +133,8 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
           descriptions={{
             dicionario:
               'Cada jogador recebe um personagem diferente. Quando os inéditos acabam, a categoria recomeça.',
-            jogadores: 'Cada um escreve, em segredo, o personagem do seguinte na roda.',
+            jogadores:
+              'Cada um escreve, em segredo, um personagem, uma pessoa ou alguém famoso para o seguinte na roda.',
           }}
           value={source}
           onChange={setup.setSource}
@@ -143,6 +149,18 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
               onChange={setup.chooseCategory}
             />
           ))}
+        {source === 'jogadores' && (
+          <>
+            <CheckboxRow
+              label="Mostrar os personagens já escolhidos"
+              checked={setup.showWritten}
+              onChange={setup.setShowWritten}
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              Quem escreve vê os dos outros, para não repetir. O próprio fica escondido.
+            </ThemedText>
+          </>
+        )}
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>

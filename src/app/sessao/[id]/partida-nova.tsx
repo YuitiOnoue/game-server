@@ -380,8 +380,11 @@ export default function NewMatchScreen() {
         ? { name: ADIVINHE_A_FRASE, open: openPhraseGame }
         : activeTop5 && presetId !== MY_TOP_5
           ? { name: 'Meu top 5', open: () => continueExisting(activeTop5.id) }
-          : null;
-  const startedElsewhere = isQse && !!activeQse;
+          : // RF-07.8: as Funções secretas cedem a sala ao Quem sou eu?.
+            presetId === SECRET_ROLES && inRoom(activeQse?.state)
+            ? { name: 'Quem sou eu?', open: openQse }
+            : null;
+  const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && rolesActive);
 
   /** Partida em andamento do jogo pronto escolhido: continua em vez de começar outra. */
   const running =
@@ -530,7 +533,7 @@ export default function NewMatchScreen() {
               />
             </SetupFooter>
           ) : (
-            <RolesSetup sessionId={sessionId} onStarted={openRoles} />
+            <RolesSetup sessionId={sessionId} oneDevice={!online} onStarted={openRoles} />
           )
         ) : isPhraseGame ? (
           <>

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
@@ -16,6 +18,22 @@ async function join(newContext: NewContext, baseURL: string, code: string, name:
   await button(page, 'Entrar').click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
   return page;
+}
+
+// Perto do limite de 160 letras: com três assim, nem todas cabem na imagem (FRA-05.4).
+const LONG =
+  ', mas antes alguém me explica de novo as regras desde o início, porque eu juro que li tudo e mesmo assim não entendi quase nada do que é para fazer';
+
+/** O navegador de teste não abre o compartilhamento do celular: guarda o que iria para ele. */
+async function mockShare(page: Page, supported: boolean) {
+  await page.evaluate((supported) => {
+    const share = async ({ files }: { files: File[] }) => {
+      const [file] = files;
+      Object.assign(window, { shared: `${file.name} ${file.type} ${file.size}` });
+    };
+    Object.defineProperty(navigator, 'canShare', { value: () => supported });
+    Object.defineProperty(navigator, 'share', { value: share });
+  }, supported);
 }
 
 async function submit(page: Page, text: string) {
@@ -67,29 +85,29 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await phrase.click();
       await button(page, 'Começar Adivinhe a frase').click();
       await expect(page.getByText('O grupo está escolhendo a sua frase')).toBeVisible();
-      await submit(bruno, 'Bora lá');
-      await submit(carla, 'Fechou');
-      await vote(bruno, carla, 'Bora lá', 'Fechou');
+      await submit(bruno, `Bora lá${LONG}`);
+      await submit(carla, `Fechou${LONG}`);
+      await vote(bruno, carla, `Bora lá${LONG}`, `Fechou${LONG}`);
       await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
-      await expect(page.getByText(/^(Bora lá|Fechou)$/)).toHaveCount(0);
-      await expect(bruno.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+      await expect(page.getByText(/^(Bora lá|Fechou)/)).toHaveCount(0);
+      await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
       await expect(bruno.getByLabel(/^Tempo decorrido:/)).toBeVisible();
 
       await page.reload();
       await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
-      await expect(page.getByText(/^(Bora lá|Fechou)$/)).toHaveCount(0);
+      await expect(page.getByText(/^(Bora lá|Fechou)/)).toHaveCount(0);
       await bruno.reload();
-      await expect(bruno.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+      await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
       await button(bruno, 'Sair da sala').click();
       await button(bruno, 'Sair').click();
       await expect(bruno.getByText('Você saiu da sala')).toBeVisible();
       await expect(page.getByText('Aguardando reconexão: Bruno.')).toBeVisible();
       await bruno.goto(`/s/${code}`);
       await button(bruno, 'Bruno').click();
-      await expect(bruno.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+      await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
       await button(bruno, 'Acertou').click();
       await expect(page.getByText('Acertou!')).toBeVisible();
-      await expect(page.getByText(/^(Bora lá|Fechou)$/)).toBeVisible();
+      await expect(page.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
 
       await submit(page, 'Só mais uma');
       await submit(carla, 'Tô chegando');
@@ -99,9 +117,9 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await button(page, 'Desistir').click();
       await expect(bruno.getByText('Não acertou')).toBeVisible();
 
-      await submit(page, 'Vai dar bom');
-      await submit(bruno, 'Confia');
-      await vote(page, bruno, 'Vai dar bom', 'Confia');
+      await submit(page, `Vai dar bom${LONG}`);
+      await submit(bruno, `Confia${LONG}`);
+      await vote(page, bruno, `Vai dar bom${LONG}`, `Confia${LONG}`);
       await button(page, 'Acertou').click();
       await expect(carla.getByText('Acertou!')).toBeVisible();
       await button(page, 'Usar as outras frases').click();
@@ -129,6 +147,8 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await button(page, 'Continuar Adivinhe a frase').click();
       await expect(page.getByText('Rodada 3')).toBeVisible();
 
+      await mockShare(page, false);
+      await mockShare(bruno, true);
       await button(page, 'Encerrar').click();
       await page
         .getByRole('alert', { name: 'Encerrar partida?' })
@@ -149,6 +169,20 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
         ).toHaveCount(1);
         await expect(device.getByLabel(/Sem votação\. Acertou em \d+:\d\d\.$/)).toHaveCount(3);
       }
+
+      // FRA-05.4: sem compartilhar arquivos, o aparelho baixa a imagem; com, ela vai para o celular.
+      const downloading = page.waitForEvent('download');
+      await button(page, 'Baixar imagem').click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe('perolas-da-partida.png');
+      const png = readFileSync(await download.path());
+      expect(png.readUInt32BE(16)).toBe(1080);
+      expect(png.readUInt32BE(20)).toBeLessThanOrEqual(2000);
+      await button(bruno, 'Compartilhar imagem').click();
+      await expect
+        .poll(() => bruno.evaluate(() => (window as unknown as { shared?: string }).shared))
+        .toMatch(/^perolas-da-partida\.png image\/png [1-9]\d+$/);
+
       await page.reload();
       await expect(page.getByLabel(/^Acerto mais rápido:/)).toBeVisible();
       await expect(bruno.getByLabel(/^Acerto mais rápido:/)).toBeVisible();

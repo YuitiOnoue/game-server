@@ -43,9 +43,12 @@ const sameConfig = (a: RolesConfig, b: RolesConfig) =>
 /** RF-07.1 e RF-07.4: funções, quantidades e listas salvas. */
 export function RolesSetup({
   sessionId,
+  oneDevice,
   onStarted,
 }: {
   sessionId: number;
+  /** Partida offline: fica só neste celular, mesmo com a sala aberta (RF-14.16). */
+  oneDevice: boolean;
   onStarted?: () => void;
 }) {
   const db = useDatabase();
@@ -77,7 +80,8 @@ export function RolesSetup({
       roles: config.roles.map((role, i) => (i === index ? { ...role, ...change } : role)),
     });
   const distribuir = () => {
-    const problema = validateRoles(config, players.length) ?? startRoles(db, sessionId, config);
+    const problema =
+      validateRoles(config, players.length) ?? startRoles(db, sessionId, config, oneDevice);
     if (problema) setErro(rolesErrorMessage[problema]);
     else onStarted?.();
   };

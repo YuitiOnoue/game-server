@@ -416,6 +416,7 @@ describe('cópia de segurança (RF-15.9)', () => {
       { ...state, step: state.players.length },
       { ...state, phase: 'jogo', turn: state.players.length },
       { ...state, finish: 'outro' },
+      { ...state, showWritten: 'sim' },
       { ...state, times: { 1: 'x' } },
     ];
     for (const column of ['state', 'previous']) {
