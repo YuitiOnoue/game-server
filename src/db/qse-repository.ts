@@ -56,6 +56,7 @@ export function startQse(
     category: string;
     turnSeconds: QseTurnSeconds;
     finish?: QseFinish;
+    oneDevice?: boolean;
   },
   random: Random = Math.random,
 ): StartQseResult {

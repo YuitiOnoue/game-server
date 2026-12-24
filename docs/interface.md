@@ -31,7 +31,7 @@ Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada e
 
 ### T2. Ferramenta
 
-Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Campainha online, Palavras, Timer (configuração), Sortear times, Sortear personagens, Funções secretas (configuração), Cópia de segurança, Sala online.
+Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Campainha online, Palavras, Timer (configuração), Sortear times, Sortear personagens, Funções secretas (configuração), Partida offline, Partida online, Cópia de segurança, Sala online.
 
 - **Cabeçalho:** nome da ferramenta; à direita, ícones de consulta (ex.: Histórico de dados) ou, na Campainha, o de configurar, que abre as opções num diálogo *(2026-12-23)*.
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
@@ -101,7 +101,9 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Juntar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
 - Botões lado a lado: no máximo 3, tamanho `medium`, ícone em cima (`iconPosition="top"`) quando o texto não cabe.
 - **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
-- **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no menu da sessão e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.
+- **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no Sortear times e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.
+- **Configuração de um jogo** usa `SetupScreen`, com a ação no rodapé por `SetupFooter`, para o mesmo formulário servir na Partida offline, na online e no "Jogar de novo" (RF-10.14).
+- **Botão com uma linha de explicação** (`detail` do `PrimaryButton`) só quando o nome não basta para escolher, como em Partida offline e Partida online *(2026-12-24)*.
 
 ## Cabeçalho
 

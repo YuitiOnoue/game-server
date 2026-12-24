@@ -28,6 +28,7 @@ import {
 import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import { inRoom } from '@/domain/online/one-device';
 import type { TimerAlert } from '@/domain/timer';
 import { useCampainhaOnline } from '@/hooks/use-campainha-online';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
@@ -61,11 +62,11 @@ export default function CampainhaOnlineScreen() {
   );
   const qse = useDbQuery(() => qseGameQuery(db, sessionId).get(), [qseGames], sessionId);
   const top5 = useDbQuery(() => activeTop5(db, sessionId), [matches], sessionId);
-  const outroJogo = impostor
+  const outroJogo = inRoom(impostor?.state.config)
     ? 'Impostor'
     : sala && frase?.roomCode === sala.codigo && frase.state.hostId === sala.hostId
       ? 'Adivinhe a frase'
-      : qse && qse.state.phase !== 'fim'
+      : qse && inRoom(qse.state) && qse.state.phase !== 'fim'
         ? 'Quem sou eu?'
         : top5
           ? 'Meu top 5'

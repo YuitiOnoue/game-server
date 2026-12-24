@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 import { seeRole, swipe as dragSwipe } from './swipe';
 
@@ -82,7 +82,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   // Impostor com mestre (Ana) e votação fechada.
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await page.getByRole('radio', { name: 'Fechada' }).click();
@@ -206,7 +206,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
@@ -246,7 +246,7 @@ test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
@@ -273,7 +273,7 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
   await button(page, 'Começar Impostor').click();
@@ -311,7 +311,7 @@ test('mestre desconectado só escreve no host após escolha explícita (IMP-10.3
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
@@ -332,7 +332,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await button(page, 'Começar Impostor').click();
@@ -388,7 +388,7 @@ test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)',
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await page.getByRole('radio', { name: 'Fechada' }).click();
@@ -430,4 +430,34 @@ test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)',
   await expect(bruno.getByRole('alert')).toHaveCount(0);
   await bruno.context().close();
   await carla.context().close();
+});
+
+test('RF-14.16: na Partida offline, o Impostor fica só no celular do host com a sala aberta', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bruno } = await salaComBrunoECarla(page, newContext, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  // O mestre com aparelho também escreve aqui.
+  await page.getByRole('radio', { name: 'Bruno' }).click();
+  await button(page, 'Começar Impostor').click();
+  await swipe(page);
+  await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+  await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await button(page, 'Confirmar').click();
+  await expect(page).toHaveURL(/impostor-partida/);
+  await expect(visibleText(page, 'no próprio celular')).toHaveCount(0);
+  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
+
+  // A sala continua livre para um jogo online (FRA-01.4).
+  await page.goBack();
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Meu top 5', exact: true }).click();
+  await expect(page.getByText('Impostor está em andamento na sala.')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Tema', exact: true })).toBeVisible();
 });

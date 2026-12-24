@@ -116,6 +116,8 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-10 — Modo online
 
+Vale para o Impostor começado pela Partida online (RF-10.14); pela Partida offline, ele fica só no celular do host (RF-14.16).
+
 Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado, que também acompanha a rodada, o timer, a eliminação e o resultado. O jogo é conduzido no celular do host: configuração, timer, votação aberta, desfazer, pontos e placar.
 
 Quando participa da etapa, o host joga primeiro no próprio celular. A tela mostra "Sua vez" e exige deslizar para revelar, escrever ou votar. Quem não vinculou um aparelho entra no passa e repassa com o aviso "Passe o celular para" e o nome.

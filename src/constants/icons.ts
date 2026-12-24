@@ -46,6 +46,8 @@ export const ACTION_ICONS = {
   exportar: 'download',
   importar: 'upload',
   salaOnline: 'access-point',
+  /** Partida offline: tudo neste celular (RF-10.14). */
+  partidaOffline: 'cellphone',
   /** Passar o host da sala online para outro aparelho (RF-14.15). */
   passarHost: 'account-switch',
   /** Copiar o link de convite da sala online (RF-14.2). */

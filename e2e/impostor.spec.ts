@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
 import { hold, seeRole, swipe } from './swipe';
 
@@ -12,7 +12,7 @@ const button = (page: Page, name: string) =>
 
 /** O Impostor é configurado na Nova partida, como opção do seletor "Jogo" (IMP-01.8). */
 async function openImpostor(page: Page) {
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await expect(button(page, 'Começar Impostor')).toBeVisible();
 }
@@ -110,7 +110,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await button(page, 'Encerrar partida').click();
     await button(page, 'Encerrar').click();
     await expect(button(page, 'Continuar Impostor')).toHaveCount(0);
-    await expect(button(page, 'Nova partida')).toBeVisible();
+    await expect(button(page, OFFLINE)).toBeVisible();
 
     // IMP-01.9: a configuração volta preenchida.
     await openImpostor(page);

@@ -10,16 +10,16 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 
 - Roda no passa e repassa, **100% offline** (RNF-01), com um celular só.
 - É uma partida da sessão, por time com rodízio interno (RF-03.5): só uma em andamento (RF-01.3), e entra no histórico (RF-09), no resumo e no ranking (RF-02.3) com o nome "Palavra proibida".
-- Abre pela aba Jogar do menu da sessão, numa tela própria (template T4 do [guia de interface](../../interface.md)).
+- Começa pela Partida offline (RF-10.14) e roda numa tela própria (template T4 do [guia de interface](../../interface.md)).
 
 ## Requisitos
 
 ### PRO-01 — Começar o jogo
-- PRO-01.1 A aba Jogar mostra **"Palavra proibida"**, que pede 4 ou mais jogadores (RF-10.13). O jogo usa os times do último sorteio e exige 2 ou mais times, cada um com pelo menos 2 jogadores. **"Sortear times"** (ou "Sortear outros times") abre o sorteio, e o resultado oferece "Voltar para Palavra proibida".
+- PRO-01.1 A **"Palavra proibida"** fica na Partida offline (RF-10.14) e pede 4 ou mais jogadores (RF-10.13). O jogo usa os times do último sorteio e exige 2 ou mais times, cada um com pelo menos 2 jogadores. **"Sortear times"** (ou "Sortear outros times") abre o sorteio, e o resultado oferece "Voltar para Palavra proibida".
 - PRO-01.2 Em **"De onde vêm as palavras"** (RF-08.11), o padrão é **"Dicionário"**: as palavras vêm de uma **"Categoria"** ou de todas (RF-08.7). Só entram palavras com proibidas, e elas não se repetem na sessão até acabarem (RF-08.3). Se a categoria for apagada no meio da partida, o sorteio passa a usar todas.
 - PRO-01.3 **"Tempo por vez"**: 30 s, 1 min (padrão), 1min30 ou 2 min.
 - PRO-01.4 **"Rodadas"**: de 1 a 20 (padrão 3). A opção "Falar palavra proibida tira 1 ponto" vem ligada.
-- PRO-01.5 Com uma partida em andamento, o botão da aba Jogar dá lugar a **"Continuar Palavra proibida"**, que volta para ela.
+- PRO-01.5 Com uma partida em andamento, a aba Jogar e a Partida offline mostram **"Continuar Palavra proibida"**, que volta para ela.
 - PRO-01.6 A configuração da última partida da sessão volta preenchida na próxima.
 - PRO-01.7 Com **"Escritas pelo grupo"**, o botão vira **"Escrever palavras"**. O celular passa por todos dos times, e cada um escreve em segredo as suas palavras (3, configuráveis de 1 a 10) com as **proibidas** de cada uma, separadas por vírgula. O app não aceita palavra repetida nem palavra sem proibida. Quando o último guarda, a partida começa.
   - Um time só recebe palavras escritas pelos **outros times**. Elas não se repetem até acabarem e depois voltam a valer, mas nunca saem duas vezes na mesma vez.
@@ -51,7 +51,7 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 ## Fluxo de telas
 
 ```
-[Menu principal] aba Jogar ──► "Palavra proibida" ──► [Configurar] times, origem das palavras, tempo, rodadas
+[Menu principal] ──► "Partida offline" ──► "Palavra proibida": configurar times, origem das palavras, tempo, rodadas
    ├─ "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
    ├─ "Escrever palavras" ──► "Passe o celular" (um por jogador) ──► palavras e proibidas ──► começa o jogo
    └─ "Começar Palavra proibida" ──► "Passe o celular" ──► deslizar ──► [Vez] "Acertou" / "Pular" / "Falou proibida"
@@ -66,5 +66,5 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 
 ## Itens em aberto
 
-1. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+1. Começar por preset, como o Impostor e a Fodinha.
 2. Confirmar com o Yuiti: um time só recebe as palavras escritas pelos outros, e elas voltam a valer quando acabam (PRO-01.7).

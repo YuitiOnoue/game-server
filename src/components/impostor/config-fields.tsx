@@ -52,7 +52,7 @@ type Props = {
 };
 
 /**
- * Campos da configuração do Impostor (IMP-01), usados na Nova partida (IMP-01.8) e no
+ * Campos da configuração do Impostor (IMP-01), usados na Partida offline ou online (IMP-01.8) e no
  * editor de presets do Impostor (RF-10.9).
  */
 export function ImpostorConfigFields({

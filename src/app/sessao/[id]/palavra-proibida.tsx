@@ -2,29 +2,24 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { CategoryPicker, useWordCategories } from '@/components/category-picker';
-import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
-import { FieldLabel } from '@/components/field-label';
 import { GameHeader, scoreTimeline } from '@/components/game-header';
-import { GroupWordCollection, type AuthoredWord } from '@/components/group-word-entry';
 import { KeepAwake } from '@/components/keep-awake';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
+import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PassPhone } from '@/components/pass-phone';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Stepper } from '@/components/stepper';
-import { TeamList } from '@/components/team-list';
+import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TimerReadout } from '@/components/timer-readout';
 import { UndoDialog } from '@/components/undo-dialog';
-import { WordsSource } from '@/components/words-source';
-import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
+import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
 import {
@@ -32,28 +27,18 @@ import {
   confirmTurn,
   correctWord,
   endTurn,
-  lastForbiddenConfig,
   markWord,
   pauseTurn,
-  startForbidden,
-  type StartForbiddenResult,
 } from '@/db/palavra-proibida-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { useLastDraw } from '@/db/use-last-draw';
-import { availableCategory } from '@/domain/dictionary';
 import { joinNames, matchTurn, turnLabel, type MatchState, undoLabel } from '@/domain/match';
 import {
-  canPlayForbidden,
-  DEFAULT_FORBIDDEN_CONFIG,
-  FORBIDDEN_TURN_OPTIONS,
   forbiddenTurnPoints,
   isFinalForbiddenTurn,
-  MAX_FORBIDDEN_ROUNDS,
   type ForbiddenGame,
   type ForbiddenTurn,
-  type ForbiddenTurnSeconds,
   type WordOutcome,
 } from '@/domain/palavra-proibida';
 import { matchPlacement, ordinal } from '@/domain/placement';
@@ -63,27 +48,14 @@ import { formatRemaining } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
-import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
+import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 /** PRO-03.5: a mesa toda precisa perceber o fim do tempo. */
 const TURN_ALERT = { vibrate: true, sound: true };
 
-const TURN_LABELS: Record<ForbiddenTurnSeconds, string> = {
-  30: '30 s',
-  60: '1 min',
-  90: '1min30',
-  120: '2 min',
-};
-
 const NO_WORDS = 'Não há palavras com proibidas no dicionário.';
-
-const START_ERRORS: Record<Extract<StartForbiddenResult, { ok: false }>['error'], string> = {
-  teams: 'O jogo precisa de 2 ou mais times, cada um com pelo menos 2 jogadores.',
-  words: NO_WORDS,
-  alreadyPlaying: 'Já há uma partida de Palavra proibida em andamento. Continue pelo menu.',
-};
 
 const pointsText = (points: number) => `${points} ${Math.abs(points) === 1 ? 'ponto' : 'pontos'}`;
 
@@ -97,161 +69,14 @@ export default function PalavraProibidaScreen() {
       {matchId ? (
         <Partida key={matchId} sessionId={sessionId} matchId={Number(matchId)} />
       ) : (
-        <Configurar sessionId={sessionId} />
+        <SetupScreen>
+          <ForbiddenSetup
+            sessionId={sessionId}
+            onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}
+          />
+        </SetupScreen>
       )}
     </ThemedView>
-  );
-}
-
-/** PRO-01: times do último sorteio, origem das palavras, tempo, rodadas e penalidade. */
-function Configurar({ sessionId }: { sessionId: number }) {
-  const db = useDatabase();
-  const theme = useTheme();
-  const lastDraw = useLastDraw(db, sessionId);
-  const playerColors = usePlayerColors(sessionId);
-  const players = useDbQuery(
-    () => sessionPlayersQuery(db, sessionId).all(),
-    [playersTable],
-    sessionId,
-  );
-  const categories = useWordCategories({ requireForbidden: true });
-  const [config, setConfig] = useState(
-    () => lastForbiddenConfig(db, sessionId) ?? DEFAULT_FORBIDDEN_CONFIG,
-  );
-  const [erro, setErro] = useState<string>();
-  const [escrevendo, setEscrevendo] = useState(false);
-
-  // Categoria apagada no meio do caminho volta para "Todas".
-  const category = availableCategory(config.category, categories);
-  const teams = (lastDraw?.teams ?? []).map((team) => team.map((p) => p.playerId));
-  const teamsOk = canPlayForbidden(teams);
-
-  const { groupWords } = config;
-  const comecar = (words?: AuthoredWord[]) => {
-    const result = startForbidden(db, sessionId, {
-      players: players.map((p) => p.id),
-      teams,
-      config: { ...config, category },
-      words,
-    });
-    if (result.ok) router.setParams({ matchId: String(result.matchId) });
-    else setErro(START_ERRORS[result.error]);
-  };
-  const sortear = () =>
-    router.push({
-      pathname: '/sessao/[id]/sortear',
-      params: { id: String(sessionId), voltar: 'proibida' },
-    });
-
-  // PRO-01.7: só quem está nos times escreve.
-  if (escrevendo && groupWords !== undefined) {
-    return (
-      <GroupWordCollection
-        withForbidden
-        participants={(lastDraw?.teams ?? []).flat().map((p) => ({ id: p.playerId, name: p.name }))}
-        colors={playerColors}
-        perPlayer={groupWords}
-        onDone={(words) => {
-          setEscrevendo(false);
-          comecar(words);
-        }}
-        onCancel={() => setEscrevendo(false)}
-      />
-    );
-  }
-
-  return (
-    <>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText>
-          Quem está na vez descreve a palavra para o próprio time, sem falar nenhuma das proibidas.
-          Cada acerto vale 1 ponto, até o tempo acabar.
-        </ThemedText>
-
-        {lastDraw && <TeamList teams={lastDraw.teams} playerColors={playerColors} />}
-        {!teamsOk && <Notice text={START_ERRORS.teams} />}
-        <PrimaryButton
-          label={lastDraw ? 'Sortear outros times' : 'Sortear times'}
-          icon="shuffle-variant"
-          variant="secondary"
-          size="medium"
-          onPress={sortear}
-        />
-
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <WordsSource
-            groupWords={groupWords}
-            onChange={(value) => setConfig({ ...config, groupWords: value })}
-          />
-          {groupWords !== undefined ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              Cada um escreve em segredo as palavras e as proibidas delas. Um time nunca recebe as
-              palavras que escreveu.
-            </ThemedText>
-          ) : categories.length === 0 ? (
-            <Notice
-              text={`${NO_WORDS} Restaure a lista inicial ou adicione palavras em Dicionário, no fim da aba Ferramentas.`}
-            />
-          ) : (
-            <CategoryPicker
-              allowAll
-              categories={categories}
-              value={category}
-              onChange={(value) => setConfig({ ...config, category: value })}
-            />
-          )}
-        </View>
-
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <SegmentedControl<ForbiddenTurnSeconds>
-            label="Tempo por vez"
-            accessibilityLabel="Tempo por vez"
-            options={FORBIDDEN_TURN_OPTIONS.map((s) => ({ value: s, label: TURN_LABELS[s] }))}
-            value={config.turnSeconds}
-            onChange={(turnSeconds) => setConfig({ ...config, turnSeconds })}
-          />
-          <FieldLabel>Rodadas</FieldLabel>
-          <Stepper
-            label="rodadas"
-            value={config.rounds}
-            min={1}
-            max={MAX_FORBIDDEN_ROUNDS}
-            onChange={(rounds) => setConfig({ ...config, rounds })}
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            Em cada rodada, todos os times jogam uma vez.
-          </ThemedText>
-          <CheckboxRow
-            label="Falar palavra proibida tira 1 ponto"
-            checked={config.penalty}
-            onChange={(penalty) => setConfig({ ...config, penalty })}
-          />
-        </View>
-
-        {erro && (
-          <ThemedText accessibilityRole="alert" themeColor="danger">
-            {erro}
-          </ThemedText>
-        )}
-      </ScrollView>
-      <ScreenFooter>
-        {groupWords !== undefined ? (
-          <PrimaryButton
-            label="Escrever palavras"
-            icon={UTILITY_ICONS.palavras}
-            disabled={!teamsOk}
-            onPress={() => setEscrevendo(true)}
-          />
-        ) : (
-          <PrimaryButton
-            label="Começar Palavra proibida"
-            icon={ACTION_ICONS.comecar}
-            disabled={!teamsOk || categories.length === 0}
-            onPress={() => comecar()}
-          />
-        )}
-      </ScreenFooter>
-    </>
   );
 }
 

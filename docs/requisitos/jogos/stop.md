@@ -10,17 +10,17 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 
 - As respostas ficam **no papel**: o app cuida da letra, do tempo, da conferência e do placar, com um celular só e **100% offline** (RNF-01).
 - É uma partida da sessão, por jogador e sem turno (RF-03.8): só uma em andamento (RF-01.3), e entra no histórico (RF-09), no resumo e no ranking (RF-02.3) com o nome "Stop".
-- Abre pela aba Jogar do menu da sessão, numa tela própria (template T4 do [guia de interface](../../interface.md)).
+- Começa pela Partida offline (RF-10.14) e roda numa tela própria (template T4 do [guia de interface](../../interface.md)).
 
 ## Requisitos
 
 ### STP-01 — Começar o jogo
-- STP-01.1 A aba Jogar mostra **"Stop"**, que pede 2 ou mais jogadores (RF-10.13). Jogam todos os da sessão.
+- STP-01.1 O **"Stop"** fica na Partida offline (RF-10.14) e pede 2 ou mais jogadores (RF-10.13). Jogam todos os da sessão.
 - STP-01.2 **"Categorias"**: Nome, Animal, Comida, Objeto, Cor e Lugar vêm marcadas; Profissão, Marca, Filme ou série e Parte do corpo são sugestões. O grupo pode digitar outras em "Adicionar categoria", sem repetir. De 1 a 12 por partida.
 - STP-01.3 **"Tempo da rodada"**: sem timer, 1 min, 2 min (padrão) ou 3 min. **"Rodadas"**: de 1 a 20 (padrão 5).
 - STP-01.4 As letras difíceis (K, Q, W, X, Y e Z) ficam de fora, a não ser com a opção "Incluir letras difíceis".
 - STP-01.5 A configuração do último Stop da sessão volta preenchida na próxima partida.
-- STP-01.6 Com uma partida em andamento, o botão da aba Jogar dá lugar a **"Continuar Stop"**, que volta para ela.
+- STP-01.6 Com uma partida em andamento, a aba Jogar e a Partida offline mostram **"Continuar Stop"**, que volta para ela.
 
 ### STP-02 — Letra e escrita
 - STP-02.1 **"Sortear letra"** mostra a letra em tamanho grande, com as categorias, e já começa o tempo. A letra não se repete na partida até todas saírem.
@@ -42,7 +42,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 ## Fluxo de telas
 
 ```
-[Menu principal] aba Jogar ──► "Stop" ──► [Configurar] categorias, tempo, rodadas e letras ──► "Começar Stop"
+[Menu principal] ──► "Partida offline" ──► "Stop": configurar categorias, tempo, rodadas e letras ──► "Começar Stop"
    ──► [Rodada] placar ──► "Sortear letra" ──► [Letra] tempo, "Sortear outra letra" ──► "Stop!"
    ──► [Conferir] uma categoria por vez ──► "Fechar rodada" ──► [Rodada] seguinte
    ──► última rodada ──► [Colocação final] ──► "Jogar de novo" / "Voltar ao menu"
@@ -54,5 +54,5 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 
 ## Itens em aberto
 
-1. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+1. Começar por preset, como o Impostor e a Fodinha.
 2. Escrever as respostas no próprio celular, com a sala online (RF-14).

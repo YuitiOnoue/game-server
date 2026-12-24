@@ -223,7 +223,7 @@ test.describe('Sortear times (RF-02)', () => {
     await page.getByText('Voltar ao menu').click();
 
     // Partida "Truco" por jogador: Ana 10, Bruno 9, Carla 1, Duda 0.
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await page.getByLabel('Nome do jogo').fill('Truco');
     await page.getByRole('radio', { name: 'Manual' }).click();
     await page.getByRole('button', { name: 'Começar partida' }).click();

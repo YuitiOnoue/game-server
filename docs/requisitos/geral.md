@@ -101,37 +101,39 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
-   │  ├─ "Nova partida" ──► [Configurar partida] (Partida livre, preset, Impostor, Fodinha ou Quem sou eu?) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
-   │  │   com sala aberta: "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
+   │  ├─ "Partida offline" ──► [Partida offline] (Partida livre, preset ou jogo pronto) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
    │  │   Partida livre: "Salvar como preset" (RF-10.10) abre o diálogo de nome e, ao confirmar, seleciona o novo preset
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
    │  │   na partida: atalhos dos utilitários selecionados, incluindo "Campainha" ──► [Utilitário]; "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
-   │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
+   │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Partida offline"
+   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Adivinhe a frase ou Meu top 5)
+   │  │   sala fechada: "Abrir sala online" ──► [Sala online]
+   │  │   "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
-   │  ├─ "Stop" (2+ jogadores; em andamento, "Continuar Stop") ──► [Stop] (categorias e tempo, letra, conferência, colocação final) ──► [Menu principal]
-   │  ├─ "Meu top 5" (com sala aberta e 2+ jogadores; em andamento, "Continuar Meu top 5") ──► [Meu top 5] (tema e tempo, escrita, vez, revelação, colocação final) ──► [Menu principal]
+   │  ├─ Partida offline com "Stop" (2+ jogadores; em andamento, "Continuar Stop") ──► [Stop] (categorias e tempo, letra, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida online com "Meu top 5" (sala aberta e 2+ jogadores; em andamento, "Continuar Meu top 5") ──► [Meu top 5] (tema e tempo, escrita, vez, revelação, colocação final) ──► [Menu principal]
    │  │   sem sala aberta: "Sala online" ──► [Sala online]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
-   │  ├─ "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida offline com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
-   │  ├─ "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
+   │  ├─ Partida offline com "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
-   │  └─ Nova partida com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
+   │  └─ Partida offline ou online com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
    │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► [Placar do Impostor] ──► [Menu principal]
    │      Histórico de partidas (aba Sessão) com partida do Impostor: "Placar do Impostor" ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
    │      (fluxo completo em jogos/impostor.md)
-   │      Nova partida com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
-   ├─ Nova partida com "Fodinha" ou preset dela (2+ jogadores) ──► vidas iniciais e modo ──► "Começar Fodinha" ou "Começar <preset>" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
+   │      Partida offline ou online com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
+   ├─ Partida offline com "Fodinha" ou preset dela (2+ jogadores) ──► vidas iniciais e modo ──► "Começar Fodinha" ou "Começar <preset>" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
    │      ├─ ícone de tabela no topo ──► [Rodadas da Fodinha]
    │      ├─ "Ajustes" ──► diálogo de contabilização de vidas
    │      ├─ "Fechar rodada" (automático) ──► diálogo de apuração
    │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
-   ├─ Nova partida com "Quem sou eu?" (2+ jogadores) ──► personagens e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?] (escrita, distribuição, vez, colocação final) ──► [Menu principal]
-   │      em andamento, a Nova partida e a aba Jogar mostram "Continuar Quem sou eu?"
+   ├─ Partida offline ou online com "Quem sou eu?" (2+ jogadores) ──► personagens e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?] (escrita, distribuição, vez, colocação final) ──► [Menu principal]
+   │      em andamento, as duas partidas e a aba Jogar mostram "Continuar Quem sou eu?"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► seta do topo ──► [Tela de dados]
    │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]

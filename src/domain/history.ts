@@ -20,7 +20,7 @@ import {
 } from './participant-text';
 import { formatSeconds } from './timer';
 
-/** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Nova partida). */
+/** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Partida offline). */
 export const FREE_MATCH_LABEL = 'Partida livre';
 export const IMPOSTOR_LABEL = 'Impostor';
 export const FODINHA_LABEL = 'Fodinha';

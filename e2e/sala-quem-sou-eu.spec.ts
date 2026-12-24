@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 import { swipe } from './swipe';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
@@ -44,7 +44,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   const bia = await join(code, 'Bia');
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
@@ -114,7 +114,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByText('Ana perdeu! Era Batman.')).toBeVisible();
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
-  await expect(button(page, 'Nova partida')).toBeVisible();
+  await expect(button(page, ONLINE)).toBeVisible();
 });
 
 test('QSE-07.3: os convidados escrevem ao mesmo tempo, fora da ordem da roda', async ({
@@ -134,7 +134,7 @@ test('QSE-07.3: os convidados escrevem ao mesmo tempo, fora da ordem da roda', a
   const caio = await entrar(newContext, baseURL, code, 'Caio');
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();

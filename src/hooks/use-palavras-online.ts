@@ -19,9 +19,11 @@ export function usePalavrasOnline(
   sessionId: number,
   telaDe: (jogador: PlayerId) => TelaImpostor | null,
   aoReceber: (jogador: PlayerId, dados: unknown) => void,
+  /** Partida offline (RF-14.16): todos escrevem neste celular. */
+  oneDevice = false,
 ) {
   const sala = useSalaHost();
-  const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId;
+  const aberta = !oneDevice && sala.fase === 'aberta' && sala.sessionId === sessionId;
   const vinculados = aberta ? jogadoresVinculados(sala.lobby) : SEM_VINCULOS;
   // Cada vez que a tela abre é um pedido novo: uma palavra atrasada não vale para outra partida.
   const [momento] = useState(() => `palavras:${Date.now()}`);

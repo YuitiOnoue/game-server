@@ -33,11 +33,12 @@ import { impostorGames, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados } from '@/domain/online/lobby';
+import { inRoom } from '@/domain/online/one-device';
 import type { PlayerId } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useResultadoImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
-import { useSalaHost } from '@/hooks/use-sala-host';
+import { useSessionRoom } from '@/hooks/use-session-room';
 import { timerImpostor } from '@/utils/timer-impostor';
 
 /**
@@ -64,10 +65,10 @@ export default function ImpostorGameScreen() {
   );
   const [confirmEnd, setConfirmEnd] = useState(false);
   // IMP-10: quem caiu mantém o vínculo até o host escolher “Mostrar neste celular”.
-  const sala = useSalaHost();
-  const hostId = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.hostId : undefined;
-  const remote =
-    sala.fase === 'aberta' && sala.sessionId === sessionId ? jogadoresVinculados(sala.lobby) : [];
+  const aberta = useSessionRoom(sessionId);
+  const sala = inRoom(row?.state.config) ? aberta : null;
+  const hostId = sala?.hostId;
+  const remote = sala ? jogadoresVinculados(sala.lobby) : [];
   const nameOf = (playerId: PlayerId) =>
     players.find((p) => p.id === playerId)?.name ??
     row?.state.names?.[playerId] ??

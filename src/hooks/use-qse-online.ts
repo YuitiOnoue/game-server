@@ -10,6 +10,7 @@ import { impostorGames, matches, phraseGames, playerColors, qseGames } from '@/d
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
+import { inRoom } from '@/domain/online/one-device';
 import { lerMensagemQse, telaQse } from '@/domain/online/quem-sou-eu';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
@@ -21,7 +22,7 @@ function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo: strin
   return useDbQuery(
     () =>
       sessionId !== null &&
-      (!!activeImpostorGameQuery(db, sessionId).get() ||
+      (inRoom(activeImpostorGameQuery(db, sessionId).get()?.state.config) ||
         phraseGameQuery(db, sessionId).get()?.roomCode === codigo ||
         !!activeTop5(db, sessionId)),
     [impostorGames, matches, phraseGames],
@@ -59,7 +60,7 @@ export function useQseOnline(db: AppDatabase) {
     if (sessionId === null) return;
     salaHost.definirJogo(
       sessionId,
-      state && !ocupada
+      state && inRoom(state) && !ocupada
         ? {
             telaDe: (jogador) => telaQse(state, jogador, cores),
             aoReceber: (jogador, dados) => {
@@ -83,8 +84,8 @@ export type QseSala = {
   vinculados: number[];
 };
 
-/** Sala do jogo na tela do host. `null` no passa e repassa. */
-export function useQseSala(sessionId: number): QseSala | null {
+/** Sala do jogo na tela do host. `null` no passa e repassa e na Partida offline (RF-14.16). */
+export function useQseSala(sessionId: number, oneDevice: boolean): QseSala | null {
   const db = useDatabase();
   const sala = useSalaHost();
   const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala : null;
@@ -93,7 +94,7 @@ export function useQseSala(sessionId: number): QseSala | null {
   const lobby = aberta?.lobby;
   return useMemo(
     () =>
-      ocupada || hostId === undefined || !lobby
+      oneDevice || ocupada || hostId === undefined || !lobby
         ? null
         : {
             hostId,
@@ -102,6 +103,6 @@ export function useQseSala(sessionId: number): QseSala | null {
             ),
             vinculados: jogadoresVinculados(lobby),
           },
-    [hostId, lobby, ocupada],
+    [hostId, lobby, ocupada, oneDevice],
   );
 }

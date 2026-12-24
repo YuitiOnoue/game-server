@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test('repete a cor do jogador na sessão, no sorteio e na partida após reordenar (RF-01.15)', async ({
   page,
@@ -53,7 +53,7 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   await page.getByRole('button', { name: 'Voltar ao menu', exact: true }).click();
   const drawnTeam = page.getByLabel(/^Time \d+: .*Ana/).filter({ visible: true });
   await expect(drawnTeam.getByText('●', { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Nova partida', exact: true }).click();
+  await page.getByRole('button', { name: OFFLINE, exact: true }).click();
   await page.getByRole('radio', { name: 'Sem turno' }).click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
   await expect(visibleText(page, /^Ana$/).locator('..')).toHaveCSS('border-left-color', blue);
@@ -75,7 +75,7 @@ test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores 
     'Hugo',
     'Iara',
   ]);
-  await visibleText(page, 'Nova partida').click();
+  await visibleText(page, 'Partida offline').click();
   await page.getByRole('radio', { name: 'Sem turno' }).click();
   await page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' }).click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
@@ -126,13 +126,13 @@ test('mantém as cores dos times no tema escuro e no diálogo estreito (RF-05.14
   await page.emulateMedia({ colorScheme: 'dark' });
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla', 'Duda']);
-  await visibleText(page, 'Nova partida').click();
+  await visibleText(page, 'Partida offline').click();
   await page.getByRole('radio', { name: 'Sem turno' }).click();
   await page.getByRole('radio', { name: 'Por time' }).click();
   await page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' }).click();
   await page.getByRole('button', { name: 'Sortear times' }).click();
   await page.getByRole('button', { name: 'Sortear', exact: true }).click();
-  await page.getByRole('button', { name: 'Voltar para Nova partida' }).click();
+  await page.getByRole('button', { name: 'Voltar para Partida offline' }).click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
 
   const blue = 'rgb(51, 140, 237)';
@@ -166,7 +166,7 @@ test('a cor acompanha a vez atual e o passe do celular (RF-01.15)', async ({ pag
   await page.emulateMedia({ colorScheme: 'light' });
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bruno']);
-  await visibleText(page, 'Nova partida').click();
+  await visibleText(page, 'Partida offline').click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
   await expect(
     page.getByLabel('Vez de Ana').locator('..').getByTestId('player-color-mark'),

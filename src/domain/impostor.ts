@@ -6,6 +6,7 @@
  * (IMP-08.1). Toda mudança devolve um estado novo.
  */
 
+import type { OneDevice } from './online/one-device';
 import type { Random } from './random';
 import type { PlayerId } from './teams';
 
@@ -49,7 +50,7 @@ export type ImpostorConfig = {
    * (as da categoria da palavra sorteada) e o palpite é escolhido nessa lista.
    */
   wordList: boolean;
-};
+} & OneDevice;
 
 export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
   wordSource: 'master',
@@ -67,9 +68,10 @@ export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
 
 /**
  * Configuração do Impostor guardada num preset (RF-10.9): a mesma da partida, sem o
- * mestre, que depende de quem está na sessão e é escolhido ao começar.
+ * mestre, que depende de quem está na sessão, e sem o modo (offline ou online), escolhidos ao
+ * começar.
  */
-export type ImpostorPresetConfig = Omit<ImpostorConfig, 'masterId'>;
+export type ImpostorPresetConfig = Omit<ImpostorConfig, 'masterId' | 'oneDevice'>;
 
 /** Categoria do dicionário com os lugares do preset de exemplo "Local secreto" (LOC-09). */
 export const SECRET_PLACE_CATEGORY = 'Lugares';
@@ -206,8 +208,8 @@ export const MAX_PRESET_IMPOSTORS_MULTI = 5;
 export function normalizePresetImpostorConfig(
   saved: Partial<ImpostorConfig> | null | undefined,
 ): ImpostorPresetConfig {
-  const { masterId, ...withMaster } = withDefaults(saved);
-  const { dynamic, ...config } = withMaster as ImpostorConfig & SharedLength;
+  const { masterId, oneDevice, ...withMaster } = withDefaults(saved);
+  const { dynamic, ...config } = withMaster as ImpostorPresetConfig & SharedLength;
   config.impostorCount = clamp(config.impostorCount, 1, maxPresetImpostors(config.length));
   return config;
 }

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, visibleText, undoMove } from './helpers';
 
 import { hold, swipe } from './swipe';
 
@@ -15,7 +15,7 @@ const vezDe = (page: Page, name: string) =>
 
 /** O jogo começa pela Nova partida, como opção do seletor "Jogo" (QSE-01.1). */
 async function openQse(page: Page) {
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
 }
 
@@ -104,7 +104,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await button(page, 'Jogar de novo').click();
   await expect(button(page, 'Começar Quem sou eu?')).toBeVisible();
   await page.goBack();
-  await expect(button(page, 'Nova partida')).toBeVisible();
+  await expect(button(page, OFFLINE)).toBeVisible();
   await expect(button(page, 'Continuar Quem sou eu?')).toHaveCount(0);
 });
 
@@ -129,7 +129,7 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
 
   await button(page, 'Encerrar').click();
   await page.getByRole('button', { name: 'Encerrar', exact: true }).last().click();
-  await expect(button(page, 'Nova partida')).toBeVisible();
+  await expect(button(page, OFFLINE)).toBeVisible();
   await expect(button(page, 'Continuar Quem sou eu?')).toHaveCount(0);
 });
 

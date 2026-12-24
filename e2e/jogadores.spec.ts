@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.describe('Jogadores da sessão (RF-01.7)', () => {
   test.beforeEach(async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('Ordenar jogadores (RF-01.12)', () => {
     await createSession(page, 'Mesa', ['Carla', 'Ana', 'Bruno']);
 
     // Partida: Bruno 2, Ana 1, Carla 0.
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
@@ -108,7 +108,7 @@ test.describe('Ordenar jogadores (RF-01.12)', () => {
   }) => {
     await openHome(page);
     await createSession(page, 'Mesa', ['Ana', 'Bruno']);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await button(page, 'Começar partida').click();
     await button(page, 'Encerrar partida').click();
     await button(page, 'Encerrar sem vencedor').click();
