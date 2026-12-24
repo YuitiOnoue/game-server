@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -76,13 +75,11 @@ export function Top5Setup({
     : room && phrase?.roomCode === room.codigo
       ? 'Adivinhe a frase'
       : null;
-  const blocked = !room
-    ? 'Este jogo só existe com a sala online aberta.'
-    : room.conexao !== 'conectada'
-      ? 'Reconectando à sala…'
-      : players.length < MIN_TOP5_PLAYERS
-        ? `São necessários pelo menos ${MIN_TOP5_PLAYERS} jogadores.`
-        : other && `${other} está em andamento. Encerre a partida para começar o Meu top 5.`;
+  // Sem sala ou sem conexão, a tela troca este rodapé (`useRoomAction`).
+  const blocked =
+    players.length < MIN_TOP5_PLAYERS
+      ? `São necessários pelo menos ${MIN_TOP5_PLAYERS} jogadores.`
+      : other && `${other} está em andamento. Encerre a partida para começar o Meu top 5.`;
 
   const start = () => {
     const matchId = startTop5(
@@ -153,17 +150,6 @@ export function Top5Setup({
       <SetupFooter>
         <>
           {blocked && <Notice text={blocked} />}
-          {!room && (
-            <PrimaryButton
-              label="Sala online"
-              icon={ACTION_ICONS.salaOnline}
-              variant="secondary"
-              size="medium"
-              onPress={() =>
-                router.push({ pathname: '/sessao/[id]/sala', params: { id: String(sessionId) } })
-              }
-            />
-          )}
           <PrimaryButton
             label="Começar Meu top 5"
             icon={ACTION_ICONS.comecar}

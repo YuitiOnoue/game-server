@@ -1,10 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
-import { SecretCard } from '@/components/secret-card';
+import { SecretCard, SecretText } from '@/components/secret-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { categoryLabel } from '@/domain/dictionary';
 import type { PalavraSorteada } from '@/domain/online/palavras';
+import { useShortScreen } from '@/hooks/use-short-screen';
 
 /** O que o leitor de tela lê com a palavra à mostra: o rótulo do cartão cobre o texto dele. */
 const wordAccessibilityLabel = ({ texto, categoria, proibidas }: PalavraSorteada) =>
@@ -29,6 +30,7 @@ export function WordSecretCard({
   onChange: (visible: boolean) => void;
   note?: string;
 }) {
+  const { low } = useShortScreen();
   const { texto, categoria, proibidas } = word;
   return (
     <SecretCard
@@ -42,15 +44,14 @@ export function WordSecretCard({
           {categoryLabel(categoria)}
         </ThemedText>
       )}
-      <ThemedText type="title" style={styles.center} accessibilityRole="header">
-        {texto}
-      </ThemedText>
+      <SecretText accessibilityRole="header">{texto}</SecretText>
       {!!proibidas?.length && (
-        <View style={styles.forbidden}>
+        <View style={[styles.forbidden, low && styles.forbiddenLow]}>
           <ThemedText type="smallBold" themeColor="danger">
             Não pode falar:
           </ThemedText>
-          <ThemedText style={[styles.center, styles.forbiddenWords]}>
+          <ThemedText
+            style={[styles.center, low ? styles.forbiddenWordsLow : styles.forbiddenWords]}>
             {proibidas.join(' · ')}
           </ThemedText>
         </View>
@@ -75,5 +76,12 @@ const styles = StyleSheet.create({
   forbiddenWords: {
     fontSize: 22,
     lineHeight: 30,
+  },
+  forbiddenLow: {
+    gap: 0,
+  },
+  forbiddenWordsLow: {
+    fontSize: 18,
+    lineHeight: 24,
   },
 });

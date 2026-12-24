@@ -10,6 +10,7 @@ import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ConviteHost } from '@/components/online/convite-host';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
+import { ImpostorPlacar } from '@/components/online/impostor-placar';
 import { TextField } from '@/components/text-field';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { PrimaryButton } from '@/components/primary-button';
@@ -97,6 +98,11 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const naCampainha = estado.fase === 'tela' && estado.tela.tela === 'campainha';
   // Se a campainha sai da tela com a janela aberta, ela não pode reaparecer na próxima.
   if (configurando && !naCampainha) setConfigurando(false);
+  // Continua disponível se o host sair ou a rede cair: os pontos já estão neste aparelho.
+  const placar =
+    'tela' in estado && estado.tela?.tela === 'impostor-placar' ? estado.tela.scores : null;
+  const [vendoPlacar, setVendoPlacar] = useState(false);
+  if (vendoPlacar && !placar) setVendoPlacar(false);
 
   if (estado.fase === 'fim') {
     const fim = FINS[estado.motivo];
@@ -145,7 +151,15 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
                   onPress={() => setConfigurando(true)}
                 />
               )
-            : undefined,
+            : placar
+              ? () => (
+                  <HeaderIconButton
+                    icon={ACTION_ICONS.vitoria}
+                    accessibilityLabel="Ver placar do Impostor"
+                    onPress={() => setVendoPlacar(true)}
+                  />
+                )
+              : undefined,
         }}
       />
       <KeepAwake />
@@ -164,9 +178,10 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         )}
         {estado.fase === 'aguardando-host' && !jogo && (
           <>
-            {estado.tela?.tela === 'espera' && (
-              <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
-            )}
+            {(estado.tela?.tela === 'espera' || estado.tela?.tela === 'impostor-placar') &&
+              estado.tela.nome !== undefined && (
+                <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
+              )}
             <Carregando texto="Aguardando o host" alerta />
           </>
         )}
@@ -187,6 +202,11 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         alerta={alerta}
         mudar={(opcao, ligada) => setAlerta((atual) => ({ ...atual, [opcao]: ligada }))}
         fechar={() => setConfigurando(false)}
+      />
+      <ImpostorPlacar
+        visible={vendoPlacar && !!placar}
+        scores={placar ?? []}
+        fechar={() => setVendoPlacar(false)}
       />
     </ThemedView>
   );
@@ -327,8 +347,9 @@ function Tela({
   if (tela.tela === 'impostor-placar') {
     return (
       <>
-        <SharedScore view={tela} />
+        {tela.nome !== undefined && <Nome nome={tela.nome} slot={tela.cor} />}
         <Carregando texto="Aguardando o host" />
+        <ThemedText style={styles.center}>O host vai começar o próximo jogo.</ThemedText>
         {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
     );

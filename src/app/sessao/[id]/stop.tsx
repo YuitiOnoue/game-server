@@ -20,6 +20,7 @@ import {
 } from '@/components/online/stop-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
+import { useRoomAction } from '@/components/room-action';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SetupScreen } from '@/components/setup-screen';
@@ -79,7 +80,6 @@ const pointsText = (points: number) => `${points} ${points === 1 ? 'ponto' : 'po
 
 /** Stop (docs/requisitos/jogos/stop.md): configurar, sortear a letra, escrever e conferir. */
 export default function StopScreen() {
-  const db = useDatabase();
   const { id, matchId } = useLocalSearchParams<{ id: string; matchId?: string }>();
   const sessionId = Number(id);
   return (
@@ -88,16 +88,24 @@ export default function StopScreen() {
       {matchId ? (
         <Partida key={matchId} sessionId={sessionId} matchId={Number(matchId)} />
       ) : (
-        <SetupScreen>
-          {/* "Jogar de novo" mantém a Partida offline ou online (RF-14.16). */}
-          <StopSetup
-            oneDevice={lastStopOneDevice(db, sessionId)}
-            sessionId={sessionId}
-            onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}
-          />
-        </SetupScreen>
+        <Configurar sessionId={sessionId} />
       )}
     </ThemedView>
+  );
+}
+
+/** "Jogar de novo" mantém a Partida offline ou online (RF-14.16). */
+function Configurar({ sessionId }: { sessionId: number }) {
+  const db = useDatabase();
+  const oneDevice = lastStopOneDevice(db, sessionId);
+  return (
+    <SetupScreen footer={useRoomAction(sessionId, !oneDevice)}>
+      <StopSetup
+        oneDevice={oneDevice}
+        sessionId={sessionId}
+        onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}
+      />
+    </SetupScreen>
   );
 }
 

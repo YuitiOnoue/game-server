@@ -2,6 +2,32 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.37.0
+
+- Palavra proibida online: cada um joga no próprio celular.
+- QR code de preset com defeito é recusado e não atrapalha mais a cópia.
+- Erros no iPhone chegam com os detalhes que faltavam para corrigir.
+- Conexões e mensagens em excesso não travam mais a sala online.
+- Timer: "Pausar" é o botão principal, e "Reiniciar" só aparece com ele parado.
+- Quem sou eu? num celular só: segure o nome para ver o personagem.
+- Quem sou eu?: "Desfazer" fica no topo também no resultado.
+- Quem sou eu?: tempo editável, com 2 min e "3 acertarem" já marcados.
+- Palavras online: a palavra vai só para o celular de quem está na vez.
+- Um ícone mostra quais jogos e ferramentas também têm versão online.
+- Impostor: "Jogar de novo" no resultado, com a mesma configuração.
+- "Desfazer" fica no topo também no resultado de todos os jogos.
+- Impostor: botões no rodapé, "Encerrar" em vermelho e resultado em verde.
+- Impostor: o papel e o "Deslize para passar" cabem em celular pequeno e deitado.
+- Quem sou eu? online: veja quem são os outros antes de o jogo começar.
+- Impostor: "Encerrar" fica sempre no topo, em vermelho.
+- Impostor: o placar abre por um ícone no topo do resultado.
+- Impostor: "Errou" fica em vermelho no palpite.
+- Remover jogador na partida pede confirmação, e quem volta recupera os pontos.
+- Stop sem limite de rodadas: no fim de cada uma, continue ou encerre.
+- Placar com letra maior e aviso "Sua vez!" no celular do convidado.
+- A Partida online só começa com a sala aberta e alguém conectado.
+- Palavras: a palavra e as proibidas cabem na tela com o celular deitado.
+
 ## 0.36.0
 
 - Quem sou eu?: a colocação final fica no histórico e conta no ranking.

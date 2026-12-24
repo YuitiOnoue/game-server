@@ -36,7 +36,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:docs
-      - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs scripts/web-maps.node-test.mjs
+      - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs scripts/revisao-pr.node-test.mjs scripts/web-maps.node-test.mjs
       - run: npm test -- --ci
 
   # PR só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app: pula o
@@ -123,9 +123,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps ${{ matrix.project }}
-      - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps ${{ matrix.project }}
+        run: npx playwright install ${{ matrix.project }}
+      - name: Bibliotecas do sistema para o navegador
+        run: scripts/playwright-deps.sh ${{ matrix.project }}
       - run: npm run test:e2e -- --project=${{ matrix.project }}
         env:
           CI: 'true'

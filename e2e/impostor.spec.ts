@@ -32,6 +32,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
 
   test('acompanha o mouse mesmo com movimentos no mesmo instante (IMP-02.2)', async ({ page }) => {
     await openImpostor(page);
+    await page.getByRole('radio', { name: 'Mestre' }).click();
     await page.getByRole('radio', { name: 'Ana' }).click();
     await button(page, 'Começar Impostor').click();
     await expectPassTo(page, 'Ana');
@@ -67,10 +68,20 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
   test('configura, mestre escreve a palavra e cada um vê seu papel', async ({ page }) => {
     await openImpostor(page);
 
-    // IMP-01: sem mestre não dá para continuar.
-    await expect(visibleText(page, 'Escolha quem vai ser o mestre.')).toBeVisible();
+    // IMP-01.1: com o dicionário, o padrão, já dá para começar.
+    await expect(page.getByRole('radio', { name: 'Dicionário' })).toBeChecked();
+    await expect(button(page, 'Começar Impostor')).toBeEnabled();
+    // IMP-01.8: sem mestre não dá para continuar, e o motivo fica à vista, acima do botão.
+    await page.getByRole('radio', { name: 'Mestre' }).click();
+    const reason = visibleText(page, 'Escolha quem vai ser o mestre.');
+    await expect(reason).toBeInViewport();
     await expect(button(page, 'Começar Impostor')).toBeDisabled();
+    const above = (await reason.boundingBox())!;
+    const start = (await button(page, 'Começar Impostor').boundingBox())!;
+    expect(start.y - (above.y + above.height)).toBeLessThan(24);
+    expect(start.y).toBeGreaterThan(above.y);
     await page.getByRole('radio', { name: 'Ana' }).click();
+    await expect(reason).toHaveCount(0);
     await expect(button(page, 'Começar Impostor')).toBeEnabled();
     await button(page, 'Começar Impostor').click();
 
@@ -132,6 +143,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
 
   test('sair da tela esconde a palavra (IMP-08.2, IMP-09.1)', async ({ page }) => {
     await openImpostor(page);
+    await page.getByRole('radio', { name: 'Mestre' }).click();
     await page.getByRole('radio', { name: 'Davi' }).click();
     await page.getByRole('checkbox', { name: 'Impostor recebe a dica' }).click();
     await button(page, 'Começar Impostor').click();
@@ -161,6 +173,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await page.getByRole('radio', { name: 'Várias rodadas' }).click();
     // 4 jogadores menos o mestre = 3 participantes: no máximo 1 impostor.
     await expect(page.getByLabel('Aumentar número de impostores')).toBeDisabled();
+    await page.getByRole('radio', { name: 'Mestre' }).click();
     await page.getByRole('radio', { name: 'Ana' }).click();
     await expect(button(page, 'Começar Impostor')).toBeEnabled();
     // Sem mestre, os 4 jogam: ainda no máximo 1 impostor (precisa ser menos que os inocentes).
@@ -187,6 +200,7 @@ async function startGame(
     for (let i = 1; i < options.multi; i++)
       await page.getByLabel('Aumentar número de impostores').click();
   }
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   if (options.timer === false) await page.getByRole('checkbox', { name: 'Usar timer' }).click();
   await button(page, 'Começar Impostor').click();
@@ -469,6 +483,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
   test('timer volta pausado de onde parou (IMP-08.1)', async ({ page }) => {
     await page.clock.install();
     await openImpostor(page);
+    await page.getByRole('radio', { name: 'Mestre' }).click();
     await page.getByRole('radio', { name: 'Ana' }).click();
     await button(page, 'Começar Impostor').click();
     await swipe(page);
@@ -495,6 +510,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     // Não fica mais como botão próprio no menu da sessão.
     await expect(button(page, 'Impostor')).toHaveCount(0);
     await openImpostor(page);
+    await page.getByRole('radio', { name: 'Mestre' }).click();
     await page.getByRole('radio', { name: 'Ana' }).click();
     await button(page, 'Começar Impostor').click();
     await swipe(page);

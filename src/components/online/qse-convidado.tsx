@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Notice } from '@/components/notice';
+import { TimerConvidado } from '@/components/online/impostor-partida-convidado';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
@@ -136,7 +137,7 @@ function Escrever({
 }
 
 function Jogo({ fase }: { fase: Fase<'jogo'> }) {
-  const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada } = fase;
+  const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada, timer } = fase;
   const [abertos, setAbertos] = useState(vez === null);
   const [mostrando, setMostrando] = useState(false);
   const daVez = naRoda.find(({ jogador }) => jogador.id === vez?.id)?.personagem ?? null;
@@ -182,6 +183,7 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
               </ThemedText>
             )}
           </View>
+          {timer && <TimerConvidado timer={timer} />}
           {daVez !== null && <QseTurnCharacter key={vez.id} name={vez.name} character={daVez} />}
           <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
             {minhaVez

@@ -3,6 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 
+import { IMPOSTOR } from '../../domain/preset';
 import { DEFAULT_SCORING } from '../../domain/scoring';
 import { DEFAULT_TURN_RULES } from '../../domain/turns';
 import {
@@ -27,6 +28,7 @@ import {
   PlayerValidationError,
   removePlayer,
   renamePlayer,
+  saveLastGame,
   sessionByIdQuery,
   sessionPlayersQuery,
   sortSessionPlayers,
@@ -115,6 +117,16 @@ describe('sessões abertas', () => {
     markSessionOpened(db, id);
     const [archived] = sessionByIdQuery(db, id).all();
     expect(archived.lastOpenedAt!.getTime()).toBe(old.getTime());
+  });
+
+  it('guarda o último jogo de cada sessão (RF-10.15)', () => {
+    const id = createSession(db, 'A', ['Ana']);
+    const other = createSession(db, 'B', ['Bia']);
+    expect(sessionByIdQuery(db, id).get()?.lastGame).toBeNull();
+    saveLastGame(db, id, IMPOSTOR);
+    saveLastGame(db, id, 3);
+    expect(sessionByIdQuery(db, id).get()?.lastGame).toBe(3);
+    expect(sessionByIdQuery(db, other).get()?.lastGame).toBeNull();
   });
 });
 

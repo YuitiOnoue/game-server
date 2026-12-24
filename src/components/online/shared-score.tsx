@@ -4,14 +4,13 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
 import { Spacing } from '@/constants/theme';
-import type { SharedScoreView } from '@/domain/online/shared-score';
+import type { PublicScore, SharedScoreView } from '@/domain/online/shared-score';
 import { formatRemaining } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
 import { useTheme } from '@/hooks/use-theme';
 
-type SharedTimer = NonNullable<
-  Extract<SharedScoreView, { tela: 'partida-compartilhada' }>['timer']
->;
+type MatchView = Extract<SharedScoreView, { tela: 'partida-compartilhada' }>;
+type SharedTimer = NonNullable<MatchView['timer']>;
 
 function GuestClock({ timer }: { timer: SharedTimer }) {
   const [secondsLeft, setSecondsLeft] = useState(timer.remainingMs);
@@ -30,8 +29,6 @@ function GuestClock({ timer }: { timer: SharedTimer }) {
     />
   );
 }
-
-type MatchView = Extract<SharedScoreView, { tela: 'partida-compartilhada' }>;
 
 /** De quem é a vez. No aparelho de quem joga, vira um aviso grande e colorido. */
 function Turn({ view: { turn, turnOwner, next } }: { view: MatchView }) {
@@ -62,58 +59,56 @@ function Turn({ view: { turn, turnOwner, next } }: { view: MatchView }) {
   );
 }
 
-export function SharedScore({ view }: { view: SharedScoreView }) {
+/** Pontos de cada um, em letra grande, com a linha de quem vê marcada. */
+export function ScoreRows({ scores, ownKey }: { scores: PublicScore[]; ownKey?: string }) {
   const theme = useTheme();
-  const match = view.tela === 'partida-compartilhada' ? view : null;
+  return (
+    <View>
+      {scores.map(({ key, name, points }) => {
+        const own = key === ownKey;
+        const ownLabel = key.startsWith('t:') ? 'Seu time' : 'Você';
+        return (
+          <View
+            key={key}
+            style={[styles.row, own && { backgroundColor: theme.accentSoft }]}
+            accessible
+            accessibilityLabel={`Pontos de ${name}${own ? ` (${ownLabel.toLowerCase()})` : ''}: ${points}`}>
+            <View style={styles.name}>
+              <ThemedText style={[styles.nameText, own && { color: theme.onAccentSoft }]}>
+                {name}
+              </ThemedText>
+              {own && (
+                <ThemedText type="smallBold" style={{ color: theme.onAccentSoft }}>
+                  {ownLabel}
+                </ThemedText>
+              )}
+            </View>
+            <ThemedText type="subtitle" style={own && { color: theme.onAccentSoft }}>
+              {points}
+            </ThemedText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Partida livre aberta no host: vez, cronômetro e pontos. */
+export function SharedScore({ view }: { view: MatchView }) {
   return (
     <View style={styles.content}>
-      {match ? (
-        <>
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
-            style={styles.center}
-            accessibilityRole="header">
-            {match.title}
-          </ThemedText>
-          {!!match.turn && <Turn view={match} />}
-          {match.timer && (
-            <GuestClock
-              key={`${match.timer.endsAt}:${match.timer.remainingMs}`}
-              timer={match.timer}
-            />
-          )}
-        </>
-      ) : (
-        <ThemedText type="title">Pontos no Impostor</ThemedText>
+      <ThemedText
+        type="small"
+        themeColor="textSecondary"
+        style={styles.center}
+        accessibilityRole="header">
+        {view.title}
+      </ThemedText>
+      {!!view.turn && <Turn view={view} />}
+      {view.timer && (
+        <GuestClock key={`${view.timer.endsAt}:${view.timer.remainingMs}`} timer={view.timer} />
       )}
-      <View>
-        {view.scores.map(({ key, name, points }) => {
-          const own = key === match?.ownKey;
-          const ownLabel = key.startsWith('t:') ? 'Seu time' : 'Você';
-          return (
-            <View
-              key={key}
-              style={[styles.row, own && { backgroundColor: theme.accentSoft }]}
-              accessible
-              accessibilityLabel={`Pontos de ${name}${own ? ` (${ownLabel.toLowerCase()})` : ''}: ${points}`}>
-              <View style={styles.name}>
-                <ThemedText style={[styles.nameText, own && { color: theme.onAccentSoft }]}>
-                  {name}
-                </ThemedText>
-                {own && (
-                  <ThemedText type="smallBold" style={{ color: theme.onAccentSoft }}>
-                    {ownLabel}
-                  </ThemedText>
-                )}
-              </View>
-              <ThemedText type="subtitle" style={own && { color: theme.onAccentSoft }}>
-                {points}
-              </ThemedText>
-            </View>
-          );
-        })}
-      </View>
+      <ScoreRows scores={view.scores} ownKey={view.ownKey} />
     </View>
   );
 }

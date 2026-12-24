@@ -20,10 +20,12 @@ import {
   QseRevealButton,
   QseTurnCharacter,
 } from '@/components/qse-reveal-button';
+import { useRoomAction } from '@/components/room-action';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SecretCard, SecretText } from '@/components/secret-card';
 import { SecretEntry } from '@/components/secret-entry';
 import { SecretScreen } from '@/components/secret-screen';
+import { SetupFooter, SetupScreen } from '@/components/setup-screen';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -71,6 +73,7 @@ import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useQseSala, type QseSala } from '@/hooks/use-qse-online';
 import { useTheme } from '@/hooks/use-theme';
 import { useTurnClock } from '@/hooks/use-turn-clock';
+import { timerQse } from '@/utils/timer-qse';
 
 /** QSE-04.5: o timer da vez só vibra, como o da rodada do Impostor. */
 const QSE_ALERT = { vibrate: true, sound: false };
@@ -90,7 +93,7 @@ export default function QuemSouEuScreen() {
   const colors = usePlayerColors(sessionId);
   /** Opções do jogo que acabou, para o "Jogar de novo" (QSE-05.2). */
   const [last, setLast] = useState<LastOptions>({
-    oneDevice: false,
+    oneDevice: true,
   });
   const game = useDbQuery(() => qseGameQuery(db, sessionId).get() ?? null, [qseGames], sessionId);
 
@@ -136,6 +139,7 @@ export default function QuemSouEuScreen() {
           previous={game.previous}
           onRepeat={() => {
             setLast({
+              lastSource: game.state.source,
               lastFinish: game.state.finish,
               lastTurnSeconds: game.state.turnSeconds,
               oneDevice: !!game.state.oneDevice,
@@ -148,19 +152,17 @@ export default function QuemSouEuScreen() {
   );
 }
 
-/** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Partida offline. */
+/** QSE-05.2: "Jogar de novo" volta para as mesmas opções, na mesma Partida offline ou online (RF-14.16). */
 function Configurar({ sessionId, last }: { sessionId: number; last: LastOptions }) {
   const setup = useQseSetup(sessionId, last);
   return (
-    <>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText>{QSE_RULES}</ThemedText>
-        <QseSetupFields setup={setup} />
-      </ScrollView>
-      <ScreenFooter>
+    <SetupScreen footer={useRoomAction(sessionId, !last.oneDevice)}>
+      <ThemedText>{QSE_RULES}</ThemedText>
+      <QseSetupFields setup={setup} />
+      <SetupFooter>
         <QseStartButton setup={setup} />
-      </ScreenFooter>
-    </>
+      </SetupFooter>
+    </SetupScreen>
   );
 }
 
@@ -458,12 +460,18 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const theme = useTheme();
   const [mostrando, setMostrando] = useState(false);
   const [abertos, setAbertos] = useState(false);
+  /** QSE-04.10: vez aberta por quem passou a anterior nesta tela; só nela o timer já vem correndo. */
+  const [vezPassada, setVezPassada] = useState<number | null>(null);
   const tempoDaVez = useTurnClock(state.moves, (moves, ms) =>
     saveQseTime(db, sessionId, moves, ms),
   );
   const vez = currentQsePlayer(state);
   const proximo = nextQsePlayer(state);
   if (!vez) return null;
+  const terminarVez = (salvar: typeof passQse) => {
+    setVezPassada(state.moves + 1);
+    salvar(db, sessionId, tempoDaVez());
+  };
   const naRoda = playersInPlay(state).filter((player) => player.id !== vez.id);
   const escondidos = sala ? escondidosNoHost(state, sala.hostId, sala.conectados) : [];
   const acertaram = qsePlacement(state);
@@ -526,7 +534,13 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
         </View>
 
         {state.turnSeconds !== null && (
-          <CountdownTimer key={state.moves} seconds={state.turnSeconds} alert={QSE_ALERT} />
+          <CountdownTimer
+            key={state.moves}
+            seconds={state.turnSeconds}
+            alert={QSE_ALERT}
+            autoStart={state.moves === vezPassada}
+            onChange={(estado) => timerQse.publicar({ sessionId, moves: state.moves, estado })}
+          />
         )}
 
         {naRoda.length > 0 && <QseOthersToggle open={abertos} onChange={setAbertos} />}
@@ -594,7 +608,7 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
             icon={ACTION_ICONS.confirmar}
             size="medium"
             style={styles.flex}
-            onPress={() => guessedQse(db, sessionId, tempoDaVez())}
+            onPress={() => terminarVez(guessedQse)}
           />
           <PrimaryButton
             label="Errou"
@@ -602,7 +616,7 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
             variant="secondary"
             size="medium"
             style={styles.flex}
-            onPress={() => passQse(db, sessionId, tempoDaVez())}
+            onPress={() => terminarVez(passQse)}
           />
         </View>
       </ScrollView>
@@ -610,7 +624,7 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
         <PrimaryButton
           label="Não, passar a vez"
           icon="arrow-right-circle-outline"
-          onPress={() => passQse(db, sessionId, tempoDaVez())}
+          onPress={() => terminarVez(passQse)}
         />
       </ScreenFooter>
     </>
