@@ -10,9 +10,10 @@ on:
       CLOUDFLARE_ACCOUNT_ID:
         required: true
 
+# Commit novo no PR ou no branch de release cancela a execução anterior do mesmo branch.
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || github.event_name == 'workflow_dispatch' && format('ci-manual-{0}', github.ref) || format('ci-run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 # Nenhum job grava no repositório: o token da Action fica só com leitura.
 permissions:
@@ -38,9 +39,9 @@ jobs:
       - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs
       - run: npm test -- --ci
 
-  # PR ou push só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app:
-  # pula o Playwright. Na main, a versão nova no app.json (merge do PR de release) libera a
-  # publicação da versão web.
+  # PR só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app: pula o
+  # Playwright. Na main, só a versão nova no app.json (merge do PR de release) roda o
+  # Playwright e publica a versão web.
   changes:
     name: O que mudou
     runs-on: ubuntu-latest
@@ -53,16 +54,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
         run: |
           files=""
           if [ -n "$PR" ]; then
             for page in 1 2 3; do
               files+="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" --jq '.[].filename' || echo ERRO)"$'\n'
             done
-          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ]; then
-            files="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --jq '.files[].filename' || echo ERRO)"
           fi
           files="$(printf '%s\n' "$files" | sed '/^$/d')"
           echo "$files"
@@ -88,16 +85,17 @@ jobs:
           if [ "$before" != "$after" ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Sem versão nova: a versão web não é publicada."
+            echo "Sem versão nova: o Playwright fica de fora e a versão web não é publicada."
             echo "release=false" >> "$GITHUB_OUTPUT"
           fi
 
   # Chrome (Pixel 7) e Safari/WebKit (iPhone 15, RF-15.2) em paralelo. Um navegador que falha
-  # não cancela o outro, e o deploy da main espera os dois.
+  # não cancela o outro. Num merge comum na main eles não repetem o que o PR já testou; no
+  # merge do PR de release rodam, e a publicação espera os dois.
   e2e:
     name: Playwright (${{ matrix.name }})
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: needs.changes.outputs.app == 'true' && (github.event_name != 'push' || needs.changes.outputs.release == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
