@@ -46,7 +46,10 @@ export function QseConvidado({
       )}
       {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
       {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
-      {fase.tipo === 'jogo' && <Jogo fase={fase} />}
+      {fase.tipo === 'jogo' && (
+        // Ao começar o jogo, a lista aberta da espera fecha e ninguém continua segurando (QSE-07.8).
+        <Jogo key={fase.vez === null ? 'espera' : 'jogo'} fase={fase} />
+      )}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
   );
@@ -134,7 +137,7 @@ function Escrever({
 
 function Jogo({ fase }: { fase: Fase<'jogo'> }) {
   const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada } = fase;
-  const [abertos, setAbertos] = useState(false);
+  const [abertos, setAbertos] = useState(vez === null);
   const [mostrando, setMostrando] = useState(false);
   const daVez = naRoda.find(({ jogador }) => jogador.id === vez?.id)?.personagem ?? null;
   const outros = naRoda.filter(({ jogador }) => jogador.id !== vez?.id);
@@ -143,7 +146,12 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
   return (
     <>
       {vez === null ? (
-        <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
+        <View style={styles.vez}>
+          <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.centro}>
+            Veja quem são os outros. O seu fica escondido.
+          </ThemedText>
+        </View>
       ) : (
         <>
           <View style={styles.vez}>
