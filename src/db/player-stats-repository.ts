@@ -5,11 +5,19 @@ import {
   playedFodinha,
   playedImpostor,
   playedMatch,
+  playedQse,
   statsByProfile,
   type PlayedGame,
   type PlayerStats,
 } from '../domain/player-stats';
-import { externalResults, fodinhaResults, impostorGames, matches, playerProfiles } from './schema';
+import {
+  externalResults,
+  fodinhaResults,
+  impostorGames,
+  matches,
+  playerProfiles,
+  qseResults,
+} from './schema';
 import type { AppDatabase as Database } from './types';
 
 /** Tabelas que mudam as estatísticas, para refazer a consulta (useDbQuery). */
@@ -18,6 +26,7 @@ export const STATS_TABLES = [
   impostorGames,
   externalResults,
   fodinhaResults,
+  qseResults,
   playerProfiles,
 ] as const;
 
@@ -46,6 +55,11 @@ export function loadProfileStats(db: Database): Map<number, PlayerStats> {
       .from(fodinhaResults)
       .all()
       .map((r) => ({ at: r.createdAt, game: playedFodinha(r) })),
+    ...db
+      .select()
+      .from(qseResults)
+      .all()
+      .map((r) => ({ at: r.createdAt, game: playedQse(r.placement) })),
   ];
   const profileOf = new Map(
     db

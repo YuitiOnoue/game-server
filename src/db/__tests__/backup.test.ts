@@ -195,6 +195,24 @@ describe('cópia de segurança (RF-15.9)', () => {
     expectRejected(file, /danificado/);
   });
 
+  it('restaura a colocação do Quem sou eu? e recusa posição com formato inválido (QSE-05.4)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const [first, second] = sessionPlayersQuery(source, sessionId).all();
+    const placement = [
+      { playerId: first.id, name: first.name, character: 'Saci', position: 1 },
+      { playerId: second.id, name: second.name, character: 'Shrek', position: null },
+    ];
+    source.insert(schema.qseResults).values({ sessionId, placement }).run();
+    const file = exported(source);
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    expect(exported(target).tabelas.qse_results).toEqual(file.tabelas.qse_results);
+
+    file.tabelas.qse_results[0].placement = [{ ...placement[0], position: 'primeiro' }];
+    expectRejected(file, /danificado/);
+  });
+
   it('continua numerando depois dos dados importados', () => {
     const source = createTestDatabase();
     seed(source);
