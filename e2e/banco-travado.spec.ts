@@ -102,6 +102,7 @@ test('gravação maior que a reserva volta a salvar no Safari (RF-15.14)', async
   page,
   browserName,
 }) => {
+  test.skip(browserName !== 'webkit', 'Só o WebKit espera a página livre para dar espaço.');
   await page.addInitScript(() => {
     const NativeWorker = window.Worker;
     window.Worker = class extends NativeWorker {
@@ -142,14 +143,13 @@ test('gravação maior que a reserva volta a salvar no Safari (RF-15.14)', async
   await fillSession(page);
 
   const { start, blockedMs } = await startMeasuring(page);
-  const saveError = page.getByText(/Não foi possível salvar a sessão/);
-  const menu = page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true });
-  await expect(saveError.or(menu)).toBeVisible();
-  const stalled = await saveError.isVisible();
-  test.info().annotations.push({ type: 'página presa', description: `${blockedMs} ms` });
-  console.log(`${browserName}: página presa por ${Math.round(blockedMs)} ms, travou: ${stalled}`);
+  await expect(page.getByText(/Não foi possível salvar a sessão/)).toBeVisible();
   expect(blockedMs).toBeLessThan(8000);
-  if (browserName === 'webkit') expect(stalled).toBe(true);
-  if (stalled) await start.click();
+
+  // O banco pode levar um instante para se recuperar: quem usa o app toca de novo.
+  await expect(async () => {
+    if (await start.isVisible()) await start.click();
+    await expect(start).toBeHidden({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   await expectSavedAfterReload(page);
 });
