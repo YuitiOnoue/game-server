@@ -78,7 +78,7 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
 
 - **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7).
-- **Corpo:** uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o nome do jogador em destaque com o que esperar. O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
+- **Corpo:** uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o nome do jogador em destaque com o que esperar. Quando é a vez da pessoa, o aviso ("Sua vez!") é o maior texto da tela; o nome do jogo fica pequeno *(2026-12-24)*. O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
 - **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
 
 ### Passe o celular

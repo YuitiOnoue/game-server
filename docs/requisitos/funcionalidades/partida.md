@@ -58,6 +58,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - "Confirmar e fechar" aplica todos os ajustes antes de verificar a vitória. "Fechar sem alterar pontos" ignora os ajustes e mantém o acerto. "Cancelar" não grava nada e mantém a vez e a rodada.
   - O fechamento, os ajustes e, quando houver, o acerto e a passagem de vez são desfeitos juntos (RF-11).
 - RF-05.14 **Identificação por cor:** o placar, a colocação final e o diálogo de fechamento mostram uma faixa ao lado do nome de cada jogador ou time que pontua. O nome de um jogador usa sua cor da sessão (RF-01.15). O nome de um time usa a cor correspondente ao número do time. A mesma regra vale para a vez atual, o próximo, a ordem completa, o diálogo de passagem da vez e a tela de passar o celular. O gráfico usa as mesmas cores. A paleta de oito cores (RNF-11) se repete nas partidas maiores, e o gráfico usa traços diferentes quando exibe linhas da mesma cor.
+- RF-05.15 **Placar legível de longe:** no celular do host, os nomes do placar têm letra de 20 px ou mais. Um nome que não cabe ao lado dos botões −/+ fica numa linha só dele, acima dos botões. Os pontos da rodada aberta aparecem abaixo do nome, com sinal ("+2", "-1"), só quando não são zero.
 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
@@ -66,6 +67,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 
 ## Regras confirmadas
 
+- **Placar legível de longe (RF-05.15), aprovado pelo Yuiti em 2026-12-24.**
 - **Pontuação ao fechar a rodada (RF-05.13), decidido com o Yuiti em 2026-12-12:** a edição do placar durante a rodada continua disponível. No fechamento, o grupo informa só a diferença que ainda falta lançar.
 
 > Decisões confirmadas em 2026-12-03 durante a implementação da partida (RF-03, RF-05, RF-11, RF-01.7).
