@@ -8,6 +8,8 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos 
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
+/** QSE-07.12: a linha de outro jogador no aparelho do convidado, que mostra só o personagem dele. */
+const segurar = (name: string) => `Segure para ver o personagem de ${name}`;
 const row = (page: Page, label: string) =>
   page.getByLabel(label, { exact: true }).filter({ visible: true });
 
@@ -67,22 +69,20 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(page.getByRole('heading', { name: 'Ana, não olhe!' })).toBeVisible();
   const caio = await join(code, 'Caio');
   await expect(visibleText(page, 'Personagens prontos')).toBeVisible();
-  // QSE-07.8: antes de começar, a lista já vem aberta, com os personagens ocultos (QSE-07.6).
+  // QSE-07.12: antes de começar, a lista já está à vista, com os personagens ocultos (QSE-07.6).
   for (const [guest, own, other, character] of [
     [bia, 'Bia', 'Caio', 'Saci'],
     [caio, 'Caio', 'Bia', 'Shrek'],
   ] as const) {
     await expect(guest.getByText('Veja quem são os outros. O seu fica escondido.')).toBeVisible();
-    await expect(button(guest, 'Esconder outros jogadores')).toBeVisible();
     await expect(row(guest, `${own}: escondido`)).toBeVisible();
-    await expect(row(guest, `${other}: personagem oculto`)).toBeVisible();
     await expect(guest.getByText(character, { exact: true })).toHaveCount(0);
-    await button(guest, 'Segure para ver os personagens').hover();
+    await button(guest, segurar(other)).hover();
     await guest.mouse.down();
-    await expect(row(guest, `${other}: ${character}`)).toBeVisible();
+    await expect(button(guest, `${other}: ${character}`)).toBeVisible();
     await expect(row(guest, `${own}: escondido`)).toBeVisible();
     await guest.mouse.up();
-    await expect(row(guest, `${other}: personagem oculto`)).toBeVisible();
+    await expect(button(guest, segurar(other))).toBeVisible();
   }
   await button(page, 'Começar o jogo').click();
 
@@ -127,55 +127,64 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Não, passar a vez').click();
   await expect(bia.getByText('Sua vez, Bia!')).toBeVisible();
 
-  // QSE-07.7: a caixa mostra só o personagem de quem está na vez, e só enquanto a pessoa segura.
+  // QSE-07.7: no host, a caixa mostra só o personagem de quem está na vez, enquanto ele segura.
   const caixa = 'Aperte e segure para exibir o personagem';
-  await expect(button(bia, caixa)).toHaveCount(0);
-  for (const device of [page, caio]) {
-    await expect(device.getByText('Shrek')).toHaveCount(0);
-    await button(device, caixa).hover();
-    await device.mouse.down();
-    await expect(button(device, 'Personagem de Bia: Shrek')).toBeVisible();
-    await device.mouse.up();
-    await expect(button(device, caixa)).toBeVisible();
-    await expect(device.getByText('Shrek')).toHaveCount(0);
-  }
+  await expect(page.getByText('Shrek')).toHaveCount(0);
+  await button(page, caixa).hover();
+  await page.mouse.down();
+  await expect(button(page, 'Personagem de Bia: Shrek')).toBeVisible();
+  await page.mouse.up();
+  await expect(button(page, caixa)).toBeVisible();
+  await expect(page.getByText('Shrek')).toHaveCount(0);
 
-  // QSE-07.8: com o jogo começado, os outros jogadores ficam recolhidos, sem repetir quem está na vez.
-  for (const [device, own, others] of [
-    [page, 'Ana', ['Caio: Saci']],
-    [bia, null, ['Ana: Batman', 'Caio: Saci']],
-    [caio, 'Caio', ['Ana: Batman']],
+  // QSE-07.8: no host, os outros jogadores ficam recolhidos, sem repetir quem está na vez.
+  await expect(row(page, 'Caio: personagem oculto')).toHaveCount(0);
+  await button(page, 'Exibir outros jogadores').click();
+  await expect(page.getByLabel(/^Bia: /).filter({ visible: true })).toHaveCount(0);
+  await expect(row(page, 'Ana: escondido')).toBeVisible();
+  await expect(row(page, 'Caio: personagem oculto')).toBeVisible();
+  await button(page, 'Segure para ver os personagens').hover();
+  await page.mouse.down();
+  await expect(row(page, 'Caio: Saci')).toBeVisible();
+  await expect(row(page, 'Ana: escondido')).toBeVisible();
+  await page.mouse.up();
+  await expect(row(page, 'Caio: Saci')).toHaveCount(0);
+
+  // QSE-07.12: no convidado, todos ficam na mesma lista e cada linha mostra só o próprio personagem.
+  for (const [guest, own, others] of [
+    [bia, 'Bia', { Ana: 'Batman', Caio: 'Saci' }],
+    [caio, 'Caio', { Ana: 'Batman', Bia: 'Shrek' }],
   ] as const) {
-    await expect(row(device, `${others[0].split(':')[0]}: personagem oculto`)).toHaveCount(0);
-    await button(device, 'Exibir outros jogadores').click();
-    await expect(button(device, 'Esconder outros jogadores')).toBeVisible();
-    await expect(device.getByLabel(/^Bia: /).filter({ visible: true })).toHaveCount(0);
-    if (own) await expect(row(device, `${own}: escondido`)).toBeVisible();
-    // QSE-07.6: o dos outros só aparece enquanto a pessoa segura; o próprio, nunca.
-    for (const other of others) {
-      await expect(row(device, `${other.split(':')[0]}: personagem oculto`)).toBeVisible();
-      await expect(device.getByText(other.split(': ')[1], { exact: true })).toHaveCount(0);
+    await expect(button(guest, 'Exibir outros jogadores')).toHaveCount(0);
+    await expect(button(guest, caixa)).toHaveCount(0);
+    await expect(row(guest, `${own}: escondido`)).toBeVisible();
+    for (const [other, character] of Object.entries(others)) {
+      await expect(guest.getByText(character, { exact: true })).toHaveCount(0);
+      await button(guest, segurar(other)).hover();
+      await guest.mouse.down();
+      await expect(button(guest, `${other}: ${character}`)).toBeVisible();
+      for (const outro of Object.values(others).filter((nome) => nome !== character)) {
+        await expect(guest.getByText(outro, { exact: true })).toHaveCount(0);
+      }
+      await guest.mouse.up();
+      await expect(button(guest, segurar(other))).toBeVisible();
     }
-    await button(device, 'Segure para ver os personagens').hover();
-    await device.mouse.down();
-    for (const other of others) await expect(row(device, other)).toBeVisible();
-    if (own) await expect(row(device, `${own}: escondido`)).toBeVisible();
-    await device.mouse.up();
-    for (const other of others) await expect(row(device, other)).toHaveCount(0);
   }
+  await expect(caio.getByText('Na vez', { exact: true })).toBeVisible();
+  await expect(bia.getByText('Na vez', { exact: true })).toHaveCount(0);
   await expect(bia.getByText('Shrek')).toHaveCount(0);
   // Leitor de tela na web: só o clique, sem dedo, alterna.
-  await button(bia, 'Segure para ver os personagens').dispatchEvent('click');
-  await expect(row(bia, 'Ana: Batman')).toBeVisible();
-  await button(bia, 'Esconder os personagens').dispatchEvent('click');
-  await expect(row(bia, 'Ana: personagem oculto')).toBeVisible();
+  await button(bia, segurar('Ana')).dispatchEvent('click');
+  await expect(button(bia, 'Ana: Batman')).toBeVisible();
+  await button(bia, 'Ana: Batman').dispatchEvent('click');
+  await expect(button(bia, segurar('Ana'))).toBeVisible();
 
   await button(page, 'Acertou').click();
   await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 2 · /)).toBeVisible();
-  // A lista aberta continua aberta quando a vez muda, e a caixa não aparece na própria vez.
+  // Quem acertou continua na lista, com o personagem à vista e sem precisar segurar.
+  await expect(caio.getByText(/^Acertou · Rodada 2 · /)).toBeVisible();
+  await expect(button(caio, segurar('Bia'))).toHaveCount(0);
   await expect(caio.getByText('Sua vez, Caio!')).toBeVisible();
-  await expect(button(caio, 'Esconder outros jogadores')).toBeVisible();
-  await expect(button(caio, caixa)).toHaveCount(0);
   await expect(visibleText(page, 'Você é o próximo')).toBeVisible();
 
   // Recarregar mantém o jogo nos dois lados (RF-14.9).

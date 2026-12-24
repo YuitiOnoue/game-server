@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { HoldToReveal } from '@/components/hold-to-reveal';
 import { PlayerColorMark } from '@/components/player-color-mark';
@@ -92,17 +92,20 @@ export function QseTurnCharacter({ name, character }: { name: string; character:
 }
 
 /**
- * QSE-04.9: num celular só, cada personagem aparece sozinho, enquanto alguém segura a linha dele.
- * Um botão para todos mostraria também o personagem de quem está segurando.
+ * Cada personagem aparece sozinho, enquanto alguém segura a linha dele: num celular só (QSE-04.9),
+ * onde um botão para todos mostraria também o de quem segura, e no do convidado (QSE-07.12).
  */
 export function QseHoldRow({
   name,
   color,
   character,
+  onTurn = false,
 }: {
   name: string;
   color: string | undefined;
   character: string;
+  /** Marca a linha de quem está na vez. */
+  onTurn?: boolean;
 }) {
   const theme = useTheme();
   const [visible, setVisible] = useState(false);
@@ -115,12 +118,18 @@ export function QseHoldRow({
       style={[
         styles.row,
         { backgroundColor: visible ? theme.backgroundElement : theme.accentSoft },
+        onTurn && [styles.rowOnTurn, { borderColor: theme.accent }],
       ]}
       contentStyle={styles.rowContent}>
       <PlayerColorMark color={color} />
-      <ThemedText style={[styles.rowName, { color: visible ? theme.text : theme.onAccentSoft }]}>
-        {name}
-      </ThemedText>
+      <View style={styles.rowName}>
+        <ThemedText style={{ color: visible ? theme.text : theme.onAccentSoft }}>{name}</ThemedText>
+        {onTurn && (
+          <ThemedText type="small" style={{ color: visible ? theme.text : theme.onAccentSoft }}>
+            Na vez
+          </ThemedText>
+        )}
+      </View>
       <ThemedText
         type="smallBold"
         style={[styles.rowCharacter, { color: visible ? theme.text : theme.onAccentSoft }]}>
@@ -177,6 +186,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     justifyContent: 'center',
+  },
+  rowOnTurn: {
+    borderWidth: 2,
   },
   rowContent: {
     flexDirection: 'row',
