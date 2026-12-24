@@ -22,8 +22,9 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 - PRO-01.5 Com uma partida em andamento, a aba Jogar e a Partida offline mostram **"Continuar Palavra proibida"**, que volta para ela.
 - PRO-01.6 A configuração da última partida da sessão volta preenchida na próxima.
 - PRO-01.7 Com **"Escritas pelo grupo"**, o botão vira **"Escrever palavras"**. O celular passa por todos dos times, e cada um escreve em segredo as suas palavras (3, configuráveis de 1 a 10) com as **proibidas** de cada uma, separadas por vírgula. O app não aceita palavra repetida nem palavra sem proibida. Quando o último guarda, a partida começa.
-  - Um time só recebe palavras escritas pelos **outros times**. Elas não se repetem até acabarem e depois voltam a valer, mas nunca saem duas vezes na mesma vez.
+  - Um time só recebe palavras escritas pelos **outros times**, e cada palavra sai uma vez só na partida.
   - As palavras valem só para aquela partida. "Jogar de novo" pede palavras novas. "Cancelar rodada de palavras" ou sair da tela antes do fim descarta o que foi escrito.
+- PRO-01.8 **Palavras novas no meio da partida:** se acabarem as palavras dos outros times durante a vez, ela termina e vai para a conferência (PRO-04.1). Antes da próxima vez de um time sem palavras para receber, a tela mostra "Acabaram as palavras para o Time N" e o botão **"Nova rodada de palavras"**: todos dos times escrevem de novo, como no PRO-01.7, e as novas se somam às que restam. Uma palavra que já foi escrita na partida não é aceita.
 
 ### PRO-02 — Passar o celular
 - PRO-02.1 Em cada rodada, todos os times jogam uma vez. Quem descreve muda a cada vez do time.
@@ -56,6 +57,7 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
    ├─ "Escrever palavras" ──► "Passe o celular" (um por jogador) ──► palavras e proibidas ──► começa o jogo
    └─ "Começar Palavra proibida" ──► "Passe o celular" ──► deslizar ──► [Vez] "Acertou" / "Pular" / "Falou proibida"
         ──► tempo esgotado ──► [Conferir] ──► "Confirmar e passar a vez" ──► "Passe o celular"
+        ──► acabaram as palavras do grupo ──► "Nova rodada de palavras" ──► "Passe o celular"
         ──► última vez ──► [Colocação final] ──► "Jogar de novo" / "Voltar ao menu"
 ```
 
@@ -63,8 +65,8 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 
 - 2026-12-23 (Yuiti). O jogo segue a proposta da issue #130 com 1 ponto por acerto, −1 por palavra proibida (ligado por padrão, dá para desligar), pulos sem limite e conferência no fim da vez.
 - 2026-12-23 (Yuiti). O jogo usa a mesma escolha de origem das palavras dos outros, com "Escritas pelo grupo" (PRO-01.7).
+- 2026-12-24 (Yuiti). Um time só recebe palavras escritas pelo outro time. Elas não voltam a valer: quando acabam, o grupo escreve palavras novas (PRO-01.7, PRO-01.8).
 
 ## Itens em aberto
 
 1. Começar por preset, como o Impostor e a Fodinha.
-2. Confirmar com o Yuiti: um time só recebe as palavras escritas pelos outros, e elas voltam a valer quando acabam (PRO-01.7).
