@@ -9,6 +9,7 @@ import {
   type PlayerNameError,
 } from '../domain/session';
 import { placementByPlayer, sortPlayers, type PlayerSort } from '../domain/player-order';
+import type { FreeMatchRules } from '../domain/preset';
 import type { Random } from '../domain/random';
 import {
   departedPlayerByName,
@@ -68,6 +69,14 @@ export function saveLastGame(db: Database, sessionId: number, game: number): voi
   db.transaction((tx) => {
     assertSessionOpen(tx, sessionId);
     tx.update(sessions).set({ lastGame: game }).where(eq(sessions.id, sessionId)).run();
+  });
+}
+
+/** Guarda as regras da Partida livre, em que a próxima da sessão abre (RF-10.16). */
+export function saveFreeMatch(db: Database, sessionId: number, rules: FreeMatchRules): void {
+  db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
+    tx.update(sessions).set({ freeMatch: rules }).where(eq(sessions.id, sessionId)).run();
   });
 }
 

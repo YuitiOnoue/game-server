@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  createSession,
+  openAppList,
+  openHome,
+  openMenuTab,
+  openRules,
+  visibleText,
+} from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -27,6 +35,7 @@ test.describe('Presets (RF-10)', () => {
     await expect(visibleText(page, 'Já existe um preset com esse nome.')).toBeVisible();
 
     await page.getByLabel('Nome do jogo').fill('Buraco');
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Permitir pontuação negativa' }).click();
     const adjust = page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' });
     await adjust.click();
@@ -36,6 +45,7 @@ test.describe('Presets (RF-10)', () => {
     await expect(button(page, 'Buraco')).toBeVisible();
 
     await button(page, 'Buraco').click();
+    await openRules(page);
     await expect(adjust).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Roleta' })).toBeChecked();
 
@@ -57,6 +67,8 @@ test.describe('Presets (RF-10)', () => {
     await createSession(page, 'Noite', ['Ana', 'Bruno', 'Caio', 'Duda']);
     await button(page, OFFLINE).click();
     await page.getByRole('radio', { name: 'Mímica', exact: true }).click();
+    await expect(visibleText(page, 'Atalhos: Palavras')).toBeVisible();
+    await openRules(page);
     await expect(page.getByRole('checkbox', { name: 'Palavras', exact: true })).toBeChecked();
   });
 
@@ -67,6 +79,7 @@ test.describe('Presets (RF-10)', () => {
     await page.getByText('Partida offline').click();
     await page.getByRole('radio', { name: 'Copas' }).click();
     await expect(page.getByLabel('Nome do jogo')).toHaveValue('Copas');
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Dados e moeda' }).click();
     await button(page, 'Começar partida').click();
 
@@ -91,6 +104,7 @@ test.describe('Presets (RF-10)', () => {
     await button(page, OFFLINE).click();
     const campainha = page.getByRole('checkbox', { name: 'Campainha', exact: true });
     const dados = page.getByRole('checkbox', { name: 'Dados e moeda', exact: true });
+    await openRules(page);
     await expect(dados).toBeChecked();
     await expect(campainha).not.toBeChecked();
     await campainha.click();
@@ -100,13 +114,16 @@ test.describe('Presets (RF-10)', () => {
     await expect(campainha).toBeChecked();
 
     await page.getByRole('radio', { name: 'Copas' }).click();
+    await openRules(page);
     await expect(campainha).not.toBeChecked();
     await campainha.click();
     await button(page, 'Salvar no preset').click();
     await expect(button(page, 'Salvar no preset')).toHaveCount(0);
     await page.getByRole('radio', { name: 'Duelo' }).click();
+    await openRules(page);
     await expect(campainha).toBeChecked();
     await page.getByRole('radio', { name: 'Copas' }).click();
+    await openRules(page);
     await expect(campainha).toBeChecked();
 
     await button(page, 'Começar partida').click();
@@ -130,6 +147,10 @@ test.describe('Presets (RF-10)', () => {
     await button(page, OFFLINE).click();
     await expect(page.getByRole('radio', { name: 'Tranca' })).toHaveCount(0);
     await page.getByRole('radio', { name: 'Truco' }).click();
+    await expect(
+      visibleText(page, 'Sem turno · placar por time · maior vence · até 12 pontos'),
+    ).toBeVisible();
+    await openRules(page);
     await expect(page.getByRole('radio', { name: 'Sem turno' })).toBeChecked();
   });
 
@@ -176,6 +197,7 @@ test.describe('Presets (RF-10)', () => {
   test('salva a Partida livre como preset antes de começar (RF-10.10)', async ({ page }) => {
     await createSession(page, 'Noite', ['Ana', 'Bruno']);
     await page.getByText('Partida offline').click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Roleta' }).click();
     const dialog = page.getByRole('alert', { name: 'Salvar como preset', exact: true });
     const draft = dialog.getByRole('textbox', { name: 'Nome do preset' });
@@ -297,6 +319,7 @@ test.describe('Presets (RF-10)', () => {
     // Preset de placar: sem mudança, sem botão.
     await page.getByRole('radio', { name: 'Copas' }).click();
     await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Roleta' }).click();
     await button(page, 'Salvar no preset').click();
     await expect(visibleText(page, 'Preset "Copas" atualizado.')).toBeVisible();
@@ -304,6 +327,7 @@ test.describe('Presets (RF-10)', () => {
     // Voltar ao preset mostra a mudança salva.
     await page.getByRole('radio', { name: 'Truco' }).click();
     await page.getByRole('radio', { name: 'Copas' }).click();
+    await openRules(page);
     await expect(page.getByRole('checkbox', { name: 'Roleta' })).toBeChecked();
     await expect(button(page, 'Salvar no preset')).toHaveCount(0);
 

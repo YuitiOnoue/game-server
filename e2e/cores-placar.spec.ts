@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures';
-import { OFFLINE, addPlayers, createSession, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  addPlayers,
+  createSession,
+  openHome,
+  openMenuTab,
+  openRules,
+  visibleText,
+} from './helpers';
 
 test('repete a cor do jogador na sessão, no sorteio e na partida após reordenar (RF-01.15)', async ({
   page,
@@ -52,6 +60,7 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   const drawnTeam = page.getByLabel(/^Time \d+: .*Ana/).filter({ visible: true });
   await expect(drawnTeam.getByText('●', { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: OFFLINE, exact: true }).click();
+  await openRules(page);
   await page.getByRole('radio', { name: 'Sem turno' }).click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
   await expect(visibleText(page, /^Ana$/).locator('..')).toHaveCSS('border-left-color', blue);
@@ -74,6 +83,7 @@ test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores 
     'Iara',
   ]);
   await visibleText(page, 'Partida offline').click();
+  await openRules(page);
   await page.getByRole('radio', { name: 'Sem turno' }).click();
   await page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' }).click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
@@ -125,6 +135,7 @@ test('mantém as cores dos times no tema escuro e no diálogo estreito (RF-05.14
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla', 'Duda']);
   await visibleText(page, 'Partida offline').click();
+  await openRules(page);
   await page.getByRole('radio', { name: 'Sem turno' }).click();
   await page.getByRole('radio', { name: 'Por time' }).click();
   await page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' }).click();

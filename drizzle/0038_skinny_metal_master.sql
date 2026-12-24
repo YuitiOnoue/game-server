@@ -1,0 +1,1 @@
+ALTER TABLE `sessions` ADD `free_match` text;
