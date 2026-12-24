@@ -15,6 +15,7 @@ import {
   isPausedTab,
   retryWhileFileBusy,
 } from '@/db/single-tab';
+import { reportError } from '@/utils/error-reporter';
 import { salaHost } from '@/utils/sala-host';
 
 const DatabaseContext = createContext<Database | null>(null);
@@ -38,7 +39,7 @@ export function useTemporaryDatabase(): boolean {
 type State =
   | { status: 'loading' }
   | { status: 'ready'; db: Database; temporary: boolean }
-  | { status: 'error'; message: string }
+  | { status: 'error'; message: string; code: string }
   // Versão web, uma aba por vez (RF-15.12):
   | { status: 'busy' } // outra aba está com o app
   | { status: 'paused' } // esta aba perdeu a vez para outra
@@ -55,10 +56,11 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
 
   const open = useCallback(() => {
     setState({ status: 'loading' });
-    const showError = (error: unknown) =>
+    const showError = (error: unknown, code: string) =>
       setState({
         status: 'error',
         message: error instanceof Error ? error.message : String(error),
+        code,
       });
     retryWhileFileBusy(getDatabase).then(
       (db) => {
@@ -68,12 +70,13 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
         setState({ status: 'ready', db, temporary: false });
       },
       (error: unknown) => {
+        const code = reportError(error, 'banco');
         // Na web, um navegador sem acesso aos arquivos do banco (ex.: Safari de alguns iPhones)
         // ainda abre o app, sem salvar (RF-15.13).
-        if (Platform.OS !== 'web') return showError(error);
+        if (Platform.OS !== 'web') return showError(error, code);
         getTemporaryDatabase().then(
           (db) => setState({ status: 'ready', db, temporary: true }),
-          () => showError(error),
+          () => showError(error, code),
         );
       },
     );
@@ -118,6 +121,9 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
         <ThemedText type="subtitle">Erro ao abrir os dados</ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.text}>
           {state.message}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" selectable>
+          Código: {state.code}
         </ThemedText>
         <PrimaryButton icon={ACTION_ICONS.tentarDeNovo} label="Tentar de novo" onPress={open} />
       </ThemedView>
