@@ -28,6 +28,7 @@ import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
 import {
+  addGroupWords,
   beginTurn,
   confirmTurn,
   correctWord,
@@ -51,6 +52,7 @@ import {
   forbiddenTurnPoints,
   isFinalForbiddenTurn,
   MAX_FORBIDDEN_ROUNDS,
+  needsGroupForbidden,
   type ForbiddenGame,
   type ForbiddenTurn,
   type ForbiddenTurnSeconds,
@@ -266,6 +268,8 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   // O tempo só corre sozinho depois de deslizar; ao reabrir a tela, a vez volta pausada (PRO-03.6).
   const [revealed, setRevealed] = useState(false);
   const [semPalavras, setSemPalavras] = useState(false);
+  const [escrevendo, setEscrevendo] = useState(false);
+  const colors = usePlayerColors(sessionId);
 
   const state = row?.state;
   const game = state?.proibida;
@@ -288,6 +292,27 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   }
   const props = { sessionId, matchId, state, game, names };
   if (!game.turn) {
+    const faltam = needsGroupForbidden(state);
+    // PRO-01.8: as palavras dos outros times acabaram; o grupo escreve mais.
+    if (faltam && escrevendo && game.config.groupWords !== undefined) {
+      return (
+        <GroupWordCollection
+          withForbidden
+          participants={state.turns.members
+            .flat()
+            .map((playerId) => ({ id: playerId, name: names[playerId] ?? '' }))}
+          colors={colors}
+          perPlayer={game.config.groupWords}
+          previous={game.bank?.map((word) => word.text)}
+          onDone={(words) => {
+            addGroupWords(db, matchId, words);
+            setEscrevendo(false);
+          }}
+          onCancel={() => setEscrevendo(false)}
+        />
+      );
+    }
+    if (faltam) return <PedirPalavras {...props} onWrite={() => setEscrevendo(true)} />;
     return (
       <Passar
         {...props}
@@ -436,6 +461,38 @@ function Passar({
         )}
         <Placar state={state} />
       </ScrollView>
+    </>
+  );
+}
+
+/** PRO-01.8: sem palavras dos outros times para esta vez, o grupo escreve mais antes de seguir. */
+function PedirPalavras({
+  sessionId,
+  matchId,
+  state,
+  onWrite,
+}: FaseProps & { onWrite: () => void }) {
+  const { team } = matchTurn(state);
+  return (
+    <>
+      <KeepAwake />
+      <Topo matchId={matchId} state={state} consult={scoreTimeline(sessionId, matchId)} />
+      <ScrollView contentContainerStyle={styles.content}>
+        <ThemedText type="subtitle" accessibilityRole="header">
+          Acabaram as palavras{team === null ? '' : ` para o ${teamName(team)}`}
+        </ThemedText>
+        <ThemedText>
+          Passe o celular para que cada um escreva palavras novas. As que já saíram não voltam.
+        </ThemedText>
+        <Placar state={state} />
+      </ScrollView>
+      <ScreenFooter>
+        <PrimaryButton
+          label="Nova rodada de palavras"
+          icon={UTILITY_ICONS.palavras}
+          onPress={onWrite}
+        />
+      </ScreenFooter>
     </>
   );
 }

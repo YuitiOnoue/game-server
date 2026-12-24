@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm';
 
 import type { MatchState } from '../domain/match';
 import {
+  addGroupForbidden,
   beginForbiddenTurn,
   canPlayForbidden,
   confirmForbiddenTurn,
@@ -44,8 +45,10 @@ export function startForbidden(
 ): StartForbiddenResult {
   const { players, teams, config } = setup;
   if (!canPlayForbidden(teams)) return { ok: false, error: 'teams' };
+  // A partida numera só os times com gente.
+  const used = teams.filter((team) => team.length > 0);
   const bank =
-    config.groupWords === undefined ? undefined : groupForbiddenBank(setup.words ?? [], teams);
+    config.groupWords === undefined ? undefined : groupForbiddenBank(setup.words ?? [], used);
   const total = bank
     ? bank.length
     : dictionaryWordCount(db, sessionId, { category: config.category, requireForbidden: true })
@@ -109,7 +112,7 @@ function update(
 /**
  * Próxima palavra (RF-08.3). Se a categoria escolhida foi apagada no meio da partida, sorteia
  * de todas; as do grupo saem do estado da partida (PRO-01.7).
- * Null quando o dicionário não tem mais nenhuma palavra com proibidas.
+ * Null quando não há mais palavras.
  */
 function drawWord(
   db: Database,
@@ -123,6 +126,15 @@ function drawWord(
     drawDictionaryWord(db, sessionId, { category, requireForbidden: true }, random) ??
     drawDictionaryWord(db, sessionId, { category: null, requireForbidden: true }, random);
   return drawn && { state, word: { text: drawn.word.text, forbidden: drawn.word.forbidden } };
+}
+
+/** PRO-01.8: o grupo escreveu palavras novas no meio da partida. */
+export function addGroupWords(
+  db: Database,
+  matchId: number,
+  words: Parameters<typeof addGroupForbidden>[1],
+): void {
+  update(db, matchId, (state) => addGroupForbidden(state, words));
 }
 
 /** PRO-02.2: revela a primeira palavra da vez. Falso se não há palavras. */
