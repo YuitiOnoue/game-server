@@ -6,6 +6,7 @@
 import {
   cleanCharacter,
   currentQsePlayer,
+  nextQsePlayer,
   playersInPlay,
   qsePlacement,
   writingPair,
@@ -31,6 +32,8 @@ export type TelaQse = {
         tipo: 'jogo';
         vez: JogadorLobby | null;
         minhaVez: boolean;
+        /** QSE-04.6: falta na distribuição e com o host num app mais antigo. */
+        proximo?: JogadorLobby;
         naRoda: NaRoda[];
         acertaram: Colocado[];
       }
@@ -76,12 +79,14 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
   if (state.phase === 'fim') return { ...base, fase: { tipo: 'fim', colocacao } };
 
   const vez = currentQsePlayer(state);
+  const proximo = nextQsePlayer(state);
   return {
     ...base,
     fase: {
       tipo: 'jogo',
       vez: vez && pintar(vez),
       minhaVez: vez?.id === jogador,
+      ...(proximo && { proximo: pintar(proximo) }),
       naRoda: playersInPlay(state).map((p) => ({
         jogador: pintar(p),
         personagem: p.id === jogador ? null : (state.characters[p.id] ?? ''),
@@ -192,17 +197,29 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
   }
   if (fase.tipo === 'jogo') {
     const vez = fase.vez === null ? null : lerJogador(fase.vez);
+    const proximo = fase.proximo === undefined ? undefined : lerJogador(fase.proximo);
     const naRoda = lerLista(fase.naRoda, lerNaRoda);
     const acertaram = lerLista(fase.acertaram, lerColocado);
     if (
       (fase.vez !== null && !vez) ||
       typeof fase.minhaVez !== 'boolean' ||
+      proximo === null ||
       !naRoda ||
       !acertaram
     ) {
       return null;
     }
-    return { ...base, fase: { tipo: 'jogo', vez, minhaVez: fase.minhaVez, naRoda, acertaram } };
+    return {
+      ...base,
+      fase: {
+        tipo: 'jogo',
+        vez,
+        minhaVez: fase.minhaVez,
+        ...(proximo && { proximo }),
+        naRoda,
+        acertaram,
+      },
+    };
   }
   if (fase.tipo === 'fim') {
     const colocacao = lerLista(fase.colocacao, lerColocado);

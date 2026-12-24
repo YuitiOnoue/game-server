@@ -177,6 +177,12 @@ function nextTurn(state: QseState, from: number, guessed: readonly number[]): nu
   return from;
 }
 
+/** QSE-04.6: quem joga depois de quem está na vez, pulando quem já acertou. */
+export function nextQsePlayer(state: QseState): QsePlayer | null {
+  if (state.phase !== 'jogo') return null;
+  return state.players[nextTurn(state, state.turn, state.guessed)];
+}
+
 /** QSE-04.2 e QSE-04.3: resposta "não" ou palpite errado passam a vez. */
 export function passQseTurn(state: QseState): QseState {
   if (state.phase !== 'jogo') return state;

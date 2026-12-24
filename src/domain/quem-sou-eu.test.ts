@@ -3,6 +3,7 @@ import {
   createQse,
   currentQsePlayer,
   markQseGuessed,
+  nextQsePlayer,
   nextReveal,
   passQseTurn,
   pickCharacters,
@@ -123,6 +124,18 @@ describe('Quem sou eu? (QSE)', () => {
     ]);
     expect(passQseTurn(s)).toBe(s);
     expect(markQseGuessed(s)).toBe(s);
+  });
+
+  it('QSE-04.6: o próximo pula quem já acertou e é quem recebe a vez', () => {
+    const vezDaBia = passQseTurn(emJogo());
+    expect(nextQsePlayer(vezDaBia)).toEqual(caio);
+    // Bia acerta: vez de Caio, e a roda volta para Ana.
+    const vezDoCaio = markQseGuessed(vezDaBia);
+    expect(nextQsePlayer(vezDoCaio)).toEqual(ana);
+    const vezDaAna = passQseTurn(vezDoCaio);
+    expect(nextQsePlayer(vezDaAna)).toEqual(caio);
+    expect(currentQsePlayer(passQseTurn(vezDaAna))).toEqual(caio);
+    expect(nextQsePlayer(markQseGuessed(vezDaAna))).toBeNull();
   });
 
   it('conta as jogadas para trocar o timer a cada vez (QSE-01.4)', () => {

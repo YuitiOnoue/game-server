@@ -5,7 +5,12 @@ import { Notice } from '@/components/notice';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
-import { PERSONAGEM_OCULTO, QseRevealButton } from '@/components/qse-reveal-button';
+import {
+  PERSONAGEM_OCULTO,
+  QseOthersToggle,
+  QseRevealButton,
+  QseTurnCharacter,
+} from '@/components/qse-reveal-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -87,40 +92,64 @@ function Escrever({
   );
 }
 
-function Jogo({ fase: { vez, minhaVez, naRoda, acertaram } }: { fase: Fase<'jogo'> }) {
+function Jogo({ fase }: { fase: Fase<'jogo'> }) {
+  const { vez, minhaVez, proximo, naRoda, acertaram } = fase;
+  const [abertos, setAbertos] = useState(false);
   const [mostrando, setMostrando] = useState(false);
+  const daVez = naRoda.find(({ jogador }) => jogador.id === vez?.id)?.personagem ?? null;
+  const outros = naRoda.filter(({ jogador }) => jogador.id !== vez?.id);
+  // O próprio personagem é o único que vem vazio (RF-14.8).
+  const souProximo = outros.some((r) => r.personagem === null && r.jogador.id === proximo?.id);
   return (
     <>
       {vez === null ? (
         <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
       ) : (
-        <View style={styles.vez}>
-          <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
-            {minhaVez ? (
-              'Sua vez!'
-            ) : (
-              <>
-                Vez de <NomeConvidado inline nome={vez.name} slot={vez.cor} />
-              </>
+        <>
+          <View style={styles.vez}>
+            <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
+              {minhaVez ? (
+                'Sua vez!'
+              ) : (
+                <>
+                  Vez de <NomeConvidado inline nome={vez.name} slot={vez.cor} />
+                </>
+              )}
+            </ThemedText>
+            {proximo && (
+              <ThemedText themeColor="textSecondary" style={styles.centro}>
+                {souProximo ? (
+                  'Você é o próximo'
+                ) : (
+                  <>
+                    Próximo: <NomeConvidado inline nome={proximo.name} slot={proximo.cor} />
+                  </>
+                )}
+              </ThemedText>
             )}
-          </ThemedText>
+          </View>
+          {daVez !== null && <QseTurnCharacter key={vez.id} name={vez.name} character={daVez} />}
           <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
             {minhaVez
               ? 'Faça uma pergunta de sim ou não para descobrir quem você é.'
               : 'Responda às perguntas com sim ou não.'}
           </ThemedText>
-        </View>
+        </>
       )}
-      <ThemedText type="smallBold">Personagens na roda</ThemedText>
-      {naRoda.map(({ jogador, personagem }) => (
-        <Linha
-          key={jogador.id}
-          jogador={jogador}
-          personagem={personagem}
-          oculto={personagem !== null && !mostrando}
-        />
-      ))}
-      <QseRevealButton visible={mostrando} onChange={setMostrando} />
+      <QseOthersToggle open={abertos} onChange={setAbertos} />
+      {abertos && (
+        <>
+          {outros.map(({ jogador, personagem }) => (
+            <Linha
+              key={jogador.id}
+              jogador={jogador}
+              personagem={personagem}
+              oculto={personagem !== null && !mostrando}
+            />
+          ))}
+          <QseRevealButton visible={mostrando} onChange={setMostrando} />
+        </>
+      )}
       {acertaram.length > 0 && (
         <>
           <ThemedText type="smallBold">Já acertaram</ThemedText>

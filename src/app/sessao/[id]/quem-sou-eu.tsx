@@ -11,7 +11,12 @@ import { Notice } from '@/components/notice';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
-import { PERSONAGEM_OCULTO, QseRevealButton } from '@/components/qse-reveal-button';
+import {
+  PERSONAGEM_OCULTO,
+  QseOthersToggle,
+  QseRevealButton,
+  QseTurnCharacter,
+} from '@/components/qse-reveal-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SecretCard } from '@/components/secret-card';
 import { SecretEntry } from '@/components/secret-entry';
@@ -38,6 +43,7 @@ import { ordinal } from '@/domain/placement';
 import {
   currentQsePlayer,
   MAX_QSE_CHARACTER_LENGTH,
+  nextQsePlayer,
   playersInPlay,
   qsePlacement,
   qseUndoLabel,
@@ -248,8 +254,8 @@ function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
             Personagens prontos
           </ThemedText>
           <ThemedText>
-            Cada um segura o botão no próprio celular para ver os personagens dos outros. O seu fica
-            escondido aqui.
+            Cada um abre &quot;Exibir outros jogadores&quot; no próprio celular e segura o botão
+            para ver os personagens. O seu fica escondido aqui.
           </ThemedText>
         </ScrollView>
         <ScreenFooter>
@@ -306,14 +312,19 @@ function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
   );
 }
 
-/** QSE-04: a vez, a lista de personagens com o de quem está na vez escondido e os palpites. */
+/**
+ * QSE-04: a vez, a lista de personagens com o de quem está na vez escondido e os palpites. Com a
+ * sala, o de quem está na vez fica numa caixa e os outros jogadores ficam recolhidos (QSE-07).
+ */
 function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const db = useDatabase();
   const theme = useTheme();
   const [mostrando, setMostrando] = useState(false);
+  const [abertos, setAbertos] = useState(false);
   const vez = currentQsePlayer(state);
-  if (!vez) return null;
-  const naRoda = playersInPlay(state);
+  const proximo = nextQsePlayer(state);
+  if (!vez || !proximo) return null;
+  const naRoda = playersInPlay(state).filter((player) => !sala || player.id !== vez.id);
   const escondidos = sala ? escondidosNoHost(state, sala.hostId, sala.conectados) : [vez.id];
   const acertaram = qsePlacement(state);
   // QSE-07.6: com a sala, o personagem dos outros só aparece enquanto o host segura o botão.
@@ -346,6 +357,24 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
               {vez.name}
             </ThemedText>
           </View>
+          {proximo.id === sala?.hostId ? (
+            <ThemedText themeColor="textSecondary">Você é o próximo</ThemedText>
+          ) : (
+            <View style={styles.nameRow}>
+              <ThemedText themeColor="textSecondary">Próximo:</ThemedText>
+              <PlayerColorMark color={colors[proximo.id]} />
+              <ThemedText themeColor="textSecondary" style={styles.shrink}>
+                {proximo.name}
+              </ThemedText>
+            </View>
+          )}
+          {sala && !escondidos.includes(vez.id) && (
+            <QseTurnCharacter
+              key={vez.id}
+              name={vez.name}
+              character={state.characters[vez.id] ?? ''}
+            />
+          )}
           <ThemedText type="small" themeColor="textSecondary">
             Faça uma pergunta de sim ou não. Resposta &quot;não&quot; passa a vez.
           </ThemedText>
@@ -355,23 +384,28 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
           <CountdownTimer key={state.moves} seconds={state.turnSeconds} alert={QSE_ALERT} />
         )}
 
-        <ThemedText type="smallBold">Personagens na roda</ThemedText>
-        {linhas.map(({ player, texto, leitura, apagado }) => (
-          <View
-            key={player.id}
-            style={[styles.linha, { borderBottomColor: theme.border }]}
-            accessibilityLabel={`${player.name}: ${leitura}`}>
-            <PlayerColorMark color={colors[player.id]} />
-            <ThemedText style={styles.shrink}>{player.name}</ThemedText>
-            <ThemedText
-              type="smallBold"
-              themeColor={apagado ? 'textSecondary' : undefined}
-              style={styles.personagem}>
-              {texto}
-            </ThemedText>
-          </View>
-        ))}
-        {sala && <QseRevealButton visible={mostrando} onChange={setMostrando} />}
+        {sala ? (
+          <QseOthersToggle open={abertos} onChange={setAbertos} />
+        ) : (
+          <ThemedText type="smallBold">Personagens na roda</ThemedText>
+        )}
+        {(!sala || abertos) &&
+          linhas.map(({ player, texto, leitura, apagado }) => (
+            <View
+              key={player.id}
+              style={[styles.linha, { borderBottomColor: theme.border }]}
+              accessibilityLabel={`${player.name}: ${leitura}`}>
+              <PlayerColorMark color={colors[player.id]} />
+              <ThemedText style={styles.shrink}>{player.name}</ThemedText>
+              <ThemedText
+                type="smallBold"
+                themeColor={apagado ? 'textSecondary' : undefined}
+                style={styles.personagem}>
+                {texto}
+              </ThemedText>
+            </View>
+          ))}
+        {sala && abertos && <QseRevealButton visible={mostrando} onChange={setMostrando} />}
 
         {acertaram.length > 0 && (
           <>
