@@ -105,7 +105,7 @@ function DialogBody({
               <PrimaryButton
                 label="Não acertou"
                 icon="close-circle-outline"
-                variant="secondary"
+                variant="warning"
                 size="medium"
                 onPress={() => onChoose({ hit: false, closeRound: last && closeRound })}
               />
