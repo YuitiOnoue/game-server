@@ -158,12 +158,15 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
   await createSession(page, 'Noite', ['Ana', 'Bia']);
 
   await openQse(page);
+  // QSE-01.2: "Escritos pelo grupo" vem marcado.
+  await expect(page.getByRole('radio', { name: 'Escritos pelo grupo' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Dicionário', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Personagens', exact: true })).toBeChecked();
-  // QSE-01.4: vem ligado, com 2 min, e o tempo é editável.
+  // QSE-01.4: vem ligado, com 1 min, e o tempo é editável.
   await expect(page.getByRole('checkbox', { name: 'Usar timer por vez' })).toBeChecked();
-  await expect(visibleText(page, '2:00')).toBeVisible();
+  await expect(visibleText(page, '1:00')).toBeVisible();
   await button(page, 'Aumentar tempo de cada vez').click();
-  await expect(visibleText(page, '2:30')).toBeVisible();
+  await expect(visibleText(page, '1:30')).toBeVisible();
   await button(page, 'Começar Quem sou eu?').click();
 
   for (const name of ['Ana', 'Bia']) {
@@ -175,7 +178,7 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
   await vezDe(page, 'Ana');
   // QSE-01.4: o timer da vez espera "Começar".
   await expect(button(page, 'Começar')).toBeVisible();
-  await expect(visibleText(page, '2:30')).toBeVisible();
+  await expect(visibleText(page, '1:30')).toBeVisible();
 
   await button(page, 'Encerrar').click();
   await page.getByRole('button', { name: 'Encerrar', exact: true }).last().click();
@@ -212,6 +215,7 @@ test('Quem sou eu? sem mostrar os personagens já escolhidos (QSE-02.3)', async 
   await openQse(page);
   const opcao = page.getByRole('checkbox', { name: 'Mostrar os personagens já escolhidos' });
   // Só faz sentido quando o grupo escreve.
+  await page.getByRole('radio', { name: 'Dicionário', exact: true }).click();
   await expect(opcao).toHaveCount(0);
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await expect(opcao).toBeChecked();
@@ -230,6 +234,7 @@ test('Quem sou eu? termina com 3 acertos, no fim da rodada, e desempata pelo tem
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Davi', 'Eva']);
   await openQse(page);
+  await page.getByRole('radio', { name: 'Dicionário', exact: true }).click();
   // QSE-01.5: já vem marcado.
   await expect(page.getByRole('radio', { name: '3 acertarem' })).toBeChecked();
   await page.getByRole('checkbox', { name: 'Usar timer por vez' }).click();
@@ -270,6 +275,7 @@ test('Quem sou eu? termina com 3 acertos, no fim da rodada, e desempata pelo tem
 
   await button(page, 'Jogar de novo').click();
   await expect(page.getByRole('radio', { name: '3 acertarem' })).toBeChecked();
-  // QSE-05.2: o timer também fica como estava.
+  // QSE-05.2: a origem e o timer também ficam como estavam.
+  await expect(page.getByRole('radio', { name: 'Dicionário', exact: true })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Usar timer por vez' })).not.toBeChecked();
 });

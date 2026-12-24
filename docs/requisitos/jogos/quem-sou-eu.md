@@ -15,9 +15,9 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-01 — Começar o jogo
 - QSE-01.1 **"Quem sou eu?"** pede 2 ou mais jogadores (RF-10.13) e aparece no seletor "Jogo" da **Nova partida**, se estiver marcado em Presets ([RF-10.8](../funcionalidades/presets.md)). Escolhido, a tela troca a configuração de placar por uma explicação curta e pelas opções abaixo, com o botão **"Começar Quem sou eu?"**. Com um jogo em andamento (um por sessão, RF-01.3), as opções dão lugar a **"Continuar Quem sou eu?"**, que também fica na aba Jogar.
-- QSE-01.2 Antes de começar, o grupo escolhe em **"De onde vêm os personagens"** (RF-08.11): **"Dicionário"** (padrão) ou **"Escritos pelo grupo"** (QSE-02).
+- QSE-01.2 Antes de começar, o grupo escolhe em **"De onde vêm os personagens"** (RF-08.11): **"Dicionário"** ou **"Escritos pelo grupo"** (padrão, QSE-02).
 - QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se os inéditos acabarem durante a distribuição, os sorteios restantes contam para o novo ciclo da categoria. Um personagem só aparece uma vez por partida. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
-- QSE-01.4 **"Usar timer por vez"** vem ligado, com **2:00**. Os botões − e + mudam o tempo, de 10 s a 1 h, como no Timer (RF-04.5); desligado, o jogo não tem timer. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
+- QSE-01.4 **"Usar timer por vez"** vem ligado, com **1:00**. Os botões − e + mudam o tempo, de 10 s a 1 h, como no Timer (RF-04.5); desligado, o jogo não tem timer. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
 - QSE-01.5 Com 5 ou mais jogadores, **"O jogo termina quando"**: **"Só faltar um"** ou **"3 acertarem"** (padrão, QSE-05.3). Com menos jogadores, a opção não aparece e vale "Só faltar um".
 - QSE-01.6 Com "Escritos pelo grupo", a opção **"Mostrar os personagens já escolhidos"** (QSE-02.3), ligada por padrão.
 
@@ -43,7 +43,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-05 — Fim
 - QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (faixa verde "<nome> perdeu! Era <personagem>."), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
-- QSE-05.2 **"Jogar de novo"** volta para a escolha dos personagens e mantém as opções do QSE-01.4 e do QSE-01.5; **"Voltar ao menu"** encerra e volta ao menu da sessão.
+- QSE-05.2 **"Jogar de novo"** volta para a escolha dos personagens e mantém as opções do QSE-01.2, do QSE-01.4 e do QSE-01.5; **"Voltar ao menu"** encerra e volta ao menu da sessão.
 - QSE-05.3 Com **"3 acertarem"**, depois do terceiro acerto a rodada em andamento vai até o fim, com o aviso **"Última rodada"**, e então o jogo acaba. Quem acertar até lá entra na colocação e pode chegar ao pódio pelo tempo. Quem não acertou aparece no fim, com o personagem e "Não acertou", sem posição e sem a faixa de quem perdeu.
 - QSE-05.4 **O resultado fica guardado** assim que o jogo acaba, mesmo sem tocar em "Voltar ao menu": entra no histórico (RF-09.6), no resumo da sessão (RF-01.8), nas estatísticas do perfil (RF-18.6) e no ranking (RF-02.3), com o nome "Quem sou eu?". **Vence o 1º lugar.** No ranking, a nota de pontos é igual à de posição, porque o jogo não tem pontos, e quem não acertou divide a posição logo depois do último que acertou. "Desfazer" a última jogada tira o resultado.
 
@@ -91,7 +91,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-24 (Yuiti). A colocação sai da rodada do acerto, com desempate pelo tempo total (QSE-05.1).
 - 2026-12-24 (Yuiti). O jogo pode terminar com 3 acertos, e a rodada do terceiro vai até o fim (QSE-05.3).
 - 2026-12-24 (Yuiti). Quem escreve vê os personagens já escolhidos para os outros, sempre à vista, com o próprio escondido e a opção ligada por padrão (QSE-02.3).
-- 2026-12-24 (Yuiti). O tempo do timer por vez é editável, com padrão de 2 min, e "3 acertarem" vem marcado (QSE-01.4 e QSE-01.5).
+- 2026-12-24 (Yuiti). O tempo do timer por vez é editável, com padrão de 1 min, e "Escritos pelo grupo" e "3 acertarem" vêm marcados (QSE-01.2, QSE-01.4 e QSE-01.5).
 - 2026-12-24 (Yuiti). Na colocação final, "Desfazer" fica no topo, e não no rodapé (QSE-06.2).
 - 2026-12-24 (Yuiti). No passa e repassa, os personagens dos outros também ficam ocultos, como no modo online (QSE-04.9).
 - 2026-12-24 (Yuiti). Na sala online, a lista dos outros jogadores vem aberta no aparelho do convidado antes de o jogo começar (QSE-07.4 e QSE-07.8; issue #358).

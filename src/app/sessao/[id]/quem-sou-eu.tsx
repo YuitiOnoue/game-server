@@ -138,6 +138,7 @@ export default function QuemSouEuScreen() {
           previous={game.previous}
           onRepeat={() => {
             setLast({
+              lastSource: game.state.source,
               lastFinish: game.state.finish,
               lastTurnSeconds: game.state.turnSeconds,
               oneDevice: !!game.state.oneDevice,
