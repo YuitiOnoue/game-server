@@ -198,9 +198,21 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   // O host sai do resultado: os aparelhos voltam para a espera.
   await button(page, 'Voltar ao menu').click();
   await expect(bruno.getByText('Aguardando o host')).toBeVisible();
+  // RF-14.14: os pontos ficam numa janela, aberta pelo ícone do topo.
+  await expect(bruno.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
+  const pontos = bruno.getByLabel(new RegExp(`^Pontos de ${inocente}: [1-9]`));
+  await expect(pontos).toHaveCount(0);
+  await button(bruno, 'Ver placar do Impostor').click();
   await expect(bruno.getByText('Pontos no Impostor')).toBeVisible();
-  await expect(bruno.getByLabel(new RegExp(`^Pontos de ${inocente}: [1-9]`))).toBeVisible();
+  await expect(pontos).toBeVisible();
+  await button(bruno, 'Fechar').click();
+  await expect(pontos).toHaveCount(0);
   await expect(bruno.getByText('Praia', { exact: true })).toHaveCount(0);
+  // Com o host fora, a janela aberta continua.
+  await button(bruno, 'Ver placar do Impostor').click();
+  await page.goto('about:blank');
+  await expect(bruno.getByRole('alert').filter({ hasText: 'Aguardando o host' })).toHaveCount(1);
+  await expect(pontos).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();

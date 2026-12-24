@@ -39,7 +39,7 @@ it('aceita as projeções públicas e descarta campos que não são do placar', 
     tela: 'impostor-placar',
     scores,
   });
-  const comNome = { tela: 'impostor-placar', scores, nome: 'Ana', erro: 'X' };
+  const comNome = { tela: 'impostor-placar', scores, nome: 'Ana', cor: 2, erro: 'X' };
   expect(lerTelaConvidado(comNome)).toEqual(comNome);
   expect(
     lerTelaConvidado({ tela: 'impostor-placar', scores: [{ key: '1', name: 'Ana', points: NaN }] }),

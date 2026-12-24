@@ -3,6 +3,7 @@ import { playerKey, teamKey, totals, type ScoreKey } from '../scoring';
 import type { PlayerId } from '../teams';
 import type { CountdownState } from '../timer';
 import { DEFAULT_ORDER_VIEW, upcomingTurns, type TurnHolder } from '../turns';
+import { corDoLobby } from './impostor';
 
 export type PublicScore = { key: string; name: string; points: number };
 
@@ -28,6 +29,7 @@ export type SharedScoreView =
       scores: PublicScore[];
       /** Nome de quem vê, para poder trocá-lo entre as partidas (RF-14.4). */
       nome?: string;
+      cor?: number;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     };
@@ -120,6 +122,7 @@ export function readSharedScore(d: Record<string, unknown>): SharedScoreView | n
       tela: d.tela,
       scores,
       ...(typeof d.nome === 'string' ? { nome: d.nome } : {}),
+      ...corDoLobby(d.cor),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   }
