@@ -45,7 +45,8 @@ export type PhraseGame = {
 export type PhrasePlayerAction =
   | { kind: 'write'; text: string }
   | { kind: 'vote'; option: number }
-  | { kind: 'answer'; guessed: boolean };
+  /** `delayMs`: quanto a resposta esperou o host voltar (RF-14.9). Não conta no tempo da vez. */
+  | { kind: 'answer'; guessed: boolean; delayMs?: number };
 
 export type PhraseAction =
   PhrasePlayerAction | { kind: 'advance' } | { kind: 'next-round'; reuse: boolean };
@@ -155,10 +156,14 @@ export function playPhraseGame(
   }
 
   if (action.kind === 'answer' && phase.kind === 'guessing') {
+    const guess = {
+      ...phase,
+      startedAt: Math.min(now, phase.startedAt + (action.delayMs ?? 0)),
+    };
     return {
       ...game,
-      phase: { ...phase, kind: 'reveal', guessed: action.guessed, endedAt: now },
-      pearls: [...(game.pearls ?? []), pearlOf(game, phase, action.guessed, now)],
+      phase: { ...guess, kind: 'reveal', guessed: action.guessed, endedAt: now },
+      pearls: [...(game.pearls ?? []), pearlOf(game, guess, action.guessed, now)],
     };
   }
   return game;

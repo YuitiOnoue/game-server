@@ -131,7 +131,8 @@ export function readPhraseMessage(data: unknown): PhraseMessage | null {
     return { ...base, action: { kind: 'vote', option: action.option } };
   }
   if (action.kind === 'answer' && typeof action.guessed === 'boolean') {
-    return { ...base, action: { kind: 'answer', guessed: action.guessed } };
+    const delay = natural(data.esperaMs) ? { delayMs: data.esperaMs } : {};
+    return { ...base, action: { kind: 'answer', guessed: action.guessed, ...delay } };
   }
   return null;
 }

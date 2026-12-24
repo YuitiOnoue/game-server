@@ -11,6 +11,7 @@ import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { impostorStandings, type ImpostorGame } from '@/domain/impostor';
 import { lerAcaoImpostor, telaImpostor, timerDaRodada } from '@/domain/online/impostor';
+import { doMomento } from '@/domain/online/jogada';
 import type { PlayerId } from '@/domain/teams';
 import { useLatest } from '@/hooks/use-app-lifecycle';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -84,13 +85,17 @@ export function useImpostorOnline(db: AppDatabase) {
       return;
     }
     const { id, state } = game;
+    const momento = `${id}:${state.round}`;
     const nameOf = (playerId: PlayerId) =>
       players.find((p) => p.id === playerId)?.name ?? state.names?.[playerId] ?? 'Jogador removido';
     salaHost.definirJogo(sessionId, {
-      telaDe: (jogador) =>
-        telaImpostor(state, jogador, nameOf, timerDaRodada(state, estadoTimer, Date.now())),
+      telaDe: (jogador) => {
+        const timer = timerDaRodada(state, estadoTimer, Date.now());
+        const tela = telaImpostor(state, jogador, nameOf, timer);
+        return tela && { ...tela, momento };
+      },
       aoReceber: (jogador, dados) => {
-        const acao = lerAcaoImpostor(dados);
+        const acao = doMomento(dados, momento) ? lerAcaoImpostor(dados) : null;
         if (acao) applyImpostorOnline(db, id, jogador, acao);
       },
     });

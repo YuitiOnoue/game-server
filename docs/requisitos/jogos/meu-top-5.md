@@ -29,7 +29,7 @@ O grupo escolhe um tema, e cada jogador escreve 5 itens sobre ele. Cada um receb
 - TOP-03.1 A vez segue a ordem dos jogadores na sessão. Quem tem a vez arrasta os itens que recebeu, pela alça à direita, até ficarem do 1º ao 5º lugar. Fora da alça, a tela rola normalmente. Sem arrastar, o leitor de tela e as setas do teclado movem o item uma posição por vez. A ordem é secreta e só vai para os outros aparelhos na revelação (RF-14.8).
 - TOP-03.2 Os outros montam o palpite do mesmo jeito, cada um em segredo. Quem escreveu os itens também adivinha.
 - TOP-03.3 O tempo começa quando quem tem a vez envia a ordem. Já dá para enviar o palpite antes disso.
-- TOP-03.4 A ordem é revelada quando todos enviaram ou quando o tempo acaba. Quem não enviou a tempo fica sem acerto. A revelação mostra a ordem, quem escreveu os itens, o que cada um acertou no próprio palpite e os pontos da vez.
+- TOP-03.4 A ordem é revelada quando todos enviaram ou quando o tempo acaba. Quem não enviou a tempo fica sem acerto. Se o tempo acabou com o host fora da sala, a revelação espera 5 segundos depois da volta dele, para os palpites guardados chegarem (RF-14.9). A revelação mostra a ordem, quem escreveu os itens, o que cada um acertou no próprio palpite e os pontos da vez.
 - TOP-03.5 O host toca em **"Próxima vez"**. Cada vez é uma rodada do placar (RF-05.2, RF-05.10).
 
 ### TOP-04 — Pontos
@@ -52,6 +52,8 @@ O grupo escolhe um tema, e cada jogador escreve 5 itens sobre ele. Cada um receb
 No host, a configuração segue o template T2, o jogo o T4 e a colocação final o T5 do [guia de interface](../../interface.md). O convidado vê só as próprias telas, pelo link da sala (RF-14.14).
 
 ## Regras confirmadas
+
+- 2026-12-24 (Yuiti). O palpite enviado enquanto o host estava fora vale, mesmo que o tempo tenha acabado (TOP-03.4).
 
 - 2026-12-13 (Yuiti). O nome é "Meu top 5". Cada jogador adivinha sozinho e em segredo. O ponto de quem tem a vez é configurável: 1 por acerto dos outros, ou só se todos acertarem.
 - 2026-12-13 (Yuiti). O jogo existe só com a sala online aberta, e quem não tem aparelho usa o celular do host.
