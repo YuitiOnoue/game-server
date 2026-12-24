@@ -20,10 +20,12 @@ import {
   QseRevealButton,
   QseTurnCharacter,
 } from '@/components/qse-reveal-button';
+import { useRoomAction } from '@/components/room-action';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SecretCard, SecretText } from '@/components/secret-card';
 import { SecretEntry } from '@/components/secret-entry';
 import { SecretScreen } from '@/components/secret-screen';
+import { SetupFooter, SetupScreen } from '@/components/setup-screen';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -90,7 +92,7 @@ export default function QuemSouEuScreen() {
   const colors = usePlayerColors(sessionId);
   /** Opções do jogo que acabou, para o "Jogar de novo" (QSE-05.2). */
   const [last, setLast] = useState<LastOptions>({
-    oneDevice: false,
+    oneDevice: true,
   });
   const game = useDbQuery(() => qseGameQuery(db, sessionId).get() ?? null, [qseGames], sessionId);
 
@@ -148,19 +150,17 @@ export default function QuemSouEuScreen() {
   );
 }
 
-/** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Partida offline. */
+/** QSE-05.2: "Jogar de novo" volta para as mesmas opções, na mesma Partida offline ou online (RF-14.16). */
 function Configurar({ sessionId, last }: { sessionId: number; last: LastOptions }) {
   const setup = useQseSetup(sessionId, last);
   return (
-    <>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText>{QSE_RULES}</ThemedText>
-        <QseSetupFields setup={setup} />
-      </ScrollView>
-      <ScreenFooter>
+    <SetupScreen footer={useRoomAction(sessionId, !last.oneDevice)}>
+      <ThemedText>{QSE_RULES}</ThemedText>
+      <QseSetupFields setup={setup} />
+      <SetupFooter>
         <QseStartButton setup={setup} />
-      </ScreenFooter>
-    </>
+      </SetupFooter>
+    </SetupScreen>
   );
 }
 

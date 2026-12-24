@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openHome, visibleText } from './helpers';
+import { OFFLINE, createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
 import { hold, swipe } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
@@ -28,12 +28,12 @@ const heading = (page: Page, name: string) =>
   page.getByRole('heading', { name, exact: true }).filter({ visible: true });
 
 /** Em cada tamanho: nome, cartão e controle inteiros na tela, coberto e com o segredo à vista. */
-async function expectFits(page: Page, name: string, secret: RegExp) {
+async function expectFits(page: Page, name: string | null, secret: RegExp) {
   for (const size of SIZES) {
     await test.step(`${size.width}x${size.height}`, async () => {
       await page.setViewportSize(size);
       const card = button(page, /^Segure para/);
-      await expect(heading(page, name)).toBeInViewport(WHOLE);
+      if (name) await expect(heading(page, name)).toBeInViewport(WHOLE);
       await expect(card).toBeInViewport(WHOLE);
       await expect(track(page)).toBeInViewport(WHOLE);
       await hold(page);
@@ -51,10 +51,10 @@ async function expectFits(page: Page, name: string, secret: RegExp) {
 test.beforeEach(async ({ page }) => {
   await openHome(page);
   await createSession(page, 'Noite', PLAYERS);
-  await button(page, OFFLINE).click();
 });
 
 test('Impostor: nome, papel e deslizar cabem em celular pequeno (IMP-02.2)', async ({ page }) => {
+  await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
@@ -83,6 +83,7 @@ test('Impostor: nome, papel e deslizar cabem em celular pequeno (IMP-02.2)', asy
 });
 
 test('Funções secretas: função e deslizar cabem em celular pequeno (RF-07.3)', async ({ page }) => {
+  await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
   await page.getByLabel('Função 1', { exact: true }).fill('Lobisomem');
   // O campo do resto é o último da tela.
@@ -106,6 +107,7 @@ test('Funções secretas: função e deslizar cabem em celular pequeno (RF-07.3)
 });
 
 test('Quem sou eu?: personagem e deslizar cabem em celular pequeno (QSE-03)', async ({ page }) => {
+  await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
@@ -115,4 +117,25 @@ test('Quem sou eu?: personagem e deslizar cabem em celular pequeno (QSE-03)', as
     await button(page, 'Salvar personagem').click();
   }
   await expectFits(page, 'Ana, não olhe!', /^Personagem de Ana/);
+});
+
+test('Palavras: palavra, proibidas e deslizar cabem em celular pequeno (RF-08.8)', async ({
+  page,
+}) => {
+  await openAppList(page, 'Dicionário');
+  await button(page, 'Adicionar palavras').click();
+  await page.getByLabel('Categoria', { exact: true }).filter({ visible: true }).fill('Ruas');
+  await page
+    .getByLabel('Palavras, uma por linha')
+    .filter({ visible: true })
+    .fill(`${WORD} ; ${HINT} ; pedra, rua, chão, calçada, quadrado`);
+  await button(page, 'Salvar').click();
+  await expect(page).toHaveURL(/\/dicionario$/);
+  await page.goBack();
+  await openMenuTab(page, 'Ferramentas');
+  await button(page, 'Palavras').click();
+  await page.getByRole('radio', { name: 'Ruas' }).click();
+  await page.getByRole('checkbox', { name: 'Mostrar palavras proibidas' }).click();
+  await button(page, 'Sortear palavra').click();
+  await expectFits(page, null, /^Palavra sorteada: /);
 });

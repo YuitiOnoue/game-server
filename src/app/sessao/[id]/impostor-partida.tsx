@@ -12,6 +12,7 @@ import { Result } from '@/components/impostor/result';
 import { Round } from '@/components/impostor/round';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { KeepAwake } from '@/components/keep-awake';
+import { useRoomAction } from '@/components/room-action';
 import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -68,6 +69,7 @@ export default function ImpostorGameScreen() {
   );
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [repeating, setRepeating] = useState(false);
+  const roomAction = useRoomAction(sessionId, repeating && inRoom(row?.state.config));
   // IMP-10: quem caiu mantém o vínculo até o host escolher “Mostrar neste celular”.
   const aberta = useSessionRoom(sessionId);
   const sala = inRoom(row?.state.config) ? aberta : null;
@@ -104,7 +106,7 @@ export default function ImpostorGameScreen() {
   if (repeating && game.phase === 'finished') {
     return (
       <ThemedView style={styles.container}>
-        <SetupScreen>
+        <SetupScreen footer={roomAction}>
           <ImpostorSetup
             sessionId={sessionId}
             repeat={game.config}

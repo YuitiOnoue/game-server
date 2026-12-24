@@ -112,12 +112,11 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Partida offline"
    │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Palavra proibida, Funções secretas, Adivinhe a frase ou Meu top 5)
-   │  │   sala fechada: "Abrir sala online" ──► [Sala online]
+   │  │   sala fechada ou sem convidado conectado: "Abrir sala online" / "Ver sala online" ──► [Sala online]
    │  │   "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
    │  ├─ Partida offline com "Stop" (2+ jogadores; em andamento, "Continuar Stop") ──► [Stop] (categorias e tempo, letra, conferência, colocação final) ──► [Menu principal]
    │  ├─ Partida online com "Meu top 5" (sala aberta e 2+ jogadores; em andamento, "Continuar Meu top 5") ──► [Meu top 5] (tema e tempo, escrita, vez, revelação, colocação final) ──► [Menu principal]
-   │  │   sem sala aberta: "Sala online" ──► [Sala online]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
    │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]

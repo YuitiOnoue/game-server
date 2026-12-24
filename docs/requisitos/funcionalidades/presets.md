@@ -39,8 +39,8 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
 - RF-10.14 **Partida offline e Partida online:** a "Nova partida" são dois botões na aba Jogar, e todo jogo começa por um deles. Nos outros requisitos, "Nova partida" quer dizer a tela em que o jogo aparece.
   - **"Partida offline"** ("Um celular para todos"): Partida livre, presets, Impostor, Fodinha, Quem sou eu?, Stop, Palavra proibida e Funções secretas.
   - **"Partida online"** ("Cada um no próprio celular"): os jogos com suporte interativo ao modo online (RF-14.12), que são o Impostor e os presets dele, Quem sou eu?, Palavra proibida, Funções secretas, Adivinhe a frase e Meu top 5.
-  - Um jogo com os dois modos aparece nas duas telas, com a mesma configuração. Na offline, ele tem um ícone ao lado do nome, com a legenda "Também tem na Partida online" embaixo da lista. O modo vale para a partida toda (RF-14.16).
-  - No topo da Partida online fica a situação da sala: o código e quantos convidados estão conectados, ou "A sala está fechada". Com a sala fechada, dá para ver e configurar os jogos, e o botão de começar dá lugar a **"Abrir sala online"**, que leva à [Sala online](modo-online.md); ao voltar, o jogo continua escolhido.
+  - Um jogo com os dois modos aparece nas duas telas, com a mesma configuração. Na offline, ele tem um ícone ao lado do nome, com a legenda "Também tem na Partida online" embaixo da lista. **Cada tela só começa partidas do próprio modo** (RF-14.16), e o modo vale para a partida toda. Se o jogo escolhido já tem uma partida no outro modo, a tela diz isso e oferece continuar essa partida, em vez de começar outra.
+  - No topo da Partida online fica a situação da sala: o código e quantos convidados estão conectados, ou "A sala está fechada". Com a sala fechada, dá para ver e configurar os jogos, e o botão de começar dá lugar a **"Abrir sala online"**, que leva à [Sala online](modo-online.md); ao voltar, o jogo continua escolhido. Com a sala aberta, mas sem nenhum convidado conectado ou enquanto ela reconecta, a tela diz o que falta e o botão vira **"Ver sala online"**.
   - As duas seguem o T2 do [guia de interface](../../interface.md), com o botão de começar no rodapé fixo.
 - RF-10.15 **Abrir no último jogo:** a Partida offline e a online abrem com o último jogo começado na sessão, por qualquer uma das duas, já escolhido e com a configuração dele: a do preset, ou a última usada nos jogos que a guardam (ex.: IMP-01.9). Só escolher um jogo, sem começar, não conta. Se ele ainda está em andamento, a tela oferece "Continuar <jogo>".
   - Sem jogo começado, ou se o último não está naquela tela, a offline abre na Partida livre e a online, no primeiro jogo que dá para jogar. Também vale para um jogo escondido em Presets (RF-10.8), um preset excluído ou um jogo que pede mais jogadores (RF-10.13).
@@ -48,6 +48,7 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
 ## Regras confirmadas
 
 - 2026-12-24 (Yuiti, #353): a Partida offline e a online abrem no último jogo jogado na sessão (RF-10.15).
+- 2026-12-24 (Yuiti): a Partida offline só começa partidas offline, e a Partida online só partidas online (RF-10.14, RF-14.16).
 - 2026-12-24 (Yuiti): um ícone com legenda marca o que também tem versão online, na aba Ferramentas (RF-01.13) e na Partida offline (RF-10.14).
 - 2026-12-24 (Yuiti): a Nova partida se divide em Partida offline e Partida online (#321). Stop, Palavra proibida, Funções secretas e Meu top 5 saem da aba Jogar e entram nelas (RF-10.14).
 - 2026-12-24 (Yuiti): os jogos que pedem mais jogadores aparecem desabilitados, dizendo quantos faltam, em vez de sumir (RF-10.13).

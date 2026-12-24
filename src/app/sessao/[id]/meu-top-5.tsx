@@ -14,6 +14,7 @@ import { Notice } from '@/components/notice';
 import { Top5Clock, Top5Turn } from '@/components/online/top5-turn';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
+import { useRoomAction } from '@/components/room-action';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
@@ -40,13 +41,14 @@ import { useTop5EndOnline, useTop5Expiry, useTop5PersonOf } from '@/hooks/use-to
 export default function MeuTop5Screen() {
   const { id, matchId } = useLocalSearchParams<{ id: string; matchId?: string }>();
   const sessionId = Number(id);
+  const roomAction = useRoomAction(sessionId, true);
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: 'Meu top 5' }} />
       {matchId ? (
         <Partida key={matchId} sessionId={sessionId} matchId={Number(matchId)} />
       ) : (
-        <SetupScreen>
+        <SetupScreen footer={roomAction}>
           <Top5Setup
             sessionId={sessionId}
             onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}

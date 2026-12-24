@@ -5,6 +5,7 @@ import {
   comConectados,
   comJogadores,
   desligar,
+  faltaNaSala,
   entrou,
   escolhendo,
   jogadoresVinculados,
@@ -39,6 +40,19 @@ describe('lobby da sala online (RF-14.4 a RF-14.6)', () => {
     expect(situacao(lobby, 2)).toBe('conectado');
     expect(situacao(lobby, 1)).toBe('sem-aparelho');
     expect(escolhendo(lobby)).toBe(0);
+  });
+
+  it('uma partida online pede a sala conectada e um convidado nela (RF-14.16)', () => {
+    const ids = JOGADORES.map((p) => p.id);
+    const sala = { conexao: 'conectada', hostId: 1, lobby: LOBBY_VAZIO };
+    expect(faltaNaSala(null, ids)).toBe('sala');
+    expect(faltaNaSala({ ...sala, conexao: 'conectando' }, ids)).toBe('conexao');
+    expect(faltaNaSala(sala, ids)).toBe('convidado');
+    const lobby = vincular(entrou(LOBBY_VAZIO, 'a1'), 'a1', 2, JOGADORES);
+    expect(faltaNaSala({ ...sala, lobby }, ids)).toBeNull();
+    // Quem entrou e caiu não conta, nem quem saiu da sessão.
+    expect(faltaNaSala({ ...sala, lobby: saiu(lobby, 'a1') }, ids)).toBe('convidado');
+    expect(faltaNaSala({ ...sala, lobby }, [1, 3])).toBe('convidado');
   });
 
   it('o host não vincula um id repetido ou inexistente', () => {
