@@ -8,6 +8,7 @@ import {
   deleteRoleList,
   endRoles,
   markRoleSeen,
+  markRoleSeenOnline,
   roleGameQuery,
   roleListsQuery,
   saveRoleList,
@@ -53,6 +54,19 @@ describe('funções secretas no banco (RF-07)', () => {
     expect(state().config).toEqual(config);
   });
 
+  it('o aviso do aparelho só vale na própria distribuição (RF-07.8)', () => {
+    startRoles(db, sessionId, config, seededRandom(1));
+    const { deal, players } = state();
+    markRoleSeenOnline(db, sessionId, players[2].id, deal!);
+    expect(state()).toMatchObject({ seen: 1, seenIds: [players[2].id] });
+
+    endRoles(db, sessionId);
+    startRoles(db, sessionId, config, seededRandom(2));
+    expect(state().deal).toBe(deal! + 1);
+    markRoleSeenOnline(db, sessionId, players[2].id, deal!);
+    expect(state().seen).toBe(0);
+  });
+
   it('não grava em sessão encerrada (RF-01.5)', () => {
     archiveSession(db, sessionId);
     expect(() => startRoles(db, sessionId, config)).toThrow();
@@ -78,5 +92,13 @@ describe('funções secretas no banco (RF-07)', () => {
 
     file.tabelas.role_games[0].state = { ...state(), seen: 9 };
     expect(() => restoreBackup(restored, parseBackup(JSON.stringify(file)))).toThrow(/danificado/);
+    file.tabelas.role_games[0].state = { ...state(), seen: 2, seenIds: [1, 1] };
+    expect(() => restoreBackup(restored, parseBackup(JSON.stringify(file)))).toThrow(/danificado/);
+    // Cópia de um app anterior, sem a lista de quem viu.
+    const { seenIds: _seenIds, deal: _deal, ...old } = state();
+    file.tabelas.role_games[0].state = { ...old, seen: 1 };
+    expect(() =>
+      restoreBackup(createTestDatabase(), parseBackup(JSON.stringify(file))),
+    ).not.toThrow();
   });
 });

@@ -20,8 +20,15 @@ export type RolesState = {
   config: RolesConfig;
   /** Funções sorteadas, na ordem da sessão. Vazio = só a configuração, sem distribuição. */
   players: RolePlayer[];
-  /** Quantos jogadores, na ordem, já viram a própria função (RF-07.3). */
+  /** Quantos jogadores já viram a própria função (RF-07.3). */
   seen: number;
+  /**
+   * Quem já viu. Na sala online cada um vê quando quer (RF-07.8). Ausente em distribuições de um
+   * app anterior: são os `seen` primeiros.
+   */
+  seenIds?: number[];
+  /** Número da distribuição na sessão: um aviso atrasado de um aparelho não vale na seguinte. */
+  deal?: number;
   /** RF-07.6: as funções já foram mostradas para todos. */
   revealed: boolean;
 };
@@ -75,6 +82,7 @@ export function dealRoles(
   config: RolesConfig,
   players: readonly { id: number; name: string }[],
   random: Random,
+  deal = 1,
 ): RolesState {
   const clean = cleanRolesConfig(config);
   const pool = clean.roles.flatMap(({ name, count }) => Array<string>(count).fill(name));
@@ -84,6 +92,8 @@ export function dealRoles(
     config: clean,
     players: players.map(({ id, name }, i) => ({ id, name, role: drawn[i] })),
     seen: 0,
+    seenIds: [],
+    deal,
     revealed: false,
   };
 }
@@ -92,14 +102,29 @@ export function rolesDealt(state: RolesState | null | undefined): boolean {
   return !!state && state.players.length > 0;
 }
 
-/** RF-07.3: de quem é a vez de ver a função; `null` quando todos já viram. */
-export function nextToSee(state: RolesState): RolePlayer | null {
-  return state.players[state.seen] ?? null;
+function seenIdsOf(state: RolesState): number[] {
+  return state.seenIds ?? state.players.slice(0, state.seen).map(({ id }) => id);
 }
 
-/** O jogador viu e escondeu. Só vale para quem está na vez, então um toque repetido não conta. */
+/** Quem ainda não viu a própria função, na ordem da sessão. */
+export function pendingRoles(state: RolesState): RolePlayer[] {
+  const seen = seenIdsOf(state);
+  return state.players.filter(({ id }) => !seen.includes(id));
+}
+
+/**
+ * RF-07.3: quem recebe o celular para ver a função; `null` quando não falta ninguém. `skip` são os
+ * que veem no próprio aparelho (RF-07.8).
+ */
+export function nextToSee(state: RolesState, skip: readonly number[] = []): RolePlayer | null {
+  return pendingRoles(state).find(({ id }) => !skip.includes(id)) ?? null;
+}
+
+/** O jogador viu e escondeu. Um aviso repetido não conta. */
 export function markSeen(state: RolesState, playerId: number): RolesState {
-  return nextToSee(state)?.id === playerId ? { ...state, seen: state.seen + 1 } : state;
+  if (!pendingRoles(state).some(({ id }) => id === playerId)) return state;
+  const seenIds = [...seenIdsOf(state), playerId];
+  return { ...state, seenIds, seen: seenIds.length };
 }
 
 /** RF-07.6: mostra as funções de todos, só depois que cada um viu a sua. */
@@ -110,5 +135,5 @@ export function revealRoles(state: RolesState): RolesState {
 
 /** RF-07.7: tira a distribuição e guarda a configuração para a próxima. */
 export function clearRoles(state: RolesState): RolesState {
-  return { ...state, players: [], seen: 0, revealed: false };
+  return { ...state, players: [], seen: 0, seenIds: [], revealed: false };
 }
