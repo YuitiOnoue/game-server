@@ -60,7 +60,7 @@ A [seção de tecnologias do README](../../README.md#stack) lista as dependênci
 
 **Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
-**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma da prévia dos testes de ponta a ponta). A sala é um **Durable Object da Cloudflare** por código de sala, no mesmo Worker da versão web, via WebSocket, que repassa mensagens entre o host e os convidados (RF-14.7). Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
+**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma dos testes de ponta a ponta). A sala é um **Durable Object da Cloudflare** por código de sala, no mesmo Worker da versão web, via WebSocket, que repassa mensagens entre o host e os convidados (RF-14.7). Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
 
 ## 7. Roadmap em fases
 
@@ -75,7 +75,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
 | **6. Novos jogos** | Dicionário de palavras, histórico de partidas, Local secreto como preset do Impostor ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)), jogo Quem sou eu? ([quem-sou-eu.md](jogos/quem-sou-eu.md)) | Implementada (em validação) |
 | **7. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Em desenvolvimento |
-| **8. Modo online** | Sala online com QR code, segredos e votação do Impostor no aparelho de cada um e [Adivinhe a frase](jogos/adivinhe-a-frase.md) ([modo-online.md](funcionalidades/modo-online.md)) | Implementada (em validação) |
+| **8. Modo online** | Sala online com QR code, segredos e votação do Impostor no aparelho de cada um, [Adivinhe a frase](jogos/adivinhe-a-frase.md) e [campainha online](funcionalidades/campainha.md) ([modo-online.md](funcionalidades/modo-online.md)) | Implementada (em validação) |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
@@ -140,6 +140,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │                   "Por time" sem sorteio ──► "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para o contador"
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
    │  ├─ "Campainha" ──► [Campainha]
+   │  ├─ "Campainha online" (só com a sala online aberta) ──► [Campainha online]; se a sala fechar, "Sala online" ──► [Sala online]
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Deslize para a próxima palavra"
    │  │   "Escritas pelo grupo" ──► "Escrever palavras" ──► passar o celular e guardar as palavras de cada jogador ──► "Sortear palavra" ──► "Nova rodada de palavras" quando o banco esgotar
    │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")

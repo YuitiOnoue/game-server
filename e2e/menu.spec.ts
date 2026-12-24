@@ -78,4 +78,28 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await expect(visibleText(page, 'Nova sessão')).toBeVisible();
     await expect(visibleText(page, 'Sair da sessão?')).toHaveCount(0);
   });
+
+  test('dois toques seguidos na seta voltam só uma tela (RF-01.14)', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno']);
+    await openMenuTab(page, 'Ferramentas');
+    await page.getByRole('button', { name: 'Dados e moeda' }).click();
+    await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
+
+    // Os dois toques chegam antes de a tela sair, como num celular lento.
+    await page
+      .getByLabel(/back$/i)
+      .filter({ visible: true })
+      .evaluate((arrow: HTMLElement) => {
+        arrow.click();
+        arrow.click();
+      });
+    await expect(
+      page.getByRole('tab', { name: 'Ferramentas' }).filter({ visible: true }),
+    ).toBeVisible();
+    // Um segundo voltar indevido levaria à tela inicial logo em seguida.
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/sessao\/\d+$/);
+    await expect(visibleText(page, 'Nova sessão')).toHaveCount(0);
+  });
 });

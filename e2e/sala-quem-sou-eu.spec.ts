@@ -68,9 +68,24 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
     [caio, 'Caio', ['Ana: Batman', 'Bia: Shrek']],
   ] as const) {
     await expect(row(device, `${own}: escondido`)).toBeVisible();
+    // QSE-07.6: o dos outros só aparece enquanto a pessoa segura; o próprio, nunca.
+    for (const other of others) {
+      await expect(row(device, `${other.split(':')[0]}: personagem oculto`)).toBeVisible();
+      await expect(device.getByText(other.split(': ')[1], { exact: true })).toHaveCount(0);
+    }
+    await button(device, 'Segure para ver os personagens').hover();
+    await device.mouse.down();
     for (const other of others) await expect(row(device, other)).toBeVisible();
+    await expect(row(device, `${own}: escondido`)).toBeVisible();
+    await device.mouse.up();
+    for (const other of others) await expect(row(device, other)).toHaveCount(0);
   }
   await expect(bia.getByText('Shrek')).toHaveCount(0);
+  // Leitor de tela na web: só o clique, sem dedo, alterna.
+  await button(bia, 'Segure para ver os personagens').dispatchEvent('click');
+  await expect(row(bia, 'Ana: Batman')).toBeVisible();
+  await button(bia, 'Esconder os personagens').dispatchEvent('click');
+  await expect(row(bia, 'Ana: personagem oculto')).toBeVisible();
 
   // Recarregar mantém o jogo nos dois lados (RF-14.9).
   await bia.reload();
