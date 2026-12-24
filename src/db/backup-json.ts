@@ -284,6 +284,7 @@ const qseShape = shape({
   round: optional(int),
   times: optional(record(num)),
   guessedRounds: optional(record(int)),
+  showWritten: optional(bool),
 });
 
 const qseState: Check = (value) => {

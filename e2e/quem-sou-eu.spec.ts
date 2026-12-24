@@ -28,21 +28,27 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-02: cada um escreve o personagem do seguinte.
-  for (const [writer, target, character] of [
-    ['Ana', 'Bia', 'Shrek'],
-    ['Bia', 'Caio', 'Saci'],
-    ['Caio', 'Ana', 'Batman'],
-  ]) {
+  for (const [writer, target, character, escolhido] of [
+    ['Ana', 'Bia', 'Shrek', null],
+    ['Bia', 'Caio', 'Saci', null],
+    ['Caio', 'Ana', 'Batman', 'Bia: Shrek'],
+  ] as const) {
     await expect(
-      visibleText(page, `Escreva o personagem de ${target}. ${target}, não olhe!`),
+      visibleText(page, `Escolha quem ${target} vai ser. ${target}, não olhe!`),
     ).toBeVisible();
     await expect(page.getByRole('heading', { name: writer, exact: true })).toBeVisible();
     await expect(button(page, 'Encerrar')).toBeVisible();
     await swipe(page);
-    await page.getByLabel(`Personagem de ${target}`).fill(character);
+    const campo = page.getByLabel(`Quem ${target} vai ser?`);
+    // QSE-02.3: vê os já escolhidos sem segurar nada, com o próprio escondido.
+    await expect(page.getByLabel(`${writer}: escondido`)).toBeVisible();
+    if (escolhido) await expect(page.getByLabel(escolhido)).toBeVisible();
+    else await expect(page.getByText('Shrek')).toHaveCount(0);
+    await campo.fill(character);
     // Quem escreve em segredo não encerra: o ícone sai do topo.
     await expect(button(page, 'Encerrar')).toHaveCount(0);
     await button(page, 'Salvar personagem').click();
+    await expect(page.getByText('Já escolhidos')).toHaveCount(0);
   }
 
   // QSE-03: a mesa vê o personagem de cada um.
@@ -147,17 +153,34 @@ test('Quem sou eu? esconde o que está sendo escrito ao minimizar o app (QSE-02.
   await button(page, 'Começar Quem sou eu?').click();
 
   await swipe(page);
-  await page.getByLabel('Personagem de Bia').fill('Shrek');
+  await page.getByLabel('Quem Bia vai ser?').fill('Shrek');
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect(page.getByLabel('Personagem de Bia')).toHaveCount(0);
-  await expect(visibleText(page, 'Escreva o personagem de Bia. Bia, não olhe!')).toBeVisible();
+  await expect(page.getByLabel('Quem Bia vai ser?')).toHaveCount(0);
+  await expect(visibleText(page, 'Escolha quem Bia vai ser. Bia, não olhe!')).toBeVisible();
 
   // Deslizar de novo volta com o texto.
   await swipe(page);
-  await expect(page.getByLabel('Personagem de Bia')).toHaveValue('Shrek');
+  await expect(page.getByLabel('Quem Bia vai ser?')).toHaveValue('Shrek');
+});
+
+test('Quem sou eu? sem mostrar os personagens já escolhidos (QSE-02.3)', async ({ page }) => {
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
+  await openQse(page);
+  const opcao = page.getByRole('checkbox', { name: 'Mostrar os personagens já escolhidos' });
+  // Só faz sentido quando o grupo escreve.
+  await expect(opcao).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await expect(opcao).toBeChecked();
+  await opcao.click();
+  await button(page, 'Começar Quem sou eu?').click();
+
+  await swipe(page);
+  await expect(page.getByLabel('Quem Bia vai ser?')).toBeVisible();
+  await expect(page.getByText('Já escolhidos')).toHaveCount(0);
 });
 
 test('Quem sou eu? termina com 3 acertos, no fim da rodada, e desempata pelo tempo', async ({
