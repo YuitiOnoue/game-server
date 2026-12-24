@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { hasTemporaryDatabase } from '@/db/temporary-mode';
+import { hasTemporaryDatabase, releaseOldVersion } from '@/db/temporary-mode';
 import type { BrowserInfo } from '@/domain/web-install';
 
 /**
@@ -84,8 +84,9 @@ export function applyWebUpdate() {
     return;
   }
   if (waiting) {
+    const worker = waiting;
     updateRequested = true;
-    waiting.postMessage('atualizar');
+    void releaseOldVersion().then(() => worker.postMessage('atualizar'));
   }
 }
 

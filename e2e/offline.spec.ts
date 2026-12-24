@@ -1,4 +1,7 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+
+import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { createSession, leaveSession, REFUSE_OPFS, visibleText } from './helpers';
@@ -11,6 +14,8 @@ const WEB = 'http://localhost:8082/';
 // Cópia do dist/ (playwright.config.ts): alterar o original reinicia o Wrangler no meio dos outros testes.
 const SW = 'node_modules/.cache/e2e-offline/sw.js';
 
+const DIST = dirname(SW);
+
 // Os testes mexem no mesmo sw.js: um de cada vez.
 test.describe.configure({ mode: 'serial' });
 
@@ -21,12 +26,43 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
   // O WebKit do Playwright ainda não roda o banco de forma estável (versao-web.md, itens em aberto).
   test.skip(({ browserName }) => browserName !== 'chromium', 'Só no Chromium');
 
-  async function openWeb(page: import('@playwright/test').Page) {
+  async function openWeb(page: Page) {
     await page.goto(WEB);
     await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
     // Espera o service worker terminar de guardar os arquivos.
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   }
+
+  /** Reabre a página com o OPFS recusado, com dados só na memória (RF-15.13). */
+  async function openTemporary(page: Page) {
+    await openWeb(page);
+    // A próxima visita já é controlada pelo service worker. Simula a recusa de OPFS
+    // no script do SQLite dentro do cache, que é de onde essa visita carrega o worker.
+    await page.evaluate(async (refuse) => {
+      const [cacheName] = await caches.keys();
+      const cache = await caches.open(cacheName);
+      const worker = (await cache.keys()).find(({ url }) => /\/worker-[\da-f]+\.js$/.test(url));
+      if (!worker) throw new Error('Worker do SQLite ausente do cache.');
+      const original = await cache.match(worker);
+      await cache.put(
+        worker,
+        new Response(refuse + (await original!.text()), { headers: original!.headers }),
+      );
+    }, REFUSE_OPFS);
+    await page.reload();
+    await expect(page.getByText(/não deixou abrir os dados salvos/)).toBeVisible();
+  }
+
+  /** Simula um build novo: o service worker muda e o navegador baixa a versão nova. */
+  async function publish(page: Page, original: string, suffix: string, removedFile?: string) {
+    const next = original.replace(/const VERSION = "([^"]+)"/, `const VERSION = "$1-${suffix}"`);
+    writeFileSync(SW, removedFile ? next.replace(`"${removedFile}",`, '') : next);
+    await page.evaluate(() =>
+      navigator.serviceWorker.getRegistration().then((registration) => registration?.update()),
+    );
+  }
+
+  const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 
   test('tem manifesto com nome e ícones para instalar', async ({ page }) => {
     await openWeb(page);
@@ -60,11 +96,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
 
     const original = readFileSync(SW, 'utf8');
     try {
-      // Simula um build novo: o service worker muda e o navegador baixa a versão nova.
-      writeFileSync(SW, original.replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-nova"'));
-      await page.evaluate(() =>
-        navigator.serviceWorker.getRegistration().then((registration) => registration?.update()),
-      );
+      await publish(page, original, 'nova');
       await expect(page.getByText('Nova versão disponível.')).toBeVisible({ timeout: 30_000 });
       await Promise.all([
         page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
@@ -74,9 +106,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       await expect(page.getByText('Nova versão disponível.')).toHaveCount(0);
       await page.getByRole('button', { name: 'Retomar sessão' }).click();
       await expect(visibleText(page, 'Mesa antes da atualização')).toBeVisible();
-      const caches = await page.evaluate(() => window.caches.keys());
-      expect(caches).toHaveLength(1);
-      expect(caches[0]).toMatch(/-nova$/);
+      expect(await cacheNames(page)).toEqual([expect.stringMatching(/-nova$/)]);
     } finally {
       writeFileSync(SW, original);
     }
@@ -86,39 +116,18 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
     page,
     context,
   }) => {
-    await openWeb(page);
-    // A próxima visita já é controlada pelo service worker. Simula a recusa de OPFS
-    // no script do SQLite dentro do cache, que é de onde essa visita carrega o worker.
-    await page.evaluate(async (refuse) => {
-      const [cacheName] = await caches.keys();
-      const cache = await caches.open(cacheName);
-      const worker = (await cache.keys()).find(({ url }) => /\/worker-[\da-f]+\.js$/.test(url));
-      if (!worker) throw new Error('Worker do SQLite ausente do cache.');
-      const original = await cache.match(worker);
-      await cache.put(
-        worker,
-        new Response(refuse + (await original!.text()), { headers: original!.headers }),
-      );
-    }, REFUSE_OPFS);
-    await page.reload();
-    await expect(page.getByText(/não deixou abrir os dados salvos/)).toBeVisible();
+    await openTemporary(page);
     await createSession(page, 'Mesa temporária', ['Ana']);
     await leaveSession(page);
 
     const original = readFileSync(SW, 'utf8');
     const oldBackupChunk = original.match(/"([^"]*\/copia-de-seguranca-[a-f0-9]+\.js)"/)?.[1];
     if (!oldBackupChunk) throw new Error('Tela de cópia de segurança ausente do build.');
+    const oldFile = join(DIST, oldBackupChunk);
     try {
-      // Uma nova versão pode trocar o JS da tela de cópia e remover o arquivo anterior do cache.
-      writeFileSync(
-        SW,
-        original
-          .replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-outra-aba"')
-          .replace(`"${oldBackupChunk}",`, ''),
-      );
-      await page.evaluate(() =>
-        navigator.serviceWorker.getRegistration().then((registration) => registration?.update()),
-      );
+      // Uma nova versão pode trocar o JS da tela de cópia; o arquivo anterior sai do endereço.
+      renameSync(oldFile, `${oldFile}.fora`);
+      await publish(page, original, 'outra-aba', oldBackupChunk);
       const update = page.getByRole('button', { name: 'Atualizar', exact: true });
       await update.click({ timeout: 30_000 });
       const dialog = page.getByRole('alert', { name: 'Atualizar o app?' });
@@ -136,18 +145,18 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
         registration?.waiting?.postMessage('atualizar');
         await activated;
       });
+      // A limpeza dos caches só termina quando a versão nova fica ativa.
+      await expect
+        .poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state))
+        .toBe('activated');
       await expect(update).toBeVisible();
       await expect(page.getByRole('button', { name: 'Retomar sessão' })).toBeVisible();
-      await expect
-        .poll(() =>
-          page.evaluate(
-            async (path) => Boolean(await caches.match(new URL(path, location.origin))),
-            oldBackupChunk,
-          ),
-        )
-        .toBe(false);
-
       await context.setOffline(true);
+      // A tela ainda não tinha sido aberta, e só a versão anterior tem o arquivo dela (RF-15.8).
+      await page.getByRole('button', { name: 'Cópia de segurança', exact: true }).click();
+      await expect(page.getByRole('button', { name: 'Exportar', exact: true })).toBeVisible();
+      await page.goBack();
+
       await update.click();
       const downloadEvent = page.waitForEvent('download');
       await dialog.getByRole('button', { name: 'Exportar cópia de segurança' }).click();
@@ -162,6 +171,35 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       ]);
       await expect(page.getByText('Nova sessão')).toBeVisible();
       await expect(page.getByRole('button', { name: 'Retomar sessão' })).toHaveCount(0);
+
+      // Sem a aba temporária, a atualização seguinte apaga os arquivos que tinham ficado.
+      expect(await cacheNames(page)).toHaveLength(2);
+      await publish(page, original, 'seguinte', oldBackupChunk);
+      await update.click({ timeout: 30_000 });
+      await expect
+        .poll(() => cacheNames(page).catch(() => []))
+        .toEqual([expect.stringMatching(/-seguinte$/)]);
+      await expect(page.getByText('Nova sessão')).toBeVisible();
+    } finally {
+      writeFileSync(SW, original);
+      if (existsSync(`${oldFile}.fora`)) renameSync(`${oldFile}.fora`, oldFile);
+    }
+  });
+
+  test('atualizar pela própria aba temporária não guarda a versão anterior (RF-15.8)', async ({
+    page,
+  }) => {
+    await openTemporary(page);
+    const original = readFileSync(SW, 'utf8');
+    try {
+      await publish(page, original, 'propria-aba');
+      await page.getByRole('button', { name: 'Atualizar', exact: true }).click({ timeout: 30_000 });
+      await Promise.all([
+        page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
+        page.getByRole('button', { name: 'Atualizar e apagar' }).click(),
+      ]);
+      await expect(page.getByText('Nova sessão')).toBeVisible();
+      expect(await cacheNames(page)).toEqual([expect.stringMatching(/-propria-aba$/)]);
     } finally {
       writeFileSync(SW, original);
     }
