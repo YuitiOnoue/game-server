@@ -71,6 +71,7 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
       'Local secreto',
       'Impostor',
       'Quem sou eu?',
+      'Stop',
       'Palavra proibida',
       'Funções secretas',
     ]) {

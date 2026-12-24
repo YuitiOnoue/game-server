@@ -3,7 +3,7 @@
  */
 import { seededRandom } from '../../domain/random';
 import { totals } from '../../domain/scoring';
-import { DEFAULT_STOP_CONFIG } from '../../domain/stop';
+import { DEFAULT_STOP_CONFIG, stopMoment } from '../../domain/stop';
 import { isValidBackupJson } from '../backup-json';
 import { loadHistory } from '../history-repository';
 import { applyMatchAction, matchByIdQuery } from '../matches-repository';
@@ -11,12 +11,17 @@ import { createSession, sessionPlayersQuery } from '../sessions-repository';
 import {
   closeLetterRound,
   drawLetter,
+  expireLetter,
   goToCategory,
   lastStopConfig,
+  lastStopOneDevice,
   markAnswer,
+  saveAnswers,
   saveLetterTime,
   startScoring,
   startStop,
+  stopFromDevice,
+  undoStop,
 } from '../stop-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -75,5 +80,35 @@ describe('Stop no banco (STP)', () => {
     expect(matchByIdQuery(db, matchId).get()!.status).toBe('finished');
     expect(valid()).toBe(true);
     expect(loadHistory(db, sessionId)[0]).toMatchObject({ game: 'Stop', result: 'Ana venceu' });
+  });
+
+  it('rodada online: respostas, "Stop!" e desfazer passam pelo banco (STP-05)', () => {
+    expect(lastStopOneDevice(db, sessionId)).toBe(true);
+    const matchId = startStop(db, sessionId, ids, config)!;
+    expect(lastStopOneDevice(db, sessionId)).toBe(false);
+    drawLetter(db, matchId, seededRandom(1), { now: 0 });
+    const { letter, endsAt } = state(matchId).stop!.round!;
+    const moment = stopMoment(matchId, state(matchId));
+    const valid = () => isValidBackupJson('matches', 'state', state(matchId));
+    saveAnswers(db, matchId, moment, ids[0], [`${letter}a`, ''], false);
+    saveAnswers(db, matchId, 'outra', ids[0], ['x', 'x'], false);
+    expect(state(matchId).stop!.round!.answers).toEqual({ [ids[0]]: [`${letter}a`, ''] });
+    expect(valid()).toBe(true);
+
+    applyMatchAction(db, matchId, { type: 'finish' });
+    undoStop(db, matchId, 1_000);
+    expect(state(matchId).stop!.round!.endsAt).toBe(endsAt! + 1_000);
+    expireLetter(db, matchId, moment, ids, 2_000);
+    expect(state(matchId).stop!.round!.phase).toBe('writing');
+
+    stopFromDevice(db, matchId, moment, ids[1], [`${letter}b`, `${letter}c`], ids);
+    expect(state(matchId).stop!.round).toMatchObject({ pending: [ids[0]], stoppedBy: ids[1] });
+    expect(valid()).toBe(true);
+    saveAnswers(db, matchId, moment, ids[0], [`${letter}a`, ''], true);
+    closeLetterRound(db, matchId);
+    expect(totals(state(matchId).score)).toEqual({ [`p:${ids[0]}`]: 10, [`p:${ids[1]}`]: 20 });
+
+    startStop(db, sessionId, ids, config, true);
+    expect(lastStopOneDevice(db, sessionId)).toBe(true);
   });
 });

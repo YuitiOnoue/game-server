@@ -43,9 +43,12 @@ const DEFAULT_ROUND_COUNT = DEFAULT_STOP_CONFIG.rounds ?? 5;
 /** STP-01: categorias, tempo, rodadas e letras. */
 export function StopSetup({
   sessionId,
+  oneDevice,
   onStarted,
 }: {
   sessionId: number;
+  /** Partida offline: o jogo fica só neste celular, mesmo com a sala aberta (RF-14.16). */
+  oneDevice: boolean;
   onStarted: (matchId: number) => void;
 }) {
   const db = useDatabase();
@@ -98,6 +101,7 @@ export function StopSetup({
       sessionId,
       players.map((p) => p.id),
       config,
+      oneDevice,
     );
     if (matchId === null) {
       setErro('Já há uma partida de Stop em andamento. Continue pelo menu.');
@@ -109,8 +113,9 @@ export function StopSetup({
   return (
     <>
       <ThemedText>
-        O app sorteia uma letra e cada um escreve no papel uma palavra por categoria. Quem termina
-        primeiro grita Stop!
+        {oneDevice
+          ? 'O app sorteia uma letra e cada um escreve no papel uma palavra por categoria. Quem termina primeiro grita Stop!'
+          : 'O app sorteia uma letra e cada um escreve no próprio celular uma palavra por categoria. Quem termina primeiro toca em Stop!'}
       </ThemedText>
       {!enough && <Notice text={`O Stop precisa de pelo menos ${MIN_STOP_PLAYERS} jogadores.`} />}
 

@@ -55,6 +55,13 @@ export function momentoDaTela(tela: TelaConvidado | null): string | null {
       return tela.enviadas || tela.momento === undefined
         ? null
         : [tela.tela, tela.momento, tela.tentativa].join(':');
+    case 'stop': {
+      // Guarda o "Stop!" e as respostas finais; o rascunho vai direto (STP-05.2).
+      const { tipo } = tela.fase;
+      return tipo === 'escrever' || tipo === 'entregar'
+        ? [tela.tela, tela.momento, tipo].join(':')
+        : null;
+    }
     case 'funcoes-secretas':
       return tela.fase.tipo === 'ver' && !tela.fase.visto
         ? [tela.tela, tela.distribuicao].join(':')
@@ -86,6 +93,7 @@ export function continuaSemHost(tela: TelaConvidado): boolean {
     tela.tela.startsWith('adivinhe-a-frase') ||
     tela.tela === 'meu-top-5' ||
     tela.tela.startsWith('palavra-proibida') ||
+    tela.tela === 'stop' ||
     tela.tela === 'palavras' ||
     tela.tela === 'palavras-escrever' ||
     tela.tela === 'quem-sou-eu' ||

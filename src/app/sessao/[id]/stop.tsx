@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -7,8 +7,17 @@ import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
+import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
+import { useTurnAlert } from '@/components/online/proibida-turn';
+import {
+  quemParou,
+  respostaTexto,
+  resultadoStop,
+  StopCampos,
+  StopPlacar,
+} from '@/components/online/stop-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -28,26 +37,39 @@ import {
   closeLetterRound,
   drawLetter,
   goToCategory,
+  lastStopOneDevice,
   markAnswer,
+  saveAnswers,
   saveLetterTime,
   startScoring,
+  undoStop,
 } from '@/db/stop-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { competitorLabel, joinNames, type MatchState, undoLabel } from '@/domain/match';
-import { matchPlacement, ordinal } from '@/domain/placement';
-import { currentRoundNumber, totals } from '@/domain/scoring';
+import { competitorLabel, type MatchState, undoLabel } from '@/domain/match';
+import { respostaConferida } from '@/domain/online/stop';
+import { matchPlacement } from '@/domain/placement';
+import { currentRoundNumber } from '@/domain/scoring';
 import {
   asksForAnotherStopRound,
   isFinalStopRound,
   STOP_MARKS,
+  stopMark,
+  stopMoment,
   stopPlayers,
   stopRoundPoints,
   type StopGame,
   type StopMark,
   type StopRound,
 } from '@/domain/stop';
+import { useOnLeave } from '@/hooks/use-app-lifecycle';
 import { usePlayerColors, type PlayerColorMap } from '@/hooks/use-player-colors';
 import { useScoreColors } from '@/hooks/use-score-colors';
+import {
+  aparelhosDoStop,
+  useStopExpiry,
+  useStopFimOnline,
+  useStopSala,
+} from '@/hooks/use-stop-online';
 import { useTheme } from '@/hooks/use-theme';
 
 /** STP-02.4: a mesa toda precisa perceber o fim do tempo. */
@@ -57,6 +79,7 @@ const pointsText = (points: number) => `${points} ${points === 1 ? 'ponto' : 'po
 
 /** Stop (docs/requisitos/jogos/stop.md): configurar, sortear a letra, escrever e conferir. */
 export default function StopScreen() {
+  const db = useDatabase();
   const { id, matchId } = useLocalSearchParams<{ id: string; matchId?: string }>();
   const sessionId = Number(id);
   return (
@@ -66,7 +89,9 @@ export default function StopScreen() {
         <Partida key={matchId} sessionId={sessionId} matchId={Number(matchId)} />
       ) : (
         <SetupScreen>
+          {/* "Jogar de novo" mantém a Partida offline ou online (RF-14.16). */}
           <StopSetup
+            oneDevice={lastStopOneDevice(db, sessionId)}
             sessionId={sessionId}
             onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}
           />
@@ -83,6 +108,8 @@ type FaseProps = {
   game: StopGame;
   names: Record<number, string>;
   colors: PlayerColorMap;
+  /** Host da sala do jogo; `null` com tudo num celular só. */
+  hostId: number | null;
 };
 
 function Partida({ sessionId, matchId }: { sessionId: number; matchId: number }) {
@@ -97,17 +124,23 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   // O tempo corre sozinho ao sortear a letra; ao reabrir a tela, volta parado (STP-02.4).
   const [drawn, setDrawn] = useState(false);
 
-  const state = row?.state;
+  const state = row?.sessionId === sessionId ? row.state : undefined;
   const game = state?.stop;
-  if (!row || row.sessionId !== sessionId || !state || !game) {
+  const sala = useStopSala(sessionId, !!game?.oneDevice);
+  useStopExpiry(db, sessionId, matchId, state);
+  // STP-05.4: na rodada online, o aviso toca em todos os aparelhos quando a escrita acaba.
+  const online = state?.status === 'playing' && game?.round?.answers ? game.round : null;
+  useTurnAlert(online?.phase === 'writing', online?.phase === 'scoring');
+  if (!state || !game) {
     return <NotFound message="Partida não encontrada." />;
   }
   const names: Record<number, string> = { ...state.departed };
   for (const p of players) names[p.id] = p.name;
-  const props = { sessionId, matchId, state, game, names, colors };
+  const hostId = sala?.hostId ?? null;
+  const props = { sessionId, matchId, state, game, names, colors, hostId };
   const sortear = () => {
     setDrawn(true);
-    drawLetter(db, matchId);
+    drawLetter(db, matchId, Math.random, sala ? { now: Date.now() } : undefined);
   };
 
   return (
@@ -118,6 +151,13 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
         <Fim {...props} onUndo={() => setDrawn(false)} />
       ) : !game.round ? (
         <Sortear {...props} onDraw={sortear} />
+      ) : game.round.phase === 'writing' && game.round.answers ? (
+        <EscreverOnline
+          key={stopMoment(matchId, state)}
+          {...props}
+          round={game.round}
+          onDraw={sortear}
+        />
       ) : game.round.phase === 'writing' ? (
         <Escrever {...props} round={game.round} autoStart={drawn} onDraw={sortear} />
       ) : (
@@ -128,31 +168,19 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
 }
 
 function Placar({ state, names, colors }: FaseProps) {
-  const theme = useTheme();
   const scoreColors = useScoreColors(colors, state.score.competitors);
   const finished = state.status === 'finished';
   const showPosition = finished && !state.result?.stopped;
-  const sums = totals(state.score);
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold">
-        {showPosition ? 'Colocação final' : finished ? 'Placar ao encerrar' : 'Placar'}
-      </ThemedText>
-      {matchPlacement(state).map(({ key, position, departed }) => {
-        const name = `${showPosition ? `${ordinal(position)} ` : ''}${competitorLabel(key, names)}${departed ? ' (saiu)' : ''}`;
-        return (
-          <View
-            key={key}
-            accessible
-            accessibilityLabel={`${name}: ${pointsText(sums[key])}`}
-            style={styles.linha}>
-            <PlayerColorMark color={scoreColors[key]} />
-            <ThemedText style={styles.flex}>{name}</ThemedText>
-            <ThemedText type="subtitle">{sums[key]}</ThemedText>
-          </View>
-        );
-      })}
-    </View>
+    <StopPlacar
+      titulo={showPosition ? 'Colocação final' : finished ? 'Placar ao encerrar' : 'Placar'}
+      linhas={matchPlacement(state).map(({ key, position, departed, total }) => ({
+        nome: `${competitorLabel(key, names)}${departed ? ' (saiu)' : ''}`,
+        cor: scoreColors[key],
+        pontos: total,
+        ...(showPosition && { posicao: position }),
+      }))}
+    />
   );
 }
 
@@ -177,7 +205,7 @@ function Topo({ sessionId, matchId, state }: FaseProps) {
         label={desfazer}
         onConfirm={() => {
           setConfirmar(null);
-          applyMatchAction(db, matchId, { type: 'undo' });
+          undoStop(db, matchId);
         }}
         onCancel={() => setConfirmar(null)}
       />
@@ -209,7 +237,7 @@ const rodada = (state: MatchState, game: StopGame) =>
 
 /** STP-02.1 e STP-01.7: entre as rodadas, o placar e o sorteio da letra ou "Mais uma rodada?". */
 function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
-  const { matchId, state, game } = props;
+  const { matchId, state, game, hostId } = props;
   const db = useDatabase();
   const asks = asksForAnotherStopRound(state);
   return (
@@ -222,7 +250,7 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
         <ThemedText>
           {asks
             ? `Se continuar, a letra sai na hora${game.config.seconds === null ? '.' : ' e o tempo já começa.'}`
-            : `Cada um prepara no papel: ${game.config.categories.join(', ')}. O tempo começa com a letra.`}
+            : `${hostId === null ? 'Cada um prepara no papel' : 'Cada um escreve no próprio celular'}: ${game.config.categories.join(', ')}. O tempo começa com a letra.`}
         </ThemedText>
         <Placar {...props} />
         {game.used.length > 0 && (
@@ -307,14 +335,82 @@ function Escrever({
   );
 }
 
+/** STP-05.2: o host escreve no próprio celular, como os convidados. Sem sala, só vê a letra. */
+function EscreverOnline({
+  round,
+  onDraw,
+  ...props
+}: FaseProps & { round: StopRound; onDraw: () => void }) {
+  const { sessionId, matchId, state, game, hostId } = props;
+  const db = useDatabase();
+  const { categories } = game.config;
+  const escreve = hostId !== null && stopPlayers(state).includes(hostId);
+  const momento = stopMoment(matchId, state);
+  const [respostas, setRespostas] = useState(
+    () => (hostId !== null && round.answers?.[hostId]) || categories.map(() => ''),
+  );
+  const [restanteMs] = useState(() =>
+    round.endsAt == null ? null : Math.max(0, round.endsAt - Date.now()),
+  );
+  const guardar = () => {
+    if (escreve) saveAnswers(db, matchId, momento, hostId, respostas, true);
+  };
+  // Ao sair da tela ou quando alguém toca em "Stop!", valem as respostas que estão aqui.
+  useOnLeave(guardar);
+  return (
+    <KeyboardAvoidingScreen>
+      <Topo {...props} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <StopCampos
+          letra={round.letter}
+          legenda={rodada(state, game)}
+          categorias={escreve ? categories : []}
+          respostas={respostas}
+          mudar={setRespostas}
+          guardar={guardar}
+          restanteMs={restanteMs}
+        />
+        {!escreve && <ThemedText style={styles.center}>{categories.join(' · ')}</ThemedText>}
+        <PrimaryButton
+          label="Sortear outra letra"
+          icon={ACTION_ICONS.repetir}
+          variant="secondary"
+          size="medium"
+          onPress={onDraw}
+        />
+      </ScrollView>
+      <ScreenFooter>
+        <PrimaryButton
+          label="Stop!"
+          icon="hand-back-left-outline"
+          onPress={() =>
+            startScoring(
+              db,
+              matchId,
+              hostId === null ? undefined : { devices: aparelhosDoStop(sessionId), by: hostId },
+            )
+          }
+        />
+      </ScreenFooter>
+    </KeyboardAvoidingScreen>
+  );
+}
+
 /** STP-03: uma categoria por vez, com os pontos de cada jogador. */
 function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
-  const { matchId, state, game, names, colors } = props;
+  const { matchId, state, game, names, colors, hostId } = props;
   const db = useDatabase();
   const theme = useTheme();
   const index = round.category;
   const { categories } = game.config;
   const last = index === categories.length - 1;
+  // O host tocou em "Voltar" antes do "Stop!": valem as respostas que ele já tinha guardado.
+  const falta = hostId !== null && !!round.pending?.includes(hostId);
+  useEffect(() => {
+    if (!falta || hostId === null) return;
+    const respostas = round.answers?.[hostId] ?? round.marks.map(() => '');
+    saveAnswers(db, matchId, stopMoment(matchId, state), hostId, respostas, true);
+  }, [db, falta, hostId, matchId, round, state]);
   return (
     <>
       <Topo {...props} />
@@ -327,7 +423,12 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           10 para resposta única, 5 para repetida e 0 para vazia ou errada.
+          {round.answers &&
+            ' O app sugere os pontos do que foi escrito nos celulares; corrija aqui.'}
         </ThemedText>
+        {round.stoppedBy !== undefined && (
+          <Notice text={quemParou(round.stoppedBy === null ? null : names[round.stoppedBy])} />
+        )}
         {stopPlayers(state).map((id) => (
           <View key={id} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <View style={styles.linha}>
@@ -339,6 +440,9 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
                 {stopRoundPoints(round, id)} na rodada
               </ThemedText>
             </View>
+            {round.answers && (
+              <ThemedText>{respostaTexto(respostaConferida(state, id))}</ThemedText>
+            )}
             <SegmentedControl<StopMark>
               accessibilityLabel={`Pontos de ${names[id]}`}
               options={STOP_MARKS.map((mark) => ({
@@ -346,7 +450,7 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
                 label: String(mark),
                 accessibilityLabel: `${names[id]}: ${pointsText(mark)}`,
               }))}
-              value={round.marks[index]?.[id] ?? 0}
+              value={stopMark(round, index, id)}
               onChange={(mark) => markAnswer(db, matchId, index, id, mark)}
             />
           </View>
@@ -385,6 +489,7 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
   const { sessionId, matchId, state, names } = props;
   const db = useDatabase();
   const [conflito, setConflito] = useState<number | null>(null);
+  useStopFimOnline(sessionId, matchId, state);
   const winners = (state.result?.winners ?? []).map((key) => competitorLabel(key, names));
   const abrir = (params: { matchId?: string }) =>
     router.replace({
@@ -394,7 +499,7 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
   const desfazer = () => {
     try {
       onUndo();
-      applyMatchAction(db, matchId, { type: 'undo' });
+      undoStop(db, matchId);
     } catch (error) {
       if (!(error instanceof MatchReopenConflict)) throw error;
       setConflito(error.activeMatchId);
@@ -409,16 +514,7 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
         consult={scoreTimeline(sessionId, matchId)}
       />
       <ScrollView contentContainerStyle={styles.content}>
-        <Notice
-          tone="success"
-          text={
-            winners.length === 0
-              ? 'Sem vencedor'
-              : state.result?.draw
-                ? `Empate: ${joinNames(winners)}`
-                : `${winners[0]} venceu!`
-          }
-        />
+        <Notice tone="success" text={resultadoStop(winners, state.result?.draw === true)} />
         <Placar {...props} />
       </ScrollView>
       <ScreenFooter>

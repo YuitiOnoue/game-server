@@ -29,6 +29,7 @@ import {
   type TelaPalavrasEspera,
 } from './palavras';
 import { lerTelaQse, type TelaQse } from './quem-sou-eu';
+import { lerTelaStop, type TelaStop } from './stop';
 import { lerTelaFuncoes, type TelaFuncoes } from './funcoes-secretas';
 
 /** Jogador da sessão, como o host conhece. */
@@ -73,6 +74,7 @@ export type TelaConvidado =
   | TelaPalavrasEscrever
   | TelaProibida
   | TelaProibidaEscrever
+  | TelaStop
   | TelaQse
   | TelaFuncoes;
 
@@ -284,6 +286,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (d.tela === 'quem-sou-eu') return lerTelaQse(d);
   if (d.tela === 'palavra-proibida') return lerTelaProibida(d);
   if (d.tela === 'palavra-proibida-escrever') return lerTelaProibidaEscrever(d);
+  if (d.tela === 'stop') return lerTelaStop(d);
   if (d.tela === 'funcoes-secretas') return lerTelaFuncoes(d);
   if (typeof d.tela === 'string' && d.tela.startsWith('palavras')) return lerTelaPalavras(d);
   if (d.tela === 'nome' || d.tela === 'escolher') {
