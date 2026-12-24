@@ -44,6 +44,11 @@ import {
 import { ImpostorConfigFields } from './config-fields';
 import { openImpostorGame } from './navigation';
 
+/** Mesma configuração, sem contar o mestre nem o modo (offline ou online). */
+const sameSettings = (a: ImpostorConfig, b: ImpostorConfig) =>
+  JSON.stringify(normalizePresetImpostorConfig(a)) ===
+  JSON.stringify(normalizePresetImpostorConfig(b));
+
 /**
  * Configuração do Impostor (IMP-01) dentro da Partida offline ou online (IMP-01.8), com o botão que começa
  * a partida. Vem preenchida com a última usada (IMP-01.9), ou com a de um preset do Impostor
@@ -52,6 +57,7 @@ import { openImpostorGame } from './navigation';
 export function ImpostorSetup({
   sessionId,
   preset,
+  repeat,
   startLabel = 'Começar Impostor',
   onSaveToPreset,
   notice,
@@ -61,6 +67,8 @@ export function ImpostorSetup({
   /** Partida offline: fica só neste celular, mesmo com a sala aberta (RF-14.16). */
   oneDevice: boolean;
   preset?: ImpostorPresetConfig;
+  /** IMP-01.13: configuração da partida que acabou, no "Jogar de novo". */
+  repeat?: ImpostorConfig;
   startLabel?: string;
   /** RF-10.11: "Salvar no preset", que só aparece se a configuração mudou. */
   onSaveToPreset?: (config: ImpostorPresetConfig) => void;
@@ -78,13 +86,14 @@ export function ImpostorSetup({
   const fromPreset = (saved: ImpostorConfig) =>
     preset ? normalizeConfig({ ...saved, ...preset }, playerIds) : saved;
   const [config, setConfig] = useState<ImpostorConfig>(() =>
-    fromPreset(loadImpostorConfig(db, sessionId)),
+    repeat ? normalizeConfig(repeat, playerIds) : fromPreset(loadImpostorConfig(db, sessionId)),
+  );
+  // Repetir uma partida que veio de um preset também não troca a última usada (IMP-01.9).
+  const [repeatsPreset] = useState(
+    () => !!repeat && !sameSettings(repeat, loadImpostorConfig(db, sessionId)),
   );
   // RF-10.11: compara com o preset como ele chega à tela (sem contar o mestre).
-  const presetChanged =
-    !!preset &&
-    JSON.stringify(normalizePresetImpostorConfig(config)) !==
-      JSON.stringify(normalizePresetImpostorConfig(fromPreset(config)));
+  const presetChanged = !!preset && !sameSettings(config, fromPreset(config));
   const update = (patch: Partial<ImpostorConfig>) => setConfig((c) => ({ ...c, ...patch }));
 
   const participants = participantsOf(playerIds, config).length;
@@ -112,7 +121,7 @@ export function ImpostorSetup({
       dictionaryCategory: category,
       oneDevice: oneDevice || undefined,
     };
-    if (preset) saveNextImpostorConfig(db, sessionId, chosen);
+    if (preset || repeatsPreset) saveNextImpostorConfig(db, sessionId, chosen);
     else saveImpostorConfig(db, sessionId, chosen);
     const params = { id: String(sessionId) };
     const openGame = (gameId: number) => openImpostorGame(sessionId, gameId);

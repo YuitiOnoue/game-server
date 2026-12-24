@@ -18,6 +18,7 @@ import { StopSetup } from '@/components/stop-setup';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { UndoDialog } from '@/components/undo-dialog';
+import { UndoHeader } from '@/components/undo-header';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
@@ -381,7 +382,12 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
   };
   return (
     <>
-      <GameHeader consult={scoreTimeline(sessionId, matchId)} />
+      <UndoHeader
+        label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
+        disabled={!state.undo}
+        onUndo={desfazer}
+        consult={scoreTimeline(sessionId, matchId)}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <Notice
           tone="success"
@@ -396,25 +402,13 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
         <Placar {...props} />
       </ScrollView>
       <ScreenFooter>
-        <View style={styles.row}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!state.undo}
-            onPress={desfazer}
-          />
-          <PrimaryButton
-            label="Voltar ao menu"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.voltarAoMenu}
-            style={styles.flex}
-            onPress={() => router.back()}
-          />
-        </View>
+        <PrimaryButton
+          label="Voltar ao menu"
+          variant="secondary"
+          size="medium"
+          icon={ACTION_ICONS.voltarAoMenu}
+          onPress={() => router.back()}
+        />
         <PrimaryButton
           label="Jogar de novo"
           icon={ACTION_ICONS.repetir}
@@ -462,10 +456,6 @@ const styles = StyleSheet.create({
   linha: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
     gap: Spacing.two,
   },
   flex: {

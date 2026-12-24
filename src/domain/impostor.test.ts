@@ -520,6 +520,10 @@ describe('desfazer (IMP-06.4)', () => {
     expect(undoLabel(applyVote(round, 2, rnd))).toBe('Desfazer eliminação');
     const guess = applyVote(round, 3, rnd);
     expect(undoLabel(answerGuess(guess, false, rnd))).toBe('Desfazer resposta do palpite');
+    const risked = guessDuringRound(round, 3, true, rnd);
+    expect(risked.ok && undoLabel(risked.game)).toBe('Desfazer resposta do palpite');
+    const dynamic = { ...round, config: { ...round.config, length: 'dynamic' as const } };
+    expect(undoLabel(endByGroup(applyVote(dynamic, null, rnd)))).toBe('Desfazer fim da partida');
   });
 
   it('só um nível', () => {
