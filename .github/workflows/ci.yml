@@ -123,9 +123,9 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps ${{ matrix.project }}
-      - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps ${{ matrix.project }}
+        run: npx playwright install ${{ matrix.project }}
+      - name: Bibliotecas do sistema para o navegador
+        run: scripts/playwright-deps.sh ${{ matrix.project }}
       - run: npm run test:e2e -- --project=${{ matrix.project }}
         env:
           CI: 'true'
