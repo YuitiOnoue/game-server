@@ -20,7 +20,7 @@ import {
 } from '../impostor-repository';
 import { applyMatchAction, startMatch } from '../matches-repository';
 import { loadProfileStats } from '../player-stats-repository';
-import { listProfiles } from '../profiles-repository';
+import { listProfiles, mergeProfiles } from '../profiles-repository';
 import {
   archiveSession,
   createSession,
@@ -119,4 +119,16 @@ it('conta jogo fora do app, Fodinha e Impostor, sem o mestre e sem a cancelada',
     s.games.filter((g) => g.game === 'Impostor'),
   );
   expect(stats.map((g) => g.wins).sort()).toEqual([0, 1, 1]);
+});
+
+it('juntar dois perfis soma as partidas e as vitórias (RF-18.7)', () => {
+  const one = createSession(db, 'Uma', ['Beatriz', 'Ana']);
+  const two = createSession(db, 'Duas', ['Bia', 'Ana']);
+  play(one, idsOf(one)[0], 'Truco');
+  play(two, idsOf(two)[0], 'Truco');
+  play(two, idsOf(two)[1], 'Truco');
+  const id = (name: string) => listProfiles(db).find((p) => p.name === name)!.id;
+  mergeProfiles(db, id('Beatriz'), id('Bia'));
+  expect(count('Beatriz')).toBe('3/2/0');
+  expect(count('Ana')).toBe('3/1/0');
 });

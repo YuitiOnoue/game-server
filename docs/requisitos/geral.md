@@ -160,6 +160,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
       ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, estatísticas, "Excluir perfil")
+      │                                                              └─ "Juntar com outro perfil" ──► [Juntar perfis] ──► "Juntar" ──► [Perfil]
       ├─ "Sala online" ──► [Sala online] ──► "Quem é você?" ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desligar") ──► "Fechar sala"
       │                    "Passar o host" ──► convidado aceita ──► [Sala do convidado] (o host anterior, já com o próprio nome)
       ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo"; com Impostor, "Placar do Impostor"; tocar numa partida de Adivinhe a frase ──► [Pérolas da partida])
