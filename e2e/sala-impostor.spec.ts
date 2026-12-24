@@ -412,7 +412,7 @@ test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)',
   const enderecoHost = page.url();
   await page.goto('about:blank');
   for (const pagina of [bruno, carla]) {
-    await expect(pagina.getByRole('alert')).toContainText('Você pode jogar');
+    await expect(pagina.getByRole('alert')).toContainText('Pode jogar.');
   }
   await expect(bruno.getByRole('radio', { name: 'Carla', exact: true })).toBeChecked();
   await button(bruno, 'Confirmar voto').click();
