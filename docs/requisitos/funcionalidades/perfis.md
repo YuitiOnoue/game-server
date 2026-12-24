@@ -19,9 +19,14 @@ Reconhece a mesma pessoa em várias sessões, para não digitar os nomes de novo
   - Vitória de time, ou do lado no Impostor, vale para cada jogador dele. Empate na frente conta como empate, não como vitória. O mestre do Impostor não joga, então a partida não conta para ele.
   - Não contam: partida em andamento, encerrada sem vencedor no meio (RF-05.11) ou com uma pessoa só.
   - Tudo é calculado das partidas salvas: excluir uma sessão arquivada tira as partidas dela da conta, e excluir o perfil apaga as estatísticas dele, mesmo que o nome volte depois. A confirmação avisa.
+- RF-18.7 **Juntar perfis:** "Juntar com outro perfil", no perfil aberto, abre a lista dos outros (template T6). O perfil aberto fica com o nome dele e recebe as sessões e partidas do escolhido, que sai da lista. A confirmação avisa que não dá para desfazer.
+  - Os nomes nas sessões já criadas não mudam.
+  - Não junta perfis que têm jogadores numa mesma sessão, mesmo que um já tenha saído dela: eles aparecem apagados, com o motivo.
+  - O nome que saiu não vira apelido: digitá-lo de novo numa sessão cria outro perfil (RF-18.2).
 
 ## Regras confirmadas
 
+- *(2026-12-24)* Juntar perfis não guarda apelido e fica bloqueado para quem esteve na mesma sessão, mesmo quando é a mesma pessoa que saiu e voltou com outro nome (RF-18.7).
 - Os perfis abrem pela aba Sessão, e não pela aba Ferramentas (RF-18.4) *(decidido em 2026-12-23)*.
 
 Decisões da implementação (2026-12-23), a validar com o Yuiti:
@@ -30,4 +35,4 @@ Decisões da implementação (2026-12-23), a validar com o Yuiti:
 
 ## Itens em aberto
 
-1. Juntar dois perfis da mesma pessoa (ex.: "Bia" e "Beatriz").
+Nenhum no momento.

@@ -58,6 +58,32 @@ test.describe('Perfis de jogador (RF-18)', () => {
     await expect(visibleText(page, /^(Ana|Bruno)$/)).toHaveText(['Ana', 'Bruno']);
   });
 
+  test('junta dois perfis da mesma pessoa e bloqueia quem esteve na mesma sessão (RF-18.7)', async ({
+    page,
+  }) => {
+    await openHome(page);
+    await createSession(page, 'Primeira', ['Beatriz', 'Ana']);
+    await leaveSession(page);
+    await createSession(page, 'Segunda', ['Bia', 'Caio']);
+    await openMenuTab(page, 'Sessão');
+    await button(page, 'Perfis').click();
+    await button(page, 'Beatriz. 1 sessão').click();
+    await button(page, 'Juntar com outro perfil').click();
+
+    await expect(button(page, 'Ana. Já esteve na mesma sessão que "Beatriz"')).toBeDisabled();
+    await button(page, 'Bia. 1 sessão').click();
+    const dialog = page.getByRole('alert', { name: 'Juntar perfis?' });
+    await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await button(page, 'Bia. 1 sessão').click();
+    await dialog.getByRole('button', { name: 'Juntar', exact: true }).click();
+
+    // O perfil que ficou já mostra a soma, e a lista perde o outro.
+    await expect(visibleText(page, /^Jogou em 2 sessões\./)).toBeVisible();
+    await page.goBack();
+    await expect(button(page, 'Beatriz. 2 sessões')).toBeVisible();
+    await expect(button(page, 'Bia. 1 sessão')).toHaveCount(0);
+  });
+
   test('soma partidas e vitórias de sessões diferentes, no total e por jogo (RF-18.6)', async ({
     page,
   }) => {

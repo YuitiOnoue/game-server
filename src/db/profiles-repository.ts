@@ -1,4 +1,4 @@
-import { countDistinct, eq } from 'drizzle-orm';
+import { countDistinct, eq, inArray } from 'drizzle-orm';
 
 import { findProfile, sortProfiles, validateProfileName, type Profile } from '../domain/profiles';
 import { nameKey, normalizeName, type PlayerNameError } from '../domain/session';
@@ -126,6 +126,47 @@ export function renameProfile(db: Database, id: number, rawName: string): Player
     .where(eq(profiles.id, id))
     .run();
   return null;
+}
+
+/**
+ * Perfis que não podem ser juntados a este (RF-18.7): os que têm jogador numa mesma sessão, até
+ * quem já saiu dela, porque provavelmente são pessoas diferentes.
+ */
+export function profilesInSameSession(db: Database, id: number): Set<number> {
+  const mine = db
+    .select({ sessionId: playerProfiles.sessionId })
+    .from(playerProfiles)
+    .where(eq(playerProfiles.profileId, id));
+  const rows = db
+    .selectDistinct({ id: playerProfiles.profileId })
+    .from(playerProfiles)
+    .where(inArray(playerProfiles.sessionId, mine))
+    .all();
+  return new Set(rows.map((row) => row.id).filter((other) => other !== id));
+}
+
+/**
+ * Junta dois perfis da mesma pessoa (RF-18.7): `keepId` mantém o nome e recebe os jogadores do
+ * outro, que é apagado. Devolve `false`, sem mudar nada, se a junção não é permitida.
+ */
+export function mergeProfiles(db: Database, keepId: number, otherId: number): boolean {
+  return db.transaction((tx) => {
+    const find = (id: number) => tx.select().from(profiles).where(eq(profiles.id, id)).get();
+    const keep = find(keepId);
+    const other = find(otherId);
+    if (!keep || !other || keepId === otherId) return false;
+    if (profilesInSameSession(tx, keepId).has(otherId)) return false;
+    tx.update(playerProfiles)
+      .set({ profileId: keepId })
+      .where(eq(playerProfiles.profileId, otherId))
+      .run();
+    // Fica a data do mais antigo: `relinkPlayer` a usa para saber se o perfil nasceu na sessão.
+    if (other.createdAt < keep.createdAt) {
+      tx.update(profiles).set({ createdAt: other.createdAt }).where(eq(profiles.id, keepId)).run();
+    }
+    tx.delete(profiles).where(eq(profiles.id, otherId)).run();
+    return true;
+  });
 }
 
 /** Exclui só o perfil: sessões, jogadores e partidas continuam (RF-18.5). */

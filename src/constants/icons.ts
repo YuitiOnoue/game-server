@@ -26,6 +26,7 @@ export const ACTION_ICONS = {
   criar: 'plus',
   excluir: 'delete-outline',
   duplicar: 'content-copy',
+  juntar: 'call-merge',
   zerar: 'eraser',
   desfazer: 'undo',
   encerrar: 'flag-checkered',
