@@ -15,7 +15,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 ## Requisitos
 
 ### STP-01 — Começar o jogo
-- STP-01.1 A aba Jogar mostra **"Stop"** com 2 ou mais jogadores. Jogam todos os da sessão.
+- STP-01.1 A aba Jogar mostra **"Stop"**, que pede 2 ou mais jogadores (RF-10.13). Jogam todos os da sessão.
 - STP-01.2 **"Categorias"**: Nome, Animal, Comida, Objeto, Cor e Lugar vêm marcadas; Profissão, Marca, Filme ou série e Parte do corpo são sugestões. O grupo pode digitar outras em "Adicionar categoria", sem repetir. De 1 a 12 por partida.
 - STP-01.3 **"Tempo da rodada"**: sem timer, 1 min, 2 min (padrão) ou 3 min. **"Rodadas"**: de 1 a 20 (padrão 5).
 - STP-01.4 As letras difíceis (K, Q, W, X, Y e Z) ficam de fora, a não ser com a opção "Incluir letras difíceis".

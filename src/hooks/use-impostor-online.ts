@@ -58,7 +58,7 @@ export function useImpostorOnline(db: AppDatabase) {
       scores.length > 0
         ? {
             leitura: 'placar',
-            telaDe: () => ({ tela: 'impostor-placar', scores }),
+            telaDe: (jogador) => ({ tela: 'impostor-placar', scores, nome: names[jogador] }),
           }
         : null,
       PLACAR,

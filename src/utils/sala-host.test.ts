@@ -2,6 +2,7 @@
 import { AppState } from 'react-native';
 
 import { FECHAMENTO, PING } from '../domain/online/protocolo';
+import { PlayerValidationError, renamePlayer } from '../db/sessions-repository';
 import { hasRunningGame } from '../db/session-transfer';
 import type { AppDatabase } from '../db/types';
 import { registroHost } from './registro-host';
@@ -13,6 +14,14 @@ jest.mock('react-native', () => ({
 }));
 jest.mock('../db/sessions-repository', () => ({
   sessionByIdQuery: () => ({ get: () => ({ status: 'open' }) }),
+  renamePlayer: jest.fn(),
+  PlayerValidationError: class extends Error {
+    code?: string;
+    constructor(...args: string[]) {
+      super(args[0]);
+      this.code = args[1];
+    }
+  },
 }));
 jest.mock('../db/session-transfer', () => ({
   hasRunningGame: jest.fn(() => false),
@@ -130,6 +139,41 @@ describe('reconexão do host (RF-14.9)', () => {
           .map((m) => m.dados);
       return { sala, socket, receber, de, paraAna };
     }
+
+    it('o convidado troca só o próprio nome, e só entre as partidas (RF-14.4)', async () => {
+      const { sala, de, receber, paraAna } = await abrir();
+      const renomear = jest.mocked(renamePlayer);
+      renomear.mockClear();
+      de(ANA, { acao: 'renomear', nome: ' Ana  Luísa ', jogador: 3 });
+      expect(renomear).toHaveBeenCalledWith(db, 1, 2, ' Ana  Luísa ');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera', nome: 'Ana Luísa' });
+      expect(paraAna().at(-1)).not.toHaveProperty('erro');
+
+      renomear.mockImplementationOnce(() => {
+        throw new PlayerValidationError('Repetido', 'duplicate');
+      });
+      de(ANA, { acao: 'renomear', nome: 'Caio' });
+      expect(paraAna().at(-1)).toMatchObject({
+        tela: 'espera',
+        nome: 'Ana Luísa',
+        erro: 'Já tem um jogador com esse nome.',
+      });
+
+      // Entre partidas do Impostor, a espera mostra o placar.
+      const placar = { tela: 'impostor-placar' as const, scores: [], nome: 'Ana Luísa' };
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => placar });
+      de(ANA, { acao: 'renomear', nome: 'Ana' });
+      expect(renomear).toHaveBeenCalledTimes(3);
+
+      sala.definirJogo(1, {
+        telaDe: () => ({ tela: 'campainha', nome: 'Ana', rodada: 1, ordem: [], posicao: null }),
+      });
+      de(ANA, { acao: 'renomear', nome: 'Outra' });
+      // Aparelho sem jogador também não renomeia ninguém.
+      receber({ t: 'entrou', aparelho: 'cccccccccccc' });
+      de('cccccccccccc', { acao: 'renomear', nome: 'Outra' });
+      expect(renomear).toHaveBeenCalledTimes(3);
+    });
 
     it('convida, manda a sessão só depois do aceite e vira convidado quando o outro assume', async () => {
       const { sala, socket, de, receber, paraAna } = await abrir();

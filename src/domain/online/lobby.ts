@@ -38,7 +38,15 @@ export type TelaConvidado =
       /** Host com app anterior ao cadastro pelo nome: só dá para escolher da lista. */
       soLista?: boolean;
     }
-  | { tela: 'espera'; nome: string; cor?: number }
+  | {
+      tela: 'espera';
+      nome: string;
+      cor?: number;
+      /** O host aceita `renomear`. Sem a marca (host com app anterior), o botão não aparece. */
+      trocarNome?: true;
+      /** Por que o nome novo foi recusado. */
+      erro?: string;
+    }
   /** RF-14.15: o host chamou este convidado para ser o novo host. */
   | { tela: 'passar-host'; nome: string; cor?: number }
   | TelaCampainha
@@ -51,11 +59,13 @@ export type TelaConvidado =
 
 /**
  * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
- * um nome novo ou soltar o próprio jogador (`nao-sou`, usado ao sair da sala).
+ * um nome novo, corrigir o próprio nome ou soltar o próprio jogador (`nao-sou`, usado ao sair
+ * da sala).
  */
 export type AcaoConvidado =
   | { acao: 'sou'; jogador: number }
   | { acao: 'entrar'; nome: string }
+  | { acao: 'renomear'; nome: string }
   | { acao: 'nao-sou' }
   /** RF-14.15: resposta ao convite para ser o host, ou aviso de que não deu para assumir. */
   | { acao: 'host'; resposta: RespostaHost };
@@ -167,7 +177,15 @@ export function telaDoLobby(
   erro?: string,
 ): TelaConvidado {
   const jogador = jogadores.find((j) => j.id === lobby.ligacoes[aparelho]);
-  if (jogador) return { tela: 'espera', nome: jogador.name, ...corDoLobby(jogador.cor) };
+  if (jogador) {
+    return {
+      tela: 'espera',
+      nome: jogador.name,
+      ...corDoLobby(jogador.cor),
+      trocarNome: true,
+      ...(erro === undefined ? {} : { erro }),
+    };
+  }
   return {
     tela: 'nome',
     jogadores: jogadoresLivres(lobby, jogadores),
@@ -179,6 +197,18 @@ export function situacao(lobby: Lobby, jogador: number): SituacaoJogador {
   const aparelho = aparelhoDe(lobby, jogador);
   if (!aparelho) return 'sem-aparelho';
   return lobby.conectados.includes(aparelho) ? 'conectado' : 'caiu';
+}
+
+/** RF-14.5: cada um dos jogadores está com o próprio aparelho na mão. O host conta como conectado. */
+export function todosConectados(
+  lobby: Lobby,
+  hostId: number,
+  jogadores: readonly number[],
+): boolean {
+  return (
+    jogadores.length > 0 &&
+    jogadores.every((id) => id === hostId || situacao(lobby, id) === 'conectado')
+  );
 }
 
 /** IMP-10: quem caiu ainda pode voltar ou usar o aparelho do host por escolha explícita. */
@@ -196,6 +226,9 @@ export function lerAcaoConvidado(dados: unknown): AcaoConvidado | null {
   if (typeof dados !== 'object' || dados === null) return null;
   const d = dados as Record<string, unknown>;
   if (d.acao === 'entrar' && typeof d.nome === 'string') return { acao: 'entrar', nome: d.nome };
+  if (d.acao === 'renomear' && typeof d.nome === 'string') {
+    return { acao: 'renomear', nome: d.nome };
+  }
   if (d.acao === 'sou' && Number.isSafeInteger(d.jogador)) {
     return { acao: 'sou', jogador: d.jogador as number };
   }
@@ -214,7 +247,13 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (typeof dados !== 'object' || dados === null) return null;
   const d = dados as Record<string, unknown>;
   if (d.tela === 'espera' && typeof d.nome === 'string')
-    return { tela: 'espera', nome: d.nome, ...corDoLobby(d.cor) };
+    return {
+      tela: 'espera',
+      nome: d.nome,
+      ...corDoLobby(d.cor),
+      ...(d.trocarNome === true ? { trocarNome: true } : {}),
+      ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
+    };
   if (d.tela === 'passar-host' && typeof d.nome === 'string')
     return { tela: 'passar-host', nome: d.nome, ...corDoLobby(d.cor) };
   if (d.tela === 'partida-compartilhada' || d.tela === 'impostor-placar') return readSharedScore(d);

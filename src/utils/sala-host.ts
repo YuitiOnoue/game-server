@@ -1,7 +1,12 @@
 import { AppState, type NativeEventSubscription } from 'react-native';
 
 import { registroHost } from './registro-host';
-import { addOnlineGuest, PlayerValidationError, sessionByIdQuery } from '@/db/sessions-repository';
+import {
+  addOnlineGuest,
+  PlayerValidationError,
+  renamePlayer,
+  sessionByIdQuery,
+} from '@/db/sessions-repository';
 import { exportSession, hasRunningGame } from '@/db/session-transfer';
 import type { AppDatabase } from '@/db/types';
 import { enderecoSala } from '@/constants/online';
@@ -35,6 +40,7 @@ import {
   type MensagemDaSala,
   type MensagemParaSala,
 } from '@/domain/online/protocolo';
+import { normalizeName } from '@/domain/session';
 import { SalaTimers } from './sala-timers';
 
 /**
@@ -478,6 +484,7 @@ export class SalaHost {
             return;
           }
           if (acao.acao === 'host') return this.responderPassagem(aparelho, acao.resposta);
+          if (acao.acao === 'renomear') return this.renomear(aparelho, acao.nome);
           // RF-14.4: um pedido repetido ou enviado após o desligamento não liga nem cria outro jogador.
           if (!lobby.conectados.includes(aparelho) || lobby.ligacoes[aparelho] !== undefined) {
             return;
@@ -493,16 +500,10 @@ export class SalaHost {
           try {
             novo = addOnlineGuest(this.db, this.estado.sessionId, acao.nome);
           } catch (e) {
-            const erro =
-              e instanceof PlayerValidationError
-                ? e.code === 'duplicate'
-                  ? 'Já tem um jogador com esse nome.'
-                  : e.message
-                : 'Não foi possível salvar o jogador. Tente de novo.';
             this.mandar({
               t: 'para',
               aparelho,
-              dados: telaDoLobby(lobby, aparelho, this.convidados(), erro),
+              dados: telaDoLobby(lobby, aparelho, this.convidados(), erroDoNome(e)),
             });
             return;
           }
@@ -517,6 +518,29 @@ export class SalaHost {
         return;
       }
     }
+  }
+
+  /**
+   * RF-14.4: o convidado corrige o próprio nome. Só entre as partidas, porque alguns jogos
+   * guardam os nomes do começo.
+   */
+  private renomear(aparelho: string, nome: string): void {
+    if (this.estado.fase !== 'aberta' || !this.db) return;
+    const { lobby, sessionId } = this.estado;
+    const jogador = lobby.ligacoes[aparelho];
+    if (jogador === undefined || !lobby.conectados.includes(aparelho)) return;
+    const tela = this.telaDe(lobby, aparelho);
+    if (tela.tela !== 'espera' && tela.tela !== 'impostor-placar') return;
+    try {
+      renamePlayer(this.db, sessionId, jogador, nome);
+    } catch (e) {
+      this.mandar({ t: 'para', aparelho, dados: { ...tela, erro: erroDoNome(e) } });
+      return;
+    }
+    this.jogadores = this.jogadores.map((j) =>
+      j.id === jogador ? { ...j, name: normalizeName(nome) } : j,
+    );
+    this.mandarTelas(lobby);
   }
 
   private entregar(jogador: number, dados: unknown): void {
@@ -547,16 +571,21 @@ export class SalaHost {
 
   private mandarTelas(lobby: Lobby): void {
     for (const aparelho of lobby.conectados) {
-      const jogador = lobby.ligacoes[aparelho];
-      const tela =
-        this.telaPassarHost(aparelho) ||
-        (jogador !== undefined && this.telaDoJogo(jogador)) ||
-        telaDoLobby(lobby, aparelho, this.convidados());
-      const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
-      const pintada = ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela;
-      const dados = 'nome' in pintada ? { ...pintada, cor: corDoJogador(jogador) } : pintada;
-      this.mandar({ t: 'para', aparelho, dados });
+      this.mandar({ t: 'para', aparelho, dados: this.telaDe(lobby, aparelho) });
     }
+  }
+
+  /** O que o aparelho mostra agora, com as cores dos jogadores. */
+  private telaDe(lobby: Lobby, aparelho: string): TelaConvidado {
+    const jogador = lobby.ligacoes[aparelho];
+    const tela =
+      this.telaPassarHost(aparelho) ||
+      (jogador !== undefined && this.telaDoJogo(jogador)) ||
+      telaDoLobby(lobby, aparelho, this.convidados());
+    const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
+    const pintada = ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela;
+    if (!('nome' in pintada)) return pintada;
+    return { ...pintada, cor: corDoJogador(jogador) } as TelaConvidado;
   }
 
   private telaPassarHost(aparelho: string): TelaConvidado | null {
@@ -606,6 +635,13 @@ export class SalaHost {
     ws?.close();
     this.definir(estado);
   }
+}
+
+function erroDoNome(e: unknown): string {
+  if (!(e instanceof PlayerValidationError)) {
+    return 'Não foi possível salvar o jogador. Tente de novo.';
+  }
+  return e.code === 'duplicate' ? 'Já tem um jogador com esse nome.' : e.message;
 }
 
 /** Encerra a criação descartada sem registrar host ou reconectar (RF-14.10). */

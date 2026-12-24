@@ -1,5 +1,6 @@
 import { seededRandom } from './random';
 import {
+  turnPlayers,
   addPlayerToTurns,
   createTurnState,
   currentTurn,
@@ -163,4 +164,11 @@ describe('tamanho da rodada (RF-03.10)', () => {
     ).toBe(6);
     expect(roundLength(createTurnState({ unit: 'none', players: [1], teams: [] }))).toBe(0);
   });
+});
+
+test('jogadores da partida incluem os eliminados e os de todos os times (RF-14.5)', () => {
+  const solo = createTurnState({ unit: 'player', players: [1, 2, 3], teams: [] });
+  expect(turnPlayers({ ...solo, order: [1, 3], eliminated: [2] })).toEqual([1, 3, 2]);
+  const teams = [[1, 2], [3]];
+  expect(turnPlayers(createTurnState({ unit: 'team', players: [], teams }))).toEqual([1, 2, 3]);
 });

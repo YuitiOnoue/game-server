@@ -15,6 +15,7 @@ import {
   situacao,
   soltar,
   telaDoLobby,
+  todosConectados,
   type JogadorLobby,
 } from './lobby';
 
@@ -30,7 +31,11 @@ describe('lobby da sala online (RF-14.4 a RF-14.6)', () => {
     expect(escolhendo(lobby)).toBe(1);
 
     lobby = vincular(lobby, 'a1', 2, JOGADORES);
-    expect(telaDoLobby(lobby, 'a1', JOGADORES)).toEqual({ tela: 'espera', nome: 'Bia' });
+    expect(telaDoLobby(lobby, 'a1', JOGADORES)).toEqual({
+      tela: 'espera',
+      nome: 'Bia',
+      trocarNome: true,
+    });
     expect(situacao(lobby, 2)).toBe('conectado');
     expect(situacao(lobby, 1)).toBe('sem-aparelho');
     expect(escolhendo(lobby)).toBe(0);
@@ -106,6 +111,11 @@ describe('mensagens do lobby', () => {
     });
     expect(lerAcaoConvidado({ acao: 'entrar', nome: 3 })).toBeNull();
     expect(lerAcaoConvidado({ acao: 'sou', jogador: 3 })).toEqual({ acao: 'sou', jogador: 3 });
+    expect(lerAcaoConvidado({ acao: 'renomear', nome: 'Ana' })).toEqual({
+      acao: 'renomear',
+      nome: 'Ana',
+    });
+    expect(lerAcaoConvidado({ acao: 'renomear' })).toBeNull();
     expect(lerAcaoConvidado({ acao: 'nao-sou' })).toEqual({ acao: 'nao-sou' });
     expect(lerAcaoConvidado({ acao: 'sou', jogador: '3' })).toBeNull();
     expect(lerAcaoConvidado({ acao: 'outra' })).toBeNull();
@@ -117,6 +127,8 @@ describe('mensagens do lobby', () => {
       tela: 'espera',
       nome: 'Ana',
     });
+    const recusado = { tela: 'espera', nome: 'Ana', trocarNome: true, erro: 'X' };
+    expect(lerTelaConvidado(recusado)).toEqual(recusado);
     expect(
       lerTelaConvidado({ tela: 'nome', jogadores: [{ id: 2, name: 'Bia', cor: 1 }], erro: 'X' }),
     ).toEqual({ tela: 'nome', jogadores: [{ id: 2, name: 'Bia', cor: 1 }], erro: 'X' });
@@ -154,4 +166,14 @@ test('a queda mantém o jogador fora do passa e repassa até desligar o aparelho
   const queda = saiu(lobby, 'a');
   expect(jogadoresVinculados(queda)).toEqual([BIA.id]);
   expect(jogadoresVinculados(desligar(queda, 'a'))).toEqual([]);
+});
+
+test('só diz que todos estão conectados com cada jogador no próprio aparelho (RF-14.5)', () => {
+  const host = ANA.id;
+  let lobby = vincular(entrou(LOBBY_VAZIO, 'b'), 'b', BIA.id, JOGADORES);
+  expect(todosConectados(lobby, host, [ANA.id, BIA.id])).toBe(true);
+  expect(todosConectados(lobby, host, [ANA.id, BIA.id, CAIO.id])).toBe(false);
+  expect(todosConectados(lobby, host, [])).toBe(false);
+  lobby = saiu(lobby, 'b');
+  expect(todosConectados(lobby, host, [ANA.id, BIA.id])).toBe(false);
 });

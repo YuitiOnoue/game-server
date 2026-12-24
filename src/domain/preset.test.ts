@@ -220,7 +220,7 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     );
     expect(options.map((o) => o.label)).toEqual(['Partida livre', ...expected]);
   });
-  it('respeita o mínimo de jogadores e a Fodinha em andamento', () => {
+  it('desabilita com o motivo o que pede mais jogadores e oculta a Fodinha em andamento (RF-10.13)', () => {
     const preset = {
       name: 'Fodinha',
       id: 1,
@@ -230,7 +230,12 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     const list = (players: number, active = false) =>
       gameOptions([preset], new Set([IMPOSTOR, QUEM_SOU_EU]), players, active);
     const free = { value: CUSTOM, label: 'Partida livre' };
-    expect(list(1)).toEqual([free]);
+    const disabledReason = 'Precisa de 2 jogadores. Falta 1.';
+    expect(list(1)).toEqual([
+      free,
+      { value: 1, label: 'Fodinha (preset)', disabledReason },
+      { value: FODINHA, label: 'Fodinha', disabledReason },
+    ]);
     expect(list(2)).toEqual([
       free,
       { value: 1, label: 'Fodinha (preset)' },
@@ -238,12 +243,17 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     ]);
     expect(list(2, true)).toEqual([free, { value: FODINHA, label: 'Fodinha' }]);
   });
-  it('oferece o Quem sou eu? com 2 ou mais jogadores, se não estiver oculto (QSE-01.1)', () => {
-    const labels = (players: number, hidden: (typeof FODINHA | typeof QUEM_SOU_EU)[] = []) =>
-      gameOptions([], new Set(hidden), players, false).map((o) => o.label);
-    expect(labels(1)).toEqual(['Partida livre']);
-    expect(labels(2)).toEqual(['Partida livre', 'Fodinha', 'Quem sou eu?']);
-    expect(labels(2, [QUEM_SOU_EU])).toEqual(['Partida livre', 'Fodinha']);
+  it('habilita cada jogo a partir do mínimo dele, se não estiver oculto (QSE-01.1, RF-10.13)', () => {
+    const local = { ...EXAMPLE_PRESETS[4], id: 42, hidden: false };
+    const enabled = (players: number, hidden: (typeof FODINHA | typeof QUEM_SOU_EU)[] = []) =>
+      gameOptions([local], new Set(hidden), players, false)
+        .filter((o) => !o.disabledReason)
+        .map((o) => o.label);
+    expect(enabled(1)).toEqual(['Partida livre']);
+    expect(enabled(2)).toEqual(['Partida livre', 'Fodinha', 'Quem sou eu?']);
+    expect(enabled(2, [QUEM_SOU_EU])).toEqual(['Partida livre', 'Fodinha']);
+    expect(enabled(3)).toEqual(['Partida livre', 'Impostor', 'Fodinha', 'Quem sou eu?']);
+    expect(enabled(4)).toContain('Local secreto');
     expect(presetLabel('quem sou eu?')).toBe('quem sou eu? (preset)');
   });
 });

@@ -14,6 +14,8 @@ export type SegmentOption<T extends string | number> = {
   accessibilityLabel?: string;
   /** Frase curta mostrada embaixo do grupo quando esta opção está marcada. */
   description?: string;
+  /** Por que a opção não pode ser escolhida agora: fica desabilitada, com o motivo embaixo. */
+  disabledReason?: string;
 };
 
 type SegmentedControlProps<T extends string | number> = {
@@ -50,12 +52,16 @@ export function SegmentedControl<T extends string | number>({
         style={[styles.track, wrap && styles.wrap, { backgroundColor: theme.backgroundSelected }]}>
         {options.map((option) => {
           const selected = option.value === value;
+          const name = option.accessibilityLabel ?? option.label;
+          const { disabledReason } = option;
           return (
             <Pressable
               key={String(option.value)}
               accessibilityRole="radio"
               aria-checked={selected}
-              accessibilityLabel={option.accessibilityLabel ?? option.label}
+              accessibilityLabel={disabledReason ? `${name}. ${disabledReason}` : name}
+              accessibilityState={{ checked: selected, disabled: !!disabledReason }}
+              disabled={!!disabledReason}
               onPress={() => onChange(option.value)}
               style={({ pressed }) => [
                 styles.option,
@@ -73,9 +79,23 @@ export function SegmentedControl<T extends string | number>({
               )}
               <ThemedText
                 type="smallBold"
-                style={[styles.label, { color: selected ? theme.onAccent : theme.text }]}>
+                style={[
+                  styles.label,
+                  {
+                    color: selected
+                      ? theme.onAccent
+                      : disabledReason
+                        ? theme.textSecondary
+                        : theme.text,
+                  },
+                ]}>
                 {option.label}
               </ThemedText>
+              {disabledReason && (
+                <ThemedText type="small" themeColor="textSecondary" style={styles.reason}>
+                  {disabledReason}
+                </ThemedText>
+              )}
             </Pressable>
           );
         })}
@@ -122,6 +142,12 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 16,
     textAlign: 'center',
+  },
+  reason: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+    paddingBottom: Spacing.one,
   },
   pressed: {
     opacity: 0.75,

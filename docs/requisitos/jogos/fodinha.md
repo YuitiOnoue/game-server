@@ -16,7 +16,7 @@ O app é só o **caderninho do mestre**: um jogador cuida do celular e marca as 
 ## Requisitos
 
 ### FOD-01 — Começar o jogo
-- FOD-01.1 A Fodinha é uma opção do seletor **"Jogo"** da "Nova partida", depois do Impostor (IMP-01.8), conforme a visibilidade em Presets (RF-10.8). Precisa de pelo menos **2 jogadores** na sessão; com menos, não é oferecida.
+- FOD-01.1 A Fodinha é uma opção do seletor **"Jogo"** da "Nova partida", depois do Impostor (IMP-01.8), conforme a visibilidade em Presets (RF-10.8). Precisa de pelo menos **2 jogadores** na sessão; com menos, fica desabilitada (RF-10.13).
 - FOD-01.2 Escolhida, a "Nova partida" troca a configuração do placar por uma explicação curta, o campo **"Vidas iniciais"** (padrão 5, de 1 a 99), o modo de contabilização (FOD-02.5) e o botão **"Começar Fodinha"**. Com preset, os campos vêm preenchidos e o botão usa o nome dele (RF-10.12). Se a sessão já tem uma Fodinha em andamento, o botão vira **"Continuar Fodinha"** e abre a que está em andamento.
 - FOD-01.3 Com uma Fodinha em andamento, a aba Jogar do menu da sessão mostra **"Continuar Fodinha"**, que volta à tela do jogo.
 
