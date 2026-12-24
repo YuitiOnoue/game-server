@@ -125,6 +125,13 @@ const rolesState: Check = (value) =>
     config: rolesConfig,
     players: array(shape({ id: int, name: str, role: str })),
     seen: (seen) => int(seen) && seen >= 0 && seen <= ((value as Row).players as unknown[]).length,
+    seenIds: optional(
+      (ids) =>
+        array(int)(ids) &&
+        new Set(ids as number[]).size === (value as Row).seen &&
+        (ids as number[]).length === (value as Row).seen,
+    ),
+    deal: optional(int),
     revealed: bool,
   })(value);
 

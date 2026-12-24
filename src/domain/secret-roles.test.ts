@@ -4,6 +4,7 @@ import {
   dealRoles,
   markSeen,
   nextToSee,
+  pendingRoles,
   restCount,
   revealRoles,
   validateRoles,
@@ -66,5 +67,25 @@ describe('funções secretas (RF-07)', () => {
     expect(nextToSee(state)).toBeNull();
     expect(revealRoles(state).revealed).toBe(true);
     expect(clearRoles(state)).toMatchObject({ players: [], seen: 0, config: state.config });
+  });
+
+  it('na sala, cada um vê fora da ordem e o celular só passa por quem não tem aparelho (RF-07.8)', () => {
+    let state = dealRoles(config, players, seededRandom(4));
+    state = markSeen(state, 4);
+    expect(markSeen(state, 4)).toBe(state);
+    expect(markSeen(state, 99)).toBe(state);
+    expect(state.seen).toBe(1);
+    expect(nextToSee(state, [1, 2, 4])?.name).toBe('Caio');
+    state = markSeen(state, 3);
+    expect(nextToSee(state, [1, 2, 4, 5])).toBeNull();
+    expect(pendingRoles(state).map(({ name }) => name)).toEqual(['Ana', 'Bia', 'Edu']);
+    expect(revealRoles(state)).toBe(state);
+  });
+
+  it('continua a distribuição salva por um app anterior, sem a lista de quem viu', () => {
+    const { seenIds: _seenIds, deal: _deal, ...old } = dealRoles(config, players, seededRandom(5));
+    const state = { ...old, seen: 2 };
+    expect(pendingRoles(state).map(({ name }) => name)).toEqual(['Caio', 'Duda', 'Edu']);
+    expect(markSeen(state, 5)).toMatchObject({ seen: 3, seenIds: [1, 2, 5] });
   });
 });
