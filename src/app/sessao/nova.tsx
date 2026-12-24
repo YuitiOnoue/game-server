@@ -31,6 +31,7 @@ import {
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/utils/error-reporter';
 
 /** Nova sessão: nome opcional + cadastro de jogadores (RF-01.1, RF-01.2, RF-01.9, RF-01.10). */
 export default function NewSessionScreen() {
@@ -84,7 +85,8 @@ export default function NewSessionScreen() {
       const id = createSession(db, resolveSessionName(sessionName, new Date()), players);
       leave(() => router.replace({ pathname: '/sessao/[id]', params: { id: String(id) } }));
     } catch (e) {
-      setSaveError(`Não foi possível salvar a sessão. Detalhe: ${errorDetail(e)}`);
+      const code = reportError(e, 'salvar');
+      setSaveError(`Não foi possível salvar a sessão. Detalhe: ${errorDetail(e)} (código ${code})`);
       setSaving(false);
     }
   };
