@@ -1,5 +1,4 @@
-import { AppState, type NativeEventSubscription } from 'react-native';
-
+import { aoVoltar } from './ao-voltar';
 import { registroHost } from './registro-host';
 import { addOnlineGuest, PlayerValidationError, sessionByIdQuery } from '@/db/sessions-repository';
 import { exportSession, hasRunningGame } from '@/db/session-transfer';
@@ -154,7 +153,7 @@ export class SalaHost {
   private db: AppDatabase | null = null;
   private jogadores: JogadorLobby[] = [];
   private readonly timers = new SalaTimers();
-  private appState: NativeEventSubscription | null = null;
+  private pararDeOuvirVolta: (() => void) | null = null;
   /** Jogos ligados à sala, por tela que os ligou (ex.: 'partida', 'palavras'). */
   private jogos = new Map<string, JogoOnline>();
 
@@ -231,9 +230,7 @@ export class SalaHost {
     this.timers.reiniciar();
     this.definir({ fase: 'aberta', sessionId, hostId, codigo, conexao: 'conectando', lobby });
     this.guardar();
-    this.appState ??= AppState.addEventListener('change', (s) => {
-      if (s === 'active') this.reconectarAgora();
-    });
+    this.pararDeOuvirVolta ??= aoVoltar(() => this.reconectarAgora());
     this.conectar();
   }
 
@@ -380,10 +377,22 @@ export class SalaHost {
     this.mandar({ t: 'eco', dados });
   }
 
-  /** Volta a conectar na hora (o app voltou ao primeiro plano). */
+  /** O host voltou para o app: conecta na hora ou confere se a conexão funciona (RF-14.9). */
   reconectarAgora(): void {
-    if (this.estado.fase !== 'aberta' || this.estado.conexao !== 'reconectando' || this.ws) return;
+    if (this.estado.fase !== 'aberta') return;
+    const ws = this.ws;
+    if (ws) return this.timers.conferir(ws, PING, () => this.trocarConexao(ws));
     this.timers.cancelarReconexao();
+    this.conectar();
+  }
+
+  /** A conexão parecia aberta, mas a sala não respondeu. */
+  private trocarConexao(ws: WebSocket): void {
+    if (ws !== this.ws || this.estado.fase !== 'aberta') return;
+    this.ws = null;
+    this.timers.desconectou();
+    ws.close();
+    this.definir({ ...this.estado, conexao: 'reconectando' });
     this.conectar();
   }
 
@@ -400,7 +409,9 @@ export class SalaHost {
       ws.send(JSON.stringify({ t: 'ola-host', v: VERSAO_PROTOCOLO, ...chaves }));
     };
     ws.onmessage = (evento) => {
-      if (ws !== this.ws || evento.data === PONG) return;
+      if (ws !== this.ws) return;
+      this.timers.respondeu();
+      if (evento.data === PONG) return;
       const mensagem = lerMensagemDaSala(String(evento.data));
       if (mensagem) this.receber(mensagem);
     };
@@ -589,8 +600,8 @@ export class SalaHost {
     const ws = this.ws;
     this.ws = null;
     this.timers.desconectou();
-    this.appState?.remove();
-    this.appState = null;
+    this.pararDeOuvirVolta?.();
+    this.pararDeOuvirVolta = null;
     try {
       registroHost.removeItemSync(SalaHost.registro);
     } catch {

@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { FECHAMENTO, PING } from '../domain/online/protocolo';
+import { FECHAMENTO, PING, PONG } from '../domain/online/protocolo';
 import { SalaConvidado } from './sala-convidado';
 
 class Socket {
@@ -66,6 +66,40 @@ describe('reconexão do convidado (RF-14.9)', () => {
     expect(current.close).toHaveBeenCalledTimes(1);
     expect(Socket.created).toHaveLength(2);
     expect(current.send.mock.calls.filter(([s]) => s === PING)).toHaveLength(1);
+  });
+
+  it('ao voltar, mantém a conexão que responde e troca a que não responde', () => {
+    const guest = new SalaConvidado('ABCDE', 'a'.repeat(32));
+    guest.iniciar();
+    const alive = Socket.created[0];
+    alive.open();
+    alive.confirm();
+    guest.reconectarAgora();
+    guest.reconectarAgora();
+    expect(alive.send.mock.calls.filter(([s]) => s === PING)).toHaveLength(1);
+    alive.onmessage?.({ data: PONG });
+    jest.advanceTimersByTime(3000);
+    expect(Socket.created).toHaveLength(1);
+
+    guest.reconectarAgora();
+    jest.advanceTimersByTime(3000);
+    expect(alive.close).toHaveBeenCalledTimes(1);
+    expect(Socket.created).toHaveLength(2);
+    // O fechamento atrasado da conexão trocada não derruba a nova.
+    alive.onclose?.({ code: FECHAMENTO.substituida });
+    expect(guest.getSnapshot().fase).toBe('sem-conexao');
+    guest.parar();
+  });
+
+  it('ao voltar, dá mais tempo para uma conexão que ainda está abrindo', () => {
+    const guest = new SalaConvidado('ABCDE', 'a'.repeat(32));
+    guest.iniciar();
+    guest.reconectarAgora();
+    jest.advanceTimersByTime(9999);
+    expect(Socket.created).toHaveLength(1);
+    jest.advanceTimersByTime(1);
+    expect(Socket.created).toHaveLength(2);
+    guest.parar();
   });
 
   it('encerra definitivamente com o motivo da sala', () => {
