@@ -15,6 +15,8 @@ type SwipeToRevealProps = {
   /** Nome da ação para o leitor de tela (toque duplo). */
   actionLabel?: string;
   hint?: string;
+  /** Trilho apagado e sem efeito, ex.: antes de a pessoa ver o segredo. */
+  disabled?: boolean;
   onReveal: () => void;
 };
 
@@ -27,6 +29,7 @@ export function SwipeToReveal({
   label = 'Deslize para revelar',
   actionLabel = 'Revelar',
   hint = 'Arraste até o fim para revelar',
+  disabled = false,
   onReveal,
 }: SwipeToRevealProps) {
   const theme = useTheme();
@@ -66,8 +69,11 @@ export function SwipeToReveal({
       accessibilityRole="adjustable"
       accessibilityLabel={label}
       accessibilityHint={hint}
-      accessibilityActions={[{ name: 'activate', label: actionLabel }]}
-      onAccessibilityAction={(e) => e.nativeEvent.actionName === 'activate' && onReveal()}
+      accessibilityState={{ disabled }}
+      accessibilityActions={disabled ? [] : [{ name: 'activate', label: actionLabel }]}
+      onAccessibilityAction={(e) =>
+        !disabled && e.nativeEvent.actionName === 'activate' && onReveal()
+      }
       // Na web, o leitor de tela e o teclado não mandam "activate": o trilho recebe foco
       // e Enter ou Espaço confirmam, como no botão que ele substitui (RF-08.8). Tecla
       // segurada não repete. O leitor de tela no celular (VoiceOver no Safari) manda só um
@@ -78,23 +84,24 @@ export function SwipeToReveal({
           const e = event as unknown as KeyboardEvent;
           if (e.key !== 'Enter' && e.key !== ' ') return;
           e.preventDefault();
-          if (!e.repeat) setReveals((n) => n + 1);
+          if (!e.repeat && !disabled) setReveals((n) => n + 1);
         },
         onClick: (event: object) => {
-          if ((event as unknown as MouseEvent).detail === 0) setReveals((n) => n + 1);
+          if (!disabled && (event as unknown as MouseEvent).detail === 0) setReveals((n) => n + 1);
         },
       })}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[
         styles.track,
         { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        disabled && styles.disabled,
       ]}>
       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.label}>
         {label} →
       </ThemedText>
       <Animated.View
         testID="swipe-handle"
-        onStartShouldSetResponder={() => true}
+        onStartShouldSetResponder={() => !disabled}
         onResponderTerminationRequest={() => false}
         onResponderGrant={({ nativeEvent }) => {
           offset.setValue(0);
@@ -145,6 +152,9 @@ const styles = StyleSheet.create({
         WebkitUserSelect: 'none',
         WebkitTouchCallout: 'none',
       } as object)),
+  },
+  disabled: {
+    opacity: 0.4,
   },
   label: {
     position: 'absolute',

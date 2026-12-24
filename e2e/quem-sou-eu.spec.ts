@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { createSession, openHome, visibleText, undoMove } from './helpers';
 
-import { swipe } from './swipe';
+import { hold, swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -47,15 +47,20 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
 
   // QSE-03: a mesa vê o personagem de cada um.
   for (const [name, character, next] of [
-    ['Ana', 'Batman', 'Próximo'],
-    ['Bia', 'Shrek', 'Próximo'],
-    ['Caio', 'Saci', 'Começar o jogo'],
+    ['Ana', 'Batman', 'Deslize para o próximo'],
+    ['Bia', 'Shrek', 'Deslize para o próximo'],
+    ['Caio', 'Saci', 'Deslize para começar o jogo'],
   ]) {
     await expect(page.getByRole('heading', { name: `${name}, não olhe!` })).toBeVisible();
-    await expect(button(page, next)).toBeDisabled();
-    await button(page, 'Mostrar personagem').click();
+    await expect(page.getByLabel(next, { exact: true })).toBeVisible();
+    // Só passa depois de mostrar à mesa.
+    await swipe(page);
+    await expect(page.getByRole('heading', { name: `${name}, não olhe!` })).toBeVisible();
+    await hold(page);
     await expect(visibleText(page, character)).toBeVisible();
-    await button(page, next).click();
+    await page.mouse.up();
+    await expect(visibleText(page, character)).toHaveCount(0);
+    await swipe(page);
   }
 
   // QSE-04: a vez esconde só o personagem de quem joga.
@@ -112,11 +117,12 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
   await page.getByRole('radio', { name: '1 min' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
-  await expect(page.getByRole('heading', { name: 'Ana, não olhe!' })).toBeVisible();
-  await button(page, 'Mostrar personagem').click();
-  await button(page, 'Próximo').click();
-  await button(page, 'Mostrar personagem').click();
-  await button(page, 'Começar o jogo').click();
+  for (const name of ['Ana', 'Bia']) {
+    await expect(page.getByRole('heading', { name: `${name}, não olhe!` })).toBeVisible();
+    await hold(page);
+    await page.mouse.up();
+    await swipe(page);
+  }
   await vezDe(page, 'Ana');
   // QSE-01.4: o timer da vez espera "Começar".
   await expect(button(page, 'Começar')).toBeVisible();

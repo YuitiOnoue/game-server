@@ -13,7 +13,9 @@ import { PrimaryButton } from '@/components/primary-button';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import { PERSONAGEM_OCULTO, QseRevealButton } from '@/components/qse-reveal-button';
 import { ScreenFooter } from '@/components/screen-footer';
+import { SecretCard } from '@/components/secret-card';
 import { SecretEntry } from '@/components/secret-entry';
+import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -230,8 +232,9 @@ function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
 /** QSE-03: o celular mostra para a mesa o personagem de cada um, que não pode olhar. */
 function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const db = useDatabase();
-  const theme = useTheme();
   const [mostrando, setMostrando] = useState(false);
+  /** Só passa para o seguinte depois de a mesa ver o personagem. */
+  const [mostrou, setMostrou] = useState(false);
   const atual = revealing(state);
   if (!atual) return null;
   const ultimo = state.step === state.players.length - 1;
@@ -273,30 +276,30 @@ function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
             {atual.player.name}, não olhe!
           </ThemedText>
         </View>
-        {mostrando ? (
-          <View style={[styles.card, styles.center, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Personagem de {atual.player.name}
-            </ThemedText>
-            <ThemedText type="title" style={styles.textCenter}>
-              {atual.character}
-            </ThemedText>
-          </View>
-        ) : (
-          <PrimaryButton
-            label="Mostrar personagem"
-            icon="eye-outline"
-            variant="secondary"
-            onPress={() => setMostrando(true)}
-          />
-        )}
+        <SecretCard
+          visible={mostrando}
+          onChange={(visivel) => {
+            setMostrando(visivel);
+            if (visivel) setMostrou(true);
+          }}
+          prompt="Segure para mostrar à mesa"
+          note="O personagem some quando você solta."
+          visibleLabel={`Personagem de ${atual.player.name}: ${atual.character}`}>
+          <ThemedText type="small" themeColor="textSecondary">
+            Personagem de {atual.player.name}
+          </ThemedText>
+          <ThemedText type="title" style={styles.textCenter}>
+            {atual.character}
+          </ThemedText>
+        </SecretCard>
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton
-          label={ultimo ? 'Começar o jogo' : 'Próximo'}
-          icon={ultimo ? ACTION_ICONS.comecar : 'skip-next'}
-          disabled={!mostrando}
-          onPress={() => nextQseReveal(db, sessionId)}
+        <SwipeToReveal
+          label={ultimo ? 'Deslize para começar o jogo' : 'Deslize para o próximo'}
+          actionLabel={ultimo ? 'Começar o jogo' : 'Próximo'}
+          hint="Arraste até o fim depois de mostrar o personagem à mesa"
+          disabled={!mostrou}
+          onReveal={() => nextQseReveal(db, sessionId)}
         />
       </ScreenFooter>
     </>

@@ -1,7 +1,6 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
@@ -11,6 +10,7 @@ import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
+import { SecretCard } from '@/components/secret-card';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -33,7 +33,6 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { availableCategory, categoryLabel } from '@/domain/dictionary';
 import { groupWordsPerPlayer } from '@/domain/group-words';
-import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -93,7 +92,6 @@ export default function WordsScreen() {
     sessionId,
   );
   const bank = useDbQuery(() => groupWordCount(db, sessionId), [groupWordsTable], sessionId);
-  useHideSecret(() => setDrawn((current) => current && { ...current, visible: false }));
 
   const categories = useWordCategories();
   // Categoria apagada no meio do caminho volta para "Todas".
@@ -103,10 +101,6 @@ export default function WordsScreen() {
     [dictionaryWords, dictionaryDraws],
     `${sessionId}|${category ?? ''}`,
   );
-
-  // Toque de dedo ou de tecla em andamento: o "toque" que vem depois de soltar não alterna
-  // a palavra. Sem dedo antes (leitor de tela na web), o toque alterna (RF-08.8).
-  const holding = useRef(false);
 
   const setVisible = (visible: boolean) =>
     setDrawn((current) => current && { ...current, visible });
@@ -172,100 +166,40 @@ export default function WordsScreen() {
             <Notice text="Todas as palavras já tinham saído. A lista recomeçou." />
           )}
           {/* RF-08.8: a palavra só aparece enquanto o dedo segura o cartão. */}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              drawn.visible
-                ? drawn.dictionary
-                  ? wordAccessibilityLabel(drawn.dictionary, forbidden, showForbidden)
-                  : `Palavra sorteada: ${drawn.text}.`
-                : 'Segure para ver a palavra'
-            }
-            accessibilityHint={
-              drawn.visible
-                ? 'Toque duas vezes para esconder a palavra.'
-                : 'A palavra aparece enquanto você segura. Com leitor de tela, toque duas vezes.'
-            }
-            // Leitor de tela não segura: no app, o toque duplo chega como "activate" e
-            // alterna entre mostrar e esconder.
-            accessibilityActions={[{ name: 'activate' }]}
-            onAccessibilityAction={(event) => {
-              if (event.nativeEvent.actionName === 'activate') setVisible(!drawn.visible);
-            }}
-            onPressIn={() => {
-              holding.current = true;
-              setVisible(true);
-            }}
-            onPressOut={() => setVisible(false)}
-            // Na web, o leitor de tela manda só o clique, sem dedo antes: alterna.
-            onPress={() => {
-              if (holding.current) holding.current = false;
-              else setVisible(!drawn.visible);
-            }}
-            // Com onLongPress, a versão web bloqueia o menu de contexto do toque longo e não
-            // cancela o toque por causa dele; sem isso a palavra sumia no meio do toque.
-            // Depois de um toque longo não vem onPress, então o aviso de dedo zera aqui.
-            onLongPress={() => {
-              holding.current = false;
-            }}
-            style={[
-              styles.revealCard,
-              drawn.visible
-                ? { backgroundColor: theme.backgroundElement }
-                : { backgroundColor: theme.accent },
-            ]}>
-            {/* O conteúdo não recebe toques: assim o dedo fica sempre no cartão, mesmo com o
-                texto trocando por baixo dele, e soltar esconde a palavra (no toque da web). */}
-            <View
-              style={[
-                styles.revealContent,
-                drawn.visible ? styles.wordContent : styles.hiddenContent,
-              ]}>
-              {drawn.visible ? (
-                <>
-                  {drawn.dictionary && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {categoryLabel(drawn.dictionary.category)}
-                    </ThemedText>
-                  )}
-                  <ThemedText type="title" style={styles.center} accessibilityRole="header">
-                    {drawn.text}
-                  </ThemedText>
-                  {forbidden.length > 0 && (
-                    <View style={styles.forbidden}>
-                      <ThemedText type="smallBold" style={{ color: theme.danger }}>
-                        Não pode falar:
-                      </ThemedText>
-                      <ThemedText style={[styles.center, styles.forbiddenWords]}>
-                        {forbidden.join(' · ')}
-                      </ThemedText>
-                    </View>
-                  )}
-                  {drawn.dictionary && showForbidden && forbidden.length === 0 && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Esta palavra não tem palavras proibidas.
-                    </ThemedText>
-                  )}
-                </>
-              ) : (
-                <>
-                  <MaterialCommunityIcons
-                    name="eye-outline"
-                    size={48}
-                    color={theme.onAccent}
-                    aria-hidden
-                    importantForAccessibility="no-hide-descendants"
-                  />
-                  <ThemedText type="subtitle" style={[styles.center, { color: theme.onAccent }]}>
-                    Segure para ver a palavra
-                  </ThemedText>
-                  <ThemedText style={[styles.center, { color: theme.onAccent }]}>
-                    Ela some quando você solta. Só quem vai jogar olha.
-                  </ThemedText>
-                </>
-              )}
-            </View>
-          </Pressable>
+          <SecretCard
+            visible={drawn.visible}
+            onChange={setVisible}
+            prompt="Segure para ver a palavra"
+            note="Ela some quando você solta. Só quem vai jogar olha."
+            visibleLabel={
+              drawn.dictionary
+                ? wordAccessibilityLabel(drawn.dictionary, forbidden, showForbidden)
+                : `Palavra sorteada: ${drawn.text}.`
+            }>
+            {drawn.dictionary && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {categoryLabel(drawn.dictionary.category)}
+              </ThemedText>
+            )}
+            <ThemedText type="title" style={styles.center} accessibilityRole="header">
+              {drawn.text}
+            </ThemedText>
+            {forbidden.length > 0 && (
+              <View style={styles.forbidden}>
+                <ThemedText type="smallBold" style={{ color: theme.danger }}>
+                  Não pode falar:
+                </ThemedText>
+                <ThemedText style={[styles.center, styles.forbiddenWords]}>
+                  {forbidden.join(' · ')}
+                </ThemedText>
+              </View>
+            )}
+            {drawn.dictionary && showForbidden && forbidden.length === 0 && (
+              <ThemedText type="small" themeColor="textSecondary">
+                Esta palavra não tem palavras proibidas.
+              </ThemedText>
+            )}
+          </SecretCard>
 
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
             {useGroup ? `Palavras restantes: ${bank.remaining}` : remainingText(count)}
@@ -381,30 +315,6 @@ const styles = StyleSheet.create({
   },
   center: {
     textAlign: 'center',
-  },
-  revealCard: {
-    minHeight: 240,
-    padding: Spacing.four,
-    borderRadius: Spacing.four,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...(Platform.OS === 'web' &&
-      ({
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-        WebkitTouchCallout: 'none',
-        touchAction: 'none',
-      } as object)),
-  },
-  revealContent: {
-    alignItems: 'center',
-    pointerEvents: 'none',
-  },
-  wordContent: {
-    gap: Spacing.three,
-  },
-  hiddenContent: {
-    gap: Spacing.two,
   },
   forbidden: {
     alignItems: 'center',

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { createSession, openHome, visibleText } from './helpers';
 
-import { swipe } from './swipe';
+import { seeRole } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 
@@ -21,22 +21,10 @@ async function distribute(page: Page): Promise<{ spy: string; place: string }> {
     await expect(
       page.getByRole('heading', { name, exact: true }).filter({ visible: true }),
     ).toBeVisible();
-    await swipe(page);
-    await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-    if (await visibleText(page, 'Você é o impostor').isVisible()) {
-      spy = name;
-      // LOC-09.2: sem dica.
-      await expect(
-        visibleText(page, 'Sem dica nesta partida. Ouça os outros e disfarce.'),
-      ).toBeVisible();
-    } else {
-      const label = await page
-        .getByLabel(/^Palavra secreta: /)
-        .filter({ visible: true })
-        .getAttribute('aria-label');
-      place = label!.replace('Palavra secreta: ', '');
-    }
-    await button(page, 'Confirmar').click();
+    // LOC-09.2: sem dica.
+    const word = await seeRole(page, { hint: null });
+    if (word === null) spy = name;
+    else place = word;
   }
   return { spy, place };
 }

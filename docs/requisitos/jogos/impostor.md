@@ -47,11 +47,10 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-02.1 O app sorteia o(s) impostor(es) entre os participantes, respeitando IMP-03.3.
 - IMP-02.2 Para cada participante, em sequência:
   1. Tela **"Passe o celular para Fulano"**.
-  2. Confirmação **à prova de toque acidental** (deslizar para revelar).
-  3. Tela de revelação: a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada.
-  4. Botão **"Confirmar"**, que esconde a tela e passa para o próximo.
+  2. O cartão **"Segure para ver o seu papel"**, na mesma tela, mostra a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada. Aparece **só enquanto o dedo segura** e some ao soltar. Com leitor de tela, o toque duplo alterna entre mostrar e esconder.
+  3. **"Deslize para passar"** vai para o próximo; no último, **"Deslize para começar"**. O controle só funciona depois de a pessoa ver o papel.
 - IMP-02.3 Com 2 ou mais impostores, eles **não sabem** quem são os outros impostores.
-- IMP-02.4 Não há como rever a palavra depois de confirmar.
+- IMP-02.4 Não há como rever a palavra depois de deslizar para passar. Antes disso, dá para segurar de novo.
 
 ### IMP-03 — Palavras informadas pelos jogadores (modo custom)
 - IMP-03.1 Antes da distribuição, o celular passa por todos os participantes (mesmo fluxo de "passe para" + deslizar). Cada um escreve **uma palavra e uma dica**, sem que os outros vejam.
@@ -111,7 +110,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-08.2 Ao retomar no meio da distribuição secreta ou da votação fechada, o app volta à tela **"Passe o celular para…"** do jogador da vez, nunca a uma tela com segredo exposto.
 
 ### IMP-09 — Privacidade dos segredos
-- IMP-09.1 **Nenhuma tela com segredo** (palavra, papel, voto) aparece sem o gesto de deslizar. Voltar ou minimizar o app esconde o segredo.
+- IMP-09.1 **Nenhuma tela com segredo** (palavra, papel, voto) aparece sem um gesto: segurar para ver o papel (IMP-02.2) ou deslizar para escrever e votar. Voltar ou minimizar o app esconde o segredo.
 - IMP-09.2 A palavra, a dica e os papéis **não aparecem** em listas, histórico ou notificações antes do fim da partida.
 - IMP-09.3 As telas de passa e repassa são legíveis à distância, com o nome do jogador em destaque (RNF-06).
 
@@ -123,7 +122,7 @@ Quando participa da etapa, o host joga primeiro no próprio celular. A tela most
 
 Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação fechada, quem perde a conexão mantém o vínculo. O host vê o progresso e quem falta. Pode aguardar a reconexão ou tocar em "Mostrar neste celular" ("Escrever neste celular" para palavras). Nesse caso, aparece "Vire o celular para" e o nome antes do gesto de deslizar.
 
-- IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho, com o mesmo gesto de deslizar (IMP-09.1). O passa e repassa (IMP-02.2) só passa pelos jogadores sem aparelho. Depois deles, o host mostra quantos já viram e quem falta, com "Mostrar neste celular" para quem ficou sem conexão.
+- IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho, com os mesmos gestos: segurar para ver e **"Deslize para confirmar"** (IMP-02.2). O passa e repassa (IMP-02.2) só passa pelos jogadores sem aparelho. Depois deles, o host mostra quantos já viram e quem falta, com "Mostrar neste celular" para quem ficou sem conexão.
 - IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros. O celular do host passa só por quem não tem aparelho, depois mostra quantos já escreveram e quem falta, com "Escrever neste celular". A partida começa quando todos escreveram.
 - IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4), e o host espera, com "Escrever neste celular". O host confere a palavra e, se faltar algo (como a dica obrigatória), o aviso aparece no aparelho do mestre.
 - IMP-10.4 **Votação fechada:** cada jogador ainda no jogo vota no próprio aparelho (IMP-05.2). O host vê quantos já votaram, mas não em quem, e o resultado sai quando todos votarem. Quem não tem aparelho vota no celular do host, e "Mostrar neste celular" também serve para quem caiu.
@@ -144,6 +143,8 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
   - Se o impostor é o host ou não tem aparelho, o palpite continua falado, no celular do host.
 
 ## Regras confirmadas
+
+Decisão de Yuiti em 2026-12-23: ver o papel e passar o celular usam o mesmo gesto da ferramenta Palavras, segurar para ver e deslizar para passar (IMP-02.2).
 
 Decisões de Yuiti na entrevista de 2026-12-04:
 - É um **jogo pronto**, e não um preset montado com utilitários genéricos, porque o fluxo de votação não existe em nenhum utilitário.
@@ -205,7 +206,7 @@ Decisões da implementação (2026-12-06), a validar:
          ├─ origem = Mestre ───► [Passe para o mestre ► deslizar ► escrever palavra + dica]
          └─ origem = Dicionário ─► (categoria ou "Todas") sorteia palavra + dica
          ▼
-       [Passe para X ► deslizar ► palavra ou "Você é o impostor" (+ dica) ► Confirmar] × N
+       [Passe para X ► segurar para ver a palavra ou "Você é o impostor" (+ dica) ► deslizar para passar] × N
          ▼
    ┌─► [Rodada de dicas] (quem começa, timer: reiniciar / pausar / encerrar rodada, "Impostor vai adivinhar" ─► acertou? ─► [Resultado])
    │     ▼

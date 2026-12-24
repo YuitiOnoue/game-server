@@ -10,13 +10,14 @@ import { IconButton } from '@/components/icon-button';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { ListRow } from '@/components/list-row';
-import { Notice } from '@/components/notice';
-import { PassPhone } from '@/components/pass-phone';
+import { PassPhoneName } from '@/components/pass-phone';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
+import { SecretCard } from '@/components/secret-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
+import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -50,7 +51,6 @@ import {
   type RolesConfig,
   type RolesState,
 } from '@/domain/secret-roles';
-import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePlayerColors, type PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -274,66 +274,44 @@ function Configurar({ sessionId, saved }: { sessionId: number; saved: RolesConfi
 type FaseProps = { sessionId: number; state: RolesState; colors: PlayerColorMap };
 
 /**
- * RF-07.3 e RF-07.5: passe o celular, deslize, veja e esconda. Depois que todos viram, quem
- * esqueceu vê de novo. Minimizar ou sair da tela esconde a função.
+ * RF-07.3 e RF-07.5: passe o celular, segure para ver e deslize para passar. Depois que todos
+ * viram, quem esqueceu vê de novo.
  */
 function Distribuir({ sessionId, state, colors }: FaseProps) {
   const db = useDatabase();
-  const theme = useTheme();
-  const [aberto, setAberto] = useState(false);
   const [deNovo, setDeNovo] = useState<number | null>(null);
   const [dialogo, setDialogo] = useState<'mostrar' | 'encerrar' | null>(null);
-  useHideSecret(() => setAberto(false));
 
   const proximo = nextToSee(state);
   const jogador = proximo ?? state.players.find((p) => p.id === deNovo) ?? null;
   const ultimo = proximo !== null && state.seen === state.players.length - 1;
 
-  if (jogador && aberto) {
-    return (
-      <>
-        <ScrollView contentContainerStyle={[styles.content, styles.centro]}>
-          <View style={styles.nome}>
-            <PlayerColorMark color={colors[jogador.id]} />
-            <ThemedText style={styles.encolhe}>{jogador.name}, sua função é</ThemedText>
-          </View>
-          <View style={[styles.card, styles.segredo, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="title" style={styles.textoCentro}>
-              {jogador.role}
-            </ThemedText>
-          </View>
-          <Notice text="Não conte para ninguém." />
-        </ScrollView>
-        <ScreenFooter>
-          <PrimaryButton
-            label={proximo && !ultimo ? 'Esconder e passar' : 'Esconder'}
-            icon="eye-off-outline"
-            onPress={() => {
-              setAberto(false);
-              setDeNovo(null);
-              if (proximo) markRoleSeen(db, sessionId, proximo.id);
-            }}
-          />
-        </ScreenFooter>
-      </>
-    );
-  }
-
   return (
     <>
       {(proximo || !jogador) && <GameHeader onEnd={() => setDialogo('encerrar')} />}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, jogador && styles.centro]}>
         {jogador ? (
-          <PassPhone
+          <VerFuncao
             key={jogador.id}
             name={jogador.name}
+            role={jogador.role}
             color={colors[jogador.id]}
             note={
               proximo
                 ? `${state.seen + 1} de ${state.players.length}`
                 : 'Só essa pessoa pode ver a função dela.'
             }
-            onReveal={() => setAberto(true)}
+            swipeLabel={
+              !proximo
+                ? 'Deslize para voltar'
+                : ultimo
+                  ? 'Deslize para começar'
+                  : 'Deslize para passar'
+            }
+            onConfirm={() => {
+              setDeNovo(null);
+              if (proximo) markRoleSeen(db, sessionId, proximo.id);
+            }}
           />
         ) : (
           <>
@@ -392,6 +370,52 @@ function Distribuir({ sessionId, state, colors }: FaseProps) {
   );
 }
 
+/** A função de um jogador: segurar mostra, soltar ou minimizar esconde, deslizar confirma. */
+function VerFuncao({
+  name,
+  role,
+  color,
+  note,
+  swipeLabel,
+  onConfirm,
+}: {
+  name: string;
+  role: string;
+  color?: string;
+  note: string;
+  swipeLabel: string;
+  onConfirm: () => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  const [seen, setSeen] = useState(false);
+  return (
+    <>
+      <PassPhoneName name={name} color={color} note={note} />
+      <SecretCard
+        visible={visible}
+        onChange={(next) => {
+          setVisible(next);
+          if (next) setSeen(true);
+        }}
+        prompt="Segure para ver a sua função"
+        note="Ela some quando você solta. Só você olha."
+        visibleLabel={`Sua função: ${role}`}>
+        <ThemedText themeColor="textSecondary">Sua função é</ThemedText>
+        <ThemedText type="title" style={styles.textoCentro}>
+          {role}
+        </ThemedText>
+      </SecretCard>
+      <SwipeToReveal
+        label={swipeLabel}
+        actionLabel="Confirmar"
+        hint="Arraste até o fim depois de ver a sua função"
+        disabled={!seen}
+        onReveal={onConfirm}
+      />
+    </>
+  );
+}
+
 /** RF-07.6: as funções de todos, no fim do jogo. */
 function Todas({ sessionId, state, colors }: FaseProps) {
   const db = useDatabase();
@@ -442,10 +466,8 @@ const styles = StyleSheet.create({
   centro: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
   textoCentro: { textAlign: 'center' },
   card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.three },
-  segredo: { alignSelf: 'stretch', alignItems: 'center', paddingVertical: Spacing.five },
   funcao: { gap: Spacing.two },
   quantidade: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  nome: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   encolhe: { flexShrink: 1 },
   linha: {
     flexDirection: 'row',

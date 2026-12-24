@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test, type NewContext } from './fixtures';
 import { createSession, openHome, openMenuTab, visibleText } from './helpers';
 
-import { swipe as dragSwipe } from './swipe';
+import { seeRole, swipe as dragSwipe } from './swipe';
 
 /**
  * Impostor no modo online (IMP-10): Bruno e Carla entram pelo navegador e veem o papel e votam
@@ -31,15 +31,13 @@ async function convidado(newContext: NewContext, baseURL: string, codigo: string
 
 /** Revela o papel no aparelho e confirma; devolve se é o impostor. */
 async function verPapel(pagina: Page): Promise<boolean> {
-  await expect(pagina.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
-  await expect(pagina.getByText('Praia')).toHaveCount(0);
-  await swipe(pagina);
-  await expect(pagina.getByText(/^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-  const impostor = await pagina.getByText('Você é o impostor').isVisible();
-  if (!impostor) await expect(pagina.getByLabel('Palavra secreta: Praia')).toBeVisible();
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
-  await expect(pagina.getByText('Aguarde os outros verem o papel.')).toBeVisible();
-  return impostor;
+  const cartao = pagina.getByRole('button', { name: 'Segure para ver o seu papel' });
+  await expect(cartao).toBeVisible();
+  const palavra = await seeRole(pagina);
+  if (palavra !== null) expect(palavra).toBe('Praia');
+  // IMP-02.4: não dá para ver de novo.
+  await expect(cartao).toHaveCount(0);
+  return palavra === null;
 }
 
 /** Sessão Ana, Bruno, Carla e Davi com a sala aberta; Bruno e Carla entram pelo navegador. */
@@ -102,10 +100,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   const eva = await convidado(newContext, baseURL!, codigo, 'Eva');
   await expect(eva.getByText('Aguardando o host')).toBeVisible();
   const papeis: Record<string, boolean> = {};
-  await swipe(page);
-  await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-  papeis.Davi = await visibleText(page, 'Você é o impostor').isVisible();
-  await button(page, 'Confirmar').click();
+  papeis.Davi = (await seeRole(page)) === null;
   await expect(visibleText(page, 'Cada um vê o papel no próprio celular')).toBeVisible();
   await expect(visibleText(page, '1 de 3 já viram')).toBeVisible();
   papeis.Bruno = await verPapel(bruno);
@@ -228,17 +223,15 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   // A host Ana vê o próprio papel sem passar o aparelho.
   await expect(visibleText(page, 'Sua vez')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ana', exact: true })).toBeVisible();
-  await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
+  await expect(carla.getByRole('button', { name: 'Segure para ver o seu papel' })).toBeVisible();
   await expect(bruno.getByText('Aguardando o host')).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
-  await swipe(page);
-  await button(page, 'Confirmar').click();
+  await seeRole(page);
   await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
-  await swipe(page);
-  await button(page, 'Confirmar').click();
+  await seeRole(page);
   await button(page, 'Mostrar neste celular').click();
   await expect(visibleText(page, 'Vire o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Carla', exact: true })).toBeVisible();
@@ -304,7 +297,7 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   await expect(
     visibleText(page, /^(Cada um vê o papel no próprio celular|Vire o celular|Sua vez)/),
   ).toBeVisible();
-  await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
+  await expect(carla.getByRole('button', { name: 'Segure para ver o seu papel' })).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
@@ -348,8 +341,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
   await sortearBruno(page);
   await button(page, 'Confirmar').click();
-  await swipe(page);
-  await button(page, 'Confirmar').click();
+  await seeRole(page);
   expect(await verPapel(bruno)).toBe(true);
   expect(await verPapel(carla)).toBe(false);
 
