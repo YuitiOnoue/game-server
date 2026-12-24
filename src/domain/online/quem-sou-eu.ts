@@ -13,6 +13,7 @@ import {
   qsePlacement,
   qseRound,
   writingPair,
+  writtenCharacters,
   type QsePlayer,
   type QseState,
 } from '../quem-sou-eu';
@@ -20,7 +21,7 @@ import { corDoLobby } from './impostor';
 import type { JogadorLobby } from './lobby';
 
 /** `personagem` é `null` só para o dono do aparelho, enquanto ele não acertou. */
-type NaRoda = { jogador: JogadorLobby; personagem: string | null };
+export type NaRoda = { jogador: JogadorLobby; personagem: string | null };
 type Colocado = {
   /** `null`: não acertou (QSE-05.3). */
   posicao: number | null;
@@ -39,9 +40,16 @@ export type TelaQse = {
   fase:
     /**
      * QSE-07.3: `alvo` é para quem o dono do aparelho escreve, ou `null` se já enviou; `passo` é o
-     * lugar dele na roda, e `faltam`, quem ainda não escreveu.
+     * lugar dele na roda, e `faltam`, quem ainda não escreveu. `escolhidos` são os personagens já
+     * enviados (QSE-02.3); ausente com a opção desligada e em host com app anterior.
      */
-    | { tipo: 'escrever'; passo: number; alvo: JogadorLobby | null; faltam: JogadorLobby[] }
+    | {
+        tipo: 'escrever';
+        passo: number;
+        alvo: JogadorLobby | null;
+        faltam: JogadorLobby[];
+        escolhidos?: NaRoda[];
+      }
     /** QSE-07.1: `vez` é `null` enquanto o host ainda distribui os personagens. */
     | {
         tipo: 'jogo';
@@ -78,6 +86,7 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
 
   if (state.phase === 'escrever') {
     const par = writingPair(state, jogador);
+    const escolhidos = writtenCharacters(state, [jogador]);
     return {
       ...base,
       fase: {
@@ -85,6 +94,12 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
         passo: state.players.indexOf(dono),
         alvo: par && pintar(par.target),
         faltam: pendingWriters(state).map(pintar),
+        ...(escolhidos && {
+          escolhidos: escolhidos.map(({ player, character }) => ({
+            jogador: pintar(player),
+            personagem: character,
+          })),
+        }),
       },
     };
   }
@@ -128,6 +143,20 @@ export function escondidosNoHost(
 ): number[] {
   const vez = currentQsePlayer(state)?.id;
   return vez === undefined || vez === hostId || conectados.includes(vez) ? [hostId] : [hostId, vez];
+}
+
+/**
+ * QSE-07.3: enquanto espera os aparelhos, o celular do host esconde o personagem dele e o de quem
+ * não tem aparelho, que acabou de escrever aqui e ainda pode estar com o celular na mão.
+ */
+export function escondidosNaEspera(
+  state: QseState,
+  hostId: number,
+  vinculados: readonly number[],
+): number[] {
+  return state.players
+    .map(({ id }) => id)
+    .filter((id) => id === hostId || !vinculados.includes(id));
 }
 
 /** QSE-07.4: todos, fora o host, veem os personagens no próprio aparelho. */
@@ -221,7 +250,17 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
     const faltam = lerLista(fase.faltam ?? [fase.quem], lerJogador);
     const alvo = fase.alvo === null ? null : lerJogador(fase.alvo);
     if (!faltam || !natural(fase.passo) || (fase.alvo !== null && !alvo)) return null;
-    return { ...base, fase: { tipo: 'escrever', passo: fase.passo, alvo, faltam } };
+    const escolhidos = lerLista(fase.escolhidos, lerNaRoda);
+    return {
+      ...base,
+      fase: {
+        tipo: 'escrever',
+        passo: fase.passo,
+        alvo,
+        faltam,
+        ...(escolhidos && { escolhidos }),
+      },
+    };
   }
   if (fase.tipo === 'jogo') {
     const vez = fase.vez === null ? null : lerJogador(fase.vez);

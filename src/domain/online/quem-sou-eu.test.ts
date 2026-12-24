@@ -8,6 +8,7 @@ import {
 } from '../quem-sou-eu';
 import { lerTelaConvidado } from './lobby';
 import {
+  escondidosNaEspera,
   escondidosNoHost,
   lerMensagemQse,
   mensagemQse,
@@ -155,6 +156,32 @@ describe('escrever no próprio aparelho (QSE-07.3)', () => {
       expect(JSON.stringify(telaQse(depois, id))).not.toContain('Batman');
     }
     expect(podeEscrever(novo(), ANA, 0)).toBe(false);
+  });
+
+  it('com a opção ligada, mostra os já escolhidos, mas nunca o do dono (QSE-02.3)', () => {
+    let state = createQse({ players, source: 'jogadores', turnSeconds: null, showWritten: true });
+    state = writeCharacter(writeCharacter(state, 'Batman', CAIO), 'Shrek', ANA);
+    const tela = telaQse(state, BIA, { [ANA]: 4 });
+    expect(tela?.fase).toMatchObject({
+      alvo: { name: 'Caio' },
+      escolhidos: [
+        { jogador: { id: ANA, name: 'Ana', cor: 4 }, personagem: 'Batman' },
+        { jogador: { id: BIA, name: 'Bia' }, personagem: null },
+      ],
+    });
+    for (const { id } of players) {
+      const enviada = telaQse(state, id);
+      const texto = JSON.stringify(enviada);
+      expect(texto.includes('Batman')).toBe(id !== ANA);
+      expect(texto.includes('Shrek')).toBe(id !== BIA);
+      expect(lerTelaConvidado(JSON.parse(texto))).toEqual(enviada);
+    }
+  });
+
+  it('na espera, o host esconde o dele e o de quem não tem aparelho', () => {
+    const state = createQse({ players, source: 'jogadores', turnSeconds: null });
+    expect(escondidosNaEspera(state, ANA, [BIA, CAIO])).toEqual([ANA]);
+    expect(escondidosNaEspera(state, ANA, [ANA, BIA])).toEqual([ANA, CAIO]);
   });
 
   it('lê a escrita de um host com app anterior, um por vez', () => {

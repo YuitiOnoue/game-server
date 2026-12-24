@@ -19,10 +19,12 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se os inéditos acabarem durante a distribuição, os sorteios restantes contam para o novo ciclo da categoria. Um personagem só aparece uma vez por partida. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
 - QSE-01.4 **"Timer por vez"** opcional: sem timer (padrão), 30 s, 1 min ou 2 min. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
 - QSE-01.5 Com 5 ou mais jogadores, **"O jogo termina quando"**: **"Só faltar um"** (padrão) ou **"3 acertarem"** (QSE-05.3). Com menos jogadores, a opção não aparece e vale "Só faltar um".
+- QSE-01.6 Com "Escritos pelo grupo", a opção **"Mostrar os personagens já escolhidos"** (QSE-02.3), ligada por padrão.
 
 ### QSE-02 — Personagens escritos pelos jogadores
-- QSE-02.1 Cada jogador escreve, em segredo, o personagem do **seguinte** na roda; o último escreve o do primeiro.
-- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "<seguinte>, não olhe!", depois o campo **"Personagem de <seguinte>"** e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
+- QSE-02.1 Cada jogador escreve, em segredo, quem o **seguinte** na roda vai ser: um personagem, uma pessoa que todos conhecem ou alguém famoso; o último escreve o do primeiro.
+- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "Escolha quem <seguinte> vai ser. <seguinte>, não olhe!", depois o campo **"Quem <seguinte> vai ser?"**, com o apoio "Pode ser um personagem, uma pessoa que todos conhecem ou alguém famoso.", e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
+- QSE-02.3 Com a opção do QSE-01.6 ligada, a lista **"Já escolhidos"** fica abaixo do campo, sempre à vista, sem segurar: cada personagem já salvo com o nome de quem o recebeu, como "Bia: Batman". A linha de quem escreve aparece sempre como "???". No passa e repassa, a lista só aparece depois de deslizar e some junto com o campo. O app não bloqueia nem avisa nomes repetidos. Jogos salvos sem a opção continuam com ela desligada.
 
 ### QSE-03 — Distribuição
 - QSE-03.1 O celular mostra para a mesa, na ordem da roda, **"<nome>, não olhe!"** e o cartão **"Segure para mostrar à mesa"**: o personagem dele aparece só enquanto o dedo segura.
@@ -53,7 +55,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 
 - QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez, o próximo, a rodada e quem já acertou, com a rodada e o tempo de cada um, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
 - QSE-07.2 **No celular do host**, o personagem do host fica sempre escondido. O de quem está na vez aparece quando esse jogador está com o próprio aparelho conectado; sem aparelho, ele joga pelo celular do host (RF-14.5) e o dele também fica escondido.
-- QSE-07.3 Com "Escritos pelo grupo", **todos escrevem ao mesmo tempo**, cada um o personagem do seguinte na roda, no próprio aparelho. Quem já enviou vê **"Personagem enviado"** e quem falta, nunca o que os outros escreveram. O host escreve no dele, que depois passa por quem não tem aparelho ("Passe o celular") e então mostra **"2 de 5 já escreveram"** e quem falta. Se alguém caiu, **"Escrever neste celular"** passa este celular por todos os que faltam.
+- QSE-07.3 Com "Escritos pelo grupo", **todos escrevem ao mesmo tempo**, cada um o personagem do seguinte na roda, no próprio aparelho. Quem já enviou vê **"Personagem enviado"** e quem falta. A lista "Já escolhidos" (QSE-02.3) aparece antes e depois de enviar e se atualiza conforme os outros enviam, sem apagar o que a pessoa digita; o aparelho nunca recebe o personagem do dono (RF-14.8). Com a opção desligada, ninguém vê o que os outros escreveram. O host escreve no dele, que depois passa por quem não tem aparelho ("Passe o celular") e então mostra **"2 de 5 já escreveram"** e quem falta, com a mesma lista, sem o personagem do host nem os de quem não tem aparelho. Se alguém caiu, **"Escrever neste celular"** passa este celular por todos os que faltam.
 - QSE-07.4 Com todos os outros jogadores conectados, a distribuição vira a tela **"Personagens prontos"**, com **"Começar o jogo"**. Se faltar algum aparelho, vale a distribuição do QSE-03.
 - QSE-07.5 A sala tem um jogo online por vez (FRA-01.4): com o Impostor, Adivinhe a frase ou Meu top 5 em andamento, "Quem sou eu?" segue só no celular do host.
 - QSE-07.6 **Segurar para ver:** na lista dos outros jogadores (QSE-07.8), nos celulares dos convidados e no do host, os nomes dos jogadores ficam à vista e o personagem dos outros aparece como "•••". Ele só é mostrado enquanto a pessoa segura **"Segure para ver os personagens"**, para ninguém ler o próprio personagem no celular do vizinho. Soltar o dedo, sair da tela ou minimizar o app esconde de novo; com leitor de tela, o toque duplo alterna. O personagem do dono continua "???", mesmo segurando. Quem já acertou e a colocação final ficam sempre à vista.
@@ -65,7 +67,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 
 ```
 [Nova partida] "Quem sou eu?" ──► personagens (dicionário ou jogadores) e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?]
-   ├─ jogadores escrevem: "Passe o celular" ──► "Personagem de <seguinte>" ──► "Salvar personagem" (um por jogador)
+   ├─ jogadores escrevem: "Passe o celular" ──► "Quem <seguinte> vai ser?" ──► "Salvar personagem" (um por jogador)
    │    (sala online: todos ao mesmo tempo, cada um no próprio celular ──► o host vê quem falta)
    └─ distribuição: "<nome>, não olhe!" ──► "Segure para mostrar à mesa" ──► "Deslize para o próximo" / "Deslize para começar o jogo"
       (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
@@ -86,6 +88,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-24 (Yuiti). Na sala online, todos escrevem os personagens ao mesmo tempo (QSE-07.3).
 - 2026-12-24 (Yuiti). A colocação sai da rodada do acerto, com desempate pelo tempo total (QSE-05.1).
 - 2026-12-24 (Yuiti). O jogo pode terminar com 3 acertos, e a rodada do terceiro vai até o fim (QSE-05.3).
+- 2026-12-24 (Yuiti). Quem escreve vê os personagens já escolhidos para os outros, sempre à vista, com o próprio escondido e a opção ligada por padrão (QSE-02.3).
 
 ## Itens em aberto
 
