@@ -8,6 +8,7 @@
 import { idPublicoValido } from './protocolo';
 import { lerTelaCampainha, type TelaCampainha } from './campainha';
 import { readSharedScore, type SharedScoreView } from './shared-score';
+import { lerAndamento, type Andamento } from './espera';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
 import { readTop5View, type Top5View } from './meu-top-5';
 import {
@@ -57,6 +58,8 @@ export type TelaConvidado =
       cor?: number;
       /** O host aceita `renomear`. Sem a marca (host com app anterior), o botão não aparece. */
       editarNome?: true;
+      /** Jogo em andamento enquanto a pessoa espera. Ausente: sem jogo, ou host com app anterior. */
+      andamento?: Andamento;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     }
@@ -300,6 +303,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
       nome: d.nome,
       ...corDoLobby(d.cor),
       ...(d.editarNome === true ? { editarNome: true } : {}),
+      ...lerAndamento(d.andamento),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   if (d.tela === 'passar-host' && typeof d.nome === 'string')

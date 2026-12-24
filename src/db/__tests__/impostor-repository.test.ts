@@ -55,7 +55,12 @@ it('sem configuração salva, usa o padrão', () => {
 });
 
 it('salva a última configuração na sessão (IMP-01.9)', () => {
-  const config = { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0], impostorGetsHint: false };
+  const config = {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
+    masterId: ids[0],
+    impostorGetsHint: false,
+  };
   saveImpostorConfig(db, sessionId, config);
   expect(loadImpostorConfig(db, sessionId)).toEqual(config);
   saveImpostorConfig(db, sessionId, { ...config, voting: 'closed' });
@@ -63,10 +68,16 @@ it('salva a última configuração na sessão (IMP-01.9)', () => {
 });
 
 it('preset do Impostor vale só para a próxima partida e não troca a última (RF-10.9)', () => {
-  const last = { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0], voting: 'closed' as const };
+  const last = {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
+    masterId: ids[0],
+    voting: 'closed' as const,
+  };
   saveImpostorConfig(db, sessionId, last);
   const preset = {
     ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
     masterId: ids[1],
     timer: { enabled: false, seconds: 60 },
   };
@@ -80,7 +91,11 @@ it('preset do Impostor vale só para a próxima partida e não troca a última (
 });
 
 it('preset do Impostor numa sessão sem configuração salva (RF-10.9)', () => {
-  saveNextImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+  saveNextImpostorConfig(db, sessionId, {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
+    masterId: ids[0],
+  });
   expect(loadImpostorConfig(db, sessionId)).toEqual(DEFAULT_IMPOSTOR_CONFIG);
   expect(loadStartConfig(db, sessionId).masterId).toBe(ids[0]);
   // Começar pelo Impostor (sem preset) descarta a configuração do preset.
@@ -89,13 +104,21 @@ it('preset do Impostor numa sessão sem configuração salva (RF-10.9)', () => {
 });
 
 it('o mestre que sai da sessão deixa de ser mestre', () => {
-  saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+  saveImpostorConfig(db, sessionId, {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
+    masterId: ids[0],
+  });
   removePlayer(db, sessionId, ids[0]);
   expect(loadImpostorConfig(db, sessionId).masterId).toBeNull();
 });
 
 it('começa, salva cada confirmação e retoma do banco (IMP-08.1)', () => {
-  saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+  saveImpostorConfig(db, sessionId, {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
+    masterId: ids[0],
+  });
   const id = startImpostorGame(db, sessionId, word, seededRandom(3));
   let state = impostorGameByIdQuery(db, id).get()!.state;
   expect(state.participants).toEqual(ids.slice(1));
@@ -112,14 +135,23 @@ it('começa, salva cada confirmação e retoma do banco (IMP-08.1)', () => {
 });
 
 it('não começa com configuração inválida nem com outra partida em andamento', () => {
+  saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, wordSource: 'master' as const });
   expect(() => startImpostorGame(db, sessionId, word)).toThrow(new ImpostorError('missingMaster'));
-  saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+  saveImpostorConfig(db, sessionId, {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
+    masterId: ids[0],
+  });
   startImpostorGame(db, sessionId, word);
   expect(() => startImpostorGame(db, sessionId, word)).toThrow(new ImpostorError('alreadyPlaying'));
 });
 
 it('encerrar sem resultado libera uma nova partida', () => {
-  saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+  saveImpostorConfig(db, sessionId, {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master' as const,
+    masterId: ids[0],
+  });
   const id = startImpostorGame(db, sessionId, word);
   cancelImpostorGame(db, id);
   expect(activeImpostorGameQuery(db, sessionId).get()).toBeUndefined();
@@ -159,6 +191,7 @@ describe('rodadas e votação (IMP-04, IMP-05, IMP-06)', () => {
   beforeEach(() => {
     saveImpostorConfig(db, sessionId, {
       ...DEFAULT_IMPOSTOR_CONFIG,
+      wordSource: 'master' as const,
       length: 'single',
       masterId: ids[0],
     });
@@ -268,6 +301,7 @@ describe('votação fechada, desfazer, pontos e timer', () => {
   beforeEach(() => {
     saveImpostorConfig(db, sessionId, {
       ...DEFAULT_IMPOSTOR_CONFIG,
+      wordSource: 'master' as const,
       masterId: ids[0],
       voting: 'closed',
     });

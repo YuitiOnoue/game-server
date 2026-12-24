@@ -26,6 +26,8 @@ import { useTheme } from '@/hooks/use-theme';
 
 const pointsText = (points: number) => `${points} ${points === 1 ? 'ponto' : 'pontos'}`;
 
+const WAITING_ORDER = 'O tempo acabou. O resultado aparece quando a ordem for enviada.';
+
 type Props = {
   view: Top5View;
   send: (action: Top5Action) => void;
@@ -74,7 +76,7 @@ function Phase({ view, send, endsAt }: Props) {
   const { phase } = view;
   switch (phase.kind) {
     case 'write':
-      return <Write send={send} />;
+      return <Write recipient={phase.recipient} send={send} />;
     case 'wrote':
       return <ThemedText>Itens enviados. Aguarde o grupo terminar de escrever.</ThemedText>;
     case 'rank':
@@ -83,8 +85,13 @@ function Phase({ view, send, endsAt }: Props) {
           text="Outro jogador escreveu estes itens. Arraste pelas alças até ficarem na sua ordem. Os outros vão tentar adivinhar."
           items={phase.items}
           submitLabel="Enviar ordem"
-          onSubmit={(order) => send({ kind: 'rank', order })}
-        />
+          onSubmit={(order) => send({ kind: 'rank', order })}>
+          <Remaining
+            remainingMs={phase.remainingMs}
+            endsAt={endsAt}
+            expiredText="O tempo acabou. Envie a sua ordem para o grupo ver o resultado."
+          />
+        </OrderPicker>
       );
     case 'guess':
       return (
@@ -93,7 +100,7 @@ function Phase({ view, send, endsAt }: Props) {
           items={phase.items}
           submitLabel="Enviar palpite"
           onSubmit={(order) => send({ kind: 'guess', order })}>
-          <Remaining remainingMs={phase.remainingMs} endsAt={endsAt} />
+          <Remaining remainingMs={phase.remainingMs} endsAt={endsAt} expiredText={WAITING_ORDER} />
         </OrderPicker>
       );
     case 'sent':
@@ -104,7 +111,11 @@ function Phase({ view, send, endsAt }: Props) {
               ? 'Ordem enviada. Não dê dicas: o grupo está adivinhando.'
               : 'Palpite enviado. Aguarde os outros.'}
           </ThemedText>
-          <Remaining remainingMs={phase.remainingMs} endsAt={endsAt} />
+          <Remaining
+            remainingMs={phase.remainingMs}
+            endsAt={endsAt}
+            expiredText={view.mine ? undefined : WAITING_ORDER}
+          />
         </>
       );
     case 'reveal':
@@ -127,12 +138,28 @@ function Phase({ view, send, endsAt }: Props) {
 }
 
 /** TOP-02.1: cinco itens, cada um no seu campo. */
-function Write({ send }: { send: (action: Top5Action) => void }) {
+function Write({
+  recipient,
+  send,
+}: {
+  recipient: Top5Person | null;
+  send: (action: Top5Action) => void;
+}) {
+  const colorOf = useColorOf();
   const [draft, setDraft] = useState<string[]>(() => Array(TOP5_SIZE).fill(''));
   const checked = checkTop5Items(draft);
   return (
     <>
-      <ThemedText>Escreva 5 itens sobre o tema. Outro jogador vai pôr em ordem.</ThemedText>
+      {recipient ? (
+        <>
+          <ThemedText type="subtitle">
+            Você escreve para <InlinePlayerName name={recipient.nome} color={colorOf(recipient)} />
+          </ThemedText>
+          <ThemedText>Escreva 5 itens sobre o tema para essa pessoa pôr em ordem.</ThemedText>
+        </>
+      ) : (
+        <ThemedText>Escreva 5 itens sobre o tema. Outro jogador vai pôr em ordem.</ThemedText>
+      )}
       {draft.map((item, i) => (
         <TextField
           key={i}
@@ -187,31 +214,48 @@ function OrderPicker({
   );
 }
 
-/** TOP-03.3: o tempo só corre depois que quem tem a vez envia a ordem. */
+/** TOP-03.3: o tempo da vez. `null` só numa vez aberta por uma versão antiga. */
 function Remaining({
   remainingMs,
   endsAt,
+  expiredText,
 }: {
   remainingMs: number | null;
   endsAt?: number | null;
+  /** TOP-03.4: o que falta quando o tempo acaba. */
+  expiredText?: string;
 }) {
   if (remainingMs === null) {
     return <Notice text="O tempo começa quando a ordem for enviada." />;
   }
-  return <Top5Clock key={endsAt ?? remainingMs} remainingMs={remainingMs} endsAt={endsAt} />;
+  return (
+    <Top5Clock
+      key={endsAt ?? remainingMs}
+      remainingMs={remainingMs}
+      endsAt={endsAt}
+      expiredText={expiredText}
+    />
+  );
 }
 
 export function Top5Clock({
   remainingMs = 0,
   endsAt,
+  expiredText,
 }: {
   remainingMs?: number;
   endsAt?: number | null;
+  expiredText?: string;
 }) {
   const [end] = useState(() => endsAt ?? Date.now() + remainingMs);
   const [left, setLeft] = useState(() => Math.max(0, end - Date.now()));
   useTicker(true, () => setLeft(Math.max(0, end - Date.now())));
-  return <TimerReadout text={formatRemaining(left)} label="Tempo restante" expired={left === 0} />;
+  return (
+    <>
+      <TimerReadout text={formatRemaining(left)} label="Tempo restante" expired={left === 0} />
+      {left === 0 && expiredText && <Notice text={expiredText} />}
+    </>
+  );
 }
 
 /** TOP-03.4 e TOP-04: a ordem, o que este jogador acertou e os pontos da vez. */

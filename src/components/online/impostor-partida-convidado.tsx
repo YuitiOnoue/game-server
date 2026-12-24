@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { RoleReview } from '@/components/impostor/role-review';
 import { PossibleWords } from '@/components/impostor/word-list';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerChips } from '@/components/player-chips';
@@ -14,6 +15,7 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { MAX_WORD_LENGTH } from '@/domain/impostor';
 import type { TelaImpostor, TimerOnline } from '@/domain/online/impostor';
+import type { PapelVisto } from '@/domain/online/papel-visto';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import { formatRemaining } from '@/domain/timer';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
@@ -23,7 +25,11 @@ type Tela<T extends TelaImpostor['tela']> = { tela: Extract<TelaImpostor, { tela
 type Envio = { enviar: (dados: Record<string, unknown>) => void };
 
 /** IMP-10.6: rodada de dicas, com quem começa, quem já saiu e o timer do host. */
-export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envio) {
+export function RodadaConvidado({
+  tela,
+  papel,
+  enviar,
+}: Tela<'impostor-rodada'> & Envio & { papel: PapelVisto | null }) {
   const theme = useTheme();
   const [confirmar, setConfirmar] = useState(false);
   const { comeca, palavras } = tela;
@@ -33,7 +39,11 @@ export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envi
         {tela.rodada == null ? 'Rodada de dicas' : `Rodada ${tela.rodada}`}
       </ThemedText>
       {tela.saiu && <ThemedText style={styles.center}>Você saiu do jogo</ThemedText>}
-      {tela.votacao ? (
+      {tela.votacaoAberta && !tela.saiu ? (
+        <ThemedText type="subtitle" style={styles.center} accessibilityRole="alert">
+          Hora de votar: combinem em voz alta quem sai.
+        </ThemedText>
+      ) : tela.votacao ? (
         <ThemedText themeColor="textSecondary" style={styles.center}>
           Votação em andamento.
         </ThemedText>
@@ -48,6 +58,7 @@ export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envi
         )
       )}
       {tela.timer && <TimerConvidado timer={tela.timer} />}
+      {papel && <RoleReview word={papel.palavra} hint={papel.dica} />}
       {palavras && (
         <PossibleWords list={{ category: palavras.categoria, words: palavras.palavras }} />
       )}

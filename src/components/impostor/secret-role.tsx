@@ -65,10 +65,13 @@ export function SecretRoleCard({ word, hint, onSeen }: Role & { onSeen: () => vo
 export function SecretRoleConfirm({
   seen,
   swipeLabel,
+  warning = 'Memorize: depois de deslizar, não dá para ver de novo.',
   onConfirm,
 }: {
   seen: boolean;
   swipeLabel: string;
+  /** O que muda depois de deslizar. */
+  warning?: string;
   onConfirm: () => void;
 }) {
   const { low } = useShortScreen();
@@ -78,7 +81,7 @@ export function SecretRoleConfirm({
         type="small"
         themeColor="textSecondary"
         style={[styles.center, low && styles.warningLow]}>
-        Memorize: depois de deslizar, não dá para ver de novo.
+        {warning}
       </ThemedText>
       <View style={low && styles.swipeLow}>
         <SwipeToReveal

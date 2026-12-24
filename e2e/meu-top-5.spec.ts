@@ -89,10 +89,17 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await expect(page.getByRole('radio', { name: 'Meu top 5', exact: true })).toBeChecked();
   await expect(button(page, 'Começar Meu top 5')).toBeDisabled();
   await page.getByRole('radio', { name: 'Comidas favoritas' }).click();
-  await page.getByRole('radio', { name: '30 s' }).click();
+  // TOP-01.3 e TOP-01.6: 2 minutos de início, editáveis, e cada um vê para quem escreve.
+  await expect(visibleText(page, '2:00')).toBeVisible();
+  await button(page, 'Diminuir tempo de cada vez').click();
+  await expect(visibleText(page, '2:00')).toHaveCount(0);
+  await button(page, 'Aumentar tempo de cada vez').click();
+  await expect(visibleText(page, '2:00')).toBeVisible();
+  await page.getByRole('radio', { name: 'Ordem da sala' }).click();
   await button(page, 'Começar Meu top 5').click();
 
   // TOP-02: cada um escreve; Carla usa o celular do host (RF-14.5).
+  await expect(bruno.getByText(/^Você escreve para.*Carla$/)).toBeVisible();
   await write(bruno, 'Bruno');
   await expect(bruno.getByText('Itens enviados.', { exact: false })).toBeVisible();
   await swipe(page);
@@ -105,11 +112,12 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await write(page, 'Carla');
 
   // Vez de Ana: ela ordena, e a ordem não chega ao convidado (RF-14.8).
-  await expect(bruno.getByText('O tempo começa quando a ordem for enviada.')).toBeVisible();
+  // TOP-03.3: o tempo já corre para todos antes de a ordem ser enviada.
+  await expect(bruno.getByLabel(/^Tempo restante:/)).toBeVisible();
   await swipe(page);
+  await expect(page.getByLabel(/^Tempo restante:/).filter({ visible: true })).toBeVisible();
   await expect(page.getByText(/^Ana \d$/).filter({ visible: true })).toHaveCount(0);
   await order(page, [1, 2, 3, 4, 5], 'Enviar ordem');
-  await expect(bruno.getByLabel(/^Tempo restante:/)).toBeVisible();
   // RF-14.9: recarregar no meio mantém a vez nos dois aparelhos.
   await bruno.reload();
   await expect(bruno.getByRole('heading', { name: /^O top 5 de/ })).toBeVisible();
@@ -145,7 +153,9 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await order(page, [5, 4, 3, 2, 1], 'Enviar palpite');
   await order(bruno, [5, 4, 3, 2, 1], 'Enviar ordem');
   await expect(bruno.getByText('Ordem enviada.', { exact: false })).toBeVisible();
-  await page.clock.fastForward(28_000);
+  // O salto passa do prazo, e a revelação ainda espera 5 s pelos palpites guardados.
+  await page.clock.fastForward(125_000);
+  await page.clock.fastForward(5_000);
   await expect(button(page, 'Próxima vez')).toBeVisible();
   await points(bruno, 'Bruno', '5 pontos');
   await points(bruno, 'Carla', '0 pontos');

@@ -17,15 +17,18 @@ import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { TelaImpostor } from '@/domain/online/impostor';
+import type { PapelVisto } from '@/domain/online/papel-visto';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
   tela: TelaImpostor;
+  /** Papel que este aparelho pode mostrar de novo (IMP-10.9). */
+  papel: PapelVisto | null;
   enviar: (dados: Record<string, unknown>) => void;
 };
 
 /** Telas do Impostor no aparelho do convidado (IMP-10). */
-export function ImpostorConvidado({ tela, enviar }: Props) {
+export function ImpostorConvidado({ tela, papel, enviar }: Props) {
   if (tela.tela === 'impostor-revelar') return <Revelar tela={tela} enviar={enviar} />;
   if (tela.tela === 'impostor-escrever') {
     // `key`: cada recusa do host é uma resposta nova; o texto digitado fica.
@@ -34,7 +37,9 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
   if (tela.tela === 'impostor-escreveu') {
     return <ThemedText style={styles.center}>Palavra guardada. Esperando os outros.</ThemedText>;
   }
-  if (tela.tela === 'impostor-rodada') return <RodadaConvidado tela={tela} enviar={enviar} />;
+  if (tela.tela === 'impostor-rodada') {
+    return <RodadaConvidado tela={tela} papel={papel} enviar={enviar} />;
+  }
   if (tela.tela === 'impostor-palpite') return <PalpiteConvidado tela={tela} enviar={enviar} />;
   if (tela.tela === 'impostor-adivinhando') return <AdivinhandoConvidado tela={tela} />;
   if (tela.tela === 'impostor-eliminacao') return <EliminacaoConvidado tela={tela} />;
@@ -51,7 +56,7 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
 
 /**
  * IMP-10.1 com IMP-09.1: o segredo só aparece enquanto o dedo segura e some ao sair da página
- * ou trocar de app. Depois de deslizar para confirmar, não dá para ver de novo (IMP-02.4).
+ * ou trocar de app. Depois de confirmar, só dá para rever durante a rodada (IMP-10.9).
  */
 function Revelar({
   tela,
@@ -64,7 +69,7 @@ function Revelar({
   const [viu, setViu] = useState(false);
 
   if (confirmado) {
-    return <ThemedText style={styles.center}>Aguarde os outros verem o papel.</ThemedText>;
+    return <ThemedText style={styles.center}>Papel visto. Esperando os outros.</ThemedText>;
   }
   return (
     <>
@@ -76,6 +81,10 @@ function Revelar({
       <SecretRoleConfirm
         seen={viu}
         swipeLabel="Deslize para confirmar"
+        warning={
+          // Host com app anterior não diz a partida, e o aparelho não guarda o papel.
+          tela.momento === undefined ? undefined : 'Na rodada, você pode rever o seu papel aqui.'
+        }
         onConfirm={() => {
           setConfirmado(true);
           enviar({ acao: 'impostor-vi' });

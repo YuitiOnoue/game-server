@@ -91,6 +91,15 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await phrase.click();
       await button(page, 'Começar Adivinhe a frase').click();
       await expect(page.getByText('O grupo está escolhendo a sua frase')).toBeVisible();
+      // RF-01.15: o nome da vez tem a mesma cor em todos os aparelhos.
+      const turnMark = (device: Page) =>
+        device
+          .getByText(/^Vez de/)
+          .filter({ visible: true })
+          .getByTestId('inline-player-color-mark');
+      await expect(turnMark(bruno)).toHaveCount(1);
+      const color = await turnMark(bruno).evaluate((mark) => getComputedStyle(mark).color);
+      await expect(turnMark(carla)).toHaveCSS('color', color);
       await submit(bruno, `Bora lá${LONG}`);
       await submit(carla, `Fechou${LONG}`);
       await vote(bruno, carla, `Bora lá${LONG}`, `Fechou${LONG}`);
@@ -107,7 +116,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await button(bruno, 'Sair da sala').click();
       await button(bruno, 'Sair').click();
       await expect(bruno.getByText('Você saiu da sala')).toBeVisible();
-      await expect(page.getByText('Aguardando reconexão: Bruno.')).toBeVisible();
+      await expect(page.getByLabel('Aguardando reconexão: Bruno.')).toBeVisible();
       await bruno.goto(`/s/${code}`);
       await button(bruno, 'Bruno').click();
       await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
@@ -116,12 +125,21 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await expect(page.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
       await nextTurn('Acertou!');
 
+      // A cor acompanha o jogador: na vez do Bruno, é outra.
+      await expect(turnMark(page)).toHaveCount(1);
+      await expect(turnMark(page)).not.toHaveCSS('color', color);
       await submit(page, 'Só mais uma');
       await submit(carla, 'Tô chegando');
       await vote(page, carla, 'Só mais uma', 'Tô chegando');
       await expect(bruno.getByText('Sua vez, Bruno! Ouça as dicas')).toBeVisible();
       await expect(bruno.getByText(/^(Só mais uma|Tô chegando)$/)).toHaveCount(0);
-      await button(page, 'Desistir').click();
+      // FRA-03.2: só quem adivinha pode desistir; os outros só marcam o acerto.
+      await expect(button(bruno, 'Acertou')).toHaveCount(0);
+      for (const device of [page, carla]) {
+        await expect(button(device, 'Acertou')).toBeVisible();
+        await expect(button(device, 'Desistir')).toHaveCount(0);
+      }
+      await button(bruno, 'Desistir').click();
       await expect(bruno.getByText('Não acertou')).toBeVisible();
       await nextTurn('Não acertou');
 

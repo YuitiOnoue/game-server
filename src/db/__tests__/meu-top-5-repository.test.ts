@@ -24,7 +24,12 @@ import {
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
 
-const config: Top5Config = { theme: 'Comidas', seconds: 30, bonus: 'all' };
+const config: Top5Config = {
+  theme: 'Comidas',
+  seconds: 30,
+  bonus: 'all',
+  recipient: 'random',
+};
 const ORDER = [0, 1, 2, 3, 4];
 let db: AppDatabase;
 let sessionId: number;
@@ -75,7 +80,7 @@ describe('Meu top 5 no banco (TOP)', () => {
         const [guesser] = pendingTop5Players(state(matchId));
         applyTop5Action(db, matchId, guesser, turn, { kind: 'guess', order: ORDER }, 2000);
       } else {
-        expireTop5Turn(db, matchId, turn, 31_000);
+        expireTop5Turn(db, matchId, turn, Date.now() + 31_000);
       }
       expect(state(matchId).top5!.phase.kind).toBe('reveal');
       expect(valid(matchId)).toBe(true);

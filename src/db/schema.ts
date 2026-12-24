@@ -41,6 +41,11 @@ export const sessions = sqliteTable('sessions', {
    * Nulo em sessões que nunca foram abertas depois de criadas.
    */
   lastOpenedAt: integer('last_opened_at', { mode: 'timestamp_ms' }),
+  /**
+   * Último jogo começado pela Partida offline ou online (RF-10.15): id do preset, ou o valor
+   * próprio dos jogos sem preset (`CUSTOM`, `IMPOSTOR`, …). Nulo antes do primeiro jogo.
+   */
+  lastGame: integer('last_game'),
 });
 
 export const players = sqliteTable(

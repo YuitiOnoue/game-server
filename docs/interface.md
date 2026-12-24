@@ -77,7 +77,7 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 
 Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
 
-- **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7).
+- **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7); na espera, com partidas do Impostor encerradas, o ícone do placar, que abre numa janela (RF-14.14).
 - **Corpo:** no topo, à direita, o nome do jogador em letra pequena (`DonoDoAparelho`), igual em todas as telas *(2026-12-24)*. Abaixo, uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o que esperar. Quando é a vez da pessoa, o aviso ("Sua vez, <nome>!") é o maior texto da tela; o nome do jogo fica pequeno *(2026-12-24)*. O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
 - **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**) e na própria vez no Quem sou eu? (**Passar a vez**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
 
@@ -85,7 +85,7 @@ Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado 
 
 Interrompe qualquer template: o nome do jogador em destaque, deslizar para revelar e nenhum outro botão (`PassPhone`).
 
-**Segredo que só se lê** *(2026-12-23)*: em vez de deslizar para revelar, o cartão "Segure para…" (`SecretCard`) mostra o segredo enquanto o dedo segura, e um `SwipeToReveal` passa para o próximo, desativado até a pessoa ver. Vale para o papel do Impostor, as Funções secretas, a distribuição do Quem sou eu? e a ferramenta Palavras. Escrever e votar continuam com deslizar para revelar. Na vez da Palavra proibida, a palavra fica à vista para quem descreve, que toca nos botões com o tempo correndo; no modo online, os outros times seguram o cartão (PRO-06.2).
+**Segredo que só se lê** *(2026-12-23)*: em vez de deslizar para revelar, o cartão "Segure para…" (`SecretCard`) mostra o segredo enquanto o dedo segura, e um `SwipeToReveal` passa para o próximo, desativado até a pessoa ver. Vale para o papel do Impostor, as Funções secretas, a distribuição do Quem sou eu? e a ferramenta Palavras. Escrever e votar continuam com deslizar para revelar. Na vez da Palavra proibida, a palavra fica à vista para quem descreve, que toca nos botões com o tempo correndo; no modo online, os outros times seguram o cartão (PRO-06.2). Para rever um papel no próprio celular, durante a rodada do Impostor, o botão é menor e não muda de altura ao segurar (`RoleReview`, IMP-10.9).
 
 **Tela baixa ou deitada** *(2026-12-24)*: a tela do segredo usa `SecretScreen`, com o `SwipeToReveal` no rodapé fixo, sempre visível. Em tela baixa, o nome e o cartão encolhem; com o celular deitado, ficam lado a lado. O segredo em destaque usa `SecretText`, que encolhe com o cartão. O texto do topo só diz "Passe o celular para" enquanto o celular não chegou; depois, "Só você olha".
 
@@ -108,6 +108,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
 - **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no Sortear times e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.
 - **Configuração de um jogo** usa `SetupScreen`, com a ação no rodapé por `SetupFooter`, para o mesmo formulário servir na Partida offline, na online e no "Jogar de novo" (RF-10.14).
+- **Começar apagado diz por quê** *(decidido em 2026-12-24, no Impostor)*: o motivo fica em vermelho logo acima do botão, no `SetupFooter`, e não no meio do corpo.
 - **Também tem versão online** *(decidido em 2026-12-24)*: ícone `ACTION_ICONS.salaOnline` no canto direito do botão (`online` no `PrimaryButton`) ou ao lado do nome da opção (`online` e `onlineLegend` no `SegmentedControl`), sempre com uma legenda na tela (`OnlineLegend`), que o leitor de tela lê junto com o item. Na Partida online, em que tudo é online, o ícone não aparece.
 - **Botão com uma linha de explicação** (`detail` do `PrimaryButton`) só quando o nome não basta para escolher, como em Partida offline e Partida online *(2026-12-24)*.
 

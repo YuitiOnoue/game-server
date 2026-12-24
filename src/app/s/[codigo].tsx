@@ -11,6 +11,7 @@ import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ConviteHost } from '@/components/online/convite-host';
 import { DonoDoAparelho } from '@/components/online/nome-convidado';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
+import { ImpostorPlacar } from '@/components/online/impostor-placar';
 import { TextField } from '@/components/text-field';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { PrimaryButton } from '@/components/primary-button';
@@ -34,6 +35,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
+import { textosDaEspera, type Andamento } from '@/domain/online/espera';
 import type { DonoDaTela, TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
@@ -95,6 +97,11 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const naCampainha = estado.fase === 'tela' && estado.tela.tela === 'campainha';
   // Se a campainha sai da tela com a janela aberta, ela não pode reaparecer na próxima.
   if (configurando && !naCampainha) setConfigurando(false);
+  // Continua disponível se o host sair ou a rede cair: os pontos já estão neste aparelho.
+  const placar =
+    'tela' in estado && estado.tela?.tela === 'impostor-placar' ? estado.tela.scores : null;
+  const [vendoPlacar, setVendoPlacar] = useState(false);
+  if (vendoPlacar && !placar) setVendoPlacar(false);
 
   if (estado.fase === 'fim') {
     const fim = FINS[estado.motivo];
@@ -144,7 +151,15 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
                   onPress={() => setConfigurando(true)}
                 />
               )
-            : undefined,
+            : placar
+              ? () => (
+                  <HeaderIconButton
+                    icon={ACTION_ICONS.vitoria}
+                    accessibilityLabel="Ver placar do Impostor"
+                    onPress={() => setVendoPlacar(true)}
+                  />
+                )
+              : undefined,
         }}
       />
       <KeepAwake />
@@ -185,6 +200,11 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         alerta={alerta}
         mudar={(opcao, ligada) => setAlerta((atual) => ({ ...atual, [opcao]: ligada }))}
         fechar={() => setConfigurando(false)}
+      />
+      <ImpostorPlacar
+        visible={vendoPlacar && !!placar}
+        scores={placar ?? []}
+        fechar={() => setVendoPlacar(false)}
       />
     </ThemedView>
   );
@@ -316,21 +336,39 @@ function Tela({
   if (tela.tela === 'impostor-placar') {
     return (
       <>
-        <SharedScore view={tela} />
-        <Carregando texto="Aguardando o host" />
+        <Espera andamento={tela.andamento} />
         {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
     );
   }
   if (tela.tela !== 'espera') {
     const { momento } = tela;
-    return <ImpostorConvidado tela={tela} enviar={(dados) => sala.jogar({ ...dados, momento })} />;
+    return (
+      <ImpostorConvidado
+        tela={tela}
+        papel={sala.papelParaRever(tela)}
+        enviar={(dados) => sala.jogar({ ...dados, momento })}
+      />
+    );
   }
   return (
     <>
-      <Carregando texto="Aguardando o host" />
-      <ThemedText style={styles.center}>O host vai começar o próximo jogo.</ThemedText>
+      <Espera andamento={tela.andamento} />
       {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
+    </>
+  );
+}
+
+/** RF-14.14: a segunda linha diz o que está acontecendo enquanto a pessoa espera. */
+function Espera({ andamento }: { andamento?: Andamento }) {
+  return (
+    <>
+      <Carregando texto="Aguardando o host" />
+      {textosDaEspera(andamento).map((texto) => (
+        <ThemedText key={texto} style={styles.center}>
+          {texto}
+        </ThemedText>
+      ))}
     </>
   );
 }

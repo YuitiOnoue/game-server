@@ -10,6 +10,7 @@ import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
 import { PhraseTurn } from '@/components/online/phrase-turn';
+import { InlinePlayerNames } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedView } from '@/components/themed-view';
@@ -22,6 +23,7 @@ import type { PhraseAction } from '@/domain/adivinhe-a-frase';
 import { phraseView } from '@/domain/online/adivinhe-a-frase';
 import { situacao } from '@/domain/online/lobby';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { usePlayerColorSlots, usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
 /** FRA-01 a FRA-04: o host joga pela mesma visão dos convidados e conduz a partida. */
@@ -32,6 +34,8 @@ export default function AdivinheAFraseScreen() {
   const sessionId = Number(id);
   const sala = useSalaHost();
   const game = useDbQuery(() => phraseGameQuery(db, sessionId).get(), [phraseGames], sessionId);
+  const slots = usePlayerColorSlots(sessionId);
+  const colors = usePlayerColors(sessionId);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const ended = useRef(false);
   if (!game) return <NotFound message="Não há uma partida de Adivinhe a frase em andamento." />;
@@ -44,7 +48,7 @@ export default function AdivinheAFraseScreen() {
   const connected = room?.conexao === 'conectada';
   const roundEnd = connected && state.phase.kind === 'round-end';
   const startedAt = state.phase.kind === 'guessing' ? state.phase.startedAt : undefined;
-  const view = room && phraseView(game.id, state, state.hostId, startedAt ?? 0);
+  const view = room && phraseView(game.id, state, state.hostId, startedAt ?? 0, slots);
   const missing =
     room &&
     state.players.filter(
@@ -82,7 +86,18 @@ export default function AdivinheAFraseScreen() {
           )}
           {room && !connected && <Notice text="Reconectando à sala…" />}
           {connected && missing && missing.length > 0 && (
-            <Notice text={`Aguardando reconexão: ${missing.map(({ name }) => name).join(', ')}.`} />
+            <Notice
+              accessibilityLabel={`Aguardando reconexão: ${missing.map(({ name }) => name).join(', ')}.`}
+              text={
+                <>
+                  Aguardando reconexão:{' '}
+                  <InlinePlayerNames
+                    names={missing.map(({ id, name }) => ({ name, color: colors[id] }))}
+                  />
+                  .
+                </>
+              }
+            />
           )}
           {connected && view && <PhraseTurn view={view} send={send} startedAt={startedAt} />}
         </ScrollView>
