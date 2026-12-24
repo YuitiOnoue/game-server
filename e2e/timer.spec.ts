@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, openRules, visibleText } from './helpers';
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -201,6 +201,7 @@ test.describe('Timer (RF-04)', () => {
 
   test('timer por turno na partida passa a vez sozinho (RF-04.6)', async ({ page }) => {
     await button(page, OFFLINE).click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
     for (let i = 0; i < 5; i++) await button(page, 'Diminuir tempo de cada turno').click();
     await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();

@@ -3,7 +3,7 @@
  */
 import { getTableName } from 'drizzle-orm';
 
-import { DEFAULT_MATCH_CONFIG, IMPOSTOR } from '../../domain/preset';
+import { DEFAULT_MATCH_CONFIG, FREE_MATCH_CONFIG, IMPOSTOR } from '../../domain/preset';
 import type { RolesState } from '../../domain/secret-roles';
 import { BACKUP_TABLES, BackupError, createBackup, DATABASE_VERSION } from '../backup';
 import { loadHistory } from '../history-repository';
@@ -23,6 +23,7 @@ import {
   createSession,
   lobbyPlayers,
   removePlayer,
+  saveFreeMatch,
   saveLastGame,
   sessionByIdQuery,
   sessionPlayersQuery,
@@ -272,6 +273,16 @@ describe('sessão que muda de aparelho (RF-14.15)', () => {
     expect(moved()).toBe(IMPOSTOR);
     saveLastGame(source, id, 1);
     expect(moved()).toBeNull();
+  });
+
+  it('leva as regras da última Partida livre (RF-10.16)', () => {
+    const source = createTestDatabase();
+    const id = seed(source);
+    const rules = { match: FREE_MATCH_CONFIG, order: 'shuffle' as const };
+    saveFreeMatch(source, id, rules);
+    const target = createTestDatabase();
+    const { sessionId } = importSession(target, received(source, id));
+    expect(sessionByIdQuery(target, sessionId).get()?.freeMatch).toEqual(rules);
   });
 
   it('volta para o aparelho de origem como outra sessão', () => {

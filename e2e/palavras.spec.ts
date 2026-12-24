@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  createSession,
+  openAppList,
+  openHome,
+  openMenuTab,
+  openRules,
+  visibleText,
+} from './helpers';
 
 import { swipe } from './swipe';
 
@@ -94,6 +102,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
   test('vira atalho da partida pelo preset (RF-10.1)', async ({ page }) => {
     await createSession(page, 'Noite', ['Ana', 'Bruno']);
     await button(page, OFFLINE).click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Palavras' }).click();
     await button(page, 'Começar partida').click();
     await button(page, 'Palavras').click();
@@ -230,6 +239,7 @@ test('guarda a origem no preset e esgota uma rodada de palavras do grupo (RF-08.
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bruno']);
   await button(page, OFFLINE).click();
+  await openRules(page);
   await page.getByRole('checkbox', { name: 'Palavras' }).click();
   await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
   await button(page, 'Diminuir Palavras por jogador').click();

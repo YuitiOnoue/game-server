@@ -9,13 +9,13 @@ import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { RolesSetup } from '@/components/funcoes-setup';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
-import { MatchConfigForm } from '@/components/match-config-form';
 import { Top5Setup } from '@/components/meu-top-5-setup';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import { useRoomAction } from '@/components/room-action';
 import { RoomStatus } from '@/components/room-status';
+import { RulesCard } from '@/components/rules-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SetupFooter, SetupScreen } from '@/components/setup-screen';
 import { StopSetup } from '@/components/stop-setup';
@@ -47,7 +47,12 @@ import {
   roleGames,
 } from '@/db/schema';
 import { roleGameQuery } from '@/db/secret-roles-repository';
-import { saveLastGame, sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
+import {
+  saveFreeMatch,
+  saveLastGame,
+  sessionByIdQuery,
+  sessionPlayersQuery,
+} from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
@@ -58,6 +63,7 @@ import {
   endValueOf,
   formFromConfig,
   matchFormSnapshot,
+  sameRules,
   type MatchForm,
 } from '@/domain/match-form';
 import { situacao } from '@/domain/online/lobby';
@@ -77,7 +83,9 @@ import {
   DEFAULT_PRESET_CONFIG,
   FREE_MATCH_CONFIG,
   MAX_PRESET_NAME,
+  normalizePresetConfig,
   presetNameErrorMessage,
+  type FreeMatchRules,
 } from '@/domain/preset';
 import { rolesDealt } from '@/domain/secret-roles';
 import { hasTurns } from '@/domain/turns';
@@ -87,6 +95,14 @@ import { salaHost } from '@/utils/sala-host';
 
 /** Nenhum jogo escolhido: na online, quando faltam jogadores para todos. */
 const NONE = Number.MIN_SAFE_INTEGER;
+const DEFAULT_RULES = formFromConfig(FREE_MATCH_CONFIG, 'list');
+
+/** Regras da última Partida livre da sessão (RF-10.16). */
+function freeMatchForm(rules: FreeMatchRules | null | undefined): MatchForm | null {
+  if (!rules) return null;
+  const { match, order } = normalizePresetConfig(rules);
+  return formFromConfig(match, order);
+}
 /** Jogos cuja configuração já começa com a explicação do jogo. */
 const OWN_INTRO: ReadonlySet<number> = new Set([
   NONE,
@@ -111,7 +127,11 @@ export default function NewMatchScreen() {
     [playersTable],
     sessionId,
   );
-  const [lastGame] = useState(() => sessionByIdQuery(db, sessionId).get()?.lastGame);
+  // Lidos só ao abrir: começar uma partida os troca, e a tela sai logo depois.
+  const [{ lastGame, lastRules }] = useState(() => {
+    const session = sessionByIdQuery(db, sessionId).get();
+    return { lastGame: session?.lastGame, lastRules: freeMatchForm(session?.freeMatch) };
+  });
   // Nenhum ainda: a escolha inicial sai das opções disponíveis, mais abaixo (RF-10.15).
   const [presetId, setPresetId] = useState<number>(NONE);
   // Ao salvar, consulte o preset novo antes de validar a seleção (RF-10.10).
@@ -196,12 +216,14 @@ export default function NewMatchScreen() {
   const hasTeams = teams.length >= 2;
 
   const [gameName, setGameName] = useState('');
-  const [form, setForm] = useState<MatchForm>(() => formFromConfig(FREE_MATCH_CONFIG, 'list'));
+  const [form, setForm] = useState<MatchForm>(lastRules ?? DEFAULT_RULES);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [presetNotice, setPresetNotice] = useState<string | null>(null);
 
   const choosePreset = (value: number) => {
     setPresetId(value);
+    setRulesOpen(false);
     setError(null);
     setPresetNotice(null);
     const preset = presetList.find((p) => p.id === value);
@@ -214,9 +236,9 @@ export default function NewMatchScreen() {
     // Preset do Impostor (RF-10.9): a configuração vai para o ImpostorSetup.
     if (preset?.config.impostor) return;
     if (!preset) {
-      // Voltar para Partida livre recomeça da configuração dela (RF-10.4).
+      // Voltar para Partida livre recomeça das regras da última (RF-10.16).
       setGameName('');
-      setForm(formFromConfig(FREE_MATCH_CONFIG, 'list'));
+      setForm(lastRules ?? DEFAULT_RULES);
       return;
     }
     setGameName(preset.name);
@@ -234,6 +256,7 @@ export default function NewMatchScreen() {
     (savedFodinha.initialLives !== fodinha.initialLives || savedFodinha.mode !== fodinha.mode);
   const endValid = endValueOf(form) !== null;
   const config = configFromForm(form);
+  const customRules = !sameRules(form, DEFAULT_RULES);
   const blockedByTeams = needsTeams(config) && !hasTeams;
   // Uma partida em andamento por jogo (RF-01.3): o mesmo jogo continua a que já existe.
   const sameGameMatch = findSameGame(activeMatches, gameName);
@@ -310,6 +333,9 @@ export default function NewMatchScreen() {
         { gameName, presetId: presetId === CUSTOM ? null : presetId },
       );
       rememberGame();
+      if (presetId === CUSTOM) {
+        saveFreeMatch(db, sessionId, { match: config, order: form.order });
+      }
       // Ordem via sorteio (RF-03.4). Fica no desfazer, como os demais sorteios (RF-11.1).
       if (form.order === 'shuffle' && hasTurns(config.turnUnit)) {
         applyMatchAction(db, matchId, { type: 'shuffleOrder', random: Math.random });
@@ -516,8 +542,7 @@ export default function NewMatchScreen() {
                     accessibilityLabel="Nome do jogo"
                   />
                   <ThemedText type="small" themeColor="textSecondary">
-                    Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para
-                    esta partida, a não ser que você toque em &quot;Salvar no preset&quot;.
+                    Cada nome tem seu próprio ranking.
                   </ThemedText>
                 </>
               )}
@@ -704,7 +729,23 @@ export default function NewMatchScreen() {
           </>
         ) : (
           <>
-            <MatchConfigForm value={form} onChange={setForm} />
+            <RulesCard
+              value={form}
+              onChange={setForm}
+              open={rulesOpen}
+              onOpenChange={setRulesOpen}
+              {...(presetId === CUSTOM
+                ? {
+                    note:
+                      customRules && lastRules && sameRules(form, lastRules)
+                        ? 'Iguais às da última Partida livre.'
+                        : undefined,
+                    onReset: customRules ? () => setForm(DEFAULT_RULES) : undefined,
+                  }
+                : {
+                    hint: 'O que mudar aqui vale só para esta partida, a não ser que você toque em "Salvar no preset".',
+                  })}
+            />
 
             {/* RF-03.7: atalho para sortear os times sem perder a configuração. */}
             {blockedByTeams && (

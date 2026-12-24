@@ -3,7 +3,7 @@
  */
 import { eq } from 'drizzle-orm';
 
-import { IMPOSTOR } from '../../domain/preset';
+import { FREE_MATCH_CONFIG, IMPOSTOR } from '../../domain/preset';
 import { DEFAULT_SCORING } from '../../domain/scoring';
 import { DEFAULT_TURN_RULES } from '../../domain/turns';
 import {
@@ -28,6 +28,7 @@ import {
   PlayerValidationError,
   removePlayer,
   renamePlayer,
+  saveFreeMatch,
   saveLastGame,
   sessionByIdQuery,
   sessionPlayersQuery,
@@ -127,6 +128,16 @@ describe('sessões abertas', () => {
     saveLastGame(db, id, 3);
     expect(sessionByIdQuery(db, id).get()?.lastGame).toBe(3);
     expect(sessionByIdQuery(db, other).get()?.lastGame).toBeNull();
+  });
+
+  it('guarda as regras da última Partida livre de cada sessão (RF-10.16)', () => {
+    const id = createSession(db, 'A', ['Ana']);
+    const other = createSession(db, 'B', ['Bia']);
+    expect(sessionByIdQuery(db, id).get()?.freeMatch).toBeNull();
+    const rules = { match: FREE_MATCH_CONFIG, order: 'shuffle' as const };
+    saveFreeMatch(db, id, rules);
+    expect(sessionByIdQuery(db, id).get()?.freeMatch).toEqual(rules);
+    expect(sessionByIdQuery(db, other).get()?.freeMatch).toBeNull();
   });
 });
 

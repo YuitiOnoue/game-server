@@ -31,6 +31,8 @@ export const ACTION_ICONS = {
   desfazer: 'undo',
   encerrar: 'flag-checkered',
   repetir: 'replay',
+  /** Voltar às regras padrão (RF-10.16). */
+  restaurar: 'restore',
   tentarDeNovo: 'refresh',
   usarAqui: 'open-in-app',
   vitoria: 'trophy-outline',

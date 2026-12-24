@@ -7,10 +7,10 @@ import { useDatabase } from '@/components/database-provider';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { useWordCategories } from '@/components/category-picker';
 import { ImpostorConfigFields } from '@/components/impostor/config-fields';
-import { MatchConfigForm } from '@/components/match-config-form';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { RulesCard } from '@/components/rules-card';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
@@ -81,6 +81,7 @@ export default function PresetEditorScreen() {
   const base = initial?.config ?? DEFAULT_PRESET_CONFIG;
   const [name, setName] = useState(initial?.name ?? '');
   const [form, setForm] = useState<MatchForm>(() => formFromConfig(base.match, base.order));
+  const [rulesOpen, setRulesOpen] = useState(false);
   const [weights, setWeights] = useState<RankingWeights>(base.weights);
   // RF-10.9: o tipo só é escolhido ao criar; depois fica fixo.
   const [kind, setKind] = useState<PresetKind>(presetKindOf(base));
@@ -206,7 +207,12 @@ export default function PresetEditorScreen() {
             </>
           ) : (
             <>
-              <MatchConfigForm value={form} onChange={setForm} />
+              <RulesCard
+                value={form}
+                onChange={setForm}
+                open={rulesOpen}
+                onOpenChange={setRulesOpen}
+              />
 
               {/* Pesos do modo ranqueado (RF-02.3.1). */}
               <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>

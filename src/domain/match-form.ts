@@ -85,6 +85,53 @@ export function endValueOf(form: Pick<MatchForm, 'endType' | 'endValue'>): numbe
   return Number.isInteger(value) && value >= 1 && value <= MAX_END_VALUE ? value : null;
 }
 
+/** "45 s", "2 min" ou "1 min 30 s". */
+function durationLabel(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return [minutes > 0 && `${minutes} min`, (rest > 0 || minutes === 0) && `${rest} s`]
+    .filter(Boolean)
+    .join(' ');
+}
+
+const TURN_SUMMARY: Record<TurnUnit, string> = {
+  player: 'Por jogador',
+  team: 'Por time',
+  teamRotation: 'Por time com rodízio',
+  none: 'Sem turno',
+};
+
+function endSummary(form: Pick<MatchForm, 'endType' | 'endValue'>): string {
+  if (form.endType === 'manual') return 'fim manual';
+  const value = endValueOf(form);
+  if (form.endType === 'score') {
+    return value === null
+      ? 'até atingir pontos'
+      : `até ${value} ${value === 1 ? 'ponto' : 'pontos'}`;
+  }
+  return value === null ? 'por rodadas' : `${value} ${value === 1 ? 'rodada' : 'rodadas'}`;
+}
+
+/** Regras em uma linha (RF-10.16), ex.: "Por jogador · maior vence · fim manual". */
+export function matchSummary(form: MatchForm): string {
+  // O placar só aparece quando não acompanha a vez.
+  const turnScore = { player: 'player', team: 'team', teamRotation: 'team', none: null } as const;
+  return [
+    TURN_SUMMARY[form.turnUnit],
+    turnScore[form.turnUnit] !== form.scoreBy &&
+      `placar por ${form.scoreBy === 'player' ? 'jogador' : 'time'}`,
+    form.winner === 'highest' ? 'maior vence' : 'menor vence',
+    endSummary(form),
+    hasTurns(form.turnUnit) && form.timerOn && `timer de ${durationLabel(form.timer.seconds)}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** Os dois formulários começam a mesma partida? */
+export const sameRules = (a: MatchForm, b: MatchForm) =>
+  JSON.stringify(matchFormSnapshot(a)) === JSON.stringify(matchFormSnapshot(b));
+
 /** Fim da partida a partir do tipo e da meta digitada (RF-05.3). */
 export function endOf(type: EndType, value: number): WinCondition['end'] {
   if (type === 'score') return { type: 'score', target: value };

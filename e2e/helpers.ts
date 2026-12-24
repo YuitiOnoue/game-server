@@ -67,6 +67,14 @@ export async function openMenuTab(page: Page, name: 'Jogar' | 'Ferramentas' | 'S
   await page.getByRole('tab', { name, exact: true }).filter({ visible: true }).click();
 }
 
+/** Abre os ajustes da partida, recolhidos embaixo do resumo das regras (RF-10.16). */
+export async function openRules(page: Page) {
+  await page
+    .getByRole('button', { name: 'Ajustar regras', exact: true })
+    .filter({ visible: true })
+    .click();
+}
+
 /** Sai do menu da sessão para a tela inicial pelo botão "Sair da sessão" (RF-01.14). */
 export async function leaveSession(page: Page) {
   await openMenuTab(page, 'Sessão');

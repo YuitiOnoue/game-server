@@ -391,6 +391,7 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
       shape({ label: str, values: strings, summable: bool, playerIds: optional(ints) }),
     ),
   },
+  sessions: { freeMatch: shape({ match: matchConfig, order }) },
   presets: {
     config: presetConfig,
   },

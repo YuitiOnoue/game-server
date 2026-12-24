@@ -267,6 +267,13 @@
       "when": 1798124946507,
       "tag": "0037_smooth_mandrill",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "6",
+      "when": 1798154211011,
+      "tag": "0038_skinny_metal_master",
+      "breakpoints": true
     }
   ]
 }

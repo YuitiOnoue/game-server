@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openHome, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openRules, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -13,6 +13,7 @@ test('timer usa a duração salva e volta pausado à partida (RF-04.6, RF-04.15)
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bia']);
   await button(page, OFFLINE).click();
+  await openRules(page);
   await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
   await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
   await button(page, 'Começar partida').click();

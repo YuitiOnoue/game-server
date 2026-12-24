@@ -205,6 +205,9 @@ export const DEFAULT_PRESET_CONFIG: PresetConfig = {
   weights: DEFAULT_WEIGHTS,
 };
 
+/** Regras da Partida livre guardadas na sessão (RF-10.16). */
+export type FreeMatchRules = Pick<PresetConfig, 'match' | 'order'>;
+
 export const MAX_PRESET_NAME = 40;
 
 /**

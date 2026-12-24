@@ -16,7 +16,7 @@ import type { ResultMember } from '../domain/external-result';
 import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
-import type { PresetConfig } from '../domain/preset';
+import type { FreeMatchRules, PresetConfig } from '../domain/preset';
 import type { RolesConfig, RolesState } from '../domain/secret-roles';
 import type { QseResultRow } from '../domain/qse-result';
 import type { QseState } from '../domain/quem-sou-eu';
@@ -46,6 +46,8 @@ export const sessions = sqliteTable('sessions', {
    * próprio dos jogos sem preset (`CUSTOM`, `IMPOSTOR`, …). Nulo antes do primeiro jogo.
    */
   lastGame: integer('last_game'),
+  /** Regras com que a última Partida livre começou (RF-10.16). Nulo antes da primeira. */
+  freeMatch: text('free_match', { mode: 'json' }).$type<FreeMatchRules>(),
 });
 
 export const players = sqliteTable(
