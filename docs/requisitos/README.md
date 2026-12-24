@@ -140,10 +140,11 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | PRO-01 a PRO-05 | Jogo Palavra proibida | [palavra-proibida.md](jogos/palavra-proibida.md) | — | Implementado (em validação) |
 | FRA-01 a FRA-04 | Jogo Adivinhe a frase | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | FRA-05 | Pérolas da partida (Adivinhe a frase) | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
-| RNF-01 a RNF-11 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
+| RNF-01 a RNF-12 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
 | RNF-09 | Versão visível na tela inicial | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 | RNF-10 | Novidades da versão | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 | RNF-11 | Identidade visual e tema | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
+| RNF-12 | App parado não trabalha sem motivo | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 
 **Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)), FOD (Fodinha, [jogos/fodinha.md](jogos/fodinha.md)), TOP (Meu top 5, [jogos/meu-top-5.md](jogos/meu-top-5.md)), QSE (Quem sou eu?, [jogos/quem-sou-eu.md](jogos/quem-sou-eu.md)), PRO (Palavra proibida, [jogos/palavra-proibida.md](jogos/palavra-proibida.md)).
