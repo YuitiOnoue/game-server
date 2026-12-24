@@ -568,6 +568,12 @@ export function joinNames(names: readonly string[]): string {
   return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
 }
 
+/** Resultado numa linha: "Ana venceu!", "Empate: Ana e Bruno" ou "Sem vencedor". */
+export function resultText(winners: readonly string[], draw: boolean): string {
+  if (winners.length === 0) return 'Sem vencedor';
+  return draw ? `Empate: ${joinNames(winners)}` : `${winners[0]} venceu!`;
+}
+
 /** Texto de quem tem a vez (RF-03.1), ex.: "Ana", "Time 2", "Ana (Time 1)". */
 export function turnLabel(holder: TurnHolder, playerNames: Record<number, string>): string {
   const player = holder.player != null ? (playerNames[holder.player] ?? '') : '';

@@ -1,10 +1,10 @@
 /**
  * Protocolo da sala do modo online (RF-14, docs/requisitos/funcionalidades/modo-online.md).
  *
- * A sala (Durable Object da Cloudflare, pasta `worker/`) só repassa mensagens entre o host e os
- * aparelhos dos convidados (RF-14.7). Ela não conhece jogadores nem jogos: o host liga cada
- * aparelho a um jogador e decide o que cada um vê (RF-14.8). TypeScript puro, usado pelo app
- * (host e convidado) e pelo Worker.
+ * A sala (Durable Object da Cloudflare, pasta `worker/`) repassa mensagens entre o host e os
+ * aparelhos dos convidados e guarda por um tempo os avisos de saída pendentes (RF-14.7). Ela não
+ * conhece jogadores nem jogos: o host liga cada aparelho a um jogador e decide o que cada um vê
+ * (RF-14.8). TypeScript puro, usado pelo app (host e convidado) e pelo Worker.
  */
 
 /** Versão do protocolo. Sobe quando uma mensagem muda de formato. */

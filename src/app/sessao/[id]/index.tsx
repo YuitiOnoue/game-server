@@ -60,7 +60,7 @@ type Dialog = 'archive' | 'leave' | null;
 /** Legenda do ícone das ferramentas que também funcionam online (RF-01.13). */
 const ONLINE_TOOL = 'Também funciona online, com a sala aberta';
 
-/** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
+/** Menu principal da sessão (docs/requisitos/geral.md §8). */
 export default function SessionMenuScreen() {
   const onlineLegendId = useId();
   const theme = useTheme();

@@ -1,7 +1,6 @@
 import { useCallback, useEffect } from 'react';
 
-import { activeMatchesQuery } from '@/db/matches-repository';
-import { applyTop5Action, expireTop5Turn } from '@/db/meu-top-5-repository';
+import { activeTop5, applyTop5Action, expireTop5Turn } from '@/db/meu-top-5-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
@@ -70,14 +69,7 @@ export function useTop5Expiry(db: AppDatabase, matchId: number, state: MatchStat
 export function useTop5Online(db: AppDatabase) {
   const sala = useSalaHost();
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : NO_SESSION;
-  const active = useDbQuery(
-    () =>
-      activeMatchesQuery(db, sessionId)
-        .all()
-        .find((row) => row.state.top5) ?? null,
-    [matches],
-    sessionId,
-  );
+  const active = useDbQuery(() => activeTop5(db, sessionId) ?? null, [matches], sessionId);
   const personOf = useTop5PersonOf(db, sessionId, active?.state);
   useTop5Expiry(db, active?.id ?? 0, active?.state);
 

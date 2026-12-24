@@ -12,7 +12,7 @@ import { TimerReadout } from '@/components/timer-readout';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { GroupWord } from '@/domain/group-words';
-import { joinNames } from '@/domain/match';
+import { resultText } from '@/domain/match';
 import type {
   FaseProibida,
   JogadaProibida,
@@ -51,11 +51,6 @@ export const pointsText = (points: number) =>
   `${points} ${Math.abs(points) === 1 ? 'ponto' : 'pontos'}`;
 
 export const hitsText = (hits: number) => `${hits} ${hits === 1 ? 'acerto' : 'acertos'}`;
-
-export function resultText(winners: readonly string[], draw: boolean): string {
-  if (winners.length === 0) return 'Sem vencedor';
-  return draw ? `Empate: ${joinNames(winners)}` : `${winners[0]} venceu!`;
-}
 
 /** PRO-03.1: a palavra e as proibidas em letra grande. */
 export function ForbiddenWordCard({ word }: { word: GroupWord }) {
