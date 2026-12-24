@@ -24,8 +24,8 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "<seguinte>, não olhe!", depois o campo **"Personagem de <seguinte>"** e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
 
 ### QSE-03 — Distribuição
-- QSE-03.1 O celular mostra para a mesa, na ordem da roda, **"<nome>, não olhe!"** e, ao tocar em **"Mostrar personagem"**, o personagem dele.
-- QSE-03.2 **"Próximo"** passa para o seguinte; no último, **"Começar o jogo"** dá a vez ao primeiro da roda.
+- QSE-03.1 O celular mostra para a mesa, na ordem da roda, **"<nome>, não olhe!"** e o cartão **"Segure para mostrar à mesa"**: o personagem dele aparece só enquanto o dedo segura.
+- QSE-03.2 **"Deslize para o próximo"** passa para o seguinte; no último, **"Deslize para começar o jogo"** dá a vez ao primeiro da roda. O controle só funciona depois de mostrar o personagem.
 
 ### QSE-04 — A vez
 - QSE-04.1 No topo, **"Vez de <nome>"** em letra grande. Abaixo, os personagens de quem ainda está na roda, com o de quem está na vez escondido ("???"), e os que já acertaram, na ordem de acerto.
@@ -58,7 +58,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 ```
 [Nova partida] "Quem sou eu?" ──► personagens (dicionário ou jogadores) e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?]
    ├─ jogadores escrevem: "Passe o celular" ──► "Personagem de <seguinte>" ──► "Salvar personagem" (um por jogador)
-   └─ distribuição: "<nome>, não olhe!" ──► "Mostrar personagem" ──► "Próximo" / "Começar o jogo"
+   └─ distribuição: "<nome>, não olhe!" ──► "Segure para mostrar à mesa" ──► "Deslize para o próximo" / "Deslize para começar o jogo"
       (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
 [Quem sou eu?] vez: personagens dos outros, timer opcional
    ├─ "Acertou" / "Errou" / "Não, passar a vez"
@@ -71,6 +71,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-17 (Yuiti). O jogo segue a proposta da issue #115 e fica numa tela própria.
 - 2026-12-23 (Yuiti). O jogo começa pela Nova partida, como a Fodinha (issue #254). Preset próprio, histórico e ranking ficam fora desta etapa.
 - 2026-12-23 (Yuiti). No modo online, o personagem dos outros fica oculto e aparece ao segurar (QSE-07.6).
+- 2026-12-23 (Yuiti). Na distribuição, segurar mostra o personagem e deslizar passa para o próximo, como na ferramenta Palavras (QSE-03).
 
 ## Itens em aberto
 

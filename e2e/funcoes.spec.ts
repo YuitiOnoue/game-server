@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { createSession, openHome, visibleText } from './helpers';
-import { swipe } from './swipe';
+import { hold, swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -35,25 +35,32 @@ test('RF-07: cria, salva, distribui em segredo, vê de novo e mostra todas', asy
   for (const name of names) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     await expect(role).toHaveCount(0);
-    await swipe(page);
+    await hold(page);
     roles.push((await role.textContent())!);
     if (name === 'Bia') {
       await page.reload();
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       await expect(role).toHaveCount(0);
-      await swipe(page);
+      await page.mouse.up();
+      await hold(page);
       await expect(role).toHaveText(roles[1]);
     }
-    await button(page, name === 'Caio' ? 'Esconder' : 'Esconder e passar').click();
+    await page.mouse.up();
+    await expect(role).toHaveCount(0);
+    await expect(
+      visibleText(page, name === 'Caio' ? 'Deslize para começar' : 'Deslize para passar'),
+    ).toBeVisible();
+    await swipe(page);
   }
   expect([...roles].sort()).toEqual(['Aldeão', 'Aldeão', 'Lobisomem']);
 
   // RF-07.5: ver de novo.
   await expect(visibleText(page, 'Todos já viram')).toBeVisible();
   await button(page, 'Bia. Ver de novo').click();
-  await swipe(page);
+  await hold(page);
   await expect(role).toHaveText(roles[1]);
-  await button(page, 'Esconder').click();
+  await page.mouse.up();
+  await swipe(page);
   await expect(visibleText(page, 'Todos já viram')).toBeVisible();
 
   // RF-07.6 e RF-07.7: mostrar todas e voltar com a configuração guardada.

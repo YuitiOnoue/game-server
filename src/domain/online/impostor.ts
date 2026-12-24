@@ -43,7 +43,7 @@ export type PalavrasPossiveis = { categoria: string; palavras: string[] };
 
 /** Telas do Impostor no aparelho do convidado. */
 export type TelaImpostor =
-  /** IMP-10.1: deslizar para ver a palavra, ou "Você é o impostor" e a dica. */
+  /** IMP-10.1: segurar para ver a palavra, ou "Você é o impostor" e a dica. */
   (
     | {
         tela: 'impostor-revelar';

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { SecretRole } from '@/components/impostor/secret-role';
 import { WordHintFields } from '@/components/impostor/word-hint-fields';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
-import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import {
   AdivinhandoConvidado,
   EliminacaoConvidado,
@@ -18,7 +18,6 @@ import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { TelaImpostor } from '@/domain/online/impostor';
-import { useHideSecret } from '@/hooks/use-hide-secret';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
@@ -59,8 +58,8 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
 }
 
 /**
- * IMP-10.1 com IMP-09.1: o segredo só aparece depois de deslizar e some ao sair da página ou
- * trocar de app. Depois de confirmar, não dá para ver de novo (IMP-02.4).
+ * IMP-10.1 com IMP-09.1: o segredo só aparece enquanto o dedo segura e some ao sair da página
+ * ou trocar de app. Depois de deslizar para confirmar, não dá para ver de novo (IMP-02.4).
  */
 function Revelar({
   tela,
@@ -69,10 +68,7 @@ function Revelar({
   tela: Extract<TelaImpostor, { tela: 'impostor-revelar' }>;
   enviar: Props['enviar'];
 }) {
-  const theme = useTheme();
-  const [aberto, setAberto] = useState(false);
   const [confirmado, setConfirmado] = useState(false);
-  useHideSecret(() => setAberto(false));
 
   if (confirmado) {
     return (
@@ -82,61 +78,14 @@ function Revelar({
       </>
     );
   }
-  if (!aberto) {
-    return (
-      <>
-        <Nome nome={tela.nome} slot={tela.cor} />
-        <ThemedText themeColor="textSecondary" style={styles.center}>
-          Só você pode ver. Deslize quando ninguém estiver olhando.
-        </ThemedText>
-        <SwipeToReveal onReveal={() => setAberto(true)} />
-      </>
-    );
-  }
   return (
     <>
-      {tela.papel === 'inocente' ? (
-        <>
-          <ThemedText themeColor="textSecondary" style={styles.center}>
-            A palavra secreta é
-          </ThemedText>
-          <ThemedText
-            type="title"
-            style={styles.center}
-            accessibilityLabel={`Palavra secreta: ${tela.palavra}`}>
-            {tela.palavra}
-          </ThemedText>
-        </>
-      ) : (
-        <>
-          <ThemedText type="title" style={[styles.center, { color: theme.danger }]}>
-            Você é o impostor
-          </ThemedText>
-          {tela.dica ? (
-            <View style={[styles.dica, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText themeColor="textSecondary">Dica</ThemedText>
-              <ThemedText
-                type="subtitle"
-                style={styles.center}
-                accessibilityLabel={`Dica: ${tela.dica}`}>
-                {tela.dica}
-              </ThemedText>
-            </View>
-          ) : (
-            <ThemedText themeColor="textSecondary" style={styles.center}>
-              Sem dica nesta partida. Ouça os outros e disfarce.
-            </ThemedText>
-          )}
-        </>
-      )}
-      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        Memorize: depois de confirmar, não dá para ver de novo.
-      </ThemedText>
-      <PrimaryButton
-        icon={ACTION_ICONS.confirmar}
-        label="Confirmar"
-        onPress={() => {
-          setAberto(false);
+      <Nome nome={tela.nome} slot={tela.cor} />
+      <SecretRole
+        word={tela.papel === 'inocente' ? tela.palavra : null}
+        hint={tela.papel === 'inocente' ? null : tela.dica}
+        swipeLabel="Deslize para confirmar"
+        onConfirm={() => {
           setConfirmado(true);
           enviar({ acao: 'impostor-vi' });
         }}
