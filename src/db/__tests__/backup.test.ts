@@ -395,7 +395,12 @@ describe('cópia de segurança (RF-15.9)', () => {
       turnSeconds: null,
       characters: ['Astronauta', 'Cientista', 'Pianista'],
     });
-    const state = nextReveal(previous);
+    const state = {
+      ...nextReveal(previous),
+      round: 2,
+      times: { [previous.players[0].id]: 1500 },
+      guessedRounds: { [previous.players[0].id]: 1 },
+    };
     db.insert(schema.qseGames).values({ sessionId, state, previous }).run();
 
     const before = exported(db).tabelas;
@@ -409,6 +414,8 @@ describe('cópia de segurança (RF-15.9)', () => {
       { ...state, step: -1 },
       { ...state, step: state.players.length },
       { ...state, phase: 'jogo', turn: state.players.length },
+      { ...state, finish: 'outro' },
+      { ...state, times: { 1: 'x' } },
     ];
     for (const column of ['state', 'previous']) {
       for (const invalid of invalidStates) {

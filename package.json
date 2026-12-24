@@ -10,6 +10,7 @@
     "expo-application": "~58.1.2",
     "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",
+    "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.15",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
@@ -50,6 +51,7 @@
     "jest-expo": "~58.0.17",
     "patch-package": "^8.0.1",
     "prettier": "^3.10.2",
+    "subset-font": "^2.10.0",
     "typescript": "~6.0.3",
     "wrangler": "4.171.1"
   },

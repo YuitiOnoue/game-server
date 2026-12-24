@@ -79,6 +79,8 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
+**Próximas versões online:** Palavra proibida ([#313](https://github.com/YuitiOnoue/game-server/issues/313)), Funções secretas ([#314](https://github.com/YuitiOnoue/game-server/issues/314)) e a ferramenta Palavras ([#315](https://github.com/YuitiOnoue/game-server/issues/315)). Até lá, elas continuam no passa e repassa, mesmo com a sala aberta.
+
 **Futuro / despriorizado:** outros idiomas.
 
 ## 8. Mapa de navegação

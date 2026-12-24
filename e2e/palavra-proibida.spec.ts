@@ -108,3 +108,52 @@ test('Palavra proibida: encerrar sem vencedor e jogar de novo', async ({ page })
   await button(page, 'Jogar de novo').click();
   await expect(button(page, 'Começar Palavra proibida')).toBeEnabled();
 });
+
+test('Palavra proibida: o grupo escreve as palavras e as proibidas (PRO-01.7)', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Escrever palavras').click();
+
+  const word = page.getByRole('textbox', { name: 'Palavra 1', exact: true });
+  const forbidden = page.getByRole('textbox', { name: 'Proibidas da palavra 1' });
+  const written: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const name = page.getByRole('heading', { name: /^(Ana|Bia|Caio|Duda)$/ });
+    const writer = (await name.filter({ visible: true }).textContent())!;
+    await expect(word).toHaveCount(0);
+    await swipe(page);
+    await word.fill(`Palavra de ${writer}`);
+    if (i === 0) {
+      // Uma proibida igual à palavra não vale.
+      await forbidden.fill(`palavra de ${writer}`);
+      await button(page, 'Guardar palavra').click();
+      await expect(visibleText(page, /^Cada palavra precisa de pelo menos uma/)).toBeVisible();
+    }
+    await forbidden.fill(`pista, dica de ${writer}`);
+    await button(page, 'Guardar palavra').click();
+    written.push(writer);
+  }
+  // Os dois primeiros são do Time 1, que recebe só as palavras do Time 2.
+  const others = written.slice(2);
+
+  await expect(page.getByRole('heading', { name: /\(Time 1\)$/ })).toBeVisible();
+  await swipe(page);
+  const shown = page.getByRole('heading', { name: /^Palavra de / }).filter({ visible: true });
+  const seen: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const text = (await shown.textContent())!;
+    const writer = text.replace('Palavra de ', '');
+    seen.push(writer);
+    await expect(visibleText(page, `dica de ${writer}`)).toBeVisible();
+    await button(page, 'Acertou').click();
+    // Só segue quando a palavra sai da tela, para não ler a mesma duas vezes.
+    await expect(shown.filter({ hasText: text })).toHaveCount(0);
+  }
+  expect(seen.sort()).toEqual(others.sort());
+  await expect(visibleText(page, 'Acabaram as palavras!')).toBeVisible();
+  await expect(visibleText(page, 'Time 1: 2 pontos nesta vez')).toBeVisible();
+});

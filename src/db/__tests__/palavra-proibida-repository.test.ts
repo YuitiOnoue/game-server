@@ -117,4 +117,39 @@ describe('Palavra proibida no banco (PRO)', () => {
     applyMatchAction(db, matchId, { type: 'undo' });
     expect(state(matchId).proibida!.turn!.over).toBe(true);
   });
+
+  it('cada time só recebe as palavras escritas pelos outros (PRO-01.7)', () => {
+    const [ana, bia, caio, duda] = ids;
+    const words = [
+      { playerId: ana, text: 'A1', forbidden: ['x'] },
+      { playerId: bia, text: 'A2', forbidden: ['x'] },
+      { playerId: caio, text: 'B1', forbidden: ['y'] },
+      { playerId: duda, text: 'B2', forbidden: ['y'] },
+    ];
+    const config = { ...DEFAULT_FORBIDDEN_CONFIG, groupWords: 1 };
+    const setup = { players: ids, teams: [[], [ana, bia], [caio, duda]], config };
+    expect(startForbidden(db, sessionId, setup)).toEqual({ ok: false, error: 'words' });
+    const result = startForbidden(db, sessionId, { ...setup, words });
+    if (!result.ok) throw new Error(result.error);
+    const { matchId } = result;
+    const texts = () =>
+      state(matchId)
+        .proibida!.turn!.results.map((r) => r.text)
+        .sort();
+    // Sem outra palavra na mesma vez, ela acaba; na rodada seguinte as palavras voltam a valer.
+    for (const expected of [
+      ['B1', 'B2'],
+      ['A1', 'A2'],
+      ['B1', 'B2'],
+    ]) {
+      expect(beginTurn(db, matchId)).toBe(true);
+      markWord(db, matchId, 'hit', 30_000);
+      expect(isValidBackupJson('matches', 'state', state(matchId))).toBe(true);
+      markWord(db, matchId, 'hit', 20_000);
+      expect(state(matchId).proibida!.turn!.over).toBe(true);
+      expect(texts()).toEqual(expected);
+      confirmTurn(db, matchId);
+    }
+    expect(lastForbiddenConfig(db, sessionId)).toMatchObject({ groupWords: 1 });
+  });
 });

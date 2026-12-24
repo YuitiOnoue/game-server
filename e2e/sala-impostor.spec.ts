@@ -275,7 +275,7 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
-  await page.getByRole('radio', { name: 'Jogadores' }).click();
+  await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
   await button(page, 'Começar Impostor').click();
 
   // Bruno escreve enquanto o celular do host passa por Ana e Davi.

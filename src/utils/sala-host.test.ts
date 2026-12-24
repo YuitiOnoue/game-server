@@ -1,7 +1,7 @@
 /** @jest-environment node */
 import { AppState } from 'react-native';
 
-import { FECHAMENTO, PING } from '../domain/online/protocolo';
+import { FECHAMENTO, PING, PONG } from '../domain/online/protocolo';
 import { PlayerValidationError, renamePlayer } from '../db/sessions-repository';
 import { hasRunningGame } from '../db/session-transfer';
 import type { AppDatabase } from '../db/types';
@@ -105,6 +105,28 @@ describe('reconexão do host (RF-14.9)', () => {
     expect(Socket.made).toHaveLength(2);
     expect(current.send.mock.calls.filter(([message]) => message === PING)).toHaveLength(1);
     expect(sala.getSnapshot()).toMatchObject({ fase: 'fechada', motivo: 'encerrada' });
+  });
+
+  it('ao voltar, troca a conexão que parece aberta e não responde', async () => {
+    const sala = new SalaHost();
+    await sala.abrir({} as AppDatabase, 1, [{ id: 1, name: 'Ana' }], 1);
+    const dead = Socket.made[0];
+    dead.confirm();
+    const appState = jest.mocked(AppState.addEventListener).mock.calls[0][1];
+    appState('active');
+    dead.onmessage?.({ data: PONG });
+    jest.advanceTimersByTime(3000);
+    expect(Socket.made).toHaveLength(1);
+
+    appState('active');
+    jest.advanceTimersByTime(3000);
+    expect(dead.close).toHaveBeenCalledTimes(1);
+    expect(sala.getSnapshot()).toMatchObject({ conexao: 'reconectando' });
+    // A sala fecha a antiga como substituída: isso não encerra a sala do host.
+    dead.onclose?.({ code: FECHAMENTO.substituida });
+    Socket.made[1].confirm();
+    expect(sala.getSnapshot()).toMatchObject({ fase: 'aberta', conexao: 'conectada' });
+    sala.fechar();
   });
 
   describe('passar o host (RF-14.15)', () => {

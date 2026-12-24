@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Notice } from '@/components/notice';
 import { NomeConvidado } from '@/components/online/nome-convidado';
-import { PlayerColorMark } from '@/components/player-color-mark';
+import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { PERSONAGEM_OCULTO, QseRevealButton } from '@/components/qse-reveal-button';
 import { TextField } from '@/components/text-field';
@@ -13,13 +13,13 @@ import { Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import { mensagemQse, type MensagemQse, type TelaQse } from '@/domain/online/quem-sou-eu';
 import { ordinal } from '@/domain/placement';
-import { MAX_QSE_CHARACTER_LENGTH } from '@/domain/quem-sou-eu';
+import { MAX_QSE_CHARACTER_LENGTH, qseGuessDetail } from '@/domain/quem-sou-eu';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type Fase<T extends TelaQse['fase']['tipo']> = Extract<TelaQse['fase'], { tipo: T }>;
 
-/** "Quem sou eu?" no aparelho do convidado (QSE-07): só acompanha e, na sua vez, escreve. */
+/** "Quem sou eu?" no aparelho do convidado (QSE-07): escreve um personagem e acompanha. */
 export function QseConvidado({
   tela: { nome, cor, fase },
   enviar,
@@ -33,15 +33,33 @@ export function QseConvidado({
       {fase.tipo === 'escrever' && fase.alvo && (
         <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
       )}
-      {fase.tipo === 'escrever' && !fase.alvo && (
-        <ThemedText style={styles.centro} accessibilityLiveRegion="polite">
-          <NomeConvidado inline nome={fase.quem.name} slot={fase.quem.cor} /> está escrevendo um
-          personagem.
-        </ThemedText>
-      )}
+      {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
       {fase.tipo === 'jogo' && <Jogo fase={fase} />}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
+  );
+}
+
+/** QSE-07.3: já escreveu; vê só quem falta, nunca o que os outros escreveram. */
+function Enviado({ faltam }: { faltam: JogadorLobby[] }) {
+  const colorAt = usePlayerPalette();
+  return (
+    <View style={styles.vez}>
+      <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
+        Personagem enviado
+      </ThemedText>
+      <ThemedText
+        style={styles.centro}
+        accessibilityLabel={`Faltam: ${faltam.map((j) => j.name).join(', ')}`}>
+        Faltam:{' '}
+        <InlinePlayerNames
+          names={faltam.map((j) => ({
+            name: j.name,
+            color: j.cor === undefined ? undefined : colorAt(j.cor),
+          }))}
+        />
+      </ThemedText>
+    </View>
   );
 }
 
@@ -87,7 +105,11 @@ function Escrever({
   );
 }
 
-function Jogo({ fase: { vez, minhaVez, naRoda, acertaram } }: { fase: Fase<'jogo'> }) {
+function Jogo({
+  fase: { vez, minhaVez, naRoda, acertaram, rodada, ultimaRodada },
+}: {
+  fase: Fase<'jogo'>;
+}) {
   const [mostrando, setMostrando] = useState(false);
   return (
     <>
@@ -95,6 +117,12 @@ function Jogo({ fase: { vez, minhaVez, naRoda, acertaram } }: { fase: Fase<'jogo
         <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
       ) : (
         <View style={styles.vez}>
+          {rodada !== undefined && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+              Rodada {rodada}
+              {ultimaRodada && ' · Última rodada'}
+            </ThemedText>
+          )}
           <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
             {minhaVez ? (
               'Sua vez!'
@@ -154,15 +182,21 @@ function Linha({
   personagem,
   oculto = false,
   perdeu = false,
+  rodada,
+  segundos,
 }: {
-  posicao?: number;
+  /** `null`: não acertou (QSE-05.3). Sem posição, ainda está na roda. */
+  posicao?: number | null;
   jogador: JogadorLobby;
   /** `null`: o do próprio dono do aparelho. */
   personagem: string | null;
   /** QSE-07.6: o de outro jogador, enquanto ninguém segura o botão. */
   oculto?: boolean;
   perdeu?: boolean;
+  rodada?: number;
+  segundos?: number;
 }) {
+  const detalhe = posicao === null ? 'Não acertou' : qseGuessDetail(rodada, segundos);
   const theme = useTheme();
   const colorAt = usePlayerPalette();
   return (
@@ -171,11 +205,24 @@ function Linha({
       accessibilityLabel={
         posicao === undefined
           ? `${jogador.name}: ${oculto ? 'personagem oculto' : (personagem ?? 'escondido')}`
-          : `${ordinal(posicao)} ${jogador.name}, ${personagem}`
+          : [
+              `${posicao === null ? '' : `${ordinal(posicao)} `}${jogador.name}`,
+              personagem,
+              detalhe,
+            ]
+              .filter(Boolean)
+              .join(', ')
       }>
-      {posicao !== undefined && <ThemedText type="smallBold">{ordinal(posicao)}</ThemedText>}
+      {posicao != null && <ThemedText type="smallBold">{ordinal(posicao)}</ThemedText>}
       <PlayerColorMark color={jogador.cor === undefined ? undefined : colorAt(jogador.cor)} />
-      <ThemedText style={styles.nome}>{jogador.name}</ThemedText>
+      <View style={styles.nome}>
+        <ThemedText>{jogador.name}</ThemedText>
+        {detalhe && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {detalhe}
+          </ThemedText>
+        )}
+      </View>
       <ThemedText
         type="smallBold"
         themeColor={personagem === null || oculto ? 'textSecondary' : perdeu ? 'danger' : undefined}
