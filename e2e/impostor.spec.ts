@@ -334,6 +334,10 @@ test.describe('Impostor: duração dinâmica (IMP-01.10)', () => {
     await expect(visibleText(page, 'Rodada 2')).toBeVisible();
     await vote(page, innocent);
     await expect(visibleText(page, 'Não era impostor')).toBeVisible();
+    // O Encerrar é o ícone do topo e diz quem vence antes de confirmar.
+    await expect(button(page, 'Encerrar')).toHaveCount(0);
+    await button(page, 'Encerrar partida').click();
+    await expect(button(page, 'Encerrar sem vencedor')).toBeVisible();
     await button(page, 'Encerrar').click();
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
     await expect(visibleText(page, 'O grupo encerrou sem pegar o impostor')).toBeVisible();
@@ -351,6 +355,13 @@ test.describe('Impostor: duração dinâmica (IMP-01.10)', () => {
     await expect(visibleText(page, 'Rodada 4')).toBeVisible();
     await undoMove(page, 'Desfazer votação');
     await expect(visibleText(page, 'Rodada 3')).toBeVisible();
+
+    // Em "Mais uma rodada?", também dá para encerrar sem vencedor (RF-05.11).
+    await vote(page, 'Ninguém foi eliminado');
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar sem vencedor').click();
+    await expect(button(page, OFFLINE)).toBeVisible();
+    await expect(button(page, 'Continuar Impostor')).toHaveCount(0);
   });
 });
 
@@ -428,8 +439,10 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await expect(page.getByLabel(`${impostor}: `)).toHaveCount(0);
     await expect(page.getByLabel('Palavras restantes: 3')).toBeVisible();
 
-    // Voltar do placar leva ao menu da sessão.
+    // Voltar do placar leva ao resultado, e de lá ao menu da sessão.
     await page.goBack();
+    await expect(visibleText(page, 'Os inocentes venceram!')).toBeVisible();
+    await button(page, 'Voltar ao menu').click();
     await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 
     // O placar também abre pelo Histórico de partidas da sessão (IMP-07.2, RF-09.3).

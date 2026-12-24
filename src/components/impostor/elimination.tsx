@@ -22,8 +22,6 @@ type EliminationProps = {
   /** IMP-05.4: resposta do "acertou a palavra?" (só na fase `guess`). */
   onAnswerGuess: (correct: boolean) => void;
   onContinue: () => void;
-  /** IMP-01.10: "Encerrar" no "Mais uma rodada?" da duração dinâmica. */
-  onEndByGroup: () => void;
 };
 
 /**
@@ -38,7 +36,6 @@ export function Elimination({
   remote,
   onAnswerGuess,
   onContinue,
-  onEndByGroup,
 }: EliminationProps) {
   const theme = useTheme();
   const guessingId = game.phase === 'guess' ? game.guessingId : null;
@@ -99,27 +96,19 @@ export function Elimination({
   }
 
   if (asksForAnotherRound(game)) {
-    // IMP-01.10: o grupo combina em voz alta e quem está com o celular toca.
+    // IMP-01.10: o grupo combina em voz alta e quem está com o celular toca. O "Encerrar" é o
+    // ícone do topo, como nos outros jogos.
     return (
       <PhaseLayout
         footer={
-          <>
-            <PrimaryButton
-              icon={ACTION_ICONS.encerrar}
-              label="Encerrar"
-              variant="danger"
-              size="medium"
-              onPress={onEndByGroup}
-            />
-            <PrimaryButton icon="arrow-right-circle" label="Mais uma rodada" onPress={onContinue} />
-          </>
+          <PrimaryButton icon="arrow-right-circle" label="Mais uma rodada" onPress={onContinue} />
         }>
         {header}
         <ThemedText type="subtitle" style={styles.center}>
           Mais uma rodada?
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.center}>
-          Se o grupo encerrar agora, os impostores vencem.
+          Se o grupo encerrar agora, no ícone do topo, os impostores vencem.
         </ThemedText>
       </PhaseLayout>
     );

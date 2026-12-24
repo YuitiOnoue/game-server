@@ -145,7 +145,8 @@ function GuessAnswer({ onAnswer }: { onAnswer: (correct: boolean) => void }) {
       <PrimaryButton
         icon="close-circle-outline"
         label="Errou"
-        variant="secondary"
+        // Vermelho: errar a palavra tira o impostor da partida (guia de interface, "Botões").
+        variant="danger"
         size="medium"
         style={styles.answer}
         onPress={() => onAnswer(false)}

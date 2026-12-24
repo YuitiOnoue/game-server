@@ -4,19 +4,22 @@ import { GameHeader } from '@/components/game-header';
 import { UndoDialog } from '@/components/undo-dialog';
 
 /**
- * Cabeçalho do resultado de um jogo (guia de interface, T5): "Desfazer", com confirmação
- * (RF-11.3), e a tela de consulta, quando existe. O jogo já acabou, então não há "Encerrar".
+ * Cabeçalho com "Desfazer" e a confirmação dele (RF-11.3), mais a tela de consulta, quando
+ * existe. No resultado de um jogo (guia de interface, T5) não há "Encerrar", porque ele já acabou.
  */
 export function UndoHeader({
   label,
   disabled,
   onUndo,
+  onEnd,
   consult,
 }: {
   /** O que será desfeito (ex.: "Desfazer fim da partida"). */
   label: string;
   disabled: boolean;
   onUndo: () => void;
+  /** "Encerrar partida", numa fase com o jogo em andamento. A confirmação é da tela. */
+  onEnd?: () => void;
   consult?: ComponentProps<typeof GameHeader>['consult'];
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -24,6 +27,8 @@ export function UndoHeader({
     <>
       <GameHeader
         undo={{ label, disabled, onPress: () => setConfirming(true) }}
+        endLabel="Encerrar partida"
+        onEnd={onEnd}
         consult={consult}
       />
       <UndoDialog
