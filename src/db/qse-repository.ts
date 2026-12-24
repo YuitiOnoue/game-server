@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 
 import {
+  addQseTime,
   createQse,
   markQseGuessed,
   nextReveal,
@@ -8,6 +9,7 @@ import {
   startQseTurns,
   pickCharacters,
   writeCharacter,
+  type QseFinish,
   type QsePlayer,
   type QseSource,
   type QseState,
@@ -53,6 +55,7 @@ export function startQse(
     source: QseSource;
     category: string;
     turnSeconds: QseTurnSeconds;
+    finish?: QseFinish;
   },
   random: Random = Math.random,
 ): StartQseResult {
@@ -85,24 +88,35 @@ export function startQse(
   });
 }
 
-/** Aplica uma jogada e guarda o estado anterior para o desfazer (QSE-06.2). */
-function update(db: Database, sessionId: number, change: (state: QseState) => QseState): void {
+/**
+ * Aplica uma jogada e guarda o estado anterior para o desfazer (QSE-06.2). `elapsedMs`, o tempo
+ * da vez que acaba, entra nos dois: desfeita a jogada, o tempo continua de onde estava.
+ */
+function update(
+  db: Database,
+  sessionId: number,
+  change: (state: QseState) => QseState,
+  elapsedMs = 0,
+): void {
   db.transaction((tx) => {
     assertSessionOpen(tx, sessionId);
     const row = qseGameQuery(tx, sessionId).get();
     if (!row) return;
-    const state = change(row.state);
-    if (state === row.state) return;
-    tx.update(qseGames)
-      .set({ state, previous: row.state })
-      .where(eq(qseGames.sessionId, sessionId))
-      .run();
+    const previous = addQseTime(row.state, elapsedMs);
+    const state = change(previous);
+    if (state === previous) return;
+    tx.update(qseGames).set({ state, previous }).where(eq(qseGames.sessionId, sessionId)).run();
   });
 }
 
-/** QSE-02.2: personagem escrito para o seguinte da roda. */
-export function writeQseCharacter(db: Database, sessionId: number, text: string): void {
-  update(db, sessionId, (state) => writeCharacter(state, text));
+/** QSE-02.2: personagem que `writerId` escreveu para o seguinte da roda. */
+export function writeQseCharacter(
+  db: Database,
+  sessionId: number,
+  writerId: number,
+  text: string,
+): void {
+  update(db, sessionId, (state) => writeCharacter(state, text, writerId));
 }
 
 /** QSE-03.2: próximo personagem na distribuição. */
@@ -125,18 +139,33 @@ export function writeQseCharacterOnline(
 ): void {
   if (!isSessionOpen(db, sessionId)) return;
   update(db, sessionId, (state) =>
-    podeEscrever(state, playerId, step) ? writeCharacter(state, text) : state,
+    podeEscrever(state, playerId, step) ? writeCharacter(state, text, playerId) : state,
   );
 }
 
 /** QSE-04.2 e QSE-04.3: "Não" ou "Errou". */
-export function passQse(db: Database, sessionId: number): void {
-  update(db, sessionId, passQseTurn);
+export function passQse(db: Database, sessionId: number, elapsedMs: number): void {
+  update(db, sessionId, passQseTurn, elapsedMs);
 }
 
 /** QSE-04.4: "Acertou". */
-export function guessedQse(db: Database, sessionId: number): void {
-  update(db, sessionId, markQseGuessed);
+export function guessedQse(db: Database, sessionId: number, elapsedMs: number): void {
+  update(db, sessionId, markQseGuessed, elapsedMs);
+}
+
+/**
+ * QSE-04.7: guarda o tempo usado até sair da tela ou minimizar o app. Não é uma jogada: o
+ * "Desfazer" continua o mesmo. `moves` diz de qual vez é o tempo; o de outra vez não conta.
+ */
+export function saveQseTime(db: Database, sessionId: number, moves: number, ms: number): void {
+  db.transaction((tx) => {
+    const state = isSessionOpen(tx, sessionId) && qseGameQuery(tx, sessionId).get()?.state;
+    if (!state || state.moves !== moves) return;
+    tx.update(qseGames)
+      .set({ state: addQseTime(state, ms) })
+      .where(eq(qseGames.sessionId, sessionId))
+      .run();
+  });
 }
 
 /** QSE-06.2: desfaz a última jogada (um nível só). */

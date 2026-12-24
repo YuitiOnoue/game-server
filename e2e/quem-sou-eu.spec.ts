@@ -96,9 +96,9 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await expect(visibleText(page, 'Bia perdeu! Era Shrek.')).toBeVisible();
   // Acabou: o ícone de encerrar sai do topo.
   await expect(button(page, 'Encerrar')).toHaveCount(0);
-  await expect(page.getByLabel('1º Caio, Saci')).toBeVisible();
-  await expect(page.getByLabel('2º Ana, Batman')).toBeVisible();
-  await expect(page.getByLabel('3º Bia, Shrek')).toBeVisible();
+  await expect(page.getByLabel(/^1º Caio, Saci, Rodada 1 · \d+:\d\d$/)).toBeVisible();
+  await expect(page.getByLabel(/^2º Ana, Batman, Rodada 2 · \d+:\d\d$/)).toBeVisible();
+  await expect(page.getByLabel('3º Bia, Shrek', { exact: true })).toBeVisible();
 
   // QSE-05.2: "Jogar de novo" volta para a escolha dos personagens.
   await button(page, 'Jogar de novo').click();
@@ -154,4 +154,51 @@ test('Quem sou eu? esconde o que está sendo escrito ao minimizar o app (QSE-02.
   // Deslizar de novo volta com o texto.
   await swipe(page);
   await expect(page.getByLabel('Personagem de Bia')).toHaveValue('Shrek');
+});
+
+test('Quem sou eu? termina com 3 acertos, no fim da rodada, e desempata pelo tempo', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Davi', 'Eva']);
+  await openQse(page);
+  await page.getByRole('radio', { name: '3 acertarem' }).click();
+  await button(page, 'Começar Quem sou eu?').click();
+  for (const name of ['Ana', 'Bia', 'Caio', 'Davi', 'Eva']) {
+    await expect(page.getByRole('heading', { name: `${name}, não olhe!` })).toBeVisible();
+    await hold(page);
+    await page.mouse.up();
+    await swipe(page);
+  }
+
+  // Ana usa 1 minuto e Bia, 20 segundos: na mesma rodada, Bia passa à frente.
+  await vezDe(page, 'Ana');
+  await expect(visibleText(page, 'Rodada 1')).toBeVisible();
+  await page.clock.fastForward(60_000);
+  await button(page, 'Acertou').click();
+  await vezDe(page, 'Bia');
+  await page.clock.fastForward(20_000);
+  await button(page, 'Acertou').click();
+  await expect(page.getByLabel(/^1º Bia, .+, Rodada 1 · 0:2\d$/)).toBeVisible();
+  await expect(page.getByLabel(/^2º Ana, .+, Rodada 1 · 1:0\d$/)).toBeVisible();
+
+  // QSE-05.3: depois do terceiro acerto, Davi e Eva ainda jogam.
+  await vezDe(page, 'Caio');
+  await page.clock.fastForward(40_000);
+  await button(page, 'Acertou').click();
+  await vezDe(page, 'Davi');
+  await expect(visibleText(page, 'Rodada 1 · Última rodada')).toBeVisible();
+  await button(page, 'Acertou').click();
+  await vezDe(page, 'Eva');
+  await button(page, 'Errou').click();
+
+  await expect(visibleText(page, 'Colocação final')).toBeVisible();
+  await expect(page.getByLabel(/^1º Davi, /)).toBeVisible();
+  await expect(page.getByLabel(/^4º Ana, /)).toBeVisible();
+  await expect(page.getByLabel(/^Eva, .+, Não acertou$/)).toBeVisible();
+  await expect(page.getByText(/perdeu!/)).toHaveCount(0);
+
+  await button(page, 'Jogar de novo').click();
+  await expect(page.getByRole('radio', { name: '3 acertarem' })).toBeChecked();
 });
