@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
@@ -10,10 +10,13 @@ import { Elimination } from '@/components/impostor/elimination';
 import { RoundGuess } from '@/components/impostor/guess-question';
 import { Result } from '@/components/impostor/result';
 import { Round } from '@/components/impostor/round';
+import { ImpostorSetup } from '@/components/impostor/setup';
 import { KeepAwake } from '@/components/keep-awake';
+import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { UndoHeader } from '@/components/undo-header';
+import { Spacing } from '@/constants/theme';
 import {
   answerImpostorGuess,
   cancelImpostorClosedVote,
@@ -34,8 +37,8 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
+import { canUndo, undoLabel } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useResultadoImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSessionRoom } from '@/hooks/use-session-room';
@@ -47,7 +50,6 @@ import { timerImpostor } from '@/utils/timer-impostor';
  * no banco (IMP-08.1); esta tela só mostra a fase atual.
  */
 export default function ImpostorGameScreen() {
-  const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const { id, gameId: gameParam } = useLocalSearchParams<{ id: string; gameId: string }>();
   const sessionId = Number(id);
@@ -64,6 +66,7 @@ export default function ImpostorGameScreen() {
     gameId,
   );
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [repeating, setRepeating] = useState(false);
   // IMP-10: quem caiu mantém o vínculo até o host escolher “Mostrar neste celular”.
   const aberta = useSessionRoom(sessionId);
   const sala = inRoom(row?.state.config) ? aberta : null;
@@ -91,9 +94,24 @@ export default function ImpostorGameScreen() {
     router.back();
   };
 
+  if (repeating && game.phase === 'finished') {
+    return (
+      <ThemedView style={styles.container}>
+        <SetupScreen>
+          <ImpostorSetup
+            sessionId={sessionId}
+            repeat={game.config}
+            oneDevice={!!game.config.oneDevice}
+          />
+        </SetupScreen>
+      </ThemedView>
+    );
+  }
+
   const undoLast = () => undoImpostor(db, row.id);
   let content;
-  let ownLayout = false;
+  // IMP-06.4: eliminação e resultado têm só o Desfazer no topo; a rodada tem o cabeçalho dela.
+  const undoOnly = game.phase === 'guess' || notice !== null || game.phase === 'finished';
   if (game.phase === 'voting') {
     // Passa e repassa em tela cheia, como a distribuição.
     return (
@@ -136,7 +154,6 @@ export default function ImpostorGameScreen() {
         onAnswerGuess={(correct) => answerImpostorGuess(db, row.id, correct)}
         onContinue={() => dismissImpostorNotice(db, row.id)}
         onEndByGroup={() => endImpostorByGroup(db, row.id)}
-        onUndo={undoLast}
       />
     );
   } else if (game.phase === 'round' && game.pendingGuess) {
@@ -159,17 +176,16 @@ export default function ImpostorGameScreen() {
         nameOf={nameOf}
         colors={colors}
         // Pontos acumulados da sessão (IMP-07.2); voltar de lá leva ao menu da sessão.
-        onDone={() =>
+        onRepeat={() => setRepeating(true)}
+        onScore={() =>
           router.replace({
             pathname: '/sessao/[id]/impostor',
             params: { id: String(sessionId) },
           })
         }
-        onUndo={undoLast}
       />
     );
   } else {
-    ownLayout = true;
     content = (
       <Round
         game={game}
@@ -191,12 +207,16 @@ export default function ImpostorGameScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeepAwake />
-      {/* A rodada tem rolagem e rodapé próprios (T4); as outras fases só rolam. */}
-      {ownLayout ? (
-        content
-      ) : (
-        <ScrollView contentContainerStyle={[styles.content, bottomInset]}>{content}</ScrollView>
+      {undoOnly && (
+        <UndoHeader
+          key={notice ? 'eliminacao' : game.phase}
+          label={undoLabel(game)}
+          disabled={!canUndo(game)}
+          onUndo={undoLast}
+        />
       )}
+      {/* Cada fase tem a rolagem e o rodapé dela (T4 e T5). */}
+      {content}
       <ConfirmDialog
         visible={confirmEnd}
         title="Encerrar partida?"
@@ -219,9 +239,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
-  },
-  content: {
-    ...ScreenContent,
-    gap: Spacing.three,
   },
 });

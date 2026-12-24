@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { ONLINE, createSession, openHome, visibleText } from './helpers';
+import { ONLINE, createSession, openHome, visibleText, undoMove } from './helpers';
 import { swipe } from './swipe';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
@@ -159,7 +159,7 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await expect(visibleText(page, 'Ana venceu!')).toBeVisible();
   await points(page, '1º Ana', '13 pontos');
   await points(bruno, '2º Bruno', '10 pontos');
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer fim da partida');
   await button(page, 'Próxima vez').click();
   await expect(bruno.getByRole('heading', { name: /^O top 5 de.*Carla$/ })).toBeVisible();
   await context.close();

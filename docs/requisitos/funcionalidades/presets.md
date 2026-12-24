@@ -39,13 +39,14 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
 - RF-10.14 **Partida offline e Partida online:** a "Nova partida" são dois botões na aba Jogar, e todo jogo começa por um deles. Nos outros requisitos, "Nova partida" quer dizer a tela em que o jogo aparece.
   - **"Partida offline"** ("Um celular para todos"): Partida livre, presets, Impostor, Fodinha, Quem sou eu?, Stop, Palavra proibida e Funções secretas. Começa com a Partida livre selecionada.
   - **"Partida online"** ("Cada um no próprio celular"): os jogos com suporte interativo ao modo online (RF-14.12), que são o Impostor e os presets dele, Quem sou eu?, Palavra proibida, Funções secretas, Adivinhe a frase e Meu top 5. Começa com o primeiro que dá para jogar.
-  - Um jogo com os dois modos aparece nas duas telas, com a mesma configuração. O modo vale para a partida toda (RF-14.16).
+  - Um jogo com os dois modos aparece nas duas telas, com a mesma configuração. Na offline, ele tem um ícone ao lado do nome, com a legenda "Também tem na Partida online" embaixo da lista. O modo vale para a partida toda (RF-14.16).
   - No topo da Partida online fica a situação da sala: o código e quantos convidados estão conectados, ou "A sala está fechada". Com a sala fechada, dá para ver e configurar os jogos, e o botão de começar dá lugar a **"Abrir sala online"**, que leva à [Sala online](modo-online.md); ao voltar, o jogo continua escolhido.
   - As duas seguem o T2 do [guia de interface](../../interface.md), com o botão de começar no rodapé fixo.
 
 ## Regras confirmadas
 
-- 2026-12-24 (Yuiti): a Nova partida se divide em Partida offline e Partida online, em vez de marcar os jogos online com um ícone (#321). Stop, Palavra proibida, Funções secretas e Meu top 5 saem da aba Jogar e entram nelas (RF-10.14).
+- 2026-12-24 (Yuiti): um ícone com legenda marca o que também tem versão online, na aba Ferramentas (RF-01.13) e na Partida offline (RF-10.14).
+- 2026-12-24 (Yuiti): a Nova partida se divide em Partida offline e Partida online (#321). Stop, Palavra proibida, Funções secretas e Meu top 5 saem da aba Jogar e entram nelas (RF-10.14).
 - 2026-12-24 (Yuiti): os jogos que pedem mais jogadores aparecem desabilitados, dizendo quantos faltam, em vez de sumir (RF-10.13).
 Decisões de 2026-12-05 (Yuiti):
 - Os presets valem para **todas as sessões**. Ficam em **"Presets"**, no fim da aba Ferramentas do menu da sessão (RF-01.13), e são escolhidos em "Nova partida".

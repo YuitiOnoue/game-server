@@ -576,10 +576,14 @@ export function canUndo(game: ImpostorGame): boolean {
   return !!game.previous;
 }
 
-/** O que o "Desfazer" da rodada vai desfazer (IMP-06.4), comparando com o estado guardado. */
+/** O que o "Desfazer" vai desfazer (IMP-06.4), comparando com o estado guardado. */
 export function undoLabel(game: ImpostorGame): string {
   if (!game.previous) return 'Desfazer';
-  if (game.previous.phase === 'guess') return 'Desfazer resposta do palpite';
+  if (game.result?.reason === 'groupEnded') return 'Desfazer fim da partida';
+  // O palpite certo pode vir direto da rodada, sem passar pela fase `guess` (IMP-04.5).
+  if (game.previous.phase === 'guess' || game.result?.reason === 'wordGuessed') {
+    return 'Desfazer resposta do palpite';
+  }
   return game.previous.eliminated.length !== game.eliminated.length
     ? 'Desfazer eliminação'
     : 'Desfazer votação';

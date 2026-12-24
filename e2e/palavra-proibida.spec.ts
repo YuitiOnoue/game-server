@@ -101,7 +101,7 @@ test('Palavra proibida: encerrar sem vencedor e jogar de novo', async ({ page })
   await expect(button(page, 'Encerrar')).toHaveCount(0);
   await expect(button(page, 'Ver evolução do placar')).toBeVisible();
   // PRO-05.2: desfazer volta para a vez pausada, sem mostrar a palavra.
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer fim da partida');
   await expect(visibleText(page, /^Vez pausada/)).toBeVisible();
   await expect(visibleText(page, 'Não pode falar:')).toHaveCount(0);
   await button(page, 'Encerrar').click();

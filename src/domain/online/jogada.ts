@@ -59,6 +59,12 @@ export function momentoDaTela(tela: TelaConvidado | null): string | null {
       return tela.fase.tipo === 'ver' && !tela.fase.visto
         ? [tela.tela, tela.distribuicao].join(':')
         : null;
+    case 'palavras':
+      return tela.acabou ? null : [tela.tela, tela.numero].join(':');
+    case 'palavras-escrever':
+      return tela.enviadas || tela.momento === undefined
+        ? null
+        : [tela.tela, tela.momento, tela.tentativa].join(':');
     default:
       return null;
   }
@@ -80,6 +86,8 @@ export function continuaSemHost(tela: TelaConvidado): boolean {
     tela.tela.startsWith('adivinhe-a-frase') ||
     tela.tela === 'meu-top-5' ||
     tela.tela.startsWith('palavra-proibida') ||
+    tela.tela === 'palavras' ||
+    tela.tela === 'palavras-escrever' ||
     tela.tela === 'quem-sou-eu' ||
     tela.tela === 'funcoes-secretas'
   );

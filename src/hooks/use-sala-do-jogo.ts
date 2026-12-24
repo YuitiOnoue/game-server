@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
+import { activeMatchesQuery } from '@/db/matches-repository';
 import { activeTop5 } from '@/db/meu-top-5-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
-import { impostorGames, matches, phraseGames } from '@/db/schema';
+import { qseGameQuery } from '@/db/qse-repository';
+import { impostorGames, matches, phraseGames, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
@@ -21,6 +23,33 @@ export function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo
     [impostorGames, matches, phraseGames],
     `${sessionId}:${codigo}`,
   );
+}
+
+/**
+ * FRA-01.4: há algum jogo na sala? Para o que cede a todos eles: Funções secretas (RF-07.8) e a
+ * ferramenta Palavras (RF-08.12).
+ */
+export function useSalaComJogo(
+  db: AppDatabase,
+  sessionId: number | null,
+  codigo: string | null,
+): boolean {
+  const ocupada = useSalaOcupada(db, sessionId, codigo);
+  const quemSouEu = useDbQuery(
+    () => sessionId !== null && inRoom(qseGameQuery(db, sessionId).get()?.state),
+    [qseGames],
+    sessionId ?? '',
+  );
+  const proibida = useDbQuery(
+    () =>
+      sessionId !== null &&
+      activeMatchesQuery(db, sessionId)
+        .all()
+        .some((row) => inRoom(row.state.proibida)),
+    [matches],
+    sessionId ?? '',
+  );
+  return ocupada || quemSouEu || proibida;
 }
 
 export type SalaDoJogo = {
