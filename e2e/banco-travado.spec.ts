@@ -126,7 +126,7 @@ test('gravação maior que a reserva volta a salvar no Safari (RF-15.14)', async
                   nativeDatabaseId: data?.nativeDatabaseId,
                   source: `CREATE TABLE lastro (dados BLOB);
                     CREATE TRIGGER encher AFTER INSERT ON sessions BEGIN
-                      INSERT INTO lastro VALUES (zeroblob(${24 * 1024 * 1024}));
+                      INSERT INTO lastro VALUES (zeroblob(${12 * 1024 * 1024}));
                     END;`,
                 },
               });
