@@ -197,6 +197,24 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(renomear).toHaveBeenCalledTimes(3);
     });
 
+    it('Funções secretas cedem o aparelho a outro jogo e voltam depois dele (RF-07.8)', async () => {
+      const { sala, paraAna } = await abrir();
+      const funcoes = {
+        tela: 'funcoes-secretas' as const,
+        nome: 'Ana',
+        distribuicao: 1,
+        fase: { tipo: 'ver' as const, funcao: 'Vidente', visto: true, prontos: true },
+      };
+      const placar = { tela: 'impostor-placar' as const, scores: [], nome: 'Ana' };
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => placar }, 'placar');
+      sala.definirJogo(1, { cede: true, telaDe: () => funcoes }, 'funcoes');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'funcoes-secretas' });
+      sala.definirJogo(1, { telaDe: () => ({ tela: 'espera', nome: 'Outro jogo' }) });
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera' });
+      sala.definirJogo(1, null);
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'funcoes-secretas' });
+    });
+
     it('convida, manda a sessão só depois do aceite e vira convidado quando o outro assume', async () => {
       const { sala, socket, de, receber, paraAna } = await abrir();
       sala.convidarParaHost(ANA);

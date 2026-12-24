@@ -212,7 +212,12 @@ export type PearlsView = {
   pearls: PearlView[];
   /** Frases do começo que não couberam na mensagem da sala. */
   omitted: number;
+  /** Entre as omitidas, as que ainda entram na imagem de compartilhar (FRA-05.4). */
+  topOmitted?: PearlView[];
 };
+
+/** Máximo de frases na imagem. Com frases longas, a moldura mostra menos (`ResultImage`). */
+export const MAX_IMAGE_PEARLS = 5;
 
 /** Folga sob o MAX_BYTES_HOST do protocolo, para o envelope da mensagem. */
 export const MAX_PEARLS_BYTES = 14 * 1024;
@@ -244,16 +249,31 @@ export function pearlsView(
   };
 }
 
-/** A sala recusa mensagens grandes: numa partida muito longa, vão só as últimas frases. */
+/** As mais votadas primeiro; no empate, a ordem da partida. */
+export function topPearls(pearls: readonly PearlView[]): PearlView[] {
+  return [...pearls].sort((a, b) => b.votes - a.votes).slice(0, MAX_IMAGE_PEARLS);
+}
+
+/**
+ * A sala recusa mensagens grandes: numa partida muito longa, vão só as últimas frases e, à parte,
+ * as mais votadas do começo, para a imagem do convidado sair igual à do host.
+ */
 export function fitPearlsView(view: PearlsView, maxBytes = MAX_PEARLS_BYTES): PearlsView {
-  let bytes = bytesUtf8(JSON.stringify({ ...view, pearls: [] }));
+  if (bytesUtf8(JSON.stringify(view)) <= maxBytes) return view;
+  const top = topPearls(view.pearls);
+  let bytes = bytesUtf8(JSON.stringify({ ...view, pearls: [], topOmitted: top }));
   let first = view.pearls.length;
   while (first > 0) {
     bytes += bytesUtf8(JSON.stringify(view.pearls[first - 1])) + 1;
     if (bytes > maxBytes) break;
     first -= 1;
   }
-  return first === 0 ? view : { ...view, pearls: view.pearls.slice(first), omitted: first };
+  return {
+    ...view,
+    pearls: view.pearls.slice(first),
+    omitted: first,
+    topOmitted: view.pearls.slice(0, first).filter((pearl) => top.includes(pearl)),
+  };
 }
 
 function readPearlPlayer(value: unknown): PearlPlayer | null {
@@ -275,13 +295,28 @@ export function readPearlsView(data: Record<string, unknown>): PearlsView | null
     data.tela !== 'adivinhe-a-frase-perolas' ||
     fastest === undefined ||
     slowest === undefined ||
-    !natural(data.omitted) ||
-    !Array.isArray(data.pearls)
+    !natural(data.omitted)
   ) {
     return null;
   }
+  const pearls = readPearls(data.pearls);
+  // Um host com versão anterior do app não manda as mais votadas à parte.
+  const topOmitted = data.topOmitted === undefined ? undefined : readPearls(data.topOmitted);
+  if (!pearls || topOmitted === null) return null;
+  return {
+    tela: data.tela,
+    fastest,
+    slowest,
+    pearls,
+    omitted: data.omitted,
+    ...(topOmitted && { topOmitted }),
+  };
+}
+
+function readPearls(value: unknown): PearlView[] | null {
+  if (!Array.isArray(value)) return null;
   const pearls: PearlView[] = [];
-  for (const item of data.pearls as unknown[]) {
+  for (const item of value as unknown[]) {
     if (!object(item)) return null;
     const { text, votes, elapsedMs, guessed } = item;
     const turn = readPearlPlayer(item.turn);
@@ -298,5 +333,5 @@ export function readPearlsView(data: Record<string, unknown>): PearlsView | null
     }
     pearls.push({ turn, author, text, votes, elapsedMs, guessed });
   }
-  return { tela: data.tela, fastest, slowest, pearls, omitted: data.omitted };
+  return pearls;
 }

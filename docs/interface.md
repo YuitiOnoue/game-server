@@ -62,6 +62,7 @@ Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas d
 
 - **Cabeçalho:** "Resultado" ou o nome do resultado.
 - **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo.
+- **Compartilhar como imagem** *(2026-12-24)*: botão `secondary` logo abaixo do destaque, com `ShareResultImage`, que usa a mesma moldura para qualquer jogo online. Hoje só nas Pérolas da partida.
 - **Rodapé fixo:** repetir em `primary` (Rolar novamente, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
 
 ### T6. Lista e consulta
@@ -95,7 +96,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
   | `primary` | A ação principal. No máximo uma grande por tela, exceto nos menus (T1) |
   | `secondary` | As outras ações |
   | `danger` | Encerra, apaga ou descarta |
-  | `warning` | Zera ou reinicia algo que dá para refazer, ou encerra sem registrar resultado |
+  | `warning` | Zera ou reinicia algo que dá para refazer, encerra sem registrar resultado ou passa a vez sem ponto ("Não acertou") |
 
 - **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: o **Desfazer** e o **Encerrar** dos jogos, só com ícone no [cabeçalho](#cabeçalho), os botões dos diálogos e as escolhas de opção única, inclusive as frases da votação de Adivinhe a frase, em que cada botão é uma opção.
 - **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Juntar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
@@ -124,6 +125,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - Nas confirmações, o título é uma pergunta com o verbo ("Excluir dado?"); a mensagem diz o que se perde; o botão de confirmar repete o verbo ("Excluir").
 - Encerrar, apagar ou descartar usa `tone="danger"`; zerar ou reiniciar usa `tone="warning"`; confirmar sem perda (ex.: Sortear novos times) usa o padrão.
 - Num diálogo de encerrar, a segunda ação (`secondaryAction`), que encerra sem registrar resultado, usa `variant: 'warning'`: fica âmbar, entre o "Encerrar" vermelho e o "Cancelar" azul claro (ex.: "Encerrar sem vencedor" na partida e na Fodinha) *(decidido em 2026-12-15)*.
+- Na pergunta "Time 2 acertou?" ao passar a vez (RF-05.12), "Não acertou" usa `warning`, para não se confundir com o "Cancelar" azul claro *(decidido em 2026-12-24)*.
 
 ## Voltar
 

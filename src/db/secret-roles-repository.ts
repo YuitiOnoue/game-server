@@ -36,11 +36,12 @@ export function startRoles(
 ): RolesConfigError | null {
   return db.transaction((tx) => {
     assertSessionOpen(tx, sessionId);
-    if (roleGameQuery(tx, sessionId).get()?.state.players.length) return null;
+    const previous = roleGameQuery(tx, sessionId).get()?.state;
+    if (previous?.players.length) return null;
     const players = sessionPlayersQuery(tx, sessionId).all();
     const error = validateRoles(config, players.length);
     if (error) return error;
-    const state = dealRoles(config, players, random);
+    const state = dealRoles(config, players, random, (previous?.deal ?? 0) + 1);
     tx.insert(roleGames)
       .values({ sessionId, state })
       .onConflictDoUpdate({ target: roleGames.sessionId, set: { state } })
@@ -63,6 +64,18 @@ function update(db: Database, sessionId: number, change: (state: RolesState) => 
 /** RF-07.3: o jogador viu a própria função e escondeu. */
 export function markRoleSeen(db: Database, sessionId: number, playerId: number): void {
   update(db, sessionId, (state) => markSeen(state, playerId));
+}
+
+/** RF-07.8: o convidado viu no próprio aparelho. Um aviso de outra distribuição não vale. */
+export function markRoleSeenOnline(
+  db: Database,
+  sessionId: number,
+  playerId: number,
+  deal: number,
+): void {
+  update(db, sessionId, (state) =>
+    (state.deal ?? 0) === deal ? markSeen(state, playerId) : state,
+  );
 }
 
 /** RF-07.6: mostra as funções de todos. */

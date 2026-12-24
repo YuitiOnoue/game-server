@@ -246,3 +246,28 @@ it.each(['Truco', 'Tranca', 'Copas'])(
     );
   },
 );
+
+it('a migração liga o atalho Palavras só na Mímica sem edição (RF-10.6)', () => {
+  const byName = (name: string) => listPresets(db).find((p) => p.name === name)!;
+  const migration = readFileSync(
+    resolve(__dirname, '../../../drizzle/0035_mimica_palavras.sql'),
+    'utf8',
+  );
+  const { id, config } = byName('Mímica');
+  // Instalação nova: as migrações já deixam o atalho ligado.
+  expect(config.match.shortcuts).toEqual(['palavras']);
+
+  // Preset editado (outra ordem) fica como está.
+  const before = { ...config, match: { ...config.match, shortcuts: [] } };
+  const edited = { ...before, order: 'shuffle' as const };
+  expect(updatePreset(db, id, 'Mímica', edited).ok).toBe(true);
+  db.run(sql.raw(migration));
+  expect(byName('Mímica').config).toEqual(edited);
+
+  // Como o exemplo de antes da migração: ganha o atalho.
+  expect(updatePreset(db, id, 'Mímica', before).ok).toBe(true);
+  const others = listPresets(db).filter((p) => p.id !== id);
+  db.run(sql.raw(migration));
+  expect(byName('Mímica').config).toEqual(config);
+  expect(listPresets(db).filter((p) => p.id !== id)).toEqual(others);
+});

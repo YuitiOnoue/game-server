@@ -1,33 +1,17 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
-import { activeImpostorGameQuery } from '@/db/impostor-repository';
-import { activeTop5 } from '@/db/meu-top-5-repository';
-import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { playerColorsQuery } from '@/db/player-colors-repository';
 import { qseGameQuery, writeQseCharacterOnline } from '@/db/qse-repository';
-import { impostorGames, matches, phraseGames, playerColors, qseGames } from '@/db/schema';
+import { playerColors, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
-import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
 import { lerMensagemQse, telaQse } from '@/domain/online/quem-sou-eu';
+import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
 const CHAVE = 'quem-sou-eu';
-
-/** FRA-01.4: a sala tem um jogo online por vez; o Impostor, Adivinhe a frase e Meu top 5 ficam com ela. */
-function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo: string | null) {
-  return useDbQuery(
-    () =>
-      sessionId !== null &&
-      (!!activeImpostorGameQuery(db, sessionId).get() ||
-        phraseGameQuery(db, sessionId).get()?.roomCode === codigo ||
-        !!activeTop5(db, sessionId)),
-    [impostorGames, matches, phraseGames],
-    `${sessionId}:${codigo}`,
-  );
-}
 
 /**
  * QSE-07: liga o jogo em andamento à sala. Fica na raiz do app para valer em qualquer tela,
@@ -75,33 +59,12 @@ export function useQseOnline(db: AppDatabase) {
   }, [cores, db, ocupada, sessionId, state]);
 }
 
-export type QseSala = {
-  hostId: number;
-  /** Jogadores com o aparelho conectado agora. Quem caiu volta a usar o celular do host. */
-  conectados: number[];
-  /** Jogadores com aparelho na sala, mesmo que tenha caído (QSE-07.3). */
-  vinculados: number[];
-};
+export type QseSala = SalaDoJogo;
 
 /** Sala do jogo na tela do host. `null` no passa e repassa. */
 export function useQseSala(sessionId: number): QseSala | null {
   const db = useDatabase();
   const sala = useSalaHost();
-  const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala : null;
-  const ocupada = useSalaOcupada(db, sessionId, aberta?.codigo ?? null);
-  const hostId = aberta?.hostId;
-  const lobby = aberta?.lobby;
-  return useMemo(
-    () =>
-      ocupada || hostId === undefined || !lobby
-        ? null
-        : {
-            hostId,
-            conectados: Object.values(lobby.ligacoes).filter(
-              (id) => situacao(lobby, id) === 'conectado',
-            ),
-            vinculados: jogadoresVinculados(lobby),
-          },
-    [hostId, lobby, ocupada],
-  );
+  const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
+  return useSalaDoJogo(sessionId, useSalaOcupada(db, sessionId, codigo));
 }

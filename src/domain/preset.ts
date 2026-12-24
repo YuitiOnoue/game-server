@@ -335,7 +335,8 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
         // RF-05.12, RF-03.10: "Time 2 acertou?" ao passar a vez e fechar a rodada.
         hitPoints: 1,
         offerCloseRound: true,
-        shortcuts: [],
+        // RF-08.8: a palavra da mímica sai do utilitário Palavras.
+        shortcuts: ['palavras'],
       },
       order: 'list',
       weights: DEFAULT_WEIGHTS,

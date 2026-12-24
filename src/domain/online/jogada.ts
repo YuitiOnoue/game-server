@@ -46,6 +46,10 @@ export function momentoDaTela(tela: TelaConvidado | null): string | null {
       return tela.fase.tipo === 'escrever' && tela.fase.alvo
         ? [tela.tela, tela.fase.passo, tela.fase.alvo.id].join(':')
         : null;
+    case 'funcoes-secretas':
+      return tela.fase.tipo === 'ver' && !tela.fase.visto
+        ? [tela.tela, tela.distribuicao].join(':')
+        : null;
     default:
       return null;
   }
@@ -57,7 +61,8 @@ export function continuaSemHost(tela: TelaConvidado): boolean {
     (tela.tela.startsWith('impostor-') && tela.tela !== 'impostor-placar') ||
     tela.tela.startsWith('adivinhe-a-frase') ||
     tela.tela === 'meu-top-5' ||
-    tela.tela === 'quem-sou-eu'
+    tela.tela === 'quem-sou-eu' ||
+    tela.tela === 'funcoes-secretas'
   );
 }
 

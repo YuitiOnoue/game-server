@@ -51,6 +51,8 @@ export type JogoOnline = {
   aoReceber?: (jogador: number, dados: unknown) => void;
   /** Projeções públicas aparecem depois das ações, com a partida aberta antes do placar acumulado. */
   leitura?: 'partida' | 'placar';
+  /** Cede o aparelho a outro jogo e volta depois dele (RF-07.8). */
+  cede?: boolean;
   /** Jogos que ocupam o aparelho a partida toda têm precedência sobre avisos de outros jogos. */
   prioritario?: boolean;
 };
@@ -608,6 +610,7 @@ export class SalaHost {
 
   private telaDoJogo(jogador: number): TelaConvidado | null {
     let primeiraTela: TelaConvidado | null = null;
+    let cedida: TelaConvidado | null = null;
     let partida: TelaConvidado | null = null;
     let placar: TelaConvidado | null = null;
     for (const jogo of this.jogos.values()) {
@@ -616,9 +619,10 @@ export class SalaHost {
       if (jogo.prioritario) return tela;
       if (jogo.leitura === 'partida') partida ??= tela;
       else if (jogo.leitura === 'placar') placar ??= tela;
+      else if (jogo.cede) cedida ??= tela;
       else primeiraTela ??= tela;
     }
-    return primeiraTela ?? partida ?? placar;
+    return primeiraTela ?? cedida ?? partida ?? placar;
   }
 
   private mandar(mensagem: MensagemParaSala): void {

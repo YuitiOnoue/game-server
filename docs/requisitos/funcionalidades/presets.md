@@ -16,7 +16,7 @@ Conjuntos salvos de utilitários habilitados e seus parâmetros, ou a configura�
   - **Tranca:** por time, até 3000 pontos, aceita pontuação negativa.
   - **Copas:** por jogador, menor pontuação vence, acaba quando alguém chega a 100.
   - Truco, Tranca e Copas vêm com "Alterar pontuação ao fechar rodada" (RF-05.13) ligado. Quem já tinha o app ganha a opção só nos que ainda estavam como o exemplo; um preset editado fica como está.
-  - **Mímica:** por time com rodízio interno, timer de 60 s que passa a vez, até 10 pontos, pergunta se o time acertou (1 ponto, RF-05.12) e oferece fechar a rodada (RF-03.10).
+  - **Mímica:** por time com rodízio interno, timer de 60 s que passa a vez, até 10 pontos, pergunta se o time acertou (1 ponto, RF-05.12) e oferece fechar a rodada (RF-03.10). Vem com o atalho **Palavras** (RF-08.8) marcado. Quem já tinha o app ganha o atalho só se o preset ainda estava como o exemplo.
   - **Local secreto:** preset do Impostor (RF-10.9) com a configuração do [LOC-09](../jogos/local-secreto.md#loc-09--preset-local-secreto).
 - RF-10.7 **Compartilhar por QR code:** um aparelho exibe o QR code do preset ("Compartilhar por QR code" no editor) e outro o importa pela câmera ("Importar por QR code" na lista de presets), sem precisar de rede, com a ressalva de leitura na web descrita em [RF-15.5](versao-web.md). Depois de importar, o app abre o preset novo no editor.
   - A câmera só é pedida na tela de importar. Se a permissão estiver bloqueada, o app explica e oferece abrir as configurações do celular.
@@ -66,3 +66,6 @@ Decisões de 2026-12-15 (Yuiti, #165):
 
 Decisão de 2026-12-15 (Yuiti, #166):
 - A Campainha entra nos atalhos de partidas com placar. A Nova partida permite escolher os atalhos e gravá-los com "Salvar como preset" ou "Salvar no preset".
+
+Decisão de 2026-12-24 (Yuiti):
+- A Mímica de exemplo vem com o atalho Palavras (RF-08.8) ligado.
