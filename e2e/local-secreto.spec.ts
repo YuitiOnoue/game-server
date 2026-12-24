@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { createSession, openHome, visibleText } from './helpers';
 
-import { seeRole } from './swipe';
+import { seeSharedRole } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 
@@ -22,7 +22,7 @@ async function distribute(page: Page): Promise<{ spy: string; place: string }> {
       page.getByRole('heading', { name, exact: true }).filter({ visible: true }),
     ).toBeVisible();
     // LOC-09.2: sem dica.
-    const word = await seeRole(page, { hint: null });
+    const word = await seeSharedRole(page, { hint: null });
     if (word === null) spy = name;
     else place = word;
   }
