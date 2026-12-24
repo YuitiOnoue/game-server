@@ -2,8 +2,9 @@
 // Os cabeçalhos COOP/COEP que o expo-sqlite precisa no navegador ficam em `public/_headers`.
 // Modo online (RF-14): só as rotas `/api/*` passam pelo script `worker/index.ts`; a sala é o
 // Durable Object `Sala` (worker/sala.ts), um por código, guardado em SQLite (plano grátis).
-// Registro de erros (RNF-13): o Durable Object `RegistroErros` (worker/erros.ts), um só. A senha da
-// lista é o segredo CHAVE_ERROS, criado à mão (README, "Erros do app"); sem ele a lista não abre.
+// Registro de erros (RNF-13): o Durable Object `RegistroErros` (worker/erros.ts), um só,
+// que guarda também o feedback (RF-20). A senha das listas é
+// o segredo CHAVE_ERROS, criado à mão (README, "Erros do app"); sem ele elas não abrem.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "auxiliar-jogos",
@@ -24,7 +25,7 @@
     { "tag": "v1", "new_sqlite_classes": ["Sala"] },
     { "tag": "v2", "new_sqlite_classes": ["RegistroErros"] },
   ],
-  // Até 60 pedidos por minuto por endereço nas rotas da sala (RF-14.13). Nos erros (RNF-13), 10 por
+  // Até 60 pedidos por minuto por endereço nas rotas da sala (RF-14.13). Nos erros e no feedback, 10 por
   // endereço e 100 somando todos, para um ataque não gastar a cota do dia que a sala também usa.
   "ratelimits": [
     { "name": "LIMITE", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },

@@ -39,11 +39,11 @@ Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Campainha online, P
 
 ### T3. Formulário
 
-Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida, Lista de personagens. As telas de segredo do Impostor (Palavra secreta, Rodada de palavras) ficam de fora: nelas, sair esconde o segredo e não pergunta nada.
+Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida, Lista de personagens, Enviar feedback. As telas de segredo do Impostor (Palavra secreta, Rodada de palavras) ficam de fora: nelas, sair esconde o segredo e não pergunta nada.
 
 - **Cabeçalho:** o que se edita (ex.: "Dado personalizado"); sem ícones à direita.
 - **Corpo:** campos agrupados em cartões com `FieldLabel`; o erro aparece abaixo do campo. **Excluir** é o último item do corpo, em `danger` com ícone, só ao editar algo que já existe, sempre com confirmação.
-- **Rodapé fixo:** um botão só: **Salvar** ao editar, **Criar …** ao criar, desabilitado enquanto houver erro. No editor de presets e em Ajustes da partida, **Salvar** também fica desabilitado enquanto nada mudou.
+- **Rodapé fixo:** um botão só: **Salvar** ao editar, **Criar …** ao criar, **Enviar** no feedback, desabilitado enquanto houver erro. No editor de presets e em Ajustes da partida, **Salvar** também fica desabilitado enquanto nada mudou.
 - **Voltar** com mudança não salva (seta do topo, voltar do Android ou do navegador) pergunta "Descartar alterações?", com `useConfirmLeave`. Depois de salvar ou excluir, a tela sai sem perguntar. Não há botão Cancelar: a seta do cabeçalho já cancela.
 
 ### T4. Jogo em andamento
@@ -103,7 +103,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
   | `warning` | Zera ou reinicia algo que dá para refazer, encerra sem registrar resultado ou passa a vez sem ponto ("Não acertou") |
 
 - **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: o **Desfazer** e o **Encerrar** dos jogos, só com ícone no [cabeçalho](#cabeçalho), os botões dos diálogos e as escolhas de opção única, inclusive as frases da votação de Adivinhe a frase, em que cada botão é uma opção.
-- **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Juntar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
+- **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Juntar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, Enviar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
 - Botões lado a lado: no máximo 3, tamanho `medium`, ícone em cima (`iconPosition="top"`) quando o texto não cabe.
 - **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
 - **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no Sortear times e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.

@@ -1,10 +1,11 @@
 import { MAX_REPORT_BYTES, parseErrorReport } from '../src/domain/error-report';
+import { parseFeedback } from '../src/domain/feedback';
 import type { RegistroErros } from './erros';
-import { paginaDeErros } from './pagina-erros';
+import { paginaDeErros, paginaDeFeedback } from './pagina-erros';
 
 export type EnvErros = {
   ERROS: DurableObjectNamespace<RegistroErros>;
-  /** Senha da lista (segredo do Worker). Sem ela, ou curta demais, a lista não abre. */
+  /** Senha das duas listas (segredo do Worker). Sem ela, ou curta demais, elas não abrem. */
   CHAVE_ERROS?: string;
   /** Limites por endereço e do total (podem faltar no desenvolvimento local). */
   LIMITE_ERROS?: RateLimit;
@@ -23,9 +24,13 @@ function resposta(corpo: string | null, status: number, extra: HeadersInit = {})
   return new Response(corpo, { status, headers: { ...CABECALHOS, ...extra } });
 }
 
+function enderecoDe(request: Request): string {
+  return request.headers.get('CF-Connecting-IP') ?? 'local';
+}
+
 async function dentroDoLimite(request: Request, env: EnvErros): Promise<boolean> {
   if (env.SEM_LIMITE === '1') return true;
-  const endereco = request.headers.get('CF-Connecting-IP') ?? 'local';
+  const endereco = enderecoDe(request);
   // O do endereço vem primeiro: quem já passou do próprio limite não gasta o de todos.
   if (env.LIMITE_ERROS && !(await env.LIMITE_ERROS.limit({ key: endereco })).success) return false;
   if (request.method !== 'POST' || !env.LIMITE_ERROS_TOTAL) return true;
@@ -47,7 +52,7 @@ async function lerCorpo(request: Request): Promise<string | null> {
   return texto + partes.decode();
 }
 
-async function receber(request: Request, env: EnvErros): Promise<Response> {
+async function receber(request: Request, env: EnvErros, caixa: Caixa): Promise<Response> {
   // O app instalado não manda Origin; outro site não pode usar a página de alguém para enviar.
   const origem = request.headers.get('Origin');
   if (origem !== null && origem !== new URL(request.url).origin) return resposta('Recusado', 403);
@@ -59,16 +64,50 @@ async function receber(request: Request, env: EnvErros): Promise<Response> {
   } catch {
     return resposta('Formato inválido', 400);
   }
-  const relato = parseErrorReport(valor, Date.now());
-  if (!relato) return resposta('Formato inválido', 400);
-  await registro(env).guardar(relato);
-  // A mesma resposta quando o limite do dia descarta: quem ataca não descobre o limite.
-  return resposta(null, 204);
+  const endereco = env.SEM_LIMITE === '1' ? null : enderecoDe(request);
+  return caixa.guardar(valor, registro(env), endereco);
 }
 
 function registro(env: EnvErros) {
   return env.ERROS.get(env.ERROS.idFromName('erros'));
 }
+
+type Registro = ReturnType<typeof registro>;
+
+/** O que o app envia e o Yuiti lê numa lista com senha. As duas caixas têm as mesmas proteções. */
+type Caixa = {
+  /** `endereco` é `null` nos testes locais, sem limite por rede. */
+  guardar: (valor: unknown, registro: Registro, endereco: string | null) => Promise<Response>;
+  pagina: (registro: Registro) => Promise<string>;
+  apagar: (registro: Registro, codigo: string) => Promise<void>;
+};
+
+const CAIXAS: Record<string, Caixa> = {
+  /** Registro de erros (RNF-13). */
+  '/api/erros': {
+    guardar: async (valor, registro) => {
+      const relato = parseErrorReport(valor, Date.now());
+      if (!relato) return resposta('Formato inválido', 400);
+      await registro.guardar(relato);
+      // A mesma resposta quando o limite do dia descarta: quem ataca não descobre o limite.
+      return resposta(null, 204);
+    },
+    pagina: async (registro) => paginaDeErros(await registro.listar()),
+    apagar: async (registro, codigo) => registro.apagar(codigo),
+  },
+  /** Feedback (RF-20). */
+  '/api/feedback': {
+    guardar: async (valor, registro, endereco) => {
+      const feedback = parseFeedback(valor);
+      if (!feedback) return resposta('Formato inválido', 400);
+      // Aqui o descarte aparece: a pessoa não pode achar que a mensagem chegou.
+      const guardado = await registro.guardarFeedback(feedback, endereco);
+      return guardado ? resposta(null, 204) : resposta('Tente de novo amanhã.', 429);
+    },
+    pagina: async (registro) => paginaDeFeedback(await registro.listarFeedback()),
+    apagar: async (registro, codigo) => registro.apagarFeedback(codigo),
+  },
+};
 
 async function resumo(texto: string): Promise<ArrayBuffer> {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
@@ -90,36 +129,39 @@ async function autorizado(request: Request, chave: string): Promise<boolean> {
   return crypto.subtle.timingSafeEqual(await resumo(senha), await resumo(chave));
 }
 
-/** Rotas do registro de erros (RNF-13). */
-export async function atenderErros(
+/** Rotas dos erros (RNF-13) e do feedback (RF-20); `null` se o endereço for outro. */
+export async function atenderRecebidos(
   request: Request,
   env: EnvErros,
   pathname: string,
-): Promise<Response> {
-  const enviando = pathname === '/api/erros' && request.method === 'POST';
+): Promise<Response | null> {
+  const apagando = pathname.endsWith('/apagar');
+  const lista = apagando ? pathname.slice(0, -'/apagar'.length) : pathname;
+  const caixa = Object.hasOwn(CAIXAS, lista) ? CAIXAS[lista] : null;
+  if (!caixa) return null;
   if (!(await dentroDoLimite(request, env))) return resposta('Espere um minuto.', 429);
-  if (enviando) return receber(request, env);
+  if (!apagando && request.method === 'POST') return receber(request, env, caixa);
 
   const chave = env.CHAVE_ERROS ?? '';
   if (chave.length < TAMANHO_MINIMO_CHAVE) return resposta('Não encontrado', 404);
   if (!(await autorizado(request, chave))) {
     return resposta('Senha necessária', 401, {
-      'WWW-Authenticate': 'Basic realm="Erros do Auxiliar de Jogos", charset="UTF-8"',
+      'WWW-Authenticate': 'Basic realm="Auxiliar de Jogos", charset="UTF-8"',
     });
   }
 
-  if (pathname === '/api/erros/apagar') {
+  if (apagando) {
     if (request.method !== 'POST') return resposta('Use POST', 405);
     // O navegador guarda a senha: outro site não pode apagar pela página aberta.
     if (request.headers.get('Sec-Fetch-Site') !== 'same-origin') return resposta('Recusado', 403);
     const codigo = (await request.formData()).get('codigo');
     if (typeof codigo !== 'string') return resposta('Formato inválido', 400);
-    await registro(env).apagar(codigo);
-    return resposta(null, 303, { Location: '/api/erros' });
+    await caixa.apagar(registro(env), codigo);
+    return resposta(null, 303, { Location: lista });
   }
 
   if (request.method !== 'GET') return resposta('Use GET', 405);
-  return resposta(paginaDeErros(await registro(env).listar()), 200, {
+  return resposta(await caixa.pagina(registro(env)), 200, {
     'Content-Type': 'text/html; charset=utf-8',
     'Content-Security-Policy':
       "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",

@@ -46,7 +46,7 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-02 | Plataformas: **Android e iOS**, e navegador pela versão web (RF-15). |
 | RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
-| RNF-05 | Sem conta e sem coleta de dados de quem joga. O único servidor é o Worker da versão web: a sala do modo online (RF-14) repassa mensagens e não guarda nada depois que fecha, e o registro de erros (RNF-13) guarda só detalhes técnicos das falhas, com opção de desligar. |
+| RNF-05 | Sem conta e sem coleta de dados de quem joga. O único servidor é o Worker da versão web: a sala do modo online (RF-14) repassa mensagens e não guarda nada depois que fecha, e o registro de erros (RNF-13) guarda só detalhes técnicos das falhas, com opção de desligar. O feedback (RF-20) guarda só o que a pessoa escreve e decide enviar, com contato opcional. |
 | RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. As regras de tela (templates, botões, ícones, cabeçalho, diálogos e textos) ficam no [guia de interface](../interface.md), e o significado das cores no RNF-11. |
 | RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
@@ -94,6 +94,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Sessões arquivadas" ──► [Lista de arquivadas] ──► [Consulta (somente leitura)] / "Excluir"
    ├─ Aviso de dados temporários (web) ──► [Confirmação para recarregar ou atualizar] ──► "Exportar cópia de segurança" no diálogo
    ├─ "Cópia de segurança" (só na versão web) ──► [Exportar / Importar] ──► "Importar": confirmação ──► [Tela inicial]
+   ├─ "Enviar feedback" ──► [Enviar feedback] (mensagem e contato opcional) ──► "Tela inicial"
    └─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
 
 [Qualquer tela que falhe] ──► "Algo deu errado" com o código do erro (RNF-13) ──► "Tentar de novo" ou "Tela inicial"

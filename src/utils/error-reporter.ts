@@ -1,8 +1,7 @@
-import * as Application from 'expo-application';
-import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import { aoVoltar } from './ao-voltar';
+import { appInfo } from './app-info';
 import { errorStorage } from './error-storage';
 import { watchErrors } from './watch-errors';
 import { enderecoSala } from '@/constants/online';
@@ -84,14 +83,10 @@ export function setErrorRoute(pathname: string): void {
 }
 
 function describe(error: unknown, source: ErrorSource): ErrorReport {
-  const version = Application.nativeApplicationVersion ?? Constants.expoConfig?.version ?? '0.0.0';
-  const build = Application.nativeBuildVersion;
   return buildErrorReport(error, {
+    ...appInfo(),
     source,
-    version: build ? `${version}+${build}` : version,
-    platform: Platform.OS,
     route,
-    system: Platform.OS === 'web' ? navigator.userAgent : `${Platform.OS} ${Platform.Version}`,
     at: Date.now(),
   });
 }
