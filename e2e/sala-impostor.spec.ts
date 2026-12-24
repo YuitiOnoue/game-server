@@ -379,3 +379,55 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   ).toBeVisible();
   await carla.context().close();
 });
+
+test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Ana' }).click();
+  await page.getByRole('radio', { name: 'Fechada' }).click();
+  await button(page, 'Começar Impostor').click();
+  await swipe(page);
+  await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+  await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await sortearBruno(page);
+  await button(page, 'Confirmar').click();
+  await seeRole(page);
+  await verPapel(bruno);
+  await verPapel(carla);
+  await button(page, 'Fechar rodada').click();
+  await swipe(page);
+  await page.getByRole('radio', { name: 'Bruno', exact: true }).click();
+  await button(page, 'Confirmar voto').click();
+  await expect(visibleText(page, '1 de 3 já votaram')).toBeVisible();
+
+  // Bruno já tinha marcado a escolha quando o host saiu: ela continua na tela.
+  await bruno.getByRole('radio', { name: 'Carla', exact: true }).click();
+  const enderecoHost = page.url();
+  await page.goto('about:blank');
+  for (const pagina of [bruno, carla]) {
+    await expect(pagina.getByRole('alert')).toContainText('Você pode jogar');
+  }
+  await expect(bruno.getByRole('radio', { name: 'Carla', exact: true })).toBeChecked();
+  await button(bruno, 'Confirmar voto').click();
+  await expect(bruno.getByRole('alert')).toContainText('Sua jogada está guardada');
+  await carla.getByRole('radio', { name: 'Bruno', exact: true }).click();
+  await button(carla, 'Confirmar voto').click();
+  // Recarregar a página também não perde o voto.
+  await carla.reload();
+  await expect(carla.getByText('Aguardando o host')).toBeVisible();
+
+  await page.goto(enderecoHost);
+  await expect(visibleText(page, 'Bruno saiu do jogo')).toBeVisible();
+  await expect(bruno.getByRole('heading', { name: 'Você saiu do jogo' })).toBeVisible();
+  await expect(carla.getByRole('heading', { name: 'Bruno saiu do jogo' })).toBeVisible();
+  await expect(bruno.getByRole('alert')).toHaveCount(0);
+  await bruno.context().close();
+  await carla.context().close();
+});

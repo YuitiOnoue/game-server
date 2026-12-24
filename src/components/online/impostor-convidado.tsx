@@ -30,7 +30,7 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
   if (tela.tela === 'impostor-revelar') return <Revelar tela={tela} enviar={enviar} />;
   if (tela.tela === 'impostor-escrever') {
     // `key`: cada recusa do host é uma resposta nova; o texto digitado fica.
-    return <Escrever key={tela.nome} tela={tela} enviar={enviar} />;
+    return <Escrever key={`${tela.nome}:${tela.momento}`} tela={tela} enviar={enviar} />;
   }
   if (tela.tela === 'impostor-escreveu') {
     return (
@@ -47,7 +47,8 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
   if (tela.tela === 'impostor-resultado') return <ResultadoConvidado tela={tela} />;
   if (tela.tela === 'impostor-votar') {
     // `key`: um voto novo (outra rodada) começa sem escolha marcada.
-    return <Votar key={tela.opcoes.map((o) => o.id).join()} tela={tela} enviar={enviar} />;
+    const votacao = [tela.momento, ...tela.opcoes.map((o) => o.id)].join();
+    return <Votar key={votacao} tela={tela} enviar={enviar} />;
   }
   return (
     <>

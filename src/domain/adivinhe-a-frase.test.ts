@@ -225,3 +225,20 @@ test('FRA-05.1: numa partida longa, a mensagem da sala leva as últimas frases q
   expect(fitted.pearls.at(-1)?.votes).toBe(79);
   expect(fitted.fastest).toEqual(long.fastest);
 });
+
+test('RF-14.9: a espera pela volta do host não conta no tempo da vez', () => {
+  const guessing = voteOnTurn(game(), 'Primeira', 'Segunda', 1_000);
+  const message = {
+    acao: 'adivinhe-a-frase',
+    gameId: 7,
+    turn: guessing.turn,
+    action: { kind: 'answer', guessed: true },
+    esperaMs: 60_000,
+  };
+  const { action } = readPhraseMessage(message)!;
+  const revealed = play(guessing, 2, action, 71_000);
+  expect(revealed.phase).toMatchObject({ kind: 'reveal', endedAt: 71_000 });
+  expect(revealed.pearls?.[0].elapsedMs).toBe(10_000);
+  // Uma espera maior que a vez não vira tempo negativo.
+  expect(play(guessing, 2, action, 31_000).pearls?.[0].elapsedMs).toBe(0);
+});

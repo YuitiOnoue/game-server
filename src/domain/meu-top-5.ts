@@ -272,6 +272,20 @@ export function playTop5(
   );
 }
 
+/** Depois que o host volta, tempo para os palpites guardados chegarem (RF-14.9). */
+export const TOP5_RETURN_MS = 5_000;
+/** Atraso do relógio que indica que o aparelho do host ficou parado. */
+const PAUSED_MS = 2_000;
+
+/**
+ * TOP-03.4: quanto esperar até revelar pelo tempo, ou 0 para revelar já. Se o prazo passou com o
+ * host fora, ele espera mais um pouco, uma vez só (`waited`).
+ */
+export function top5ExpiryDelay(endsAt: number, now: number, waited: boolean): number {
+  if (now < endsAt) return endsAt - now;
+  return !waited && now - endsAt >= PAUSED_MS ? TOP5_RETURN_MS : 0;
+}
+
 /** TOP-03.4: o tempo acabou; quem não enviou fica sem acerto. */
 export function expireTop5(state: MatchState, turn: number, now: number): MatchState {
   const phase = state.top5?.phase;

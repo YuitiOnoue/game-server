@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { KeepAwake } from '@/components/keep-awake';
+import { Notice } from '@/components/notice';
 import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ConviteHost } from '@/components/online/convite-host';
@@ -29,6 +30,7 @@ import { mensagemCampainha } from '@/domain/online/campainha';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
+import { continuaSemHost, momentoDaTela } from '@/domain/online/jogada';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
@@ -105,6 +107,11 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
     );
   }
 
+  // RF-14.9: sem o host ou sem rede, o jogo continua na tela com o que a pessoa estava fazendo.
+  const jogo = 'tela' in estado && estado.tela && continuaSemHost(estado.tela) ? estado.tela : null;
+  const tela = estado.fase === 'tela' ? estado.tela : jogo;
+  const aviso = textoDoAviso(estado, jogo);
+
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen
@@ -131,15 +138,20 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         }}
       />
       <KeepAwake />
+      {aviso && (
+        <View style={styles.aviso} accessibilityRole="alert">
+          <Notice text={aviso} />
+        </View>
+      )}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
-        {estado.fase === 'sem-conexao' && (
+        {estado.fase === 'sem-conexao' && !jogo && (
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
         )}
         {estado.fase === 'saindo' && (
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
-        {estado.fase === 'aguardando-host' && (
+        {estado.fase === 'aguardando-host' && !jogo && (
           <>
             {estado.tela?.tela === 'espera' && (
               <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
@@ -147,9 +159,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
             <Carregando texto="Aguardando o host" alerta />
           </>
         )}
-        {estado.fase === 'tela' && (
-          <Tela tela={estado.tela} sala={sala} codigo={codigo} alerta={alerta} />
-        )}
+        {tela && <Tela tela={tela} sala={sala} codigo={codigo} alerta={alerta} />}
       </ScrollView>
       <ConfirmDialog
         visible={confirmarSaida}
@@ -169,6 +179,23 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
       />
     </ThemedView>
   );
+}
+
+/** RF-14.9: aviso acima do jogo enquanto a jogada não tem como chegar ao host. */
+function textoDoAviso(estado: EstadoConvidado, jogo: TelaConvidado | null): string | null {
+  if (!jogo || !('guardada' in estado)) return null;
+  const { fase, guardada } = estado;
+  if (fase === 'tela') {
+    return guardada
+      ? 'O host ainda não recebeu sua jogada. Ela está guardada e vai assim que der.'
+      : null;
+  }
+  const motivo =
+    fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o host voltar.';
+  if (guardada) return `${motivo} Sua jogada está guardada. Mantenha esta página aberta.`;
+  return momentoDaTela(jogo) === null
+    ? motivo
+    : `${motivo} Você pode jogar: sua jogada fica guardada até lá.`;
 }
 
 /** RF-14.15: quem acabou de passar o host entra uma vez com o próprio nome, sem escolher. */
@@ -205,10 +232,10 @@ function Tela({
     );
   }
   if (tela.tela === 'adivinhe-a-frase') {
-    return <PhraseTurn view={tela} send={(action) => sala.enviar(phraseMessage(tela, action))} />;
+    return <PhraseTurn view={tela} send={(action) => sala.jogar(phraseMessage(tela, action))} />;
   }
   if (tela.tela === 'meu-top-5') {
-    return <Top5Turn view={tela} send={(action) => sala.enviar(top5Message(tela, action))} />;
+    return <Top5Turn view={tela} send={(action) => sala.jogar(top5Message(tela, action))} />;
   }
   if (tela.tela === 'adivinhe-a-frase-perolas') {
     return (
@@ -222,7 +249,7 @@ function Tela({
   }
   if (tela.tela === 'passar-host') return <ConviteHost sala={sala} codigo={codigo} />;
   if (tela.tela === 'quem-sou-eu') {
-    return <QseConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
+    return <QseConvidado tela={tela} enviar={(dados) => sala.jogar(dados)} />;
   }
   if (tela.tela === 'partida-compartilhada') return <SharedScore view={tela} />;
   if (tela.tela === 'impostor-placar') {
@@ -235,7 +262,8 @@ function Tela({
     );
   }
   if (tela.tela !== 'espera') {
-    return <ImpostorConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
+    const { momento } = tela;
+    return <ImpostorConvidado tela={tela} enviar={(dados) => sala.jogar({ ...dados, momento })} />;
   }
   return (
     <>
@@ -412,6 +440,10 @@ const styles = StyleSheet.create({
     ...ScreenContent,
     gap: Spacing.three,
     paddingBottom: Spacing.four,
+  },
+  aviso: {
+    ...ScreenContent,
+    paddingBottom: 0,
   },
   center: {
     textAlign: 'center',
