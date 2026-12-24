@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { WordHintFields } from '@/components/impostor/word-hint-fields';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
-import { TextField } from '@/components/text-field';
 import {
   AdivinhandoConvidado,
   EliminacaoConvidado,
@@ -17,7 +17,6 @@ import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
-import { MAX_HINT_LENGTH, MAX_WORD_LENGTH } from '@/domain/impostor';
 import type { TelaImpostor } from '@/domain/online/impostor';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 import { useTheme } from '@/hooks/use-theme';
@@ -228,25 +227,13 @@ function Escrever({
         {tela.quem === 'mestre' ? ', a palavra secreta' : ', sua palavra'}
       </ThemedText>
       <ThemedText themeColor="textSecondary">Só você vê o que escrever aqui.</ThemedText>
-      <TextField
-        value={palavra}
-        onChangeText={setPalavra}
-        maxLength={MAX_WORD_LENGTH}
-        autoCorrect={false}
-        accessibilityLabel="Palavra secreta"
-        placeholder="Ex.: Praia"
-      />
-      <ThemedText type="smallBold">
-        {tela.dicaObrigatoria ? 'Dica para o impostor' : 'Dica (opcional)'}
-      </ThemedText>
-      <TextField
-        value={dica}
-        onChangeText={setDica}
-        maxLength={MAX_HINT_LENGTH}
-        autoCorrect={false}
-        onSubmitEditing={confirmar}
-        accessibilityLabel="Dica"
-        placeholder="Ex.: Verão"
+      <WordHintFields
+        word={palavra}
+        hint={dica}
+        hintRequired={tela.dicaObrigatoria}
+        onChangeWord={setPalavra}
+        onChangeHint={setDica}
+        onSubmit={confirmar}
       />
       {tela.quem === 'jogador' && (
         <ThemedText type="small" themeColor="textSecondary">

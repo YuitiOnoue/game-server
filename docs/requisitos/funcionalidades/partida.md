@@ -47,7 +47,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - **gráfico de linhas** do total acumulado de cada jogador ou time, do início ao fim de cada rodada; linhas com o mesmo total no mesmo ponto ficam lado a lado, para nenhuma ficar escondida; tocar no gráfico mostra os totais da rodada mais próxima; passando de 8, o gráfico mostra os 8 primeiros colocados;
   - **tabela** com os pontos e o total de cada rodada, na ordem da colocação;
   - a evolução é **por rodada** (RF-05.2): a rodada aberta entra se já tem pontos e, sem nenhuma rodada fechada, a tela avisa para usar "Fechar rodada".
-- RF-05.11 **Encerrar sem vencedor:** o diálogo "Encerrar partida?" tem também **"Encerrar sem vencedor"**, a qualquer momento, para a partida que parou no meio (alguém foi embora, acabou o tempo…).
+- RF-05.11 **Encerrar sem vencedor:** o diálogo "Encerrar partida?", aberto pelo ícone de encerrar no topo, tem também **"Encerrar sem vencedor"**, a qualquer momento, para a partida que parou no meio (alguém foi embora, acabou o tempo…).
   - A tela mostra "Partida interrompida / Sem vencedor" e o **placar de quando parou**, sem colocação; "Desfazer fim da partida" continua valendo.
   - Fica no histórico (RF-09.1) e no resumo da sessão (RF-01.8) como **"Sem vencedor (interrompida)"**, ninguém ganha vitória nem empate.
   - Fica **fora do ranqueado** (RF-02.3) e não serve para ordenar por colocação (RF-01.12).
@@ -62,6 +62,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
 - RF-11.2 Apenas um nível de desfazer. Desfazer o fim reabre a partida quando não há outra do mesmo jogo em andamento (RF-01.3). Se já houver uma, o resultado fica salvo e a tela oferece abrir a que está em andamento.
+- RF-11.3 **Confirmação:** nos jogos em andamento e na partida encerrada, "Desfazer" é um ícone no topo ([guia de interface](../../interface.md#cabeçalho)). O toque abre uma confirmação que diz o que será desfeito (ex.: "Desfazer pontos?"), e só "Desfazer" muda o jogo. Se o tempo da vez acabar com ela aberta, a vez não passa sozinha.
 
 ## Regras confirmadas
 
@@ -80,4 +81,5 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - **Exibição da ordem e saída do "Grupo decide" (RF-03.9, RF-05.8), pedido do Yuiti em 2026-12-06:** a ordem pode mostrar o próximo (padrão), todos ou nenhum; no "Grupo decide" o empate também pode ser mantido ou ficar sem vencedor.
 - **Encerrar sem vencedor (RF-05.11), decidido com o Yuiti em 2026-12-10:** a partida interrompida fica no histórico e fora do ranqueado; o botão não leva texto de dica. Em 2026-12-15: o botão é âmbar (`warning`), diferente do "Encerrar" vermelho e do "Cancelar" ([guia de interface](../../interface.md#diálogos)).
 - **Acertou ao passar a vez e fechar a rodada (RF-05.12, RF-03.10), pedido do Yuiti em 2026-12-10:** em jogos de turno com placar, como Mímica, "Passar a vez" pergunta se acertou e soma o ponto; na última vez da rodada oferece fechar a rodada. Viram opções da "Nova partida" e do preset, e o preset de exemplo Mímica já vem com as duas ligadas.
+- **Desfazer com confirmação (RF-11.3), decidido com o Yuiti em 2026-12-23:** o botão sai do rodapé e vira ícone no topo, em todos os jogos.
 - **Atalho de sorteio (RF-03.7), pedido do Yuiti em 2026-12-05:** sem times sorteados, "Nova partida" por time leva ao sorteio e volta para a mesma tela.

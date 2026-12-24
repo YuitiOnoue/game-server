@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
 import { swipe } from './swipe';
 
@@ -321,6 +321,14 @@ test.describe('Impostor: duração dinâmica (IMP-01.10)', () => {
     await expect(visibleText(page, 'Mais uma rodada?')).toBeVisible();
     await button(page, 'Mais uma rodada').click();
     await expect(visibleText(page, 'Rodada 3')).toBeVisible();
+
+    // Na rodada, o ícone do topo pede confirmação e volta para a rodada anterior (RF-11.3).
+    await expect(button(page, 'Desfazer')).toBeDisabled();
+    await vote(page, 'Ninguém foi eliminado');
+    await button(page, 'Mais uma rodada').click();
+    await expect(visibleText(page, 'Rodada 4')).toBeVisible();
+    await undoMove(page, 'Desfazer votação');
+    await expect(visibleText(page, 'Rodada 3')).toBeVisible();
   });
 });
 
@@ -374,10 +382,13 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     expect(author).not.toBe(impostor);
 
     // IMP-05.2: votação fechada, passa e repassa; ninguém vota em si.
+    await expect(button(page, 'Encerrar partida')).toBeVisible();
     await button(page, 'Fechar rodada').click();
     const scapegoat = PLAYERS.find((n) => n !== impostor)!;
     for (const name of PLAYERS) {
       await expectPassTo(page, name);
+      // Só a rodada pode ser encerrada: o ícone sai do topo na votação.
+      await expect(button(page, 'Encerrar partida')).toHaveCount(0);
       await swipe(page);
       await expect(page.getByRole('radio', { name, exact: true })).toHaveCount(0);
       await page

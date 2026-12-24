@@ -94,7 +94,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - "Fulano (impostor) acertou a palavra";
   - "O impostor escapou da votação" (rodada única);
   - "O grupo encerrou sem pegar o impostor" (dinâmica, IMP-01.10).
-- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?".
+- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?". Durante a rodada, é um ícone no topo com confirmação (RF-11.3); nas telas de eliminação e de resultado, um botão com texto.
 - IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
 - IMP-06.6 *(rodada única)* Depois da primeira votação o jogo acaba:
   - eliminado **era o impostor**: os inocentes vencem, a menos que ele acerte a palavra (IMP-05.4);
@@ -168,7 +168,7 @@ Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 20
 - A dica é **obrigatória** quando o impostor a recebe (IMP-01.3) e opcional quando não recebe.
 - A configuração é salva ao tocar em "Começar Impostor" (IMP-01.9).
 - O jogo aparece como opção da "Nova partida" a partir de 3 jogadores; no modo mestre a configuração pede 4 (3 participantes + mestre).
-- "Encerrar partida" termina a partida sem vencedor e sem pontos; ela fica no histórico como "Sem vencedor (interrompida)" (RF-05.11).
+- "Encerrar partida", ícone no topo durante a rodada, termina a partida sem vencedor e sem pontos; ela fica no histórico como "Sem vencedor (interrompida)" (RF-05.11).
 - O alerta do timer ao zerar (IMP-04.3) é **vibração** e o aviso "Tempo esgotado!" na tela, sem som. O timer é o mesmo do utilitário Timer (RF-04), com esse alerta fixo.
 - Na votação aberta, o resultado é escolhido numa lista e confirmado num botão, para evitar toque acidental.
 - No modo jogadores, a **dica é sempre pedida** ao escrever a palavra, porque o banco serve a várias partidas com configurações diferentes.
@@ -184,7 +184,7 @@ Decisões de 2026-12-06:
 
 2026-12-17 (Yuiti): "Dinâmica" é a primeira opção da duração e o padrão do Impostor, sem preset e nos presets (preset novo e o exemplo "Local secreto"). Uma sessão que já jogou o Impostor continua com a última configuração (IMP-01.9).
 
-2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7), e o impostor conectado digita o palpite nele (IMP-10.8). Pontos e placar continuam no host.
+2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7), e o impostor conectado digita o palpite nele (IMP-10.8). O placar acumulado é compartilhado conforme RF-14.14.
 
 Decisões da implementação (2026-12-15), a validar:
 - A pergunta também aparece depois de um palpite errado durante a rodada (IMP-04.5), porque ele também leva a uma rodada nova.

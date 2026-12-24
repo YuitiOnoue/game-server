@@ -1,0 +1,38 @@
+diff --git a/node_modules/expo-router/build/react-navigation/native-stack/views/NativeStackView.js b/node_modules/expo-router/build/react-navigation/native-stack/views/NativeStackView.js
+index c4a35a5..ddd2b1a 100644
+--- a/node_modules/expo-router/build/react-navigation/native-stack/views/NativeStackView.js
++++ b/node_modules/expo-router/build/react-navigation/native-stack/views/NativeStackView.js
+@@ -79,6 +79,24 @@ const TRANSPARENT_PRESENTATIONS = [
+     'transparentModal',
+     'containedTransparentModal'
+ ];
++// Patched (auxiliar-de-jogos): goBack() is queued, so a second quick tap on the arrow arrives
++// before the screen leaves and would also remove the previous screen, skipping its
++// usePreventRemove. Ignore repeated taps on the same screen for a moment. The arrow works again
++// afterwards, for screens that ask before leaving.
++const REPEATED_BACK_MS = 500;
++let lastBack = {
++    key: '',
++    at: 0
++};
++function goBackOnce(key, navigation) {
++    const at = performance.now();
++    if (lastBack.key === key && at - lastBack.at < REPEATED_BACK_MS) return;
++    lastBack = {
++        key,
++        at
++    };
++    navigation.goBack();
++}
+ function NativeStackView({ state, descriptors, isPreloaded, isRemovalPrevented: _isRemovalPrevented }) {
+     const parentHeaderBack = (0, _react().use)(_elements.HeaderBackContext);
+     const { buildHref } = (0, _native.useLinkBuilder)();
+@@ -130,7 +148,7 @@ function NativeStackView({ state, descriptors, isPreloaded, isRemovalPrevented:
+                                     tintColor: tintColor,
+                                     style: styles.backImage
+                                 }) : undefined,
+-                            onPress: navigation.goBack
++                            onPress: ()=>goBackOnce(route.key, navigation)
+                         }) : headerLeft,
+                     headerTransparent: headerTransparent
+                 }),

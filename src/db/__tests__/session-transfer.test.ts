@@ -4,6 +4,7 @@
 import { getTableName } from 'drizzle-orm';
 
 import { DEFAULT_MATCH_CONFIG } from '../../domain/preset';
+import type { RolesState } from '../../domain/secret-roles';
 import { BACKUP_TABLES, BackupError, createBackup, DATABASE_VERSION } from '../backup';
 import { loadHistory } from '../history-repository';
 import { applyMatchAction, startMatch } from '../matches-repository';
@@ -26,6 +27,13 @@ import {
 } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
+
+const ROLES: RolesState = {
+  config: { roles: [{ name: 'Lobo', count: 1 }], rest: 'Aldeão' },
+  players: [],
+  seen: 0,
+  revealed: false,
+};
 
 /** Sessão com uma linha em cada tabela que muda de aparelho. */
 function seed(db: AppDatabase): number {
@@ -105,6 +113,13 @@ function seed(db: AppDatabase): number {
   db.insert(schema.impostorWords)
     .values({ sessionId, text: 'Praia', hint: 'mar', authorId: caio })
     .run();
+  db.insert(schema.groupWords)
+    .values([
+      { sessionId, text: 'Farol' },
+      { sessionId, text: 'Barco', drawnAt: new Date(5) },
+    ])
+    .run();
+  db.insert(schema.roleGames).values({ sessionId, state: ROLES }).run();
   db.insert(schema.counterTypes)
     .values({
       sessionId,
@@ -216,6 +231,11 @@ describe('sessão que muda de aparelho (RF-14.15)', () => {
     expect(row.custom_dice[0].id).not.toBe(extra);
     expect(row.wheel_states[0].source).toBe(`list:${row.wheel_lists[0].id}`);
     expect(row.impostor_words[0].authorId).toBe(playerId(oldPlayers[2].id));
+    expect(row.group_words).toMatchObject([
+      { sessionId, text: 'Farol', drawnAt: null },
+      { sessionId, text: 'Barco', drawnAt: 5 },
+    ]);
+    expect(row.role_games).toEqual([{ sessionId, state: ROLES }]);
     expect(row.impostor_settings[0].config).toMatchObject({ masterId: ana });
     expect(row.counter_types[0].entries).toMatchObject([{ id: `p${ana}`, playerId: ana }]);
     expect(row.character_draw_settings[0]).toMatchObject({ listId: null });
@@ -258,6 +278,13 @@ describe('sessão que muda de aparelho (RF-14.15)', () => {
     rejected((d) => (d.tabelas.players[0].name = 3));
     rejected((d) => (d.tabelas.team_draw_members[0].drawId = 999));
     rejected((d) => (d.tabelas.matches[0].status = 'playing'));
+    rejected(
+      (d) =>
+        (d.tabelas.role_games[0].state = {
+          ...ROLES,
+          players: [{ id: 1, name: 'Ana', role: 'Lobo' }],
+        }),
+    );
     rejected((d) => (d.tabelas.presets = []));
     expect(() => importSession(target, null)).toThrow(BackupError);
   });
@@ -281,6 +308,11 @@ describe('sessão que muda de aparelho (RF-14.15)', () => {
       .run();
     expect(hasRunningGame(db, id)).toBe(true);
     db.delete(schema.fodinhaGames).run();
+    const dealt = { ...ROLES, players: [{ id: 1, name: 'Ana', role: 'Lobo' }] };
+    db.update(schema.roleGames).set({ state: dealt }).run();
+    expect(hasRunningGame(db, id)).toBe(true);
+    db.update(schema.roleGames).set({ state: ROLES }).run();
+    expect(hasRunningGame(db, id)).toBe(false);
     db.update(schema.matches).set({ status: 'playing' }).run();
     expect(hasRunningGame(db, id)).toBe(true);
   });

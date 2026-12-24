@@ -1,18 +1,11 @@
-import {
-  Redirect,
-  router,
-  Stack,
-  useIsFocused,
-  useLocalSearchParams,
-  useNavigation,
-} from 'expo-router';
-import { useState } from 'react';
+import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PassTurnDialog } from '@/components/pass-turn-dialog';
@@ -27,6 +20,7 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
@@ -51,13 +45,15 @@ import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
+import type { CountdownState } from '@/domain/timer';
+import { useSharedMatch } from '@/hooks/use-shared-match';
 import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns, type TurnHolder } from '@/domain/turns';
 import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type RoundAction = Extract<MatchAction, { type: 'closeRound' | 'pass' }>;
-type Dialog = 'finish' | 'tieBreak' | 'pass' | RoundAction | null;
+type Dialog = 'undo' | 'finish' | 'tieBreak' | 'pass' | RoundAction | null;
 
 const SHORTCUT_ROUTES = {
   dados: '/sessao/[id]/dados',
@@ -106,6 +102,34 @@ export default function MatchScreen() {
   const [editValue, setEditValue] = useState('');
   const [conflictingMatch, setConflictingMatch] = useState<number | null>(null);
 
+  const names: Record<number, string> = useMemo(
+    () => ({ ...state?.departed, ...Object.fromEntries(players.map((p) => [p.id, p.name])) }),
+    [state?.departed, players],
+  );
+  const timerSeconds =
+    state && hasTurns(state.config.turnUnit) ? state.config.timer?.seconds : undefined;
+  const timerKey = `${matchId}:${turnNumber}:${timerSeconds ?? ''}`;
+  const [clock, setClock] = useState<{ key: string; snapshot: CountdownState } | null>(null);
+  const reportClock = useCallback(
+    (snapshot: CountdownState) => setClock({ key: timerKey, snapshot }),
+    [timerKey],
+  );
+  const canShare =
+    row?.sessionId === sessionId && row.presetId === null && !state?.proibida && !state?.stop;
+  const sharedClock = useMemo(() => {
+    if (timerSeconds === undefined || turnNumber > seenTurn) return null;
+    if (clock?.key === timerKey) return clock.snapshot;
+    return { leftMs: timerSeconds * 1000 };
+  }, [clock, seenTurn, timerKey, timerSeconds, turnNumber]);
+  useSharedMatch(
+    sessionId,
+    focused && canShare,
+    state,
+    row?.gameName || 'Partida livre',
+    names,
+    sharedClock,
+  );
+
   if (!row || row.sessionId !== sessionId || !state) {
     return <NotFound message="Partida não encontrada." />;
   }
@@ -120,9 +144,6 @@ export default function MatchScreen() {
       />
     );
   }
-
-  const names: Record<number, string> = { ...state.departed };
-  for (const p of players) names[p.id] = p.name;
 
   // STP-01.6: a partida de Stop continua na tela do jogo.
   if (state.stop) {
@@ -145,6 +166,7 @@ export default function MatchScreen() {
       setConflictingMatch(error.activeMatchId);
     }
   };
+  const undoText = state.undo ? undoLabel[state.undo.action] : 'Desfazer';
   const { config, turns, score } = state;
   const playing = state.status === 'playing';
   const holder = matchTurn(state);
@@ -176,14 +198,13 @@ export default function MatchScreen() {
   // rodada, oferece fechar a rodada. Sem nada a perguntar, passa direto.
   const hitKey = asksHit(state) ? hitScoreKey(state) : null;
   const lastOfRound = !!config.offerCloseRound && isLastTurnOfRound(state);
-  // Se o grupo já está passando a vez, o timer não deve pedir outra passagem (RF-04.6).
+  // Se o grupo já está passando a vez, o timer não deve pedir outra passagem (RF-04.6). Na
+  // confirmação do desfazer também não: a passagem cairia na vez que acabou de voltar.
   const passing = dialog === 'pass' || (typeof dialog === 'object' && dialog?.type === 'pass');
   const requestPass = () => {
     if (hitKey !== null || lastOfRound) setDialog('pass');
     else act({ type: 'pass' });
   };
-
-  const timerKey = `${turnNumber}:${config.timer?.seconds}`;
 
   const finishOrTieBreak = () => {
     if (tied) setDialog('tieBreak');
@@ -239,25 +260,14 @@ export default function MatchScreen() {
     setEditing(null);
   };
 
-  const openTimeline = () =>
-    router.push({
-      pathname: '/sessao/[id]/partida-evolucao',
-      params: { id: String(sessionId), matchId: String(matchId) },
-    });
-
   return (
     <ThemedView style={styles.container}>
-      {/* Atalho no topo para a evolução do placar (RF-05.10). */}
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderIconButton
-              icon="chart-line"
-              accessibilityLabel="Ver evolução do placar"
-              onPress={openTimeline}
-            />
-          ),
-        }}
+      {/* No topo: desfazer (RF-11), encerrar e a evolução do placar (RF-05.10). */}
+      <GameHeader
+        undo={{ label: undoText, disabled: !state.undo, onPress: () => setDialog('undo') }}
+        endLabel="Encerrar partida"
+        onEnd={playing ? () => setDialog('finish') : undefined}
+        consult={scoreTimeline(sessionId, matchId)}
       />
       <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
@@ -322,6 +332,7 @@ export default function MatchScreen() {
               <CountdownTimer
                 key={timerKey}
                 seconds={config.timer.seconds}
+                onChange={canShare ? reportClock : undefined}
                 alert={config.timer.alert}
                 savedLeftMs={pausedTimer?.key === timerKey ? pausedTimer.leftMs : null}
                 onSave={(leftMs) =>
@@ -329,7 +340,7 @@ export default function MatchScreen() {
                   setPausedTimer(navigation.isFocused() ? null : { key: timerKey, leftMs })
                 }
                 onExpire={
-                  config.timer.onExpire === 'pass' && !passing
+                  config.timer.onExpire === 'pass' && !passing && dialog !== 'undo'
                     ? () => {
                         if (navigation.isFocused()) requestPass();
                       }
@@ -499,7 +510,12 @@ export default function MatchScreen() {
                 onPress={() =>
                   router.push({
                     pathname: SHORTCUT_ROUTES[shortcut],
-                    params: { id: String(sessionId) },
+                    params: {
+                      id: String(sessionId),
+                      ...(shortcut === 'palavras' && config.groupWords !== undefined
+                        ? { grupo: String(config.groupWords) }
+                        : {}),
+                    },
                   })
                 }
               />
@@ -523,30 +539,8 @@ export default function MatchScreen() {
         )}
       </ScrollView>
 
-      {/* Rodapé do jogo (T4): Desfazer + Encerrar e, embaixo, a jogada principal. */}
+      {/* Rodapé do jogo (T4): a jogada principal. */}
       <ScreenFooter>
-        <View style={styles.row}>
-          {/* Desfazer: um nível só (RF-11.2). */}
-          <PrimaryButton
-            label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
-            icon={ACTION_ICONS.desfazer}
-            variant="secondary"
-            size="medium"
-            style={styles.grow}
-            disabled={!state.undo}
-            onPress={undo}
-          />
-          {playing && (
-            <PrimaryButton
-              label="Encerrar partida"
-              icon={ACTION_ICONS.encerrar}
-              variant="danger"
-              size="medium"
-              style={styles.grow}
-              onPress={() => setDialog('finish')}
-            />
-          )}
-        </View>
         {!playing ? (
           <PrimaryButton
             label="Voltar ao menu"
@@ -588,6 +582,17 @@ export default function MatchScreen() {
         cancelLabel="Continuar jogando"
         onConfirm={finishOrTieBreak}
         onCancel={() => act({ type: 'dismissVictory' })}
+      />
+
+      {/* Desfazer: um nível só (RF-11.2), com confirmação (RF-11.3). */}
+      <UndoDialog
+        visible={dialog === 'undo'}
+        label={undoText}
+        onConfirm={() => {
+          setDialog(null);
+          undo();
+        }}
+        onCancel={() => setDialog(null)}
       />
 
       <ConfirmDialog

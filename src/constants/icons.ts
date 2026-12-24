@@ -40,6 +40,7 @@ export const ACTION_ICONS = {
   lerQrCode: 'qrcode-scan',
   voltarAoMenu: 'arrow-left',
   cancelar: 'close',
+  configurar: 'cog-outline',
   atualizar: 'update',
   exportar: 'download',
   importar: 'upload',

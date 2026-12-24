@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, visibleText, waitForFonts } from './helpers';
 
 test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
   test('encerrar arquiva, permite consultar e excluir', async ({ page }) => {
@@ -33,10 +33,12 @@ test.describe('Encerrar sessão e sessões arquivadas (RF-01.5)', () => {
     await expect(page).toHaveURL(summaryUrl);
     await expect(visibleText(page, 'Resumo da sessão')).toBeVisible();
     await expect(page.getByLabel('Nome do novo jogador')).toHaveCount(0);
+    await waitForFonts(page);
     await page.reload();
     await expect(visibleText(page, 'Resumo da sessão')).toBeVisible();
     await expect(visibleText(page, 'Ana')).toBeVisible();
     await expect(visibleText(page, 'Bruno')).toBeVisible();
+    await waitForFonts(page);
     // Acesso direto sem uma entrada anterior no histórico.
     await page.goto('/');
     await expect(page.getByText('Nova sessão')).toBeVisible();

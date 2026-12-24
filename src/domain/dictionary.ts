@@ -155,10 +155,13 @@ export function exportText(entries: readonly DictionaryEntry[]): string {
   return blocks.join('\n\n');
 }
 
+/** Uma categoria e quantas palavras ela tem. */
+export type DictionaryCategory = { category: string; count: number };
+
 /** Categorias com quantas palavras cada uma tem, em ordem alfabética, "Sem categoria" no fim. */
 export function categoriesOf(
   entries: readonly Pick<DictionaryEntry, 'category'>[],
-): { category: string; count: number }[] {
+): DictionaryCategory[] {
   const counts = new Map<string, number>();
   for (const e of entries) counts.set(e.category, (counts.get(e.category) ?? 0) + 1);
   return [...counts]
@@ -167,6 +170,17 @@ export function categoriesOf(
       if (a.category === '' || b.category === '') return a.category === '' ? 1 : -1;
       return a.category.localeCompare(b.category, 'pt-BR');
     });
+}
+
+/**
+ * Categoria escolhida num jogo (RF-08.7), ou `null` ("Todas") se ela foi apagada ou ficou
+ * sem palavras que servem para o jogo.
+ */
+export function availableCategory(
+  chosen: string | null,
+  categories: readonly DictionaryCategory[],
+): string | null {
+  return categories.some((c) => c.category === chosen) ? chosen : null;
 }
 
 /**

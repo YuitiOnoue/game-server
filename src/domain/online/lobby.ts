@@ -6,6 +6,8 @@
  */
 
 import { idPublicoValido } from './protocolo';
+import { lerTelaCampainha, type TelaCampainha } from './campainha';
+import { readSharedScore, type SharedScoreView } from './shared-score';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
 import {
   readPearlsView,
@@ -13,6 +15,7 @@ import {
   type PearlsView,
   type PhraseView,
 } from './adivinhe-a-frase';
+import { lerTelaQse, type TelaQse } from './quem-sou-eu';
 
 /** Jogador da sessão, como o host conhece. */
 export type JogadorLobby = { id: number; name: string; cor?: number };
@@ -37,9 +40,12 @@ export type TelaConvidado =
   | { tela: 'espera'; nome: string; cor?: number }
   /** RF-14.15: o host chamou este convidado para ser o novo host. */
   | { tela: 'passar-host'; nome: string; cor?: number }
+  | TelaCampainha
   | TelaImpostor
+  | SharedScoreView
   | PhraseView
-  | PearlsView;
+  | PearlsView
+  | TelaQse;
 
 /**
  * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
@@ -209,9 +215,12 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
     return { tela: 'espera', nome: d.nome, ...corDoLobby(d.cor) };
   if (d.tela === 'passar-host' && typeof d.nome === 'string')
     return { tela: 'passar-host', nome: d.nome, ...corDoLobby(d.cor) };
+  if (d.tela === 'partida-compartilhada' || d.tela === 'impostor-placar') return readSharedScore(d);
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
+  if (d.tela === 'campainha') return lerTelaCampainha(d);
   if (d.tela === 'adivinhe-a-frase') return readPhraseView(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
+  if (d.tela === 'quem-sou-eu') return lerTelaQse(d);
   if (d.tela === 'nome' || d.tela === 'escolher') {
     const jogadores = lerJogadores(d.jogadores);
     if (!jogadores || (d.erro !== undefined && typeof d.erro !== 'string')) return null;

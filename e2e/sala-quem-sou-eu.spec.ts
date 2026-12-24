@@ -1,0 +1,109 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { swipe } from './swipe';
+
+test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
+
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+const row = (page: Page, label: string) =>
+  page.getByLabel(label, { exact: true }).filter({ visible: true });
+
+test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const join = async (code: string, name: string) => {
+    const guest = await (await newContext({ baseURL })).newPage();
+    await guest.goto(`/s/${code}`);
+    await button(guest, name).click();
+    await expect(guest.getByRole('heading', { name })).toBeVisible();
+    return guest;
+  };
+
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
+  const bia = await join(code, 'Bia');
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
+  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await button(page, 'Começar Quem sou eu?').click();
+
+  // QSE-07.3: Ana escreve no celular do host e Bia no próprio. Caio ainda está sem aparelho.
+  await expect(bia.getByText('está escrevendo um personagem.')).toBeVisible();
+  await swipe(page);
+  await page.getByLabel('Personagem de Bia').fill('Shrek');
+  await button(page, 'Salvar personagem').click();
+  await expect(visibleText(page, /^Bia pode escrever no próprio celular/)).toBeVisible();
+  await bia.getByRole('textbox', { name: 'Personagem de Caio' }).fill('Saci');
+  await button(bia, 'Salvar personagem').click();
+  await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
+  await swipe(page);
+  await page.getByLabel('Personagem de Ana').fill('Batman');
+  await button(page, 'Salvar personagem').click();
+
+  // QSE-07.4: a distribuição só é dispensada quando todos têm aparelho.
+  await expect(page.getByRole('heading', { name: 'Ana, não olhe!' })).toBeVisible();
+  const caio = await join(code, 'Caio');
+  await expect(visibleText(page, 'Personagens prontos')).toBeVisible();
+  await button(page, 'Começar o jogo').click();
+
+  // QSE-07.1 e QSE-07.2: na vez de Bia, o host vê o dela, mas nunca o próprio.
+  await button(page, 'Não, passar a vez').click();
+  await expect(bia.getByText('Sua vez!')).toBeVisible();
+  for (const [device, own, others] of [
+    [page, 'Ana', ['Bia: Shrek', 'Caio: Saci']],
+    [bia, 'Bia', ['Ana: Batman', 'Caio: Saci']],
+    [caio, 'Caio', ['Ana: Batman', 'Bia: Shrek']],
+  ] as const) {
+    await expect(row(device, `${own}: escondido`)).toBeVisible();
+    // QSE-07.6: o dos outros só aparece enquanto a pessoa segura; o próprio, nunca.
+    for (const other of others) {
+      await expect(row(device, `${other.split(':')[0]}: personagem oculto`)).toBeVisible();
+      await expect(device.getByText(other.split(': ')[1], { exact: true })).toHaveCount(0);
+    }
+    await button(device, 'Segure para ver os personagens').hover();
+    await device.mouse.down();
+    for (const other of others) await expect(row(device, other)).toBeVisible();
+    await expect(row(device, `${own}: escondido`)).toBeVisible();
+    await device.mouse.up();
+    for (const other of others) await expect(row(device, other)).toHaveCount(0);
+  }
+  await expect(bia.getByText('Shrek')).toHaveCount(0);
+  // Leitor de tela na web: só o clique, sem dedo, alterna.
+  await button(bia, 'Segure para ver os personagens').dispatchEvent('click');
+  await expect(row(bia, 'Ana: Batman')).toBeVisible();
+  await button(bia, 'Esconder os personagens').dispatchEvent('click');
+  await expect(row(bia, 'Ana: personagem oculto')).toBeVisible();
+
+  // Recarregar mantém o jogo nos dois lados (RF-14.9).
+  await bia.reload();
+  await expect(row(bia, 'Bia: escondido')).toBeVisible();
+  await page.reload();
+  await expect(row(page, 'Ana: escondido')).toBeVisible();
+
+  await button(page, 'Acertou').click();
+  await expect(row(bia, '1º Bia, Shrek')).toBeVisible();
+
+  // Sem aparelho, Caio joga pelo celular do host, que esconde também o dele.
+  await caio.context().close();
+  await expect(row(page, 'Caio: escondido')).toBeVisible();
+  await expect(row(page, 'Ana: escondido')).toBeVisible();
+
+  await button(page, 'Acertou').click();
+  await expect(bia.getByText('Ana perdeu! Era Batman.')).toBeVisible();
+  await button(page, 'Voltar ao menu').click();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(button(page, 'Nova partida')).toBeVisible();
+});

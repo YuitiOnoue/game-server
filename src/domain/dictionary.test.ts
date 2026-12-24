@@ -1,4 +1,5 @@
 import {
+  availableCategory,
   categoriesOf,
   categoryFromLabel,
   cleanEntry,
@@ -135,4 +136,15 @@ describe('dicionário (RF-08)', () => {
     expect(fitsInQr(category('Comidas'))).toBe(true);
     expect(fitsInQr(exportText(DICTIONARY_SEED))).toBe(false);
   });
+});
+
+it('volta para "Todas" quando a categoria escolhida não serve mais para o jogo (RF-08.7)', () => {
+  const categories = [
+    { category: 'Animais', count: 2 },
+    { category: '', count: 1 },
+  ];
+  expect(availableCategory('Animais', categories)).toBe('Animais');
+  expect(availableCategory('', categories)).toBe('');
+  expect(availableCategory('Comidas', categories)).toBeNull();
+  expect(availableCategory(null, categories)).toBeNull();
 });

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -112,13 +112,12 @@ export default function DrawTeamsScreen() {
   const [pendingTeams, setPendingTeams] = useState<Teams | null>(null);
   const [fixedOpen, setFixedOpen] = useState(false);
 
-  useEffect(() => {
-    saveDrawSettings(db, sessionId, settings);
-  }, [db, sessionId, settings]);
-
+  // Grava só quando a pessoa muda uma opção: abrir a tela não escreve no banco (RF-02.5).
   const update = (patch: Partial<DrawSettings>) => {
     setError(null);
-    setSettings((current) => ({ ...current, ...patch }));
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    saveDrawSettings(db, sessionId, next);
   };
 
   // Sem histórico nem lista com níveis, o modo ranqueado não é oferecido (RF-02.3.3).

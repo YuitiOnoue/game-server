@@ -1,14 +1,16 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 8081;
 const WEB_PORT = 8082;
 const SALA_PORT = 8787;
+const OFFLINE_DIR = 'node_modules/.cache/e2e-offline';
 
 /**
- * Testes de ponta a ponta na prévia web do app (Expo Router + expo-sqlite web).
+ * Testes de ponta a ponta na versão web compilada (`npm run web:export`), a mesma que é publicada.
+ * O servidor de desenvolvimento do Expo fica de fora: ele acumula memória a cada teste e caía no
+ * fim da suíte.
  * Cada teste roda num contexto de navegador novo, com o banco local vazio, então os
  * testes podem rodar em paralelo. Dois workers dividem o tempo pela metade; mais que
- * isso disputa CPU com o servidor de desenvolvimento e deixa os testes instáveis.
+ * isso disputa CPU e deixa os testes instáveis.
  * Primeira vez na máquina: `npx playwright install chromium webkit`.
  */
 export default defineConfig({
@@ -20,7 +22,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['line'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    baseURL: `http://127.0.0.1:${SALA_PORT}`,
+    // O service worker esconde pedidos do page.route; só o e2e/offline.spec.ts o libera.
+    serviceWorkers: 'block',
     trace: process.env.CI ? 'on-first-retry' : 'off',
   },
   // Chrome no Android e Safari no iPhone (RF-15.2). Para rodar só um: --project=chromium.
@@ -29,23 +33,18 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['iPhone 15'] } },
   ],
   webServer: [
+    // Gera o dist/ que o Wrangler serve; por isso vem primeiro e nunca é reaproveitado, para não
+    // testar um build antigo. Esta porta serve uma cópia, que só o e2e/offline.spec.ts (RF-15.5) usa:
+    // ele altera o sw.js, e mudança no dist/ reinicia o Wrangler no meio dos outros testes.
     {
-      command: `npx expo start --web --port ${PORT}`,
-      url: `http://localhost:${PORT}`,
-      reuseExistingServer: !process.env.CI,
-      timeout: 180_000,
-      // A prévia conversa com a sala local (RF-14).
-      env: { CI: '1', EXPO_OFFLINE: '1', EXPO_PUBLIC_SALA_URL: `http://127.0.0.1:${SALA_PORT}` },
-    },
-    // Versão web exportada, com service worker (RF-15.5): só o e2e/offline.spec.ts usa.
-    {
-      command: `npm run web:export && npm run web:serve -- ${WEB_PORT}`,
+      command: `npm run web:export && node -e "const fs=require('fs');fs.rmSync('${OFFLINE_DIR}',{recursive:true,force:true});fs.cpSync('dist','${OFFLINE_DIR}',{recursive:true})" && npm run web:serve -- ${WEB_PORT} ${OFFLINE_DIR}`,
       url: `http://localhost:${WEB_PORT}`,
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 300_000,
       env: { CI: '1', EXPO_OFFLINE: '1' },
     },
-    // Sala do modo online (RF-14) no runtime local da Cloudflare: usada pelos testes do modo online.
+    // Página e sala do modo online (RF-14) no runtime local da Cloudflare, no mesmo endereço, como na
+    // versão publicada. É onde os testes abrem o app.
     {
       command: `node -e "require('fs').mkdirSync('dist',{recursive:true})" && npx wrangler dev --port ${SALA_PORT} --ip 127.0.0.1 --var SEM_LIMITE:1`,
       url: `http://127.0.0.1:${SALA_PORT}/api/sala`,

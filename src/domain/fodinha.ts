@@ -184,6 +184,23 @@ export function closeRound(
   };
 }
 
+/** FOD-05.2: o que o "Desfazer" vai desfazer, comparando com o estado guardado. */
+export function fodinhaUndoLabel(
+  previous: FodinhaState | null,
+  state: FodinhaState,
+  players: readonly FodinhaPlayer[],
+): string {
+  if (!previous) return 'Desfazer';
+  if (previous.round !== state.round) return 'Desfazer fim da rodada';
+  for (const { id, name } of players) {
+    const before = playerState(previous, id);
+    const after = playerState(state, id);
+    if (before.lives !== after.lives) return `Desfazer ajuste nas vidas de ${name}`;
+    if (before.bet !== after.bet) return `Desfazer ajuste na aposta de ${name}`;
+  }
+  return 'Desfazer última jogada';
+}
+
 /** Texto da variação de vidas: "−2", "+1" ou "0". */
 export function formatLivesDelta(delta: number): string {
   if (delta > 0) return `+${delta}`;

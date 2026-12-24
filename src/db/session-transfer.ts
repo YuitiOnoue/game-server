@@ -27,10 +27,15 @@ import type { AppDatabase as Database } from './types';
 const RUNNING_TABLES = [schema.fodinhaGames, schema.qseGames, schema.phraseGames] as const;
 
 /** Tabelas que mudam `hasRunningGame`, para refazer a consulta (useDbQuery). */
-export const RUNNING_GAME_TABLES = [schema.matches, schema.impostorGames, ...RUNNING_TABLES];
+export const RUNNING_GAME_TABLES = [
+  schema.matches,
+  schema.impostorGames,
+  schema.roleGames,
+  ...RUNNING_TABLES,
+];
 
 export function hasRunningGame(db: Database, sessionId: number): boolean {
-  const { matches, impostorGames } = schema;
+  const { matches, impostorGames, roleGames } = schema;
   return (
     !!db
       .select({ id: matches.id })
@@ -42,6 +47,12 @@ export function hasRunningGame(db: Database, sessionId: number): boolean {
       .from(impostorGames)
       .where(and(eq(impostorGames.sessionId, sessionId), eq(impostorGames.status, 'playing')))
       .get() ||
+    // Sem jogadores, a linha só guarda a última configuração (RF-07.7).
+    !!db
+      .select({ state: roleGames.state })
+      .from(roleGames)
+      .where(eq(roleGames.sessionId, sessionId))
+      .get()?.state.players.length ||
     RUNNING_TABLES.some(
       (table) =>
         !!db
@@ -68,6 +79,7 @@ export const TRANSFER_TABLES: readonly SQLiteTable[] = [
   schema.impostorSettings,
   schema.impostorGames,
   schema.impostorWords,
+  schema.groupWords,
   schema.externalResults,
   schema.counterTypes,
   schema.timerStates,
@@ -77,6 +89,7 @@ export const TRANSFER_TABLES: readonly SQLiteTable[] = [
   schema.characterDrawSettings,
   schema.characterDraws,
   schema.phraseResults,
+  schema.roleGames,
 ];
 
 /**
@@ -91,6 +104,7 @@ export const NOT_TRANSFERRED: readonly SQLiteTable[] = [
   schema.dictionaryDraws,
   schema.appSettings,
   schema.characterLists,
+  schema.roleLists,
   ...RUNNING_TABLES,
 ];
 
@@ -168,6 +182,7 @@ export function importSession(
     of(schema.players).length === 0 ||
     of(schema.matches).some((m) => m.status === 'playing') ||
     of(schema.impostorGames).some((g) => g.status === 'playing') ||
+    of(schema.roleGames).some((g) => g.state.players.length > 0) ||
     of(schema.teamDrawMembers).some((m) => !draws.has(m.drawId)) ||
     TRANSFER_TABLES.some((table) =>
       (rows.get(table) ?? []).some((r) => 'sessionId' in r && r.sessionId !== session.id),
@@ -254,6 +269,7 @@ export function importSession(
       ...own,
       authorId: r.authorId === null ? null : player(r.authorId),
     }));
+    insert(schema.groupWords, () => own);
     insert(schema.externalResults, (r) => ({
       ...own,
       drawId: r.drawId === null ? null : draw(r.drawId),
@@ -290,6 +306,8 @@ export function importSession(
       players: remap.mapPhrasePlayers(r.players, player),
       pearls: remap.mapPearls(r.pearls, player),
     }));
+
+    insert(schema.roleGames, () => ({ sessionId }));
 
     for (const { id, name } of of(schema.players)) {
       linkPlayer(tx, sessionId, { id: player(id), name });

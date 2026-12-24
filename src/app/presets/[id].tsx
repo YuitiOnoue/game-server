@@ -5,14 +5,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
-import { ImpostorConfigFields, useImpostorCategories } from '@/components/impostor/config-fields';
-import {
-  configFromForm,
-  endValueOf,
-  formFromConfig,
-  MatchConfigForm,
-  type MatchForm,
-} from '@/components/match-config-form';
+import { useWordCategories } from '@/components/category-picker';
+import { ImpostorConfigFields } from '@/components/impostor/config-fields';
+import { MatchConfigForm } from '@/components/match-config-form';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
@@ -22,6 +17,13 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import {
+  configFromForm,
+  endValueOf,
+  formFromConfig,
+  matchFormSnapshot,
+  type MatchForm,
+} from '@/domain/match-form';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
@@ -86,7 +88,7 @@ export default function PresetEditorScreen() {
     normalizePresetImpostorConfig(base.impostor ?? defaultImpostorPresetConfig().impostor),
   );
   const [fodinha, setFodinha] = useState(base.fodinha ?? DEFAULT_FODINHA_PRESET);
-  const categories = useImpostorCategories(impostor.impostorGetsHint);
+  const categories = useWordCategories({ requireHint: impostor.impostorGetsHint });
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const editing = () =>
@@ -95,7 +97,7 @@ export default function PresetEditorScreen() {
         ? { name, kind, fodinha }
         : kind === 'impostor'
           ? { name, kind, impostor }
-          : { name, kind, form, weights },
+          : { name, kind, form: matchFormSnapshot(form), weights },
     );
   const [snapshot] = useState(editing);
   const { dialog: leaveDialog, leave } = useConfirmLeave(editing() !== snapshot);
@@ -264,7 +266,7 @@ export default function PresetEditorScreen() {
           <PrimaryButton
             icon={isNew ? ACTION_ICONS.criar : ACTION_ICONS.salvar}
             label={isNew ? 'Criar preset' : 'Salvar'}
-            disabled={!endValid}
+            disabled={!endValid || (!isNew && editing() === snapshot)}
             onPress={save}
           />
         </ScreenFooter>

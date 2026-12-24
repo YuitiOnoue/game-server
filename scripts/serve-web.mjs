@@ -2,14 +2,14 @@
  * Serve a versão web exportada (`dist/`, de `npm run web:export`) como a Cloudflare serve
  * (RF-15.1): cabeçalhos do `dist/_headers` em todo arquivo e o index.html em qualquer rota.
  * Usado pelo teste de ponta a ponta do modo offline (e2e/offline.spec.ts) e para conferir a
- * página publicada sem precisar da Cloudflare. Uso: npm run web:serve [-- porta]
+ * página publicada sem precisar da Cloudflare. Uso: npm run web:serve [-- porta [pasta]]
  */
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
-const DIST = 'dist';
 const PORT = Number(process.argv[2] ?? 8082);
+const DIST = process.argv[3] ?? 'dist';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',

@@ -1,5 +1,6 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
 import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
+import { groupWordsPerPlayer } from '../domain/group-words';
 import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
 import { ORDER_VIEWS } from '../domain/turns';
@@ -81,6 +82,18 @@ const stopGame = shape({
   ),
 });
 
+const rolesConfig = shape({
+  roles: array(shape({ name: str, count: (value) => int(value) && value >= 1 })),
+  rest: str,
+});
+const rolesState: Check = (value) =>
+  shape({
+    config: rolesConfig,
+    players: array(shape({ id: int, name: str, role: str })),
+    seen: (seen) => int(seen) && seen >= 0 && seen <= ((value as Row).players as unknown[]).length,
+    revealed: bool,
+  })(value);
+
 const matchConfig = shape({
   turnUnit,
   rules: shape({ reverse: bool, skip: bool, eliminate: bool }),
@@ -92,6 +105,7 @@ const matchConfig = shape({
   }),
   timer: optional(shape({ seconds: int, onExpire: oneOf('alert', 'pass'), alert })),
   shortcuts: optional(strings),
+  groupWords: optional((value) => groupWordsPerPlayer(value) !== undefined),
   orderView: optional(oneOf(...ORDER_VIEWS)),
   hitPoints: optional(int),
   offerCloseRound: optional(bool),
@@ -393,6 +407,8 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
     }),
   },
   phrase_results: { players: phrasePlayers, pearls: phrasePearls },
+  role_lists: { config: rolesConfig },
+  role_games: { state: rolesState },
 };
 
 export function hasBackupJsonValidator(table: string, key: string): boolean {
