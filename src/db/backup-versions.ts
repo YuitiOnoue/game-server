@@ -34,6 +34,8 @@ export const tableVersion: Readonly<Record<string, number>> = {
   profiles: 32,
   player_profiles: 32,
   group_words: 33,
+  role_lists: 34,
+  role_games: 34,
 };
 
 export const columnVersion: Readonly<Record<string, Readonly<Record<string, number>>>> = {

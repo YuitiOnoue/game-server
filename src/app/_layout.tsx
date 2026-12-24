@@ -116,6 +116,7 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/dedos" options={{ title: 'Dedos na tela' }} />
         <Stack.Screen name="sessao/[id]/campainha-online" options={{ title: 'Campainha online' }} />
         <Stack.Screen name="sessao/[id]/campainha" options={{ title: 'Campainha' }} />
+        <Stack.Screen name="sessao/[id]/funcoes" options={{ title: 'Funções secretas' }} />
         <Stack.Screen name="sessao/[id]/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
         <Stack.Screen name="sessao/[id]/palavra-proibida" options={{ title: 'Palavra proibida' }} />
