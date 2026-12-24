@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures';
-import { OFFLINE, addPlayers, createSession, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  ONLINE,
+  addPlayers,
+  createSession,
+  openHome,
+  openMenuTab,
+  visibleText,
+} from './helpers';
 
 test.describe('Menu da sessão em abas (RF-01.13)', () => {
   test('separa Jogar, Ferramentas e Sessão, sem histórico de jogadas no menu', async ({ page }) => {
@@ -40,6 +48,37 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     for (const label of ['Jogadores', 'Trocar sessão', 'Sair da sessão', 'Encerrar sessão']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
+  });
+
+  test('marca o que também tem versão online (RF-01.13, RF-10.14)', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno', 'Carla', 'Duda']);
+    await openMenuTab(page, 'Ferramentas');
+    const tool = 'Também funciona online, com a sala aberta';
+    await expect(visibleText(page, tool)).toBeVisible();
+    for (const name of ['Campainha', 'Palavras']) {
+      await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
+        tool,
+      );
+    }
+    await expect(page.getByRole('button', { name: 'Roleta' })).toHaveAccessibleDescription('');
+
+    await openMenuTab(page, 'Jogar');
+    await page.getByRole('button', { name: OFFLINE }).click();
+    const game = 'Também tem na Partida online';
+    await expect(visibleText(page, game)).toBeVisible();
+    for (const name of ['Local secreto', 'Impostor', 'Quem sou eu?', 'Funções secretas']) {
+      await expect(page.getByRole('radio', { name, exact: true })).toHaveAccessibleDescription(
+        game,
+      );
+    }
+    await expect(page.getByRole('radio', { name: 'Fodinha' })).toHaveAccessibleDescription('');
+
+    // Na Partida online não há o que marcar.
+    await page.goBack();
+    await page.getByRole('button', { name: ONLINE }).click();
+    await expect(page.getByRole('radio', { name: 'Impostor', exact: true })).toBeVisible();
+    await expect(visibleText(page, game)).toHaveCount(0);
   });
 
   test('sem seta no topo: sai pelo "Sair da sessão" e o voltar pergunta (RF-01.14)', async ({

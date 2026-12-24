@@ -134,6 +134,8 @@ export type GameOption = {
   label: string;
   /** RF-10.13: faltam jogadores. O jogo aparece desabilitado, com este motivo. */
   disabledReason?: string;
+  /** RF-10.14: na Partida offline, o jogo também está na online. */
+  online?: boolean;
 };
 
 /** Jogos do seletor da Partida offline ou da online (RF-10.4, RF-10.8, RF-10.13, RF-10.14). */
@@ -165,8 +167,14 @@ export function gameOptions(
   }
   return [
     FREE_GAME,
-    ...available.map((p) => option(p.id, presetLabel(p.name), presetMinPlayers(p.config))),
-    ...builtIns.map((g) => option(g.value, g.label, BUILT_IN_MIN_PLAYERS[g.value])),
+    ...available.map((p) => ({
+      ...option(p.id, presetLabel(p.name), presetMinPlayers(p.config)),
+      ...(p.config.impostor ? { online: true } : {}),
+    })),
+    ...builtIns.map((g) => ({
+      ...option(g.value, g.label, BUILT_IN_MIN_PLAYERS[g.value]),
+      ...(ONLINE_BUILT_INS.has(g.value) ? { online: true } : {}),
+    })),
   ];
 }
 

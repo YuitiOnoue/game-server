@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
+import { OnlineIcon } from '@/components/online-mark';
 import { ThemedText } from '@/components/themed-text';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { Spacing } from '@/constants/theme';
@@ -31,6 +32,8 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   icon?: ButtonIconName;
   /** `top` põe o ícone em cima do texto, para botões estreitos lado a lado. */
   iconPosition?: 'left' | 'top';
+  /** Marca no canto direito: também funciona online. A tela mostra a `OnlineLegend`. */
+  online?: boolean;
 };
 
 /** Botão grande, pensado para uso em mesa (RNF-06). */
@@ -42,6 +45,7 @@ export function PrimaryButton({
   size = 'large',
   icon,
   iconPosition = 'left',
+  online = false,
   disabled,
   style,
   ...rest
@@ -107,6 +111,11 @@ export function PrimaryButton({
           )}
         </View>
       </View>
+      {online && (
+        <View style={styles.online}>
+          <OnlineIcon size={24} color={colors.fg} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -149,6 +158,13 @@ const styles = StyleSheet.create({
   },
   texts: {
     flexShrink: 1,
+  },
+  online: {
+    position: 'absolute',
+    right: Spacing.three,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
   labelCenter: {
     textAlign: 'center',
