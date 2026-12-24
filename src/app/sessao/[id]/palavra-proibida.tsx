@@ -2,10 +2,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
-import { GameHeader, scoreTimeline } from '@/components/game-header';
+import { scoreTimeline } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
+import { MatchEnd } from '@/components/match-end';
+import { MatchHeader } from '@/components/match-header';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
 import { ProibidaPalavras } from '@/components/online/proibida-palavras';
@@ -16,7 +17,6 @@ import {
   OUTCOME_LABELS,
   pointsText,
   ProibidaTurn,
-  resultText,
   useTurnAlert,
 } from '@/components/online/proibida-turn';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
@@ -29,11 +29,9 @@ import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TimerReadout } from '@/components/timer-readout';
-import { UndoDialog } from '@/components/undo-dialog';
-import { UndoHeader } from '@/components/undo-header';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
+import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
 import {
   addGroupWords,
   confirmTurn,
@@ -42,7 +40,7 @@ import {
 } from '@/db/palavra-proibida-repository';
 import { matches } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
-import { matchTurn, turnLabel, type MatchState, undoLabel } from '@/domain/match';
+import { matchTurn, turnLabel, type MatchState } from '@/domain/match';
 import { telaProibidaHost } from '@/domain/online/palavra-proibida';
 import {
   forbiddenTurnPoints,
@@ -240,48 +238,14 @@ function Topo({
   consult?: ReturnType<typeof scoreTimeline>;
 }) {
   const db = useDatabase();
-  const [confirmar, setConfirmar] = useState<'desfazer' | 'encerrar' | null>(null);
-  const desfazer = state.undo ? undoLabel[state.undo.action] : 'Desfazer';
-  const encerrar = (stopped: boolean) => {
-    setConfirmar(null);
-    applyMatchAction(db, matchId, { type: 'finish', stopped });
-  };
   return (
-    <>
-      <GameHeader
-        undo={{ label: desfazer, disabled: !state.undo, onPress: () => setConfirmar('desfazer') }}
-        onEnd={() => setConfirmar('encerrar')}
-        consult={consult}
-      />
-      <UndoDialog
-        visible={confirmar === 'desfazer'}
-        label={desfazer}
-        onConfirm={() => {
-          setConfirmar(null);
-          applyMatchAction(db, matchId, { type: 'undo' });
-        }}
-        onCancel={() => setConfirmar(null)}
-      />
-      <ConfirmDialog
-        visible={confirmar === 'encerrar'}
-        title="Encerrar partida?"
-        tone="danger"
-        message={
-          state.proibida?.turn
-            ? 'O resultado é calculado pelo placar atual, sem os pontos desta vez.'
-            : 'O resultado é calculado pelo placar atual.'
-        }
-        confirmLabel="Encerrar"
-        onConfirm={() => encerrar(false)}
-        secondaryAction={{
-          label: 'Encerrar sem vencedor',
-          icon: ACTION_ICONS.semVencedor,
-          variant: 'warning',
-          onPress: () => encerrar(true),
-        }}
-        onCancel={() => setConfirmar(null)}
-      />
-    </>
+    <MatchHeader
+      matchId={matchId}
+      state={state}
+      lost={state.proibida?.turn ? 'os pontos desta vez' : undefined}
+      onUndo={() => applyMatchAction(db, matchId, { type: 'undo' })}
+      consult={consult}
+    />
   );
 }
 
@@ -597,62 +561,19 @@ function Fim({
 }) {
   const db = useDatabase();
   useProibidaFimOnline(sessionId, matchId, state, names);
-  const [conflito, setConflito] = useState<number | null>(null);
-  const winners = (state.result?.winners ?? []).map((key) => teamName(Number(key.slice(2))));
-  const abrir = (params: { matchId?: string }) =>
-    router.replace({
-      pathname: '/sessao/[id]/palavra-proibida',
-      params: { id: String(sessionId), ...params },
-    });
-  const desfazer = () => {
-    try {
-      applyMatchAction(db, matchId, { type: 'undo' });
-    } catch (error) {
-      if (!(error instanceof MatchReopenConflict)) throw error;
-      setConflito(error.activeMatchId);
-    }
-  };
   return (
-    <>
-      <UndoHeader
-        label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
-        disabled={!state.undo}
-        onUndo={desfazer}
-        consult={scoreTimeline(sessionId, matchId)}
-      />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Notice tone="success" text={resultText(winners, state.result?.draw === true)} />
-        <Placar state={state} />
-      </ScrollView>
-      <ScreenFooter>
-        <PrimaryButton
-          label="Voltar ao menu"
-          variant="secondary"
-          size="medium"
-          icon={ACTION_ICONS.voltarAoMenu}
-          onPress={() =>
-            router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } })
-          }
-        />
-        <PrimaryButton
-          label="Jogar de novo"
-          icon={ACTION_ICONS.repetir}
-          onPress={() => abrir({})}
-        />
-      </ScreenFooter>
-      <ConfirmDialog
-        visible={conflito !== null}
-        title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
-        confirmLabel="Abrir partida em andamento"
-        cancelLabel="Voltar ao resultado"
-        onConfirm={() => {
-          setConflito(null);
-          abrir({ matchId: String(conflito) });
-        }}
-        onCancel={() => setConflito(null)}
-      />
-    </>
+    <MatchEnd
+      sessionId={sessionId}
+      matchId={matchId}
+      pathname="/sessao/[id]/palavra-proibida"
+      state={state}
+      names={names}
+      onUndo={() => applyMatchAction(db, matchId, { type: 'undo' })}
+      onMenu={() =>
+        router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } })
+      }>
+      <Placar state={state} />
+    </MatchEnd>
   );
 }
 

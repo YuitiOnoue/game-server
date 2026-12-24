@@ -10,6 +10,7 @@ import {
   pendingVictory,
   rememberDepartedName,
   removePlayerFromMatch,
+  resultText,
   returnPlayerToMatch,
   updateMatchSettings,
   type MatchAction,
@@ -440,5 +441,13 @@ describe('ajustes ao fechar rodada (RF-05.13)', () => {
     const undone = run(after, { type: 'undo' });
     expect(undone.score).toEqual(before.score);
     expect(undone.turns).toEqual(before.turns);
+  });
+});
+
+describe('resultText', () => {
+  it('diz quem venceu, o empate ou que não houve vencedor (RF-05.9)', () => {
+    expect(resultText(['Ana'], false)).toBe('Ana venceu!');
+    expect(resultText(['Ana', 'Bruno'], true)).toBe('Empate: Ana e Bruno');
+    expect(resultText([], false)).toBe('Sem vencedor');
   });
 });

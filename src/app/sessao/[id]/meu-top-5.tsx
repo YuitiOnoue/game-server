@@ -2,15 +2,15 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
-import { GameHeader, scoreTimeline } from '@/components/game-header';
+import { scoreTimeline } from '@/components/game-header';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { MatchEnd } from '@/components/match-end';
+import { MatchHeader } from '@/components/match-header';
 import { Top5Setup } from '@/components/meu-top-5-setup';
 import { NotFound } from '@/components/not-found';
-import { Notice } from '@/components/notice';
 import { Top5Clock, Top5Turn } from '@/components/online/top5-turn';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
@@ -19,14 +19,13 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { UndoHeader } from '@/components/undo-header';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
+import { matchByIdQuery } from '@/db/matches-repository';
 import { advanceTop5, applyTop5Action, undoTop5End } from '@/db/meu-top-5-repository';
 import { matches } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
-import { competitorLabel, joinNames, undoLabel, type MatchState } from '@/domain/match';
+import type { MatchState } from '@/domain/match';
 import { isLastTop5Turn, pendingTop5Players, top5Players, type Top5Game } from '@/domain/meu-top-5';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import { top5View, type Top5PersonOf } from '@/domain/online/meu-top-5';
@@ -74,7 +73,12 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
       ) : (
         <>
           <KeepAwake />
-          <Cabecalho sessionId={sessionId} matchId={matchId} />
+          {/* Só Encerrar (TOP-05.2) e evolução: as jogadas deste jogo não se desfazem. */}
+          <MatchHeader
+            matchId={matchId}
+            state={state}
+            consult={scoreTimeline(sessionId, matchId)}
+          />
           <Jogo {...props} />
         </>
       )}
@@ -209,40 +213,9 @@ function forGroup(view: NonNullable<ReturnType<typeof top5View>>) {
   };
 }
 
-/** Ícones do jogo em andamento: Encerrar antes da última vez (TOP-05.2) e evolução do placar. */
-function Cabecalho({ sessionId, matchId }: { sessionId: number; matchId: number }) {
-  const db = useDatabase();
-  const [confirm, setConfirm] = useState(false);
-  const end = (stopped: boolean) => {
-    setConfirm(false);
-    applyMatchAction(db, matchId, { type: 'finish', stopped });
-  };
-  return (
-    <>
-      <GameHeader onEnd={() => setConfirm(true)} consult={scoreTimeline(sessionId, matchId)} />
-      <ConfirmDialog
-        visible={confirm}
-        title="Encerrar partida?"
-        tone="danger"
-        message="O resultado é calculado pelo placar atual."
-        confirmLabel="Encerrar"
-        onConfirm={() => end(false)}
-        secondaryAction={{
-          label: 'Encerrar sem vencedor',
-          icon: ACTION_ICONS.semVencedor,
-          variant: 'warning',
-          onPress: () => end(true),
-        }}
-        onCancel={() => setConfirm(false)}
-      />
-    </>
-  );
-}
-
 /** TOP-05.1: colocação final (RF-05.9), também nos aparelhos dos convidados. */
 function Fim({ sessionId, matchId, state, personOf }: FaseProps) {
   const db = useDatabase();
-  const [conflict, setConflict] = useState<number | null>(null);
   useTop5EndOnline(sessionId, matchId, state, personOf);
   const names = Object.fromEntries(
     state.score.competitors.map((key) => {
@@ -250,66 +223,18 @@ function Fim({ sessionId, matchId, state, personOf }: FaseProps) {
       return [id, personOf(id).nome];
     }),
   );
-  const winners = (state.result?.winners ?? []).map((key) => competitorLabel(key, names));
   const [first] = state.score.competitors;
   const view = top5View(matchId, state, Number(first.slice(2)), personOf, 0);
-  const open = (params: { matchId?: string }) =>
-    router.replace({
-      pathname: '/sessao/[id]/meu-top-5',
-      params: { id: String(sessionId), ...params },
-    });
-  const undo = () => {
-    try {
-      undoTop5End(db, matchId);
-    } catch (error) {
-      if (!(error instanceof MatchReopenConflict)) throw error;
-      setConflict(error.activeMatchId);
-    }
-  };
   return (
-    <>
-      <UndoHeader
-        label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
-        disabled={!state.undo}
-        onUndo={undo}
-        consult={scoreTimeline(sessionId, matchId)}
-      />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Notice
-          tone="success"
-          text={
-            winners.length === 0
-              ? 'Sem vencedor'
-              : state.result?.draw
-                ? `Empate: ${joinNames(winners)}`
-                : `${winners[0]} venceu!`
-          }
-        />
-        {view && <Top5Turn view={view} send={() => {}} />}
-      </ScrollView>
-      <ScreenFooter>
-        <PrimaryButton
-          label="Voltar ao menu"
-          variant="secondary"
-          size="medium"
-          icon={ACTION_ICONS.voltarAoMenu}
-          onPress={() => router.back()}
-        />
-        <PrimaryButton label="Jogar de novo" icon={ACTION_ICONS.repetir} onPress={() => open({})} />
-      </ScreenFooter>
-      <ConfirmDialog
-        visible={conflict !== null}
-        title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
-        confirmLabel="Abrir partida em andamento"
-        cancelLabel="Voltar ao resultado"
-        onConfirm={() => {
-          setConflict(null);
-          open({ matchId: String(conflict) });
-        }}
-        onCancel={() => setConflict(null)}
-      />
-    </>
+    <MatchEnd
+      sessionId={sessionId}
+      matchId={matchId}
+      pathname="/sessao/[id]/meu-top-5"
+      state={state}
+      names={names}
+      onUndo={() => undoTop5End(db, matchId)}>
+      {view && <Top5Turn view={view} send={() => {}} />}
+    </MatchEnd>
   );
 }
 

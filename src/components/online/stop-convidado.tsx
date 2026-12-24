@@ -8,7 +8,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
 import { Spacing } from '@/constants/theme';
-import { joinNames } from '@/domain/match';
+import { resultText } from '@/domain/match';
 import type { FaseStop, JogadaStop, RespostaStop, TelaStop } from '@/domain/online/stop';
 import { ordinal } from '@/domain/placement';
 import { MAX_STOP_ANSWER_LENGTH } from '@/domain/stop';
@@ -20,11 +20,6 @@ import { useTheme } from '@/hooks/use-theme';
 import { useTurnAlert } from './proibida-turn';
 
 const pontosTexto = (pontos: number) => `${pontos} ${pontos === 1 ? 'ponto' : 'pontos'}`;
-
-export function resultadoStop(vencedores: readonly string[], empate: boolean): string {
-  if (vencedores.length === 0) return 'Sem vencedor';
-  return empate ? `Empate: ${joinNames(vencedores)}` : `${vencedores[0]} venceu!`;
-}
 
 /** STP-05.4: quem parou a rodada, ou o fim do tempo. */
 export const quemParou = (nome: string | null) =>
@@ -98,7 +93,7 @@ export function StopConvidado({
         </>
       )}
       {fase.tipo === 'fim' && (
-        <Notice tone="success" text={resultadoStop(fase.vencedores, fase.empate)} />
+        <Notice tone="success" text={resultText(fase.vencedores, fase.empate)} />
       )}
       {(fase.tipo === 'esperar' || fase.tipo === 'fim') && <PlacarConvidado tela={tela} />}
     </View>
