@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 
 import {
   commentableLines,
-  diffHash,
   parseResult,
   parseState,
   planReview,
@@ -31,20 +30,18 @@ function plan({ labels = [], ref = 'codex/x', headRepo = REPO, ...rest } = {}) {
       head: { ref, repo: headRepo && { full_name: headRepo } },
       base: { repo: { full_name: REPO } },
     },
-    action: 'opened',
     files: ['src/a.ts'],
-    diff: 'novo',
     state: null,
     hasToken: true,
     ...rest,
   }).mode;
 }
 
-test('diff novo pede revisão, e o mesmo diff reaproveita o veredito', () => {
+test('cada PR tem uma revisão só, e outra depende do rótulo', () => {
   assert.equal(plan(), 'review');
-  assert.equal(plan({ state: { diff: 'velho', blockers: 0 } }), 'review');
-  assert.equal(plan({ state: { diff: 'novo', blockers: 1 } }), 'reuse');
-  assert.equal(plan({ state: { diff: 'novo', blockers: 1 }, labels: ['revisar'] }), 'review');
+  assert.equal(plan({ state: { blockers: 0 } }), 'reuse');
+  assert.equal(plan({ state: { blockers: 1 }, hasToken: false }), 'reuse');
+  assert.equal(plan({ state: { blockers: 1 }, labels: ['revisar'] }), 'review');
 });
 
 test('só o PR de release do próprio repositório passa sem revisão', () => {
@@ -60,20 +57,14 @@ test('só documentação passa, mas o CHANGELOG.md e código não', () => {
   assert.equal(plan({ files: [] }), 'review');
 });
 
-test('a dispensa libera o PR até o próximo commit', () => {
+test('a dispensa libera o PR sem chamar o Claude', () => {
   const labels = ['revisao-dispensada'];
-  assert.equal(plan({ labels, action: 'labeled', hasToken: false }), 'pass');
-  assert.equal(plan({ labels, action: 'synchronize' }), 'review');
+  assert.equal(plan({ labels, hasToken: false }), 'pass');
+  assert.equal(plan({ labels, state: { blockers: 1 } }), 'pass');
 });
 
 test('sem o segredo o PR não é aprovado', () => {
   assert.equal(plan({ hasToken: false }), 'blocked');
-});
-
-test('o hash ignora posição e blobs, mas não o conteúdo', () => {
-  const diff = (at, index, text) => `index ${index}\n@@ -${at} +${at} @@ function x\n+${text}`;
-  assert.equal(diffHash(diff('1,2', 'a..b', 'x')), diffHash(diff('9,2', 'c..d', 'x')));
-  assert.notEqual(diffHash(diff('1,2', 'a..b', 'x')), diffHash(diff('1,2', 'a..b', 'y')));
 });
 
 test('resposta fora do formato não vira aprovação', () => {
@@ -84,8 +75,8 @@ test('resposta fora do formato não vira aprovação', () => {
 });
 
 test('o estado só vale na primeira linha do comentário', () => {
-  const body = summaryBody({ result: { resumo: 'ok', achados: [finding] }, diff: 'h', sha: 'abc' });
-  assert.deepEqual(parseState(body), { diff: 'h', blockers: 1 });
+  const body = summaryBody({ result: { resumo: 'ok', achados: [finding] }, sha: 'abc' });
+  assert.deepEqual(parseState(body), { blockers: 1 });
   assert.equal(parseState(`x\n${body}`), null);
 });
 
@@ -95,7 +86,7 @@ test('linhas comentáveis são as do lado novo do patch', () => {
 });
 
 /** Roda o publish com um `gh` falso que devolve listas e anota as gravações. */
-function publish(t, { env, labels = [], action = 'opened', comments = [], inline = [] }) {
+function publish(t, { env, labels = [], comments = [], inline = [] }) {
   const dir = mkdtempSync(join(tmpdir(), 'revisao-pr-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const lists = {
@@ -123,7 +114,6 @@ if (method === 'GET') {
   writeFileSync(
     join(dir, 'event.json'),
     JSON.stringify({
-      action,
       pull_request: {
         number: 7,
         head: { sha: 'abcdef123' },
@@ -138,7 +128,6 @@ if (method === 'GET') {
       PATH: `${dir}:${process.env.PATH}`,
       GITHUB_REPOSITORY: REPO,
       GITHUB_EVENT_PATH: join(dir, 'event.json'),
-      DIFF: 'h',
       ...env,
     },
   });
@@ -175,7 +164,7 @@ test('publish comenta na linha, põe o resto no resumo e trava o merge', (t) => 
 });
 
 test('publish atualiza o resumo e libera quando só há sugestão', (t) => {
-  const body = summaryBody({ result: { resumo: 'x', achados: [] }, diff: 'v', sha: 'abc' });
+  const body = summaryBody({ result: { resumo: 'x', achados: [] }, sha: 'abc' });
   const { status, calls } = publish(t, {
     env: { MODE: 'review', RESULT: JSON.stringify({ resumo: 'ok', achados: [] }) },
     comments: [
@@ -198,13 +187,4 @@ test('publish repete o veredito reaproveitado e trava se a análise falhou', (t)
   assert.equal(publish(t, { env: { MODE: 'review', RESULT: '' } }).status, 1);
   assert.equal(publish(t, { env: { MODE: '' } }).status, 1);
   assert.equal(publish(t, { env: { MODE: 'blocked', REASON: 'x' } }).status, 1);
-});
-
-test('commit novo retira a dispensa', (t) => {
-  const { calls } = publish(t, {
-    env: { MODE: 'reuse', BLOCKERS: '0' },
-    labels: ['revisao-dispensada'],
-    action: 'synchronize',
-  });
-  assert.equal(calls[0].path, `repos/${REPO}/issues/7/labels/revisao-dispensada`);
 });

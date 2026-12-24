@@ -1,22 +1,10 @@
 // Regras da revisão obrigatória dos PRs (README, seção "Revisão do Claude").
-import { createHash } from 'node:crypto';
-
 import { RELEASE_BRANCH } from './changes.mjs';
 
 export const LABEL_REVIEW = 'revisar';
 export const LABEL_WAIVE = 'revisao-dispensada';
 export const INLINE_MARK = '<!-- revisao-do-claude:linha -->';
 const STATE = /^<!-- revisao-do-claude (\{[^\n]*\}) -->/;
-
-/** Identifica o conteúdo do diff. Não muda quando a main anda sem mexer nos mesmos trechos. */
-export function diffHash(diff) {
-  const content = diff
-    .split('\n')
-    .filter((line) => !line.startsWith('index '))
-    .map((line) => (line.startsWith('@@ ') ? '@@' : line))
-    .join('\n');
-  return createHash('sha256').update(content).digest('hex');
-}
 
 /** Mesma regra da CI: só .md, fora o CHANGELOG.md, que aparece no app. */
 export function isDocsOnly(files) {
@@ -28,32 +16,32 @@ export function parseState(body) {
   if (!match) return null;
   try {
     const state = JSON.parse(match[1]);
-    return typeof state.diff === 'string' && Number.isInteger(state.blockers) ? state : null;
+    return Number.isInteger(state.blockers) ? state : null;
   } catch {
     return null;
   }
 }
 
 /**
- * Decide o que fazer com o PR. `mode`: 'pass' (não precisa de revisão), 'reuse' (o diff já
- * tem veredito), 'review' (chamar o Claude) ou 'blocked' (precisa de revisão, mas não dá).
+ * Decide o que fazer com o PR. `mode`: 'pass' (não precisa de revisão), 'reuse' (o PR já
+ * foi revisado), 'review' (chamar o Claude) ou 'blocked' (precisa de revisão, mas não dá).
  */
-export function planReview({ pr, action, files, diff, state, hasToken }) {
+export function planReview({ pr, files, state, hasToken }) {
   const labels = pr.labels.map((label) => label.name);
   const sameRepo = pr.head.repo?.full_name === pr.base.repo.full_name;
   if (sameRepo && pr.head.ref === RELEASE_BRANCH) {
     return { mode: 'pass', reason: 'PR de release: só junta o que já foi revisado.' };
   }
-  // A dispensa vale para o código que o Yuiti viu: commit novo pede revisão de novo.
-  if (labels.includes(LABEL_WAIVE) && action !== 'synchronize') {
+  if (labels.includes(LABEL_WAIVE)) {
     return { mode: 'pass', reason: `Revisão dispensada pelo rótulo "${LABEL_WAIVE}".` };
   }
   if (isDocsOnly(files)) return { mode: 'pass', reason: 'PR só de documentação.' };
-  if (state?.diff === diff && !labels.includes(LABEL_REVIEW)) {
+  // Uma revisão por PR, para poupar o limite da assinatura: commit novo não pede outra.
+  if (state && !labels.includes(LABEL_REVIEW)) {
     return {
       mode: 'reuse',
       blockers: state.blockers,
-      reason: 'O diff é o mesmo da última revisão: vale o veredito dela.',
+      reason: 'O PR já foi revisado: vale o último veredito.',
     };
   }
   if (!hasToken) {
@@ -64,7 +52,7 @@ export function planReview({ pr, action, files, diff, state, hasToken }) {
         `Dependabot, ponha o rótulo "${LABEL_REVIEW}"; em PR de fork, só "${LABEL_WAIVE}" libera.`,
     };
   }
-  return { mode: 'review', reason: 'Diff novo: o Claude vai revisar.' };
+  return { mode: 'review', reason: 'O Claude vai revisar.' };
 }
 
 /** Valida a resposta do Claude. Resposta fora do formato nunca vira aprovação. */
@@ -112,18 +100,18 @@ export function countBlockers(findings) {
 }
 
 /** Comentário único do PR: estado escondido na 1ª linha, veredito e os achados. */
-export function summaryBody({ result, diff, sha }) {
+export function summaryBody({ result, sha }) {
   const blockers = countBlockers(result.achados);
   const findings = [...result.achados].sort((a, b) => a.gravidade.localeCompare(b.gravidade));
   return [
-    `<!-- revisao-do-claude ${JSON.stringify({ diff, blockers })} -->`,
+    `<!-- revisao-do-claude ${JSON.stringify({ blockers })} -->`,
     `## Revisão do Claude: ${blockers > 0 ? '🔴 ajustar antes' : '🟢 pode mergear'}`,
     '',
     plain(result.resumo),
     '',
     ...findings.map((f) => `- ${icon(f)}: ${plain(f.titulo)} (\`${f.arquivo}:${f.linha}\`)`),
     '',
-    `<sub>Commit ${sha.slice(0, 7)}. O rótulo \`${LABEL_REVIEW}\` pede outra revisão; ` +
-      `\`${LABEL_WAIVE}\` libera o merge sem ela (só o Yuiti usa).</sub>`,
+    `<sub>Revisão do commit ${sha.slice(0, 7)}. Commit novo só é revisado com o rótulo \`${LABEL_REVIEW}\`. ` +
+      `O rótulo \`${LABEL_WAIVE}\` libera o merge sem revisão (só o Yuiti usa).</sub>`,
   ].join('\n');
 }

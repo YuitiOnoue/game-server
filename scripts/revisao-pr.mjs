@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Revisão obrigatória dos PRs (README, seção "Revisão do Claude"), usada em revisao.yml.
-//   plan:    decide se o PR precisa do Claude e grava mode, reason, diff... no GITHUB_OUTPUT.
+//   plan:    decide se o PR precisa do Claude e grava o resultado no GITHUB_OUTPUT.
 //   publish: comenta os achados e sai com erro se o PR não pode ser mergeado.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -9,10 +9,8 @@ import { RELEASE_BRANCH } from './lib/changes.mjs';
 import {
   INLINE_MARK,
   LABEL_REVIEW,
-  LABEL_WAIVE,
   commentableLines,
   countBlockers,
-  diffHash,
   inlineBody,
   parseResult,
   parseState,
@@ -65,21 +63,16 @@ function plan() {
     return;
   }
   // HEAD é o merge de teste do PR; o primeiro pai é a base.
-  const diff = diffHash(
-    run('git', ['diff', '--binary', '--no-ext-diff', '--no-color', 'HEAD^1', 'HEAD']),
-  );
   const files = run('git', ['diff', '--name-only', '--no-renames', '-z', 'HEAD^1', 'HEAD'])
     .split('\0')
     .filter(Boolean);
   const { mode, reason, blockers } = planReview({
     pr: api(`pulls/${number}`),
-    action: event.action,
     files,
-    diff,
     state: parseState(findSummary()?.body),
     hasToken: env.HAS_TOKEN === 'true',
   });
-  output({ mode, reason, blockers: blockers ?? '', diff });
+  output({ mode, reason, blockers: blockers ?? '' });
   // Com a análise vermelha, "Re-run failed jobs" decide de novo, e não só repete o veredito.
   if (mode === 'blocked') process.exitCode = 1;
 }
@@ -124,7 +117,7 @@ function comment(result) {
     });
   }
   const body = [
-    summaryBody({ result, diff: env.DIFF, sha }),
+    summaryBody({ result, sha }),
     ...elsewhere.map((f) => `\n\`${f.arquivo}:${f.linha}\`\n${inlineBody(f)}`),
   ].join('\n');
   const summary = findSummary();
@@ -142,7 +135,6 @@ function publish() {
   const { MODE, REASON } = env;
   const labels = event.pull_request?.labels.map((label) => label.name) ?? [];
   if (labels.includes(LABEL_REVIEW)) removeLabel(LABEL_REVIEW);
-  if (event.action === 'synchronize' && labels.includes(LABEL_WAIVE)) removeLabel(LABEL_WAIVE);
 
   if (MODE === 'pass') return finish(true, REASON);
   if (MODE === 'blocked') return finish(false, REASON);
@@ -165,7 +157,7 @@ function publish() {
     blockers === 0,
     blockers === 0
       ? 'Pode mergear.'
-      : `Ajustar antes: ${blockers} problema(s) que bloqueiam. Veja o comentário no PR.`,
+      : `Ajustar antes: ${blockers} problema(s) que bloqueiam. Veja o comentário no PR. Depois de ajustar, use o rótulo "${LABEL_REVIEW}".`,
   );
 }
 

@@ -11,7 +11,8 @@ on:
 
 concurrency:
   group: revisao-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Commit novo espera a revisão em curso e usa o veredito dela, em vez de pagar outra.
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -28,7 +29,6 @@ jobs:
       mode: ${{ steps.plan.outputs.mode }}
       reason: ${{ steps.plan.outputs.reason }}
       blockers: ${{ steps.plan.outputs.blockers }}
-      diff: ${{ steps.plan.outputs.diff }}
       result: ${{ steps.claude.outputs.structured_output }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,6 +100,5 @@ jobs:
           MODE: ${{ needs.analise.outputs.mode }}
           REASON: ${{ needs.analise.outputs.reason }}
           BLOCKERS: ${{ needs.analise.outputs.blockers }}
-          DIFF: ${{ needs.analise.outputs.diff }}
           RESULT: ${{ needs.analise.outputs.result }}
         run: node scripts/revisao-pr.mjs publish
