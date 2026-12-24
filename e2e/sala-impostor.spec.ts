@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test, type NewContext } from './fixtures';
 import { OFFLINE, ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
-import { seeRole, swipe as dragSwipe } from './swipe';
+import { seeRole, seeSharedRole, swipe as dragSwipe } from './swipe';
 
 /**
  * Impostor no modo online (IMP-10): Bruno e Carla entram pelo navegador e veem o papel e votam
@@ -100,7 +100,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   const eva = await convidado(newContext, baseURL!, codigo, 'Eva');
   await expect(eva.getByText('Aguardando o host')).toBeVisible();
   const papeis: Record<string, boolean> = {};
-  papeis.Davi = (await seeRole(page)) === null;
+  papeis.Davi = (await seeSharedRole(page)) === null;
   await expect(visibleText(page, 'Cada um vê o papel no próprio celular')).toBeVisible();
   await expect(visibleText(page, '1 de 3 já viram')).toBeVisible();
   papeis.Bruno = await verPapel(bruno);
@@ -231,11 +231,13 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await seeRole(page);
   await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
-  await seeRole(page);
+  await seeSharedRole(page);
   await button(page, 'Mostrar neste celular').click();
   await expect(visibleText(page, 'Vire o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Carla', exact: true })).toBeVisible();
   await expect(visibleText(page, 'Praia')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Segure para ver o seu papel' })).toHaveCount(0);
+  await seeSharedRole(page);
 });
 
 test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10.5)', async ({
@@ -341,7 +343,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
   await sortearBruno(page);
   await button(page, 'Confirmar').click();
-  await seeRole(page);
+  await seeSharedRole(page);
   expect(await verPapel(bruno)).toBe(true);
   expect(await verPapel(carla)).toBe(false);
 
@@ -398,7 +400,7 @@ test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)',
   await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
   await sortearBruno(page);
   await button(page, 'Confirmar').click();
-  await seeRole(page);
+  await seeSharedRole(page);
   await verPapel(bruno);
   await verPapel(carla);
   await button(page, 'Fechar rodada').click();
