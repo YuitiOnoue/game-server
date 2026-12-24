@@ -14,14 +14,14 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 ## FRA-02 — Escrever e votar
 
-- FRA-02.1 Todos, exceto o jogador da vez, escrevem uma frase curta que tenha a cara dele. O jogador da vez aguarda.
+- FRA-02.1 Todos, exceto o jogador da vez, escrevem uma frase curta que tenha a cara dele. O jogador da vez aguarda. O nome dele aparece com a cor de identificação (RF-01.15) em todos os aparelhos.
 - FRA-02.2 Depois que todos enviam, eles veem as frases em ordem sorteada, sem o nome dos autores. Cada um vota em uma frase que não escreveu. A mais votada vence. Em caso de empate, o app sorteia entre as empatadas.
 - FRA-02.3 O host confere a identidade e a fase de cada ação (RF-14.13). O anfitrião também segue as regras de escrita, voto e acesso à frase quando joga (RF-14.8, RF-14.14).
 
 ## FRA-03 — Adivinhar
 
 - FRA-03.1 A frase aparece em todos os aparelhos, exceto no do jogador da vez. Ele recebe **Sua vez! Ouça as dicas**. O cronômetro conta para cima e aparece em todos os aparelhos.
-- FRA-03.2 Qualquer outro jogador pode tocar **Acertou** ou **Desistir**. O cronômetro para e a frase é revelada para todos. Se a resposta esperou o host voltar (RF-14.9), a espera não conta no tempo. Após cinco segundos de revelação, o jogo avança de vez ou chega ao fim da rodada.
+- FRA-03.2 Só o jogador da vez tem o botão **Desistir**. Os outros têm só o **Acertou**, e qualquer um deles pode tocar. Nos dois casos, o cronômetro para e a frase é revelada para todos. Se a resposta esperou o host voltar (RF-14.9), a espera não conta no tempo. Após cinco segundos de revelação, o jogo avança de vez ou chega ao fim da rodada.
 
 ## FRA-04 — Rodadas
 
@@ -44,4 +44,5 @@ No host, **Partida online → Adivinhe a frase → Começar Adivinhe a frase** a
 - 2026-12-15 (Yuiti). Jogo apenas online, com ao menos três jogadores conectados. As frases são livres e o grupo dá as dicas em voz alta. A vez tem cronômetro crescente, votação sem voto na própria frase, desempate por sorteio e opção de desistir.
 - 2026-12-15 (Yuiti). Ao encerrar, todos veem as Pérolas da partida, com o acerto mais rápido e o mais demorado no topo. A partida vai para o histórico, e as frases que perderam a votação não aparecem (FRA-05).
 - 2026-12-21 (Yuiti). Quem sai da sala no meio da partida trava a escrita e a votação até voltar, e o host pode encerrar (FRA-01.3).
+- 2026-12-24 (Yuiti). **Desistir** aparece só para o jogador que está tentando adivinhar (FRA-03.2).
 - 2026-12-24 (Yuiti). As pérolas são compartilhadas como imagem pronta, no desenho da prévia aprovada por ele. No futuro, a mesma moldura pode servir para os resultados de outros jogos online (FRA-05.4).

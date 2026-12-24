@@ -70,7 +70,9 @@ test('FRA-02 e FRA-03: frase fica fora da mensagem do jogador da vez até a reve
   expect(phraseView(12, guessing, 2, 3500)?.phase).toMatchObject({ phrase: 'Opção B' });
   expect(play(guessing, 1, { kind: 'answer', guessed: true })).toBe(guessing);
   expect(play(guessing, 4, { kind: 'answer', guessed: true })).toBe(guessing);
-  const revealed = play(guessing, 3, { kind: 'answer', guessed: false }, 4000);
+  // FRA-03.2: só o jogador da vez desiste.
+  expect(play(guessing, 3, { kind: 'answer', guessed: false })).toBe(guessing);
+  const revealed = play(guessing, 1, { kind: 'answer', guessed: false }, 4000);
   expect(phraseView(12, revealed, 1, 5000)?.phase).toEqual({
     kind: 'reveal',
     phrase: 'Opção B',
@@ -149,6 +151,18 @@ test('FRA-02.3: a cédula só expõe os textos anônimos e identifica a própria
   ).toBeNull();
 });
 
+test('RF-01.15: a cor do jogador da vez chega ao convidado', () => {
+  const view = phraseView(1, game(), 2, 0, { 1: 4, 2: 5 });
+  expect(view).toMatchObject({ turnName: 'Ana', turnColor: 4 });
+  const sent = JSON.parse(JSON.stringify(view));
+  expect(lerTelaConvidado(sent)).toEqual(view);
+  // Sem cor válida, o jogo continua e o marcador fica neutro.
+  expect(lerTelaConvidado({ ...sent, turnColor: 'azul' })).toEqual({
+    ...sent,
+    turnColor: undefined,
+  });
+});
+
 const pearl = (changes: Partial<PhrasePearl> = {}): PhrasePearl => ({
   turnId: 1,
   turnName: 'Ana',
@@ -164,7 +178,7 @@ const pearl = (changes: Partial<PhrasePearl> = {}): PhrasePearl => ({
 test('FRA-05.1: guarda só a frase vencedora de cada vez revelada, com autor, votos e tempo', () => {
   const guessing = voteOnTurn(game(), 'Opção A', 'Opção B', 1000);
   expect(guessing.pearls).toBeUndefined();
-  const revealed = play(guessing, 3, { kind: 'answer', guessed: false }, 4000);
+  const revealed = play(guessing, 1, { kind: 'answer', guessed: false }, 4000);
   expect(revealed.pearls).toEqual([
     {
       turnId: 1,

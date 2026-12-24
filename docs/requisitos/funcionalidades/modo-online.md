@@ -33,7 +33,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
     - Abaixo da vez, "Próximo: Fulano", "Você é o próximo" ou "Seu time é o próximo". Com a ordem em "Ocultar" (RF-03.9), nada aparece.
     - No placar, os nomes ficam em letra grande e a linha do convidado, ou a do time dele quando os pontos são por time, vem marcada com "Você" ou "Seu time". O nome da partida fica pequeno, no topo.
   - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos, participa da votação, digita o palpite quando é o impostor e acompanha a rodada, o timer, a eliminação e o resultado. Depois da primeira partida encerrada, a espera ganha no cabeçalho o ícone **"Ver placar do Impostor"**, que abre uma janela com os pontos acumulados. Ela continua disponível com o host fora e fecha sozinha quando um jogo começa.
-  - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou** ou **Desistir** (FRA-03.1, FRA-03.2). Ao encerrar, todos veem as Pérolas da partida (FRA-05).
+  - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou**; quem adivinha pode tocar **Desistir** (FRA-03.1, FRA-03.2). Ao encerrar, todos veem as Pérolas da partida (FRA-05).
   - No [Meu top 5](../jogos/meu-top-5.md), o convidado escreve os itens, ordena, adivinha e vê a revelação e a colocação final (TOP-02, TOP-03, TOP-05.1).
   - Em [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online), o convidado vê os personagens dos outros enquanto segura o botão (QSE-07.6), nunca o próprio, e escreve o do seguinte quando os personagens são dos jogadores.
   - Na [Palavra proibida](../jogos/palavra-proibida.md#pro-06--modo-online), quem descreve joga no próprio aparelho, os outros times seguram para ver a palavra e conferir, e os colegas veem só o tempo e o placar. O convidado também escreve as palavras do grupo.
@@ -62,7 +62,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
 - 2026-12-23 (Yuiti). Os convidados acompanham a Partida livre aberta pelo host, incluindo o cronômetro e o placar, e veem os pontos públicos do Impostor (RF-14.14).
 
-- 2026-12-15 (Yuiti). Em Adivinhe a frase, o convidado também escreve, vota e vê a frase, o cronômetro e os botões **Acertou** e **Desistir** (RF-14.14).
+- 2026-12-15 (Yuiti). Em Adivinhe a frase, o convidado também escreve, vota e vê a frase, o cronômetro e o botão **Acertou** ou **Desistir**, conforme o papel na vez (FRA-03.2, RF-14.14).
 - 2026-12-15 (Yuiti). O convidado escolhe um nome livre da sessão (o aparelho fica ligado a esse jogador, que segue nas partidas em andamento) ou digita um nome novo, que vira um jogador cadastrado sem aprovação do host e joga a partir da próxima partida. Nome digitado igual a um da sessão é recusado (RF-14.4). O host cadastra quem joga sem aparelho. A reconexão mantém a identidade (RF-14.9).
 
 - 2026-12-13 (Yuiti). A identidade do host fica reservada até a sala fechar, inclusive entre partidas. Nenhum convidado pode escolher esse jogador. Ao recarregar, o app recupera a mesma sala e a identificação do host e dos convidados (RF-14.9). O host precisa fechar a sala para remover seu jogador.
