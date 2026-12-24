@@ -100,6 +100,20 @@ describe('parseErrorReport', () => {
     expect(parseErrorReport(JSON.parse(JSON.stringify(report)), 2000)).toEqual(report);
   });
 
+  it.each([
+    ['Chrome', '    at jogar (https://app.dev/_expo/entry-abc.js:1:234)'],
+    ['Chrome sem nome', '    at https://app.dev/_expo/entry-abc.js:9:8'],
+    ['Hermes', '    at jogar (address at index.android.bundle:1:5678)'],
+    ['Safari', 'jogar@https://app.dev/_expo/entry-abc.js:1:234'],
+    ['Safari sem nome', '@https://app.dev/_expo/entry-abc.js:1:234'],
+  ])('mantém a pilha e o código ao limpar de novo: %s', (_, frame) => {
+    const error = new Error('x');
+    error.stack = frame;
+    const sent = buildErrorReport(error, context);
+    expect(sent.stack).not.toBe('');
+    expect(parseErrorReport(sent, 2000)).toEqual(sent);
+  });
+
   it('refaz a limpeza e o código de um envio forjado', () => {
     const forged = parseErrorReport(
       { ...report, code: 'E-XXXX', message: 'Jogador "Maria"', stack: '<script>', at: 9e15 },

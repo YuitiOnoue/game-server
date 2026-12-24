@@ -136,6 +136,8 @@ Os erros que o app envia (RNF-13) ficam em `https://auxiliar-jogos.yuiti-onoue.w
 
 A senha é o segredo `CHAVE_ERROS` do Worker, com pelo menos 16 caracteres. Para criar ou trocar, depois da primeira publicação com o registro de erros: painel da Cloudflare → **Workers & Pages** → `auxiliar-jogos` → **Settings** → **Variables and Secrets** → **Add**, tipo **Secret**. Ou, no terminal, `npx wrangler secret put CHAVE_ERROS`. Sem o segredo, o Worker recebe os erros, mas a lista não abre. Para testar no computador: `npm run sala -- --var CHAVE_ERROS:<senha>`.
 
+Ao abrir um erro da web, a lista troca a posição no código publicado pelo arquivo e a linha originais. Os mapas ficam em `/mapas/`: o `npm run web:export` grava o da versão atual, e o job `deploy-web` traz da página no ar os das anteriores (`scripts/keep-web-maps.mjs`).
+
 No servidor de desenvolvimento do Expo, o app mostra o código e não envia nada.
 
 ## Scripts

@@ -87,7 +87,8 @@ export function cleanMessage(message: string): string {
 const CHROME_FRAME = /^\s*at (?:[\w$.<>[\] ]{1,120} )?\(?[^\s()]{1,300}:\d+(?::\d+)?\)?$/;
 const HERMES_FRAME =
   /^\s*at (?:[\w$.<>[\] ]{1,120} )?\((?:address at )?[^\s()]{1,300}(?::\d+:\d+)?\)$/;
-const SAFARI_FRAME = /^[\w$.<>/[\] ]{0,120}@[a-z-]+:\/\/[^\s]{1,300}:\d+:\d+$/;
+// O endereço do site já saiu no aparelho quando o Worker refaz a limpeza: "fn@/arquivo:1:2".
+const SAFARI_FRAME = /^[\w$.<>/[\] ]{0,120}@(?:[a-z-]+:\/)?\/[^\s]{1,300}:\d+:\d+$/;
 
 /** Só as linhas da pilha que apontam para código: a mensagem repetida no topo sai. */
 export function cleanStack(stack: string): string {
