@@ -20,12 +20,12 @@ function item(erro: ErroGuardado): string {
 <summary><b>${escapar(code)}</b> ${escapar(type)}: ${escapar(message)}
 <small>${erro.vezes}× · última ${data.format(erro.ultima)} · v${escapar(version)} · ${escapar(platform)}</small></summary>
 <p>Tela: ${escapar(route)} · Origem: ${escapar(source)} · Primeira vez: ${data.format(erro.primeira)}<br>${escapar(system)}</p>
-<pre>${escapar(stack) || '(sem pilha)'}</pre>
+<pre${platform === 'web' ? ` data-versao="${escapar(version)}"` : ''}>${escapar(stack) || '(sem pilha)'}</pre>
 <form method="post" action="/api/erros/apagar"><button name="codigo" value="${escapar(code)}">Apagar</button></form>
 </details>`;
 }
 
-/** Lista privada dos erros (RNF-13), sem scripts. */
+/** Lista privada dos erros (RNF-13). O único script traduz a pilha (public/pilha-original.js). */
 export function paginaDeErros({ erros, descartadosHoje }: ListaDeErros): string {
   const aviso =
     descartadosHoje > 0
@@ -42,7 +42,8 @@ summary{cursor:pointer;overflow-wrap:anywhere}
 small{display:block;opacity:.7}
 pre{overflow:auto;padding:12px;background:#8882;border-radius:8px}
 button{font:inherit;padding:8px 16px}
-</style></head><body>
+</style>
+<script type="module" src="/pilha-original.js"></script></head><body>
 <h1>Erros</h1>
 ${aviso}
 ${erros.length > 0 ? erros.map(item).join('\n') : '<p>Nenhum erro registrado.</p>'}

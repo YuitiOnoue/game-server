@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import type { Page } from '@playwright/test';
 
 import { buildErrorReport, MAX_REPORT_BYTES } from '../src/domain/error-report';
@@ -97,6 +99,31 @@ test('desligar o envio na tela inicial vale depois de reabrir', async ({ page })
   await erro;
   expect(await page.evaluate(() => localStorage.getItem('erros-fila-v1'))).toBe('[]');
   expect(envios).toHaveLength(0);
+});
+
+test('a lista mostra o arquivo e a linha originais do erro', async ({ page, newContext }) => {
+  await openHome(page);
+  await page.evaluate(() => {
+    Date.prototype.getMonth = () => {
+      throw new Error('falha de teste traduzida');
+    };
+  });
+  const enviado = page.waitForResponse('**/api/erros');
+  await page.getByRole('button', { name: 'Nova sessão' }).click();
+  expect((await enviado).status()).toBe(204);
+  const codigo = await page.getByText(/^E-[2-9A-Z]{4}$/).innerText();
+
+  const lista = await (await newContext({ extraHTTPHeaders: senha })).newPage();
+  await lista.goto(API);
+  const item = lista.locator(`[id="${codigo}"]`);
+  await item.locator('summary').click();
+  // A linha certa é a do getMonth, lida do próprio arquivo para o teste não envelhecer.
+  const linhas = readFileSync('src/domain/session.ts', 'utf8').split('\n');
+  const linha = linhas.findIndex((texto) => texto.includes('getMonth')) + 1;
+  await expect(item.locator('pre')).toContainText(`src/domain/session.ts:${linha}`);
+  await expect(item.locator('pre')).toContainText('src/app/sessao/nova.tsx:');
+  await item.getByRole('button', { name: 'Apagar' }).click();
+  await expect(item).toHaveCount(0);
 });
 
 test.describe('Worker', () => {
