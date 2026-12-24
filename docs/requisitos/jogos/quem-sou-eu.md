@@ -36,6 +36,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-04.5 O alerta do timer da vez só vibra, como na rodada de dicas do Impostor.
 - QSE-04.6 Uma **rodada** é uma volta completa da roda: todos os que ainda não acertaram têm uma vez. A tela mostra **"Rodada N"** acima da vez.
 - QSE-04.7 O app soma o **tempo de cada jogador** em todas as suas vezes, mesmo sem o timer: de quando a vez começa até "Acertou", "Errou" ou "Não, passar a vez". A contagem para com o app minimizado ou fora da tela.
+- QSE-04.8 Abaixo de "Vez de <nome>", **"Próximo: <nome>"** mostra, com a cor do jogador (RF-01.15), quem joga em seguida, já pulando quem acertou. A linha some na última vez do jogo (QSE-05.3).
 
 ### QSE-05 — Fim
 - QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (faixa verde "<nome> perdeu! Era <personagem>."), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
@@ -50,12 +51,15 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 ### QSE-07 — Modo online
 Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo, conduzido no celular do host.
 
-- QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez, a rodada e quem já acertou, com a rodada e o tempo de cada um, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
+- QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez, o próximo, a rodada e quem já acertou, com a rodada e o tempo de cada um, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
 - QSE-07.2 **No celular do host**, o personagem do host fica sempre escondido. O de quem está na vez aparece quando esse jogador está com o próprio aparelho conectado; sem aparelho, ele joga pelo celular do host (RF-14.5) e o dele também fica escondido.
 - QSE-07.3 Com "Escritos pelo grupo", **todos escrevem ao mesmo tempo**, cada um o personagem do seguinte na roda, no próprio aparelho. Quem já enviou vê **"Personagem enviado"** e quem falta, nunca o que os outros escreveram. O host escreve no dele, que depois passa por quem não tem aparelho ("Passe o celular") e então mostra **"2 de 5 já escreveram"** e quem falta. Se alguém caiu, **"Escrever neste celular"** passa este celular por todos os que faltam.
 - QSE-07.4 Com todos os outros jogadores conectados, a distribuição vira a tela **"Personagens prontos"**, com **"Começar o jogo"**. Se faltar algum aparelho, vale a distribuição do QSE-03.
 - QSE-07.5 A sala tem um jogo online por vez (FRA-01.4): com o Impostor, Adivinhe a frase ou Meu top 5 em andamento, "Quem sou eu?" segue só no celular do host.
-- QSE-07.6 **Segurar para ver:** na lista "Personagens na roda", nos celulares dos convidados e no do host, os nomes dos jogadores ficam à vista e o personagem dos outros aparece como "•••". Ele só é mostrado enquanto a pessoa segura **"Segure para ver os personagens"**, para ninguém ler o próprio personagem no celular do vizinho. Soltar o dedo, sair da tela ou minimizar o app esconde de novo; com leitor de tela, o toque duplo alterna. O personagem do dono continua "???", mesmo segurando. Quem já acertou e a colocação final ficam sempre à vista.
+- QSE-07.6 **Segurar para ver:** na lista dos outros jogadores (QSE-07.8), nos celulares dos convidados e no do host, os nomes dos jogadores ficam à vista e o personagem dos outros aparece como "•••". Ele só é mostrado enquanto a pessoa segura **"Segure para ver os personagens"**, para ninguém ler o próprio personagem no celular do vizinho. Soltar o dedo, sair da tela ou minimizar o app esconde de novo; com leitor de tela, o toque duplo alterna. O personagem do dono continua "???", mesmo segurando. Quem já acertou e a colocação final ficam sempre à vista.
+- QSE-07.7 **Personagem de quem está na vez:** embaixo do nome dele, a caixa **"Aperte e segure para exibir o personagem"** mostra só o personagem dessa pessoa, com as mesmas regras de esconder do QSE-07.6, e volta escondida quando a vez muda. Ela não aparece no aparelho de quem está na vez, nem no do host quando essa pessoa joga por ele (QSE-07.2).
+- QSE-07.8 **"Exibir outros jogadores"** abre a lista dos demais jogadores da roda, sem repetir quem está na vez; aberta, o botão vira **"Esconder outros jogadores"**. Começa fechada e continua como a pessoa deixou quando a vez muda. Se a conexão com o host cair e voltar, começa fechada de novo. No passa e repassa sem sala, a lista fica sempre aberta (QSE-04.1). Sem outros jogadores na roda, o botão não aparece.
+- QSE-07.9 No aparelho de quem joga em seguida, inclusive no do host, a linha do QSE-04.8 vira **"Você é o próximo"**.
 
 ## Fluxo de telas
 
@@ -65,7 +69,8 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
    │    (sala online: todos ao mesmo tempo, cada um no próprio celular ──► o host vê quem falta)
    └─ distribuição: "<nome>, não olhe!" ──► "Segure para mostrar à mesa" ──► "Deslize para o próximo" / "Deslize para começar o jogo"
       (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
-[Quem sou eu?] vez: personagens dos outros, timer opcional
+[Quem sou eu?] vez: próximo, personagens dos outros, timer opcional
+   ├─ sala online: "Aperte e segure para exibir o personagem" / "Exibir outros jogadores"
    ├─ "Acertou" / "Errou" / "Não, passar a vez"
    ├─ "Desfazer" e "Encerrar" (ícones no topo, com confirmação)
    └─ sobra um, ou acaba a rodada com 3 acertos ──► colocação final ──► "Jogar de novo" / "Voltar ao menu"
@@ -77,6 +82,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-23 (Yuiti). O jogo começa pela Nova partida, como a Fodinha (issue #254). Preset próprio, histórico e ranking ficam fora desta etapa.
 - 2026-12-23 (Yuiti). No modo online, o personagem dos outros fica oculto e aparece ao segurar (QSE-07.6).
 - 2026-12-23 (Yuiti). Na distribuição, segurar mostra o personagem e deslizar passa para o próximo, como na ferramenta Palavras (QSE-03).
+- 2026-12-24 (Yuiti). Tela da vez com o próximo, a caixa do personagem de quem está na vez, só enquanto a pessoa segura, e os outros jogadores recolhidos na sala online (QSE-04.8, QSE-07.7 a QSE-07.9; issues #306, #308 e #309).
 - 2026-12-24 (Yuiti). Na sala online, todos escrevem os personagens ao mesmo tempo (QSE-07.3).
 - 2026-12-24 (Yuiti). A colocação sai da rodada do acerto, com desempate pelo tempo total (QSE-05.1).
 - 2026-12-24 (Yuiti). O jogo pode terminar com 3 acertos, e a rodada do terceiro vai até o fim (QSE-05.3).

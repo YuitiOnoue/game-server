@@ -67,6 +67,10 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await vezDe(page, 'Ana');
   await expect(page.getByLabel('Ana: escondido')).toBeVisible();
   await expect(page.getByLabel('Bia: Shrek')).toBeVisible();
+  await expect(visibleText(page, 'Próximo:')).toBeVisible();
+  // Sem sala, a lista fica aberta e não há caixa do personagem (QSE-07.7, QSE-07.8).
+  await expect(button(page, 'Exibir outros jogadores')).toHaveCount(0);
+  await expect(button(page, 'Aperte e segure para exibir o personagem')).toHaveCount(0);
   await button(page, 'Não, passar a vez').click();
   await vezDe(page, 'Bia');
   await button(page, 'Errou').click();
