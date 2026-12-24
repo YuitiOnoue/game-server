@@ -173,7 +173,7 @@ export function onPlayerRemoved(
   }
   for (const row of activeMatchesQuery(db, sessionId).all()) {
     const removed = removePlayerFromMatch(row.state, playerId, name);
-    const next = removed === row.state ? removed : removeTop5Player(removed, playerId);
+    const next = removed === row.state ? removed : removeTop5Player(removed, playerId, Date.now());
     if (next !== row.state) saveState(db, row.id, next);
   }
 }

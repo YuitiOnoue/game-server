@@ -10,6 +10,7 @@ import { shuffle, type Random } from './random';
 import { gameKey } from './ranking';
 import { playerKey, setRoundPoints } from './scoring';
 import type { PlayerId } from './teams';
+import { MAX_TIMER_SECONDS, MIN_TIMER_SECONDS } from './timer';
 
 export const TOP5_GAME_NAME = 'Meu top 5';
 export const TOP5_SIZE = 5;
@@ -17,13 +18,26 @@ export const MIN_TOP5_PLAYERS = 2;
 export const MAX_TOP5_THEME_LENGTH = 60;
 export const MAX_TOP5_ITEM_LENGTH = 40;
 
-/** TOP-01.3: tempo para adivinhar, em segundos. */
-export const TOP5_SECONDS_OPTIONS = [30, 60, 120, 180] as const;
-export type Top5Seconds = (typeof TOP5_SECONDS_OPTIONS)[number];
+/** TOP-01.3: tempo da vez, em segundos, aceito num jogo salvo ou importado (RF-15.9.3). */
+export function isTop5Seconds(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value >= MIN_TIMER_SECONDS &&
+    value <= MAX_TIMER_SECONDS
+  );
+}
 
 /** TOP-04.2: como pontua quem ordenou. */
 export const TOP5_BONUSES = ['each', 'all'] as const;
 export type Top5Bonus = (typeof TOP5_BONUSES)[number];
+
+/**
+ * TOP-01.6: para quem cada um escreve. `hidden`: sorteado e secreto até a revelação. `random`:
+ * sorteado, com o nome na tela de quem escreve. `order`: o próximo na ordem da sala, com o nome.
+ */
+export const TOP5_RECIPIENTS = ['hidden', 'random', 'order'] as const;
+export type Top5Recipient = (typeof TOP5_RECIPIENTS)[number];
 
 /** TOP-01.2: temas para tocar e preencher. */
 export const TOP5_THEMES = [
@@ -35,9 +49,20 @@ export const TOP5_THEMES = [
   'Superpoderes',
 ] as const;
 
-export type Top5Config = { theme: string; seconds: Top5Seconds; bonus: Top5Bonus };
+export type Top5Config = {
+  theme: string;
+  seconds: number;
+  bonus: Top5Bonus;
+  /** Ausente em partidas antigas: `hidden`. */
+  recipient?: Top5Recipient;
+};
 
-export const DEFAULT_TOP5_CONFIG: Top5Config = { theme: '', seconds: 60, bonus: 'each' };
+export const DEFAULT_TOP5_CONFIG: Top5Config = {
+  theme: '',
+  seconds: 120,
+  bonus: 'each',
+  recipient: 'hidden',
+};
 
 /** Itens que um jogador vai ordenar, escritos por outro (TOP-02.3). */
 export type Top5Deal = { playerId: PlayerId; authorId: PlayerId; items: string[] };
@@ -52,7 +77,10 @@ export type Top5Phase =
       /** Ordem de quem tem a vez; null até ele enviar. */
       ranking: Top5Order | null;
       guesses: Record<PlayerId, Top5Order>;
-      /** Fim do tempo (relógio do host); null até a ordem ser enviada (TOP-03.3). */
+      /**
+       * Fim do tempo (relógio do host), contado desde o início da vez (TOP-03.3). `null` só numa
+       * vez aberta por uma versão antiga, em que ele começa quando a ordem é enviada.
+       */
       endsAt: number | null;
     }
   | {
@@ -67,6 +95,11 @@ export type Top5Phase =
 /** Parte do jogo dentro do estado da partida. */
 export type Top5Game = {
   config: Top5Config;
+  /**
+   * TOP-02.3: roda da distribuição: cada um escreve para o seguinte. Quem sai continua aqui e é
+   * pulado. Ausente em partidas antigas, que sorteiam a roda ao distribuir.
+   */
+  circle?: PlayerId[];
   /** Uma vez por jogador, na ordem da sessão. Vazio enquanto o grupo escreve. */
   deals: Top5Deal[];
   /** Índice da vez em `deals`. */
@@ -103,11 +136,16 @@ function cleanText(raw: string, max: number): string | null {
 export const cleanTop5Theme = (raw: string) => cleanText(raw, MAX_TOP5_THEME_LENGTH);
 
 /** TOP-01: jogo novo, esperando os itens. `null` se o tema não vale. */
-export function createTop5(config: Top5Config): Top5Game | null {
+export function createTop5(
+  config: Top5Config,
+  players: readonly PlayerId[],
+  random: Random = Math.random,
+): Top5Game | null {
   const theme = cleanTop5Theme(config.theme);
   if (!theme) return null;
   return {
     config: { ...config, theme },
+    circle: config.recipient === 'order' ? [...players] : shuffle(players, random),
     deals: [],
     turn: 0,
     phase: { kind: 'writing', lists: {} },
@@ -167,23 +205,43 @@ const withGame = (state: MatchState, change: Partial<Top5Game>): MatchState => (
   undo: null,
 });
 
-const NEW_TURN: Top5Phase = { kind: 'guessing', ranking: null, guesses: {}, endsAt: null };
+/** TOP-03.3: a vez já começa com o tempo correndo. */
+const newTurn = (config: Top5Config, now: number): Top5Phase => ({
+  kind: 'guessing',
+  ranking: null,
+  guesses: {},
+  endsAt: now + config.seconds * 1000,
+});
+
+/** Roda só com quem ainda joga. */
+const activeCircle = (state: MatchState): PlayerId[] => {
+  const players = top5Players(state);
+  return (state.top5?.circle ?? []).filter((id) => players.includes(id));
+};
+
+/** TOP-01.6: para quem o jogador escreve, ou null se o grupo não deve saber. */
+export function top5RecipientOf(state: MatchState, playerId: PlayerId): PlayerId | null {
+  if ((state.top5?.config.recipient ?? 'hidden') === 'hidden') return null;
+  const circle = activeCircle(state);
+  const index = circle.indexOf(playerId);
+  return index < 0 || circle.length < MIN_TOP5_PLAYERS ? null : circle[(index + 1) % circle.length];
+}
 
 /**
- * TOP-02.3: quando todos escreveram, cada um recebe os itens de outro. Os jogadores entram num
- * círculo sorteado e cada um recebe do seguinte, então ninguém fica com os próprios.
+ * TOP-02.3: quando todos escreveram, cada um recebe os itens de quem vem antes na roda, então
+ * ninguém fica com os próprios.
  */
-function dealIfReady(state: MatchState, random: Random): MatchState {
+function dealIfReady(state: MatchState, random: Random, now: number): MatchState {
   const phase = state.top5!.phase;
   if (phase.kind !== 'writing') return state;
   const players = top5Players(state);
   if (players.length < MIN_TOP5_PLAYERS || players.some((id) => !phase.lists[id])) return state;
-  const circle = shuffle(players, random);
+  const circle = state.top5!.circle ? activeCircle(state) : shuffle(players, random);
   const deals = players.map((playerId) => {
-    const authorId = circle[(circle.indexOf(playerId) + 1) % circle.length];
+    const authorId = circle.at(circle.indexOf(playerId) - 1)!;
     return { playerId, authorId, items: shuffle(phase.lists[authorId], random) };
   });
-  return withGame(state, { deals, turn: 0, phase: NEW_TURN });
+  return withGame(state, { deals, turn: 0, phase: newTurn(state.top5!.config, now) });
 }
 
 /** Posições certas de um palpite. */
@@ -256,7 +314,7 @@ export function playTop5(
     const checked = checkTop5Items(action.items);
     if (!checked.ok) return state;
     const lists = { ...phase.lists, [playerId]: checked.items };
-    return dealIfReady(withGame(state, { phase: { kind: 'writing', lists } }), random);
+    return dealIfReady(withGame(state, { phase: { kind: 'writing', lists } }), random, now);
   }
   if (phase.kind !== 'guessing' || action.kind === 'write' || !isTop5Order(action.order)) {
     return state;
@@ -266,7 +324,11 @@ export function playTop5(
   return revealIfDone(
     withGame(state, {
       phase: ranks
-        ? { ...phase, ranking: action.order, endsAt: now + game.config.seconds * 1000 }
+        ? {
+            ...phase,
+            ranking: action.order,
+            endsAt: phase.endsAt ?? now + game.config.seconds * 1000,
+          }
         : { ...phase, guesses: { ...phase.guesses, [playerId]: action.order } },
     }),
   );
@@ -286,7 +348,10 @@ export function top5ExpiryDelay(endsAt: number, now: number, waited: boolean): n
   return !waited && now - endsAt >= PAUSED_MS ? TOP5_RETURN_MS : 0;
 }
 
-/** TOP-03.4: o tempo acabou; quem não enviou fica sem acerto. */
+/**
+ * TOP-03.4: o tempo acabou; quem não enviou fica sem acerto. Sem a ordem de quem tem a vez não há
+ * o que revelar: o jogo espera por ela.
+ */
 export function expireTop5(state: MatchState, turn: number, now: number): MatchState {
   const phase = state.top5?.phase;
   if (state.status !== 'playing' || state.top5?.turn !== turn || phase?.kind !== 'guessing') {
@@ -296,13 +361,15 @@ export function expireTop5(state: MatchState, turn: number, now: number): MatchS
 }
 
 /** TOP-03.5 e TOP-05.1: fecha a rodada e passa a vez; depois da última, encerra. */
-export function nextTop5Turn(state: MatchState, turn: number): MatchState {
+export function nextTop5Turn(state: MatchState, turn: number, now: number): MatchState {
   const game = state.top5;
   if (!game || state.status !== 'playing' || game.turn !== turn) return state;
   if (game.phase.kind !== 'reveal' && game.phase.kind !== 'skipped') return state;
   // Uma vez pulada não teve pontos, então não vira rodada no placar.
   const closed = game.phase.kind === 'reveal' ? applyAction(state, { type: 'closeRound' }) : state;
-  if (!isLastTop5Turn(game)) return withGame(closed, { turn: turn + 1, phase: NEW_TURN });
+  if (!isLastTop5Turn(game)) {
+    return withGame(closed, { turn: turn + 1, phase: newTurn(game.config, now) });
+  }
   const { undo: _undo, ...previous } = state;
   // Um só passo de desfazer, que volta para a revelação da última vez (RF-11).
   return { ...applyAction(closed, { type: 'finish' }), undo: { action: 'finish', previous } };
@@ -311,9 +378,7 @@ export function nextTop5Turn(state: MatchState, turn: number): MatchState {
 /** TOP-05.2: ao desfazer o fim no meio da adivinhação, o tempo recomeça inteiro. */
 export function restartTop5Clock(state: MatchState, now: number): MatchState {
   const game = state.top5;
-  if (state.status !== 'playing' || game?.phase.kind !== 'guessing' || !game.phase.ranking) {
-    return state;
-  }
+  if (state.status !== 'playing' || game?.phase.kind !== 'guessing') return state;
   return withGame(state, { phase: { ...game.phase, endsAt: now + game.config.seconds * 1000 } });
 }
 
@@ -321,6 +386,7 @@ export function restartTop5Clock(state: MatchState, now: number): MatchState {
 export function removeTop5Player(
   state: MatchState,
   playerId: PlayerId,
+  now: number,
   random: Random = Math.random,
 ): MatchState {
   const game = state.top5;
@@ -328,7 +394,7 @@ export function removeTop5Player(
   const { phase } = game;
   if (phase.kind === 'writing') {
     const { [playerId]: _list, ...lists } = phase.lists;
-    return dealIfReady(withGame(state, { phase: { kind: 'writing', lists } }), random);
+    return dealIfReady(withGame(state, { phase: { kind: 'writing', lists } }), random, now);
   }
   const deals = game.deals.filter((d, i) => i <= game.turn || d.playerId !== playerId);
   if (phase.kind !== 'guessing') return withGame(state, { deals });
