@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
+import { activeMatchesQuery } from '@/db/matches-repository';
 import { playerColorsQuery } from '@/db/player-colors-repository';
 import { qseGameQuery } from '@/db/qse-repository';
-import { playerColors, qseGames, roleGames } from '@/db/schema';
+import { matches, playerColors, qseGames, roleGames } from '@/db/schema';
 import { markRoleSeenOnline, roleGameQuery } from '@/db/secret-roles-repository';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
@@ -24,7 +25,16 @@ function useOutroJogo(db: AppDatabase, sessionId: number | null, codigo: string 
     [qseGames],
     sessionId ?? '',
   );
-  return ocupada || quemSouEu;
+  const proibida = useDbQuery(
+    () =>
+      sessionId !== null &&
+      activeMatchesQuery(db, sessionId)
+        .all()
+        .some((row) => inRoom(row.state.proibida)),
+    [matches],
+    sessionId ?? '',
+  );
+  return ocupada || quemSouEu || proibida;
 }
 
 /**

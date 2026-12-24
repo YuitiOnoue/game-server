@@ -81,7 +81,7 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
-**Próximas versões online:** Palavra proibida ([#313](https://github.com/YuitiOnoue/game-server/issues/313)) e a ferramenta Palavras ([#315](https://github.com/YuitiOnoue/game-server/issues/315)). Até lá, elas continuam no passa e repassa, mesmo com a sala aberta.
+**Próxima versão online:** a ferramenta Palavras ([#315](https://github.com/YuitiOnoue/game-server/issues/315)). Até lá, ela continua no passa e repassa, mesmo com a sala aberta.
 
 **Futuro / despriorizado:** outros idiomas.
 
@@ -113,7 +113,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Partida offline"
-   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Funções secretas, Adivinhe a frase ou Meu top 5)
+   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Palavra proibida, Funções secretas, Adivinhe a frase ou Meu top 5)
    │  │   sala fechada: "Abrir sala online" ──► [Sala online]
    │  │   "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
@@ -122,7 +122,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   sem sala aberta: "Sala online" ──► [Sala online]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
-   │  ├─ Partida offline com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
    │  ├─ Partida offline ou online com "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
@@ -182,7 +182,7 @@ Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as tel
 ```
 Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o host"
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
-[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Funções secretas) ──► "Aguardando o host"
+[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Palavra proibida; Funções secretas) ──► "Aguardando o host"
 [Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
 [Sala do convidado] ──► "Quer ser o host?" ──► "Aceitar" ──► [Menu principal], agora como host

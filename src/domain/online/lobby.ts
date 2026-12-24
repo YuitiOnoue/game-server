@@ -16,6 +16,12 @@ import {
   type PearlsView,
   type PhraseView,
 } from './adivinhe-a-frase';
+import {
+  lerTelaProibida,
+  lerTelaProibidaEscrever,
+  type TelaProibida,
+  type TelaProibidaEscrever,
+} from './palavra-proibida';
 import { lerTelaQse, type TelaQse } from './quem-sou-eu';
 import { lerTelaFuncoes, type TelaFuncoes } from './funcoes-secretas';
 
@@ -56,6 +62,8 @@ export type TelaConvidado =
   | SharedScoreView
   | PhraseView
   | PearlsView
+  | TelaProibida
+  | TelaProibidaEscrever
   | TelaQse
   | TelaFuncoes;
 
@@ -265,6 +273,8 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (d.tela === 'meu-top-5') return readTop5View(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
   if (d.tela === 'quem-sou-eu') return lerTelaQse(d);
+  if (d.tela === 'palavra-proibida') return lerTelaProibida(d);
+  if (d.tela === 'palavra-proibida-escrever') return lerTelaProibidaEscrever(d);
   if (d.tela === 'funcoes-secretas') return lerTelaFuncoes(d);
   if (d.tela === 'nome' || d.tela === 'escolher') {
     const jogadores = lerJogadores(d.jogadores);

@@ -15,6 +15,7 @@ import {
   markForbiddenWord,
   pauseForbiddenTurn,
   type ForbiddenConfig,
+  type ForbiddenGame,
   type ForbiddenWord,
   type WordOutcome,
 } from '../domain/palavra-proibida';
@@ -41,6 +42,8 @@ export function startForbidden(
     teams: Teams;
     config: ForbiddenConfig;
     words?: readonly (ForbiddenWord & { playerId: PlayerId })[];
+    /** Partida offline (RF-14.16). */
+    oneDevice?: boolean;
   },
 ): StartForbiddenResult {
   const { players, teams, config } = setup;
@@ -62,7 +65,12 @@ export function startForbidden(
         config: forbiddenMatchConfig(config),
         players,
         teams,
-        proibida: { config, turn: null, ...(bank ? { bank } : {}) },
+        proibida: {
+          config,
+          turn: null,
+          ...(bank ? { bank } : {}),
+          ...(setup.oneDevice ? { oneDevice: true } : {}),
+        },
       },
       { gameName: FORBIDDEN_GAME_NAME },
     );
@@ -75,8 +83,7 @@ export function startForbidden(
   }
 }
 
-/** PRO-01.6: configuração da última partida da sessão, para jogar de novo. */
-export function lastForbiddenConfig(db: Database, sessionId: number): ForbiddenConfig | null {
+function lastForbidden(db: Database, sessionId: number): ForbiddenGame | null {
   const row = db
     .select({ state: matches.state })
     .from(matches)
@@ -89,7 +96,17 @@ export function lastForbiddenConfig(db: Database, sessionId: number): ForbiddenC
     .orderBy(desc(matches.id))
     .limit(1)
     .get();
-  return row?.state.proibida?.config ?? null;
+  return row?.state.proibida ?? null;
+}
+
+/** PRO-01.6: configuração da última partida da sessão, para jogar de novo. */
+export function lastForbiddenConfig(db: Database, sessionId: number): ForbiddenConfig | null {
+  return lastForbidden(db, sessionId)?.config ?? null;
+}
+
+/** PRO-05.1: a última partida começou pela Partida offline? "Jogar de novo" mantém o modo. */
+export function lastForbiddenOneDevice(db: Database, sessionId: number): boolean {
+  return !!lastForbidden(db, sessionId)?.oneDevice;
 }
 
 /** Aplica uma mudança do jogo e salva na hora (RF-01.6). */

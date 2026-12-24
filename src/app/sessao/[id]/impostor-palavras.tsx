@@ -99,7 +99,7 @@ export default function ImpostorWordsRoundScreen() {
         }));
       }
     },
-    offline === '1',
+    { usarSala: offline !== '1' },
   );
   const remote = aqui ? [] : vinculados;
   const pending = players.filter((p) => !done.includes(p.id));

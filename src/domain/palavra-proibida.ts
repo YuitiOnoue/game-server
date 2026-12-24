@@ -7,6 +7,7 @@
  */
 import { applyAction, type MatchConfig, type MatchState } from './match';
 import type { GroupWord } from './group-words';
+import type { OneDevice } from './online/one-device';
 import type { Random } from './random';
 import { addPoints, currentRoundNumber, teamKey } from './scoring';
 import type { PlayerId, Teams } from './teams';
@@ -62,7 +63,7 @@ export type ForbiddenTurn = {
 };
 
 /** Parte do jogo dentro do estado da partida. Sem `turn`, o celular está passando de mão. */
-export type ForbiddenGame = {
+export type ForbiddenGame = OneDevice & {
   config: ForbiddenConfig;
   turn: ForbiddenTurn | null;
   /** Palavras escritas pelo grupo (PRO-01.7); ausente quando vêm do dicionário. */
