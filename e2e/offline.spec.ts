@@ -5,13 +5,17 @@ import { createSession, leaveSession, REFUSE_OPFS, visibleText } from './helpers
 
 /**
  * Versão web exportada (`npm run web:export`), servida com os cabeçalhos da Cloudflare na
- * porta 8082 (playwright.config.ts): o service worker só existe nela, não na prévia.
+ * porta 8082 (playwright.config.ts): o service worker é bloqueado nos outros testes.
  */
 const WEB = 'http://localhost:8082/';
-const SW = 'dist/sw.js';
+// Cópia do dist/ (playwright.config.ts): alterar o original reinicia o Wrangler no meio dos outros testes.
+const SW = 'node_modules/.cache/e2e-offline/sw.js';
 
-// Os testes mexem no mesmo dist/sw.js: um de cada vez.
+// Os testes mexem no mesmo sw.js: um de cada vez.
 test.describe.configure({ mode: 'serial' });
+
+// Os outros testes bloqueiam o service worker (playwright.config.ts).
+test.use({ serviceWorkers: 'allow' });
 
 test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', () => {
   // O WebKit do Playwright ainda não roda o banco de forma estável (versao-web.md, itens em aberto).
