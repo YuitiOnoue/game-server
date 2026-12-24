@@ -130,6 +130,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | LOC-01 a LOC-08 | Jogo Local secreto separado | [local-secreto.md](jogos/local-secreto.md) | 6 | Descartado |
 | LOC-09 | Preset "Local secreto" do Impostor | [local-secreto.md](jogos/local-secreto.md) | 6 | Implementado (em validação) |
 | STP-01 a STP-04 | Jogo Stop | [stop.md](jogos/stop.md) | — | Implementado (em validação) |
+| TOP-01 a TOP-05 | Jogo Meu top 5 | [meu-top-5.md](jogos/meu-top-5.md) | 8 | Implementado (em validação) |
 | FOD-01 a FOD-06 | Jogo Fodinha | [fodinha.md](jogos/fodinha.md) | 6 | Implementado (em validação) |
 | QSE-01 a QSE-06 | Jogo Quem sou eu? | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 6 | Implementado (em validação) |
 | QSE-07 | Quem sou eu? no modo online | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 8 | Implementado (em validação) |
@@ -142,4 +143,4 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RNF-10 | Novidades da versão | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 | RNF-11 | Identidade visual e tema | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 
-**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)), FOD (Fodinha, [jogos/fodinha.md](jogos/fodinha.md)), QSE (Quem sou eu?, [jogos/quem-sou-eu.md](jogos/quem-sou-eu.md)), PRO (Palavra proibida, [jogos/palavra-proibida.md](jogos/palavra-proibida.md)).
+**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)), FOD (Fodinha, [jogos/fodinha.md](jogos/fodinha.md)), TOP (Meu top 5, [jogos/meu-top-5.md](jogos/meu-top-5.md)), QSE (Quem sou eu?, [jogos/quem-sou-eu.md](jogos/quem-sou-eu.md)), PRO (Palavra proibida, [jogos/palavra-proibida.md](jogos/palavra-proibida.md)).

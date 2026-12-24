@@ -125,8 +125,10 @@ export default function NewMatchScreen() {
     [impostorGames],
     sessionId,
   );
+  const activeTop5 = activeMatches.find((match) => match.state.top5);
   const canStartPhrase =
     !activeImpostor &&
+    !activeTop5 &&
     !!phraseRoom &&
     phraseRoom.conexao === 'conectada' &&
     players.length >= MIN_PHRASE_PLAYERS &&
@@ -290,6 +292,7 @@ export default function NewMatchScreen() {
       const roster = sessionPlayersQuery(db, sessionId).all();
       if (
         activeImpostorGameQuery(db, sessionId).get() ||
+        activeTop5 ||
         current.conexao !== 'conectada' ||
         roster.some(
           ({ id }) => id !== current.hostId && situacao(current.lobby, id) !== 'conectado',
@@ -394,7 +397,9 @@ export default function NewMatchScreen() {
               <ThemedText themeColor="textSecondary">
                 {activeImpostor
                   ? 'Há um Impostor em andamento. Encerre o Impostor para começar Adivinhe a frase.'
-                  : 'São necessários pelo menos três jogadores, todos conectados à sala.'}
+                  : activeTop5
+                    ? 'Meu top 5 está em andamento. Encerre a partida para começar Adivinhe a frase.'
+                    : 'São necessários pelo menos três jogadores, todos conectados à sala.'}
               </ThemedText>
             )}
             <PrimaryButton
@@ -461,6 +466,18 @@ export default function NewMatchScreen() {
               label="Continuar Adivinhe a frase"
               icon="play-circle-outline"
               onPress={openPhraseGame}
+            />
+          </>
+        ) : (presetId === IMPOSTOR || impostorPreset?.config.impostor) && activeTop5 ? (
+          <>
+            {/* FRA-01.4: o mesmo vale para o Meu top 5. */}
+            <ThemedText themeColor="textSecondary">
+              Meu top 5 está em andamento. Encerre a partida para começar o Impostor.
+            </ThemedText>
+            <PrimaryButton
+              label="Continuar Meu top 5"
+              icon="play-circle-outline"
+              onPress={() => continueExisting(activeTop5.id)}
             />
           </>
         ) : presetId === IMPOSTOR || impostorPreset?.config.impostor ? (

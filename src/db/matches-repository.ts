@@ -13,6 +13,7 @@ import {
   type MatchState,
   type NewMatch,
 } from '../domain/match';
+import { removeTop5Player } from '../domain/meu-top-5';
 import { normalizeGameName } from '../domain/external-result';
 import { sameGame } from '../domain/active-matches';
 import { applySettingsToPreset } from './presets-repository';
@@ -169,7 +170,8 @@ export function onPlayerRemoved(
     }
   }
   for (const row of activeMatchesQuery(db, sessionId).all()) {
-    const next = removePlayerFromMatch(row.state, playerId, name);
+    const removed = removePlayerFromMatch(row.state, playerId, name);
+    const next = removed === row.state ? removed : removeTop5Player(removed, playerId);
     if (next !== row.state) saveState(db, row.id, next);
   }
 }
@@ -191,6 +193,8 @@ export function onPlayerAdded(
 ): void {
   assertSessionOpen(db, sessionId);
   for (const row of activeMatchesQuery(db, sessionId).all()) {
+    // TOP-01.5: quem chega joga a partir da próxima partida.
+    if (row.state.top5) continue;
     const own = options[row.id] ?? {};
     const { turnUnit } = row.state.config;
     if ((turnUnit === 'team' || turnUnit === 'teamRotation') && own.team == null) continue;

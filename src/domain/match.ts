@@ -47,6 +47,7 @@ import {
   type TurnUnit,
 } from './turns';
 import type { StopGame } from './stop';
+import type { Top5Game } from './meu-top-5';
 
 export type MatchConfig = {
   turnUnit: TurnUnit;
@@ -97,6 +98,8 @@ type MatchCore = {
   departed?: Record<PlayerId, string>;
   /** Letra e conferência da rodada no jogo Stop (STP-01). Ausente nas outras partidas. */
   stop?: StopGame;
+  /** Listas, ordem e palpites do jogo Meu top 5 (TOP-01). Ausente nas outras partidas. */
+  top5?: Top5Game;
   /**
    * Times da partida (do último sorteio), mais quem entrou no meio. Servem para
    * creditar vitórias de time aos jogadores no resumo da sessão (RF-01.8).
@@ -158,6 +161,8 @@ export type NewMatch = {
   players: readonly PlayerId[];
   /** Partida do jogo Stop (STP-01). */
   stop?: StopGame;
+  /** Partida do jogo Meu top 5 (TOP-01). */
+  top5?: Top5Game;
   /** Times do último sorteio. Obrigatórios nos modos por time. */
   teams: Teams;
   order?: readonly number[];
@@ -196,6 +201,7 @@ export function createMatch(
       score: createScoreSheet(competitors),
       status: 'playing',
       ...(setup.stop ? { stop: setup.stop } : {}),
+      ...(setup.top5 ? { top5: setup.top5 } : {}),
       result: null,
       dismissedVictory: null,
       teams: usableTeams.map((team) => [...team]),
