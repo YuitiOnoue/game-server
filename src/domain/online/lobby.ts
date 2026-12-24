@@ -39,6 +39,8 @@ export type TelaConvidado =
       soLista?: boolean;
     }
   | { tela: 'espera'; nome: string; cor?: number }
+  /** RF-14.15: o host chamou este convidado para ser o novo host. */
+  | { tela: 'passar-host'; nome: string; cor?: number }
   | TelaCampainha
   | TelaImpostor
   | Top5View
@@ -52,7 +54,13 @@ export type TelaConvidado =
  * um nome novo ou soltar o próprio jogador (`nao-sou`, usado ao sair da sala).
  */
 export type AcaoConvidado =
-  { acao: 'sou'; jogador: number } | { acao: 'entrar'; nome: string } | { acao: 'nao-sou' };
+  | { acao: 'sou'; jogador: number }
+  | { acao: 'entrar'; nome: string }
+  | { acao: 'nao-sou' }
+  /** RF-14.15: resposta ao convite para ser o host, ou aviso de que não deu para assumir. */
+  | { acao: 'host'; resposta: RespostaHost };
+
+export type RespostaHost = 'aceitar' | 'recusar' | 'falhou';
 
 export const LOBBY_VAZIO: Lobby = { conectados: [], ligacoes: {} };
 
@@ -192,6 +200,12 @@ export function lerAcaoConvidado(dados: unknown): AcaoConvidado | null {
     return { acao: 'sou', jogador: d.jogador as number };
   }
   if (d.acao === 'nao-sou') return { acao: 'nao-sou' };
+  if (
+    d.acao === 'host' &&
+    (d.resposta === 'aceitar' || d.resposta === 'recusar' || d.resposta === 'falhou')
+  ) {
+    return { acao: 'host', resposta: d.resposta };
+  }
   return null;
 }
 
@@ -201,6 +215,8 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   const d = dados as Record<string, unknown>;
   if (d.tela === 'espera' && typeof d.nome === 'string')
     return { tela: 'espera', nome: d.nome, ...corDoLobby(d.cor) };
+  if (d.tela === 'passar-host' && typeof d.nome === 'string')
+    return { tela: 'passar-host', nome: d.nome, ...corDoLobby(d.cor) };
   if (d.tela === 'partida-compartilhada' || d.tela === 'impostor-placar') return readSharedScore(d);
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
   if (d.tela === 'campainha') return lerTelaCampainha(d);

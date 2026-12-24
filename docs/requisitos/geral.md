@@ -161,6 +161,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
       ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, estatísticas, "Excluir perfil")
       ├─ "Sala online" ──► [Sala online] ──► "Quem é você?" ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desligar") ──► "Fechar sala"
+      │                    "Passar o host" ──► convidado aceita ──► [Sala do convidado] (o host anterior, já com o próprio nome)
       ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo"; com Impostor, "Placar do Impostor"; tocar numa partida de Adivinhe a frase ──► [Pérolas da partida])
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
       ├─ "Sair da sessão" ──► [Tela inicial] (a sessão continua aberta)
@@ -175,6 +176,7 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 [Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5) ──► "Aguardando o host"
 [Sala do convidado] ──► "Aguardando o host" (host caiu) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
+[Sala do convidado] ──► "Quer ser o host?" ──► "Aceitar" ──► [Menu principal], agora como host
 [Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
 ```
 

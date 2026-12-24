@@ -89,8 +89,16 @@ export class Sala extends DurableObject {
       case 'ola-host': {
         const registro = await this.ctx.storage.get<Registro>(CHAVE_REGISTRO);
         if (!registro) return this.fechar(ws, FECHAMENTO.naoExiste);
-        if (hex(await sha256(m.chave)) !== registro.hashChaveHost) {
+        const hashNova = m.nova === undefined ? null : hex(await sha256(m.nova));
+        // RF-14.15: se a resposta se perdeu, o novo host repete o pedido com a chave já trocada.
+        if (
+          hashNova !== registro.hashChaveHost &&
+          hex(await sha256(m.chave)) !== registro.hashChaveHost
+        ) {
           return this.fechar(ws, FECHAMENTO.chaveInvalida);
+        }
+        if (hashNova !== null) {
+          await this.ctx.storage.put<Registro>(CHAVE_REGISTRO, { hashChaveHost: hashNova });
         }
         await this.ctx.storage.deleteAlarm();
         const saidas = await this.ctx.storage.list<boolean>({ prefix: PREFIXO_SAIDA });

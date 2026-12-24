@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -7,6 +7,7 @@ import { HeaderIconButton } from '@/components/header-icon-button';
 import { KeepAwake } from '@/components/keep-awake';
 import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
+import { ConviteHost } from '@/components/online/convite-host';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { TextField } from '@/components/text-field';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
@@ -30,7 +31,7 @@ import { top5Message } from '@/domain/online/meu-top-5';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
-import type { SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
+import type { EstadoConvidado, SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
 
 const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
   encerrada: {
@@ -58,7 +59,7 @@ const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
  * livre da sessão ou digitar um novo e esperar os segredos e a votação. Não abre o banco do navegador.
  */
 export default function ConvidadoScreen() {
-  const params = useLocalSearchParams<{ codigo: string }>();
+  const params = useLocalSearchParams<{ codigo: string; nome?: string }>();
   const codigo = normalizarCodigo(params.codigo ?? '');
   if (!codigo) {
     return (
@@ -69,11 +70,12 @@ export default function ConvidadoScreen() {
       />
     );
   }
-  return <Convidado key={codigo} codigo={codigo} />;
+  return <Convidado key={codigo} codigo={codigo} nome={params.nome} />;
 }
 
-function Convidado({ codigo }: { codigo: string }) {
+function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const { estado, sala, entrarDeNovo } = useSalaConvidado(codigo);
+  useEntrarComo(nome, estado, sala);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
   const [alerta, setAlerta] = useState<TimerAlert>({ sound: true, vibrate: true });
@@ -144,7 +146,9 @@ function Convidado({ codigo }: { codigo: string }) {
             <Carregando texto="Aguardando o host" alerta />
           </>
         )}
-        {estado.fase === 'tela' && <Tela tela={estado.tela} sala={sala} alerta={alerta} />}
+        {estado.fase === 'tela' && (
+          <Tela tela={estado.tela} sala={sala} codigo={codigo} alerta={alerta} />
+        )}
       </ScrollView>
       <ConfirmDialog
         visible={confirmarSaida}
@@ -166,13 +170,27 @@ function Convidado({ codigo }: { codigo: string }) {
   );
 }
 
+/** RF-14.15: quem acabou de passar o host entra uma vez com o próprio nome, sem escolher. */
+function useEntrarComo(nome: string | undefined, estado: EstadoConvidado, sala: SalaConvidado) {
+  const usado = useRef(false);
+  useEffect(() => {
+    if (!nome || usado.current || estado.fase !== 'tela') return;
+    usado.current = true;
+    if (estado.tela.tela !== 'nome') return;
+    const jogador = estado.tela.jogadores.find((j) => j.name === nome);
+    if (jogador) sala.enviar({ acao: 'sou', jogador: jogador.id });
+  }, [nome, estado, sala]);
+}
+
 function Tela({
   tela,
   sala,
+  codigo,
   alerta,
 }: {
   tela: TelaConvidado;
   sala: SalaConvidado;
+  codigo: string;
   alerta: TimerAlert;
 }) {
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
@@ -201,6 +219,7 @@ function Tela({
       </>
     );
   }
+  if (tela.tela === 'passar-host') return <ConviteHost sala={sala} codigo={codigo} />;
   if (tela.tela === 'quem-sou-eu') {
     return <QseConvidado tela={tela} enviar={(dados) => sala.enviar(dados)} />;
   }

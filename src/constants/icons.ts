@@ -45,6 +45,8 @@ export const ACTION_ICONS = {
   exportar: 'download',
   importar: 'upload',
   salaOnline: 'access-point',
+  /** Passar o host da sala online para outro aparelho (RF-14.15). */
+  passarHost: 'account-switch',
   /** Copiar o link de convite da sala online (RF-14.2). */
   copiar: 'content-copy',
   /** Mostrar neste celular o que ia para o aparelho de um jogador da sala online (IMP-10). */
