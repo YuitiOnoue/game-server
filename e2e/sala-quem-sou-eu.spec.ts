@@ -86,9 +86,26 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   }
   await button(page, 'Começar o jogo').click();
 
+  // QSE-07.10: os convidados veem o timer do host, que na primeira vez espera "Começar".
+  const tempo = (guest: Page) => guest.getByLabel(/^Tempo restante/);
+  for (const guest of [bia, caio]) {
+    await expect(tempo(guest)).toHaveText('1:00');
+    await expect(guest.getByText('Timer parado')).toBeVisible();
+  }
+  await button(page, 'Começar').click();
+  await expect(tempo(bia)).toHaveText(/^0:5\d$/);
+  await button(page, 'Pausar').click();
+  await expect(bia.getByText('Timer parado')).toBeVisible();
+
   // QSE-07.1 e QSE-07.2: na vez de Bia, o host vê o dela, mas nunca o próprio.
   await button(page, 'Não, passar a vez').click();
   await expect(bia.getByText('Sua vez!')).toBeVisible();
+  // QSE-04.10: passar a vez já deixa o timer da seguinte correndo, no host e nos convidados.
+  await expect(button(page, 'Pausar')).toBeVisible();
+  for (const guest of [bia, caio]) {
+    await expect(guest.getByText('Timer parado')).toHaveCount(0);
+    await expect(tempo(guest)).toHaveText(/^0:5\d$/);
+  }
   // QSE-04.8: quem vem depois.
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
   await expect(bia.getByText(/^Próximo: .*Caio$/)).toBeVisible();

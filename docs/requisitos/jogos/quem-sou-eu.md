@@ -17,7 +17,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-01.1 **"Quem sou eu?"** pede 2 ou mais jogadores (RF-10.13) e aparece no seletor "Jogo" da **Nova partida**, se estiver marcado em Presets ([RF-10.8](../funcionalidades/presets.md)). Escolhido, a tela troca a configuração de placar por uma explicação curta e pelas opções abaixo, com o botão **"Começar Quem sou eu?"**. Com um jogo em andamento (um por sessão, RF-01.3), as opções dão lugar a **"Continuar Quem sou eu?"**, que também fica na aba Jogar.
 - QSE-01.2 Antes de começar, o grupo escolhe em **"De onde vêm os personagens"** (RF-08.11): **"Dicionário"** ou **"Escritos pelo grupo"** (padrão, QSE-02).
 - QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se os inéditos acabarem durante a distribuição, os sorteios restantes contam para o novo ciclo da categoria. Um personagem só aparece uma vez por partida. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
-- QSE-01.4 **"Usar timer por vez"** vem ligado, com **1:00**. Os botões − e + mudam o tempo, de 10 s a 1 h, como no Timer (RF-04.5); desligado, o jogo não tem timer. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
+- QSE-01.4 **"Usar timer por vez"** vem ligado, com **1:00**. Os botões − e + mudam o tempo, de 10 s a 1 h, como no Timer (RF-04.5); desligado, o jogo não tem timer. O timer volta ao tempo cheio a cada vez, começa conforme o QSE-04.10 e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
 - QSE-01.5 Com 5 ou mais jogadores, **"O jogo termina quando"**: **"Só faltar um"** ou **"3 acertarem"** (padrão, QSE-05.3). Com menos jogadores, a opção não aparece e vale "Só faltar um".
 - QSE-01.6 Com "Escritos pelo grupo", a opção **"Mostrar os personagens já escolhidos"** (QSE-02.3), ligada por padrão.
 
@@ -40,6 +40,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-04.7 O app soma o **tempo de cada jogador** em todas as suas vezes, mesmo sem o timer: de quando a vez começa até "Acertou", "Errou" ou "Não, passar a vez". A contagem para com o app minimizado ou fora da tela.
 - QSE-04.8 Abaixo de "Vez de <nome>", **"Próximo: <nome>"** mostra, com a cor do jogador (RF-01.15), quem joga em seguida, já pulando quem acertou. A linha some na última vez do jogo (QSE-05.3).
 - QSE-04.9 **Personagens ocultos no passa e repassa:** **"Exibir outros jogadores"** abre e fecha a lista, com as regras do QSE-07.8. Cada linha mostra o nome e "•••", e o personagem aparece só enquanto alguém segura **aquela linha**, com as mesmas regras de esconder do QSE-07.6. É um por vez porque o celular é de todos: um botão para a lista inteira mostraria também o personagem de quem segura. O de quem está na vez não aparece, como no celular do host quando essa pessoa joga por ele (QSE-07.2).
+- QSE-04.10 **Começo do timer:** na primeira vez, ele espera "Começar" (RF-04.15). Depois, **"Não, passar a vez"**, "Errou" e "Acertou" já deixam o timer da vez seguinte correndo, no passa e repassa e na sala online. Desfazer ou voltar para a tela deixa o timer parado no tempo cheio, à espera de "Começar".
 
 ### QSE-05 — Fim
 - QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (faixa verde "<nome> perdeu! Era <personagem>."), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
@@ -64,6 +65,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - QSE-07.7 **Personagem de quem está na vez:** embaixo do nome dele, a caixa **"Aperte e segure para exibir o personagem"** mostra só o personagem dessa pessoa, com as mesmas regras de esconder do QSE-07.6, e volta escondida quando a vez muda. Ela não aparece no aparelho de quem está na vez, nem no do host quando essa pessoa joga por ele (QSE-07.2).
 - QSE-07.8 **"Exibir outros jogadores"** abre a lista dos demais jogadores da roda, sem repetir quem está na vez; aberta, o botão vira **"Esconder outros jogadores"**. No aparelho do convidado, vem aberta antes de o jogo começar (QSE-07.4). Quando o jogo começa, fica fechada e continua como a pessoa deixar quando a vez muda. Se a conexão com o host cair e voltar, volta a esse estado inicial. No passa e repassa sem sala, a lista funciona igual, mas cada personagem é visto separado (QSE-04.9). Sem outros jogadores na roda, o botão não aparece.
 - QSE-07.9 No aparelho de quem joga em seguida, inclusive no do host, a linha do QSE-04.8 vira **"Você é o próximo"**.
+- QSE-07.10 **Timer nos convidados:** com o timer ligado (QSE-01.4), todos os convidados veem, só para ler, o tempo da vez que está no celular do host, abaixo do nome de quem joga. Ele acompanha começar, pausar, retomar e reiniciar; parado, mostra **"Timer parado"** e, ao zerar, "Tempo esgotado!", sem vibrar.
 
 ## Fluxo de telas
 
@@ -92,6 +94,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-24 (Yuiti). O jogo pode terminar com 3 acertos, e a rodada do terceiro vai até o fim (QSE-05.3).
 - 2026-12-24 (Yuiti). Quem escreve vê os personagens já escolhidos para os outros, sempre à vista, com o próprio escondido e a opção ligada por padrão (QSE-02.3).
 - 2026-12-24 (Yuiti). O tempo do timer por vez é editável, com padrão de 1 min, e "Escritos pelo grupo" e "3 acertarem" vêm marcados (QSE-01.2, QSE-01.4 e QSE-01.5).
+- 2026-12-24 (Yuiti). O convidado também vê o timer da vez, que começa sozinho quando o host passa a vez (QSE-04.10 e QSE-07.10).
 - 2026-12-24 (Yuiti). Na colocação final, "Desfazer" fica no topo, e não no rodapé (QSE-06.2).
 - 2026-12-24 (Yuiti). No passa e repassa, os personagens dos outros também ficam ocultos, como no modo online (QSE-04.9).
 - 2026-12-24 (Yuiti). Na sala online, a lista dos outros jogadores vem aberta no aparelho do convidado antes de o jogo começar (QSE-07.4 e QSE-07.8; issue #358).

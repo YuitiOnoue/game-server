@@ -89,8 +89,11 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
   // Quem está na vez também olha este celular: não há caixa com o personagem dele (QSE-07.7).
   await expect(button(page, 'Aperte e segure para exibir o personagem')).toHaveCount(0);
+  // QSE-04.10: a primeira vez espera "Começar"; passar a vez já começa o tempo da seguinte.
+  await expect(button(page, 'Começar')).toBeVisible();
   await button(page, 'Não, passar a vez').click();
   await vezDe(page, 'Bia');
+  await expect(button(page, 'Pausar')).toBeVisible();
   // A lista continua aberta, agora sem Bia.
   await expect(verCaio).toBeVisible();
   await expect(verBia).toHaveCount(0);
@@ -104,6 +107,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   // Desfazer volta o acerto de Caio (QSE-06.2).
   await undoMove(page, 'Desfazer acerto');
   await vezDe(page, 'Caio');
+  await expect(button(page, 'Começar')).toBeVisible();
   await button(page, 'Acertou').click();
 
   // O jogo fica salvo ao sair e voltar (QSE-06.1).
