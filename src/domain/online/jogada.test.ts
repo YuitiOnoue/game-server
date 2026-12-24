@@ -92,6 +92,29 @@ describe('jogada guardada no convidado (RF-14.9)', () => {
     expect(aoReceberTela(jogada, tela(6))).toBe('largar');
   });
 
+  it('Stop: guarda o "Stop!" e as respostas finais da rodada (STP-05)', () => {
+    const tela = (fase: Record<string, unknown>) =>
+      ler({
+        tela: 'stop',
+        nome: 'Bia',
+        momento: '7:2:A',
+        rodada: 2,
+        rodadas: null,
+        letra: 'A',
+        categorias: ['Nome'],
+        placar: [],
+        fase,
+      });
+    const escrever = tela({ tipo: 'escrever', restanteMs: null, respostas: [''] });
+    expect(momentoDaTela(escrever)).toBe('stop:7:2:A:escrever');
+    expect(momentoDaTela(tela({ tipo: 'entregar', respostas: ['Ana'] }))).toBe(
+      'stop:7:2:A:entregar',
+    );
+    const esperar = tela({ tipo: 'esperar', pergunta: true });
+    expect(momentoDaTela(esperar)).toBeNull();
+    expect(continuaSemHost(esperar)).toBe(true);
+  });
+
   it('reenvia na mesma decisão, larga quando o jogo segue e mantém na espera', () => {
     const jogada = { momento: 'meu-top-5:4:1:guess', dados: {}, em: 0 };
     expect(aoReceberTela(jogada, top5(1, palpite))).toBe('reenviar');

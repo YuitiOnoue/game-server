@@ -159,12 +159,14 @@ export default function NewMatchScreen() {
   );
   const activeTop5 = activeMatches.find((match) => match.state.top5);
   const activeForbidden = activeMatches.find((match) => inRoom(match.state.proibida));
+  const activeStop = activeMatches.find((match) => inRoom(match.state.stop));
   const activeOnlineImpostor =
     activeImpostor && inRoom(activeImpostor.state.config) ? activeImpostor : null;
   const canStartPhrase =
     !activeOnlineImpostor &&
     !activeTop5 &&
     !activeForbidden &&
+    !activeStop &&
     !!phraseRoom &&
     phraseRoom.conexao === 'conectada' &&
     players.length >= MIN_PHRASE_PLAYERS &&
@@ -345,6 +347,7 @@ export default function NewMatchScreen() {
         activeOnlineImpostor ||
         activeTop5 ||
         activeForbidden ||
+        activeStop ||
         current.conexao !== 'conectada' ||
         roster.some(
           ({ id }) => id !== current.hostId && situacao(current.lobby, id) !== 'conectado',
@@ -397,12 +400,14 @@ export default function NewMatchScreen() {
           ? { name: 'Meu top 5', open: () => continueExisting(activeTop5.id) }
           : activeForbidden && presetId !== FORBIDDEN_WORD
             ? { name: 'Palavra proibida', open: () => continueExisting(activeForbidden.id) }
-            : // RF-07.8, PRO-06.8: estes jogos cedem a sala ao Quem sou eu?.
-              (presetId === SECRET_ROLES || presetId === FORBIDDEN_WORD) &&
-                inRoom(activeQse?.state) &&
-                activeQse?.state.phase !== 'fim'
-              ? { name: 'Quem sou eu?', open: openQse }
-              : null;
+            : activeStop && presetId !== STOP
+              ? { name: 'Stop', open: () => continueExisting(activeStop.id) }
+              : // RF-07.8, PRO-06.8, STP-05.8: estes jogos cedem a sala ao Quem sou eu?.
+                (presetId === SECRET_ROLES || presetId === FORBIDDEN_WORD || presetId === STOP) &&
+                  inRoom(activeQse?.state) &&
+                  activeQse?.state.phase !== 'fim'
+                ? { name: 'Quem sou eu?', open: openQse }
+                : null;
   const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && !!rolesActive);
 
   /** Partida em andamento do jogo pronto escolhido: continua em vez de começar outra. */
@@ -424,7 +429,7 @@ export default function NewMatchScreen() {
     router.replace({ pathname: '/sessao/[id]/funcoes', params: { id: String(sessionId) } });
 
   // RF-14.16: cada tela só começa partidas do próprio modo. A do outro modo tem que acabar antes.
-  const runningForbidden = running?.state.proibida;
+  const runningGame = running?.state.proibida ?? running?.state.stop;
   const otherMode =
     isQse && activeQse && inRoom(activeQse.state) !== online
       ? { name: 'Quem sou eu?', open: openQse }
@@ -432,7 +437,7 @@ export default function NewMatchScreen() {
         ? { name: 'Impostor', open: () => openImpostorGame(sessionId, activeImpostor.id) }
         : presetId === SECRET_ROLES && rolesActive && inRoom(rolesActive) !== online
           ? { name: 'Funções secretas', open: openRoles }
-          : running && runningForbidden && inRoom(runningForbidden) !== online
+          : running && runningGame && inRoom(runningGame) !== online
             ? { name: running.gameName, open: () => continueExisting(running.id) }
             : null;
   const roomAction = useRoomAction(sessionId, online);
@@ -560,7 +565,11 @@ export default function NewMatchScreen() {
             </SetupFooter>
           </>
         ) : presetId === STOP ? (
-          <StopSetup sessionId={sessionId} onStarted={openMatch('/sessao/[id]/stop')} />
+          <StopSetup
+            sessionId={sessionId}
+            oneDevice={!online}
+            onStarted={openMatch('/sessao/[id]/stop')}
+          />
         ) : presetId === FORBIDDEN_WORD ? (
           <ForbiddenSetup
             sessionId={sessionId}

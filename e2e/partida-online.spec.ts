@@ -30,6 +30,7 @@ test('RF-14.16: a Partida online só começa com a sala aberta e um convidado co
     'Local secreto',
     'Impostor',
     'Quem sou eu?',
+    'Stop',
     'Palavra proibida',
     'Funções secretas',
     'Adivinhe a frase',

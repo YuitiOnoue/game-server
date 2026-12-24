@@ -10,7 +10,7 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 - FRA-01.1 O jogo fica na **Partida online** (RF-10.14) e só começa com a sala da sessão aberta.
 - FRA-01.2 São necessários pelo menos três jogadores, todos conectados, incluindo o host. A vez segue a ordem dos jogadores na sessão. Quem entra depois só joga na próxima partida.
 - FRA-01.3 A partida é salva no host a cada jogada. Se o host recarregar ou um convidado cair, a mesma sala recupera a vez e a fase que estiverem em andamento (RF-14.9). Se um jogador cair ou sair da sala, a escrita e a votação esperam ele voltar com o mesmo nome. Se ele não voltar, o host encerra pelo ícone **Encerrar**, no topo.
-- FRA-01.4 **Um jogo online por vez:** com Adivinhe a frase, um Impostor online, o [Meu top 5](meu-top-5.md) ou uma [Palavra proibida](palavra-proibida.md) online em andamento, a Partida online não começa outro jogo e oferece continuar o que está na sala. Um jogo começado pela Partida offline não conta (RF-14.16). Assim cada convidado vê só um jogo.
+- FRA-01.4 **Um jogo online por vez:** com Adivinhe a frase, um Impostor online, o [Meu top 5](meu-top-5.md), um [Stop](stop.md) online ou uma [Palavra proibida](palavra-proibida.md) online em andamento, a Partida online não começa outro jogo e oferece continuar o que está na sala. Um jogo começado pela Partida offline não conta (RF-14.16). Assim cada convidado vê só um jogo.
 
 ## FRA-02 — Escrever e votar
 

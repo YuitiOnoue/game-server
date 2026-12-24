@@ -79,8 +79,13 @@ const stopGame = shape({
       leftMs: nullable(num),
       category: int,
       marks: array(record(oneOf(...STOP_MARKS))),
+      answers: optional(record(strings)),
+      pending: optional(array(int)),
+      stoppedBy: optional(nullable(int)),
+      endsAt: optional(nullable(num)),
     }),
   ),
+  oneDevice: optional(bool),
 });
 
 const top5Order: Check = (value) => Array.isArray(value) && isTop5Order(value);
