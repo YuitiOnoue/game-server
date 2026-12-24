@@ -12,6 +12,7 @@ import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { useProibidaOnline } from '@/hooks/use-proibida-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
+import { useFuncoesOnline } from '@/hooks/use-funcoes-online';
 import { useQseOnline } from '@/hooks/use-qse-online';
 import { registerWebApp } from '@/hooks/use-web-app';
 
@@ -64,6 +65,7 @@ export default function RootLayout() {
 function HostNavigation() {
   const db = useDatabase();
   useQseOnline(db);
+  useFuncoesOnline(db);
   usePhraseGameOnline(db);
   useImpostorOnline(db);
   useTop5Online(db);
@@ -128,7 +130,15 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />
         <Stack.Screen name="s/index" options={{ title: 'Entrar na sala' }} />
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
-        <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
+        <Stack.Screen
+          name="sessao/[id]/partida-nova"
+          options={({ route }) => ({
+            title:
+              (route.params as { modo?: string } | undefined)?.modo === 'online'
+                ? 'Partida online'
+                : 'Partida offline',
+          })}
+        />
         <Stack.Screen name="sessao/[id]/adivinhe-a-frase" options={{ title: 'Adivinhe a frase' }} />
         <Stack.Screen
           name="sessao/[id]/adivinhe-a-frase-perolas"

@@ -72,6 +72,19 @@ export const PlayerColors = {
   },
 } as const;
 
+/** Imagem de resultado para compartilhar: as mesmas cores em qualquer tema do aparelho. */
+export const ResultImageColors = {
+  background: '#0B1D33',
+  text: '#ffffff',
+  textSecondary: '#C4D3E4',
+  game: '#8EC5FA',
+  line: '#24405F',
+  highlight: '#0F3B3A',
+  highlightLabel: '#C3F0D2',
+  highlightValue: '#3DD68C',
+  icon: '#1A73D9',
+} as const;
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({

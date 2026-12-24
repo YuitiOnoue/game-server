@@ -1,4 +1,10 @@
-import { aoReceberTela, doMomento, lerJogadaGuardada, momentoDaTela } from './jogada';
+import {
+  aoReceberTela,
+  continuaSemHost,
+  doMomento,
+  lerJogadaGuardada,
+  momentoDaTela,
+} from './jogada';
 import { lerTelaConvidado } from './lobby';
 
 const ler = (dados: object) => lerTelaConvidado(JSON.parse(JSON.stringify(dados)))!;
@@ -50,6 +56,19 @@ describe('jogada guardada no convidado (RF-14.9)', () => {
     expect(momentoDaTela(ler({ ...escrever, momento: 'palavras:1', tentativa: 1 }))).not.toBe(
       pedida,
     );
+  });
+
+  it('Funções secretas: guarda o "já vi" da distribuição, só até o host saber (RF-07.8)', () => {
+    const tela = (visto: boolean) =>
+      ler({
+        tela: 'funcoes-secretas',
+        nome: 'Bia',
+        distribuicao: 3,
+        fase: { tipo: 'ver', funcao: 'Vidente', visto, prontos: false },
+      });
+    expect(momentoDaTela(tela(false))).toBe('funcoes-secretas:3');
+    expect(momentoDaTela(tela(true))).toBeNull();
+    expect(continuaSemHost(tela(true))).toBe(true);
   });
 
   it('reenvia na mesma decisão, larga quando o jogo segue e mantém na espera', () => {

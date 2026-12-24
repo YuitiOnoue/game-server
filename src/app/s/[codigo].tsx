@@ -21,6 +21,7 @@ import { SharedScore } from '@/components/online/shared-score';
 import { EditarNome } from '@/components/online/editar-nome';
 import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
+import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
 import { ProibidaEscrever, ProibidaTurn } from '@/components/online/proibida-turn';
 import { QseConvidado } from '@/components/online/qse-convidado';
 import { ThemedText } from '@/components/themed-text';
@@ -274,6 +275,11 @@ function Tela({
         tela={tela}
         enviar={(palavras) => sala.jogar({ ...mensagemPalavras(palavras), momento })}
       />
+    );
+  }
+  if (tela.tela === 'funcoes-secretas') {
+    return (
+      <FuncoesConvidado key={tela.distribuicao} tela={tela} enviar={(dados) => sala.jogar(dados)} />
     );
   }
   if (tela.tela === 'partida-compartilhada') return <SharedScore view={tela} />;

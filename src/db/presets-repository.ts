@@ -19,7 +19,7 @@ export type Preset = {
   id: number;
   name: string;
   config: PresetConfig;
-  /** Escondido da escolha em "Nova partida" (RF-10.8). */
+  /** Escondido da escolha ao começar uma partida (RF-10.8). */
   hidden: boolean;
 };
 
@@ -100,7 +100,7 @@ export function setGameHidden(db: Database, game: BuiltInGame, hidden: boolean) 
   setSetting(db, 'hidden_game_' + game, hidden ? '1' : '0');
 }
 
-/** Mostra ou esconde o preset na escolha de "Nova partida" (RF-10.8). */
+/** Mostra ou esconde o preset na escolha da Partida offline (RF-10.8). */
 export function setPresetHidden(db: Database, id: number, hidden: boolean): void {
   db.update(presets).set({ hidden }).where(eq(presets.id, id)).run();
 }

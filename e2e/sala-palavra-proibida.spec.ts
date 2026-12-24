@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, OFFLINE, ONLINE, openHome, openMenuTab, visibleText } from './helpers';
 import { swipe } from './swipe';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
@@ -25,7 +25,12 @@ async function join(
 }
 
 /** Ana abre a sala e sorteia sempre os mesmos times: Ana e Bia contra Caio e Duda. */
-async function openGame(page: Page, newContext: NewContext, baseURL: string | undefined) {
+async function openGame(
+  page: Page,
+  newContext: NewContext,
+  baseURL: string | undefined,
+  mode = ONLINE,
+) {
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Duda']);
   await openMenuTab(page, 'Sessão');
@@ -38,8 +43,9 @@ async function openGame(page: Page, newContext: NewContext, baseURL: string | un
   );
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Palavra proibida').click();
-  // O menu também tem "Sortear times": espera a tela do jogo.
+  await button(page, mode).click();
+  await page.getByRole('radio', { name: 'Palavra proibida', exact: true }).click();
+  // O menu também tem "Sortear times": espera a configuração do jogo.
   await expect(button(page, 'Começar Palavra proibida')).toBeDisabled();
   await button(page, 'Sortear times').click();
   await page.evaluate(() => {
@@ -204,4 +210,30 @@ test('PRO-06.7: cada um escreve as palavras do grupo no próprio celular', async
   await expect(bia.getByText(/^Palavras enviadas/)).toBeVisible();
   await button(page, 'Cancelar rodada de palavras').click();
   await expect(bia.getByText(/^Acabaram as palavras para o Time 1/)).toBeVisible();
+});
+
+test('RF-14.16: pela Partida offline, o jogo fica só no celular do host', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bia } = await openGame(page, newContext, baseURL, OFFLINE);
+  await button(page, 'Começar Palavra proibida').click();
+  await swipe(page);
+  await button(page, 'Acertou').click();
+  await button(page, 'Pausar').click();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+
+  // PRO-05.1: "Jogar de novo" continua no mesmo modo.
+  await button(page, 'Encerrar').click();
+  await page
+    .getByRole('alert', { name: 'Encerrar partida?' })
+    .getByRole('button', { name: 'Encerrar', exact: true })
+    .click();
+  await button(page, 'Jogar de novo').click();
+  await button(page, 'Começar Palavra proibida').click();
+  await swipe(page);
+  await expect(word(page)).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 });

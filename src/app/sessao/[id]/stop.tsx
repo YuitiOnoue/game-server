@@ -2,22 +2,19 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
-import { FieldLabel } from '@/components/field-label';
 import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
-import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
-import { Stepper } from '@/components/stepper';
-import { TextField } from '@/components/text-field';
+import { SetupScreen } from '@/components/setup-screen';
+import { StopSetup } from '@/components/stop-setup';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { UndoDialog } from '@/components/undo-dialog';
@@ -30,28 +27,17 @@ import {
   closeLetterRound,
   drawLetter,
   goToCategory,
-  lastStopConfig,
   markAnswer,
   saveLetterTime,
   startScoring,
-  startStop,
 } from '@/db/stop-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { competitorLabel, joinNames, type MatchState, undoLabel } from '@/domain/match';
 import { matchPlacement, ordinal } from '@/domain/placement';
 import { currentRoundNumber, totals } from '@/domain/scoring';
 import {
-  addStopCategory,
-  DEFAULT_STOP_CONFIG,
-  HARD_LETTERS,
   isFinalStopRound,
-  MAX_STOP_CATEGORY_LENGTH,
-  MAX_STOP_ROUNDS,
-  MIN_STOP_PLAYERS,
-  STOP_CATEGORIES,
   STOP_MARKS,
-  STOP_ROUND_OPTIONS,
-  stopCategoryErrorMessage,
   stopPlayers,
   stopRoundPoints,
   type StopGame,
@@ -65,13 +51,6 @@ import { useTheme } from '@/hooks/use-theme';
 /** STP-02.4: a mesa toda precisa perceber o fim do tempo. */
 const ROUND_ALERT = { vibrate: true, sound: true };
 
-const ROUND_LABELS: Record<string, string> = {
-  null: 'Sem timer',
-  60: '1 min',
-  120: '2 min',
-  180: '3 min',
-};
-
 const pointsText = (points: number) => `${points} ${points === 1 ? 'ponto' : 'pontos'}`;
 
 /** Stop (docs/requisitos/jogos/stop.md): configurar, sortear a letra, escrever e conferir. */
@@ -84,162 +63,14 @@ export default function StopScreen() {
       {matchId ? (
         <Partida key={matchId} sessionId={sessionId} matchId={Number(matchId)} />
       ) : (
-        <Configurar sessionId={sessionId} />
+        <SetupScreen>
+          <StopSetup
+            sessionId={sessionId}
+            onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}
+          />
+        </SetupScreen>
       )}
     </ThemedView>
-  );
-}
-
-/** STP-01: categorias, tempo, rodadas e letras. */
-function Configurar({ sessionId }: { sessionId: number }) {
-  const db = useDatabase();
-  const theme = useTheme();
-  const players = useDbQuery(
-    () => sessionPlayersQuery(db, sessionId).all(),
-    [playersTable],
-    sessionId,
-  );
-  const [config, setConfig] = useState(() => lastStopConfig(db, sessionId) ?? DEFAULT_STOP_CONFIG);
-  // Sugeridas mais as do grupo, na ordem em que apareceram; desmarcar não tira da tela.
-  const [options, setOptions] = useState<string[]>(() => [
-    ...new Set([...STOP_CATEGORIES, ...config.categories]),
-  ]);
-  const [nova, setNova] = useState('');
-  const [erroCategoria, setErroCategoria] = useState<string>();
-  const [erro, setErro] = useState<string>();
-  const enough = players.length >= MIN_STOP_PLAYERS;
-
-  const marcar = (category: string, checked: boolean) => {
-    if (!checked) {
-      setErroCategoria(undefined);
-      setConfig({ ...config, categories: config.categories.filter((c) => c !== category) });
-      return;
-    }
-    const result = addStopCategory(config.categories, category);
-    setErroCategoria(result.ok ? undefined : stopCategoryErrorMessage[result.error]);
-    if (result.ok) setConfig({ ...config, categories: result.categories });
-  };
-  const adicionar = () => {
-    // Digitar uma sugerida desmarcada só a marca, sem criar outra igual.
-    const existing = options.find((o) => !addStopCategory([o], nova).ok);
-    if (nova.trim() && existing && !config.categories.includes(existing)) {
-      marcar(existing, true);
-      setNova('');
-      return;
-    }
-    const result = addStopCategory(config.categories, nova);
-    setErroCategoria(result.ok ? undefined : stopCategoryErrorMessage[result.error]);
-    if (!result.ok) return;
-    setConfig({ ...config, categories: result.categories });
-    setOptions([...options, result.categories[result.categories.length - 1]]);
-    setNova('');
-  };
-  const comecar = () => {
-    const matchId = startStop(
-      db,
-      sessionId,
-      players.map((p) => p.id),
-      config,
-    );
-    if (matchId === null) {
-      setErro('Já há uma partida de Stop em andamento. Continue pelo menu.');
-    } else {
-      router.setParams({ matchId: String(matchId) });
-    }
-  };
-
-  return (
-    <KeyboardAvoidingScreen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ThemedText>
-          O app sorteia uma letra e cada um escreve no papel uma palavra por categoria. Quem termina
-          primeiro grita Stop!
-        </ThemedText>
-        {!enough && <Notice text={`O Stop precisa de pelo menos ${MIN_STOP_PLAYERS} jogadores.`} />}
-
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <FieldLabel>Categorias</FieldLabel>
-          {options.map((category) => (
-            <CheckboxRow
-              key={category}
-              label={category}
-              checked={config.categories.includes(category)}
-              onChange={(checked) => marcar(category, checked)}
-            />
-          ))}
-          <TextField
-            accessibilityLabel="Nova categoria"
-            placeholder="Outra categoria"
-            value={nova}
-            onChangeText={(text) => {
-              setNova(text);
-              setErroCategoria(undefined);
-            }}
-            maxLength={MAX_STOP_CATEGORY_LENGTH}
-            onSubmitEditing={adicionar}
-          />
-          {erroCategoria && (
-            <ThemedText type="small" accessibilityRole="alert" themeColor="danger">
-              {erroCategoria}
-            </ThemedText>
-          )}
-          <PrimaryButton
-            label="Adicionar categoria"
-            icon={ACTION_ICONS.criar}
-            variant="secondary"
-            size="medium"
-            disabled={!nova.trim()}
-            onPress={adicionar}
-          />
-        </View>
-
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <SegmentedControl<string>
-            label="Tempo da rodada"
-            accessibilityLabel="Tempo da rodada"
-            wrap
-            options={STOP_ROUND_OPTIONS.map((s) => ({
-              value: String(s),
-              label: ROUND_LABELS[String(s)],
-            }))}
-            value={String(config.seconds)}
-            onChange={(value) =>
-              setConfig({
-                ...config,
-                seconds: STOP_ROUND_OPTIONS.find((s) => String(s) === value) ?? null,
-              })
-            }
-          />
-          <FieldLabel>Rodadas</FieldLabel>
-          <Stepper
-            label="rodadas"
-            value={config.rounds}
-            min={1}
-            max={MAX_STOP_ROUNDS}
-            onChange={(rounds) => setConfig({ ...config, rounds })}
-          />
-          <CheckboxRow
-            label={`Incluir letras difíceis (${joinNames(HARD_LETTERS)})`}
-            checked={config.hardLetters}
-            onChange={(hardLetters) => setConfig({ ...config, hardLetters })}
-          />
-        </View>
-
-        {erro && (
-          <ThemedText accessibilityRole="alert" themeColor="danger">
-            {erro}
-          </ThemedText>
-        )}
-      </ScrollView>
-      <ScreenFooter>
-        <PrimaryButton
-          label="Começar Stop"
-          icon={ACTION_ICONS.comecar}
-          disabled={!enough || config.categories.length === 0}
-          onPress={comecar}
-        />
-      </ScreenFooter>
-    </KeyboardAvoidingScreen>
   );
 }
 

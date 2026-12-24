@@ -17,9 +17,11 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
    * Todo botão tem cor, para não se confundir com texto ou aviso (RNF-06):
    * `primary` azul cheio, `secondary` azul claro, `danger` vermelho claro para
    * ações que encerram ou apagam algo, `warning` âmbar claro para ações que zeram
-   * algo que dá para refazer (RNF-11).
+   * algo que dá para refazer ou passam a vez sem ponto (RNF-11).
    */
   variant?: 'primary' | 'secondary' | 'danger' | 'warning';
+  /** Linha curta embaixo do texto, lida junto com ele pelo leitor de tela. */
+  detail?: string;
   /** `medium` para botões ao lado de campos de texto. */
   size?: 'large' | 'medium';
   /**
@@ -34,6 +36,7 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
 /** Botão grande, pensado para uso em mesa (RNF-06). */
 export function PrimaryButton({
   label,
+  detail,
   markerColor,
   variant = 'primary',
   size = 'large',
@@ -54,6 +57,7 @@ export function PrimaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={detail && `${label}. ${detail}`}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       style={(state) => [
@@ -84,17 +88,24 @@ export function PrimaryButton({
           />
         )}
         {markerColor && <PlayerColorMark dot color={markerColor} outline={colors.fg} />}
-        <ThemedText
-          type="subtitle"
-          style={[
-            styles.label,
-            size === 'medium' && styles.labelMedium,
-            icon && styles.labelWithIcon,
-            iconPosition === 'top' && styles.labelCenter,
-            { color: colors.fg },
-          ]}>
-          {label}
-        </ThemedText>
+        <View style={styles.texts}>
+          <ThemedText
+            type="subtitle"
+            style={[
+              styles.label,
+              size === 'medium' && styles.labelMedium,
+              icon && styles.labelWithIcon,
+              iconPosition === 'top' && styles.labelCenter,
+              { color: colors.fg },
+            ]}>
+            {label}
+          </ThemedText>
+          {detail && (
+            <ThemedText type="small" style={{ color: colors.fg }}>
+              {detail}
+            </ThemedText>
+          )}
+        </View>
       </View>
     </Pressable>
   );
@@ -135,6 +146,9 @@ const styles = StyleSheet.create({
   column: {
     flexDirection: 'column',
     gap: Spacing.half,
+  },
+  texts: {
+    flexShrink: 1,
   },
   labelCenter: {
     textAlign: 'center',

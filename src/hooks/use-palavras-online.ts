@@ -21,7 +21,7 @@ export function usePalavrasOnline(
   telaDe: (jogador: PlayerId) => TelaImpostor | TelaProibidaEscrever | null,
   aoReceber: (jogador: PlayerId, dados: unknown) => void,
   opcoes: {
-    /** Falso com a sala em outro jogo (FRA-01.4): a tela segue só neste celular. */
+    /** Falso na Partida offline (RF-14.16) ou com a sala em outro jogo (FRA-01.4): todos escrevem neste celular. */
     usarSala?: boolean;
     /** Passa na frente da partida que pediu as palavras (PRO-01.8). */
     prioritario?: boolean;

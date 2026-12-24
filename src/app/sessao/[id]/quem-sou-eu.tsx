@@ -11,6 +11,7 @@ import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
+import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import {
   PERSONAGEM_OCULTO,
@@ -55,11 +56,16 @@ import {
   qseUndoLabel,
   revealing,
   writingPair,
+  writtenCharacters,
   type QseFinish,
   type QsePlacement,
   type QseState,
 } from '@/domain/quem-sou-eu';
-import { escondidosNoHost, todosNoProprioAparelho } from '@/domain/online/quem-sou-eu';
+import {
+  escondidosNaEspera,
+  escondidosNoHost,
+  todosNoProprioAparelho,
+} from '@/domain/online/quem-sou-eu';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useQseSala, type QseSala } from '@/hooks/use-qse-online';
 import { useTheme } from '@/hooks/use-theme';
@@ -80,10 +86,13 @@ export default function QuemSouEuScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
-  const sala = useQseSala(sessionId);
-  /** Opção do jogo que acabou, para o "Jogar de novo" (QSE-05.2). */
-  const [lastFinish, setLastFinish] = useState<QseFinish>();
+  /** Opções do jogo que acabou, para o "Jogar de novo" (QSE-05.2). */
+  const [last, setLast] = useState<{ lastFinish?: QseFinish; oneDevice: boolean }>({
+    oneDevice: false,
+  });
   const game = useDbQuery(() => qseGameQuery(db, sessionId).get() ?? null, [qseGames], sessionId);
+
+  const sala = useQseSala(sessionId, !!game?.state.oneDevice);
 
   return (
     <ThemedView style={styles.container}>
@@ -91,7 +100,7 @@ export default function QuemSouEuScreen() {
       {/* A tela fica ligada durante o jogo (RNF-07). */}
       {game && <KeepAwake />}
       {!game ? (
-        <Configurar sessionId={sessionId} lastFinish={lastFinish} />
+        <Configurar sessionId={sessionId} last={last} />
       ) : game.state.phase === 'escrever' ? (
         <Escrever
           sessionId={sessionId}
@@ -124,7 +133,7 @@ export default function QuemSouEuScreen() {
           colors={colors}
           previous={game.previous}
           onRepeat={() => {
-            setLastFinish(game.state.finish);
+            setLast({ lastFinish: game.state.finish, oneDevice: !!game.state.oneDevice });
             endQse(db, sessionId);
           }}
         />
@@ -133,9 +142,15 @@ export default function QuemSouEuScreen() {
   );
 }
 
-/** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Nova partida. */
-function Configurar({ sessionId, lastFinish }: { sessionId: number; lastFinish?: QseFinish }) {
-  const setup = useQseSetup(sessionId, lastFinish);
+/** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Partida offline. */
+function Configurar({
+  sessionId,
+  last,
+}: {
+  sessionId: number;
+  last: { lastFinish?: QseFinish; oneDevice: boolean };
+}) {
+  const setup = useQseSetup(sessionId, last);
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
@@ -197,6 +212,8 @@ function Topo({ sessionId, state, previous }: Pick<FaseProps, 'sessionId' | 'sta
  */
 function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const [abertoPara, setAbertoPara] = useState<number | null>(null);
+  /** O último que salvou neste celular: ainda pode estar com ele na mão na tela de espera. */
+  const [ultimoAqui, setUltimoAqui] = useState<number | null>(null);
   /** "Escrever neste celular": o host não espera mais os aparelhos. */
   const [aqui, setAqui] = useState(false);
   const vinculados = sala?.vinculados ?? [];
@@ -220,8 +237,15 @@ function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
           progress={`${total - faltam.length} de ${total} já escreveram`}
           waitingFor={faltam.map((p) => ({ name: p.name, color: colors[p.id] }))}
           onUseThisPhone={() => setAqui(true)}
-          useThisPhoneLabel="Escrever neste celular"
-        />
+          useThisPhoneLabel="Escrever neste celular">
+          {sala && (
+            <Escolhidos
+              state={state}
+              colors={colors}
+              escondidos={escondidosNaEspera(state, sala.hostId, vinculados, ultimoAqui)}
+            />
+          )}
+        </RemoteWait>
       </>
     );
   }
@@ -237,7 +261,28 @@ function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
       temAparelho={vinculados.includes(quem.id)}
       aberto={abertoPara === quem.id}
       onAberto={(aberto) => setAbertoPara(aberto ? quem.id : null)}
+      onSalvar={() => setUltimoAqui(quem.id)}
     />
+  );
+}
+
+/** QSE-02.3: os já escolhidos, sem os de `escondidos`. Nada com a opção desligada. */
+function Escolhidos({
+  state,
+  colors,
+  escondidos,
+}: Pick<FaseProps, 'state' | 'colors'> & { escondidos: readonly number[] }) {
+  const linhas = writtenCharacters(state, escondidos);
+  return (
+    linhas && (
+      <QseWrittenList
+        rows={linhas.map(({ player, character }) => ({
+          ...player,
+          color: colors[player.id],
+          character,
+        }))}
+      />
+    )
   );
 }
 
@@ -251,6 +296,7 @@ function EscreverAqui({
   temAparelho,
   aberto,
   onAberto,
+  onSalvar,
 }: Pick<FaseProps, 'sessionId' | 'state' | 'colors'> & {
   writerId: number;
   topo: ReactNode;
@@ -258,6 +304,7 @@ function EscreverAqui({
   temAparelho: boolean;
   aberto: boolean;
   onAberto: (aberto: boolean) => void;
+  onSalvar: () => void;
 }) {
   const db = useDatabase();
   const [texto, setTexto] = useState('');
@@ -265,7 +312,9 @@ function EscreverAqui({
   if (!pair) return null;
 
   const salvar = () => {
-    if (texto.trim()) writeQseCharacter(db, sessionId, writerId, texto);
+    if (!texto.trim()) return;
+    onSalvar();
+    writeQseCharacter(db, sessionId, writerId, texto);
   };
   return (
     <SecretEntry
@@ -277,7 +326,7 @@ function EscreverAqui({
         fallback: temAparelho,
         name: pair.writer.name,
         color: colors[pair.writer.id],
-        note: `Escreva o personagem de ${pair.target.name}. ${pair.target.name}, não olhe!`,
+        note: `Escolha quem ${pair.target.name} vai ser. ${pair.target.name}, não olhe!`,
       }}
       footer={
         <PrimaryButton
@@ -293,11 +342,11 @@ function EscreverAqui({
       <View style={styles.nameRow}>
         <PlayerColorMark color={colors[pair.target.id]} />
         <ThemedText type="subtitle" style={styles.shrink}>
-          Personagem de {pair.target.name}
+          {qseFieldLabel(pair.target.name)}
         </ThemedText>
       </View>
       <TextField
-        accessibilityLabel={`Personagem de ${pair.target.name}`}
+        accessibilityLabel={qseFieldLabel(pair.target.name)}
         placeholder="Ex.: Batman"
         value={texto}
         onChangeText={setTexto}
@@ -307,8 +356,9 @@ function EscreverAqui({
         onSubmitEditing={salvar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Escolha alguém que o grupo todo conhece.
+        {QSE_FIELD_HELP}
       </ThemedText>
+      <Escolhidos state={state} colors={colors} escondidos={[pair.writer.id]} />
     </SecretEntry>
   );
 }

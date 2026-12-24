@@ -170,6 +170,15 @@ function seed(db: AppDatabase): number {
       ],
     })
     .run();
+  db.insert(schema.qseResults)
+    .values({
+      sessionId,
+      placement: [
+        { playerId: ana, name: 'Ana', character: 'Saci', position: 1 },
+        { playerId: bia, name: 'Bia', character: 'Shrek', position: 2 },
+      ],
+    })
+    .run();
   return sessionId;
 }
 
@@ -215,7 +224,7 @@ describe('sessão que muda de aparelho (RF-14.15)', () => {
       JSON.parse(JSON.stringify(loadHistory(db, id)), (key, value) =>
         ['id', 'sessionId', 'pearlsId', 'key', 'participantIds'].includes(key) ? undefined : value,
       );
-    expect(history(target, sessionId)).toHaveLength(4);
+    expect(history(target, sessionId)).toHaveLength(5);
     expect(history(target, sessionId)).toEqual(history(source, oldId));
     const ana = playerId(oldPlayers[0].id);
     expect(loadHistory(target, sessionId).every((e) => e.participantIds?.includes(ana))).toBe(true);

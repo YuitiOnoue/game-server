@@ -6,6 +6,7 @@ import { useWordCategories } from '@/components/category-picker';
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
+import { SetupFooter } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import {
@@ -44,7 +45,7 @@ import { ImpostorConfigFields } from './config-fields';
 import { openImpostorGame } from './navigation';
 
 /**
- * Configuração do Impostor (IMP-01) dentro da Nova partida (IMP-01.8), com o botão que começa
+ * Configuração do Impostor (IMP-01) dentro da Partida offline ou online (IMP-01.8), com o botão que começa
  * a partida. Vem preenchida com a última usada (IMP-01.9), ou com a de um preset do Impostor
  * (RF-10.9), que vale só para esta partida e não troca a última usada.
  */
@@ -54,8 +55,11 @@ export function ImpostorSetup({
   startLabel = 'Começar Impostor',
   onSaveToPreset,
   notice,
+  oneDevice,
 }: {
   sessionId: number;
+  /** Partida offline: fica só neste celular, mesmo com a sala aberta (RF-14.16). */
+  oneDevice: boolean;
   preset?: ImpostorPresetConfig;
   startLabel?: string;
   /** RF-10.11: "Salvar no preset", que só aparece se a configuração mudou. */
@@ -101,8 +105,13 @@ export function ImpostorSetup({
     `${sessionId}|${category ?? ''}|${requireHint}`,
   );
 
+  const offline = oneDevice ? { offline: '1' } : {};
   const proceed = () => {
-    const chosen = { ...config, dictionaryCategory: category };
+    const chosen: ImpostorConfig = {
+      ...config,
+      dictionaryCategory: category,
+      oneDevice: oneDevice || undefined,
+    };
     if (preset) saveNextImpostorConfig(db, sessionId, chosen);
     else saveImpostorConfig(db, sessionId, chosen);
     const params = { id: String(sessionId) };
@@ -127,7 +136,7 @@ export function ImpostorSetup({
     if (remaining === 0) {
       router.push({
         pathname: '/sessao/[id]/impostor-palavras',
-        params: { ...params, iniciar: '1' },
+        params: { ...params, ...offline, iniciar: '1' },
       });
       return;
     }
@@ -192,7 +201,7 @@ export function ImpostorSetup({
                 onPress={() =>
                   router.push({
                     pathname: '/sessao/[id]/impostor-palavras',
-                    params: { id: String(sessionId) },
+                    params: { id: String(sessionId), ...offline },
                   })
                 }
               />
@@ -217,12 +226,14 @@ export function ImpostorSetup({
         />
       )}
 
-      <PrimaryButton
-        label={startLabel}
-        icon="incognito"
-        disabled={!!error || (config.wordSource === 'dictionary' && categories.length === 0)}
-        onPress={proceed}
-      />
+      <SetupFooter>
+        <PrimaryButton
+          label={startLabel}
+          icon="incognito"
+          disabled={!!error || (config.wordSource === 'dictionary' && categories.length === 0)}
+          onPress={proceed}
+        />
+      </SetupFooter>
     </>
   );
 }

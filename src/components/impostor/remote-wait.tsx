@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { InlinePlayerNames } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
@@ -33,7 +33,7 @@ export function RemoteWait({
   children,
 }: RemoteWaitProps) {
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <ActivityIndicator size="large" />
       <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
         {title}
@@ -55,13 +55,13 @@ export function RemoteWait({
         />
         {children}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     width: '100%',
     maxWidth: MaxContentWidth,
     alignSelf: 'center',

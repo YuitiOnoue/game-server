@@ -89,6 +89,7 @@ export const TRANSFER_TABLES: readonly SQLiteTable[] = [
   schema.characterDrawSettings,
   schema.characterDraws,
   schema.phraseResults,
+  schema.qseResults,
   schema.roleGames,
 ];
 
@@ -307,6 +308,10 @@ export function importSession(
       pearls: remap.mapPearls(r.pearls, player),
     }));
 
+    insert(schema.qseResults, (r) => ({
+      ...own,
+      placement: remap.mapPlayerRows(r.placement, player),
+    }));
     insert(schema.roleGames, () => ({ sessionId }));
 
     for (const { id, name } of of(schema.players)) {

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
@@ -58,7 +58,7 @@ test.describe('Dicionário (RF-08)', () => {
 
     await openMenuTab(page, 'Jogar');
     // IMP-01.8: o Impostor é configurado na Nova partida.
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
     await page.getByRole('radio', { name: 'Dicionário' }).click();
     await expect(page.getByRole('radio', { name: 'Todas (aleatório)' })).toBeChecked();

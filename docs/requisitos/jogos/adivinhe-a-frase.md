@@ -7,10 +7,10 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 ## FRA-01 — Começar ou continuar
 
-- FRA-01.1 **Nova partida** oferece o jogo somente enquanto a sala da sessão estiver aberta.
+- FRA-01.1 O jogo fica na **Partida online** (RF-10.14) e só começa com a sala da sessão aberta.
 - FRA-01.2 São necessários pelo menos três jogadores, todos conectados, incluindo o host. A vez segue a ordem dos jogadores na sessão. Quem entra depois só joga na próxima partida.
 - FRA-01.3 A partida é salva no host a cada jogada. Se o host recarregar ou um convidado cair, a mesma sala recupera a vez e a fase que estiverem em andamento (RF-14.9). Se um jogador cair ou sair da sala, a escrita e a votação esperam ele voltar com o mesmo nome. Se ele não voltar, o host encerra pelo ícone **Encerrar**, no topo.
-- FRA-01.4 **Um jogo online por vez:** com Adivinhe a frase em andamento na sala, a Nova partida não começa o Impostor nem um preset dele e oferece **Continuar Adivinhe a frase**. Com um Impostor em andamento, Adivinhe a frase não começa. O mesmo vale para o [Meu top 5](meu-top-5.md) (TOP-01.4). Assim cada convidado vê só um jogo.
+- FRA-01.4 **Um jogo online por vez:** com Adivinhe a frase, um Impostor online, o [Meu top 5](meu-top-5.md) ou uma [Palavra proibida](palavra-proibida.md) online em andamento, a Partida online não começa outro jogo e oferece continuar o que está na sala. Um jogo começado pela Partida offline não conta (RF-14.16). Assim cada convidado vê só um jogo.
 
 ## FRA-02 — Escrever e votar
 
@@ -33,13 +33,15 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 - FRA-05.1 Ao encerrar, a tela **"Pérolas da partida"** aparece no host e em todos os convidados. Ela lista cada frase que saiu, na ordem das vezes, com o jogador da vez, quem escreveu, os votos e o tempo até acertar. A vez que terminou em **Desistir** aparece como **"Não acertou"**. A frase usada direto, por ser a única que sobrou (FRA-04.2), aparece como **"Sem votação"**. As frases que não venceram a votação não aparecem, nem a da vez interrompida pelo **Encerrar**. Os convidados voltam a **Aguardando o host** quando o host sai da tela. Numa partida longa demais para uma mensagem da sala, o convidado vê as últimas frases e um aviso de que as primeiras estão no celular do host.
 - FRA-05.2 No topo ficam o **acerto mais rápido** e o **mais demorado**. Com um acerto só, aparece apenas o mais rápido. Sem nenhum, a tela avisa que ninguém acertou.
 - FRA-05.3 A partida fica salva no histórico de partidas (RF-09.5), com a mesma tela, no celular do host. Se nenhuma frase foi revelada, não há pérolas nem registro no histórico, e **Encerrar** volta direto ao menu.
+- FRA-05.4 **"Compartilhar imagem"**, abaixo dos destaques, manda as pérolas como imagem, no host, nos convidados e pelo histórico. A imagem traz os destaques e até **5 frases**, das mais votadas para as menos, com quem escreveu, para quem, o tempo e os votos; o que fica de fora vira "e mais N frases". Numa partida longa demais para uma mensagem da sala, a imagem do convidado traz as mesmas frases da do host. Com frases longas entram menos, para a imagem não passar de 2000 pixels de altura. Ela é criada no próprio aparelho e só sai dele quando a pessoa compartilha (RF-14.11). Navegador que não compartilha imagens mostra **"Baixar imagem"**; se a imagem não puder ser criada, o botão vira **"Compartilhar texto"**.
 
 ## Fluxo de telas
 
-No host, **Nova partida → Adivinhe a frase → Começar Adivinhe a frase** abre o jogo (template T4 do [guia de interface](../../interface.md)). Os convidados acompanham pelo link da sala. Voltar à sessão preserva a partida, que pode ser retomada pela Nova partida enquanto a sala estiver aberta. **Encerrar** leva a **Pérolas da partida** (template T5), e **Voltar ao menu** volta ao menu da sessão. Pelo histórico, a mesma tela abre só para consulta (template T6).
+No host, **Partida online → Adivinhe a frase → Começar Adivinhe a frase** abre o jogo (template T4 do [guia de interface](../../interface.md)). Os convidados acompanham pelo link da sala. Voltar à sessão preserva a partida, que pode ser retomada pela Partida online enquanto a sala estiver aberta. **Encerrar** leva a **Pérolas da partida** (template T5), e **Voltar ao menu** volta ao menu da sessão. Pelo histórico, a mesma tela abre só para consulta (template T6).
 
 ## Regras confirmadas
 
 - 2026-12-15 (Yuiti). Jogo apenas online, com ao menos três jogadores conectados. As frases são livres e o grupo dá as dicas em voz alta. A vez tem cronômetro crescente, votação sem voto na própria frase, desempate por sorteio e opção de desistir.
 - 2026-12-15 (Yuiti). Ao encerrar, todos veem as Pérolas da partida, com o acerto mais rápido e o mais demorado no topo. A partida vai para o histórico, e as frases que perderam a votação não aparecem (FRA-05).
 - 2026-12-21 (Yuiti). Quem sai da sala no meio da partida trava a escrita e a votação até voltar, e o host pode encerrar (FRA-01.3).
+- 2026-12-24 (Yuiti). As pérolas são compartilhadas como imagem pronta, no desenho da prévia aprovada por ele. No futuro, a mesma moldura pode servir para os resultados de outros jogos online (FRA-05.4).

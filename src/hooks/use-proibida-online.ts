@@ -9,6 +9,7 @@ import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import type { MatchState } from '@/domain/match';
 import { situacao } from '@/domain/online/lobby';
+import { inRoom } from '@/domain/online/one-device';
 import { lerMensagemProibida, telaProibida } from '@/domain/online/palavra-proibida';
 import { needsGroupForbidden } from '@/domain/palavra-proibida';
 import { currentTurn } from '@/domain/turns';
@@ -35,7 +36,7 @@ function useOutroJogo(db: AppDatabase, sessionId: number | null, codigo: string 
   const quemSouEu = useDbQuery(
     () => {
       const qse = sessionId === null ? undefined : qseGameQuery(db, sessionId).get();
-      return !!qse && qse.state.phase !== 'fim';
+      return !!qse && inRoom(qse.state) && qse.state.phase !== 'fim';
     },
     [qseGames],
     sessionId ?? '',
@@ -83,7 +84,7 @@ export function useProibidaOnline(db: AppDatabase) {
     () =>
       activeMatchesQuery(db, sessionId)
         .all()
-        .find((row) => row.state.proibida) ?? null,
+        .find((row) => inRoom(row.state.proibida)) ?? null,
     [matches],
     sessionId,
   );
@@ -163,7 +164,7 @@ export function useProibidaFimOnline(
   state: MatchState,
   nomes: Record<number, string>,
 ) {
-  const aberta = useProibidaSala(sessionId) !== null;
+  const aberta = useProibidaSala(sessionId, !!state.proibida?.oneDevice) !== null;
   useEffect(() => {
     if (!aberta) return;
     salaHost.definirJogo(
@@ -178,10 +179,13 @@ export function useProibidaFimOnline(
   }, [aberta, matchId, nomes, sessionId, state]);
 }
 
-/** Sala do jogo na tela do host. `null` no passa e repassa ou com a sala em outro jogo. */
-export function useProibidaSala(sessionId: number): SalaDoJogo | null {
+/**
+ * Sala do jogo na tela do host. `null` no passa e repassa, na Partida offline (RF-14.16) ou com a
+ * sala em outro jogo.
+ */
+export function useProibidaSala(sessionId: number, oneDevice: boolean): SalaDoJogo | null {
   const db = useDatabase();
   const sala = useSalaHost();
   const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
-  return useSalaDoJogo(sessionId, useOutroJogo(db, sessionId, codigo));
+  return useSalaDoJogo(sessionId, useOutroJogo(db, sessionId, codigo) || oneDevice);
 }
