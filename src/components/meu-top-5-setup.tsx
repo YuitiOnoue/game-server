@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { DurationStepper } from '@/components/duration-stepper';
 import { FieldLabel } from '@/components/field-label';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -22,22 +23,15 @@ import {
   DEFAULT_TOP5_CONFIG,
   MAX_TOP5_THEME_LENGTH,
   MIN_TOP5_PLAYERS,
-  TOP5_SECONDS_OPTIONS,
   TOP5_THEMES,
   type Top5Bonus,
+  type Top5Recipient,
 } from '@/domain/meu-top-5';
 import { inRoom } from '@/domain/online/one-device';
 import { useSessionRoom } from '@/hooks/use-session-room';
 import { useTheme } from '@/hooks/use-theme';
 
-const SECONDS_LABELS: Record<number, string> = {
-  30: '30 s',
-  60: '1 min',
-  120: '2 min',
-  180: '3 min',
-};
-
-/** TOP-01: tema, tempo e pontuação de quem tem a vez. */
+/** TOP-01: tema, para quem cada um escreve, tempo e pontuação de quem tem a vez. */
 export function Top5Setup({
   sessionId,
   onStarted,
@@ -65,7 +59,8 @@ export function Top5Setup({
   );
   // O tema é novo a cada partida; o resto volta como estava (TOP-01.3).
   const [config, setConfig] = useState(() => ({
-    ...(lastTop5Config(db, sessionId) ?? DEFAULT_TOP5_CONFIG),
+    ...DEFAULT_TOP5_CONFIG,
+    ...lastTop5Config(db, sessionId),
     theme: '',
   }));
 
@@ -116,16 +111,36 @@ export function Top5Setup({
         />
       </View>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <SegmentedControl
-          label="Tempo para adivinhar"
-          accessibilityLabel="Tempo para adivinhar"
-          wrap
-          options={TOP5_SECONDS_OPTIONS.map((value) => ({
-            value,
-            label: SECONDS_LABELS[value],
-          }))}
+        <SegmentedControl<Top5Recipient>
+          label="Para quem você escreve"
+          accessibilityLabel="Para quem você escreve"
+          options={[
+            {
+              value: 'hidden',
+              label: 'Surpresa',
+              description: 'Ninguém sabe quem vai receber os seus itens.',
+            },
+            {
+              value: 'random',
+              label: 'Sorteado',
+              description: 'O app sorteia uma pessoa e mostra o nome dela enquanto você escreve.',
+            },
+            {
+              value: 'order',
+              label: 'Ordem da sala',
+              description: 'Cada um escreve para o próximo da lista e vê o nome dele.',
+            },
+          ]}
+          value={config.recipient ?? 'hidden'}
+          onChange={(recipient) => setConfig({ ...config, recipient })}
+        />
+      </View>
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <FieldLabel>Tempo de cada vez</FieldLabel>
+        <DurationStepper
           value={config.seconds}
           onChange={(seconds) => setConfig({ ...config, seconds })}
+          label="tempo de cada vez"
         />
         <SegmentedControl<Top5Bonus>
           label="Pontos de quem ordena"

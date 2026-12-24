@@ -341,7 +341,7 @@ function lerJogadores(v: unknown): JogadorLobby[] | null {
   return lidos.every((j) => j !== null) ? lidos : null;
 }
 
-function lerTimer(v: unknown): TimerOnline | null {
+export function lerTimer(v: unknown): TimerOnline | null {
   if (typeof v !== 'object' || v === null) return null;
   const { restanteMs, rodando } = v as Record<string, unknown>;
   if (typeof restanteMs !== 'number' || !(restanteMs >= 0) || !ehBooleano(rodando)) return null;

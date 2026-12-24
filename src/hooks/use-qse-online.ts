@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
 import { playerColorsQuery } from '@/db/player-colors-repository';
@@ -7,10 +7,11 @@ import { playerColors, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { inRoom } from '@/domain/online/one-device';
-import { lerMensagemQse, telaQse } from '@/domain/online/quem-sou-eu';
+import { lerMensagemQse, telaQse, timerDaVez } from '@/domain/online/quem-sou-eu';
 import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
+import { timerQse } from '@/utils/timer-qse';
 
 const CHAVE = 'quem-sou-eu';
 
@@ -39,6 +40,14 @@ export function useQseOnline(db: AppDatabase) {
     [playerColors],
     sessionId ?? '',
   );
+  const timer = useSyncExternalStore(
+    timerQse.subscribe,
+    timerQse.getSnapshot,
+    timerQse.getSnapshot,
+  );
+  // QSE-07.10: só o timer da vez atual deste jogo.
+  const estadoTimer =
+    state && timer?.sessionId === sessionId && timer.moves === state.moves ? timer.estado : null;
 
   useEffect(() => {
     if (sessionId === null) return;
@@ -46,7 +55,8 @@ export function useQseOnline(db: AppDatabase) {
       sessionId,
       state && inRoom(state) && !ocupada
         ? {
-            telaDe: (jogador) => telaQse(state, jogador, cores),
+            telaDe: (jogador) =>
+              telaQse(state, jogador, cores, timerDaVez(state, estadoTimer, Date.now())),
             aoReceber: (jogador, dados) => {
               const mensagem = lerMensagemQse(dados);
               if (mensagem) {
@@ -57,7 +67,7 @@ export function useQseOnline(db: AppDatabase) {
         : null,
       CHAVE,
     );
-  }, [cores, db, ocupada, sessionId, state]);
+  }, [cores, db, estadoTimer, ocupada, sessionId, state]);
 }
 
 export type QseSala = SalaDoJogo;
