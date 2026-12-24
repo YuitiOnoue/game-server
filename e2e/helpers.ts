@@ -6,6 +6,14 @@ export async function openHome(page: Page) {
   await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
 }
 
+/**
+ * Espera a fonte dos ícones terminar de carregar. Use antes de recarregar ou trocar de página logo
+ * depois de abrir uma tela: no Safari, a fonte cortada no meio vira "NetworkError" no console.
+ */
+export async function waitForFonts(page: Page) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+}
+
 /** Simula o navegador recusando o OPFS no worker do SQLite (RF-15.13). */
 export const REFUSE_OPFS =
   "StorageManager.prototype.getDirectory = () => Promise.reject(new DOMException('The operation failed for an unknown transient reason (e.g. out of memory).', 'UnknownError'));\n";

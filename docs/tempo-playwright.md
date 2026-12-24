@@ -1,6 +1,17 @@
 # Tempo do Playwright no Chromium
 
-**Recomendação para a [#121](https://github.com/YuitiOnoue/game-server/issues/121)** — manter um job com dois workers. Nas três execuções medidas, 87% a 89% do tempo da etapa de ponta a ponta ficou entre o início da suíte e o resumo final. Uma execução completa usa os três servidores. Iniciá-los sob demanda só evita trabalho quando o filtro exclui todos os testes que dependem de um deles.
+> As medições das seções "Tempo na CI" e "Como medir cada servidor" são de quando as telas eram testadas no servidor de desenvolvimento do Expo (8081). Hoje elas rodam na versão compilada.
+
+## Versão compilada e servidor de desenvolvimento
+
+O servidor de desenvolvimento do Expo acumula memória a cada teste e, na CI, chegou a cair no teste 148 de 157. Suíte completa no Chromium, na mesma máquina (4 CPUs, 15 GB), com dois workers, uma execução de cada no commit [6960d6a](https://github.com/YuitiOnoue/game-server/tree/6960d6a):
+
+| Telas testadas em | Duração | Pico de memória do servidor das telas | Passaram / pulados |
+| --- | ---: | ---: | ---: |
+| Servidor de desenvolvimento | 13,4 min | 6,7 GB | 158 / 2 |
+| Versão compilada | 7,2 min | 0,8 GB | 158 / 2 |
+
+**Recomendação para a [#121](https://github.com/YuitiOnoue/game-server/issues/121)** — manter um job com dois workers. Nas três execuções medidas, 87% a 89% do tempo da etapa de ponta a ponta ficou entre o início da suíte e o resumo final. Iniciar os servidores sob demanda só evita trabalho quando o filtro exclui todos os testes que dependem de um deles.
 
 ## Tempo na CI
 
@@ -20,13 +31,13 @@ São tempos de relógio com os dois workers em paralelo. A preparação inclui a
 
 ## Como medir cada servidor
 
-Na raiz do projeto, após [preparar o ambiente](../README.md), deixe livres as portas 8081, 8082 e 8787. Rode no Bash:
+Na raiz do projeto, após [preparar o ambiente](../README.md), deixe livres as portas 8082 e 8787. Rode no Bash:
 
 ```bash
 CI=true DEBUG=pw:webserver npm run test:e2e -- --project=chromium e2e/inicio.spec.ts
 ```
 
-O filtro encurta a suíte e mantém a inicialização dos três servidores de [playwright.config.ts](../playwright.config.ts). Para cada comando, subtraia o horário de `Starting WebServer process` do horário de `WebServer available` seguinte. O Playwright aguarda cada URL em sequência. A medida inclui a espera entre consultas de disponibilidade. Para medir também a suíte completa, remova o filtro `e2e/inicio.spec.ts`.
+O filtro encurta a suíte e mantém a inicialização dos servidores de [playwright.config.ts](../playwright.config.ts). Para cada comando, subtraia o horário de `Starting WebServer process` do horário de `WebServer available` seguinte. O Playwright aguarda cada URL em sequência. A medida inclui a espera entre consultas de disponibilidade. Para medir também a suíte completa, remova o filtro `e2e/inicio.spec.ts`.
 
 Medições locais no commit [c742aea](https://github.com/YuitiOnoue/game-server/tree/c742aeaf038e1eaf6382fd3061544808ce6cbf24) em Linux, com cota de duas CPUs, Node 24.22.3 e Playwright 1.63.0. Três execuções seguidas em uma cópia nova, sem limpar caches entre elas. Cada uma inicia os processos do zero. A máquina era compartilhada e a primeira subida do Expo coincidiu com a instalação do navegador. Os valores locais ilustram o efeito dos caches e da carga da máquina. Para estimar o tempo do PR, use a tabela da CI.
 
@@ -38,7 +49,7 @@ Medições locais no commit [c742aea](https://github.com/YuitiOnoue/game-server/
 
 ## Critério para mudar a CI
 
-- Em execuções filtradas como a da tela inicial, basta a prévia do Expo. O export atende [os testes offline](../e2e/offline.spec.ts) e o Wrangler atende os testes de sala. Um modo sob demanda faz mais sentido nesses recortes.
+- Em execuções filtradas como a da tela inicial, bastam o export e o Wrangler. O servidor da 8082 atende só [os testes offline](../e2e/offline.spec.ts). Um modo sob demanda faz mais sentido nesses recortes.
 - Para acelerar a suíte completa, vale testar em separado uma divisão equilibrada pela duração dos testes. Separar só os quatro casos offline deixaria quase todo o trabalho no primeiro job.
 - Compare a mesma revisão e a mesma cobertura em várias execuções com cache equivalente. Conte fila, instalação, subida e testes até o último check terminar. Só adote a divisão se o tempo do PR não aumentar, inclusive nas execuções mais lentas. Observe também as repetições e os minutos de runner consumidos.
 
@@ -47,4 +58,4 @@ Medições locais no commit [c742aea](https://github.com/YuitiOnoue/game-server/
 
 Os fluxos de host, convidado e Impostor online rodam no Chromium e no WebKit com o Worker local. Os testes de protocolo da sala rodam uma vez no job do Chromium. O caso automatizado da área de transferência usa as permissões do Chromium. No Safari do iPhone, abra uma sala, toque no link e cole em outro campo para confirmar o convite e o aviso de cópia. A persistência no Safari real é acompanhada na [#117](https://github.com/YuitiOnoue/game-server/issues/117).
 
-A configuração mantém os tempos de preparação comparáveis aos do primeiro levantamento. Os dois navegadores iniciam o Expo e o Worker. O export continua reservado aos testes de instalação e funcionamento offline.
+Os dois navegadores geram o export e iniciam o Worker.

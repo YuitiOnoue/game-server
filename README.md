@@ -106,9 +106,9 @@ Passos da rede espelhada:
 |---|---|---|
 | **Unitários:** regras de negócio em TypeScript puro | `src/domain/*.test.ts` | `npm test` |
 | **Integração:** consultas e gravações no banco, contra um SQLite real em memória com as mesmas migrações do app | `src/db/__tests__/` | `npm test` |
-| **Ponta a ponta:** fluxos de tela na prévia web, com o banco do navegador | `e2e/` | `npm run test:e2e` |
+| **Ponta a ponta:** fluxos de tela na versão web compilada, com o banco do navegador | `e2e/` | `npm run test:e2e` |
 
-- O Playwright inicia três serviços locais. A prévia do Expo fica em 8081, a versão exportada com service worker fica em 8082 e o Wrangler, usado nos testes do modo online, fica em 8787. Deixe as portas livres ou rode serviços compatíveis nessas portas. Fora da CI, o Playwright reaproveita o que já estiver respondendo. Cada teste de tela começa com o banco vazio e rodam até dois por vez.
+- O Playwright gera a versão web (`npm run web:export`) e inicia dois serviços locais. O Wrangler, em 8787, serve o app e a sala do modo online. O servidor da porta 8082 atende só os testes de instalação e uso sem internet. Deixe as duas portas livres: a 8082 precisa estar, e na 8787, fora da CI, o Playwright reaproveita o que já estiver respondendo. Como é a versão compilada, os avisos de desenvolvimento do React (por exemplo, `key` repetida numa lista) não aparecem nos testes: confira o console na prévia (`npm run web`) ao criar uma tela. Cada teste de tela começa com o banco vazio e rodam até dois por vez.
 - Um teste de ponta a ponta **falha se aparecer qualquer erro no console** do navegador (`e2e/fixtures.ts`). Importe `test` e `expect` de `./fixtures`, não de `@playwright/test`; só testes que não abrem página, como o `e2e/sala.spec.ts`, importam direto do Playwright.
 - Os testes rodam no Chrome (Pixel 7) e no Safari/WebKit (iPhone 15). Para executar um por vez, use `npm run test:e2e -- --project=chromium` ou `npm run test:e2e -- --project=webkit`. Na CI, os dois rodam em paralelo.
 - Na primeira vez, instale os navegadores do Playwright: `npx playwright install chromium webkit`. No Linux/WSL, se faltarem bibliotecas do sistema: `npx playwright install --with-deps chromium webkit`.
