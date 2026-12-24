@@ -15,7 +15,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-01 — Começar o jogo
 - QSE-01.1 Com 2 ou mais jogadores, **"Quem sou eu?"** aparece no seletor "Jogo" da **Nova partida**, se estiver marcado em Presets ([RF-10.8](../funcionalidades/presets.md)). Escolhido, a tela troca a configuração de placar por uma explicação curta e pelas opções abaixo, com o botão **"Começar Quem sou eu?"**. Com um jogo em andamento (um por sessão, RF-01.3), as opções dão lugar a **"Continuar Quem sou eu?"**, que também fica na aba Jogar.
-- QSE-01.2 Antes de começar, o grupo escolhe de onde vêm os personagens: **"Do dicionário"** (padrão) ou **"Os jogadores escrevem"** (QSE-02).
+- QSE-01.2 Antes de começar, o grupo escolhe em **"De onde vêm os personagens"** (RF-08.11): **"Dicionário"** (padrão) ou **"Escritos pelo grupo"** (QSE-02).
 - QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se os inéditos acabarem durante a distribuição, os sorteios restantes contam para o novo ciclo da categoria. Um personagem só aparece uma vez por partida. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
 - QSE-01.4 **"Timer por vez"** opcional: sem timer (padrão), 30 s, 1 min ou 2 min. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
 
@@ -48,7 +48,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 
 - QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez e quem já acertou, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
 - QSE-07.2 **No celular do host**, o personagem do host fica sempre escondido. O de quem está na vez aparece quando esse jogador está com o próprio aparelho conectado; sem aparelho, ele joga pelo celular do host (RF-14.5) e o dele também fica escondido.
-- QSE-07.3 Com "Os jogadores escrevem", quem está com o aparelho conectado escreve nele, na sua vez de escrever. O celular do host continua oferecendo "Passe o celular", se o grupo preferir.
+- QSE-07.3 Com "Escritos pelo grupo", quem está com o aparelho conectado escreve nele, na sua vez de escrever. O celular do host continua oferecendo "Passe o celular", se o grupo preferir.
 - QSE-07.4 Com todos os outros jogadores conectados, a distribuição vira a tela **"Personagens prontos"**, com **"Começar o jogo"**. Se faltar algum aparelho, vale a distribuição do QSE-03.
 - QSE-07.5 A sala tem um jogo online por vez (FRA-01.4): com o Impostor, Adivinhe a frase ou Meu top 5 em andamento, "Quem sou eu?" segue só no celular do host.
 - QSE-07.6 **Segurar para ver:** na lista "Personagens na roda", nos celulares dos convidados e no do host, os nomes dos jogadores ficam à vista e o personagem dos outros aparece como "•••". Ele só é mostrado enquanto a pessoa segura **"Segure para ver os personagens"**, para ninguém ler o próprio personagem no celular do vizinho. Soltar o dedo, sair da tela ou minimizar o app esconde de novo; com leitor de tela, o toque duplo alterna. O personagem do dono continua "???", mesmo segurando. Quem já acertou e a colocação final ficam sempre à vista.

@@ -18,9 +18,9 @@ Primeiro **jogo pronto** do app. Todos os jogadores recebem a mesma **palavra se
 ### IMP-01 — Configuração da partida
 Todas as opções são definidas **antes** da partida, em uma tela de configuração.
 
-- IMP-01.1 **Origem da palavra:**
+- IMP-01.1 **De onde vêm as palavras** (RF-08.11):
   - **Mestre:** um jogador da sessão é escolhido como mestre. Ele **não participa** da partida, informa a palavra e a dica e conduz o jogo.
-  - **Jogadores:** cada jogador escreve uma palavra e uma dica (IMP-03).
+  - **Escritas pelo grupo:** cada jogador escreve uma palavra e uma dica (IMP-03).
   - **Dicionário:** o app sorteia palavra e dica do dicionário (IMP-01.11). Não há mestre: todos jogam.
 - IMP-01.2 **Número de impostores** (padrão: 1). Nas várias rodadas e na dinâmica (IMP-01.10), o app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes. Na rodada única (IMP-01.10), o máximo é 1, ou **2 com 7 ou mais participantes**.
 - IMP-01.3 **Impostor recebe a dica** (sim/não, padrão: sim).
@@ -57,7 +57,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-03.2 O app sorteia **uma** das palavras para a partida.
 - IMP-03.3 O app **memoriza o autor** de cada palavra. O autor da palavra sorteada **nunca pode ser impostor** naquela partida.
 - IMP-03.5 **Banco de palavras da sessão:** as palavras não sorteadas **ficam guardadas** e são reutilizadas nas próximas partidas de Impostor da sessão, sem pedir palavras novas. Uma palavra sorteada não volta a ser sorteada.
-- IMP-03.6 A configuração (origem "Jogadores") e o **placar do Impostor** mostram quantas palavras ainda restam e oferecem **"Nova rodada de palavras"**, que passa o celular por todos de novo para escrever palavras novas, somadas às que restam.
+- IMP-03.6 A configuração (origem "Escritas pelo grupo") e o **placar do Impostor** mostram quantas palavras ainda restam e oferecem **"Nova rodada de palavras"**, que passa o celular por todos de novo para escrever palavras novas, somadas às que restam.
 - IMP-03.7 Se não restar nenhuma palavra ao iniciar uma partida, o app pede uma nova rodada de palavras automaticamente.
 - IMP-03.8 Se um autor sair da sessão, suas palavras continuam no banco (ele não está jogando, então não há risco de ser impostor).
 - IMP-03.4 No modo mestre, só o mestre escreve a palavra e a dica, com o mesmo cuidado de privacidade.

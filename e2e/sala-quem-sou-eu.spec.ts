@@ -37,7 +37,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
-  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-07.3: Ana escreve no celular do host e Bia no próprio. Caio ainda está sem aparelho.
