@@ -7,6 +7,7 @@ import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
+import { OriginControl } from '@/components/words-source';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { startQse } from '@/db/qse-repository';
@@ -115,22 +116,16 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
       )}
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <SegmentedControl<QseSource>
-          label="Personagens"
-          accessibilityLabel="Personagens"
-          options={[
-            {
-              value: 'dicionario',
-              label: 'Do dicionário',
-              description:
-                'Cada jogador recebe um personagem diferente. Quando os inéditos acabam, a categoria recomeça.',
-            },
-            {
-              value: 'jogadores',
-              label: 'Os jogadores escrevem',
-              description: 'Cada um escreve, em segredo, o personagem do seguinte na roda.',
-            },
-          ]}
+        <OriginControl<QseSource>
+          label="De onde vêm os personagens"
+          groupLabel="Escritos pelo grupo"
+          dictionary="dicionario"
+          group="jogadores"
+          descriptions={{
+            dicionario:
+              'Cada jogador recebe um personagem diferente. Quando os inéditos acabam, a categoria recomeça.',
+            jogadores: 'Cada um escreve, em segredo, o personagem do seguinte na roda.',
+          }}
           value={source}
           onChange={setup.setSource}
         />

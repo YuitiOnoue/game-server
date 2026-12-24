@@ -30,6 +30,7 @@ Um dicionário de palavras para os jogos falados, com categoria, dica e palavras
   - Só para categorias pequenas: até 1.400 bytes de texto (cerca de 30 palavras com dica e proibidas). Acima disso, a tela avisa e sugere o "Compartilhar".
   - Um QR code que não é de uma categoria mostra um aviso e a câmera continua lendo.
 - RF-08.10 **Local secreto:** a lista de lugares do jogo é a categoria "Lugares" do dicionário.
+- RF-08.11 **"De onde vêm as palavras" igual em todo lugar:** Palavras, Impostor (IMP-01.1), Palavra proibida (PRO-01.2) e Quem sou eu? (QSE-01.2) usam a mesma escolha, na mesma ordem: **"Dicionário"** e **"Escritas pelo grupo"**. Só o Impostor tem também **"Mestre"**, e no Quem sou eu? o texto fala em personagens. Cada jogo guarda as próprias palavras do grupo.
 
 ## Regras confirmadas
 
@@ -39,3 +40,4 @@ Um dicionário de palavras para os jogos falados, com categoria, dica e palavras
 - 2026-12-15 (Yuiti): em Palavras, o grupo pode escrever seu próprio banco secreto, separado do Impostor (RF-08.8).
 - 2026-12-15: no utilitário Palavras, só "Próxima palavra" vira controle de deslizar (da esquerda para a direita, como no Impostor); o primeiro "Sortear palavra" continua botão (RF-08.8).
 - 2026-12-23 (Yuiti): toda palavra da lista inicial tem dica e palavras proibidas; quem já usa o app recebe as que faltavam, sem perder o que editou (RF-08.4).
+- 2026-12-23 (Yuiti): a escolha de onde vêm as palavras é a mesma em todos os jogos (RF-08.11). O sorteio (Palavras) e a edição (Dicionário) continuam em telas separadas.
