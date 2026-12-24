@@ -108,7 +108,8 @@ function update(
 
 /**
  * Próxima palavra (RF-08.3). Se a categoria escolhida foi apagada no meio da partida, sorteia
- * de todas; as do grupo saem do estado da partida (PRO-01.7). Null quando o dicionário não tem mais nenhuma palavra com proibidas.
+ * de todas; as do grupo saem do estado da partida (PRO-01.7).
+ * Null quando o dicionário não tem mais nenhuma palavra com proibidas.
  */
 function drawWord(
   db: Database,

@@ -150,6 +150,8 @@ test('Palavra proibida: o grupo escreve as palavras e as proibidas (PRO-01.7)', 
     seen.push(writer);
     await expect(visibleText(page, `dica de ${writer}`)).toBeVisible();
     await button(page, 'Acertou').click();
+    // Só segue quando a palavra sai da tela, para não ler a mesma duas vezes.
+    await expect(shown.filter({ hasText: text })).toHaveCount(0);
   }
   expect(seen.sort()).toEqual(others.sort());
   await expect(visibleText(page, 'Acabaram as palavras!')).toBeVisible();
