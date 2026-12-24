@@ -16,6 +16,8 @@ type Participant = { id: number; name: string };
 /** Palavra com quem a escreveu. */
 export type AuthoredWord = GroupWord & { playerId: number };
 
+const NO_WORDS: readonly string[] = [];
+
 const ERRORS = {
   repeated: 'Escolha palavras diferentes das que já foram escritas.',
   forbidden: 'Cada palavra precisa de pelo menos uma proibida, diferente dela.',
@@ -30,6 +32,7 @@ export function GroupWordCollection({
   colors,
   perPlayer,
   withForbidden = false,
+  previous = NO_WORDS,
   onDone,
   onCancel,
 }: {
@@ -38,6 +41,8 @@ export function GroupWordCollection({
   perPlayer: number;
   /** Cada palavra leva também as suas proibidas. */
   withForbidden?: boolean;
+  /** Palavras de rodadas anteriores, que não podem voltar. */
+  previous?: readonly string[];
   onDone: (words: AuthoredWord[]) => void;
   onCancel: () => void;
 }) {
@@ -52,7 +57,7 @@ export function GroupWordCollection({
       color={colors[writer.id]}
       count={perPlayer}
       withForbidden={withForbidden}
-      previous={words.map((word) => word.text)}
+      previous={[...previous, ...words.map((word) => word.text)]}
       onSave={(written) => {
         const all = [...words, ...written.map((word) => ({ ...word, playerId: writer.id }))];
         if (all.length === writers.length * perPlayer) onDone(all);

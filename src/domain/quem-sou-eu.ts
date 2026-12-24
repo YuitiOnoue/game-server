@@ -218,6 +218,11 @@ function nextTurn(state: QseState, from: number, guessed: readonly number[]): nu
   return from;
 }
 
+/** QSE-04.8: quem recebe a vez se ela passar agora. `null` na última vez do jogo (QSE-05.3). */
+export function nextQsePlayer(state: QseState): QsePlayer | null {
+  return state.phase === 'jogo' ? currentQsePlayer(advance(state)) : null;
+}
+
 /** QSE-04.6: volta da roda em andamento. */
 export function qseRound(state: QseState): number {
   return state.round ?? 1;

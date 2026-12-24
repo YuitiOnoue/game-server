@@ -102,6 +102,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Juntar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
 - Botões lado a lado: no máximo 3, tamanho `medium`, ícone em cima (`iconPosition="top"`) quando o texto não cabe.
 - **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
+- **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no menu da sessão e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.
 
 ## Cabeçalho
 

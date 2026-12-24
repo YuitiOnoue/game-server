@@ -3,7 +3,7 @@ import {
   asksForAnotherRound,
   endByGroup,
   buildWordList,
-  canOfferImpostorPreset,
+  minPlayersForPreset,
   impostorCountOf,
   isCorrectGuess,
   maxImpostorsFor,
@@ -667,10 +667,8 @@ describe('preset do Impostor (RF-10.9)', () => {
   });
 
   it('com a lista de palavras pede 4 jogadores; sem ela, 3', () => {
-    expect(canOfferImpostorPreset({ wordList: true }, 3)).toBe(false);
-    expect(canOfferImpostorPreset({ wordList: true }, 4)).toBe(true);
-    expect(canOfferImpostorPreset({ wordList: false }, 3)).toBe(true);
-    expect(canOfferImpostorPreset({ wordList: false }, 2)).toBe(false);
+    expect(minPlayersForPreset({ wordList: true })).toBe(4);
+    expect(minPlayersForPreset({ wordList: false })).toBe(3);
   });
 
   it('ao começar, os impostores se ajustam aos jogadores', () => {

@@ -317,7 +317,7 @@ export default function NewMatchScreen() {
   };
 
   // RF-10.8: se a opção deixou de estar disponível, volte à Partida livre.
-  if (presetId !== CUSTOM && !options.some(({ value }) => value === presetId)) {
+  if (presetId !== CUSTOM && !options.some((o) => o.value === presetId && !o.disabledReason)) {
     choosePreset(CUSTOM);
   }
 

@@ -22,7 +22,8 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
 
   const context = await newContext({ baseURL });
   const guest = await context.newPage();
-  await guest.goto(`/s/${await code.textContent()}`);
+  const link = `/s/${await code.textContent()}`;
+  await guest.goto(link);
   await button(guest, 'Bia').click();
   await expect(guest.getByText('Aguardando o host')).toBeVisible();
 
@@ -47,10 +48,23 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
   await expect(guest.getByText('Vez de Bia', { exact: true })).toBeVisible();
   await expect(guest.getByLabel('Pontos de Ana: 1', { exact: true })).toBeVisible();
   await expect(button(guest, 'Passar a vez')).toHaveCount(0);
-  await button(page, 'Pronto').click();
+  // RF-14.5: com todos conectados, o host não passa o celular.
+  await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
   await expect(guest.getByLabel('Tempo restante: 1:00')).toBeVisible();
+
+  // A Bia caiu: a próxima vez volta a pedir para passar o celular.
+  await guest.close();
+  await button(page, 'Passar a vez').click();
+  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
+  await button(page, 'Pronto').click();
+  const back = await context.newPage();
+  await back.goto(link);
+  await expect(back.getByText('Vez de Ana', { exact: true })).toBeVisible();
+  await button(page, 'Passar a vez').click();
+  await expect(back.getByText('Vez de Bia', { exact: true })).toBeVisible();
+  await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
 
   await button(page, 'Encerrar partida').click();
   await button(page, 'Encerrar').click();
-  await expect(guest.getByText('Aguardando o host')).toBeVisible();
+  await expect(back.getByText('Aguardando o host')).toBeVisible();
 });

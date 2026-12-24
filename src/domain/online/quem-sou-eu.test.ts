@@ -54,6 +54,7 @@ describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
         tipo: 'jogo',
         vez: { id: BIA, name: 'Bia' },
         minhaVez: true,
+        proximo: { id: CAIO, name: 'Caio' },
         naRoda: [
           { jogador: { id: BIA, name: 'Bia' }, personagem: null },
           { jogador: { id: CAIO, name: 'Caio' }, personagem: 'Saci' },
@@ -72,6 +73,15 @@ describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
         ultimaRodada: false,
       },
     });
+  });
+
+  it('o próximo é opcional: falta na distribuição e com o host num app mais antigo', () => {
+    expect(telaQse(novo(), BIA)?.fase).not.toHaveProperty('proximo');
+    const antiga = JSON.parse(JSON.stringify(telaQse(startQseTurns(novo()), BIA)));
+    delete antiga.fase.proximo;
+    expect(lerTelaConvidado(antiga)).toEqual(antiga);
+    antiga.fase.proximo = { id: 'x' };
+    expect(lerTelaConvidado(antiga)).toBeNull();
   });
 
   it('no fim, todos veem a colocação; quem não está no jogo não tem tela', () => {

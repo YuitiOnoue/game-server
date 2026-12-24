@@ -103,3 +103,39 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await expect(visibleText(page, 'Nova sessão')).toHaveCount(0);
   });
 });
+
+test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam (RF-10.13)', async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true }).filter({ visible: true });
+  const radio = (name: string) =>
+    page.getByRole('radio', { name, exact: true }).filter({ visible: true });
+  await openHome(page);
+  await createSession(page, 'Dupla', ['Ana', 'Bruno']);
+  await expect(button('Stop')).toBeEnabled();
+  await expect(button('Palavra proibida. Precisa de 4 jogadores. Faltam 2.')).toBeDisabled();
+  await expect(visibleText(page, 'Precisa de 4 jogadores. Faltam 2.')).toHaveCount(1);
+
+  await button('Nova partida').click();
+  await expect(radio('Fodinha')).toBeEnabled();
+  await expect(radio('Impostor. Precisa de 3 jogadores. Falta 1.')).toBeDisabled();
+  await page.goBack();
+
+  // Com jogadores suficientes, o jogo fica liberado.
+  await openMenuTab(page, 'Sessão');
+  await button('Jogadores').click();
+  const input = page.getByLabel('Nome do novo jogador');
+  for (const name of ['Carla', 'Davi']) {
+    await input.fill(name);
+    await input.press('Enter');
+    await expect(input).toHaveValue('');
+  }
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await expect(button('Palavra proibida')).toBeEnabled();
+  await expect(visibleText(page, /^Precisa de/)).toHaveCount(0);
+  await button('Nova partida').click();
+  await radio('Impostor').click();
+  await expect(radio('Impostor')).toBeChecked();
+});
