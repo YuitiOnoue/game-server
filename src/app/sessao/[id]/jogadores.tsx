@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { Notice } from '@/components/notice';
@@ -14,6 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { activeMatchesQuery, lastMatchWithPlacementQuery } from '@/db/matches-repository';
+import { removalImpact } from '@/db/player-removal';
 import { listProfiles, sessionProfileIds } from '@/db/profiles-repository';
 import {
   matches,
@@ -24,16 +26,25 @@ import {
 } from '@/db/schema';
 import {
   addPlayer,
+  findDepartedPlayer,
   movePlayer,
   PlayerValidationError,
   removePlayer,
   renamePlayer,
+  returnPlayer,
   sessionPlayersQuery,
   sortSessionPlayers,
 } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { activeMatchLabel } from '@/domain/active-matches';
-import { needsTeams } from '@/domain/match';
+import { needsTeams, smallestTeam } from '@/domain/match';
+import { jogadoresVinculados } from '@/domain/online/lobby';
+import {
+  removalMessage,
+  returnMessage,
+  type DepartedPlayer,
+  type RemovalImpact,
+} from '@/domain/player-departure';
 import { PLAYER_SORTS, type PlayerSort } from '@/domain/player-order';
 import { suggestProfiles } from '@/domain/profiles';
 import { MAX_PLAYER_NAME_LENGTH, MIN_PLAYERS } from '@/domain/session';
@@ -62,7 +73,7 @@ function newcomerQuestions(row: MatchRow) {
     askPoints: state.config.scoring.by === 'player',
     allowNegative: !!state.config.scoring.allowNegative,
     // Padrão: o time com menos jogadores.
-    smallestTeam: teams.reduce((best, team, i) => (team.length < teams[best].length ? i : best), 0),
+    smallestTeam: smallestTeam(teams),
   };
 }
 
@@ -82,7 +93,8 @@ export default function SessionPlayersScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const sala = useSalaHost();
-  const hostId = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.hostId : undefined;
+  const room = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala : null;
+  const hostId = room?.hostId;
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -121,8 +133,39 @@ export default function SessionPlayersScreen() {
   const inputRef = useRef<TextInputInstance>(null);
   const [newPlayer, setNewPlayer] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Quem a confirmação de remover pergunta (RF-01.7).
+  const [removing, setRemoving] = useState<{
+    id: number;
+    name: string;
+    impact: RemovalImpact;
+  } | null>(null);
+  // Nome de quem saiu de uma partida em andamento: volta com os pontos ou entra como novo?
+  const [returning, setReturning] = useState<{ typed: string; player: DepartedPlayer } | null>(
+    null,
+  );
 
   const add = (name: string) => {
+    const player = findDepartedPlayer(db, sessionId, name);
+    if (player) setReturning({ typed: name, player });
+    else addNew(name);
+  };
+
+  const added = () => {
+    setNewPlayer('');
+    setPoints({});
+    setError(null);
+  };
+
+  const bringBack = (name: string) => {
+    try {
+      returnPlayer(db, sessionId, name);
+      added();
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  };
+
+  const addNew = (name: string) => {
     try {
       const options = Object.fromEntries(
         newcomerMatches.map((m) => {
@@ -137,9 +180,7 @@ export default function SessionPlayersScreen() {
         }),
       );
       addPlayer(db, sessionId, name, options);
-      setNewPlayer('');
-      setPoints({});
-      setError(null);
+      added();
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -160,6 +201,13 @@ export default function SessionPlayersScreen() {
       setError(message);
       return message;
     }
+  };
+
+  // Sem partida em andamento, remove com um toque (RF-01.7).
+  const askRemove = (id: number, name: string) => {
+    const impact = removalImpact(db, sessionId, id);
+    if (impact) setRemoving({ id, name, impact });
+    else run(() => removePlayer(db, sessionId, id));
   };
 
   const canRemove = players.length > MIN_PLAYERS;
@@ -310,13 +358,51 @@ export default function SessionPlayersScreen() {
                 onRename={(value) => run(() => renamePlayer(db, sessionId, player.id, value))}
                 onMoveUp={() => run(() => movePlayer(db, sessionId, index, index - 1))}
                 onMoveDown={() => run(() => movePlayer(db, sessionId, index, index + 1))}
-                onRemove={() => run(() => removePlayer(db, sessionId, player.id))}
+                onRemove={() => askRemove(player.id, player.name)}
               />
             ))}
           </View>
           {!canRemove && <Notice text={`A sessão precisa de pelo menos ${MIN_PLAYERS} jogador.`} />}
         </ScrollView>
       </KeyboardAvoidingScreen>
+      <ConfirmDialog
+        visible={removing !== null}
+        title={`Remover ${removing?.name ?? ''}?`}
+        message={
+          removing
+            ? removalMessage(
+                removing.name,
+                removing.impact,
+                !!room && jogadoresVinculados(room.lobby).includes(removing.id),
+              )
+            : undefined
+        }
+        confirmLabel="Remover"
+        tone="danger"
+        onConfirm={() => {
+          if (removing) run(() => removePlayer(db, sessionId, removing.id));
+          setRemoving(null);
+        }}
+        onCancel={() => setRemoving(null)}
+      />
+      <ConfirmDialog
+        visible={returning !== null}
+        title={`Devolver os pontos de ${returning?.player.name ?? ''}?`}
+        message={returning ? returnMessage(returning.player) : undefined}
+        confirmLabel="Devolver os pontos"
+        secondaryAction={{
+          label: 'Entrar como novo',
+          onPress: () => {
+            if (returning) addNew(returning.typed);
+            setReturning(null);
+          },
+        }}
+        onConfirm={() => {
+          if (returning) bringBack(returning.typed);
+          setReturning(null);
+        }}
+        onCancel={() => setReturning(null)}
+      />
     </ThemedView>
   );
 }

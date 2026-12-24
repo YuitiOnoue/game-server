@@ -17,11 +17,17 @@ import {
 import {
   addPlayer,
   createSession,
+  findDepartedPlayer,
   deleteArchivedSession,
   archiveSession,
   removePlayer,
+  returnPlayer,
   sessionPlayersQuery,
 } from '../sessions-repository';
+import { removalImpact } from '../player-removal';
+import { startFodinha } from '../fodinha-repository';
+import { playerColorsQuery } from '../player-colors-repository';
+import { listProfiles } from '../profiles-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
 
@@ -183,4 +189,75 @@ it('lista as partidas da sessão na ordem (RF-01.8)', () => {
       .all()
       .map((m) => m.id),
   ).toEqual([first, second]);
+});
+
+describe('quem saiu volta com os pontos (RF-01.7)', () => {
+  const names = () =>
+    sessionPlayersQuery(db, sessionId)
+      .all()
+      .map((p) => p.name);
+
+  it('volta em todas as partidas com a mesma linha, a mesma cor e o mesmo perfil', () => {
+    const a = start();
+    const b = startMatch(db, sessionId, { config, players: ids, teams: [] }, { gameName: 'Uno' });
+    const key = `p:${ids[1]}`;
+    applyMatchAction(db, a, { type: 'addPoints', key, delta: 2 });
+    applyMatchAction(db, b, { type: 'addPoints', key, delta: 1 });
+    const colors = playerColorsQuery(db, sessionId).all();
+    const profiles = listProfiles(db);
+    removePlayer(db, sessionId, ids[1]);
+
+    expect(findDepartedPlayer(db, sessionId, ' bruno ')).toEqual({
+      id: ids[1],
+      name: 'Bruno',
+      matches: [
+        { label: 'Partida livre', points: 2 },
+        { label: 'Uno', points: 1 },
+      ],
+    });
+    returnPlayer(db, sessionId, 'bruno');
+
+    expect(names()).toEqual(['Ana', 'Carla', 'Bruno']);
+    expect(playerColorsQuery(db, sessionId).all()).toEqual(colors);
+    expect(listProfiles(db)).toEqual(profiles);
+    for (const { state } of activeMatchesQuery(db, sessionId).all()) {
+      expect(state.score.competitors).toEqual(ids.map((id) => `p:${id}`));
+      expect(state.score.frozen).toEqual([]);
+    }
+    expect(totals(matchByIdQuery(db, a).get()!.state.score)[key]).toBe(2);
+    expect(findDepartedPlayer(db, sessionId, 'Bruno')).toBeNull();
+    expect(() => returnPlayer(db, sessionId, 'Bruno')).toThrow();
+  });
+
+  it('entrar como novo mantém a linha de quem saiu, que ainda pode voltar depois', () => {
+    const id = start();
+    applyMatchAction(db, id, { type: 'addPoints', key: `p:${ids[1]}`, delta: 2 });
+    removePlayer(db, sessionId, ids[1]);
+    addPlayer(db, sessionId, 'Bruno');
+    const novo = sessionPlayersQuery(db, sessionId).all().at(-1)!.id;
+    expect(novo).not.toBe(ids[1]);
+    const { score } = matchByIdQuery(db, id).get()!.state;
+    expect(score.frozen).toEqual([`p:${ids[1]}`]);
+    expect(totals(score)[`p:${novo}`]).toBe(0);
+    // Saiu de novo sem pontos: a oferta continua sendo a de quem tinha pontos.
+    removePlayer(db, sessionId, novo);
+    expect(findDepartedPlayer(db, sessionId, 'Bruno')?.id).toBe(ids[1]);
+  });
+
+  it('não oferece a volta sem partida em andamento nem com outro nome', () => {
+    const id = start();
+    removePlayer(db, sessionId, ids[1]);
+    expect(findDepartedPlayer(db, sessionId, 'Bruna')).toBeNull();
+    applyMatchAction(db, id, { type: 'finish' });
+    expect(findDepartedPlayer(db, sessionId, 'Bruno')).toBeNull();
+  });
+});
+
+it('diz o que remover alguém muda nos jogos em andamento (RF-01.7)', () => {
+  expect(removalImpact(db, sessionId, ids[0])).toBeNull();
+  startMatch(db, sessionId, { config, players: ids.slice(0, 2), teams: [] });
+  expect(removalImpact(db, sessionId, ids[0])).toEqual({ leaves: 1, blocksPhrase: false });
+  expect(removalImpact(db, sessionId, ids[2])).toEqual({ leaves: 0, blocksPhrase: false });
+  startFodinha(db, sessionId, 5);
+  expect(removalImpact(db, sessionId, ids[0])).toEqual({ leaves: 2, blocksPhrase: false });
 });

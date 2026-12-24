@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures';
 
 import { OFFLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { entrarComoConvidado } from './sala-helpers';
 
 test.describe('Jogadores da sessão (RF-01.7)', () => {
   test.beforeEach(async ({ page }) => {
@@ -55,6 +56,86 @@ test.describe('Jogadores da sessão (RF-01.7)', () => {
     await openMenuTab(page, 'Jogar');
     await expect(sort).toHaveCount(0);
   });
+});
+
+test('com partida em andamento, confirma antes de remover e devolve os pontos a quem volta (RF-01.7)', async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true }).filter({ visible: true });
+  const input = page.getByLabel('Nome do novo jogador');
+  const remove = async () => {
+    await page.getByLabel('Remover Caio').click();
+    await page
+      .getByRole('alert', { name: 'Remover Caio?' })
+      .getByRole('button', { name: 'Remover', exact: true })
+      .click();
+    await expect(visibleText(page, 'Jogadores (2)')).toBeVisible();
+  };
+  await openHome(page);
+  await createSession(page, 'Mesa', ['Ana', 'Bruno', 'Caio']);
+
+  // Com a sala aberta, o celular do Caio está ligado a ele.
+  await openMenuTab(page, 'Sessão');
+  await button('Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button('Abrir sala').click();
+  const code = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
+  await expect(code).toBeVisible();
+  const [guest] = await entrarComoConvidado((await code.textContent()) as string, 'c'.repeat(32));
+  await guest.proxima();
+  await guest.enviar({ t: 'enviar', dados: { acao: 'sou', jogador: 3 } });
+  await expect(page.getByLabel('Caio: Conectado')).toBeVisible();
+  await page.goBack();
+
+  await openMenuTab(page, 'Jogar');
+  await button(OFFLINE).click();
+  await button('Começar partida').click();
+  await page.getByLabel('Dar 1 ponto a Caio').click();
+  await page.getByLabel('Dar 1 ponto a Caio').click();
+  await expect(page.getByLabel(/^Pontos de Caio: 2/)).toBeVisible();
+  await page.goBack();
+  await openMenuTab(page, 'Sessão');
+  await button('Jogadores').click();
+
+  // Cancelar não muda nada.
+  await page.getByLabel('Remover Caio').click();
+  const dialog = page.getByRole('alert', { name: 'Remover Caio?' });
+  await expect(dialog).toContainText(
+    'Caio sai da partida em andamento. O celular de Caio é desconectado da sala.',
+  );
+  await dialog.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(visibleText(page, 'Jogadores (3)')).toBeVisible();
+
+  await remove();
+  await input.fill('caio');
+  await input.press('Enter');
+  const back = page.getByRole('alert', { name: 'Devolver os pontos de Caio?' });
+  await expect(back).toContainText('Caio saiu da partida com 2 pontos.');
+  await back.getByRole('button', { name: 'Devolver os pontos' }).click();
+  await expect(visibleText(page, 'Jogadores (3)')).toBeVisible();
+  await expect(input).toHaveValue('');
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button('Continuar partida').click();
+  await expect(page.getByLabel(/^Pontos de Caio: 2/).filter({ visible: true })).toHaveCount(1);
+  await expect(visibleText(page, /\(saiu\)/)).toHaveCount(0);
+
+  // Entrar como novo: começa do zero e a linha de quem saiu continua no placar.
+  await page.goBack();
+  await openMenuTab(page, 'Sessão');
+  await button('Jogadores').click();
+  await remove();
+  await input.fill('Caio');
+  await input.press('Enter');
+  await back.getByRole('button', { name: 'Entrar como novo' }).click();
+  await expect(visibleText(page, 'Jogadores (3)')).toBeVisible();
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button('Continuar partida').click();
+  await expect(visibleText(page, 'Caio (saiu)')).toBeVisible();
+  await expect(page.getByLabel(/^Pontos de Caio: 0/).filter({ visible: true })).toBeVisible();
 });
 
 test.describe('Ordenar jogadores (RF-01.12)', () => {
