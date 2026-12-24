@@ -36,7 +36,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:docs
-      - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs scripts/web-maps.node-test.mjs
+      - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs scripts/revisao-pr.node-test.mjs scripts/web-maps.node-test.mjs
       - run: npm test -- --ci
 
   # PR só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app: pula o
