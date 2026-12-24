@@ -116,6 +116,18 @@ const top5Game = shape({
   phase: top5Phase,
 });
 
+const rolesConfig = shape({
+  roles: array(shape({ name: str, count: (value) => int(value) && value >= 1 })),
+  rest: str,
+});
+const rolesState: Check = (value) =>
+  shape({
+    config: rolesConfig,
+    players: array(shape({ id: int, name: str, role: str })),
+    seen: (seen) => int(seen) && seen >= 0 && seen <= ((value as Row).players as unknown[]).length,
+    revealed: bool,
+  })(value);
+
 const matchConfig = shape({
   turnUnit,
   rules: shape({ reverse: bool, skip: bool, eliminate: bool }),
@@ -430,6 +442,8 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
     }),
   },
   phrase_results: { players: phrasePlayers, pearls: phrasePearls },
+  role_lists: { config: rolesConfig },
+  role_games: { state: rolesState },
 };
 
 export function hasBackupJsonValidator(table: string, key: string): boolean {
