@@ -46,6 +46,7 @@ function mapTop5Phase(phase: Top5Phase, to: MapId): Top5Phase {
 function mapTop5(game: Top5Game, to: MapId): Top5Game {
   return {
     ...game,
+    ...(game.circle && { circle: game.circle.map(to) }),
     deals: game.deals.map((deal) => ({
       ...deal,
       playerId: to(deal.playerId),

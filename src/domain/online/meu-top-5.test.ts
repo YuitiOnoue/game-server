@@ -1,5 +1,5 @@
 import { applyAction, createMatch, type MatchState } from '../match';
-import { createTop5, playTop5, top5MatchConfig } from '../meu-top-5';
+import { createTop5, playTop5, top5MatchConfig, type Top5Recipient } from '../meu-top-5';
 import { seededRandom } from '../random';
 import { lerTelaConvidado } from './lobby';
 import { readTop5Message, top5Message, top5View } from './meu-top-5';
@@ -10,12 +10,12 @@ const items = (id: number) => ['a', 'b', 'c', 'd', 'e'].map((l) => `${l}${id}`);
 const ORDER = [2, 0, 1, 4, 3];
 const view = (state: MatchState, id: number, now = 0) => top5View(7, state, id, personOf, now);
 
-function game(): MatchState {
+function game(recipient?: Top5Recipient): MatchState {
   const created = createMatch({
     config: top5MatchConfig(),
     players: [1, 2, 3],
     teams: [],
-    top5: createTop5({ theme: 'Comidas', seconds: 60, bonus: 'each' })!,
+    top5: createTop5({ theme: 'Comidas', seconds: 60, bonus: 'each', recipient }, [1, 2, 3])!,
   });
   if (!created.ok) throw new Error(created.error);
   return created.match;
@@ -53,6 +53,23 @@ describe('Meu top 5 nos aparelhos (RF-14.8, RF-14.13)', () => {
     state = applyAction(state, { type: 'finish' });
     roundTrip(state);
     expect(view(state, 3)).toMatchObject({ onTurn: null, phase: { kind: 'end' } });
+  });
+
+  it('quem escreve só vê para quem é quando a configuração mostra (TOP-01.6)', () => {
+    expect(view(game(), 1)!.phase).toEqual({ kind: 'write', recipient: null });
+    const state = game('order');
+    roundTrip(state);
+    expect(view(state, 1)!.phase).toEqual({ kind: 'write', recipient: { nome: 'Bruno', cor: 2 } });
+    // Host com app anterior não manda o campo; dado fora do formato é recusado.
+    const sent = JSON.parse(JSON.stringify(view(state, 1)));
+    expect(lerTelaConvidado({ ...sent, phase: { kind: 'write' } })).toMatchObject({
+      phase: { kind: 'write', recipient: null },
+    });
+    expect(lerTelaConvidado({ ...sent, phase: { kind: 'write', recipient: 3 } })).toBeNull();
+  });
+
+  it('quem tem a vez vê o tempo desde o início (TOP-03.3)', () => {
+    expect(view(written(), 1, 5000)!.phase).toMatchObject({ kind: 'rank', remainingMs: 55_000 });
   });
 
   it('a ordem de quem tem a vez não vai para ninguém antes da revelação', () => {

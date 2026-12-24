@@ -10,6 +10,7 @@ import {
   isTop5Order,
   TOP5_SIZE,
   top5Hits,
+  top5RecipientOf,
   type Top5Action,
 } from '../meu-top-5';
 import { matchPlacement } from '../placement';
@@ -19,9 +20,10 @@ import { corDoLobby } from './impostor';
 export type Top5Person = { nome: string; cor?: number };
 
 type Top5PhaseView =
-  | { kind: 'write' }
+  /** TOP-01.6: `recipient` é null quando o grupo escreve sem saber para quem. */
+  | { kind: 'write'; recipient: Top5Person | null }
   | { kind: 'wrote' }
-  | { kind: 'rank'; items: string[] }
+  | { kind: 'rank'; items: string[]; remainingMs: number | null }
   | { kind: 'guess'; items: string[]; remainingMs: number | null }
   /** Já enviou a ordem ou o palpite. */
   | { kind: 'sent'; remainingMs: number | null }
@@ -104,7 +106,11 @@ function phaseView(
     };
   }
   const { phase } = game;
-  if (phase.kind === 'writing') return { kind: phase.lists[playerId] ? 'wrote' : 'write' };
+  if (phase.kind === 'writing') {
+    if (phase.lists[playerId]) return { kind: 'wrote' };
+    const recipient = top5RecipientOf(state, playerId);
+    return { kind: 'write', recipient: recipient === null ? null : personOf(recipient) };
+  }
   if (phase.kind === 'skipped') return phase;
   const deal = currentDeal(game);
   if (!deal) return null;
@@ -112,9 +118,7 @@ function phaseView(
   if (phase.kind === 'guessing') {
     const remainingMs = phase.endsAt === null ? null : Math.max(0, phase.endsAt - now);
     if (mine ? phase.ranking : phase.guesses[playerId]) return { kind: 'sent', remainingMs };
-    return mine
-      ? { kind: 'rank', items: deal.items }
-      : { kind: 'guess', items: deal.items, remainingMs };
+    return { kind: mine ? 'rank' : 'guess', items: deal.items, remainingMs };
   }
   const guess = phase.guesses[playerId];
   const named = (order: readonly number[]) => order.map((item) => deal.items[item]);
@@ -185,12 +189,18 @@ function readPhase(phase: Record<string, unknown>): Top5PhaseView | null {
   const { kind, items, remainingMs } = phase;
   const validTime = (value: unknown): value is number | null => value === null || natural(value);
   switch (kind) {
-    case 'write':
+    // Um host com app anterior não manda o destinatário nem o tempo de quem ordena.
+    case 'write': {
+      const recipient = phase.recipient == null ? null : readPerson(phase.recipient);
+      return phase.recipient != null && !recipient ? null : { kind, recipient };
+    }
     case 'wrote':
     case 'skipped':
       return { kind };
-    case 'rank':
-      return fiveTexts(items) ? { kind, items } : null;
+    case 'rank': {
+      const left = remainingMs ?? null;
+      return fiveTexts(items) && validTime(left) ? { kind, items, remainingMs: left } : null;
+    }
     case 'guess':
       return fiveTexts(items) && validTime(remainingMs) ? { kind, items, remainingMs } : null;
     case 'sent':
