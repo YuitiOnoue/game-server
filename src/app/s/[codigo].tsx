@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { KeepAwake } from '@/components/keep-awake';
+import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { TextField } from '@/components/text-field';
@@ -25,6 +26,7 @@ import { mensagemCampainha } from '@/domain/online/campainha';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { normalizarCodigo } from '@/domain/online/protocolo';
+import type { TimerAlert } from '@/domain/timer';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
 import type { SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
 
@@ -71,6 +73,12 @@ export default function ConvidadoScreen() {
 function Convidado({ codigo }: { codigo: string }) {
   const { estado, sala, entrarDeNovo } = useSalaConvidado(codigo);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
+  // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
+  const [alerta, setAlerta] = useState<TimerAlert>({ sound: true, vibrate: true });
+  const [configurando, setConfigurando] = useState(false);
+  const naCampainha = estado.fase === 'tela' && estado.tela.tela === 'campainha';
+  // Se a campainha sai da tela com a janela aberta, ela não pode reaparecer na próxima.
+  if (configurando && !naCampainha) setConfigurando(false);
 
   if (estado.fase === 'fim') {
     const fim = FINS[estado.motivo];
@@ -106,6 +114,15 @@ function Convidado({ codigo }: { codigo: string }) {
                 onPress={() => setConfirmarSaida(true)}
               />
             ),
+          headerRight: naCampainha
+            ? () => (
+                <HeaderIconButton
+                  icon={ACTION_ICONS.configurar}
+                  accessibilityLabel="Configurar campainha"
+                  onPress={() => setConfigurando(true)}
+                />
+              )
+            : undefined,
         }}
       />
       <KeepAwake />
@@ -125,7 +142,7 @@ function Convidado({ codigo }: { codigo: string }) {
             <Carregando texto="Aguardando o host" alerta />
           </>
         )}
-        {estado.fase === 'tela' && <Tela tela={estado.tela} sala={sala} />}
+        {estado.fase === 'tela' && <Tela tela={estado.tela} sala={sala} alerta={alerta} />}
       </ScrollView>
       <ConfirmDialog
         visible={confirmarSaida}
@@ -137,15 +154,33 @@ function Convidado({ codigo }: { codigo: string }) {
         }}
         onCancel={() => setConfirmarSaida(false)}
       />
+      <CampainhaConfig
+        visible={configurando && naCampainha}
+        alerta={alerta}
+        mudar={(opcao, ligada) => setAlerta((atual) => ({ ...atual, [opcao]: ligada }))}
+        fechar={() => setConfigurando(false)}
+      />
     </ThemedView>
   );
 }
 
-function Tela({ tela, sala }: { tela: TelaConvidado; sala: SalaConvidado }) {
+function Tela({
+  tela,
+  sala,
+  alerta,
+}: {
+  tela: TelaConvidado;
+  sala: SalaConvidado;
+  alerta: TimerAlert;
+}) {
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
   if (tela.tela === 'campainha') {
     return (
-      <CampainhaOnline tela={tela} apertar={() => sala.enviar(mensagemCampainha(tela.rodada))} />
+      <CampainhaOnline
+        tela={tela}
+        alerta={alerta}
+        apertar={() => sala.enviar(mensagemCampainha(tela.rodada))}
+      />
     );
   }
   if (tela.tela === 'adivinhe-a-frase') {

@@ -1,10 +1,12 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
+import { HeaderIconButton } from '@/components/header-icon-button';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
+import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -16,8 +18,10 @@ import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
 import { impostorGames, phraseGames, players as playersTable, qseGames } from '@/db/schema';
+import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import type { TimerAlert } from '@/domain/timer';
 import { useCampainhaOnline } from '@/hooks/use-campainha-online';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -64,9 +68,22 @@ export default function CampainhaOnlineScreen() {
     !!sala && !outroJogo,
   );
 
+  // RF-19.7: a mesma escolha da Campainha offline, salva neste aparelho (RF-17.1).
+  const [alerta, setAlerta] = useState(() => getBuzzerAlert(db));
+  const [configurando, setConfigurando] = useState(false);
+  const mudarAlerta = (opcao: keyof TimerAlert, ligada: boolean) => {
+    setBuzzerAlert(db, opcao, ligada);
+    setAlerta((atual) => ({ ...atual, [opcao]: ligada }));
+  };
+
+  // Sem a campainha na tela, não há o que configurar.
+  const semConfigurar = <Stack.Screen options={{ headerRight: undefined }} />;
+  if (configurando && (!sala || !tela || outroJogo)) setConfigurando(false);
+
   if (!sala || !tela) {
     return (
       <ThemedView style={styles.container}>
+        {semConfigurar}
         <ScrollView contentContainerStyle={styles.content}>
           <Notice text="A campainha online precisa da sala aberta." />
         </ScrollView>
@@ -84,6 +101,7 @@ export default function CampainhaOnlineScreen() {
   if (outroJogo) {
     return (
       <ThemedView style={styles.container}>
+        {semConfigurar}
         <ScrollView contentContainerStyle={styles.content}>
           <Notice
             text={`${outroJogo} está em andamento na sala. Encerre a partida para usar a campainha.`}
@@ -99,6 +117,17 @@ export default function CampainhaOnlineScreen() {
   const semConexao = sala.conexao !== 'conectada';
   return (
     <ThemedView style={styles.container}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderIconButton
+              icon={ACTION_ICONS.configurar}
+              accessibilityLabel="Configurar campainha"
+              onPress={() => setConfigurando(true)}
+            />
+          ),
+        }}
+      />
       <KeepAwake />
       <ScrollView contentContainerStyle={styles.content}>
         {semConexao && (
@@ -106,7 +135,7 @@ export default function CampainhaOnlineScreen() {
             Sem conexão com a sala. Tentando de novo…
           </ThemedText>
         )}
-        <CampainhaOnline tela={tela} apertar={apertar} semConexao={semConexao} />
+        <CampainhaOnline tela={tela} alerta={alerta} apertar={apertar} semConexao={semConexao} />
         <Notice
           text={
             conectados === 0
@@ -126,6 +155,12 @@ export default function CampainhaOnlineScreen() {
           onPress={zerar}
         />
       </ScreenFooter>
+      <CampainhaConfig
+        visible={configurando}
+        alerta={alerta}
+        mudar={mudarAlerta}
+        fechar={() => setConfigurando(false)}
+      />
     </ThemedView>
   );
 }
