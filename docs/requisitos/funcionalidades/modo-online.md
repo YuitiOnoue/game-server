@@ -47,7 +47,10 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - **Host anterior:** vira convidado, ligado ao próprio jogador sem escolher o nome. Na versão web, na mesma aba; no app instalado, o botão **"Entrar como convidado"** abre o navegador. A sessão continua aberta no aparelho dele como uma cópia, que não recebe as próximas partidas.
   - **Chave:** o novo host recebe uma chave provisória, que só serve para assumir a sala e deixa de valer se a passagem falhar. Ele troca a chave secreta da sala ao assumir, e o aparelho anterior não consegue mais voltar como host (RF-14.13).
   - **Quem não pode receber:** o navegador que não salva os dados (RF-15.13) ou com o app aberto em outra aba (RF-15.12) mostra o motivo e não recebe a sessão.
-- RF-14.16 **Partida offline com a sala aberta:** o Impostor, o Quem sou eu?, a Palavra proibida e as Funções secretas começados pela Partida offline (RF-10.14) ficam só no celular do host: ninguém recebe nada no próprio aparelho, e a sala fica livre para um jogo online (FRA-01.4) ou para a Campainha online. "Jogar de novo" e "Distribuir de novo" mantêm o modo. A Partida livre e os presets de placar continuam compartilhando a vez, o cronômetro e o placar (RF-14.12).
+- RF-14.16 **Partida offline e Partida online:** cada uma só começa partidas do próprio modo (RF-10.14).
+  - **Offline com a sala aberta:** o Impostor, o Quem sou eu?, a Palavra proibida e as Funções secretas ficam só no celular do host: ninguém recebe nada no próprio aparelho, e a sala fica livre para um jogo online (FRA-01.4) ou para a Campainha online. A Partida livre e os presets de placar continuam compartilhando a vez, o cronômetro e o placar (RF-14.12).
+  - **Online** só começa com a sala aberta, conectada e com pelo menos um convidado conectado; sem isso, o jogo não cai no passa e repassa, e a tela leva à sala. Quem não tem aparelho joga pelo celular do host (RF-14.5). Se a sala fechar no meio, a partida que já começou pode terminar no celular do host.
+  - "Jogar de novo" e "Distribuir de novo" mantêm o modo, com a mesma exigência na online.
 
 ## Regras confirmadas
 

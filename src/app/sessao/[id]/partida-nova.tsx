@@ -7,12 +7,14 @@ import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { RolesSetup } from '@/components/funcoes-setup';
+import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { MatchConfigForm } from '@/components/match-config-form';
 import { Top5Setup } from '@/components/meu-top-5-setup';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
+import { useRoomAction } from '@/components/room-action';
 import { RoomStatus } from '@/components/room-status';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SetupFooter, SetupScreen } from '@/components/setup-screen';
@@ -130,7 +132,10 @@ export default function NewMatchScreen() {
   const qseSetup = useQseSetup(sessionId, { oneDevice: !online });
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const rolesActive = useDbQuery(
-    () => rolesDealt(roleGameQuery(db, sessionId).get()?.state),
+    () => {
+      const state = roleGameQuery(db, sessionId).get()?.state;
+      return state && rolesDealt(state) ? state : null;
+    },
     [roleGames],
     sessionId,
   );
@@ -391,7 +396,7 @@ export default function NewMatchScreen() {
                 activeQse?.state.phase !== 'fim'
               ? { name: 'Quem sou eu?', open: openQse }
               : null;
-  const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && rolesActive);
+  const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && !!rolesActive);
 
   /** Partida em andamento do jogo pronto escolhido: continua em vez de começar outra. */
   const running =
@@ -408,6 +413,27 @@ export default function NewMatchScreen() {
       router.replace({ pathname, params: { id: String(sessionId), matchId: String(matchId) } });
   const openRoles = () =>
     router.replace({ pathname: '/sessao/[id]/funcoes', params: { id: String(sessionId) } });
+
+  // RF-14.16: cada tela só começa partidas do próprio modo. A do outro modo tem que acabar antes.
+  const runningForbidden = running?.state.proibida;
+  const otherMode =
+    isQse && activeQse && inRoom(activeQse.state) !== online
+      ? { name: 'Quem sou eu?', open: openQse }
+      : isImpostor && activeImpostor && inRoom(activeImpostor.state.config) !== online
+        ? { name: 'Impostor', open: () => openImpostorGame(sessionId, activeImpostor.id) }
+        : presetId === SECRET_ROLES && rolesActive && inRoom(rolesActive) !== online
+          ? { name: 'Funções secretas', open: openRoles }
+          : running && runningForbidden && inRoom(runningForbidden) !== online
+            ? { name: running.gameName, open: () => continueExisting(running.id) }
+            : null;
+  const roomAction = useRoomAction(sessionId, online);
+  /** O botão é de continuar uma partida, que não depende de quem está na sala agora. */
+  const continuing =
+    !!otherMode ||
+    !!otherOnline ||
+    !!running ||
+    startedElsewhere ||
+    (isPhraseGame && continuePhrase);
 
   return (
     <ThemedView style={styles.container}>
@@ -484,19 +510,21 @@ export default function NewMatchScreen() {
             </View>
           </>
         }
-        footer={
-          online &&
-          !phraseRoom && (
-            <PrimaryButton
-              label="Abrir sala online"
-              icon={ACTION_ICONS.salaOnline}
-              onPress={() =>
-                router.push({ pathname: '/sessao/[id]/sala', params: { id: String(sessionId) } })
-              }
-            />
-          )
-        }>
-        {presetId === NONE ? null : otherOnline && !startedElsewhere ? (
+        footer={phraseRoom && continuing ? null : roomAction}>
+        {presetId === NONE ? null : otherMode ? (
+          <>
+            <ThemedText themeColor="textSecondary">
+              {`${otherMode.name} está em andamento na Partida ${online ? 'offline' : 'online'}. Encerre a partida para começar outra aqui.`}
+            </ThemedText>
+            <SetupFooter>
+              <PrimaryButton
+                label={continueLabel(otherMode.name)}
+                icon="play-circle-outline"
+                onPress={otherMode.open}
+              />
+            </SetupFooter>
+          </>
+        ) : otherOnline && !startedElsewhere ? (
           <>
             <ThemedText themeColor="textSecondary">
               {`${otherOnline.name} está em andamento na sala. Encerre a partida para começar outro jogo.`}

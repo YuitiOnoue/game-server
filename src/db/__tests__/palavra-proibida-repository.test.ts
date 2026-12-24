@@ -87,8 +87,14 @@ describe('Palavra proibida no banco (PRO)', () => {
     });
   });
 
-  it('guarda o modo da Partida offline para o "Jogar de novo" (RF-14.16)', () => {
+  it('uma partida da Partida online volta online no "Jogar de novo" (RF-14.16)', () => {
+    started();
     expect(lastForbiddenOneDevice(db, sessionId)).toBe(false);
+  });
+
+  it('guarda o modo da Partida offline para o "Jogar de novo" (RF-14.16)', () => {
+    // Sem nenhuma partida antes, vale a offline, que não depende da sala.
+    expect(lastForbiddenOneDevice(db, sessionId)).toBe(true);
     startForbidden(db, sessionId, {
       players: ids,
       teams: [ids.slice(0, 2), ids.slice(2)],
