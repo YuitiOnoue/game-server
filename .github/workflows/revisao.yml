@@ -1,5 +1,5 @@
-# Revisão obrigatória dos PRs pelo Claude (README, seção "Revisão do Claude"). O job
-# "Revisão do Claude" é a checagem exigida na regra da main: fica vermelho se houver problema
+# Revisão dos PRs pelo Claude (README, seção "Revisão do Claude"). O job
+# "Revisão do Claude" é a checagem que a regra da main pode exigir: fica vermelho se houver problema
 # que bloqueia ou se a revisão não terminar. O Claude só lê e comenta; não faz push.
 name: Revisão
 

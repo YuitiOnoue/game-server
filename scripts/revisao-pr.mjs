@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Revisão obrigatória dos PRs (README, seção "Revisão do Claude"), usada em revisao.yml.
+// Revisão dos PRs (README, seção "Revisão do Claude"), usada em revisao.yml.
 //   plan:    decide se o PR precisa do Claude e grava o resultado no GITHUB_OUTPUT.
 //   check:   descarta achado com trecho inventado e separa os bloqueios para a 2ª análise.
 //   publish: comenta os achados e sai com erro se o PR não pode ser mergeado.

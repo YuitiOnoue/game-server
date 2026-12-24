@@ -1,4 +1,4 @@
-// Regras da revisão obrigatória dos PRs (README, seção "Revisão do Claude").
+// Regras da revisão dos PRs (README, seção "Revisão do Claude").
 import { RELEASE_BRANCH } from './changes.mjs';
 
 export const LABEL_REVIEW = 'revisar';
