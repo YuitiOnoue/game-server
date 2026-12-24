@@ -12,6 +12,10 @@ type PassPhoneProps = {
   color?: string;
   /** Linha opcional abaixo do nome, ex.: "Só o mestre pode ver". */
   note?: string;
+  /** Quem recebeu já confirmou e está com o celular na mão. */
+  viewing?: boolean;
+  /** Nome menor, para caber com o cartão do segredo em tela baixa. */
+  compact?: boolean;
   onReveal: () => void;
 };
 
@@ -22,15 +26,26 @@ export function PassPhoneName({
   note,
   own,
   fallback,
+  viewing,
+  compact,
 }: Omit<PassPhoneProps, 'onReveal'>) {
   return (
     <>
       <ThemedText themeColor="textSecondary">
-        {own ? 'Sua vez' : fallback ? 'Vire o celular para' : 'Passe o celular para'}
+        {own
+          ? 'Sua vez'
+          : viewing
+            ? 'Só você olha'
+            : fallback
+              ? 'Vire o celular para'
+              : 'Passe o celular para'}
       </ThemedText>
       <View style={styles.markedName}>
         <PlayerColorMark color={color} />
-        <ThemedText type="title" style={styles.name} accessibilityRole="header">
+        <ThemedText
+          type={compact ? 'subtitle' : 'title'}
+          style={styles.name}
+          accessibilityRole="header">
           {name}
         </ThemedText>
       </View>

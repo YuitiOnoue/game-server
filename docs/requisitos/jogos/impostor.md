@@ -48,8 +48,10 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-02.1 O app sorteia o(s) impostor(es) entre os participantes, respeitando IMP-03.3.
 - IMP-02.2 Para cada participante, em sequência:
   1. Tela **"Passe o celular para Fulano"**, com **"Sou Fulano"** e **"Deslize para confirmar"**. O cartão fica fora da tela até quem recebe concluir e soltar o deslize. Toque rápido ou arraste curto mantém a confirmação aberta. Leitor de tela e teclado também podem confirmar.
-  2. Um novo gesto no cartão **"Segure para ver o seu papel"** mostra a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada. Aparece **só enquanto o dedo segura** e some ao soltar. Com leitor de tela, o toque duplo alterna entre mostrar e esconder.
+  2. O topo passa de "Passe o celular para" a **"Só você olha"**. Um novo gesto no cartão **"Segure para ver o seu papel"** mostra a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada. Aparece **só enquanto o dedo segura** e some ao soltar. Com leitor de tela, o toque duplo alterna entre mostrar e esconder.
   3. **"Deslize para passar"** vai para o próximo; no último, **"Deslize para começar"**. O controle só funciona depois de a pessoa ver o papel.
+
+  Os dois controles de deslizar ficam no rodapé fixo, e o cartão encolhe em tela baixa ou deitada: nome, papel e controle cabem sem rolar a partir de 320x568 *(2026-12-24)*.
 - IMP-02.3 Com 2 ou mais impostores, eles **não sabem** quem são os outros impostores.
 - IMP-02.4 Não há como rever a palavra depois de deslizar para passar. Antes disso, dá para segurar de novo.
 
