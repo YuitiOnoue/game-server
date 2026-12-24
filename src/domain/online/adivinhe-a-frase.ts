@@ -9,6 +9,8 @@ import {
 import { corDoLobby } from './impostor';
 import { bytesUtf8 } from './protocolo';
 
+type ColorSlots = Readonly<Partial<Record<number, number>>>;
+
 type BallotOption = { option: number; text: string; own: boolean };
 
 export type PhraseView = {
@@ -18,6 +20,8 @@ export type PhraseView = {
   turn: number;
   round: number;
   turnName: string;
+  /** RF-01.15. À parte de `cor`, que a sala preenche com a cor de quem recebe a tela. */
+  turnColor?: number;
   guessing: boolean;
   phase:
     | { kind: 'writing' | 'wrote' | 'voted' | 'round-end' }
@@ -32,6 +36,7 @@ export function phraseView(
   game: PhraseGame,
   playerId: number,
   now: number,
+  colorSlots: ColorSlots = {},
 ): PhraseView | null {
   const player = game.players.find(({ id }) => id === playerId);
   if (!player) return null;
@@ -43,6 +48,7 @@ export function phraseView(
     turn: game.turn,
     round: Math.floor(game.turn / game.players.length) + 1,
     turnName: onTurn.name,
+    turnColor: corDoLobby(colorSlots[onTurn.id]).cor,
     guessing: onTurn.id === playerId,
   };
   const { phase } = game;
@@ -160,7 +166,16 @@ export function readPhraseView(data: Record<string, unknown>): PhraseView | null
   )
     return null;
 
-  const base = { tela, nome, gameId, turn, round, turnName, guessing } as const;
+  const base = {
+    tela,
+    nome,
+    gameId,
+    turn,
+    round,
+    turnName,
+    turnColor: corDoLobby(data.turnColor).cor,
+    guessing,
+  } as const;
   const { kind } = phase;
   if (kind === 'writing' || kind === 'wrote' || kind === 'voted' || kind === 'round-end') {
     return { ...base, phase: { kind } };
@@ -222,10 +237,7 @@ export const MAX_IMAGE_PEARLS = 5;
 /** Folga sob o MAX_BYTES_HOST do protocolo, para o envelope da mensagem. */
 export const MAX_PEARLS_BYTES = 14 * 1024;
 
-export function pearlsView(
-  pearls: readonly PhrasePearl[],
-  colorSlots: Readonly<Partial<Record<number, number>>>,
-): PearlsView {
+export function pearlsView(pearls: readonly PhrasePearl[], colorSlots: ColorSlots): PearlsView {
   const player = (id: number, name: string): PearlPlayer => ({
     name,
     ...corDoLobby(colorSlots[id]),

@@ -121,7 +121,22 @@ export function playPhraseGame(
     );
   }
 
-  if (playerId === phrasePlayerOnTurn(game).id) return game;
+  const onTurn = playerId === phrasePlayerOnTurn(game).id;
+  if (action.kind === 'answer') {
+    // FRA-03.2: só quem adivinha desiste, e só quem dá as dicas marca o acerto.
+    if (phase.kind !== 'guessing' || action.guessed === onTurn) return game;
+    const guess = {
+      ...phase,
+      startedAt: Math.min(now, phase.startedAt + (action.delayMs ?? 0)),
+    };
+    return {
+      ...game,
+      phase: { ...guess, kind: 'reveal', guessed: action.guessed, endedAt: now },
+      pearls: [...(game.pearls ?? []), pearlOf(game, guess, action.guessed, now)],
+    };
+  }
+
+  if (onTurn) return game;
 
   if (action.kind === 'write' && phase.kind === 'writing') {
     const text = cleanPhrase(action.text);
@@ -153,18 +168,6 @@ export function playPhraseGame(
     const tied = totals.flatMap((count, index) => (count === max ? [index] : []));
     const winner = tied.length === 1 ? tied[0] : tied[Math.floor(random() * tied.length)];
     return startGuess(game, phase.phrases, winner, max, now);
-  }
-
-  if (action.kind === 'answer' && phase.kind === 'guessing') {
-    const guess = {
-      ...phase,
-      startedAt: Math.min(now, phase.startedAt + (action.delayMs ?? 0)),
-    };
-    return {
-      ...game,
-      phase: { ...guess, kind: 'reveal', guessed: action.guessed, endedAt: now },
-      pearls: [...(game.pearls ?? []), pearlOf(game, guess, action.guessed, now)],
-    };
   }
   return game;
 }
