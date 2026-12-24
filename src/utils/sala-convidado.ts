@@ -117,10 +117,23 @@ export class SalaConvidado {
     this.enviarSaida();
   }
 
-  /** Volta a conectar na hora (a rede voltou ou a página voltou a aparecer). */
+  /** A página voltou a aparecer ou a rede voltou: conecta na hora ou confere a conexão (RF-14.9). */
   reconectarAgora(): void {
-    if (!this.ativa || this.ws) return;
+    if (!this.ativa) return;
+    const ws = this.ws;
+    if (ws) return this.timers.conferir(ws, PING, () => this.trocarConexao(ws));
     this.timers.cancelarReconexao();
+    this.conectar();
+  }
+
+  /** A conexão parecia aberta, mas a sala não respondeu. */
+  private trocarConexao(ws: WebSocket): void {
+    if (ws !== this.ws) return;
+    this.ws = null;
+    this.pronta = false;
+    this.timers.desconectou();
+    ws.close();
+    if (this.estado.fase !== 'saindo') this.definir({ fase: 'sem-conexao' });
     this.conectar();
   }
 
@@ -150,7 +163,9 @@ export class SalaConvidado {
       ws.send(JSON.stringify({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: this.chave }));
     };
     ws.onmessage = (evento) => {
-      if (ws !== this.ws || evento.data === PONG) return;
+      if (ws !== this.ws) return;
+      this.timers.respondeu();
+      if (evento.data === PONG) return;
       const m = lerMensagemDaSala(String(evento.data));
       if (!m) return;
       if (m.t === 'pronto-convidado') {
