@@ -37,6 +37,7 @@ import { competitorLabel, joinNames, type MatchState, undoLabel } from '@/domain
 import { matchPlacement, ordinal } from '@/domain/placement';
 import { currentRoundNumber, totals } from '@/domain/scoring';
 import {
+  asksForAnotherStopRound,
   isFinalStopRound,
   STOP_MARKS,
   stopPlayers,
@@ -204,20 +205,24 @@ function Topo({ sessionId, matchId, state }: FaseProps) {
 }
 
 const rodada = (state: MatchState, game: StopGame) =>
-  `Rodada ${currentRoundNumber(state.score)} de ${game.config.rounds}`;
+  `Rodada ${currentRoundNumber(state.score)}${game.config.rounds === null ? '' : ` de ${game.config.rounds}`}`;
 
-/** STP-02.1: entre as rodadas, o placar e o sorteio da letra. */
+/** STP-02.1 e STP-01.7: entre as rodadas, o placar e o sorteio da letra ou "Mais uma rodada?". */
 function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
-  const { state, game } = props;
+  const { matchId, state, game } = props;
+  const db = useDatabase();
+  const asks = asksForAnotherStopRound(state);
   return (
     <>
       <Topo {...props} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="subtitle" accessibilityRole="header">
-          {rodada(state, game)}
+          {asks ? 'Mais uma rodada?' : rodada(state, game)}
         </ThemedText>
         <ThemedText>
-          Cada um prepara no papel: {game.config.categories.join(', ')}. O tempo começa com a letra.
+          {asks
+            ? `Se continuar, a letra sai na hora${game.config.seconds === null ? '.' : ' e o tempo já começa.'}`
+            : `Cada um prepara no papel: ${game.config.categories.join(', ')}. O tempo começa com a letra.`}
         </ThemedText>
         <Placar {...props} />
         {game.used.length > 0 && (
@@ -227,7 +232,20 @@ function Sortear({ onDraw, ...props }: FaseProps & { onDraw: () => void }) {
         )}
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton label="Sortear letra" icon="alphabetical-variant" onPress={onDraw} />
+        {asks && (
+          <PrimaryButton
+            label="Encerrar e ver o resultado"
+            icon={ACTION_ICONS.encerrar}
+            variant="danger"
+            size="medium"
+            onPress={() => applyMatchAction(db, matchId, { type: 'finish' })}
+          />
+        )}
+        <PrimaryButton
+          label={asks ? 'Mais uma rodada' : 'Sortear letra'}
+          icon="alphabetical-variant"
+          onPress={onDraw}
+        />
       </ScreenFooter>
     </>
   );

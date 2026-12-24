@@ -46,6 +46,18 @@ describe('Stop no banco (STP)', () => {
     expect(startStop(db, sessionId, ids, config)).not.toBeNull();
   });
 
+  it('sem número de rodadas, passa na cópia de segurança e volta na próxima (STP-01.7)', () => {
+    const open = { ...config, rounds: null };
+    const matchId = startStop(db, sessionId, ids, open)!;
+    drawLetter(db, matchId, seededRandom(1));
+    startScoring(db, matchId);
+    closeLetterRound(db, matchId);
+    expect(matchByIdQuery(db, matchId).get()!.status).toBe('playing');
+    expect(isValidBackupJson('matches', 'state', state(matchId))).toBe(true);
+    applyMatchAction(db, matchId, { type: 'finish' });
+    expect(lastStopConfig(db, sessionId)).toEqual(open);
+  });
+
   it('joga até o fim, entra no histórico e o estado passa na cópia de segurança', () => {
     const matchId = startStop(db, sessionId, ids, config)!;
     const valid = () => isValidBackupJson('matches', 'state', state(matchId));

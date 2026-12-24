@@ -38,6 +38,8 @@ const ROUND_LABELS: Record<string, string> = {
   180: '3 min',
 };
 
+const DEFAULT_ROUND_COUNT = DEFAULT_STOP_CONFIG.rounds ?? 5;
+
 /** STP-01: categorias, tempo, rodadas e letras. */
 export function StopSetup({
   sessionId,
@@ -58,6 +60,8 @@ export function StopSetup({
   const [options, setOptions] = useState<string[]>(() => [
     ...new Set([...STOP_CATEGORIES, ...config.categories]),
   ]);
+  // Alternar para "Sem limite" e voltar mantém o número escolhido.
+  const [roundCount, setRoundCount] = useState(config.rounds ?? DEFAULT_ROUND_COUNT);
   const [nova, setNova] = useState('');
   const [erroCategoria, setErroCategoria] = useState<string>();
   const [erro, setErro] = useState<string>();
@@ -163,14 +167,34 @@ export function StopSetup({
             })
           }
         />
-        <FieldLabel>Rodadas</FieldLabel>
-        <Stepper
-          label="rodadas"
-          value={config.rounds}
-          min={1}
-          max={MAX_STOP_ROUNDS}
-          onChange={(rounds) => setConfig({ ...config, rounds })}
+        <SegmentedControl<'fixed' | 'open'>
+          label="Rodadas"
+          accessibilityLabel="Rodadas"
+          options={[
+            { value: 'fixed', label: 'Número fixo' },
+            {
+              value: 'open',
+              label: 'Sem limite',
+              description: 'No fim de cada rodada, o app pergunta se o grupo continua ou encerra.',
+            },
+          ]}
+          value={config.rounds === null ? 'open' : 'fixed'}
+          onChange={(value) =>
+            setConfig({ ...config, rounds: value === 'open' ? null : roundCount })
+          }
         />
+        {config.rounds !== null && (
+          <Stepper
+            label="rodadas"
+            value={config.rounds}
+            min={1}
+            max={MAX_STOP_ROUNDS}
+            onChange={(rounds) => {
+              setRoundCount(rounds);
+              setConfig({ ...config, rounds });
+            }}
+          />
+        )}
         <CheckboxRow
           label={`Incluir letras difíceis (${joinNames(HARD_LETTERS)})`}
           checked={config.hardLetters}

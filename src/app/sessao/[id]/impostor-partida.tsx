@@ -17,6 +17,7 @@ import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { UndoHeader } from '@/components/undo-header';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import {
   answerImpostorGuess,
@@ -38,7 +39,7 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
-import { canUndo, undoLabel } from '@/domain/impostor';
+import { asksForAnotherRound, canUndo, undoLabel } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useResultadoImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
@@ -95,6 +96,12 @@ export default function ImpostorGameScreen() {
     cancelImpostorGame(db, row.id);
     router.back();
   };
+  // IMP-01.10: em "Mais uma rodada?", encerrar dá a vitória aos impostores.
+  const groupEnds = asksForAnotherRound(game);
+  const endByGroup = () => {
+    setConfirmEnd(false);
+    endImpostorByGroup(db, row.id);
+  };
 
   if (repeating && game.phase === 'finished') {
     return (
@@ -112,8 +119,10 @@ export default function ImpostorGameScreen() {
 
   const undoLast = () => undoImpostor(db, row.id);
   let content;
-  // IMP-06.4: eliminação e resultado têm só o Desfazer no topo; a rodada tem o cabeçalho dela.
-  const undoOnly = game.phase === 'guess' || notice !== null || game.phase === 'finished';
+  // IMP-10.8: palpite que veio do aparelho do impostor, no meio da rodada.
+  const pendingGuess = game.phase === 'round' && !notice ? game.pendingGuess : null;
+  // IMP-06.4: a rodada de dicas tem o cabeçalho dela; as outras telas usam o daqui.
+  const ownHeader = game.phase === 'round' && !notice && !pendingGuess;
   if (game.phase === 'voting') {
     // Passa e repassa em tela cheia, como a distribuição.
     return (
@@ -155,12 +164,10 @@ export default function ImpostorGameScreen() {
         remote={remote}
         onAnswerGuess={(correct) => answerImpostorGuess(db, row.id, correct)}
         onContinue={() => dismissImpostorNotice(db, row.id)}
-        onEndByGroup={() => endImpostorByGroup(db, row.id)}
       />
     );
-  } else if (game.phase === 'round' && game.pendingGuess) {
-    // IMP-10.8: o impostor arriscou a palavra no próprio aparelho.
-    const { playerId } = game.pendingGuess;
+  } else if (pendingGuess) {
+    const { playerId } = pendingGuess;
     content = (
       <RoundGuess
         game={game}
@@ -177,14 +184,8 @@ export default function ImpostorGameScreen() {
         game={game}
         nameOf={nameOf}
         colors={colors}
-        // Pontos acumulados da sessão (IMP-07.2); voltar de lá leva ao menu da sessão.
         onRepeat={() => setRepeating(true)}
-        onScore={() =>
-          router.replace({
-            pathname: '/sessao/[id]/impostor',
-            params: { id: String(sessionId) },
-          })
-        }
+        onMenu={() => router.back()}
       />
     );
   } else {
@@ -209,12 +210,27 @@ export default function ImpostorGameScreen() {
   return (
     <ThemedView style={styles.container}>
       <KeepAwake />
-      {undoOnly && (
+      {!ownHeader && (
         <UndoHeader
           key={notice ? 'eliminacao' : game.phase}
           label={undoLabel(game)}
-          disabled={!canUndo(game)}
+          disabled={!!pendingGuess || !canUndo(game)}
           onUndo={undoLast}
+          onEnd={game.phase === 'finished' ? undefined : () => setConfirmEnd(true)}
+          // Pontos acumulados da sessão (IMP-07.2); voltar de lá leva ao resultado.
+          consult={
+            game.phase === 'finished' && !notice
+              ? {
+                  icon: ACTION_ICONS.vitoria,
+                  label: 'Ver placar do Impostor',
+                  onPress: () =>
+                    router.push({
+                      pathname: '/sessao/[id]/impostor',
+                      params: { id: String(sessionId) },
+                    }),
+                }
+              : undefined
+          }
         />
       )}
       {/* Cada fase tem a rolagem e o rodapé dela (T4 e T5). */}
@@ -223,9 +239,23 @@ export default function ImpostorGameScreen() {
         visible={confirmEnd}
         title="Encerrar partida?"
         tone="danger"
-        message="A partida fica no histórico sem vencedor, e ninguém pontua."
+        message={
+          groupEnds
+            ? 'Se encerrar, os impostores vencem. Se encerrar sem vencedor, ninguém pontua.'
+            : 'A partida fica no histórico sem vencedor, e ninguém pontua.'
+        }
         confirmLabel="Encerrar"
-        onConfirm={end}
+        secondaryAction={
+          groupEnds
+            ? {
+                label: 'Encerrar sem vencedor',
+                icon: ACTION_ICONS.semVencedor,
+                variant: 'warning',
+                onPress: end,
+              }
+            : undefined
+        }
+        onConfirm={groupEnds ? endByGroup : end}
         onCancel={() => setConfirmEnd(false)}
       />
     </ThemedView>

@@ -85,17 +85,16 @@ export function Round(props: RoundProps) {
         {tips && <RoundTips {...props} setStage={setStage} />}
       </ScrollView>
       {!tips && <RoundStage {...props} stage={stage} setStage={setStage} />}
-      {tips && (
-        <GameHeader
-          undo={{
-            label: undoLabel(game),
-            disabled: !canUndo(game),
-            onPress: () => setConfirmUndo(true),
-          }}
-          endLabel="Encerrar partida"
-          onEnd={props.onEndGame}
-        />
-      )}
+      {/* Na votação e no palpite, a volta é o "Voltar à rodada": o Desfazer fica apagado. */}
+      <GameHeader
+        undo={{
+          label: undoLabel(game),
+          disabled: !tips || !canUndo(game),
+          onPress: () => setConfirmUndo(true),
+        }}
+        endLabel="Encerrar partida"
+        onEnd={props.onEndGame}
+      />
       <UndoDialog
         visible={tips && confirmUndo}
         label={undoLabel(game)}
