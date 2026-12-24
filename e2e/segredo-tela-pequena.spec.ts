@@ -18,6 +18,9 @@ const SIZES = [
   { width: 732, height: 412 },
 ];
 
+/** Inteiro na tela. No Safari, a posição em fração de pixel dá 0,99996 em vez de 1. */
+const WHOLE = { ratio: 0.99 };
+
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name }).filter({ visible: true });
 const track = (page: Page) => page.getByTestId('swipe-track').filter({ visible: true });
@@ -30,13 +33,13 @@ async function expectFits(page: Page, name: string, secret: RegExp) {
     await test.step(`${size.width}x${size.height}`, async () => {
       await page.setViewportSize(size);
       const card = button(page, /^Segure para/);
-      await expect(heading(page, name)).toBeInViewport({ ratio: 1 });
-      await expect(card).toBeInViewport({ ratio: 1 });
-      await expect(track(page)).toBeInViewport({ ratio: 1 });
+      await expect(heading(page, name)).toBeInViewport(WHOLE);
+      await expect(card).toBeInViewport(WHOLE);
+      await expect(track(page)).toBeInViewport(WHOLE);
       await hold(page);
       const open = button(page, secret);
-      await expect(open).toBeInViewport({ ratio: 1 });
-      await expect(track(page)).toBeInViewport({ ratio: 1 });
+      await expect(open).toBeInViewport(WHOLE);
+      await expect(track(page)).toBeInViewport(WHOLE);
       // O texto não passa das bordas do cartão.
       expect(await open.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       await page.mouse.up();
@@ -65,9 +68,9 @@ test('Impostor: nome, papel e deslizar cabem em celular pequeno (IMP-02.2)', asy
   for (const name of ['Bruno', 'Carla', 'Davi']) {
     for (const size of SIZES) {
       await page.setViewportSize(size);
-      await expect(visibleText(page, 'Passe o celular para')).toBeInViewport({ ratio: 1 });
-      await expect(heading(page, name)).toBeInViewport({ ratio: 1 });
-      await expect(track(page)).toBeInViewport({ ratio: 1 });
+      await expect(visibleText(page, 'Passe o celular para')).toBeInViewport(WHOLE);
+      await expect(heading(page, name)).toBeInViewport(WHOLE);
+      await expect(track(page)).toBeInViewport(WHOLE);
     }
     await swipe(page);
     await expect(visibleText(page, /^Só você olha$/)).toBeVisible();
@@ -98,7 +101,7 @@ test('Funções secretas: função e deslizar cabem em celular pequeno (RF-07.3)
   // RF-07.5: ver de novo tem mais um botão no rodapé.
   await button(page, 'Ana. Ver de novo').click();
   await expectFits(page, 'Ana', /^Sua função: /);
-  await expect(button(page, 'Cancelar')).toBeInViewport({ ratio: 1 });
+  await expect(button(page, 'Cancelar')).toBeInViewport(WHOLE);
 });
 
 test('Quem sou eu?: personagem e deslizar cabem em celular pequeno (QSE-03)', async ({ page }) => {
