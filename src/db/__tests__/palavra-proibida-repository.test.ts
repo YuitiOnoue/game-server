@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { DEFAULT_FORBIDDEN_CONFIG } from '../../domain/palavra-proibida';
+import { DEFAULT_FORBIDDEN_CONFIG, needsGroupForbidden } from '../../domain/palavra-proibida';
 import { parseBulkText } from '../../domain/dictionary';
 import { seededRandom } from '../../domain/random';
 import { totals } from '../../domain/scoring';
@@ -10,6 +10,7 @@ import { addDictionaryWords, deleteDictionaryCategory } from '../dictionary-repo
 import { loadHistory } from '../history-repository';
 import { applyMatchAction, matchByIdQuery } from '../matches-repository';
 import {
+  addGroupWords,
   beginTurn,
   confirmTurn,
   correctWord,
@@ -136,12 +137,7 @@ describe('Palavra proibida no banco (PRO)', () => {
       state(matchId)
         .proibida!.turn!.results.map((r) => r.text)
         .sort();
-    // Sem outra palavra na mesma vez, ela acaba; na rodada seguinte as palavras voltam a valer.
-    for (const expected of [
-      ['B1', 'B2'],
-      ['A1', 'A2'],
-      ['B1', 'B2'],
-    ]) {
+    const play = (expected: string[]) => {
       expect(beginTurn(db, matchId)).toBe(true);
       markWord(db, matchId, 'hit', 30_000);
       expect(isValidBackupJson('matches', 'state', state(matchId))).toBe(true);
@@ -149,7 +145,26 @@ describe('Palavra proibida no banco (PRO)', () => {
       expect(state(matchId).proibida!.turn!.over).toBe(true);
       expect(texts()).toEqual(expected);
       confirmTurn(db, matchId);
-    }
+    };
+    play(['B1', 'B2']);
+    play(['A1', 'A2']);
+
+    // PRO-01.8: as que saíram não voltam; a vez só começa com palavras novas.
+    expect(needsGroupForbidden(state(matchId))).toBe(true);
+    expect(beginTurn(db, matchId)).toBe(false);
+    addGroupWords(
+      db,
+      matchId,
+      words.map((word) => ({ ...word, text: `${word.text} nova` })),
+    );
+    expect(needsGroupForbidden(state(matchId))).toBe(false);
+
+    // Desfazer a vez anterior não perde as palavras novas.
+    applyMatchAction(db, matchId, { type: 'undo' });
+    expect(texts()).toEqual(['A1', 'A2']);
+    confirmTurn(db, matchId);
+    expect(needsGroupForbidden(state(matchId))).toBe(false);
+    play(['B1 nova', 'B2 nova']);
     expect(lastForbiddenConfig(db, sessionId)).toMatchObject({ groupWords: 1 });
   });
 });
