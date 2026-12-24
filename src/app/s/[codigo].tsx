@@ -66,9 +66,12 @@ const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
   cheia: { titulo: 'Sala cheia', texto: 'A sala já tem o máximo de aparelhos.' },
   saiu: {
     titulo: 'Você saiu da sala',
-    texto: 'Para voltar, abra o link da sala ou leia o QR code.',
+    texto: 'Para voltar, digite o código, abra o link da sala ou leia o QR code.',
   },
 };
+
+/** RF-14.4: volta ao campo do código, sem empilhar outra tela se a pessoa já veio dele. */
+const DIGITAR_CODIGO = { label: 'Digitar o código', onPress: () => router.dismissTo('/s') };
 
 /**
  * Página do convidado no modo online (RF-14.3, RF-14.4, RF-14.9, RF-14.14): escolher um nome
@@ -82,7 +85,7 @@ export default function ConvidadoScreen() {
       <Fim
         titulo="Código inválido"
         texto="O código da sala tem 5 letras e números. Confira com o host."
-        acao={{ label: 'Digitar o código', onPress: () => router.replace('/s') }}
+        acao={DIGITAR_CODIGO}
       />
     );
   }
@@ -119,7 +122,9 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
                 label: estado.motivo === 'outra-aba' ? 'Usar aqui' : 'Entrar de novo',
                 onPress: entrarDeNovo,
               }
-            : undefined
+            : estado.motivo === 'cheia'
+              ? undefined
+              : DIGITAR_CODIGO
         }
       />
     );

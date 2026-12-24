@@ -75,7 +75,7 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 
 ### Aparelho do convidado
 
-Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
+Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala. No fim da sala, o botão único volta para ela (“Entrar de novo”, “Usar aqui”) ou, se a sala acabou, não existe ou a pessoa saiu, é **Digitar o código**, que abre Entrar na sala *(2026-12-24)*.
 
 - **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7); na espera, com partidas do Impostor encerradas, o ícone do placar, que abre numa janela (RF-14.14).
 - **Corpo:** uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o nome do jogador em destaque com o que esperar. Quando é a vez da pessoa, o aviso ("Sua vez!") é o maior texto da tela; o nome do jogo fica pequeno *(2026-12-24)*. O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
@@ -138,7 +138,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Voltar
 
 - A seta do cabeçalho é o único voltar genérico. Botão de saída no rodapé só existe quando leva a outro lugar e diz qual (ex.: "Voltar ao menu").
-- Nas telas do convidado online, a seta se chama “Sair da sala” e pede confirmação. O convidado volta pelo link da sala ou QR code (RF-14.4).
+- Nas telas do convidado online, a seta se chama “Sair da sala” e pede confirmação. O convidado volta digitando o código, pelo link da sala ou pelo QR code (RF-14.4).
 - O menu da sessão é a exceção: não tem seta, e quem quer ir à tela inicial usa "Sair da sessão" na aba Sessão (RF-01.14).
 - Pergunta antes de sair quando algo se perde: formulário com mudança, relógio rodando, voltar do Android no menu da sessão (RF-01.14).
 
