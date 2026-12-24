@@ -142,6 +142,7 @@ test.describe('Presets (RF-10)', () => {
     await page.getByRole('radio', { name: 'Impostor' }).click();
     await page.getByLabel('Nome do jogo').fill('Impostor relâmpago');
     // Sem mestre no preset: ele é escolhido ao começar.
+    await page.getByRole('radio', { name: 'Mestre' }).click();
     await expect(visibleText(page, 'O mestre é escolhido ao começar a partida.')).toBeVisible();
     // Sem pesos do ranking no preset do Impostor.
     await expect(visibleText(page, 'Pesos do ranking')).toHaveCount(0);
@@ -168,7 +169,7 @@ test.describe('Presets (RF-10)', () => {
 
     // O Impostor continua com a última configuração (aqui, a padrão).
     await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
-    await expect(page.getByRole('radio', { name: 'Mestre' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Dicionário' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Usar timer' })).toBeChecked();
   });
 

@@ -97,6 +97,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-08.12 | Palavras no modo online | [palavras.md](funcionalidades/palavras.md) | 8 | Implementado (em validação) |
 | RF-09 | Histórico de partidas | [historico.md](funcionalidades/historico.md) | 6 | Implementado (em validação) |
 | RF-10 | Presets / jogos configurados | [presets.md](funcionalidades/presets.md) | 5 | Implementado (em validação) |
+| RF-10.15 | Abrir no último jogo da sessão | [presets.md](funcionalidades/presets.md) | 8 | Implementado (em validação) |
 | RF-11 | Desfazer | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-12 | Contadores | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |
 | RF-12.10 | Atalho para sortear no contador por time | [contadores.md](funcionalidades/contadores.md) | 4 | Implementado (em validação) |

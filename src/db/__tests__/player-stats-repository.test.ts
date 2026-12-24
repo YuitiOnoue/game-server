@@ -105,7 +105,7 @@ it('conta jogo fora do app, Fodinha e Impostor, sem o mestre e sem a cancelada',
   endFodinha(db, id);
   expect([count('Ana'), count('Caio')]).toEqual(['2/1/1', '2/0/0']);
 
-  saveImpostorConfig(db, id, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ana });
+  saveImpostorConfig(db, id, { ...DEFAULT_IMPOSTOR_CONFIG, wordSource: 'master', masterId: ana });
   const word = { text: 'Praia', hint: 'Lugar', authorId: null };
   const game = startImpostorGame(db, id, word, seededRandom(3));
   for (let i = 0; i < 3; i++) confirmImpostorReveal(db, game);

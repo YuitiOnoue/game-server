@@ -103,7 +103,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
-   │  ├─ "Partida offline" ──► [Partida offline] (Partida livre, preset ou jogo pronto) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
+   │  ├─ "Partida offline" ──► [Partida offline] (já no último jogo da sessão; Partida livre, preset ou jogo pronto) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
    │  │   Partida livre: "Salvar como preset" (RF-10.10) abre o diálogo de nome e, ao confirmar, seleciona o novo preset
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela

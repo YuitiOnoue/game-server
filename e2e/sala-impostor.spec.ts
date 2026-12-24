@@ -92,6 +92,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await page.getByRole('radio', { name: 'Fechada' }).click();
   await button(page, 'Começar Impostor').click();
@@ -216,6 +217,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
 
@@ -258,6 +260,7 @@ test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
 
@@ -323,6 +326,7 @@ test('mestre desconectado só escreve no host após escolha explícita (IMP-10.3
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
 
@@ -344,6 +348,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await button(page, 'Começar Impostor').click();
   await swipe(page);
@@ -400,6 +405,7 @@ test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)',
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await page.getByRole('radio', { name: 'Fechada' }).click();
   await button(page, 'Começar Impostor').click();
@@ -454,6 +460,7 @@ test('RF-14.16: na Partida offline, o Impostor fica só no celular do host com a
   await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   // O mestre com aparelho também escreve aqui.
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
   await swipe(page);

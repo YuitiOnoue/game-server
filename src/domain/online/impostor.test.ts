@@ -27,7 +27,7 @@ const nomeDe = (id: number) => nomes[id];
 
 function partida(voting: 'open' | 'closed' = 'closed'): ImpostorGame {
   const created = createGame({
-    config: { ...DEFAULT_IMPOSTOR_CONFIG, masterId: 1, voting },
+    config: { ...DEFAULT_IMPOSTOR_CONFIG, wordSource: 'master', masterId: 1, voting },
     players: [1, 2, 3, 4],
     word: { text: 'Praia', hint: 'Verão', authorId: null },
     random: rnd,

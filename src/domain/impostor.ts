@@ -53,7 +53,7 @@ export type ImpostorConfig = {
 } & OneDevice;
 
 export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
-  wordSource: 'master',
+  wordSource: 'dictionary',
   masterId: null,
   dictionaryCategory: null,
   length: 'dynamic',
@@ -152,7 +152,9 @@ function withDefaults(saved: Partial<ImpostorConfig> | null | undefined): Impost
     timer: { ...DEFAULT_IMPOSTOR_CONFIG.timer, ...saved?.timer },
     points: { ...DEFAULT_IMPOSTOR_CONFIG.points, ...saved?.points },
   };
-  if (!WORD_SOURCES.includes(config.wordSource)) config.wordSource = 'master';
+  if (!WORD_SOURCES.includes(config.wordSource)) {
+    config.wordSource = DEFAULT_IMPOSTOR_CONFIG.wordSource;
+  }
   config.length = lengthOf(saved);
   if (config.voting !== 'closed') config.voting = 'open';
   if (typeof config.dictionaryCategory !== 'string') config.dictionaryCategory = null;

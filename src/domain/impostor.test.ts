@@ -51,7 +51,12 @@ import {
 import { seededRandom } from './random';
 
 const PLAYERS = [1, 2, 3, 4, 5, 6, 7];
-const master: ImpostorConfig = { ...DEFAULT_IMPOSTOR_CONFIG, length: 'single', masterId: 1 };
+const master: ImpostorConfig = {
+  ...DEFAULT_IMPOSTOR_CONFIG,
+  length: 'single',
+  wordSource: 'master',
+  masterId: 1,
+};
 const multi: ImpostorConfig = { ...master, length: 'multi', impostorCount: 2 };
 const word = { text: 'Praia', hint: 'Verão', authorId: null };
 const rnd = seededRandom(7);
@@ -84,12 +89,17 @@ describe('configuração (IMP-01)', () => {
   });
 
   it('exige mestre e 3 participantes sem contar o mestre (IMP-01.8)', () => {
-    expect(validateConfig(DEFAULT_IMPOSTOR_CONFIG, PLAYERS)).toBe('missingMaster');
+    expect(validateConfig({ ...master, masterId: null }, PLAYERS)).toBe('missingMaster');
     expect(validateConfig({ ...master, masterId: 99 }, PLAYERS)).toBe('missingMaster');
     expect(validateConfig(master, [1, 2, 3])).toBe('tooFewParticipants');
     expect(validateConfig(master, [1, 2, 3, 4])).toBeNull();
     expect(canOfferImpostor(2)).toBe(false);
     expect(canOfferImpostor(3)).toBe(true);
+  });
+
+  it('o padrão sorteia do dicionário e já dá para começar (IMP-01.1)', () => {
+    expect(DEFAULT_IMPOSTOR_CONFIG.wordSource).toBe('dictionary');
+    expect(validateConfig(DEFAULT_IMPOSTOR_CONFIG, [1, 2, 3])).toBeNull();
   });
 
   it('recusa impostores demais no modo várias rodadas', () => {

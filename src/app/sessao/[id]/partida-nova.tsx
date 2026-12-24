@@ -47,7 +47,7 @@ import {
   roleGames,
 } from '@/db/schema';
 import { roleGameQuery } from '@/db/secret-roles-repository';
-import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { saveLastGame, sessionByIdQuery, sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
@@ -111,7 +111,9 @@ export default function NewMatchScreen() {
     [playersTable],
     sessionId,
   );
-  const [presetId, setPresetId] = useState<number>(online ? NONE : CUSTOM);
+  const [lastGame] = useState(() => sessionByIdQuery(db, sessionId).get()?.lastGame);
+  // Nenhum ainda: a escolha inicial sai das opções disponíveis, mais abaixo (RF-10.15).
+  const [presetId, setPresetId] = useState<number>(NONE);
   // Ao salvar, consulte o preset novo antes de validar a seleção (RF-10.10).
   const presetList = useDbQuery(() => listPresets(db), [presetsTable], presetId);
   const activeMatches = useDbQuery(
@@ -291,6 +293,8 @@ export default function NewMatchScreen() {
     setPresetNotice(`Preset "${matchPreset.name}" atualizado.`);
   };
 
+  const rememberGame = () => saveLastGame(db, sessionId, presetId);
+
   const start = () => {
     try {
       const matchId = startMatch(
@@ -303,6 +307,7 @@ export default function NewMatchScreen() {
         },
         { gameName, presetId: presetId === CUSTOM ? null : presetId },
       );
+      rememberGame();
       // Ordem via sorteio (RF-03.4). Fica no desfazer, como os demais sorteios (RF-11.1).
       if (form.order === 'shuffle' && hasTurns(config.turnUnit)) {
         applyMatchAction(db, matchId, { type: 'shuffleOrder', random: Math.random });
@@ -356,6 +361,7 @@ export default function NewMatchScreen() {
         )
       )
         return;
+      saveLastGame(db, sessionId, PHRASE_GAME);
     }
     router.replace({
       pathname: '/sessao/[id]/adivinhe-a-frase',
@@ -363,10 +369,11 @@ export default function NewMatchScreen() {
     });
   };
 
-  // RF-10.8: se a opção deixou de estar disponível, volte à primeira que dá para jogar: na
-  // offline, a Partida livre. Na online pode não haver nenhuma, por falta de jogadores.
+  // RF-10.15 e RF-10.8: ao abrir, ou se a opção deixou de estar disponível, vale o último jogo da
+  // sessão ou, sem ele, o primeiro que dá para jogar: na offline, a Partida livre. Na online pode
+  // não haver nenhum, por falta de jogadores.
   const available = options.filter((o) => !o.disabledReason);
-  const fallback = available[0]?.value ?? NONE;
+  const fallback = (available.find((o) => o.value === lastGame) ?? available[0])?.value ?? NONE;
   if (presetId !== fallback && !available.some((o) => o.value === presetId)) {
     choosePreset(fallback);
   }
@@ -409,8 +416,10 @@ export default function NewMatchScreen() {
           : undefined;
   const openMatch =
     (pathname: '/sessao/[id]/stop' | '/sessao/[id]/palavra-proibida' | '/sessao/[id]/meu-top-5') =>
-    (matchId: number) =>
+    (matchId: number) => {
+      rememberGame();
       router.replace({ pathname, params: { id: String(sessionId), matchId: String(matchId) } });
+    };
   const openRoles = () =>
     router.replace({ pathname: '/sessao/[id]/funcoes', params: { id: String(sessionId) } });
 
@@ -570,7 +579,14 @@ export default function NewMatchScreen() {
               />
             </SetupFooter>
           ) : (
-            <RolesSetup sessionId={sessionId} oneDevice={!online} onStarted={openRoles} />
+            <RolesSetup
+              sessionId={sessionId}
+              oneDevice={!online}
+              onStarted={() => {
+                rememberGame();
+                openRoles();
+              }}
+            />
           )
         ) : isPhraseGame ? (
           <>
@@ -602,7 +618,13 @@ export default function NewMatchScreen() {
               {/* QSE-01: as mesmas opções do "Jogar de novo". */}
               <QseSetupFields setup={qseSetup} />
               <SetupFooter>
-                <QseStartButton setup={qseSetup} onStarted={openQse} />
+                <QseStartButton
+                  setup={qseSetup}
+                  onStarted={() => {
+                    rememberGame();
+                    openQse();
+                  }}
+                />
               </SetupFooter>
             </>
           )
@@ -633,6 +655,7 @@ export default function NewMatchScreen() {
                 icon="play-circle-outline"
                 onPress={() => {
                   startFodinha(db, sessionId, fodinha.initialLives, fodinha.mode);
+                  rememberGame();
                   router.replace({
                     pathname: '/sessao/[id]/fodinha',
                     params: { id: String(sessionId) },
@@ -659,9 +682,15 @@ export default function NewMatchScreen() {
                   setPresetNotice(`Preset "${impostorPreset.name}" atualizado.`);
                 }}
                 notice={presetNotice}
+                onStart={rememberGame}
               />
             ) : (
-              <ImpostorSetup key="impostor" sessionId={sessionId} oneDevice={!online} />
+              <ImpostorSetup
+                key="impostor"
+                sessionId={sessionId}
+                oneDevice={!online}
+                onStart={rememberGame}
+              />
             )}
           </>
         ) : (

@@ -56,6 +56,7 @@ test.beforeEach(async ({ page }) => {
 test('Impostor: nome, papel e deslizar cabem em celular pequeno (IMP-02.2)', async ({ page }) => {
   await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await button(page, 'Começar Impostor').click();
   await swipe(page);
