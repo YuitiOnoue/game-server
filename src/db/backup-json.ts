@@ -125,6 +125,14 @@ const rolesState: Check = (value) =>
     config: rolesConfig,
     players: array(shape({ id: int, name: str, role: str })),
     seen: (seen) => int(seen) && seen >= 0 && seen <= ((value as Row).players as unknown[]).length,
+    seenIds: optional(
+      (ids) =>
+        array(int)(ids) &&
+        new Set(ids as number[]).size === (value as Row).seen &&
+        (ids as number[]).length === (value as Row).seen,
+    ),
+    deal: optional(int),
+    oneDevice: optional(bool),
     revealed: bool,
   })(value);
 
@@ -163,6 +171,7 @@ const forbiddenGame = shape({
     }),
   ),
   bank: optional(array(shape({ text: str, forbidden: strings, team: int, used: bool }))),
+  oneDevice: optional(bool),
 });
 
 const matchCore = shape({
@@ -226,6 +235,7 @@ const impostorConfig = shape({
   timer: shape({ enabled: bool, seconds: int }),
   points: shape({ innocents: num, impostors: num }),
   wordList: optional(bool),
+  oneDevice: optional(bool),
 });
 
 const impostorState: Check = (value) =>
@@ -281,9 +291,11 @@ const qseShape = shape({
   guessed: ints,
   moves: int,
   finish: optional(oneOf('ultimo', 'podio')),
+  oneDevice: optional(bool),
   round: optional(int),
   times: optional(record(num)),
   guessedRounds: optional(record(int)),
+  showWritten: optional(bool),
 });
 
 const qseState: Check = (value) => {
@@ -437,6 +449,9 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
     ),
   },
   qse_games: { state: qseState, previous: qseState },
+  qse_results: {
+    placement: array(shape({ playerId: int, name: str, character: str, position: nullable(int) })),
+  },
   phrase_games: {
     state: shape({
       players: phrasePlayers,

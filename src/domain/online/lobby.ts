@@ -17,12 +17,19 @@ import {
   type PhraseView,
 } from './adivinhe-a-frase';
 import {
+  lerTelaProibida,
+  lerTelaProibidaEscrever,
+  type TelaProibida,
+  type TelaProibidaEscrever,
+} from './palavra-proibida';
+import {
   lerTelaPalavras,
   type TelaPalavras,
   type TelaPalavrasEscrever,
   type TelaPalavrasEspera,
 } from './palavras';
 import { lerTelaQse, type TelaQse } from './quem-sou-eu';
+import { lerTelaFuncoes, type TelaFuncoes } from './funcoes-secretas';
 
 /** Jogador da sessão, como o host conhece. */
 export type JogadorLobby = { id: number; name: string; cor?: number };
@@ -64,7 +71,10 @@ export type TelaConvidado =
   | TelaPalavras
   | TelaPalavrasEspera
   | TelaPalavrasEscrever
-  | TelaQse;
+  | TelaProibida
+  | TelaProibidaEscrever
+  | TelaQse
+  | TelaFuncoes;
 
 /**
  * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
@@ -272,6 +282,9 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (d.tela === 'meu-top-5') return readTop5View(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
   if (d.tela === 'quem-sou-eu') return lerTelaQse(d);
+  if (d.tela === 'palavra-proibida') return lerTelaProibida(d);
+  if (d.tela === 'palavra-proibida-escrever') return lerTelaProibidaEscrever(d);
+  if (d.tela === 'funcoes-secretas') return lerTelaFuncoes(d);
   if (typeof d.tela === 'string' && d.tela.startsWith('palavras')) return lerTelaPalavras(d);
   if (d.tela === 'nome' || d.tela === 'escolher') {
     const jogadores = lerJogadores(d.jogadores);

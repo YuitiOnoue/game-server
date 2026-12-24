@@ -1,8 +1,10 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { DatabaseProvider, useDatabase } from '@/components/database-provider';
+import { ScreenErrorBoundary } from '@/components/error-screen';
 import { SessionRouteGuard } from '@/components/session-route-guard';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
 import { Colors } from '@/constants/theme';
@@ -11,9 +13,18 @@ import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePalavrasVezOnline } from '@/hooks/use-palavras-vez-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
+import { useProibidaOnline } from '@/hooks/use-proibida-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
+import { useFuncoesOnline } from '@/hooks/use-funcoes-online';
 import { useQseOnline } from '@/hooks/use-qse-online';
 import { registerWebApp } from '@/hooks/use-web-app';
+import { setErrorRoute, startErrorReporting } from '@/utils/error-reporter';
+
+// Falha fora das telas, como ao montar o app: mostra o código do erro (RNF-13).
+export { AppError as ErrorBoundary } from '@/components/error-screen';
+
+// Antes de tudo, para pegar também os erros da abertura (RNF-13).
+startErrorReporting();
 
 // Versão web instalável e offline (RF-15.4, RF-15.5).
 registerWebApp();
@@ -46,6 +57,7 @@ function ehRotaDeConvidado(pathname: string): boolean {
 export default function RootLayout() {
   const pathname = usePathname();
   const hydrated = useIsHydrated();
+  useEffect(() => setErrorRoute(pathname), [pathname]);
   // O convidado não abre o banco do navegador: entra mais rápido, não disputa o banco com outra
   // aba (RF-15.12) e evita o problema do Safari com o banco (versao-web.md). Como as outras
   // telas, só aparece depois de a página ficar pronta para toque (o HTML do servidor não reage).
@@ -64,9 +76,11 @@ export default function RootLayout() {
 function HostNavigation() {
   const db = useDatabase();
   useQseOnline(db);
+  useFuncoesOnline(db);
   usePhraseGameOnline(db);
   useImpostorOnline(db);
   useTop5Online(db);
+  useProibidaOnline(db);
   usePalavrasVezOnline(db);
   return <Navigation />;
 }
@@ -80,11 +94,11 @@ function Navigation() {
       <Stack
         screenLayout={({ route, children }) => {
           if (!route.name.startsWith('sessao/[id]/') || route.name === 'sessao/[id]/index') {
-            return <>{children}</>;
+            return <ScreenErrorBoundary>{children}</ScreenErrorBoundary>;
           }
           return (
             <SessionRouteGuard id={(route.params as { id?: unknown } | undefined)?.id}>
-              {children}
+              <ScreenErrorBoundary>{children}</ScreenErrorBoundary>
             </SessionRouteGuard>
           );
         }}>
@@ -128,7 +142,15 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />
         <Stack.Screen name="s/index" options={{ title: 'Entrar na sala' }} />
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
-        <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
+        <Stack.Screen
+          name="sessao/[id]/partida-nova"
+          options={({ route }) => ({
+            title:
+              (route.params as { modo?: string } | undefined)?.modo === 'online'
+                ? 'Partida online'
+                : 'Partida offline',
+          })}
+        />
         <Stack.Screen name="sessao/[id]/adivinhe-a-frase" options={{ title: 'Adivinhe a frase' }} />
         <Stack.Screen
           name="sessao/[id]/adivinhe-a-frase-perolas"

@@ -197,6 +197,24 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(renomear).toHaveBeenCalledTimes(3);
     });
 
+    it('Funções secretas cedem o aparelho a outro jogo e voltam depois dele (RF-07.8)', async () => {
+      const { sala, paraAna } = await abrir();
+      const funcoes = {
+        tela: 'funcoes-secretas' as const,
+        nome: 'Ana',
+        distribuicao: 1,
+        fase: { tipo: 'ver' as const, funcao: 'Vidente', visto: true, prontos: true },
+      };
+      const placar = { tela: 'impostor-placar' as const, scores: [], nome: 'Ana' };
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => placar }, 'placar');
+      sala.definirJogo(1, { cede: true, telaDe: () => funcoes }, 'funcoes');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'funcoes-secretas' });
+      sala.definirJogo(1, { telaDe: () => ({ tela: 'espera', nome: 'Outro jogo' }) });
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera' });
+      sala.definirJogo(1, null);
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'funcoes-secretas' });
+    });
+
     it('mostra a vez de Palavras depois da partida aberta e antes do placar (RF-08.12)', async () => {
       const { sala, paraAna } = await abrir();
       const partida = {

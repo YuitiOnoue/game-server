@@ -12,11 +12,18 @@ import { useDbQuery } from '@/db/use-db-query';
 import { impostorStandings, type ImpostorGame } from '@/domain/impostor';
 import { lerAcaoImpostor, telaImpostor, timerDaRodada } from '@/domain/online/impostor';
 import { doMomento } from '@/domain/online/jogada';
+import { inRoom } from '@/domain/online/one-device';
 import type { PlayerId } from '@/domain/teams';
 import { useLatest } from '@/hooks/use-app-lifecycle';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 import { timerImpostor } from '@/utils/timer-impostor';
+
+/** A partida em andamento, se não for da Partida offline (RF-14.16). */
+function roomGame(db: AppDatabase, sessionId: number) {
+  const game = activeImpostorGameQuery(db, sessionId).get();
+  return game && inRoom(game.state.config) ? game : null;
+}
 
 /**
  * Liga a partida de Impostor em andamento à sala online (IMP-10): cada aparelho conectado recebe
@@ -27,7 +34,7 @@ export function useImpostorOnline(db: AppDatabase) {
   const sala = useSalaHost();
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : null;
   const game = useDbQuery(
-    () => (sessionId === null ? null : (activeImpostorGameQuery(db, sessionId).get() ?? null)),
+    () => (sessionId === null ? null : roomGame(db, sessionId)),
     [impostorGames],
     sessionId ?? '',
   );
@@ -119,7 +126,7 @@ export function useResultadoImpostorOnline(
   const nomes = useLatest(nameOf);
 
   useEffect(() => {
-    if (!aberta || !state) return;
+    if (!aberta || !state || !inRoom(state.config)) return;
     salaHost.definirJogo(
       sessionId,
       {

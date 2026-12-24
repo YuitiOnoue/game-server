@@ -1,11 +1,12 @@
 /**
- * Worker da versão web (RF-15.1) e da sala do modo online (RF-14).
+ * Worker da versão web (RF-15.1), da sala do modo online (RF-14) e do registro de erros (RNF-13).
  *
  * Os arquivos da versão web são servidos direto pela Cloudflare; só as rotas `/api/*` passam por
  * aqui (`run_worker_first` no wrangler.jsonc):
  * - `GET /api/sala` responde 204 (no ar);
  * - `POST /api/sala` abre uma sala e devolve o código e a chave secreta do host (RF-14.2, RF-14.13);
- * - `GET /api/sala/<código>` com WebSocket conecta o host ou um convidado à sala.
+ * - `GET /api/sala/<código>` com WebSocket conecta o host ou um convidado à sala;
+ * - `POST /api/erros` recebe um erro do app; `GET /api/erros` mostra a lista, com senha.
  */
 import {
   BYTES_CHAVE,
@@ -15,9 +16,12 @@ import {
   normalizarCodigo,
 } from '../src/domain/online/protocolo';
 
+import { atenderErros, type EnvErros } from './rota-erros';
+
+export { RegistroErros } from './erros';
 export { Sala } from './sala';
 
-type Env = {
+type Env = EnvErros & {
   SALA: DurableObjectNamespace;
   /** Limite de pedidos por endereço (pode faltar no desenvolvimento local). */
   LIMITE?: RateLimit;
@@ -61,6 +65,9 @@ async function abrirSala(env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (pathname === '/api/erros' || pathname === '/api/erros/apagar') {
+      return atenderErros(request, env, pathname);
+    }
     if (!pathname.startsWith('/api/sala')) return resposta('Não encontrado', 404);
 
     // Muitas tentativas do mesmo endereço (ex.: adivinhar códigos): espera um pouco.

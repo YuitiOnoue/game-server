@@ -1,6 +1,6 @@
-# Tempo do Playwright no Chromium
+# Tempo do Playwright
 
-> As medições das seções "Tempo na CI" e "Como medir cada servidor" são de quando as telas eram testadas no servidor de desenvolvimento do Expo (8081). Hoje elas rodam na versão compilada.
+> As medições das seções "Tempo na CI" e "Como medir cada servidor" são de quando as telas eram testadas no servidor de desenvolvimento do Expo (8081), com dois workers. Hoje elas rodam na versão compilada.
 
 ## Versão compilada e servidor de desenvolvimento
 
@@ -11,14 +11,26 @@ O servidor de desenvolvimento do Expo acumula memória a cada teste e, na CI, ch
 | Servidor de desenvolvimento | 13,4 min | 6,7 GB | 158 / 2 |
 | Versão compilada | 7,2 min | 0,8 GB | 158 / 2 |
 
-**Recomendação para a [#121](https://github.com/YuitiOnoue/game-server/issues/121)** — manter um job com dois workers. Nas três execuções medidas, 87% a 89% do tempo da etapa de ponta a ponta ficou entre o início da suíte e o resumo final. Iniciar os servidores sob demanda só evita trabalho quando o filtro exclui todos os testes que dependem de um deles.
+## Quantos testes por vez
+
+Na CI, cada job roda quatro testes por vez no Chrome e três no Safari (`workers` no [playwright.config.ts](../playwright.config.ts)). Suíte completa de 177 testes em máquinas do GitHub (4 CPUs), em 24/12/2026, com a duração do job inteiro:
+
+| Workers | Chrome | CPU no Chrome | Safari | CPU no Safari |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | 10,5 min | 23% | 10,5 min | 70% |
+| 3 | 7,5 min | 31% | 7,3 min | 79% |
+| 4 | 6,4 min | 40% | 8,4 min | 74% |
+
+Com o relógio adiantado nos testes do Adivinhe a frase e do Meu top 5, duas repetições deram 5,7 e 6,2 min no Chrome com quatro workers, e 7,7 e 8,8 min no Safari com três. Dividir em duas máquinas daria cerca de 4 min no Chrome e 5,7 min no Safari.
+
+Um teste que espera um cronômetro do jogo adianta o relógio da página com `page.clock`, em vez de esperar de verdade.
 
 ## Tempo na CI
 
 No log de cada job, usar os horários de três linhas da etapa `npm run test:e2e -- --project=chromium`:
 
 1. `##[group]Run npm run test:e2e` marca o início do comando.
-2. `Running … tests using 2 workers` separa a preparação da execução.
+2. `Running … tests using … workers` separa a preparação da execução.
 3. `… passed` marca o resumo final.
 
 | Job do GitHub Actions | Preparação | Testes e encerramento | Total da etapa | Passaram / pulados |

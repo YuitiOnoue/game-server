@@ -5,7 +5,12 @@
 
 /** Baixa um texto como arquivo, com o nome dado. */
 export function downloadTextFile(fileName: string, text: string, type = 'application/json') {
-  const url = URL.createObjectURL(new Blob([text], { type }));
+  downloadFile(fileName, new Blob([text], { type }));
+}
+
+/** Baixa um arquivo já pronto, com o nome dado. */
+export function downloadFile(fileName: string, blob: Blob) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;

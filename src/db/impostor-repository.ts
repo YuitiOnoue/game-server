@@ -52,7 +52,7 @@ export function loadImpostorConfig(db: Database, sessionId: number): ImpostorCon
 
 /**
  * Configuração com que a próxima partida começa: a de um preset do Impostor escolhido
- * na Nova partida (RF-10.9) ou, sem ele, a última usada (IMP-01.9).
+ * na Partida offline ou online (RF-10.9) ou, sem ele, a última usada (IMP-01.9).
  */
 export function loadStartConfig(db: Database, sessionId: number): ImpostorConfig {
   const row = settingsRow(db, sessionId);

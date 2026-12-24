@@ -15,7 +15,7 @@ Reconhece a mesma pessoa em várias sessões, para não digitar os nomes de novo
 - RF-18.4 **Tela Perfis:** abre pelo botão "Perfis" da aba Sessão, logo abaixo de "Jogadores" (RF-01.13), e segue o template T6. Cada linha mostra o nome e em quantas sessões a pessoa jogou.
 - RF-18.5 **Editar perfil** (template T3): muda o nome, que não se repete entre os perfis, ou exclui o perfil. As sessões e as partidas não mudam em nenhum dos dois casos. Excluir uma sessão arquivada também não apaga perfis.
 - RF-18.6 **Estatísticas por jogador:** partidas, vitórias e empates de cada perfil, somando todas as sessões salvas, abertas ou arquivadas. A lista de perfis mostra o total, e o perfil mostra também cada jogo, do mais jogado para o menos.
-  - Contam as partidas de placar, o Impostor, a Fodinha e os resultados de jogo fora do app (RF-09.1). Adivinhe a frase não conta, porque não tem vencedor (RF-09.5). O nome do jogo é comparado como no ranking (RF-02.3.2).
+  - Contam as partidas de placar, o Impostor, a Fodinha, o Quem sou eu? (QSE-05.4) e os resultados de jogo fora do app (RF-09.1). Adivinhe a frase não conta, porque não tem vencedor (RF-09.5). O nome do jogo é comparado como no ranking (RF-02.3.2).
   - Vitória de time, ou do lado no Impostor, vale para cada jogador dele. Empate na frente conta como empate, não como vitória. O mestre do Impostor não joga, então a partida não conta para ele.
   - Não contam: partida em andamento, encerrada sem vencedor no meio (RF-05.11) ou com uma pessoa só.
   - Tudo é calculado das partidas salvas: excluir uma sessão arquivada tira as partidas dela da conta, e excluir o perfil apaga as estatísticas dele, mesmo que o nome volte depois. A confirmação avisa.

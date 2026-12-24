@@ -10,9 +10,7 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { MAX_WORD_LENGTH } from '@/domain/dictionary';
 import { prepareForbiddenWords, prepareGroupWords, type GroupWord } from '@/domain/group-words';
-import type { PlayerColorMap } from '@/hooks/use-player-colors';
 
-type Participant = { id: number; name: string };
 /** Palavra com quem a escreveu. */
 export type AuthoredWord = GroupWord & { playerId: number };
 
@@ -22,51 +20,6 @@ export const GROUP_WORD_ERRORS = {
   repeated: 'Escolha palavras diferentes das que já foram escritas.',
   forbidden: 'Cada palavra precisa de pelo menos uma proibida, diferente dela.',
 };
-
-/**
- * Rodada de palavras do grupo (RF-08.8, PRO-01.7): o celular passa por todos, e cada um escreve
- * as suas em segredo. Só entrega as palavras quando o último guarda.
- */
-export function GroupWordCollection({
-  participants,
-  colors,
-  perPlayer,
-  withForbidden = false,
-  previous = NO_WORDS,
-  onDone,
-  onCancel,
-}: {
-  participants: readonly Participant[];
-  colors: PlayerColorMap;
-  perPlayer: number;
-  /** Cada palavra leva também as suas proibidas. */
-  withForbidden?: boolean;
-  /** Palavras de rodadas anteriores, que não podem voltar. */
-  previous?: readonly string[];
-  onDone: (words: AuthoredWord[]) => void;
-  onCancel: () => void;
-}) {
-  const [words, setWords] = useState<AuthoredWord[]>([]);
-  // Quem entra ou sai da sessão no meio não muda a roda desta rodada.
-  const [writers] = useState(participants);
-  const writer = writers[Math.min(writers.length - 1, Math.floor(words.length / perPlayer))];
-  return (
-    <GroupWordEntry
-      key={writer.id}
-      name={writer.name}
-      color={colors[writer.id]}
-      count={perPlayer}
-      withForbidden={withForbidden}
-      previous={[...previous, ...words.map((word) => word.text)]}
-      onSave={(written) => {
-        const all = [...words, ...written.map((word) => ({ ...word, playerId: writer.id }))];
-        if (all.length === writers.length * perPlayer) onDone(all);
-        else setWords(all);
-      }}
-      onCancel={onCancel}
-    />
-  );
-}
 
 /** Rascunho das palavras de uma pessoa, conferido ao guardar. */
 export function useGroupWordDraft({

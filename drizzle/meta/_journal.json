@@ -246,6 +246,20 @@
       "when": 1798075485388,
       "tag": "0034_forbidden_words",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1798086576779,
+      "tag": "0035_mimica_palavras",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1798115362018,
+      "tag": "0036_qse_results",
+      "breakpoints": true
     }
   ]
 }

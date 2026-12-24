@@ -2,8 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
 import { playerColorsQuery } from '@/db/player-colors-repository';
-import { qseGameQuery } from '@/db/qse-repository';
-import { playerColors, players, qseGames } from '@/db/schema';
+import { playerColors, players } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
@@ -14,21 +13,10 @@ import {
   telaPalavrasEspera,
   type VezPalavras,
 } from '@/domain/online/palavras';
-import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
+import { useSalaComJogo, useSalaDoJogo, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { palavrasVez } from '@/utils/palavras-vez';
 import { salaHost } from '@/utils/sala-host';
-
-/** FRA-01.4: Palavras é uma ferramenta e cede a sala a qualquer jogo online. */
-function useOutroJogo(db: AppDatabase, sessionId: number | null, codigo: string | null): boolean {
-  const ocupada = useSalaOcupada(db, sessionId, codigo);
-  const quemSouEu = useDbQuery(
-    () => sessionId !== null && !!qseGameQuery(db, sessionId).get(),
-    [qseGames],
-    sessionId ?? '',
-  );
-  return ocupada || quemSouEu;
-}
 
 function useVez(sessionId: number | null, codigo: string | null): VezPalavras | null {
   const vez = useSyncExternalStore(
@@ -47,7 +35,8 @@ export function usePalavrasVezOnline(db: AppDatabase) {
   const sala = useSalaHost();
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : null;
   const codigo = sala.fase === 'aberta' ? sala.codigo : null;
-  const outroJogo = useOutroJogo(db, sessionId, codigo);
+  // Palavras é uma ferramenta e cede a sala a qualquer jogo online (FRA-01.4).
+  const outroJogo = useSalaComJogo(db, sessionId, codigo);
   const vez = useVez(sessionId, codigo);
   const jogadores = useDbQuery<JogadorLobby[]>(
     () => {
@@ -106,7 +95,7 @@ export function usePalavrasSala(sessionId: number): SalaPalavras | null {
   const db = useDatabase();
   const sala = useSalaHost();
   const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
-  const aberta = useSalaDoJogo(sessionId, useOutroJogo(db, sessionId, codigo));
+  const aberta = useSalaDoJogo(sessionId, useSalaComJogo(db, sessionId, codigo));
   const vez = useVez(sessionId, codigo);
   return aberta && codigo !== null ? { ...aberta, codigo, vez } : null;
 }

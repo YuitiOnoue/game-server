@@ -8,7 +8,7 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
 ## RF-02 — Divisão de times
 - RF-02.1 Modo **aleatório**.
 - RF-02.2 **Times escolhidos à mão:** não há um modo à parte. Com **todos os jogadores fixos** (RF-02.5), não há sorteio: o botão vira **"Confirmar times"** e os times saem como foram fixados, de qualquer tamanho, desde que nenhum fique vazio. Times de tamanhos diferentes passam pelo aviso de divisão desigual (RF-02.7).
-- RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão** (partidas do app e resultados de jogo fora do app, RF-02.10). O Impostor não entra.
+- RF-02.3 Modo **ranqueado**: equilibra os times com base nos resultados das partidas anteriores **da mesma sessão** (partidas do app, Quem sou eu? (QSE-05.4) e resultados de jogo fora do app, RF-02.10). O Impostor não entra.
   - RF-02.3.1 **Critério de força configurável por preset**, combinando: número de vitórias, pontos acumulados e posição final em cada partida.
     - Em cada partida, o jogador ganha uma nota de 0 a 100 em cada critério: **vitória** (venceu 100, empatou 50, perdeu 0), **posição** (1º lugar 100 até o último 0, empatados dividem a posição) e **pontos** (100 para o melhor placar e 0 para o pior, proporcional entre eles; invertido quando a menor pontuação vence). Em partida por time vale a nota do time. Resultado fora do app só tem vencedor, então as três notas seguem a vitória.
     - A **força** do jogador naquele jogo é a média, entre as partidas dele, da média ponderada das três notas. Pesos padrão: **vitórias 2, posição 1, pontos 1**. O preset com o nome do jogo pode mudar cada peso de 0 a 3 (RF-10.2).

@@ -6,6 +6,7 @@ import { qseGameQuery, writeQseCharacterOnline } from '@/db/qse-repository';
 import { playerColors, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
+import { inRoom } from '@/domain/online/one-device';
 import { lerMensagemQse, telaQse } from '@/domain/online/quem-sou-eu';
 import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -43,7 +44,7 @@ export function useQseOnline(db: AppDatabase) {
     if (sessionId === null) return;
     salaHost.definirJogo(
       sessionId,
-      state && !ocupada
+      state && inRoom(state) && !ocupada
         ? {
             telaDe: (jogador) => telaQse(state, jogador, cores),
             aoReceber: (jogador, dados) => {
@@ -61,10 +62,10 @@ export function useQseOnline(db: AppDatabase) {
 
 export type QseSala = SalaDoJogo;
 
-/** Sala do jogo na tela do host. `null` no passa e repassa. */
-export function useQseSala(sessionId: number): QseSala | null {
+/** Sala do jogo na tela do host. `null` no passa e repassa e na Partida offline (RF-14.16). */
+export function useQseSala(sessionId: number, oneDevice: boolean): QseSala | null {
   const db = useDatabase();
   const sala = useSalaHost();
   const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
-  return useSalaDoJogo(sessionId, useSalaOcupada(db, sessionId, codigo));
+  return useSalaDoJogo(sessionId, useSalaOcupada(db, sessionId, codigo) || oneDevice);
 }

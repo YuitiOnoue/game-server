@@ -26,6 +26,8 @@ import {
 } from '@/components/online/palavras-convidado';
 import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
+import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
+import { ProibidaEscrever, ProibidaTurn } from '@/components/online/proibida-turn';
 import { QseConvidado } from '@/components/online/qse-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -35,7 +37,8 @@ import { mensagemCampainha } from '@/domain/online/campainha';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
-import { continuaSemHost, momentoDaTela } from '@/domain/online/jogada';
+import { continuaSemHost, podeJogarSemHost } from '@/domain/online/jogada';
+import { mensagemPalavras, mensagemProibida } from '@/domain/online/palavra-proibida';
 import { mensagemEscritas, mensagemProxima } from '@/domain/online/palavras';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
@@ -199,9 +202,9 @@ function textoDoAviso(estado: EstadoConvidado, jogo: TelaConvidado | null): stri
   const motivo =
     fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o host voltar.';
   if (guardada) return `${motivo} Sua jogada está guardada. Mantenha esta página aberta.`;
-  return momentoDaTela(jogo) === null
-    ? motivo
-    : `${motivo} Você pode jogar: sua jogada fica guardada até lá.`;
+  return podeJogarSemHost(jogo)
+    ? `${motivo} Você pode jogar: sua jogada fica guardada até lá.`
+    : motivo;
 }
 
 /** RF-14.15: quem acabou de passar o host entra uma vez com o próprio nome, sem escolher. */
@@ -256,6 +259,34 @@ function Tela({
   if (tela.tela === 'passar-host') return <ConviteHost sala={sala} codigo={codigo} />;
   if (tela.tela === 'quem-sou-eu') {
     return <QseConvidado tela={tela} enviar={(dados) => sala.jogar(dados)} />;
+  }
+  if (tela.tela === 'palavra-proibida') {
+    return (
+      <ProibidaTurn
+        tela={tela}
+        jogar={(jogada) => {
+          const mensagem = mensagemProibida(tela, jogada);
+          // Começar, pausar e continuar valem só na hora: o tempo é do host (PRO-06.5).
+          if (jogada.tipo === 'palavra') sala.jogar(mensagem);
+          else sala.enviar(mensagem);
+        }}
+      />
+    );
+  }
+  if (tela.tela === 'palavra-proibida-escrever') {
+    const { momento } = tela;
+    return (
+      <ProibidaEscrever
+        key={momento}
+        tela={tela}
+        enviar={(palavras) => sala.jogar({ ...mensagemPalavras(palavras), momento })}
+      />
+    );
+  }
+  if (tela.tela === 'funcoes-secretas') {
+    return (
+      <FuncoesConvidado key={tela.distribuicao} tela={tela} enviar={(dados) => sala.jogar(dados)} />
+    );
   }
   if (tela.tela === 'palavras') {
     return (

@@ -9,6 +9,7 @@ import type { FodinhaFinalLives } from './fodinha';
 import { FODINHA_LABEL, FREE_MATCH_LABEL, IMPOSTOR_LABEL } from './history';
 import { winnersOf, type ImpostorGame } from './impostor';
 import { competitorPlayers, type MatchState } from './match';
+import { QSE_LABEL, qseWinner, type QseResultRow } from './qse-result';
 import { gameKey } from './ranking';
 import type { PlayerId } from './teams';
 
@@ -73,6 +74,17 @@ export function playedFodinha(result: {
     participants: result.lives.map((p) => p.playerId),
     leaders,
     draw: leaders.length > 1,
+  };
+}
+
+/** Quem sou eu?: vence o 1º lugar (QSE-05.4). */
+export function playedQse(placement: readonly QseResultRow[]): PlayedGame {
+  const winner = qseWinner(placement);
+  return {
+    game: QSE_LABEL,
+    participants: placement.map((row) => row.playerId),
+    leaders: winner ? [winner.playerId] : [],
+    draw: false,
   };
 }
 

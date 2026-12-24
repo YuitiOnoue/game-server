@@ -54,6 +54,8 @@ export type JogoOnline = {
    * (RF-08.12) e do placar acumulado.
    */
   leitura?: 'partida' | 'vez' | 'placar';
+  /** Cede o aparelho a outro jogo e volta depois dele (RF-07.8). */
+  cede?: boolean;
   /** Jogos que ocupam o aparelho a partida toda têm precedência sobre avisos de outros jogos. */
   prioritario?: boolean;
 };
@@ -611,6 +613,7 @@ export class SalaHost {
 
   private telaDoJogo(jogador: number): TelaConvidado | null {
     let primeiraTela: TelaConvidado | null = null;
+    let cedida: TelaConvidado | null = null;
     let partida: TelaConvidado | null = null;
     let vez: TelaConvidado | null = null;
     let placar: TelaConvidado | null = null;
@@ -621,9 +624,10 @@ export class SalaHost {
       if (jogo.leitura === 'partida') partida ??= tela;
       else if (jogo.leitura === 'vez') vez ??= tela;
       else if (jogo.leitura === 'placar') placar ??= tela;
+      else if (jogo.cede) cedida ??= tela;
       else primeiraTela ??= tela;
     }
-    return primeiraTela ?? partida ?? vez ?? placar;
+    return primeiraTela ?? cedida ?? partida ?? vez ?? placar;
   }
 
   private mandar(mensagem: MensagemParaSala): void {

@@ -1,7 +1,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 import { swipe } from './swipe';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
@@ -44,22 +44,23 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   const bia = await join(code, 'Bia');
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-07.3: Bia escreve no próprio aparelho antes de Ana, no do host. Caio está sem aparelho.
-  await bia.getByRole('textbox', { name: 'Personagem de Caio' }).fill('Saci');
+  await bia.getByRole('textbox', { name: 'Quem Caio vai ser?' }).fill('Saci');
   await button(bia, 'Salvar personagem').click();
   await expect(bia.getByText('Personagem enviado')).toBeVisible();
   await expect(bia.getByLabel('Faltam: Ana, Caio')).toBeVisible();
+  await expect(row(bia, 'Caio: Saci')).toBeVisible();
   await swipe(page);
-  await page.getByLabel('Personagem de Bia').fill('Shrek');
+  await page.getByLabel('Quem Bia vai ser?').fill('Shrek');
   await button(page, 'Salvar personagem').click();
   await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
   await swipe(page);
-  await page.getByLabel('Personagem de Ana').fill('Batman');
+  await page.getByLabel('Quem Ana vai ser?').fill('Batman');
   await button(page, 'Salvar personagem').click();
 
   // QSE-07.4: a distribuição só é dispensada quando todos têm aparelho.
@@ -145,7 +146,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByText('Ana perdeu! Era Batman.')).toBeVisible();
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
-  await expect(button(page, 'Nova partida')).toBeVisible();
+  await expect(button(page, ONLINE)).toBeVisible();
 });
 
 test('QSE-07.3: os convidados escrevem ao mesmo tempo, fora da ordem da roda', async ({
@@ -165,34 +166,83 @@ test('QSE-07.3: os convidados escrevem ao mesmo tempo, fora da ordem da roda', a
   const caio = await entrar(newContext, baseURL, code, 'Caio');
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   // Os dois têm o campo aberto; Caio, o último da roda, envia primeiro.
-  const campoDaBia = bia.getByRole('textbox', { name: 'Personagem de Caio' });
+  const campoDaBia = bia.getByRole('textbox', { name: 'Quem Caio vai ser?' });
   await campoDaBia.fill('Saci');
-  await caio.getByRole('textbox', { name: 'Personagem de Ana' }).fill('Batman');
+  await caio.getByRole('textbox', { name: 'Quem Ana vai ser?' }).fill('Batman');
   await button(caio, 'Salvar personagem').click();
   await expect(caio.getByLabel('Faltam: Ana, Bia')).toBeVisible();
+  // QSE-02.3: o enviado aparece para Bia, que continua digitando, e nunca para a dona, Ana.
+  await expect(row(bia, 'Ana: Batman')).toBeVisible();
+  await expect(row(bia, 'Bia: escondido')).toBeVisible();
   await expect(campoDaBia).toHaveValue('Saci');
 
   // O host escreve o dele e depois só acompanha, sem "Desfazer" nem "Passe o celular".
   await swipe(page);
-  await page.getByLabel('Personagem de Bia').fill('Shrek');
+  await page.getByLabel('Quem Bia vai ser?').fill('Shrek');
   await button(page, 'Salvar personagem').click();
   await expect(visibleText(page, '2 de 3 já escreveram')).toBeVisible();
   await expect(page.getByLabel('Faltam: Bia')).toBeVisible();
   await expect(button(page, 'Desfazer')).toBeDisabled();
+  await expect(row(page, 'Ana: escondido')).toBeVisible();
+  await expect(row(page, 'Bia: Shrek')).toBeVisible();
   await expect(page.getByText('Batman')).toHaveCount(0);
+  // Caio já enviou e continua vendo a lista; Bia não recebe o dela.
+  await expect(row(caio, 'Bia: Shrek')).toBeVisible();
+  await expect(row(bia, 'Bia: escondido')).toBeVisible();
+  await expect(bia.getByText('Shrek')).toHaveCount(0);
 
   // Bia caiu: o host pode escrever por aqui.
   await bia.context().close();
   await button(page, 'Escrever neste celular').click();
   await expect(page.getByRole('heading', { name: 'Bia', exact: true })).toBeVisible();
   await swipe(page);
-  await page.getByLabel('Personagem de Caio').fill('Elsa');
+  await page.getByLabel('Quem Caio vai ser?').fill('Elsa');
   await button(page, 'Salvar personagem').click();
   await expect(page.getByRole('heading', { name: 'Ana, não olhe!' })).toBeVisible();
+});
+
+test('QSE-02.3: esconde na espera o personagem de quem escreveu no celular do host e entrou na sala', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Davi']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
+  const bia = await entrar(newContext, baseURL, code, 'Bia');
+  await entrar(newContext, baseURL, code, 'Davi');
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await button(page, 'Começar Quem sou eu?').click();
+
+  await bia.getByRole('textbox', { name: 'Quem Caio vai ser?' }).fill('Saci');
+  await button(bia, 'Salvar personagem').click();
+  await swipe(page);
+  await page.getByLabel('Quem Bia vai ser?').fill('Shrek');
+  await button(page, 'Salvar personagem').click();
+
+  // Caio entra na sala com o formulário dele ainda aberto no celular do host.
+  await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
+  await swipe(page);
+  await page.getByLabel('Quem Davi vai ser?').fill('Elsa');
+  await entrar(newContext, baseURL, code, 'Caio');
+  await button(page, 'Salvar personagem').click();
+  await expect(visibleText(page, '3 de 4 já escreveram')).toBeVisible();
+  await expect(row(page, 'Bia: Shrek')).toBeVisible();
+  await expect(row(page, 'Caio: escondido')).toBeVisible();
+  await expect(page.getByText('Saci')).toHaveCount(0);
 });

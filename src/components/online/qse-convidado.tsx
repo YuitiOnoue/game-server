@@ -11,12 +11,18 @@ import {
   QseRevealButton,
   QseTurnCharacter,
 } from '@/components/qse-reveal-button';
+import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
-import { mensagemQse, type MensagemQse, type TelaQse } from '@/domain/online/quem-sou-eu';
+import {
+  mensagemQse,
+  type MensagemQse,
+  type NaRoda,
+  type TelaQse,
+} from '@/domain/online/quem-sou-eu';
 import { ordinal } from '@/domain/placement';
 import { MAX_QSE_CHARACTER_LENGTH, qseGuessDetail } from '@/domain/quem-sou-eu';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
@@ -39,13 +45,29 @@ export function QseConvidado({
         <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
       )}
       {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
+      {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
       {fase.tipo === 'jogo' && <Jogo fase={fase} />}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
   );
 }
 
-/** QSE-07.3: já escreveu; vê só quem falta, nunca o que os outros escreveram. */
+/** QSE-02.3: fica à vista antes e depois de enviar, e se atualiza conforme os outros enviam. */
+function Escolhidos({ lista }: { lista: NaRoda[] }) {
+  const colorAt = usePlayerPalette();
+  return (
+    <QseWrittenList
+      rows={lista.map(({ jogador: { id, name, cor }, personagem }) => ({
+        id,
+        name,
+        color: cor === undefined ? undefined : colorAt(cor),
+        character: personagem,
+      }))}
+    />
+  );
+}
+
+/** QSE-07.3: já escreveu; vê quem falta. */
 function Enviado({ faltam }: { faltam: JogadorLobby[] }) {
   const colorAt = usePlayerPalette();
   return (
@@ -85,10 +107,10 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        Personagem de <NomeConvidado inline nome={alvo.name} slot={alvo.cor} />
+        Quem <NomeConvidado inline nome={alvo.name} slot={alvo.cor} /> vai ser?
       </ThemedText>
       <TextField
-        accessibilityLabel={`Personagem de ${alvo.name}`}
+        accessibilityLabel={qseFieldLabel(alvo.name)}
         placeholder="Ex.: Batman"
         value={texto}
         onChangeText={setTexto}
@@ -98,7 +120,7 @@ function Escrever({
         onSubmitEditing={salvar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Escolha alguém que o grupo todo conhece. {alvo.name} não pode ver.
+        {QSE_FIELD_HELP} {alvo.name} não pode ver.
       </ThemedText>
       <PrimaryButton
         label="Salvar personagem"

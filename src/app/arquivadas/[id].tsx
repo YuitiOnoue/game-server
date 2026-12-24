@@ -19,12 +19,14 @@ import {
 } from '@/db/sessions-repository';
 import { finishedImpostorGamesQuery } from '@/db/impostor-repository';
 import { sessionMatchesQuery } from '@/db/matches-repository';
+import { sessionQseResultsQuery } from '@/db/qse-repository';
 import { sessionExternalResultsQuery, toExternalResult } from '@/db/external-results-repository';
 import {
   externalResults,
   impostorGames,
   matches,
   players as playersTable,
+  qseResults,
   sessions,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -54,7 +56,7 @@ export default function ArchivedSessionScreen() {
     sessionId,
   );
   const playerColors = usePlayerColors(sessionId);
-  // Partidas do app e resultados de jogos fora do app (RF-02.10), na ordem em que aconteceram.
+  // Partidas do app e resultados de jogos fora do app (RF-02.10) e de Quem sou eu?, na ordem em que aconteceram.
   const summaryEntries = useDbQuery(
     () =>
       [
@@ -64,10 +66,13 @@ export default function ArchivedSessionScreen() {
         ...sessionExternalResultsQuery(db, sessionId)
           .all()
           .map((r) => ({ at: r.createdAt.getTime(), entry: { external: toExternalResult(r) } })),
+        ...sessionQseResultsQuery(db, sessionId)
+          .all()
+          .map((r) => ({ at: r.createdAt.getTime(), entry: { qse: r.placement } })),
       ]
         .sort((a, b) => a.at - b.at)
         .map((e) => e.entry),
-    [matches, externalResults],
+    [matches, externalResults, qseResults],
     sessionId,
   );
   const impostorStates = useDbQuery(

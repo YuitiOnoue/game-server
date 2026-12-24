@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 import { swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
@@ -16,7 +16,8 @@ const score = (page: Page, team: string, points: string) =>
 async function openGame(page: Page) {
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Duda']);
-  await button(page, 'Palavra proibida').click();
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Palavra proibida', exact: true }).click();
   await expect(button(page, 'Começar Palavra proibida')).toBeDisabled();
   await button(page, 'Sortear times').click();
   await button(page, 'Sortear').click();
@@ -76,7 +77,7 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await score(page, '2º Time 2', '0 pontos');
 
   await button(page, 'Voltar ao menu').click();
-  await expect(button(page, 'Palavra proibida')).toBeVisible();
+  await expect(button(page, OFFLINE)).toBeVisible();
   await openMenuTab(page, 'Sessão');
   await button(page, 'Histórico de partidas').click();
   await expect(visibleText(page, 'Palavra proibida')).toBeVisible();

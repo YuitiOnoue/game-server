@@ -11,6 +11,7 @@ import { winnersOf, winReasonText, type ImpostorGame } from './impostor';
 import { competitorPlayers, joinNames, type MatchState } from './match';
 import { ordinal } from './placement';
 import { externalOutcomeParts, matchOutcome, STOPPED_TEXT } from './summary';
+import { qseOutcomeParts, qsePlacementParts, QSE_LABEL, type QseResultRow } from './qse-result';
 import { teamName, type PlayerId } from './teams';
 import { playerKey, teamKey } from './scoring';
 import {
@@ -20,12 +21,12 @@ import {
 } from './participant-text';
 import { formatSeconds } from './timer';
 
-/** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Nova partida). */
+/** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Partida offline). */
 export const FREE_MATCH_LABEL = 'Partida livre';
 export const IMPOSTOR_LABEL = 'Impostor';
 export const FODINHA_LABEL = 'Fodinha';
 
-export type HistoryKind = 'match' | 'impostor' | 'fodinha' | 'external' | 'phrase';
+export type HistoryKind = 'match' | 'impostor' | 'fodinha' | 'external' | 'phrase' | 'qse';
 
 export type HistoryEntry = {
   /** Único na lista, ex.: "match-12". */
@@ -285,6 +286,25 @@ export function phraseHistoryEntry(
     participantIds: players.map(({ id }) => id),
     participants: players.map(({ name }) => name),
     pearlsId: origin.id,
+  };
+}
+
+/** "Quem sou eu?" que chegou ao fim (RF-09.6): vence o 1º lugar; colocação com os personagens. */
+export function qseHistoryEntry(origin: Origin, rows: readonly QseResultRow[]): HistoryEntry {
+  const resultParts = qseOutcomeParts(rows);
+  const placement = qsePlacementParts(rows);
+  return {
+    key: `qse-${origin.id}`,
+    kind: 'qse',
+    sessionId: origin.sessionId,
+    at: origin.at,
+    game: QSE_LABEL,
+    result: participantTextValue(resultParts),
+    resultParts,
+    details: [participantTextValue(placement)],
+    detailParts: [placement],
+    participantIds: rows.map((row) => row.playerId),
+    participants: rows.map((row) => row.name),
   };
 }
 

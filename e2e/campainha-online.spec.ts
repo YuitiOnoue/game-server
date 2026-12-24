@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -196,7 +196,7 @@ test('RF-19.5: com um Impostor em andamento, a campainha online espera a partida
   await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Dicionário', exact: true }).click();
   await button(page, 'Começar Impostor').click();
@@ -220,7 +220,7 @@ test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo a
   await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
@@ -244,7 +244,8 @@ test('RF-19.5: com Meu top 5 em andamento, a campainha online espera a partida a
   await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Meu top 5').click();
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Meu top 5', exact: true }).click();
   await page.getByRole('textbox', { name: 'Tema', exact: true }).fill('Frutas');
   await button(page, 'Começar Meu top 5').click();
   await expect(button(page, 'Encerrar')).toBeVisible();

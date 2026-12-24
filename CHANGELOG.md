@@ -2,6 +2,36 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.36.0
+
+- Quem sou eu?: a colocação final fica no histórico e conta no ranking.
+- Impostor: confirme que recebeu o celular antes de ver seu papel.
+- Partida offline e Partida online: escolha entre um celular ou cada um no seu.
+- Quando algo falha, a tela mostra um código e o erro é enviado para correção.
+
+## 0.35.0
+
+- Sala online reconecta logo quando você volta para o app ou para a página.
+- APK com cerca de metade do tamanho.
+- Palavra proibida: o grupo pode escrever as palavras e as proibidas.
+- Quem sou eu? online: todos escrevem os personagens ao mesmo tempo.
+- Quem sou eu?: colocação pela rodada do acerto e pelo tempo usado.
+- Quem sou eu? pode terminar com 3 acertos.
+- Primeira abertura mais rápida na web, com menos dados para baixar.
+- Sala online: se o host sair, sua jogada fica guardada até ele voltar.
+- Convidado da sala online pode editar o próprio nome.
+- Jogos que pedem mais gente aparecem desabilitados, com quantos faltam.
+- Com todos na sala online, a partida não pede para passar o celular.
+- Palavra proibida: quando as palavras do grupo acabam, o app pede novas.
+- Quem sou eu? mostra o próximo e, na sala, o personagem de quem está na vez.
+- Mímica: "Não acertou" em amarelo, para não confundir com "Cancelar".
+- Mímica já vem com o atalho Palavras na partida.
+- Compartilhe as Pérolas da partida como imagem.
+- Quem sou eu?: quem escreve vê os personagens já escolhidos para os outros.
+- Quem sou eu?: vale escrever personagem, pessoa conhecida ou alguém famoso.
+- Celular não esquenta mais nem para de salvar se o banco travar na web.
+- Funções secretas online: cada um vê a própria função no seu celular.
+
 ## 0.34.0
 
 - Unifica a leitura de QR code e explica quando a câmera precisa de internet.

@@ -19,6 +19,7 @@ import {
   revealing,
   writeCharacter,
   writingPair,
+  writtenCharacters,
   type QseState,
 } from './quem-sou-eu';
 import { seededRandom } from './random';
@@ -99,6 +100,27 @@ describe('Quem sou eu? (QSE)', () => {
     s = writeCharacter(s, 'Saci', bia.id);
     expect(s).toMatchObject({ phase: 'distribuir', step: 0 });
     expect(s.characters).toEqual({ 1: 'Batman', 2: 'Shrek', 3: 'Saci' });
+  });
+
+  it('QSE-02.3: mostra os já escolhidos, menos os escondidos, só na escrita', () => {
+    const novo = (showWritten?: boolean) =>
+      createQse({ players, source: 'jogadores', turnSeconds: null, showWritten });
+    let s = novo(true);
+    expect(writtenCharacters(s, [ana.id])).toEqual([{ player: ana, character: null }]);
+    s = writeCharacter(s, 'Batman', caio.id);
+    expect(writtenCharacters(s, [ana.id])).toEqual([{ player: ana, character: null }]);
+    expect(writtenCharacters(s, [bia.id])).toEqual([
+      { player: ana, character: 'Batman' },
+      { player: bia, character: null },
+    ]);
+    s = writeCharacter(writeCharacter(s, 'Shrek', ana.id), 'Saci', bia.id);
+    expect(s.phase).toBe('distribuir');
+    expect(writtenCharacters(s, [ana.id])).toBeNull();
+
+    // Desligada, ou num jogo salvo antes da opção.
+    for (const semOpcao of [novo(false), novo()]) {
+      expect(writtenCharacters(writeCharacter(semOpcao, 'Shrek'), [ana.id])).toBeNull();
+    }
   });
 
   it('QSE-03: a mesa vê o personagem de cada um, na ordem da roda', () => {
