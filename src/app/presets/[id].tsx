@@ -147,7 +147,6 @@ export default function PresetEditorScreen() {
                 setName(text);
               }}
               maxLength={MAX_PRESET_NAME}
-              placeholder="Ex.: Truco"
               accessibilityLabel="Nome do jogo"
               invalid={error !== null}
             />
@@ -191,8 +190,8 @@ export default function PresetEditorScreen() {
                 }
                 players={
                   <ThemedText type="small" themeColor="textSecondary">
-                    Cada jogador escreve uma palavra e uma dica em segredo. O app sorteia uma, e
-                    quem a escreveu nunca é o impostor.
+                    Em segredo, cada um escreve uma palavra e uma dica. Quem escreveu a palavra
+                    sorteada não será o impostor.
                   </ThemedText>
                 }
               />
@@ -212,8 +211,8 @@ export default function PresetEditorScreen() {
               <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
                 <ThemedText type="smallBold">Pesos do ranking</ThemedText>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Quanto cada critério conta na força dos jogadores ao sortear times ranqueados
-                  neste jogo.
+                  Defina o peso de cada critério para equilibrar os times no sorteio ranqueado deste
+                  jogo.
                 </ThemedText>
                 {WEIGHT_LABELS.map(({ key, label }) => (
                   <View key={key} style={styles.weightRow}>

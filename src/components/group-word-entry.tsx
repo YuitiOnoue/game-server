@@ -20,7 +20,7 @@ const NO_WORDS: readonly string[] = [];
 
 const ERRORS = {
   repeated: 'Escolha palavras diferentes das que já foram escritas.',
-  forbidden: 'Cada palavra precisa de pelo menos uma proibida, diferente dela.',
+  forbidden: 'Para cada palavra, escreva pelo menos uma proibida diferente da resposta.',
 };
 
 /**
@@ -149,7 +149,7 @@ function GroupWordEntry({
       <ThemedText type="subtitle">{name}, escreva em segredo</ThemedText>
       {withForbidden && (
         <ThemedText type="small" themeColor="textSecondary">
-          Outro time vai descrever as suas palavras sem falar as proibidas. Separe as proibidas por
+          Outro time vai descrever suas palavras sem dizer as proibidas. Separe as proibidas por
           vírgula.
         </ThemedText>
       )}
@@ -167,7 +167,7 @@ function GroupWordEntry({
           {withForbidden && (
             <TextField
               accessibilityLabel={`Proibidas da palavra ${index + 1}`}
-              placeholder="Proibidas, ex.: praia, areia"
+              placeholder="Palavras proibidas"
               value={word.forbidden}
               autoCorrect={false}
               autoComplete="off"

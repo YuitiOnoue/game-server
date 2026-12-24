@@ -10,7 +10,7 @@ test('RF-17: vale o primeiro toque, antes de soltar, e o resultado abre numa jan
   await page.getByRole('button', { name: 'Campainha' }).click();
   const first = page.getByRole('button', { name: 'Jogador 1' });
   const second = page.getByRole('button', { name: 'Jogador 2' });
-  const again = page.getByRole('button', { name: 'Jogar novamente' });
+  const again = page.getByRole('button', { name: 'Jogar de novo' });
   await expect(again).toHaveCount(0);
   const top = await first.boundingBox();
   const bottom = await second.boundingBox();
@@ -87,7 +87,7 @@ test('RF-17.1: som e vibração desligam separados, ficam salvos e só tocam num
   await button('Jogador 1').click();
   await expect(page.getByText('Jogador 1 venceu!')).toBeVisible();
   await expect.poll(alerts).toEqual({ sound: 1, vibrate: 1 });
-  await button('Jogar novamente').click();
+  await button('Jogar de novo').click();
 
   // Mudar as opções não toca nem vibra.
   await button('Configurar campainha').click();
@@ -102,7 +102,7 @@ test('RF-17.1: som e vibração desligam separados, ficam salvos e só tocam num
   // O mesmo lado vence de novo: só a vibração.
   await button('Jogador 1').click();
   await expect.poll(alerts).toEqual({ sound: 1, vibrate: 2 });
-  await button('Jogar novamente').click();
+  await button('Jogar de novo').click();
 
   await button('Configurar campainha').click();
   await option('Vibrar').click();

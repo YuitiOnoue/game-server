@@ -111,8 +111,7 @@ export function Elimination({
           ) : (
             <>
               <ThemedText themeColor="textSecondary">
-                Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou
-                a palavra?
+                Antes de sair, o impostor dá o palpite em voz alta. Acertou?
               </ThemedText>
               <GuessAnswer onAnswer={onAnswerGuess} />
             </>

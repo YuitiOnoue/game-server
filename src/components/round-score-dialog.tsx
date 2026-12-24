@@ -50,7 +50,7 @@ export function RoundScoreDialog({
     <ConfirmDialog
       visible
       title={`Fechar a rodada ${currentRoundNumber(score)}?`}
-      message="O placar já inclui os pontos da rodada. Ajuste apenas o que falta somar ou descontar."
+      message="O placar já inclui esta rodada. Só some ou desconte o que falta."
       confirmLabel="Confirmar e fechar"
       confirmDisabled={rows.some((row) => row.invalid)}
       onConfirm={() =>

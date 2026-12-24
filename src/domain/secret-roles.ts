@@ -47,7 +47,7 @@ export const rolesErrorMessage: Record<RolesConfigError, string> = {
   emptyRole: 'Dê um nome para cada função.',
   duplicateRole: 'Há duas funções com o mesmo nome.',
   tooManyRoles: 'Há mais funções que jogadores.',
-  missingRest: 'Diga a função do resto dos jogadores.',
+  missingRest: 'Informe a função dos demais jogadores.',
   fewPlayers: `As funções secretas precisam de pelo menos ${MIN_ROLES_PLAYERS} jogadores.`,
 };
 

@@ -94,7 +94,7 @@ export function WebAppNotices() {
         <ConfirmDialog
           visible
           title={pending === 'retry' ? 'Recarregar a página?' : 'Atualizar o app?'}
-          message="Os dados desta aba serão apagados. Exporte uma cópia para guardar o que você fez."
+          message="Os dados desta aba serão apagados. Para guardá-los, exporte uma cópia antes."
           confirmLabel={pending === 'retry' ? 'Recarregar e apagar' : 'Atualizar e apagar'}
           tone="danger"
           secondaryAction={{

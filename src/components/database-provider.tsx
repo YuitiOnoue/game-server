@@ -133,8 +133,8 @@ export function DatabaseProvider({ children }: { children: ReactNode }) {
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.text}>
           {busy
-            ? 'Os dados só podem ser usados em uma aba por vez. Toque em Usar aqui para trazer o app para esta aba; a outra fica pausada.'
-            : 'Esta aba ficou pausada, porque os dados só podem ser usados em uma aba por vez. Toque em Usar aqui para voltar a usar o app nesta aba.'}
+            ? 'Só uma aba pode usar os dados por vez. Toque em “Usar aqui” para pausar a outra aba.'
+            : 'Esta aba está pausada. Toque em “Usar aqui” para continuar e pausar a outra aba.'}
         </ThemedText>
         <PrimaryButton icon={ACTION_ICONS.usarAqui} label="Usar aqui" onPress={useHere} />
       </ThemedView>

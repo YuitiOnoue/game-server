@@ -266,7 +266,7 @@ export default function MatchScreen() {
   const victoryTitle = victory
     ? victory.length > 1
       ? `Empate entre ${joinNames(victory.map(label))}. Encerrar partida?`
-      : `${label(victory[0])} venceu, encerrar partida?`
+      : `${label(victory[0])} venceu! Encerrar partida?`
     : '';
 
   const stopped = !!state.result?.stopped;
@@ -591,7 +591,7 @@ export default function MatchScreen() {
         )}
       </ScreenFooter>
 
-      {/* "Fulano venceu, encerrar partida?" (RF-05.7). */}
+      {/* "Fulano venceu! Encerrar partida?" (RF-05.7). */}
       <ConfirmDialog
         visible={playing && !!victory && dialog === null && !showHandoff && editing === null}
         title={victoryTitle}
@@ -605,7 +605,7 @@ export default function MatchScreen() {
               </>
             ) : (
               <>
-                <InlinePlayerName {...namedScore(victory[0])} /> venceu, encerrar partida?
+                <InlinePlayerName {...namedScore(victory[0])} /> venceu! Encerrar partida?
               </>
             )
           ) : undefined
@@ -656,7 +656,7 @@ export default function MatchScreen() {
       <ConfirmDialog
         visible={conflictingMatch !== null}
         title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
+        message="Seu resultado foi mantido. Você pode continuar a outra partida."
         confirmLabel="Abrir partida em andamento"
         cancelLabel="Voltar ao resultado"
         onConfirm={() => {

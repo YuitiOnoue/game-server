@@ -40,12 +40,12 @@ test.describe('Contadores (RF-12)', () => {
     await page.reload();
     await expect(value(page, 'Vidas de Bia')).toHaveText('4', { timeout: 60_000 });
 
-    // Zerar pede confirmação (RF-12.5).
-    await button(page, 'Zerar Vidas').click();
+    // Restaurar pede confirmação (RF-12.5).
+    await button(page, 'Restaurar Vidas').click();
     await button(page, 'Cancelar').click();
     await expect(value(page, 'Vidas de Bia')).toHaveText('4');
-    await button(page, 'Zerar Vidas').click();
-    await button(page, 'Zerar').click();
+    await button(page, 'Restaurar Vidas').click();
+    await button(page, 'Restaurar').click();
     await expect(value(page, 'Vidas de Bia')).toHaveText('3');
 
     // Renomear e excluir (RF-12.9).
@@ -89,8 +89,8 @@ test.describe('Contadores (RF-12)', () => {
     await expect(value(page, 'Moedas de Time 2')).toHaveText('1');
     await expect(value(page, 'Moedas de Time 1')).toHaveText('0');
 
-    await button(page, 'Zerar todos').click();
-    await button(page, 'Zerar').click();
+    await button(page, 'Restaurar todos').click();
+    await button(page, 'Restaurar').click();
     await expect(value(page, 'Moedas de Time 2')).toHaveText('0');
   });
 });

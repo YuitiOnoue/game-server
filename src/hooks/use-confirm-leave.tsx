@@ -21,7 +21,7 @@ type Options = {
  */
 export function useConfirmLeave(
   dirty: boolean,
-  { message = 'As mudanças feitas nesta tela não foram salvas.' }: Options = {},
+  { message = 'Você vai perder as mudanças desta tela.' }: Options = {},
 ): { dialog: ReactElement; leave: (go: () => void) => void } {
   const navigation = useNavigation();
   type LeaveAction = Parameters<typeof navigation.dispatch>[0];

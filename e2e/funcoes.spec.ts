@@ -19,8 +19,8 @@ test('RF-07: cria, salva, distribui em segredo, vê de novo e mostra todas', asy
   await page.getByLabel('Função 1', { exact: true }).fill('Lobisomem');
   await expect(visibleText(page, '2 jogadores ficam com ela.')).toBeVisible();
   await button(page, 'Distribuir').click();
-  await expect(page.getByText('Diga a função do resto dos jogadores.')).toBeVisible();
-  await page.getByRole('textbox', { name: 'Função do resto' }).fill('Aldeão');
+  await expect(page.getByText('Informe a função dos demais jogadores.')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Função dos demais jogadores' }).fill('Aldeão');
 
   // RF-07.4: a lista salva fica marcada.
   await button(page, 'Salvar lista').click();

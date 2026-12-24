@@ -30,7 +30,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 /** Explicação curta do jogo. */
 export const QSE_RULES =
-  'Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda. Fica na frente quem acerta em uma rodada anterior e, na mesma rodada, quem usou menos tempo.';
+  'Todos veem quem você é, menos você. Na sua vez, faça perguntas de sim ou não. Acertou? Saia da roda. Quem acerta em menos rodadas fica na frente. Na mesma rodada, vale o menor tempo total.';
 
 const TURN_LABELS: Record<string, string> = {
   null: 'Sem timer',
@@ -80,7 +80,7 @@ export function useQseSetup(sessionId: number, lastFinish: QseFinish = 'ultimo')
     });
     setErro(
       result === 'poucosPersonagens'
-        ? `A categoria precisa de pelo menos ${players.length} palavras diferentes, uma por jogador.`
+        ? `Escolha uma categoria com pelo menos ${players.length} palavras diferentes.`
         : undefined,
     );
     return result !== 'poucosPersonagens';
@@ -129,8 +129,7 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
           descriptions={{
             dicionario:
               'Cada jogador recebe um personagem diferente. Quando os inéditos acabam, a categoria recomeça.',
-            jogadores:
-              'Cada um escreve, em segredo, um personagem, uma pessoa ou alguém famoso para o seguinte na roda.',
+            jogadores: 'Em segredo, escreva quem o próximo da roda vai ser.',
           }}
           value={source}
           onChange={setup.setSource}

@@ -119,7 +119,7 @@ function Configurar({ sessionId }: { sessionId: number }) {
       ? 'Adivinhe a frase'
       : null;
   const blocked = !room
-    ? 'Este jogo só existe com a sala online aberta.'
+    ? 'Abra a sala online para jogar.'
     : room.conexao !== 'conectada'
       ? 'Reconectando à sala…'
       : players.length < MIN_TOP5_PLAYERS
@@ -140,14 +140,14 @@ function Configurar({ sessionId }: { sessionId: number }) {
     <KeyboardAvoidingScreen>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ThemedText>
-          Cada um escreve 5 itens sobre o tema e recebe os de outro jogador. Na sua vez, ponha os
-          itens em ordem, em segredo. Os outros tentam adivinhar.
+          Cada um escreve 5 itens sobre o tema. Na sua vez, ordene em segredo a lista de outra
+          pessoa. O grupo tenta adivinhar a ordem.
         </ThemedText>
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <FieldLabel>Tema</FieldLabel>
           <TextField
             accessibilityLabel="Tema"
-            placeholder="Ex.: atividades no fim de semana"
+            placeholder="Digite ou escolha abaixo"
             value={config.theme}
             onChangeText={(text) => setConfig({ ...config, theme: text })}
             maxLength={MAX_TOP5_THEME_LENGTH}
@@ -467,7 +467,7 @@ function Fim({ sessionId, matchId, state, personOf }: FaseProps) {
       <ConfirmDialog
         visible={conflict !== null}
         title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
+        message="Seu resultado foi mantido. Você pode continuar a outra partida."
         confirmLabel="Abrir partida em andamento"
         cancelLabel="Voltar ao resultado"
         onConfirm={() => {

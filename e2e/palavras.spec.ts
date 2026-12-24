@@ -43,7 +43,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
 
     await expect(page.getByRole('radio', { name: 'Todas (aleatório)' })).toBeChecked();
     await page.getByRole('radio', { name: 'Filmes' }).click();
-    await expect(visibleText(page, '2 de 2 palavras ainda não saíram nesta sessão.')).toBeVisible();
+    await expect(visibleText(page, 'Restam 2 de 2 nesta sessão.')).toBeVisible();
     await page.getByRole('checkbox', { name: 'Mostrar palavras proibidas' }).click();
     await button(page, 'Sortear palavra').click();
 
@@ -58,7 +58,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await expect(word).toBeVisible();
     const first = await word.textContent();
     if (first === 'Titanic') await expect(visibleText(page, 'gelo · Rose')).toBeVisible();
-    else await expect(visibleText(page, 'Esta palavra não tem palavras proibidas.')).toBeVisible();
+    else await expect(visibleText(page, 'Sem termos proibidos.')).toBeVisible();
 
     // Soltou: a palavra some de novo.
     await page.mouse.up();
@@ -67,7 +67,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
 
     // RF-08.8: um toque no controle de deslizar não troca a palavra.
     await page.getByTestId('swipe-handle').filter({ visible: true }).click();
-    await expect(visibleText(page, '1 de 2 palavras ainda não saíram nesta sessão.')).toBeVisible();
+    await expect(visibleText(page, 'Resta 1 de 2 nesta sessão.')).toBeVisible();
     await button(page, 'Segure para ver a palavra').hover();
     await page.mouse.down();
     await expect(word).toHaveText(first!);
@@ -80,10 +80,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await expect(word).toHaveText(first === 'Titanic' ? 'Up' : 'Titanic');
     await page.mouse.up();
     await expect(
-      visibleText(
-        page,
-        'Todas as 2 palavras já saíram nesta sessão. O próximo sorteio recomeça a lista.',
-      ),
+      visibleText(page, 'As 2 palavras já saíram. O sorteio vai recomeçar.'),
     ).toBeVisible();
     await swipeNext(page);
     await expect(
@@ -192,7 +189,7 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     // RF-08.8, na web: Tab chega ao controle de deslizar; cada Enter ou Espaço sorteia exatamente uma vez.
     await button(page, 'Mudar categoria').click();
     await page.getByRole('radio', { name: 'Todas (aleatório)' }).click();
-    const remaining = visibleText(page, /ainda não saíram nesta sessão/);
+    const remaining = visibleText(page, /(?:Resta|Restam) \d+ de \d+ nesta sessão/);
     const beforeDraw = (await remaining.textContent())!;
     await button(page, 'Sortear palavra').click();
     await expect(card).toBeVisible();

@@ -77,9 +77,7 @@ export default function AdivinheAFraseScreen() {
           // Sem rodapé, o conteúdo deixa o espaço da barra de navegação do sistema.
           contentContainerStyle={[styles.content, !roundEnd && bottomInset]}
           keyboardShouldPersistTaps="handled">
-          {!room && (
-            <Notice text="A sala desta partida foi fechada. Encerre para começar outra partida." />
-          )}
+          {!room && <Notice text="A sala fechou. Encerre esta partida para começar outra." />}
           {room && !connected && <Notice text="Reconectando à sala…" />}
           {connected && missing && missing.length > 0 && (
             <Notice text={`Aguardando reconexão: ${missing.map(({ name }) => name).join(', ')}.`} />

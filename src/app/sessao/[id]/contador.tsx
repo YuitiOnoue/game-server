@@ -124,7 +124,7 @@ export default function CounterTypeScreen() {
                 setError(null);
                 setName(text);
               }}
-              placeholder="Ex.: Vidas, Moedas"
+
               maxLength={MAX_COUNTER_NAME_LENGTH}
               accessibilityLabel="Nome do contador"
               autoFocus={!existing}
@@ -172,7 +172,7 @@ export default function CounterTypeScreen() {
                         : 'Sorteie os times antes de criar um contador por time.'
                   }
                 />
-                <Notice text="Quem entrar na sessão depois não ganha contador. Para incluir, crie o contador de novo." />
+                <Notice text="Quem entrar depois fica sem contador. Para incluir, recrie o contador." />
               </View>
             </>
           )}
@@ -204,7 +204,7 @@ export default function CounterTypeScreen() {
       <ConfirmDialog
         visible={askDraw}
         title="Nenhum time sorteado"
-        message="O contador por time usa os times do último sorteio. Sortear agora? Depois você volta para cá."
+        message="O contador usa os times do último sorteio. Quer sortear agora e voltar aqui?"
         confirmLabel="Sortear times"
         cancelLabel="Agora não"
         onConfirm={() => {

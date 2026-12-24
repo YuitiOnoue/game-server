@@ -78,7 +78,7 @@ test.describe('Timer (RF-04)', () => {
     await openMenuTab(page, 'Ferramentas');
     await button(page, 'Timer').click();
     await page.getByRole('radio', { name: 'Por jogador' }).click();
-    await page.getByRole('checkbox', { name: 'Resetar o tempo ao passar a vez' }).click();
+    await page.getByRole('checkbox', { name: 'Reiniciar o tempo a cada vez' }).click();
     await button(page, 'Começar relógio').click();
     await button(page, 'Começar').click();
     await page.clock.fastForward(20_000);

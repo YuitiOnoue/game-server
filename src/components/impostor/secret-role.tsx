@@ -70,7 +70,7 @@ export function SecretRole({
         )}
       </SecretCard>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        Memorize: depois de deslizar, não dá para ver de novo.
+        Guarde na memória. Depois de deslizar, não dá para rever.
       </ThemedText>
       <SwipeToReveal
         label={swipeLabel}

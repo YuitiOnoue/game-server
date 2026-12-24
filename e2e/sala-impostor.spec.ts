@@ -98,7 +98,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
   // RF-14.4: quem chegou depois da distribuição não vê papel nem participa da votação.
   const eva = await convidado(newContext, baseURL!, codigo, 'Eva');
-  await expect(eva.getByText('Aguardando o host')).toBeVisible();
+  await expect(eva.getByText('Aguardando o anfitrião')).toBeVisible();
   const papeis: Record<string, boolean> = {};
   papeis.Davi = (await seeRole(page)) === null;
   await expect(visibleText(page, 'Cada um vê o papel no próprio celular')).toBeVisible();
@@ -128,7 +128,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await page.goBack();
   await expect(bruno.getByText('Timer parado')).toBeVisible();
   await button(page, 'Continuar Impostor').click();
-  await expect(eva.getByText('Aguardando o host')).toBeVisible();
+  await expect(eva.getByText('Aguardando o anfitrião')).toBeVisible();
 
   // IMP-10.4: votação fechada. Bruno e Carla votam no aparelho; Davi no celular do host.
   const impostor = Object.keys(papeis).find((n) => papeis[n])!;
@@ -141,7 +141,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   await page.getByRole('radio', { name: alvo('Davi'), exact: true }).click();
   await button(page, 'Confirmar voto').click();
   await expect(visibleText(page, '1 de 3 já votaram')).toBeVisible();
-  await expect(eva.getByText('Aguardando o host')).toBeVisible();
+  await expect(eva.getByText('Aguardando o anfitrião')).toBeVisible();
   await eva.context().close();
 
   for (const [nome, pagina] of [
@@ -189,7 +189,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   }
   // O host sai do resultado: os aparelhos voltam para a espera.
   await button(page, 'Ver placar do Impostor').click();
-  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
+  await expect(bruno.getByText('Aguardando o anfitrião')).toBeVisible();
   await expect(bruno.getByText('Pontos no Impostor')).toBeVisible();
   await expect(bruno.getByLabel(new RegExp(`^Pontos de ${inocente}: [1-9]`))).toBeVisible();
   await expect(bruno.getByText('Praia', { exact: true })).toHaveCount(0);
@@ -212,7 +212,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await button(page, 'Começar Impostor').click();
 
   await expect(visibleText(page, 'O mestre escreve a palavra no próprio celular')).toBeVisible();
-  await expect(carla.getByText('Aguardando o host')).toBeVisible();
+  await expect(carla.getByText('Aguardando o anfitrião')).toBeVisible();
   await expect(bruno.getByText('Bruno, a palavra secreta')).toBeVisible();
   // O host confere a palavra: sem a dica obrigatória, o aparelho mostra o erro.
   await escreverNoAparelho(bruno, 'Praia', '', 'Confirmar');
@@ -224,7 +224,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   await expect(visibleText(page, 'Sua vez')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ana', exact: true })).toBeVisible();
   await expect(carla.getByRole('button', { name: 'Segure para ver o seu papel' })).toBeVisible();
-  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
+  await expect(bruno.getByText('Aguardando o anfitrião')).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
@@ -259,7 +259,7 @@ test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10
   await expect(bruno.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();
   await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
-  await expect(carla.getByText('Aguardando o host', { exact: true })).toBeVisible();
+  await expect(carla.getByText('Aguardando o anfitrião', { exact: true })).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
@@ -349,7 +349,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await expect(carla.getByRole('button', { name: 'Arriscar a palavra' })).toHaveCount(0);
   await button(bruno, 'Arriscar a palavra').click();
   await expect(
-    bruno.getByText('Você vai se revelar como impostor. Se errar, sai do jogo.'),
+    bruno.getByText('Você vai revelar que é o impostor. Se errar, sai do jogo.'),
   ).toBeVisible();
   await button(bruno, 'Arriscar').click();
   await expect(page.getByLabel('Esperando o palpite de Bruno')).toBeVisible();
@@ -421,7 +421,7 @@ test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)',
   await button(carla, 'Confirmar voto').click();
   // Recarregar a página também não perde o voto.
   await carla.reload();
-  await expect(carla.getByText('Aguardando o host')).toBeVisible();
+  await expect(carla.getByText('Aguardando o anfitrião')).toBeVisible();
 
   await page.goto(enderecoHost);
   await expect(visibleText(page, 'Bruno saiu do jogo')).toBeVisible();

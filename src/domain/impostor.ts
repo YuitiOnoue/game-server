@@ -216,7 +216,7 @@ export type ConfigError = 'missingMaster' | 'tooFewParticipants' | 'tooManyImpos
 
 export const configErrorMessage: Record<ConfigError, string> = {
   missingMaster: 'Escolha quem vai ser o mestre.',
-  tooFewParticipants: `São precisos pelo menos ${MIN_PARTICIPANTS} jogadores participando (o mestre não conta).`,
+  tooFewParticipants: `É preciso ter pelo menos ${MIN_PARTICIPANTS} jogadores, sem contar o mestre.`,
   tooManyImpostors: 'Os impostores precisam ser menos que os inocentes.',
 };
 

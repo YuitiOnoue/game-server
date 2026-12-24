@@ -80,7 +80,7 @@ function Phase({ view, send, endsAt }: Props) {
     case 'rank':
       return (
         <OrderPicker
-          text="Outro jogador escreveu estes itens. Arraste pelas alças até ficarem na sua ordem. Os outros vão tentar adivinhar."
+          text="Arraste as alças para ordenar a lista de outro jogador. O grupo tenta adivinhar sua ordem."
           items={phase.items}
           submitLabel="Enviar ordem"
           onSubmit={(order) => send({ kind: 'rank', order })}
@@ -89,7 +89,7 @@ function Phase({ view, send, endsAt }: Props) {
     case 'guess':
       return (
         <OrderPicker
-          text="Arraste os itens pelas alças até a ordem que você acha que é. Ninguém vê o seu palpite."
+          text="Arraste pelas alças para adivinhar a ordem. Seu palpite é secreto."
           items={phase.items}
           submitLabel="Enviar palpite"
           onSubmit={(order) => send({ kind: 'guess', order })}>
@@ -110,7 +110,7 @@ function Phase({ view, send, endsAt }: Props) {
     case 'reveal':
       return <Reveal phase={phase} />;
     case 'skipped':
-      return <Notice text="Quem tinha a vez saiu da sessão. A vez foi pulada." />;
+      return <Notice text="Pulamos a vez de quem saiu da sessão." />;
     case 'end':
       return (
         <>
@@ -145,7 +145,7 @@ function Write({ send }: { send: (action: Top5Action) => void }) {
       ))}
       {!checked.ok && checked.error === 'duplicate' && (
         <ThemedText type="small" themeColor="danger" accessibilityRole="alert">
-          Há itens repetidos. Escreva cinco diferentes.
+          Use 5 itens diferentes.
         </ThemedText>
       )}
       <PrimaryButton

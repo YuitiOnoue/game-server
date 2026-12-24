@@ -170,15 +170,17 @@ export function ImpostorSetup({
         dictionaryNote={
           <ThemedText type="small" themeColor="textSecondary">
             {dictionaryCount.remaining === 0
-              ? `Todas as ${dictionaryCount.total} palavras já saíram nesta sessão. Elas voltam a valer.`
-              : `${dictionaryCount.remaining} de ${dictionaryCount.total} ${dictionaryCount.total === 1 ? 'palavra ainda não saiu' : 'palavras ainda não saíram'} nesta sessão.`}
+              ? dictionaryCount.total === 1
+                ? 'A única palavra já saiu. O sorteio vai recomeçar.'
+                : `As ${dictionaryCount.total} palavras já saíram. O sorteio vai recomeçar.`
+              : `${dictionaryCount.remaining === 1 ? 'Resta' : 'Restam'} ${dictionaryCount.remaining} de ${dictionaryCount.total} nesta sessão.`}
           </ThemedText>
         }
         players={
           <>
             <ThemedText type="small" themeColor="textSecondary">
-              Cada jogador escreve uma palavra e uma dica em segredo. O app sorteia uma, e quem a
-              escreveu nunca é o impostor.{' '}
+              Em segredo, cada um escreve uma palavra e uma dica. Quem escreveu a palavra sorteada
+              não será o impostor.{' '}
               {remaining > 0
                 ? `Há ${remaining} ${remaining === 1 ? 'palavra guardada' : 'palavras guardadas'} na sessão.`
                 : 'Antes da partida, o celular passa por todos para escreverem as palavras.'}

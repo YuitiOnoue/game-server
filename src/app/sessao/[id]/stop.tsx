@@ -152,8 +152,8 @@ function Configurar({ sessionId }: { sessionId: number }) {
     <KeyboardAvoidingScreen>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ThemedText>
-          O app sorteia uma letra e cada um escreve no papel uma palavra por categoria. Quem termina
-          primeiro grita Stop!
+          Com a letra sorteada, escreva no papel uma palavra por categoria. Quem terminar primeiro
+          grita “Stop!”
         </ThemedText>
         {!enough && <Notice text={`O Stop precisa de pelo menos ${MIN_STOP_PLAYERS} jogadores.`} />}
 
@@ -354,7 +354,7 @@ function Topo({ sessionId, matchId, state }: FaseProps) {
         tone="danger"
         message={
           state.stop?.round
-            ? 'O resultado é calculado pelo placar atual, sem os pontos desta rodada.'
+            ? 'Vale o placar atual. Os pontos desta rodada ficam de fora.'
             : 'O resultado é calculado pelo placar atual.'
         }
         confirmLabel="Encerrar"
@@ -474,7 +474,7 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
           {categories[index]} com {round.letter}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          10 para resposta única, 5 para repetida e 0 para vazia ou errada.
+          10 pontos se for única, 5 se for repetida e 0 se estiver em branco ou errada.
         </ThemedText>
         {stopPlayers(state).map((id) => (
           <View key={id} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -593,7 +593,7 @@ function Fim({ onUndo, ...props }: FaseProps & { onUndo: () => void }) {
       <ConfirmDialog
         visible={conflito !== null}
         title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
+        message="Seu resultado foi mantido. Você pode continuar a outra partida."
         confirmLabel="Abrir partida em andamento"
         cancelLabel="Voltar ao resultado"
         onConfirm={() => {

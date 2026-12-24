@@ -201,8 +201,8 @@ export default function SessionPlayersScreen() {
               <Notice
                 text={
                   newcomerMatches.length === 1
-                    ? 'Há uma partida em andamento: quem entrar agora joga a partida.'
-                    : 'Há partidas em andamento: quem entrar agora joga todas elas.'
+                    ? 'Quem entrar agora participa da partida em andamento.'
+                    : 'Quem entrar agora participa de todas as partidas em andamento.'
                 }
               />
               {newcomerMatches.map((m) => (
@@ -287,11 +287,9 @@ export default function SessionPlayersScreen() {
               </View>
               <ThemedText type="small" themeColor="textSecondary">
                 {hasPlacement
-                  ? 'Por colocação usa a última partida com colocação.'
-                  : 'Por colocação fica disponível depois que uma partida tiver colocação.'}
-                {activeMatches.length > 0
-                  ? ' As partidas em andamento não mudam: a nova ordem vale na próxima.'
-                  : ''}
+                  ? 'Usa a classificação mais recente.'
+                  : 'Termine uma partida com classificação para usar esta ordem.'}
+                {activeMatches.length > 0 ? ' A nova ordem só vale para as próximas partidas.' : ''}
               </ThemedText>
             </View>
           )}

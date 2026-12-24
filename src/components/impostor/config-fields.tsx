@@ -92,7 +92,7 @@ export function ImpostorConfigFields({
               ? 'Uma rodada de dicas e uma votação decidem o jogo.'
               : config.length === 'multi'
                 ? 'Eliminações rodada após rodada até um lado vencer.'
-                : 'Depois de cada votação, o grupo decide se quer mais uma rodada. Se encerrar, os impostores vencem.'}
+                : 'Após cada votação, o grupo decide se continua. Se parar, os impostores vencem.'}
           </ThemedText>
           {hasManyRounds(config.length) || maxImpostors > 1 ? (
             <>
@@ -126,15 +126,15 @@ export function ImpostorConfigFields({
           {config.wordSource === 'master' ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
-                O mestre escreve a palavra e a dica, conduz o jogo e não joga.
+                O mestre conduz o jogo sem jogar. Escreve a palavra e, se houver, a dica.
               </ThemedText>
               {master}
             </>
           ) : config.wordSource === 'dictionary' ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
-                O app sorteia uma palavra {requireHint ? 'com dica ' : ''}do dicionário, sem repetir
-                na sessão. Todos jogam.
+                Todos jogam. O app sorteia uma palavra{requireHint ? ' com dica' : ''} e só repete
+                quando a lista acaba.
               </ThemedText>
               {categories.length === 0 ? (
                 <ThemedText themeColor="danger">
@@ -158,8 +158,7 @@ export function ImpostorConfigFields({
                   />
                   {config.wordList && (
                     <ThemedText type="small" themeColor="textSecondary">
-                      Todos podem ver as palavras da categoria, e o palpite do impostor é escolhido
-                      nessa lista.
+                      Todos podem ver a lista da categoria. O impostor escolhe o palpite nela.
                     </ThemedText>
                   )}
                 </>
@@ -199,7 +198,7 @@ export function ImpostorConfigFields({
           <ThemedText type="small" themeColor="textSecondary">
             {config.voting === 'open'
               ? 'O grupo vota em voz alta e marca no app quem saiu.'
-              : 'O celular passa por quem está no jogo e cada um vota em segredo. Empate: ninguém sai.'}
+              : 'Cada um vota em segredo. Se estiverem jogando no mesmo celular, passem o aparelho. Se empatar, ninguém sai.'}
           </ThemedText>
         </>,
       )}

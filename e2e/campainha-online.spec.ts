@@ -80,7 +80,7 @@ test('RF-19: cada um aperta no próprio aparelho, todos veem a mesma ordem e o h
 
   // Ao sair, os convidados voltam para a espera e a próxima abertura começa vazia.
   await page.goBack();
-  await expect(bia.getByText('O host vai começar o próximo jogo.')).toBeVisible();
+  await expect(bia.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
   await button(page, 'Campainha online').click();
   await expect(button(bia, 'Apertar a campainha')).toBeEnabled();
   await expect(bia.getByLabel('Ana venceu!')).toHaveCount(0);
@@ -178,7 +178,7 @@ test('RF-19.7: todos os aparelhos tocam e vibram, e cada um liga e desliga só o
   // A janela aberta no convidado some com a campainha e não volta sozinha na próxima.
   await button(bia, 'Configurar campainha').click();
   await page.goBack();
-  await expect(bia.getByText('O host vai começar o próximo jogo.')).toBeVisible();
+  await expect(bia.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
   await button(page, 'Campainha online').click();
   await expect(button(bia, 'Apertar a campainha')).toBeVisible();
   await expect(opcao(bia, 'Som')).toHaveCount(0);

@@ -142,7 +142,7 @@ export default function ArchivedSessionScreen() {
       <ConfirmDialog
         visible={confirmDelete}
         title="Excluir sessão?"
-        message={`"${session.name}" e todos os seus dados serão apagados. Essa ação não pode ser desfeita.`}
+        message={`A sessão “${session.name}” e todos os dados dela serão apagados. Não dá para desfazer.`}
         confirmLabel="Excluir"
         tone="danger"
         onConfirm={remove}

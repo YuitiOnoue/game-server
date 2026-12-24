@@ -31,7 +31,7 @@ export function PhrasePearls({ view }: { view: PearlsView }) {
       {slowest && <Highlight label="Acerto mais demorado" highlight={slowest} />}
       <SharePearls view={view} />
       {omitted > 0 && (
-        <Notice text="A partida foi longa. As primeiras frases estão só no celular do host." />
+        <Notice text="A partida foi longa. As primeiras frases ficaram só com o anfitrião." />
       )}
       {pearls.map((pearl, index) => (
         <PearlCard key={index} pearl={pearl} />

@@ -130,7 +130,7 @@ function Configurar({ sessionId, saved }: { sessionId: number; saved: RolesConfi
     <KeyboardAvoidingScreen>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <ThemedText>
-          Diga quantos jogadores recebem cada função. O app sorteia, e cada um vê só a sua.
+          Escolha quantos recebem cada função. O app sorteia e cada um vê só a sua.
         </ThemedText>
 
         {lists.length > 0 && (
@@ -153,7 +153,7 @@ function Configurar({ sessionId, saved }: { sessionId: number; saved: RolesConfi
             <View key={i} style={styles.funcao}>
               <TextField
                 accessibilityLabel={`Função ${i + 1}`}
-                placeholder="Ex.: Lobisomem"
+                placeholder="Nome da função"
                 value={role.name}
                 onChangeText={(name) => mudarFuncao(i, { name })}
                 autoCapitalize="words"
@@ -190,10 +190,9 @@ function Configurar({ sessionId, saved }: { sessionId: number; saved: RolesConfi
         </View>
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <FieldLabel>Função do resto</FieldLabel>
+          <FieldLabel>Função dos demais jogadores</FieldLabel>
           <TextField
-            accessibilityLabel="Função do resto"
-            placeholder="Ex.: Aldeão"
+            accessibilityLabel="Função dos demais jogadores"
             value={config.rest}
             onChangeText={(rest) => mudar({ ...config, rest })}
             autoCapitalize="words"
@@ -201,7 +200,7 @@ function Configurar({ sessionId, saved }: { sessionId: number; saved: RolesConfi
           />
           <ThemedText type="small" themeColor={sobra < 0 ? 'danger' : 'textSecondary'}>
             {sobra < 0
-              ? `Há ${-sobra} a mais que os ${players.length} jogadores.`
+              ? `Há ${-sobra} ${sobra === -1 ? 'função a mais' : 'funções a mais'} para ${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'}.`
               : sobra === 0
                 ? 'Todos os jogadores já têm uma função acima.'
                 : sobra === 1
@@ -240,7 +239,7 @@ function Configurar({ sessionId, saved }: { sessionId: number; saved: RolesConfi
       <ConfirmDialog
         visible={nomeLista !== null}
         title="Salvar lista?"
-        message="Ela aparece em todas as sessões. Um nome que já existe atualiza a lista dele."
+        message="A lista vale para todas as sessões. Usar um nome existente substitui a lista anterior."
         confirmLabel="Salvar"
         confirmDisabled={!nomeLista?.trim()}
         onConfirm={() => {
@@ -250,7 +249,7 @@ function Configurar({ sessionId, saved }: { sessionId: number; saved: RolesConfi
         onCancel={() => setNomeLista(null)}>
         <TextField
           accessibilityLabel="Nome da lista"
-          placeholder="Ex.: Lobisomem"
+          placeholder="Nome da lista"
           value={nomeLista ?? ''}
           onChangeText={setNomeLista}
           autoCapitalize="words"
@@ -385,7 +384,7 @@ function Distribuir({ sessionId, state, colors }: FaseProps) {
         message={
           sala?.conectados.length
             ? 'As funções de todos aparecem aqui e nos celulares da sala. Use no fim do jogo.'
-            : 'As funções de todos aparecem na tela. Use no fim do jogo.'
+            : 'Todos vão ver as funções. Só confirme no fim do jogo.'
         }
         confirmLabel="Mostrar"
         tone="warning"

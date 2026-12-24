@@ -126,7 +126,6 @@ export default function ImpostorWordScreen() {
         footer={
           <PrimaryButton icon={ACTION_ICONS.confirmar} label="Confirmar" onPress={confirm} />
         }>
-        <ThemedText type="subtitle">Palavra secreta</ThemedText>
         <WordHintFields
           autoFocus
           word={word}
@@ -142,11 +141,11 @@ export default function ImpostorWordScreen() {
           }}
           onSubmit={confirm}
         />
-        <ThemedText type="small" themeColor="textSecondary">
-          {config.impostorGetsHint
-            ? 'A dica ajuda o impostor a disfarçar sem entregar a palavra.'
-            : 'O impostor não vai receber a dica nesta partida.'}
-        </ThemedText>
+        {!config.impostorGetsHint && (
+          <ThemedText type="small" themeColor="textSecondary">
+            O impostor não vai receber a dica nesta partida.
+          </ThemedText>
+        )}
         {error && <ThemedText themeColor="danger">{error}</ThemedText>}
       </SecretEntry>
     </ThemedView>

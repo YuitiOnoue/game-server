@@ -11,7 +11,12 @@ import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
-import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
+import {
+  QSE_FIELD_HELP,
+  QSE_FIELD_PLACEHOLDER,
+  qseFieldLabel,
+  QseWrittenList,
+} from '@/components/qse-writing';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import {
   PERSONAGEM_OCULTO,
@@ -338,7 +343,7 @@ function EscreverAqui({
       </View>
       <TextField
         accessibilityLabel={qseFieldLabel(pair.target.name)}
-        placeholder="Ex.: Batman"
+        placeholder={QSE_FIELD_PLACEHOLDER}
         value={texto}
         onChangeText={setTexto}
         autoCapitalize="words"
@@ -373,8 +378,8 @@ function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
             Personagens prontos
           </ThemedText>
           <ThemedText>
-            Cada um abre &quot;Exibir outros jogadores&quot; no próprio celular e segura o botão
-            para ver os personagens. O seu fica escondido aqui.
+            No seu celular, toque em “Exibir outros jogadores” e segure o botão para ver os
+            personagens. O seu fica oculto.
           </ThemedText>
         </ScrollView>
         <ScreenFooter>
@@ -503,7 +508,7 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
             />
           )}
           <ThemedText type="small" themeColor="textSecondary">
-            Faça uma pergunta de sim ou não. Resposta &quot;não&quot; passa a vez.
+            Faça perguntas de sim ou não. Ouviu “não”? A vez passa.
           </ThemedText>
         </View>
 
@@ -578,7 +583,7 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
       </ScrollView>
       <ScreenFooter>
         <PrimaryButton
-          label="Não, passar a vez"
+          label="Passar a vez após “não”"
           icon="arrow-right-circle-outline"
           onPress={() => passQse(db, sessionId, tempoDaVez())}
         />

@@ -39,14 +39,14 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await expect(visibleText(page, 'Não pode falar:')).toBeVisible();
   await button(page, 'Acertou').click();
   await button(page, 'Acertou').click();
-  await button(page, 'Falou proibida').click();
+  await button(page, 'Disse uma proibida').click();
   await button(page, 'Pular').click();
   await expect(visibleText(page, /· 2 acertos$/)).toBeVisible();
 
   // PRO-03.6: sair pausa e esconde a palavra; a vez continua de onde parou.
   await page.goBack();
   await button(page, 'Continuar Palavra proibida').click();
-  await expect(visibleText(page, /^Vez pausada/)).toBeVisible();
+  await expect(visibleText(page, /^Pausa\./)).toBeVisible();
   await expect(visibleText(page, 'Não pode falar:')).toHaveCount(0);
   await button(page, 'Continuar').click();
   await expect(visibleText(page, 'Não pode falar:')).toBeVisible();
@@ -101,7 +101,7 @@ test('Palavra proibida: encerrar sem vencedor e jogar de novo', async ({ page })
   await expect(button(page, 'Ver evolução do placar')).toBeVisible();
   // PRO-05.2: desfazer volta para a vez pausada, sem mostrar a palavra.
   await button(page, 'Desfazer').click();
-  await expect(visibleText(page, /^Vez pausada/)).toBeVisible();
+  await expect(visibleText(page, /^Pausa\./)).toBeVisible();
   await expect(visibleText(page, 'Não pode falar:')).toHaveCount(0);
   await button(page, 'Encerrar').click();
   await button(page, 'Encerrar sem vencedor').click();
