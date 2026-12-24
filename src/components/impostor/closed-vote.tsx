@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
-
 import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
+import { PhaseLayout } from '@/components/impostor/phase-layout';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
+import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   aliveOf,
   nextVoter,
@@ -18,7 +17,6 @@ import {
   type ImpostorGame,
 } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 
 type ClosedVoteProps = {
@@ -47,7 +45,6 @@ export function ClosedVote({
   remote = [],
   hostId,
 }: ClosedVoteProps) {
-  const bottomInset = useBottomInsetPadding();
   const [openFor, setOpenFor] = useState<PlayerId | null>(null);
   const [choice, setChoice] = useState<PlayerId | null>(null);
   const [allHere, setAllHere] = useState(false);
@@ -98,21 +95,35 @@ export function ClosedVote({
           }}
         />
         {done === 0 && (
-          <ScrollView style={styles.footer} contentContainerStyle={[styles.content, bottomInset]}>
+          <ScreenFooter>
             <PrimaryButton
               icon="arrow-left"
               label="Voltar à rodada"
               variant="secondary"
+              size="medium"
               onPress={onCancel}
             />
-          </ScrollView>
+          </ScreenFooter>
         )}
       </>
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
+    <PhaseLayout
+      footer={
+        <PrimaryButton
+          icon={ACTION_ICONS.confirmar}
+          label="Confirmar voto"
+          disabled={choice == null}
+          onPress={() => {
+            if (choice == null) return;
+            setOpenFor(null);
+            setChoice(null);
+            onVote(choice, voter);
+          }}
+        />
+      }>
       <ThemedText type="subtitle">
         <InlinePlayerName name={nameOf(voter)} color={colors[voter]} />, em quem você vota?
       </ThemedText>
@@ -128,27 +139,6 @@ export function ClosedVote({
         accessibilityLabel="Votar em"
         wrap
       />
-      <PrimaryButton
-        icon={ACTION_ICONS.confirmar}
-        label="Confirmar voto"
-        disabled={choice == null}
-        onPress={() => {
-          if (choice == null) return;
-          setOpenFor(null);
-          setChoice(null);
-          onVote(choice, voter);
-        }}
-      />
-    </ScrollView>
+    </PhaseLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  footer: {
-    flexGrow: 0,
-  },
-  content: {
-    ...ScreenContent,
-    gap: Spacing.three,
-  },
-});

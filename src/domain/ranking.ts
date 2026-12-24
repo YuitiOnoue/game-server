@@ -7,6 +7,7 @@
 import { gameLabel, type ExternalResult } from './external-result';
 import { competitorPlayers, type MatchState } from './match';
 import { matchPlacement } from './placement';
+import { QSE_LABEL, type QseResultRow } from './qse-result';
 import { shuffle, type Random } from './random';
 import { totals } from './scoring';
 import {
@@ -40,7 +41,8 @@ export const UNNAMED_MATCH_LABEL = 'Partida sem nome';
 /** Partida ou resultado que entra no ranking da sessão. */
 export type RankingEntry =
   | { kind: 'match'; gameName: string | null; state: MatchState }
-  | { kind: 'external'; result: ExternalResult };
+  | { kind: 'external'; result: ExternalResult }
+  | { kind: 'qse'; placement: QseResultRow[] };
 
 /** Notas de 0 a 100 de um jogador numa partida, uma por critério. */
 export type MatchNotes = { wins: number; position: number; points: number };
@@ -55,13 +57,14 @@ export function gameKey(name: string): string {
 
 function entryLabel(entry: RankingEntry): string {
   if (entry.kind === 'external') return gameLabel(entry.result);
+  if (entry.kind === 'qse') return QSE_LABEL;
   return entry.gameName?.trim() || UNNAMED_MATCH_LABEL;
 }
 
 /** Só partidas encerradas com resultado contam; encerrada sem vencedor no meio fica fora (RF-05.11). */
 function counts(entry: RankingEntry): boolean {
   return (
-    entry.kind === 'external' ||
+    entry.kind !== 'match' ||
     (entry.state.status === 'finished' && !!entry.state.result && !entry.state.result.stopped)
   );
 }
@@ -128,6 +131,33 @@ export function externalNotes(result: ExternalResult): Map<PlayerId, MatchNotes>
   return notes;
 }
 
+/**
+ * Notas de um "Quem sou eu?" (QSE-05.4). O jogo não tem pontos, então a nota de pontos segue a
+ * posição. Quem não acertou divide a posição logo depois do último que acertou.
+ */
+export function qseNotes(placement: readonly QseResultRow[]): Map<PlayerId, MatchNotes> {
+  const last = Math.max(1, placement.length - 1);
+  const guessed = placement.filter((row) => row.position !== null).length;
+  return new Map(
+    placement.map((row) => {
+      const position = (row.position ?? guessed + 1) - 1;
+      const note = ((last - position) / last) * 100;
+      return [row.playerId, { wins: row.position === 1 ? 100 : 0, position: note, points: note }];
+    }),
+  );
+}
+
+function entryNotes(entry: RankingEntry): Map<PlayerId, MatchNotes> {
+  switch (entry.kind) {
+    case 'match':
+      return matchNotes(entry.state);
+    case 'external':
+      return externalNotes(entry.result);
+    case 'qse':
+      return qseNotes(entry.placement);
+  }
+}
+
 /** Pesos válidos: inteiros de 0 a 3; todos zerados voltam ao padrão. */
 export function normalizeWeights(weights: Partial<RankingWeights> | undefined): RankingWeights {
   const clamp = (value: unknown, fallback: number) =>
@@ -166,8 +196,7 @@ export function playerStrengths(
   const sums = new Map<PlayerId, { total: number; count: number }>();
   for (const entry of entries) {
     if (!counts(entry) || gameKey(entryLabel(entry)) !== key) continue;
-    const notes = entry.kind === 'match' ? matchNotes(entry.state) : externalNotes(entry.result);
-    for (const [id, note] of notes) {
+    for (const [id, note] of entryNotes(entry)) {
       const row = sums.get(id) ?? { total: 0, count: 0 };
       row.total += combinedNote(note, weights);
       row.count += 1;

@@ -11,11 +11,19 @@ import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { impostorStandings, type ImpostorGame } from '@/domain/impostor';
 import { lerAcaoImpostor, telaImpostor, timerDaRodada } from '@/domain/online/impostor';
+import { doMomento } from '@/domain/online/jogada';
+import { inRoom } from '@/domain/online/one-device';
 import type { PlayerId } from '@/domain/teams';
 import { useLatest } from '@/hooks/use-app-lifecycle';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 import { timerImpostor } from '@/utils/timer-impostor';
+
+/** A partida em andamento, se não for da Partida offline (RF-14.16). */
+function roomGame(db: AppDatabase, sessionId: number) {
+  const game = activeImpostorGameQuery(db, sessionId).get();
+  return game && inRoom(game.state.config) ? game : null;
+}
 
 /**
  * Liga a partida de Impostor em andamento à sala online (IMP-10): cada aparelho conectado recebe
@@ -26,7 +34,7 @@ export function useImpostorOnline(db: AppDatabase) {
   const sala = useSalaHost();
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : null;
   const game = useDbQuery(
-    () => (sessionId === null ? null : (activeImpostorGameQuery(db, sessionId).get() ?? null)),
+    () => (sessionId === null ? null : roomGame(db, sessionId)),
     [impostorGames],
     sessionId ?? '',
   );
@@ -58,7 +66,7 @@ export function useImpostorOnline(db: AppDatabase) {
       scores.length > 0
         ? {
             leitura: 'placar',
-            telaDe: () => ({ tela: 'impostor-placar', scores }),
+            telaDe: (jogador) => ({ tela: 'impostor-placar', scores, nome: names[jogador] }),
           }
         : null,
       PLACAR,
@@ -84,13 +92,17 @@ export function useImpostorOnline(db: AppDatabase) {
       return;
     }
     const { id, state } = game;
+    const momento = `${id}:${state.round}`;
     const nameOf = (playerId: PlayerId) =>
       players.find((p) => p.id === playerId)?.name ?? state.names?.[playerId] ?? 'Jogador removido';
     salaHost.definirJogo(sessionId, {
-      telaDe: (jogador) =>
-        telaImpostor(state, jogador, nameOf, timerDaRodada(state, estadoTimer, Date.now())),
+      telaDe: (jogador) => {
+        const timer = timerDaRodada(state, estadoTimer, Date.now());
+        const tela = telaImpostor(state, jogador, nameOf, timer);
+        return tela && { ...tela, momento };
+      },
       aoReceber: (jogador, dados) => {
-        const acao = lerAcaoImpostor(dados);
+        const acao = doMomento(dados, momento) ? lerAcaoImpostor(dados) : null;
         if (acao) applyImpostorOnline(db, id, jogador, acao);
       },
     });
@@ -114,7 +126,7 @@ export function useResultadoImpostorOnline(
   const nomes = useLatest(nameOf);
 
   useEffect(() => {
-    if (!aberta || !state) return;
+    if (!aberta || !state || !inRoom(state.config)) return;
     salaHost.definirJogo(
       sessionId,
       {

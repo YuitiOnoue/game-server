@@ -49,6 +49,46 @@ test.describe('Sortear times (RF-02)', () => {
     await expect(page.getByLabel(/^Time 1: /).filter({ visible: true })).toBeVisible();
   });
 
+  test('abrir não grava no banco; mudar uma opção grava e continua ao voltar (RF-02.5)', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const counts = { reads: 0, writes: 0 };
+      Object.assign(window, { dbCounts: counts });
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+        const source = (args[0] as { data?: { source?: string } }).data?.source ?? '';
+        if (/^select/i.test(source)) counts.reads++;
+        if (/^(insert|update|delete)/i.test(source)) counts.writes++;
+        return post.apply(this, args as Parameters<typeof post>);
+      };
+    });
+    const counts = () =>
+      page.evaluate(
+        () => (window as unknown as { dbCounts: { reads: number; writes: number } }).dbCounts,
+      );
+    const open = () =>
+      page
+        .getByRole('button', { name: 'Sortear times', exact: true })
+        .filter({ visible: true })
+        .click();
+
+    await open();
+    await expect(visibleText(page, '2 times · 2 / 2 jogadores')).toBeVisible();
+    const opened = await counts();
+    expect(opened.reads).toBeGreaterThan(0);
+    expect(opened.writes).toBe(0);
+
+    await page.getByLabel('Aumentar número de times').click();
+    await expect(visibleText(page, '3 times · 2 / 1 / 1 jogadores')).toBeVisible();
+    expect((await counts()).writes).toBe(1);
+
+    await page.goBack();
+    await open();
+    await expect(visibleText(page, '3 times · 2 / 1 / 1 jogadores')).toBeVisible();
+    expect((await counts()).writes).toBe(1);
+  });
+
   test('divisão desigual pede confirmação', async ({ page }) => {
     await page.getByText('Sortear times').click();
     await page.getByLabel('Aumentar número de times').click();
@@ -183,7 +223,7 @@ test.describe('Sortear times (RF-02)', () => {
     await page.getByText('Voltar ao menu').click();
 
     // Partida "Truco" por jogador: Ana 10, Bruno 9, Carla 1, Duda 0.
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await page.getByLabel('Nome do jogo').fill('Truco');
     await page.getByRole('radio', { name: 'Manual' }).click();
     await page.getByRole('button', { name: 'Começar partida' }).click();

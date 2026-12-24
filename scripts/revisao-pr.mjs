@@ -80,6 +80,8 @@ function plan() {
     hasToken: env.HAS_TOKEN === 'true',
   });
   output({ mode, reason, blockers: blockers ?? '', diff });
+  // Com a análise vermelha, "Re-run failed jobs" decide de novo, e não só repete o veredito.
+  if (mode === 'blocked') process.exitCode = 1;
 }
 
 function removeLabel(name) {

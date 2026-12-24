@@ -76,21 +76,25 @@ const bump = bumpOf(fragments.map((f) => f.type));
 const version = bumpVersion(baseVersion, bump);
 const items = [...new Set(fragments.flatMap((f) => f.items))];
 
-function edit(file, update) {
-  const data = JSON.parse(readFileSync(file, 'utf8'));
-  update(data);
-  writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+// Troca só o texto da versão: regravar o JSON inteiro desfaz a formatação do Prettier e
+// derruba o format:check do PR de release.
+function setVersion(file, isDone) {
+  const text = readFileSync(file, 'utf8');
+  // No package-lock.json, a versão do app aparece duas vezes no topo, antes das dependências.
+  let left = file === 'package-lock.json' ? 2 : 1;
+  const updated = text.replace(/"version": "[^"]*"/g, (match) =>
+    left-- > 0 ? `"version": "${version}"` : match,
+  );
+  if (!isDone(JSON.parse(updated)))
+    throw new Error(`release-pr: versão não encontrada em ${file}.`);
+  writeFileSync(file, updated);
 }
-edit('app.json', (data) => {
-  data.expo.version = version;
-});
-edit('package.json', (data) => {
-  data.version = version;
-});
-edit('package-lock.json', (data) => {
-  data.version = version;
-  if (data.packages?.['']) data.packages[''].version = version;
-});
+setVersion('app.json', (data) => data.expo.version === version);
+setVersion('package.json', (data) => data.version === version);
+setVersion(
+  'package-lock.json',
+  (data) => data.version === version && data.packages[''].version === version,
+);
 const changelog = readChangelog();
 writeFileSync(
   CHANGELOG,

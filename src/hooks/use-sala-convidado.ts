@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
+import { aoVoltar } from '@/utils/ao-voltar';
 import { SalaConvidado, chaveDoAparelho, type EstadoConvidado } from '@/utils/sala-convidado';
 
 /**
@@ -16,15 +17,9 @@ export function useSalaConvidado(codigo: string): {
 
   useEffect(() => {
     sala.iniciar();
-    const voltar = () => sala.reconectarAgora();
-    const visivel = () => {
-      if (document.visibilityState === 'visible') sala.reconectarAgora();
-    };
-    window.addEventListener('online', voltar);
-    document.addEventListener('visibilitychange', visivel);
+    const pararDeOuvir = aoVoltar(() => sala.reconectarAgora());
     return () => {
-      window.removeEventListener('online', voltar);
-      document.removeEventListener('visibilitychange', visivel);
+      pararDeOuvir();
       sala.parar();
     };
   }, [sala]);

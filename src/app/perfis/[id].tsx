@@ -14,21 +14,24 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { loadProfileStats } from '@/db/player-stats-repository';
+import { loadProfileStats, STATS_TABLES } from '@/db/player-stats-repository';
 import { deleteProfile, getProfile, renameProfile } from '@/db/profiles-repository';
+import { playerProfiles, profiles } from '@/db/schema';
+import { useDbQuery } from '@/db/use-db-query';
 import { formatStats } from '@/domain/player-stats';
 import { formatSessionCount, profileNameErrorMessage } from '@/domain/profiles';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
 import { useTheme } from '@/hooks/use-theme';
 
-/** Editar ou excluir um perfil de jogador (RF-18.5). */
+/** Editar, juntar ou excluir um perfil de jogador (RF-18.5, RF-18.7). */
 export default function ProfileScreen() {
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [profile] = useState(() => getProfile(db, Number(id)));
-  const [stats] = useState(() => loadProfileStats(db).get(Number(id)));
+  // Refeitas ao voltar de "Juntar perfis" (RF-18.7).
+  const profile = useDbQuery(() => getProfile(db, Number(id)), [profiles, playerProfiles], id);
+  const stats = useDbQuery(() => loadProfileStats(db).get(Number(id)), STATS_TABLES, id);
   const [name, setName] = useState(profile?.name ?? '');
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -89,6 +92,14 @@ export default function ProfileScreen() {
               </ThemedText>
             )}
           </View>
+          <PrimaryButton
+            icon={ACTION_ICONS.juntar}
+            label="Juntar com outro perfil"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/perfis/juntar/[id]', params: { id: String(profile.id) } })
+            }
+          />
           <PrimaryButton
             icon={ACTION_ICONS.excluir}
             label="Excluir perfil"

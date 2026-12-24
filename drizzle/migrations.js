@@ -34,6 +34,10 @@ import m0029 from './0029_adivinhe_a_frase.sql';
 import m0030 from './0030_perolas_da_partida.sql';
 import m0031 from './0031_profiles.sql';
 import m0032 from './0032_group_words.sql';
+import m0033 from './0033_secret_roles.sql';
+import m0034 from './0034_forbidden_words.sql';
+import m0035 from './0035_mimica_palavras.sql';
+import m0036 from './0036_qse_results.sql';
 
   export default {
     journal,
@@ -70,7 +74,11 @@ m0028,
 m0029,
 m0030,
 m0031,
-m0032
+m0032,
+m0033,
+m0034,
+m0035,
+m0036
     }
   }
   

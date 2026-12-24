@@ -12,22 +12,40 @@ type PassPhoneProps = {
   color?: string;
   /** Linha opcional abaixo do nome, ex.: "Só o mestre pode ver". */
   note?: string;
+  /** Quem recebeu já confirmou e está com o celular na mão. */
+  viewing?: boolean;
+  /** Nome menor, para caber com o cartão do segredo em tela baixa. */
+  compact?: boolean;
   onReveal: () => void;
 };
 
-/**
- * Tela "Passe o celular para Fulano" com deslizar para revelar (RF-03.6, IMP-02.2).
- * O nome fica em destaque, legível à distância (IMP-09.3).
- */
-export function PassPhone({ name, color, note, onReveal, own, fallback }: PassPhoneProps) {
+/** Para quem vai o celular: o nome em destaque, legível à distância (IMP-09.3). */
+export function PassPhoneName({
+  name,
+  color,
+  note,
+  own,
+  fallback,
+  viewing,
+  compact,
+}: Omit<PassPhoneProps, 'onReveal'>) {
   return (
-    <View style={styles.container}>
+    <>
       <ThemedText themeColor="textSecondary">
-        {own ? 'Sua vez' : fallback ? 'Vire o celular para' : 'Passe o celular para'}
+        {own
+          ? 'Sua vez'
+          : viewing
+            ? 'Só você olha'
+            : fallback
+              ? 'Vire o celular para'
+              : 'Passe o celular para'}
       </ThemedText>
       <View style={styles.markedName}>
         <PlayerColorMark color={color} />
-        <ThemedText type="title" style={styles.name} accessibilityRole="header">
+        <ThemedText
+          type={compact ? 'subtitle' : 'title'}
+          style={styles.name}
+          accessibilityRole="header">
           {name}
         </ThemedText>
       </View>
@@ -36,6 +54,18 @@ export function PassPhone({ name, color, note, onReveal, own, fallback }: PassPh
           {note}
         </ThemedText>
       )}
+    </>
+  );
+}
+
+/**
+ * Tela "Passe o celular para Fulano" com deslizar para revelar (RF-03.6, IMP-02.2).
+ * Para segredos que só se leem, sem digitar, use `SecretCard`.
+ */
+export function PassPhone({ onReveal, ...who }: PassPhoneProps) {
+  return (
+    <View style={styles.container}>
+      <PassPhoneName {...who} />
       <View style={styles.swipe}>
         <SwipeToReveal onReveal={onReveal} />
       </View>

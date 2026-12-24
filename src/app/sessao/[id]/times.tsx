@@ -17,7 +17,7 @@ import { usePlayerColors } from '@/hooks/use-player-colors';
 /**
  * Resultado do sorteio. Só oferece "Voltar ao menu": para sortear de novo,
  * o usuário entra outra vez em "Sortear times" pelo menu (§7.1). Quando o sorteio
- * veio do atalho de "Nova partida" (RF-03.7) ou do contador por time (RF-12.10),
+ * veio do atalho da Partida offline (RF-03.7) ou do contador por time (RF-12.10),
  * volta para a tela de onde saiu.
  */
 export default function DrawResultScreen() {
@@ -25,7 +25,7 @@ export default function DrawResultScreen() {
   const { id, voltar } = useLocalSearchParams<{ id: string; voltar?: string }>();
   const backLabel =
     voltar === 'partida'
-      ? 'Voltar para Nova partida'
+      ? 'Voltar para Partida offline'
       : voltar === 'contador'
         ? 'Voltar para o contador'
         : voltar === 'timer' // Timer por time (RF-04.16).

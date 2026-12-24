@@ -17,18 +17,41 @@ describe('temporizadores da sala (RF-14.9)', () => {
     }
   });
 
-  it('cancela a tentativa pendente e a confirmação restaura a espera inicial', () => {
+  it('cancela a tentativa pendente', () => {
     const timers = new SalaTimers();
     const reconnect = jest.fn();
     timers.agendarReconexao(reconnect);
     timers.cancelarReconexao();
     jest.advanceTimersByTime(15000);
     expect(reconnect).not.toHaveBeenCalled();
+  });
+
+  it('continua esperando mais quando a conexão cai logo depois de confirmada', () => {
+    const timers = new SalaTimers();
+    const reconnect = jest.fn();
+    for (const [index, delay] of [1000, 2000, 4000, 8000, 15000, 15000].entries()) {
+      timers.agendarReconexao(reconnect);
+      jest.advanceTimersByTime(delay - 1);
+      expect(reconnect).toHaveBeenCalledTimes(index);
+      jest.advanceTimersByTime(1);
+      expect(reconnect).toHaveBeenCalledTimes(index + 1);
+      timers.confirmouConexao(jest.fn());
+      jest.advanceTimersByTime(24999);
+      timers.desconectou();
+    }
+  });
+
+  it('volta à espera inicial quando a conexão dura até o primeiro ping', () => {
+    const timers = new SalaTimers();
+    const reconnect = jest.fn();
+    timers.agendarReconexao(reconnect);
+    jest.advanceTimersByTime(1000);
     timers.confirmouConexao(jest.fn());
+    jest.advanceTimersByTime(25000);
     timers.desconectou();
     timers.agendarReconexao(reconnect);
     jest.advanceTimersByTime(1000);
-    expect(reconnect).toHaveBeenCalledTimes(1);
+    expect(reconnect).toHaveBeenCalledTimes(2);
   });
 
   it('envia ping uma vez por intervalo e para quando desconecta', () => {

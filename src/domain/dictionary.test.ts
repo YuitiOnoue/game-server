@@ -1,4 +1,5 @@
 import {
+  availableCategory,
   categoriesOf,
   categoryFromLabel,
   cleanEntry,
@@ -98,7 +99,7 @@ describe('dicionário (RF-08)', () => {
     expect(pickWord([], new Set(), Math.random)).toBeNull();
   });
 
-  it('a lista inicial tem 7 categorias, todas as palavras com dica e sem repetição (RF-08.4)', () => {
+  it('a lista inicial tem 7 categorias, todas as palavras com dica e proibidas, sem repetição (RF-08.4)', () => {
     expect(categoriesOf(DICTIONARY_SEED).map((c) => c.category)).toEqual([
       'Ações para mímica',
       'Animais',
@@ -109,6 +110,7 @@ describe('dicionário (RF-08)', () => {
       'Profissões',
     ]);
     expect(DICTIONARY_SEED.every((e) => e.hint)).toBe(true);
+    expect(DICTIONARY_SEED.filter((e) => e.forbidden.length < 2)).toEqual([]);
     expect(planAdd([], DICTIONARY_SEED).duplicates).toBe(0);
   });
 
@@ -131,8 +133,20 @@ describe('dicionário (RF-08)', () => {
     expect(utf8Length('Pão')).toBe(4);
     const category = (name: string) =>
       exportText(DICTIONARY_SEED.filter((e) => e.category === name));
-    expect(fitsInQr(category('Lugares'))).toBe(true);
-    expect(fitsInQr(category('Comidas'))).toBe(true);
+    for (const { category: name } of categoriesOf(DICTIONARY_SEED)) {
+      expect([name, fitsInQr(category(name))]).toEqual([name, true]);
+    }
     expect(fitsInQr(exportText(DICTIONARY_SEED))).toBe(false);
   });
+});
+
+it('volta para "Todas" quando a categoria escolhida não serve mais para o jogo (RF-08.7)', () => {
+  const categories = [
+    { category: 'Animais', count: 2 },
+    { category: '', count: 1 },
+  ];
+  expect(availableCategory('Animais', categories)).toBe('Animais');
+  expect(availableCategory('', categories)).toBe('');
+  expect(availableCategory('Comidas', categories)).toBeNull();
+  expect(availableCategory(null, categories)).toBeNull();
 });

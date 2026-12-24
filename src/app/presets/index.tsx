@@ -30,7 +30,7 @@ export default function PresetsScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Notice text="Um preset guarda a configuração de uma partida com placar, do Impostor ou da Fodinha. Escolha-o em Nova partida, dentro da sessão." />
+        <Notice text="Um preset guarda a configuração de uma partida com placar, do Impostor ou da Fodinha. Escolha-o em Partida offline; os do Impostor também aparecem em Partida online." />
         {presetList.length === 0 && <Notice text="Nenhum preset salvo." />}
         {presetList.map((preset) => (
           <ListRow
@@ -43,10 +43,10 @@ export default function PresetsScreen() {
             onPress={() => open(preset.id)}
           />
         ))}
-        {/* RF-10.8: escolher quais presets aparecem em "Nova partida". */}
+        {/* RF-10.8: escolher quais jogos aparecem na Partida offline e na online. */}
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">Aparecem em Nova partida</ThemedText>
+          <ThemedText type="smallBold">Aparecem ao começar uma partida</ThemedText>
           {BUILT_IN_GAMES.map(({ value, label }) => (
             <CheckboxRow
               key={value}

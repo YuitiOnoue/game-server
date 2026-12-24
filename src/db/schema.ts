@@ -17,6 +17,8 @@ import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
 import type { PresetConfig } from '../domain/preset';
+import type { RolesConfig, RolesState } from '../domain/secret-roles';
+import type { QseResultRow } from '../domain/qse-result';
 import type { QseState } from '../domain/quem-sou-eu';
 import type { ChessClock } from '../domain/chess-clock';
 import type { PlayerClock, TimerSettings } from '../domain/timer';
@@ -241,7 +243,7 @@ export const presets = sqliteTable('presets', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   config: text('config', { mode: 'json' }).$type<PresetConfig>().notNull(),
-  /** Escondido da escolha em "Nova partida" (RF-10.8). Continua na lista de presets. */
+  /** Escondido da escolha ao começar uma partida (RF-10.8). Continua na lista de presets. */
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
@@ -596,6 +598,22 @@ export const qseGames = sqliteTable('qse_games', {
   previous: text('previous', { mode: 'json' }).$type<QseState>(),
 });
 
+/** QSE-05.4: colocação final de cada "Quem sou eu?" que chegou ao fim. */
+export const qseResults = sqliteTable(
+  'qse_results',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    placement: text('placement', { mode: 'json' }).$type<QseResultRow[]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('qse_results_session_idx').on(table.sessionId)],
+);
+
 /** FRA-01.3: partida de Adivinhe a frase em andamento, vinculada à sala que a iniciou. */
 export const phraseGames = sqliteTable('phrase_games', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -623,3 +641,18 @@ export const phraseResults = sqliteTable(
   },
   (table) => [index('phrase_results_session_idx').on(table.sessionId)],
 );
+
+/** Listas de funções secretas salvas, globais como as da roleta (RF-07.4). */
+export const roleLists = sqliteTable('role_lists', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+  config: text('config', { mode: 'json' }).$type<RolesConfig>().notNull(),
+});
+
+/** Distribuição de funções secretas da sessão e a última configuração usada (RF-07.7). */
+export const roleGames = sqliteTable('role_games', {
+  sessionId: integer('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  state: text('state', { mode: 'json' }).$type<RolesState>().notNull(),
+});

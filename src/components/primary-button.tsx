@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
+import { OnlineIcon } from '@/components/online-mark';
 import { ThemedText } from '@/components/themed-text';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { Spacing } from '@/constants/theme';
@@ -17,9 +18,11 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
    * Todo botão tem cor, para não se confundir com texto ou aviso (RNF-06):
    * `primary` azul cheio, `secondary` azul claro, `danger` vermelho claro para
    * ações que encerram ou apagam algo, `warning` âmbar claro para ações que zeram
-   * algo que dá para refazer (RNF-11).
+   * algo que dá para refazer ou passam a vez sem ponto (RNF-11).
    */
   variant?: 'primary' | 'secondary' | 'danger' | 'warning';
+  /** Linha curta embaixo do texto, lida junto com ele pelo leitor de tela. */
+  detail?: string;
   /** `medium` para botões ao lado de campos de texto. */
   size?: 'large' | 'medium';
   /**
@@ -29,16 +32,20 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   icon?: ButtonIconName;
   /** `top` põe o ícone em cima do texto, para botões estreitos lado a lado. */
   iconPosition?: 'left' | 'top';
+  /** Marca no canto direito: também funciona online. A tela mostra a `OnlineLegend`. */
+  online?: boolean;
 };
 
 /** Botão grande, pensado para uso em mesa (RNF-06). */
 export function PrimaryButton({
   label,
+  detail,
   markerColor,
   variant = 'primary',
   size = 'large',
   icon,
   iconPosition = 'left',
+  online = false,
   disabled,
   style,
   ...rest
@@ -54,6 +61,7 @@ export function PrimaryButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={detail && `${label}. ${detail}`}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       style={(state) => [
@@ -84,18 +92,30 @@ export function PrimaryButton({
           />
         )}
         {markerColor && <PlayerColorMark dot color={markerColor} outline={colors.fg} />}
-        <ThemedText
-          type="subtitle"
-          style={[
-            styles.label,
-            size === 'medium' && styles.labelMedium,
-            icon && styles.labelWithIcon,
-            iconPosition === 'top' && styles.labelCenter,
-            { color: colors.fg },
-          ]}>
-          {label}
-        </ThemedText>
+        <View style={styles.texts}>
+          <ThemedText
+            type="subtitle"
+            style={[
+              styles.label,
+              size === 'medium' && styles.labelMedium,
+              icon && styles.labelWithIcon,
+              iconPosition === 'top' && styles.labelCenter,
+              { color: colors.fg },
+            ]}>
+            {label}
+          </ThemedText>
+          {detail && (
+            <ThemedText type="small" style={{ color: colors.fg }}>
+              {detail}
+            </ThemedText>
+          )}
+        </View>
       </View>
+      {online && (
+        <View style={styles.online}>
+          <OnlineIcon size={24} color={colors.fg} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -135,6 +155,16 @@ const styles = StyleSheet.create({
   column: {
     flexDirection: 'column',
     gap: Spacing.half,
+  },
+  texts: {
+    flexShrink: 1,
+  },
+  online: {
+    position: 'absolute',
+    right: Spacing.three,
+    top: 0,
+    bottom: 0,
+    justifyContent: 'center',
   },
   labelCenter: {
     textAlign: 'center',

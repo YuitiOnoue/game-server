@@ -13,6 +13,8 @@ import {
   deleteProfile,
   getProfile,
   listProfiles,
+  mergeProfiles,
+  profilesInSameSession,
   renameProfile,
   sessionProfileIds,
 } from '../profiles-repository';
@@ -154,6 +156,39 @@ describe('editar e excluir (RF-18.5)', () => {
     deleteProfile(db, profileId('Ana'));
     expect(summary()).toEqual(['Bia: 1']);
     expect(sessionPlayersQuery(db, id).all()).toHaveLength(2);
+  });
+});
+
+describe('juntar perfis (RF-18.7)', () => {
+  it('soma as sessões no perfil que fica e apaga o outro, sem mudar o nome na sessão', () => {
+    createSession(db, 'Uma', ['Beatriz', 'Ana']);
+    const id = createSession(db, 'Duas', ['Bia', 'Ana']);
+    expect(mergeProfiles(db, profileId('Beatriz'), profileId('Bia'))).toBe(true);
+    expect(summary()).toEqual(['Ana: 2', 'Beatriz: 2']);
+    expect(playerId(id, 'Bia')).toBeDefined();
+  });
+
+  it('recusa perfis da mesma sessão, até de quem já saiu dela', () => {
+    const id = createSession(db, 'Uma', ['Ana', 'Bia']);
+    createSession(db, 'Duas', ['Caio']);
+    removePlayer(db, id, playerId(id, 'Bia'));
+    expect(profilesInSameSession(db, profileId('Ana'))).toEqual(new Set([profileId('Bia')]));
+    expect(mergeProfiles(db, profileId('Ana'), profileId('Bia'))).toBe(false);
+    expect(mergeProfiles(db, profileId('Ana'), profileId('Ana'))).toBe(false);
+    expect(mergeProfiles(db, profileId('Ana'), 999)).toBe(false);
+    expect(summary()).toEqual(['Ana: 1', 'Bia: 1', 'Caio: 1']);
+  });
+
+  it('o perfil que fica guarda a data do mais antigo', () => {
+    createSession(db, 'Uma', ['Bia']);
+    db.update(schema.profiles)
+      .set({ createdAt: new Date(0) })
+      .run();
+    createSession(db, 'Duas', ['Beatriz']);
+    mergeProfiles(db, profileId('Beatriz'), profileId('Bia'));
+    expect(db.select().from(schema.profiles).all()).toMatchObject([
+      { name: 'Beatriz', createdAt: new Date(0) },
+    ]);
   });
 });
 

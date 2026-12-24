@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { CategoryPicker } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
-import { useDatabase } from '@/components/database-provider';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
+import { OriginControl } from '@/components/words-source';
 import { Spacing } from '@/constants/theme';
-import { dictionaryWordsQuery } from '@/db/dictionary-repository';
-import { dictionaryWords } from '@/db/schema';
-import { useDbQuery } from '@/db/use-db-query';
-import { ALL_CATEGORIES_LABEL, categoriesOf, categoryLabel } from '@/domain/dictionary';
+import { availableCategory, type DictionaryCategory } from '@/domain/dictionary';
 import {
   formatSeconds,
   MAX_POINTS,
@@ -30,48 +28,12 @@ const LENGTH: SegmentOption<GameLength>[] = [
   { value: 'single', label: 'Rodada única' },
   { value: 'multi', label: 'Várias rodadas' },
 ];
-const SOURCE: SegmentOption<WordSource>[] = [
-  { value: 'master', label: 'Mestre' },
-  { value: 'players', label: 'Jogadores' },
-  { value: 'dictionary', label: 'Dicionário' },
-];
-/** Valor da escolha "todas as categorias" no seletor (IMP-01.11). */
-const ALL = '\u0000todas';
+/** Só o Impostor tem mestre (RF-08.11). */
+const MASTER: SegmentOption<WordSource>[] = [{ value: 'master', label: 'Mestre' }];
 const VOTING: SegmentOption<VoteMode>[] = [
   { value: 'open', label: 'Aberta' },
   { value: 'closed', label: 'Fechada' },
 ];
-
-export type DictionaryCategory = { category: string; count: number };
-
-/**
- * IMP-01.11: categorias do dicionário que o Impostor pode sortear; só as palavras com
- * dica contam quando o impostor a recebe (RF-08.6).
- */
-export function useImpostorCategories(requireHint: boolean): DictionaryCategory[] {
-  const db = useDatabase();
-  return useDbQuery(
-    () =>
-      categoriesOf(
-        dictionaryWordsQuery(db)
-          .all()
-          .filter((w) => !requireHint || !!w.hint),
-      ),
-    [dictionaryWords],
-    String(requireHint),
-  );
-}
-
-/** Categoria escolhida, ou `null` (todas) se ela não tem mais palavras no dicionário. */
-export function resolveCategory(
-  config: Pick<ImpostorPresetConfig, 'dictionaryCategory'>,
-  categories: readonly DictionaryCategory[],
-): string | null {
-  return config.dictionaryCategory != null &&
-    categories.some((c) => c.category === config.dictionaryCategory)
-    ? config.dictionaryCategory
-    : null;
-}
 
 type Props = {
   config: ImpostorPresetConfig;
@@ -85,12 +47,12 @@ type Props = {
   master: ReactNode;
   /** Contagem de palavras do dicionário que ainda não saíram (só na sessão). */
   dictionaryNote?: ReactNode;
-  /** Texto e ações da origem "Jogadores" (banco de palavras da sessão). */
+  /** Texto e ações da origem "Escritas pelo grupo" (banco de palavras da sessão). */
   players: ReactNode;
 };
 
 /**
- * Campos da configuração do Impostor (IMP-01), usados na Nova partida (IMP-01.8) e no
+ * Campos da configuração do Impostor (IMP-01), usados na Partida offline ou online (IMP-01.8) e no
  * editor de presets do Impostor (RF-10.9).
  */
 export function ImpostorConfigFields({
@@ -105,11 +67,11 @@ export function ImpostorConfigFields({
 }: Props) {
   const theme = useTheme();
   const requireHint = config.impostorGetsHint;
-  const category = resolveCategory(config, categories);
+  const category = availableCategory(config.dictionaryCategory, categories);
 
-  const section = (title: string, children: ReactNode) => (
+  const section = (title: string | null, children: ReactNode) => (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold">{title}</ThemedText>
+      {title && <ThemedText type="smallBold">{title}</ThemedText>}
       {children}
     </View>
   );
@@ -152,13 +114,14 @@ export function ImpostorConfigFields({
       )}
 
       {section(
-        'Quem escreve a palavra',
+        null,
         <>
-          <SegmentedControl
-            options={SOURCE}
+          <OriginControl<WordSource>
+            dictionary="dictionary"
+            group="players"
+            extra={MASTER}
             value={config.wordSource}
             onChange={(wordSource) => onChange({ wordSource })}
-            accessibilityLabel="Origem da palavra"
           />
           {config.wordSource === 'master' ? (
             <>
@@ -180,21 +143,11 @@ export function ImpostorConfigFields({
                 </ThemedText>
               ) : (
                 <>
-                  <ThemedText>Categoria</ThemedText>
-                  <SegmentedControl
-                    options={[
-                      { value: ALL, label: ALL_CATEGORIES_LABEL },
-                      ...categories.map((c) => ({
-                        value: c.category,
-                        label: categoryLabel(c.category),
-                      })),
-                    ]}
-                    value={category ?? ALL}
-                    onChange={(value) =>
-                      onChange({ dictionaryCategory: value === ALL ? null : value })
-                    }
-                    accessibilityLabel="Categoria"
-                    wrap
+                  <CategoryPicker
+                    allowAll
+                    categories={categories}
+                    value={category}
+                    onChange={(dictionaryCategory) => onChange({ dictionaryCategory })}
                   />
                   {dictionaryNote}
                   {/* IMP-01.12 */}

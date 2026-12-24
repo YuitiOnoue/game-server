@@ -1,14 +1,13 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import { StyleSheet } from 'react-native';
 
-import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { RemoteWait } from '@/components/impostor/remote-wait';
-import { PassPhone } from '@/components/pass-phone';
-import { PrimaryButton } from '@/components/primary-button';
+import { SecretRoleCard, SecretRoleConfirm } from '@/components/impostor/secret-role';
+import { PassPhoneName } from '@/components/pass-phone';
+import { SecretScreen } from '@/components/secret-screen';
+import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
-import { ACTION_ICONS } from '@/constants/icons';
-import { MaxContentWidth, Spacing } from '@/constants/theme';
 import {
   nextToReveal,
   pendingReveals,
@@ -18,12 +17,10 @@ import {
 } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useHideSecret } from '@/hooks/use-hide-secret';
-import { useTheme } from '@/hooks/use-theme';
 
 /**
- * Distribuição secreta (IMP-02.2): passe o celular, deslize, veja a palavra ou o
- * papel de impostor e confirme. O segredo nunca fica salvo como "aberto": ao
- * voltar ou minimizar, a tela volta para "Passe o celular" (IMP-08.2, IMP-09.1).
+ * Distribuição secreta (IMP-02.2): confirme a entrega, segure para ver o papel e deslize para
+ * passar. Soltar, voltar ou minimizar esconde o segredo (IMP-08.2, IMP-09.1).
  * Com a sala online, quem tem aparelho conectado vê o papel nele (IMP-10.1): o host só espera.
  */
 export function Distribution({
@@ -42,10 +39,7 @@ export function Distribution({
   remote?: PlayerId[];
   hostId?: PlayerId;
 }) {
-  const theme = useTheme();
-  const [openFor, setOpenFor] = useState<PlayerId | null>(null);
   const [allHere, setAllHere] = useState(false);
-  useHideSecret(() => setOpenFor(null));
   const seen = seenOf(game).length;
   const playerId =
     hostId !== undefined && pendingReveals(game).includes(hostId)
@@ -64,100 +58,80 @@ export function Distribution({
     );
   }
 
-  if (openFor !== playerId) {
+  const reveal = revealFor(game, playerId);
+  const last = pendingReveals(game).length === 1;
+  return (
+    <PlayerRole
+      key={playerId}
+      player={{
+        own: hostId === playerId,
+        fallback: allHere && remote.includes(playerId),
+        name: nameOf(playerId),
+        color: colors[playerId],
+        note: `${seen + 1} de ${game.participants.length}`,
+      }}
+      word={reveal.role === 'innocent' ? reveal.word : null}
+      hint={reveal.role === 'innocent' ? null : reveal.hint}
+      swipeLabel={last ? 'Deslize para começar' : 'Deslize para passar'}
+      onConfirm={() => onConfirm(playerId)}
+    />
+  );
+}
+
+/** IMP-02.2: o cartão só recebe um novo toque depois que quem recebeu confirma a entrega. */
+function PlayerRole({
+  player,
+  word,
+  hint,
+  swipeLabel,
+  onConfirm,
+}: {
+  player: ComponentProps<typeof PassPhoneName>;
+  word: string | null;
+  hint: string | null;
+  swipeLabel: string;
+  onConfirm: () => void;
+}) {
+  const [confirmed, setConfirmed] = useState(false);
+  const [seen, setSeen] = useState(false);
+  useHideSecret(() => {
+    setConfirmed(false);
+    setSeen(false);
+  });
+
+  if (!player.own && !confirmed) {
     return (
-      <PassPhone
-        own={hostId === playerId}
-        fallback={allHere && remote.includes(playerId)}
-        name={nameOf(playerId)}
-        color={colors[playerId]}
-        note={`${seen + 1} de ${game.participants.length}`}
-        onReveal={() => setOpenFor(playerId)}
-      />
+      <SecretScreen
+        who={(compact) => <PassPhoneName {...player} compact={compact} />}
+        confirming
+        footer={
+          <SwipeToReveal
+            key="handoff"
+            label="Deslize para confirmar"
+            actionLabel={`Sou ${player.name}`}
+            hint="Arraste até o fim para confirmar que recebeu o celular"
+            onReveal={() => setConfirmed(true)}
+          />
+        }>
+        <ThemedText type="subtitle" style={styles.center}>
+          Sou {player.name}
+        </ThemedText>
+      </SecretScreen>
     );
   }
-
-  const reveal = revealFor(game, playerId);
   return (
-    <View style={styles.reveal}>
-      <ThemedText themeColor="textSecondary">
-        <InlinePlayerName name={nameOf(playerId)} color={colors[playerId]} />
-      </ThemedText>
-      {reveal.role === 'innocent' ? (
-        <>
-          <ThemedText themeColor="textSecondary">A palavra secreta é</ThemedText>
-          <ThemedText
-            type="title"
-            style={styles.secret}
-            accessibilityLabel={`Palavra secreta: ${reveal.word}`}>
-            {reveal.word}
-          </ThemedText>
-        </>
-      ) : (
-        <>
-          <ThemedText type="title" style={[styles.secret, { color: theme.danger }]}>
-            Você é o impostor
-          </ThemedText>
-          {reveal.hint ? (
-            <View style={[styles.hint, { backgroundColor: theme.backgroundElement }]}>
-              <ThemedText themeColor="textSecondary">Dica</ThemedText>
-              <ThemedText
-                type="subtitle"
-                style={styles.textCenter}
-                accessibilityLabel={`Dica: ${reveal.hint}`}>
-                {reveal.hint}
-              </ThemedText>
-            </View>
-          ) : (
-            <ThemedText themeColor="textSecondary" style={styles.textCenter}>
-              Sem dica nesta partida. Ouça os outros e disfarce.
-            </ThemedText>
-          )}
-        </>
-      )}
-      <ThemedText type="small" themeColor="textSecondary" style={styles.textCenter}>
-        Memorize: depois de confirmar, não dá para ver de novo.
-      </ThemedText>
-      <View style={styles.button}>
-        <PrimaryButton
-          icon={ACTION_ICONS.confirmar}
-          label="Confirmar"
-          onPress={() => {
-            setOpenFor(null);
-            onConfirm(playerId);
-          }}
-        />
-      </View>
-    </View>
+    <SecretScreen
+      who={(compact) => <PassPhoneName {...player} viewing compact={compact} />}
+      footer={
+        <SecretRoleConfirm key="role" seen={seen} swipeLabel={swipeLabel} onConfirm={onConfirm} />
+      }>
+      <SecretRoleCard word={word} hint={hint} onSeen={() => setSeen(true)} />
+    </SecretScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  textCenter: {
+  center: {
     textAlign: 'center',
-  },
-  reveal: {
-    flex: 1,
-    width: '100%',
-    maxWidth: MaxContentWidth,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: Spacing.four,
-    gap: Spacing.three,
-  },
-  secret: {
-    textAlign: 'center',
-  },
-  hint: {
-    alignSelf: 'stretch',
-    alignItems: 'center',
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.one,
-  },
-  button: {
-    alignSelf: 'stretch',
-    marginTop: Spacing.four,
   },
 });

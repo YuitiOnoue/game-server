@@ -3,22 +3,34 @@ import { StyleSheet, View } from 'react-native';
 
 import { Notice } from '@/components/notice';
 import { NomeConvidado } from '@/components/online/nome-convidado';
-import { PlayerColorMark } from '@/components/player-color-mark';
+import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
+import {
+  PERSONAGEM_OCULTO,
+  QseOthersToggle,
+  QseRevealButton,
+  QseTurnCharacter,
+} from '@/components/qse-reveal-button';
+import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
-import { mensagemQse, type MensagemQse, type TelaQse } from '@/domain/online/quem-sou-eu';
+import {
+  mensagemQse,
+  type MensagemQse,
+  type NaRoda,
+  type TelaQse,
+} from '@/domain/online/quem-sou-eu';
 import { ordinal } from '@/domain/placement';
-import { MAX_QSE_CHARACTER_LENGTH } from '@/domain/quem-sou-eu';
+import { MAX_QSE_CHARACTER_LENGTH, qseGuessDetail } from '@/domain/quem-sou-eu';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type Fase<T extends TelaQse['fase']['tipo']> = Extract<TelaQse['fase'], { tipo: T }>;
 
-/** "Quem sou eu?" no aparelho do convidado (QSE-07): só acompanha e, na sua vez, escreve. */
+/** "Quem sou eu?" no aparelho do convidado (QSE-07): escreve um personagem e acompanha. */
 export function QseConvidado({
   tela: { nome, cor, fase },
   enviar,
@@ -32,15 +44,52 @@ export function QseConvidado({
       {fase.tipo === 'escrever' && fase.alvo && (
         <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
       )}
-      {fase.tipo === 'escrever' && !fase.alvo && (
-        <ThemedText style={styles.centro} accessibilityLiveRegion="polite">
-          <NomeConvidado inline nome={fase.quem.name} slot={fase.quem.cor} /> está escrevendo um
-          personagem.
-        </ThemedText>
+      {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
+      {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
+      {fase.tipo === 'jogo' && (
+        // Ao começar o jogo, a lista aberta da espera fecha e ninguém continua segurando (QSE-07.8).
+        <Jogo key={fase.vez === null ? 'espera' : 'jogo'} fase={fase} />
       )}
-      {fase.tipo === 'jogo' && <Jogo fase={fase} />}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
+  );
+}
+
+/** QSE-02.3: fica à vista antes e depois de enviar, e se atualiza conforme os outros enviam. */
+function Escolhidos({ lista }: { lista: NaRoda[] }) {
+  const colorAt = usePlayerPalette();
+  return (
+    <QseWrittenList
+      rows={lista.map(({ jogador: { id, name, cor }, personagem }) => ({
+        id,
+        name,
+        color: cor === undefined ? undefined : colorAt(cor),
+        character: personagem,
+      }))}
+    />
+  );
+}
+
+/** QSE-07.3: já escreveu; vê quem falta. */
+function Enviado({ faltam }: { faltam: JogadorLobby[] }) {
+  const colorAt = usePlayerPalette();
+  return (
+    <View style={styles.vez}>
+      <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
+        Personagem enviado
+      </ThemedText>
+      <ThemedText
+        style={styles.centro}
+        accessibilityLabel={`Faltam: ${faltam.map((j) => j.name).join(', ')}`}>
+        Faltam:{' '}
+        <InlinePlayerNames
+          names={faltam.map((j) => ({
+            name: j.name,
+            color: j.cor === undefined ? undefined : colorAt(j.cor),
+          }))}
+        />
+      </ThemedText>
+    </View>
   );
 }
 
@@ -61,10 +110,10 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        Personagem de <NomeConvidado inline nome={alvo.name} slot={alvo.cor} />
+        Quem <NomeConvidado inline nome={alvo.name} slot={alvo.cor} /> vai ser?
       </ThemedText>
       <TextField
-        accessibilityLabel={`Personagem de ${alvo.name}`}
+        accessibilityLabel={qseFieldLabel(alvo.name)}
         placeholder="Ex.: Batman"
         value={texto}
         onChangeText={setTexto}
@@ -74,7 +123,7 @@ function Escrever({
         onSubmitEditing={salvar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Escolha alguém que o grupo todo conhece. {alvo.name} não pode ver.
+        {QSE_FIELD_HELP} {alvo.name} não pode ver.
       </ThemedText>
       <PrimaryButton
         label="Salvar personagem"
@@ -86,33 +135,75 @@ function Escrever({
   );
 }
 
-function Jogo({ fase: { vez, minhaVez, naRoda, acertaram } }: { fase: Fase<'jogo'> }) {
+function Jogo({ fase }: { fase: Fase<'jogo'> }) {
+  const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada } = fase;
+  const [abertos, setAbertos] = useState(vez === null);
+  const [mostrando, setMostrando] = useState(false);
+  const daVez = naRoda.find(({ jogador }) => jogador.id === vez?.id)?.personagem ?? null;
+  const outros = naRoda.filter(({ jogador }) => jogador.id !== vez?.id);
+  // O próprio personagem é o único que vem vazio (RF-14.8).
+  const souProximo = outros.some((r) => r.personagem === null && r.jogador.id === proximo?.id);
   return (
     <>
       {vez === null ? (
-        <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
-      ) : (
         <View style={styles.vez}>
-          <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
-            {minhaVez ? (
-              'Sua vez!'
-            ) : (
-              <>
-                Vez de <NomeConvidado inline nome={vez.name} slot={vez.cor} />
-              </>
-            )}
+          <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.centro}>
+            Veja quem são os outros. O seu fica escondido.
           </ThemedText>
+        </View>
+      ) : (
+        <>
+          <View style={styles.vez}>
+            {rodada !== undefined && (
+              <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+                Rodada {rodada}
+                {ultimaRodada && ' · Última rodada'}
+              </ThemedText>
+            )}
+            <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
+              {minhaVez ? (
+                'Sua vez!'
+              ) : (
+                <>
+                  Vez de <NomeConvidado inline nome={vez.name} slot={vez.cor} />
+                </>
+              )}
+            </ThemedText>
+            {proximo && (
+              <ThemedText themeColor="textSecondary" style={styles.centro}>
+                {souProximo ? (
+                  'Você é o próximo'
+                ) : (
+                  <>
+                    Próximo: <NomeConvidado inline nome={proximo.name} slot={proximo.cor} />
+                  </>
+                )}
+              </ThemedText>
+            )}
+          </View>
+          {daVez !== null && <QseTurnCharacter key={vez.id} name={vez.name} character={daVez} />}
           <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
             {minhaVez
               ? 'Faça uma pergunta de sim ou não para descobrir quem você é.'
               : 'Responda às perguntas com sim ou não.'}
           </ThemedText>
-        </View>
+        </>
       )}
-      <ThemedText type="smallBold">Personagens na roda</ThemedText>
-      {naRoda.map(({ jogador, personagem }) => (
-        <Linha key={jogador.id} jogador={jogador} personagem={personagem} />
-      ))}
+      {outros.length > 0 && <QseOthersToggle open={abertos} onChange={setAbertos} />}
+      {abertos && outros.length > 0 && (
+        <>
+          {outros.map(({ jogador, personagem }) => (
+            <Linha
+              key={jogador.id}
+              jogador={jogador}
+              personagem={personagem}
+              oculto={personagem !== null && !mostrando}
+            />
+          ))}
+          <QseRevealButton visible={mostrando} onChange={setMostrando} />
+        </>
+      )}
       {acertaram.length > 0 && (
         <>
           <ThemedText type="smallBold">Já acertaram</ThemedText>
@@ -144,14 +235,23 @@ function Linha({
   posicao,
   jogador,
   personagem,
+  oculto = false,
   perdeu = false,
+  rodada,
+  segundos,
 }: {
-  posicao?: number;
+  /** `null`: não acertou (QSE-05.3). Sem posição, ainda está na roda. */
+  posicao?: number | null;
   jogador: JogadorLobby;
   /** `null`: o do próprio dono do aparelho. */
   personagem: string | null;
+  /** QSE-07.6: o de outro jogador, enquanto ninguém segura o botão. */
+  oculto?: boolean;
   perdeu?: boolean;
+  rodada?: number;
+  segundos?: number;
 }) {
+  const detalhe = posicao === null ? 'Não acertou' : qseGuessDetail(rodada, segundos);
   const theme = useTheme();
   const colorAt = usePlayerPalette();
   return (
@@ -159,17 +259,30 @@ function Linha({
       style={[styles.linha, { borderBottomColor: theme.border }]}
       accessibilityLabel={
         posicao === undefined
-          ? `${jogador.name}: ${personagem ?? 'escondido'}`
-          : `${ordinal(posicao)} ${jogador.name}, ${personagem}`
+          ? `${jogador.name}: ${oculto ? 'personagem oculto' : (personagem ?? 'escondido')}`
+          : [
+              `${posicao === null ? '' : `${ordinal(posicao)} `}${jogador.name}`,
+              personagem,
+              detalhe,
+            ]
+              .filter(Boolean)
+              .join(', ')
       }>
-      {posicao !== undefined && <ThemedText type="smallBold">{ordinal(posicao)}</ThemedText>}
+      {posicao != null && <ThemedText type="smallBold">{ordinal(posicao)}</ThemedText>}
       <PlayerColorMark color={jogador.cor === undefined ? undefined : colorAt(jogador.cor)} />
-      <ThemedText style={styles.nome}>{jogador.name}</ThemedText>
+      <View style={styles.nome}>
+        <ThemedText>{jogador.name}</ThemedText>
+        {detalhe && (
+          <ThemedText type="small" themeColor="textSecondary">
+            {detalhe}
+          </ThemedText>
+        )}
+      </View>
       <ThemedText
         type="smallBold"
-        themeColor={personagem === null ? 'textSecondary' : perdeu ? 'danger' : undefined}
+        themeColor={personagem === null || oculto ? 'textSecondary' : perdeu ? 'danger' : undefined}
         style={styles.personagem}>
-        {personagem ?? '???'}
+        {oculto ? PERSONAGEM_OCULTO : (personagem ?? '???')}
       </ThemedText>
     </View>
   );

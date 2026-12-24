@@ -6,7 +6,7 @@ import {
   useNavigation,
   usePreventRemove,
 } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -14,6 +14,8 @@ import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { KeepAwake } from '@/components/keep-awake';
 import { LastDrawCard } from '@/components/last-draw-card';
+import { GameButton } from '@/components/game-button';
+import { OnlineLegend, onlineMarkProps } from '@/components/online-mark';
 import { PlayerChips } from '@/components/player-chips';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
@@ -32,28 +34,35 @@ import { fodinhaGameQuery } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
 import { qseGameQuery } from '@/db/qse-repository';
+import { roleGameQuery } from '@/db/secret-roles-repository';
 import {
   fodinhaGames,
   impostorGames,
   matches,
   players as playersTable,
   qseGames,
+  roleGames,
   sessions,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
-import { MIN_FORBIDDEN_PLAYERS } from '@/domain/palavra-proibida';
+import { MIN_TEAMS } from '@/domain/teams';
+import type { MatchMode } from '@/domain/preset';
+import { rolesDealt } from '@/domain/secret-roles';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
-import { MIN_STOP_PLAYERS } from '@/domain/stop';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
 
 type Dialog = 'archive' | 'leave' | null;
 
+/** Legenda do ícone das ferramentas que também funcionam online (RF-01.13). */
+const ONLINE_TOOL = 'Também funciona online, com a sala aberta';
+
 /** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
 export default function SessionMenuScreen() {
+  const onlineLegendId = useId();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -91,6 +100,11 @@ export default function SessionMenuScreen() {
   const activeQse = useDbQuery(
     () => qseGameQuery(db, sessionId).get() ?? null,
     [qseGames],
+    sessionId,
+  );
+  const rolesActive = useDbQuery(
+    () => rolesDealt(roleGameQuery(db, sessionId).get()?.state),
+    [roleGames],
     sessionId,
   );
   const session = sessionRows[0];
@@ -168,20 +182,26 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/jogadores'
       | '/sessao/[id]/sortear'
       | '/sessao/[id]/personagens'
+      | '/sessao/[id]/funcoes'
       | '/sessao/[id]/dados'
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
+      | '/sessao/[id]/campainha-online'
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/campainha'
-      | '/sessao/[id]/stop'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/quem-sou-eu'
-      | '/sessao/[id]/palavra-proibida'
       | '/sessao/[id]/partidas'
       | '/sessao/[id]/sala',
   ) => router.push({ pathname, params: { id: String(sessionId) } });
+
+  const newMatch = (modo: MatchMode) =>
+    router.push({
+      pathname: '/sessao/[id]/partida-nova',
+      params: { id: String(sessionId), modo },
+    });
 
   const archive = () => {
     setDialog(null);
@@ -230,13 +250,15 @@ export default function SessionMenuScreen() {
                     router.push({
                       pathname: match.state.proibida
                         ? '/sessao/[id]/palavra-proibida'
-                        : '/sessao/[id]/partida',
+                        : match.state.top5
+                          ? '/sessao/[id]/meu-top-5'
+                          : '/sessao/[id]/partida',
                       params: { id: String(sessionId), matchId: String(match.id) },
                     })
                   }
                 />
               ))}
-              {/* O Impostor começa pela Nova partida (IMP-01.8); a partida em andamento continua daqui. */}
+              {/* O Impostor começa pela Partida offline ou online (IMP-01.8); a partida em andamento continua daqui. */}
               {activeImpostor && (
                 <PrimaryButton
                   label="Continuar Impostor"
@@ -249,7 +271,7 @@ export default function SessionMenuScreen() {
                   }
                 />
               )}
-              {/* A Fodinha também começa pela Nova partida (FOD-01.3). */}
+              {/* A Fodinha também começa pela Partida offline (FOD-01.3). */}
               {activeFodinha && (
                 <PrimaryButton
                   label="Continuar Fodinha"
@@ -257,7 +279,7 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/fodinha')}
                 />
               )}
-              {/* O Quem sou eu? também começa pela Nova partida (QSE-01.1). */}
+              {/* O Quem sou eu? também começa pela Partida offline ou online (QSE-01.1). */}
               {activeQse && (
                 <PrimaryButton
                   label="Continuar Quem sou eu?"
@@ -265,41 +287,35 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
                 />
               )}
+              {/* RF-07.5: a distribuição em andamento continua daqui. */}
+              {rolesActive && (
+                <PrimaryButton
+                  label="Continuar Funções secretas"
+                  icon="card-account-details-outline"
+                  onPress={() => goTo('/sessao/[id]/funcoes')}
+                />
+              )}
+              {/* RF-10.14: todos os jogos começam por uma das duas. */}
               <PrimaryButton
-                label="Nova partida"
-                icon="cards-playing-outline"
-                onPress={() =>
-                  router.push({
-                    pathname: '/sessao/[id]/partida-nova',
-                    params: { id: String(sessionId) },
-                  })
-                }
+                label="Partida offline"
+                detail="Um celular para todos"
+                icon={ACTION_ICONS.partidaOffline}
+                onPress={() => newMatch('offline')}
               />
-              {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
-              {players.length >= 2 && (
-                <PrimaryButton
-                  label="Sortear times"
-                  icon="shuffle-variant"
-                  onPress={() => goTo('/sessao/[id]/sortear')}
-                />
-              )}
-              {/* STP-01.1: o jogo em andamento continua pelo "Continuar Stop", acima. */}
-              {players.length >= MIN_STOP_PLAYERS && !activeMatches.some((m) => m.state.stop) && (
-                <PrimaryButton
-                  label="Stop"
-                  icon="alphabetical-variant"
-                  onPress={() => goTo('/sessao/[id]/stop')}
-                />
-              )}
-              {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}
-              {players.length >= MIN_FORBIDDEN_PLAYERS &&
-                !activeMatches.some((match) => match.state.proibida) && (
-                  <PrimaryButton
-                    label="Palavra proibida"
-                    icon="message-off-outline"
-                    onPress={() => goTo('/sessao/[id]/palavra-proibida')}
-                  />
-                )}
+              <PrimaryButton
+                label="Partida online"
+                detail="Cada um no próprio celular"
+                icon={ACTION_ICONS.salaOnline}
+                onPress={() => newMatch('online')}
+              />
+              {/* RF-02.6, RF-10.13: com poucos jogadores, aparece desabilitado, com o motivo. */}
+              <GameButton
+                label="Sortear times"
+                icon="shuffle-variant"
+                minPlayers={MIN_TEAMS}
+                playerCount={players.length}
+                onPress={() => goTo('/sessao/[id]/sortear')}
+              />
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
               <PrimaryButton
                 label="Sortear personagens"
@@ -313,6 +329,7 @@ export default function SessionMenuScreen() {
         {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1, RF-08.8) e histórico (RF-06.11). */}
         {tab === 'ferramentas' && (
           <View style={styles.menu}>
+            <OnlineLegend id={onlineLegendId} text={ONLINE_TOOL} />
             <PrimaryButton
               label="Dados e moeda"
               icon={UTILITY_ICONS.dados}
@@ -341,14 +358,26 @@ export default function SessionMenuScreen() {
             <PrimaryButton
               label="Campainha"
               icon={UTILITY_ICONS.campainha}
+              online
+              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
               onPress={() => goTo('/sessao/[id]/campainha')}
             />
+            {/* RF-19.1: cada jogador no próprio aparelho, só com a sala aberta. */}
+            {salaAberta && (
+              <PrimaryButton
+                label="Campainha online"
+                icon={ACTION_ICONS.salaOnline}
+                onPress={() => goTo('/sessao/[id]/campainha-online')}
+              />
+            )}
             <PrimaryButton
               label="Palavras"
               icon={UTILITY_ICONS.palavras}
+              online
+              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
               onPress={() => goTo('/sessao/[id]/palavras')}
             />
-            {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1, RF-18.4). */}
+            {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
             <View style={styles.sectionLabel}>
               <FieldLabel>Listas do app</FieldLabel>
             </View>
@@ -364,12 +393,6 @@ export default function SessionMenuScreen() {
               variant="secondary"
               onPress={() => router.push('/dicionario')}
             />
-            <PrimaryButton
-              label="Perfis"
-              icon="card-account-details-outline"
-              variant="secondary"
-              onPress={() => router.push('/perfis')}
-            />
           </View>
         )}
 
@@ -379,6 +402,13 @@ export default function SessionMenuScreen() {
               label="Jogadores"
               icon="account-group"
               onPress={() => goTo('/sessao/[id]/jogadores')}
+            />
+            {/* Quem já jogou, em todas as sessões (RF-18.4). */}
+            <PrimaryButton
+              label="Perfis"
+              icon="card-account-details-outline"
+              variant="secondary"
+              onPress={() => router.push('/perfis')}
             />
             {/* Modo online (RF-14.2): com a sala aberta, o código aparece no botão. */}
             <PrimaryButton

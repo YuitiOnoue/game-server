@@ -1,3 +1,5 @@
+const path = require('node:path');
+
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
@@ -8,6 +10,20 @@ config.resolver.sourceExts.push('sql', 'md');
 // Prévia web (`npm run web`): o expo-sqlite usa WebAssembly e SharedArrayBuffer.
 if (!config.resolver.assetExts.includes('wasm')) {
   config.resolver.assetExts.push('wasm');
+}
+
+// Export da web: a fonte e o mapa de ícones trazem só os usados no app. Os arquivos são gerados
+// pelo scripts/lib/icons.mjs logo antes do export; a prévia e o app nativo usam os completos.
+if (process.env.WEB_EXPORT === '1') {
+  const { resolveRequest } = config.resolver;
+  config.resolver.resolveRequest = (context, moduleName, platform) => {
+    const resolve = resolveRequest ?? context.resolveRequest;
+    const icons =
+      /\/vendor\/react-native-vector-icons\/.*\/(MaterialCommunityIcons\.(?:ttf|json))$/;
+    const file = platform === 'web' && moduleName.match(icons)?.[1];
+    const target = file ? path.join(__dirname, 'node_modules/.cache/icones-web', file) : moduleName;
+    return resolve(context, target, platform);
+  };
 }
 
 const enhanceMiddleware = config.server.enhanceMiddleware;

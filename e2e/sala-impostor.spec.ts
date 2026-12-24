@@ -1,9 +1,17 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  ONLINE,
+  createSession,
+  openHome,
+  openMenuTab,
+  visibleText,
+  undoMove,
+} from './helpers';
 
-import { swipe as dragSwipe } from './swipe';
+import { seeRole, seeSharedRole, swipe as dragSwipe } from './swipe';
 
 /**
  * Impostor no modo online (IMP-10): Bruno e Carla entram pelo navegador e veem o papel e votam
@@ -31,15 +39,13 @@ async function convidado(newContext: NewContext, baseURL: string, codigo: string
 
 /** Revela o papel no aparelho e confirma; devolve se é o impostor. */
 async function verPapel(pagina: Page): Promise<boolean> {
-  await expect(pagina.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
-  await expect(pagina.getByText('Praia')).toHaveCount(0);
-  await swipe(pagina);
-  await expect(pagina.getByText(/^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-  const impostor = await pagina.getByText('Você é o impostor').isVisible();
-  if (!impostor) await expect(pagina.getByLabel('Palavra secreta: Praia')).toBeVisible();
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
-  await expect(pagina.getByText('Aguarde os outros verem o papel.')).toBeVisible();
-  return impostor;
+  const cartao = pagina.getByRole('button', { name: 'Segure para ver o seu papel' });
+  await expect(cartao).toBeVisible();
+  const palavra = await seeRole(pagina);
+  if (palavra !== null) expect(palavra).toBe('Praia');
+  // IMP-02.4: não dá para ver de novo.
+  await expect(cartao).toHaveCount(0);
+  return palavra === null;
 }
 
 /** Sessão Ana, Bruno, Carla e Davi com a sala aberta; Bruno e Carla entram pelo navegador. */
@@ -84,7 +90,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   // Impostor com mestre (Ana) e votação fechada.
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await page.getByRole('radio', { name: 'Fechada' }).click();
@@ -102,10 +108,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   const eva = await convidado(newContext, baseURL!, codigo, 'Eva');
   await expect(eva.getByText('Aguardando o host')).toBeVisible();
   const papeis: Record<string, boolean> = {};
-  await swipe(page);
-  await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-  papeis.Davi = await visibleText(page, 'Você é o impostor').isVisible();
-  await button(page, 'Confirmar').click();
+  papeis.Davi = (await seeSharedRole(page)) === null;
   await expect(visibleText(page, 'Cada um vê o papel no próprio celular')).toBeVisible();
   await expect(visibleText(page, '1 de 3 já viram')).toBeVisible();
   papeis.Bruno = await verPapel(bruno);
@@ -193,7 +196,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
     await expect(pagina.getByLabel('Palavra: Praia')).toBeVisible();
   }
   // O host sai do resultado: os aparelhos voltam para a espera.
-  await button(page, 'Ver placar do Impostor').click();
+  await button(page, 'Voltar ao menu').click();
   await expect(bruno.getByText('Aguardando o host')).toBeVisible();
   await expect(bruno.getByText('Pontos no Impostor')).toBeVisible();
   await expect(bruno.getByLabel(new RegExp(`^Pontos de ${inocente}: [1-9]`))).toBeVisible();
@@ -211,7 +214,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
@@ -228,21 +231,21 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
   // A host Ana vê o próprio papel sem passar o aparelho.
   await expect(visibleText(page, 'Sua vez')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Ana', exact: true })).toBeVisible();
-  await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
+  await expect(carla.getByRole('button', { name: 'Segure para ver o seu papel' })).toBeVisible();
   await expect(bruno.getByText('Aguardando o host')).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
-  await swipe(page);
-  await button(page, 'Confirmar').click();
+  await seeRole(page);
   await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Davi', exact: true })).toBeVisible();
-  await swipe(page);
-  await button(page, 'Confirmar').click();
+  await seeSharedRole(page);
   await button(page, 'Mostrar neste celular').click();
   await expect(visibleText(page, 'Vire o celular para')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Carla', exact: true })).toBeVisible();
   await expect(visibleText(page, 'Praia')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Segure para ver o seu papel' })).toHaveCount(0);
+  await seeSharedRole(page);
 });
 
 test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10.5)', async ({
@@ -253,7 +256,7 @@ test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
@@ -280,9 +283,9 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
-  await page.getByRole('radio', { name: 'Jogadores' }).click();
+  await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
   await button(page, 'Começar Impostor').click();
 
   // Bruno escreve enquanto o celular do host passa por Ana e Davi.
@@ -304,7 +307,7 @@ test('cada jogador conectado escreve a sua palavra ao mesmo tempo (IMP-10.2)', a
   await expect(
     visibleText(page, /^(Cada um vê o papel no próprio celular|Vire o celular|Sua vez)/),
   ).toBeVisible();
-  await expect(carla.getByText('Deslize quando ninguém estiver olhando.')).toBeVisible();
+  await expect(carla.getByRole('button', { name: 'Segure para ver o seu papel' })).toBeVisible();
 
   await bruno.context().close();
   await carla.context().close();
@@ -318,7 +321,7 @@ test('mestre desconectado só escreve no host após escolha explícita (IMP-10.3
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
@@ -339,7 +342,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await page.getByRole('radio', { name: 'Ana' }).click();
   await button(page, 'Começar Impostor').click();
@@ -348,8 +351,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
   await sortearBruno(page);
   await button(page, 'Confirmar').click();
-  await swipe(page);
-  await button(page, 'Confirmar').click();
+  await seeSharedRole(page);
   expect(await verPapel(bruno)).toBe(true);
   expect(await verPapel(carla)).toBe(false);
 
@@ -376,7 +378,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await expect(carla.getByRole('heading', { name: 'Você perdeu' })).toBeVisible();
 
   // IMP-06.4: desfazer volta à espera, e o host pode responder por quem caiu.
-  await button(page, 'Desfazer última marcação').click();
+  await undoMove(page, 'Desfazer resposta do palpite');
   await expect(bruno.getByRole('textbox', { name: 'Palpite' })).toBeVisible();
   await bruno.context().close();
   await button(page, 'Responder neste celular').click();
@@ -386,4 +388,86 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
     carla.getByRole('heading', { name: 'Bruno errou a palavra e saiu do jogo' }),
   ).toBeVisible();
   await carla.context().close();
+});
+
+test('com o host fora, o voto fica guardado e chega quando ele volta (RF-14.9)', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Ana' }).click();
+  await page.getByRole('radio', { name: 'Fechada' }).click();
+  await button(page, 'Começar Impostor').click();
+  await swipe(page);
+  await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+  await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await sortearBruno(page);
+  await button(page, 'Confirmar').click();
+  await seeSharedRole(page);
+  await verPapel(bruno);
+  await verPapel(carla);
+  await button(page, 'Fechar rodada').click();
+  await swipe(page);
+  await page.getByRole('radio', { name: 'Bruno', exact: true }).click();
+  await button(page, 'Confirmar voto').click();
+  await expect(visibleText(page, '1 de 3 já votaram')).toBeVisible();
+
+  // Bruno já tinha marcado a escolha quando o host saiu: ela continua na tela.
+  await bruno.getByRole('radio', { name: 'Carla', exact: true }).click();
+  const enderecoHost = page.url();
+  await page.goto('about:blank');
+  for (const pagina of [bruno, carla]) {
+    await expect(pagina.getByRole('alert')).toContainText('Você pode jogar');
+  }
+  await expect(bruno.getByRole('radio', { name: 'Carla', exact: true })).toBeChecked();
+  await button(bruno, 'Confirmar voto').click();
+  await expect(bruno.getByRole('alert')).toContainText('Sua jogada está guardada');
+  await carla.getByRole('radio', { name: 'Bruno', exact: true }).click();
+  await button(carla, 'Confirmar voto').click();
+  // Recarregar a página também não perde o voto.
+  await carla.reload();
+  await expect(carla.getByText('Aguardando o host')).toBeVisible();
+
+  await page.goto(enderecoHost);
+  await expect(visibleText(page, 'Bruno saiu do jogo')).toBeVisible();
+  await expect(bruno.getByRole('heading', { name: 'Você saiu do jogo' })).toBeVisible();
+  await expect(carla.getByRole('heading', { name: 'Bruno saiu do jogo' })).toBeVisible();
+  await expect(bruno.getByRole('alert')).toHaveCount(0);
+  await bruno.context().close();
+  await carla.context().close();
+});
+
+test('RF-14.16: na Partida offline, o Impostor fica só no celular do host com a sala aberta', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bruno } = await salaComBrunoECarla(page, newContext, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  // O mestre com aparelho também escreve aqui.
+  await page.getByRole('radio', { name: 'Bruno' }).click();
+  await button(page, 'Começar Impostor').click();
+  await swipe(page);
+  await page.getByRole('textbox', { name: 'Palavra secreta' }).fill('Praia');
+  await page.getByRole('textbox', { name: 'Dica' }).fill('Verão');
+  await button(page, 'Confirmar').click();
+  await expect(page).toHaveURL(/impostor-partida/);
+  await expect(visibleText(page, 'no próprio celular')).toHaveCount(0);
+  await expect(bruno.getByText('Aguardando o host')).toBeVisible();
+
+  // A sala continua livre para um jogo online (FRA-01.4).
+  await page.goBack();
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Meu top 5', exact: true }).click();
+  await expect(page.getByText('Impostor está em andamento na sala.')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Tema', exact: true })).toBeVisible();
 });

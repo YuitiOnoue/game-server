@@ -4,16 +4,11 @@ import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { GuessAnswer, GuessQuestion } from '@/components/impostor/guess-question';
-import { GuessFromList } from '@/components/impostor/word-list';
+import { GuessQuestion } from '@/components/impostor/guess-question';
+import { PhaseLayout } from '@/components/impostor/phase-layout';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
-import {
-  asksForAnotherRound,
-  canUndo,
-  type ImpostorGame,
-  type ImpostorNotice,
-} from '@/domain/impostor';
+import { asksForAnotherRound, type ImpostorGame, type ImpostorNotice } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -27,10 +22,6 @@ type EliminationProps = {
   /** IMP-05.4: resposta do "acertou a palavra?" (só na fase `guess`). */
   onAnswerGuess: (correct: boolean) => void;
   onContinue: () => void;
-  /** IMP-01.10: "Encerrar" no "Mais uma rodada?" da duração dinâmica. */
-  onEndByGroup: () => void;
-  /** IMP-06.4 */
-  onUndo: () => void;
 };
 
 /**
@@ -45,8 +36,6 @@ export function Elimination({
   remote,
   onAnswerGuess,
   onContinue,
-  onEndByGroup,
-  onUndo,
 }: EliminationProps) {
   const theme = useTheme();
   const guessingId = game.phase === 'guess' ? game.guessingId : null;
@@ -61,7 +50,7 @@ export function Elimination({
         ? `${nameOf(playerId)} errou a palavra e saiu do jogo`
         : `${nameOf(playerId)} saiu do jogo`;
 
-  return (
+  const header = (
     <>
       <ThemedText type="subtitle" accessibilityRole="header" accessibilityLabel={title}>
         {playerId == null ? (
@@ -77,80 +66,65 @@ export function Elimination({
         <View
           style={[
             styles.card,
-            { backgroundColor: wasImpostor ? theme.danger : theme.backgroundElement },
+            { backgroundColor: wasImpostor ? theme.successSoft : theme.backgroundElement },
           ]}>
           <ThemedText
             type="subtitle"
-            style={[styles.center, wasImpostor && { color: theme.onAccent }]}>
+            style={[styles.center, wasImpostor && { color: theme.onSuccessSoft }]}>
             {wasImpostor ? 'Era impostor!' : 'Não era impostor'}
           </ThemedText>
         </View>
       )}
-      {guessingId != null ? (
-        <GuessQuestion
-          game={game}
-          playerId={guessingId}
-          nameOf={nameOf}
-          colors={colors}
-          remote={remote.includes(guessingId)}
-          onAnswer={onAnswerGuess}>
-          {game.wordList ? (
-            <>
-              {/* IMP-01.12: o palpite é escolhido na lista e o app confere. */}
-              <ThemedText themeColor="textSecondary">
-                Antes de sair, o impostor tenta adivinhar a palavra. Qual é a palavra?
-              </ThemedText>
-              <GuessFromList game={game} onAnswer={onAnswerGuess} />
-              <PrimaryButton
-                icon={ACTION_ICONS.cancelar}
-                label="Não vai tentar"
-                variant="secondary"
-                onPress={() => onAnswerGuess(false)}
-              />
-            </>
-          ) : (
-            <>
-              <ThemedText themeColor="textSecondary">
-                Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou
-                a palavra?
-              </ThemedText>
-              <GuessAnswer onAnswer={onAnswerGuess} />
-            </>
-          )}
-        </GuessQuestion>
-      ) : asksForAnotherRound(game) ? (
-        <>
-          {/* IMP-01.10: o grupo combina em voz alta e quem está com o celular toca. */}
-          <ThemedText type="subtitle" style={styles.center}>
-            Mais uma rodada?
-          </ThemedText>
-          <ThemedText themeColor="textSecondary">
-            Se o grupo encerrar agora, os impostores vencem.
-          </ThemedText>
+    </>
+  );
+
+  if (guessingId != null) {
+    return (
+      <GuessQuestion
+        game={game}
+        playerId={guessingId}
+        nameOf={nameOf}
+        colors={colors}
+        remote={remote.includes(guessingId)}
+        onAnswer={onAnswerGuess}
+        header={header}
+        listPrompt="Antes de sair, o impostor tenta adivinhar a palavra. Qual é a palavra?"
+        spokenPrompt="Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou a palavra?"
+        canSkip
+      />
+    );
+  }
+
+  if (asksForAnotherRound(game)) {
+    // IMP-01.10: o grupo combina em voz alta e quem está com o celular toca. O "Encerrar" é o
+    // ícone do topo, como nos outros jogos.
+    return (
+      <PhaseLayout
+        footer={
           <PrimaryButton icon="arrow-right-circle" label="Mais uma rodada" onPress={onContinue} />
-          <PrimaryButton
-            icon={ACTION_ICONS.encerrar}
-            label="Encerrar"
-            variant="secondary"
-            onPress={onEndByGroup}
-          />
-        </>
-      ) : (
+        }>
+        {header}
+        <ThemedText type="subtitle" style={styles.center}>
+          Mais uma rodada?
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.center}>
+          Se o grupo encerrar agora, no ícone do topo, os impostores vencem.
+        </ThemedText>
+      </PhaseLayout>
+    );
+  }
+
+  return (
+    <PhaseLayout
+      footer={
         <PrimaryButton
           icon={game.phase === 'finished' ? ACTION_ICONS.vitoria : 'arrow-right-circle'}
           label={game.phase === 'finished' ? 'Ver resultado' : 'Próxima rodada'}
           onPress={onContinue}
         />
-      )}
-      {canUndo(game) && (
-        <PrimaryButton
-          icon={ACTION_ICONS.desfazer}
-          label={guessing || playerId != null ? 'Desfazer eliminação' : 'Desfazer votação'}
-          variant="secondary"
-          onPress={onUndo}
-        />
-      )}
-    </>
+      }>
+      {header}
+    </PhaseLayout>
   );
 }
 

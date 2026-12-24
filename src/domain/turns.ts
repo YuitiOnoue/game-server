@@ -54,6 +54,11 @@ export type TurnSetup = {
   order?: readonly number[];
 };
 
+/** Todos os jogadores da partida, inclusive os eliminados. Vazio no modo 'none'. */
+export function turnPlayers({ members, order, eliminated }: TurnState): PlayerId[] {
+  return members.length > 0 ? members.flat() : [...order, ...eliminated];
+}
+
 const mod = (n: number, m: number) => ((n % m) + m) % m;
 
 export function createTurnState({ unit, players, teams, order }: TurnSetup): TurnState {

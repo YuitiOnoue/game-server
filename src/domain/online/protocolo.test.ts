@@ -72,6 +72,16 @@ describe('mensagens para a sala', () => {
     expect(
       ler(JSON.stringify({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: CHAVE }), 'novo'),
     ).toEqual({ t: 'ola-host', v: VERSAO_PROTOCOLO, chave: CHAVE });
+    const nova = 'c'.repeat(32);
+    expect(ler(JSON.stringify({ t: 'ola-host', v: 1, chave: CHAVE, nova }), 'novo')).toEqual({
+      t: 'ola-host',
+      v: 1,
+      chave: CHAVE,
+      nova,
+    });
+    expect(
+      ler(JSON.stringify({ t: 'ola-host', v: 1, chave: CHAVE, nova: 'x' }), 'novo'),
+    ).toBeNull();
     expect(
       ler(JSON.stringify({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: CHAVE }), 'novo'),
     ).toEqual({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: CHAVE });
@@ -94,6 +104,8 @@ describe('mensagens para a sala', () => {
       aparelho: APARELHO,
     });
     expect(ler(JSON.stringify({ t: 'fechar' }), 'host')).toEqual({ t: 'fechar' });
+    expect(ler(JSON.stringify({ t: 'eco', dados: 1 }), 'host')).toEqual({ t: 'eco', dados: 1 });
+    expect(ler(JSON.stringify({ t: 'eco' }), 'host')).toBeNull();
     expect(ler(JSON.stringify({ t: 'para', aparelho: 'x', dados: 1 }), 'host')).toBeNull();
     expect(ler(JSON.stringify({ t: 'para', aparelho: APARELHO }), 'host')).toBeNull();
     expect(ler(JSON.stringify({ t: 'enviar', dados: 1 }), 'host')).toBeNull();
@@ -107,6 +119,7 @@ describe('mensagens para a sala', () => {
     });
     expect(ler(JSON.stringify({ t: 'sair' }), 'convidado')).toEqual({ t: 'sair' });
     expect(ler(JSON.stringify({ t: 'fechar' }), 'convidado')).toBeNull();
+    expect(ler(JSON.stringify({ t: 'eco', dados: 1 }), 'convidado')).toBeNull();
     expect(
       ler(JSON.stringify({ t: 'para', aparelho: APARELHO, dados: 1 }), 'convidado'),
     ).toBeNull();
@@ -150,6 +163,7 @@ describe('mensagens da sala', () => {
       aparelho: APARELHO,
       dados: 2,
     });
+    expect(ler(JSON.stringify({ t: 'eco', dados: 3 }))).toEqual({ t: 'eco', dados: 3 });
     expect(ler(JSON.stringify({ t: 'dados', dados: null }))).toEqual({ t: 'dados', dados: null });
     expect(ler(JSON.stringify({ t: 'host', conectado: false }))).toEqual({
       t: 'host',

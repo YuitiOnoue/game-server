@@ -10,7 +10,7 @@ Jogo de perguntas com segredo: todos recebem o mesmo **lugar**, menos o **espiã
 ## Requisitos
 
 ### LOC-09 — Preset "Local secreto"
-- LOC-09.1 O Local secreto é um **preset de exemplo do Impostor** ([RF-10.9](../funcionalidades/presets.md#rf-10--presets--jogos-configurados)), na tela "Presets": dá para editar, duplicar e excluir, como os outros presets. Em "Nova partida", ele aparece entre os presets a partir de **4 jogadores**, porque usa a lista de palavras possíveis.
+- LOC-09.1 O Local secreto é um **preset de exemplo do Impostor** ([RF-10.9](../funcionalidades/presets.md#rf-10--presets--jogos-configurados)), na tela "Presets": dá para editar, duplicar e excluir, como os outros presets. Em "Nova partida", ele fica disponível a partir de **4 jogadores** (RF-10.13), porque usa a lista de palavras possíveis.
 - LOC-09.2 Escolhido, a tela mostra a configuração do Impostor (IMP-01) já preenchida, que a mesa ainda pode mudar:
   - origem **"Dicionário"**, categoria **"Lugares"** (RF-08.10), com "Todas (aleatório)" disponível;
   - duração **"Dinâmica"** (IMP-01.10), 1 impostor;

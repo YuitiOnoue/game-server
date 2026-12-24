@@ -1,28 +1,29 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
+import { RolesSetup } from '@/components/funcoes-setup';
+import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { MatchConfigForm } from '@/components/match-config-form';
+import { Top5Setup } from '@/components/meu-top-5-setup';
+import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
+import { useRoomAction } from '@/components/room-action';
+import { RoomStatus } from '@/components/room-status';
 import { SegmentedControl } from '@/components/segmented-control';
+import { SetupFooter, SetupScreen } from '@/components/setup-screen';
+import { StopSetup } from '@/components/stop-setup';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import {
-  configFromForm,
-  endValueOf,
-  formFromConfig,
-  matchFormSnapshot,
-  type MatchForm,
-} from '@/domain/match-form';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import {
@@ -43,19 +44,34 @@ import {
   players as playersTable,
   presets as presetsTable,
   qseGames,
+  roleGames,
 } from '@/db/schema';
+import { roleGameQuery } from '@/db/secret-roles-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
 import { ADIVINHE_A_FRASE, MIN_PHRASE_PLAYERS } from '@/domain/adivinhe-a-frase';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
+import {
+  configFromForm,
+  endValueOf,
+  formFromConfig,
+  matchFormSnapshot,
+  type MatchForm,
+} from '@/domain/match-form';
 import { situacao } from '@/domain/online/lobby';
+import { inRoom } from '@/domain/online/one-device';
 import {
   CUSTOM,
   IMPOSTOR,
   FODINHA,
   QUEM_SOU_EU,
+  FORBIDDEN_WORD,
+  MY_TOP_5,
+  PHRASE_GAME,
+  SECRET_ROLES,
+  STOP,
   gameOptions,
   DEFAULT_FODINHA_PRESET,
   DEFAULT_PRESET_CONFIG,
@@ -63,31 +79,39 @@ import {
   MAX_PRESET_NAME,
   presetNameErrorMessage,
 } from '@/domain/preset';
+import { rolesDealt } from '@/domain/secret-roles';
 import { hasTurns } from '@/domain/turns';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
-import { useSalaHost } from '@/hooks/use-sala-host';
+import { useSessionRoom } from '@/hooks/use-session-room';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
 
-// Opção da Nova partida exclusiva da sala online (FRA-01.1, RF-10.8).
-const PHRASE_GAME = -3;
+/** Nenhum jogo escolhido: na online, quando faltam jogadores para todos. */
+const NONE = Number.MIN_SAFE_INTEGER;
+/** Jogos cuja configuração já começa com a explicação do jogo. */
+const OWN_INTRO: ReadonlySet<number> = new Set([
+  NONE,
+  STOP,
+  FORBIDDEN_WORD,
+  SECRET_ROLES,
+  MY_TOP_5,
+]);
 
 /**
- * Configurar e iniciar uma partida (RF-01.3, RF-03, RF-05): a partir de um preset
- * ou como partida livre (RF-10.4).
+ * Partida offline e Partida online (RF-10.14): escolher o jogo, configurar e começar (RF-01.3,
+ * RF-03, RF-05). A offline tem também os presets de placar e a partida livre (RF-10.4).
  */
 export default function NewMatchScreen() {
-  const bottomInset = useBottomInsetPadding();
   const theme = useTheme();
   const db = useDatabase();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, modo } = useLocalSearchParams<{ id: string; modo?: string }>();
   const sessionId = Number(id);
+  const online = modo === 'online';
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
     sessionId,
   );
-  const [presetId, setPresetId] = useState<number>(CUSTOM);
+  const [presetId, setPresetId] = useState<number>(online ? NONE : CUSTOM);
   // Ao salvar, consulte o preset novo antes de validar a seleção (RF-10.10).
   const presetList = useDbQuery(() => listPresets(db), [presetsTable], presetId);
   const activeMatches = useDbQuery(
@@ -105,11 +129,17 @@ export default function NewMatchScreen() {
     [qseGames],
     sessionId,
   );
-  const qseSetup = useQseSetup(sessionId);
+  const qseSetup = useQseSetup(sessionId, { oneDevice: !online });
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
-  const options = gameOptions(presetList, hidden, players.length, !!activeFodinha);
-  const sala = useSalaHost();
-  const phraseRoom = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala : null;
+  const rolesActive = useDbQuery(
+    () => {
+      const state = roleGameQuery(db, sessionId).get()?.state;
+      return state && rolesDealt(state) ? state : null;
+    },
+    [roleGames],
+    sessionId,
+  );
+  const phraseRoom = useSessionRoom(sessionId);
   const phraseGame = useDbQuery(
     () => phraseGameQuery(db, sessionId).get(),
     [phraseGames],
@@ -125,8 +155,14 @@ export default function NewMatchScreen() {
     [impostorGames],
     sessionId,
   );
+  const activeTop5 = activeMatches.find((match) => match.state.top5);
+  const activeForbidden = activeMatches.find((match) => inRoom(match.state.proibida));
+  const activeOnlineImpostor =
+    activeImpostor && inRoom(activeImpostor.state.config) ? activeImpostor : null;
   const canStartPhrase =
-    !activeImpostor &&
+    !activeOnlineImpostor &&
+    !activeTop5 &&
+    !activeForbidden &&
     !!phraseRoom &&
     phraseRoom.conexao === 'conectada' &&
     players.length >= MIN_PHRASE_PLAYERS &&
@@ -134,7 +170,18 @@ export default function NewMatchScreen() {
       ({ id }) => id === phraseRoom.hostId || situacao(phraseRoom.lobby, id) === 'conectado',
     );
   const isPhraseGame = presetId === PHRASE_GAME;
-  if (phraseRoom) options.push({ value: PHRASE_GAME, label: ADIVINHE_A_FRASE });
+  const options = gameOptions(
+    online ? 'online' : 'offline',
+    presetList,
+    hidden,
+    players.length,
+    !!activeFodinha,
+  ).map((option) =>
+    // Com a partida em andamento, dá para continuar mesmo que alguém tenha saído da sessão.
+    option.value === PHRASE_GAME && continuePhrase
+      ? { value: option.value, label: option.label }
+      : option,
+  );
   const [fodinha, setFodinha] = useState(DEFAULT_FODINHA_PRESET);
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
@@ -158,7 +205,8 @@ export default function NewMatchScreen() {
       setFodinha(preset?.config.fodinha ?? DEFAULT_FODINHA_PRESET);
       return;
     }
-    if (value === IMPOSTOR || value === PHRASE_GAME || value === QUEM_SOU_EU) return;
+    // Os outros jogos prontos guardam a própria configuração.
+    if (value < CUSTOM) return;
     // Preset do Impostor (RF-10.9): a configuração vai para o ImpostorSetup.
     if (preset?.config.impostor) return;
     if (!preset) {
@@ -289,7 +337,9 @@ export default function NewMatchScreen() {
     if (saved?.roomCode !== current.codigo || saved.state.hostId !== current.hostId) {
       const roster = sessionPlayersQuery(db, sessionId).all();
       if (
-        activeImpostorGameQuery(db, sessionId).get() ||
+        activeOnlineImpostor ||
+        activeTop5 ||
+        activeForbidden ||
         current.conexao !== 'conectada' ||
         roster.some(
           ({ id }) => id !== current.hostId && situacao(current.lobby, id) !== 'conectado',
@@ -313,109 +363,247 @@ export default function NewMatchScreen() {
     });
   };
 
-  // RF-10.8: se a opção deixou de estar disponível, volte à Partida livre.
-  if (presetId !== CUSTOM && !options.some(({ value }) => value === presetId)) {
-    choosePreset(CUSTOM);
+  // RF-10.8: se a opção deixou de estar disponível, volte à primeira que dá para jogar: na
+  // offline, a Partida livre. Na online pode não haver nenhuma, por falta de jogadores.
+  const available = options.filter((o) => !o.disabledReason);
+  const fallback = available[0]?.value ?? NONE;
+  if (presetId !== fallback && !available.some((o) => o.value === presetId)) {
+    choosePreset(fallback);
   }
+
+  // FRA-01.4: um jogo online por vez na sala. O escolhido espera o que está em andamento.
+  const isImpostor = presetId === IMPOSTOR || !!impostorPreset;
+  const otherOnline = !online
+    ? null
+    : activeOnlineImpostor && !isImpostor
+      ? {
+          name: 'Impostor',
+          open: () =>
+            router.replace({
+              pathname: '/sessao/[id]/impostor-partida',
+              params: { id: String(sessionId), gameId: String(activeOnlineImpostor.id) },
+            }),
+        }
+      : continuePhrase && !isPhraseGame
+        ? { name: ADIVINHE_A_FRASE, open: openPhraseGame }
+        : activeTop5 && presetId !== MY_TOP_5
+          ? { name: 'Meu top 5', open: () => continueExisting(activeTop5.id) }
+          : activeForbidden && presetId !== FORBIDDEN_WORD
+            ? { name: 'Palavra proibida', open: () => continueExisting(activeForbidden.id) }
+            : // RF-07.8, PRO-06.8: estes jogos cedem a sala ao Quem sou eu?.
+              (presetId === SECRET_ROLES || presetId === FORBIDDEN_WORD) &&
+                inRoom(activeQse?.state) &&
+                activeQse?.state.phase !== 'fim'
+              ? { name: 'Quem sou eu?', open: openQse }
+              : null;
+  const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && !!rolesActive);
+
+  /** Partida em andamento do jogo pronto escolhido: continua em vez de começar outra. */
+  const running =
+    presetId === STOP
+      ? activeMatches.find((m) => m.state.stop)
+      : presetId === FORBIDDEN_WORD
+        ? activeMatches.find((m) => m.state.proibida)
+        : presetId === MY_TOP_5
+          ? activeTop5
+          : undefined;
+  const openMatch =
+    (pathname: '/sessao/[id]/stop' | '/sessao/[id]/palavra-proibida' | '/sessao/[id]/meu-top-5') =>
+    (matchId: number) =>
+      router.replace({ pathname, params: { id: String(sessionId), matchId: String(matchId) } });
+  const openRoles = () =>
+    router.replace({ pathname: '/sessao/[id]/funcoes', params: { id: String(sessionId) } });
+
+  // RF-14.16: cada tela só começa partidas do próprio modo. A do outro modo tem que acabar antes.
+  const runningForbidden = running?.state.proibida;
+  const otherMode =
+    isQse && activeQse && inRoom(activeQse.state) !== online
+      ? { name: 'Quem sou eu?', open: openQse }
+      : isImpostor && activeImpostor && inRoom(activeImpostor.state.config) !== online
+        ? { name: 'Impostor', open: () => openImpostorGame(sessionId, activeImpostor.id) }
+        : presetId === SECRET_ROLES && rolesActive && inRoom(rolesActive) !== online
+          ? { name: 'Funções secretas', open: openRoles }
+          : running && runningForbidden && inRoom(runningForbidden) !== online
+            ? { name: running.gameName, open: () => continueExisting(running.id) }
+            : null;
+  const roomAction = useRoomAction(sessionId, online);
+  /** O botão é de continuar uma partida, que não depende de quem está na sala agora. */
+  const continuing =
+    !!otherMode ||
+    !!otherOnline ||
+    !!running ||
+    startedElsewhere ||
+    (isPhraseGame && continuePhrase);
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView
-        contentContainerStyle={[styles.content, bottomInset]}
-        keyboardShouldPersistTaps="handled">
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <ThemedText type="smallBold">Jogo</ThemedText>
-          <SegmentedControl
-            options={options}
-            value={presetId}
-            onChange={choosePreset}
-            accessibilityLabel="Preset"
-            label="Começar de"
-            wrap
-          />
-          {isPhraseGame ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              O grupo escreve e escolhe uma frase para o jogador da vez adivinhar com dicas faladas.
-            </ThemedText>
-          ) : isQse ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {activeQse
-                ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
-                : `${QSE_RULES} O jogo não entra no placar nem no ranking.`}
-            </ThemedText>
-          ) : isFodinha ? (
-            <>
-              <ThemedText type="small" themeColor="textSecondary">
-                O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
-                rodadas fechadas. As vidas podem ser descontadas automaticamente ao fechar a rodada.
-                As demais regras ficam com a mesa, e a Fodinha não entra no placar nem no ranking.
-              </ThemedText>
-              {activeFodinha ? (
+      <SetupScreen
+        header={
+          <>
+            {online && <RoomStatus room={phraseRoom} playerIds={players.map((p) => p.id)} />}
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">Jogo</ThemedText>
+              <SegmentedControl
+                options={options}
+                value={presetId === NONE ? undefined : presetId}
+                onChange={choosePreset}
+                accessibilityLabel="Jogo"
+                label="Começar de"
+                wrap
+                onlineLegend="Também tem na Partida online"
+              />
+              {OWN_INTRO.has(presetId) ? null : isPhraseGame ? (
                 <ThemedText type="small" themeColor="textSecondary">
-                  Já tem uma Fodinha em andamento nesta sessão.
+                  O grupo escreve e escolhe uma frase para o jogador da vez adivinhar com dicas
+                  faladas.
+                </ThemedText>
+              ) : isQse ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {activeQse
+                    ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
+                    : `${QSE_RULES} O 1º lugar conta como vitória no ranking.`}
+                </ThemedText>
+              ) : isFodinha ? (
+                <>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
+                    rodadas fechadas. As vidas podem ser descontadas automaticamente ao fechar a
+                    rodada. As demais regras ficam com a mesa, e a Fodinha não entra no placar nem
+                    no ranking.
+                  </ThemedText>
+                  {activeFodinha ? (
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Já tem uma Fodinha em andamento nesta sessão.
+                    </ThemedText>
+                  ) : (
+                    <FodinhaConfigFields value={fodinha} onChange={setFodinha} />
+                  )}
+                </>
+              ) : impostorPreset ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Preset do Impostor: a configuração abaixo vem do preset. O que mudar aqui vale só
+                  para esta partida, a não ser que você toque em &quot;Salvar no preset&quot;. Os
+                  pontos são os do Impostor.
+                </ThemedText>
+              ) : presetId === IMPOSTOR ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em
+                  voz alta, o grupo discute e vota em quem acha que é o impostor. O Impostor tem
+                  pontos próprios e não entra no ranking.
                 </ThemedText>
               ) : (
-                <FodinhaConfigFields value={fodinha} onChange={setFodinha} />
+                <>
+                  <FieldLabel>Nome da partida</FieldLabel>
+                  <TextField
+                    value={gameName}
+                    onChangeText={setGameName}
+                    maxLength={MAX_PRESET_NAME}
+                    placeholder="Nome do jogo (opcional)"
+                    accessibilityLabel="Nome do jogo"
+                  />
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para
+                    esta partida, a não ser que você toque em &quot;Salvar no preset&quot;.
+                  </ThemedText>
+                </>
               )}
-            </>
-          ) : impostorPreset ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              Preset do Impostor: a configuração abaixo vem do preset. O que mudar aqui vale só para
-              esta partida, a não ser que você toque em &quot;Salvar no preset&quot;. Os pontos são
-              os do Impostor.
-            </ThemedText>
-          ) : presetId === IMPOSTOR ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz
-              alta, o grupo discute e vota em quem acha que é o impostor. O Impostor tem pontos
-              próprios e não entra no ranking.
-            </ThemedText>
-          ) : (
-            <>
-              <FieldLabel>Nome da partida</FieldLabel>
-              <TextField
-                value={gameName}
-                onChangeText={setGameName}
-                maxLength={MAX_PRESET_NAME}
-                placeholder="Nome do jogo (opcional)"
-                accessibilityLabel="Nome do jogo"
-              />
-              <ThemedText type="small" themeColor="textSecondary">
-                Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para esta
-                partida, a não ser que você toque em &quot;Salvar no preset&quot;.
-              </ThemedText>
-            </>
-          )}
-        </View>
-
-        {isPhraseGame ? (
+            </View>
+          </>
+        }
+        footer={phraseRoom && continuing ? null : roomAction}>
+        {presetId === NONE ? null : otherMode ? (
           <>
-            {!continuePhrase && !canStartPhrase && (
+            <ThemedText themeColor="textSecondary">
+              {`${otherMode.name} está em andamento na Partida ${online ? 'offline' : 'online'}. Encerre a partida para começar outra aqui.`}
+            </ThemedText>
+            <SetupFooter>
+              <PrimaryButton
+                label={continueLabel(otherMode.name)}
+                icon="play-circle-outline"
+                onPress={otherMode.open}
+              />
+            </SetupFooter>
+          </>
+        ) : otherOnline && !startedElsewhere ? (
+          <>
+            <ThemedText themeColor="textSecondary">
+              {`${otherOnline.name} está em andamento na sala. Encerre a partida para começar outro jogo.`}
+            </ThemedText>
+            <SetupFooter>
+              <PrimaryButton
+                label={continueLabel(otherOnline.name)}
+                icon="play-circle-outline"
+                onPress={otherOnline.open}
+              />
+            </SetupFooter>
+          </>
+        ) : running ? (
+          <>
+            <ThemedText themeColor="textSecondary">
+              {`Já tem uma partida de ${running.gameName} em andamento nesta sessão.`}
+            </ThemedText>
+            <SetupFooter>
+              <PrimaryButton
+                label={continueLabel(running.gameName)}
+                icon="play-circle-outline"
+                onPress={() => continueExisting(running.id)}
+              />
+            </SetupFooter>
+          </>
+        ) : presetId === STOP ? (
+          <StopSetup sessionId={sessionId} onStarted={openMatch('/sessao/[id]/stop')} />
+        ) : presetId === FORBIDDEN_WORD ? (
+          <ForbiddenSetup
+            sessionId={sessionId}
+            oneDevice={!online}
+            onStarted={openMatch('/sessao/[id]/palavra-proibida')}
+          />
+        ) : presetId === MY_TOP_5 ? (
+          <Top5Setup sessionId={sessionId} onStarted={openMatch('/sessao/[id]/meu-top-5')} />
+        ) : presetId === SECRET_ROLES ? (
+          rolesActive ? (
+            <SetupFooter>
+              <PrimaryButton
+                label="Continuar Funções secretas"
+                icon="play-circle-outline"
+                onPress={openRoles}
+              />
+            </SetupFooter>
+          ) : (
+            <RolesSetup sessionId={sessionId} oneDevice={!online} onStarted={openRoles} />
+          )
+        ) : isPhraseGame ? (
+          <>
+            {phraseRoom && !continuePhrase && !canStartPhrase && (
               <ThemedText themeColor="textSecondary">
-                {activeImpostor
-                  ? 'Há um Impostor em andamento. Encerre o Impostor para começar Adivinhe a frase.'
-                  : 'São necessários pelo menos três jogadores, todos conectados à sala.'}
+                São necessários pelo menos três jogadores, todos conectados à sala.
               </ThemedText>
             )}
-            <PrimaryButton
-              label={continuePhrase ? 'Continuar Adivinhe a frase' : 'Começar Adivinhe a frase'}
-              icon="play-circle-outline"
-              disabled={!continuePhrase && !canStartPhrase}
-              onPress={openPhraseGame}
-            />
+            <SetupFooter>
+              <PrimaryButton
+                label={continuePhrase ? 'Continuar Adivinhe a frase' : 'Começar Adivinhe a frase'}
+                icon="play-circle-outline"
+                disabled={!continuePhrase && !canStartPhrase}
+                onPress={openPhraseGame}
+              />
+            </SetupFooter>
           </>
         ) : isQse ? (
           activeQse ? (
-            <PrimaryButton
-              label="Continuar Quem sou eu?"
-              icon="play-circle-outline"
-              onPress={openQse}
-            />
+            <SetupFooter>
+              <PrimaryButton
+                label="Continuar Quem sou eu?"
+                icon="play-circle-outline"
+                onPress={openQse}
+              />
+            </SetupFooter>
           ) : (
             <>
               {/* QSE-01: as mesmas opções do "Jogar de novo". */}
               <QseSetupFields setup={qseSetup} />
-              <QseStartButton setup={qseSetup} onStarted={openQse} />
+              <SetupFooter>
+                <QseStartButton setup={qseSetup} onStarted={openQse} />
+              </SetupFooter>
             </>
           )
         ) : isFodinha ? (
@@ -435,41 +623,32 @@ export default function NewMatchScreen() {
                 }}
               />
             )}
-            <PrimaryButton
-              label={
-                activeFodinha
-                  ? 'Continuar Fodinha'
-                  : 'Começar ' + (fodinhaPreset?.name ?? 'Fodinha')
-              }
-              icon="play-circle-outline"
-              onPress={() => {
-                startFodinha(db, sessionId, fodinha.initialLives, fodinha.mode);
-                router.replace({
-                  pathname: '/sessao/[id]/fodinha',
-                  params: { id: String(sessionId) },
-                });
-              }}
-            />
+            <SetupFooter>
+              <PrimaryButton
+                label={
+                  activeFodinha
+                    ? 'Continuar Fodinha'
+                    : 'Começar ' + (fodinhaPreset?.name ?? 'Fodinha')
+                }
+                icon="play-circle-outline"
+                onPress={() => {
+                  startFodinha(db, sessionId, fodinha.initialLives, fodinha.mode);
+                  router.replace({
+                    pathname: '/sessao/[id]/fodinha',
+                    params: { id: String(sessionId) },
+                  });
+                }}
+              />
+            </SetupFooter>
           </>
-        ) : (presetId === IMPOSTOR || impostorPreset?.config.impostor) && continuePhrase ? (
-          <>
-            {/* FRA-01.4: com Adivinhe a frase na sala, o Impostor espera a partida acabar. */}
-            <ThemedText themeColor="textSecondary">
-              Adivinhe a frase está em andamento na sala. Encerre a partida para começar o Impostor.
-            </ThemedText>
-            <PrimaryButton
-              label="Continuar Adivinhe a frase"
-              icon="play-circle-outline"
-              onPress={openPhraseGame}
-            />
-          </>
-        ) : presetId === IMPOSTOR || impostorPreset?.config.impostor ? (
+        ) : isImpostor ? (
           <>
             {/* IMP-01.8: configura e começa o Impostor aqui mesmo; RF-10.9 preenche com o preset. */}
             {impostorPreset?.config.impostor ? (
               <ImpostorSetup
                 key={`preset-${impostorPreset.id}`}
                 sessionId={sessionId}
+                oneDevice={!online}
                 preset={impostorPreset.config.impostor}
                 startLabel={`Começar ${impostorPreset.name}`}
                 onSaveToPreset={(impostor) => {
@@ -482,7 +661,7 @@ export default function NewMatchScreen() {
                 notice={presetNotice}
               />
             ) : (
-              <ImpostorSetup key="impostor" sessionId={sessionId} />
+              <ImpostorSetup key="impostor" sessionId={sessionId} oneDevice={!online} />
             )}
           </>
         ) : (
@@ -544,23 +723,27 @@ export default function NewMatchScreen() {
                 <ThemedText themeColor="textSecondary">
                   {`Já tem uma partida de ${activeMatchLabel(gameName)} em andamento. Encerre-a para começar outra, ou mude o nome do jogo.`}
                 </ThemedText>
-                <PrimaryButton
-                  label={continueLabel(sameGameMatch.gameName)}
-                  icon="play-circle-outline"
-                  onPress={() => continueExisting(sameGameMatch.id)}
-                />
+                <SetupFooter>
+                  <PrimaryButton
+                    label={continueLabel(sameGameMatch.gameName)}
+                    icon="play-circle-outline"
+                    onPress={() => continueExisting(sameGameMatch.id)}
+                  />
+                </SetupFooter>
               </>
             ) : (
-              <PrimaryButton
-                label="Começar partida"
-                icon="play-circle-outline"
-                disabled={blockedByTeams || !endValid || players.length === 0}
-                onPress={start}
-              />
+              <SetupFooter>
+                <PrimaryButton
+                  label="Começar partida"
+                  icon="play-circle-outline"
+                  disabled={blockedByTeams || !endValid || players.length === 0}
+                  onPress={start}
+                />
+              </SetupFooter>
             )}
           </>
         )}
-      </ScrollView>
+      </SetupScreen>
       <ConfirmDialog
         visible={draftName !== null}
         title="Salvar como preset"
@@ -591,10 +774,6 @@ export default function NewMatchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  content: {
-    ...ScreenContent,
-    gap: Spacing.three,
   },
   card: {
     padding: Spacing.three,

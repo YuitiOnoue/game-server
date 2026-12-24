@@ -26,6 +26,7 @@ export const ACTION_ICONS = {
   criar: 'plus',
   excluir: 'delete-outline',
   duplicar: 'content-copy',
+  juntar: 'call-merge',
   zerar: 'eraser',
   desfazer: 'undo',
   encerrar: 'flag-checkered',
@@ -40,10 +41,15 @@ export const ACTION_ICONS = {
   lerQrCode: 'qrcode-scan',
   voltarAoMenu: 'arrow-left',
   cancelar: 'close',
+  configurar: 'cog-outline',
   atualizar: 'update',
   exportar: 'download',
   importar: 'upload',
   salaOnline: 'access-point',
+  /** Partida offline: tudo neste celular (RF-10.14). */
+  partidaOffline: 'cellphone',
+  /** Passar o host da sala online para outro aparelho (RF-14.15). */
+  passarHost: 'account-switch',
   /** Copiar o link de convite da sala online (RF-14.2). */
   copiar: 'content-copy',
   /** Mostrar neste celular o que ia para o aparelho de um jogador da sala online (IMP-10). */

@@ -1,6 +1,6 @@
 import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
@@ -44,11 +44,19 @@ import {
 import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
+import { todosConectados } from '@/domain/online/lobby';
 import { teamName } from '@/domain/teams';
 import type { CountdownState } from '@/domain/timer';
 import { useSharedMatch } from '@/hooks/use-shared-match';
-import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns, type TurnHolder } from '@/domain/turns';
+import {
+  DEFAULT_ORDER_VIEW,
+  hasTurns,
+  turnPlayers,
+  upcomingTurns,
+  type TurnHolder,
+} from '@/domain/turns';
 import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
+import { useSalaHost } from '@/hooks/use-sala-host';
 import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -74,6 +82,7 @@ export default function MatchScreen() {
   const db = useDatabase();
   const focused = useIsFocused();
   const navigation = useNavigation();
+  const { width } = useWindowDimensions();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
   const sessionId = Number(id);
   const matchId = Number(rawMatchId);
@@ -93,6 +102,19 @@ export default function MatchScreen() {
   const [seenTurn, setSeenTurn] = useState(turnNumber);
   // Desfazer uma passagem de vez faz a vez voltar: não pede para passar o celular de novo.
   if (turnNumber < seenTurn) setSeenTurn(turnNumber);
+  // RF-14.5: com todos no próprio aparelho, o celular do host não passa de mão em mão. Quem
+  // saiu da sessão no meio da partida não conta.
+  const sala = useSalaHost();
+  const semPassar =
+    !!state &&
+    sala.fase === 'aberta' &&
+    sala.sessionId === sessionId &&
+    todosConectados(
+      sala.lobby,
+      sala.hostId,
+      turnPlayers(state.turns).filter((id) => players.some((p) => p.id === id)),
+    );
+  if (semPassar && turnNumber > seenTurn) setSeenTurn(turnNumber);
 
   // RF-04.15: tempo que faltava ao abrir outra tela, só para a mesma vez e a mesma duração.
   const [pausedTimer, setPausedTimer] = useState<{ key: string; leftMs: number } | null>(null);
@@ -157,6 +179,18 @@ export default function MatchScreen() {
     );
   }
 
+  // TOP-01.4: a partida de Meu top 5 continua na tela do jogo.
+  if (state.top5) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/sessao/[id]/meu-top-5',
+          params: { id: String(sessionId), matchId: String(matchId) },
+        }}
+      />
+    );
+  }
+
   const act = (action: MatchAction) => applyMatchAction(db, matchId, action);
   const undo = () => {
     try {
@@ -175,6 +209,8 @@ export default function MatchScreen() {
   }
   const holderText = turnLabel(holder, names);
   const holderColor = turnColor(holder);
+  // Em tela estreita, uma palavra comprida em letra de título passaria da borda do cartão.
+  const smallTurnName = width < 400 && holderText.split(' ').some((word) => word.length > 8);
   const label = (key: ScoreKey) => competitorLabel(key, names);
   const sums = totals(score);
   const currentRound = score.rounds[score.rounds.length - 1];
@@ -280,7 +316,7 @@ export default function MatchScreen() {
             <View style={styles.markedTurn}>
               {!!holderText && <PlayerColorMark color={holderColor} />}
               <ThemedText
-                type="title"
+                type={smallTurnName ? 'subtitle' : 'title'}
                 style={styles.turnName}
                 accessibilityLabel={`Vez de ${holderText}`}>
                 {holderText || 'Ninguém'}
@@ -435,45 +471,50 @@ export default function MatchScreen() {
             const frozen = score.frozen.includes(key);
             const name = label(key);
             const roundPoints = currentRound[key] ?? 0;
+            const signedRoundPoints = roundPoints > 0 ? `+${roundPoints}` : `${roundPoints}`;
             return (
               <View key={key} style={styles.scoreRow}>
                 <View style={[styles.scoreName, { borderLeftColor: scoreColors[key] }]}>
-                  <ThemedText type="smallBold">
+                  <ThemedText style={styles.playerName}>
                     {position !== null ? `${ordinal(position)} ` : ''}
                     {name}
                     {frozen ? ' (saiu)' : ''}
                   </ThemedText>
-                  {playing && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Nesta rodada: {roundPoints > 0 ? `+${roundPoints}` : roundPoints}
+                  {playing && roundPoints !== 0 && (
+                    <ThemedText
+                      themeColor="textSecondary"
+                      accessibilityLabel={`Nesta rodada: ${signedRoundPoints}`}>
+                      {signedRoundPoints}
                     </ThemedText>
                   )}
                 </View>
-                {playing && !frozen && (
-                  <IconButton
-                    icon="−"
-                    accessibilityLabel={`Tirar 1 ponto de ${name}`}
-                    onPress={() => act({ type: 'addPoints', key, delta: -1 })}
-                  />
-                )}
-                <Pressable
-                  disabled={!playing || frozen}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Pontos de ${name}: ${sums[key]}. Toque para digitar os pontos da rodada`}
-                  onPress={() => {
-                    setEditValue(String(roundPoints));
-                    setEditing(key);
-                  }}
-                  style={styles.total}>
-                  <ThemedText type="subtitle">{sums[key]}</ThemedText>
-                </Pressable>
-                {playing && !frozen && (
-                  <IconButton
-                    icon="+"
-                    accessibilityLabel={`Dar 1 ponto a ${name}`}
-                    onPress={() => act({ type: 'addPoints', key, delta: 1 })}
-                  />
-                )}
+                <View style={styles.scoreControls}>
+                  {playing && !frozen && (
+                    <IconButton
+                      icon="−"
+                      accessibilityLabel={`Tirar 1 ponto de ${name}`}
+                      onPress={() => act({ type: 'addPoints', key, delta: -1 })}
+                    />
+                  )}
+                  <Pressable
+                    disabled={!playing || frozen}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Pontos de ${name}: ${sums[key]}. Toque para digitar os pontos da rodada`}
+                    onPress={() => {
+                      setEditValue(String(roundPoints));
+                      setEditing(key);
+                    }}
+                    style={styles.total}>
+                    <ThemedText type="subtitle">{sums[key]}</ThemedText>
+                  </Pressable>
+                  {playing && !frozen && (
+                    <IconButton
+                      icon="+"
+                      accessibilityLabel={`Dar 1 ponto a ${name}`}
+                      onPress={() => act({ type: 'addPoints', key, delta: 1 })}
+                    />
+                  )}
+                </View>
               </View>
             );
           })}
@@ -514,6 +555,10 @@ export default function MatchScreen() {
                       id: String(sessionId),
                       ...(shortcut === 'palavras' && config.groupWords !== undefined
                         ? { grupo: String(config.groupWords) }
+                        : {}),
+                      // RF-08.12: com a sala online, a palavra é de quem está na vez.
+                      ...(shortcut === 'palavras' && holder.player != null
+                        ? { vez: String(holder.player) }
                         : {}),
                     },
                   })
@@ -858,14 +903,30 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '45%',
   },
+  // Nome que não cabe ao lado dos botões fica numa linha só dele, em vez de quebrar no meio.
   scoreRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: Spacing.two,
+    columnGap: Spacing.two,
     minHeight: 56,
+    paddingVertical: Spacing.one,
+  },
+  scoreControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    marginLeft: 'auto',
+  },
+  playerName: {
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: 700,
   },
   scoreName: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    maxWidth: '100%',
     borderLeftWidth: Spacing.one,
     paddingLeft: Spacing.two,
   },

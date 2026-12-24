@@ -61,14 +61,15 @@ function participants(state: FodinhaState, players: readonly FodinhaPlayer[]) {
   return state.waiting ? players.filter((p) => !state.waiting?.includes(p.id)) : players;
 }
 
+/** Joga agora? Quem entrou pela sala no meio espera a próxima partida (FOD-06.3). */
+export function isFodinhaPlayer(state: FodinhaState, playerId: number): boolean {
+  return !state.waiting?.includes(playerId);
+}
+
 /** Linha da tela do jogo (FOD-02.1). */
 export type FodinhaRow = { playerId: number; name: string; lives: number; bet: number };
 
 export type FodinhaField = 'lives' | 'bet';
-
-export function canOfferFodinha(playerCount: number): boolean {
-  return playerCount >= MIN_FODINHA_PLAYERS;
-}
 
 /** As vidas seguem os limites dos contadores (RF-12) e podem ficar negativas (FOD-02.2). */
 function clampLives(value: number): number {

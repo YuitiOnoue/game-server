@@ -31,11 +31,11 @@ Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada e
 
 ### T2. Ferramenta
 
-Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Palavras, Timer (configuração), Sortear times, Sortear personagens, Cópia de segurança, Sala online.
+Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Campainha online, Palavras, Timer (configuração), Sortear times, Sortear personagens, Funções secretas (configuração), Partida offline, Partida online, Cópia de segurança, Sala online.
 
-- **Cabeçalho:** nome da ferramenta; à direita só ícones de consulta (ex.: Histórico de dados).
+- **Cabeçalho:** nome da ferramenta; à direita, ícones de consulta (ex.: Histórico de dados) ou, na Campainha, o de configurar, que abre as opções num diálogo *(2026-12-23)*.
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
-- **Rodapé fixo:** a ação da ferramenta em `primary` grande, com o verbo dela (Jogar, Girar, Sortear). Quando um toque sem querer descarta algo em jogo, a ação vira um controle de deslizar (`SwipeToReveal`), como a próxima palavra da Palavras *(2026-12-15)*. Acima, opcional, uma linha de ações médias que mexem no estado (Zerar, Reiniciar), em `warning`.
+- **Rodapé fixo:** a ação da ferramenta em `primary` grande, com o verbo dela (Jogar, Girar, Sortear). Quando um toque sem querer descarta algo em jogo, a ação vira um controle de deslizar (`SwipeToReveal`), como a próxima palavra da Palavras *(2026-12-15)*. Acima, opcional, uma linha de ações médias que mexem no estado (Zerar, Reiniciar), em `warning`. A Campainha não tem rodapé: as áreas dos jogadores ocupam a tela toda e o resultado abre num diálogo *(2026-12-23)*.
 
 ### T3. Formulário
 
@@ -52,36 +52,44 @@ Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Ti
 
 - **Cabeçalho:** nome do jogo; à direita, com `GameHeader`, os ícones **Desfazer**, **Encerrar** em `danger` e, na ponta, o de consulta (Evolução do placar, Rodadas), quando existe. Desfazer e Encerrar sempre pedem confirmação. Sem nada para desfazer, o Desfazer fica apagado, no mesmo lugar; o Encerrar some quando o jogo acaba. A tela fica ligada (`KeepAwake`, RNF-07).
 - **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
-- **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo). Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
+- **Segredo na tela de cada um** (modo online): fica oculto e só aparece enquanto a pessoa segura, com `HoldToReveal`.
+- **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo). A resposta de uma pergunta do jogo (votação, eliminação, palpite) também fica aqui, não no meio do corpo. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
 - **Voltar** não pergunta quando o jogo fica salvo (Partida e os jogos com tela própria) e pergunta quando algo se perde (relógios).
 
 ### T5. Resultado
 
 Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas da partida.
 
-- **Cabeçalho:** "Resultado" ou o nome do resultado.
-- **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo.
+- **Cabeçalho:** "Resultado" ou o nome do resultado. No resultado de um jogo que pode ser desfeito, o ícone **Desfazer**, com `UndoHeader` e confirmação, nunca um botão no rodapé. O placar ou a evolução do jogo também é um ícone ali (`consult`).
+- **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo. A cor é a mesma para qualquer lado que vença: vermelho e azul não indicam vencedor (RNF-11).
+- **Compartilhar como imagem** *(2026-12-24)*: botão `secondary` logo abaixo do destaque, com `ShareResultImage`, que usa a mesma moldura para qualquer jogo online. Hoje só nas Pérolas da partida.
 - **Rodapé fixo:** repetir em `primary` (Rolar novamente, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
 
 ### T6. Lista e consulta
 
-Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placar, Presets, Dicionário, Categoria, Novidades.
+Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placar, Presets, Dicionário, Categoria, Juntar perfis, Novidades.
 
 - **Cabeçalho:** título da lista.
-- **Corpo:** cada item é uma **linha** (`ListRow`: nome, detalhe em cinza, seta ›), não um botão colorido. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
+- **Corpo:** cada item é uma **linha** (`ListRow`: nome, detalhe em cinza, seta ›), não um botão colorido. Item que não pode ser escolhido fica apagado, sem a seta, com o motivo no detalhe. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
 - **Rodapé fixo:** só quando a lista permite criar: **Novo …** em `primary` com o ícone de criar; outras ações (Importar, Compartilhar) em `secondary`. Tela só de consulta não tem rodapé.
 
 ### Aparelho do convidado
 
 Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala.
 
-- **Cabeçalho:** "Sala" e o código.
-- **Corpo:** uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o nome do jogador em destaque com o que esperar. Esperando a rede ou o host, um indicador girando e o aviso.
+- **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7).
+- **Corpo:** uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o nome do jogador em destaque com o que esperar. Quando é a vez da pessoa, o aviso ("Sua vez!") é o maior texto da tela; o nome do jogo fica pequeno *(2026-12-24)*. O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
 - **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
 
 ### Passe o celular
 
 Interrompe qualquer template: o nome do jogador em destaque, deslizar para revelar e nenhum outro botão (`PassPhone`).
+
+**Segredo que só se lê** *(2026-12-23)*: em vez de deslizar para revelar, o cartão "Segure para…" (`SecretCard`) mostra o segredo enquanto o dedo segura, e um `SwipeToReveal` passa para o próximo, desativado até a pessoa ver. Vale para o papel do Impostor, as Funções secretas, a distribuição do Quem sou eu? e a ferramenta Palavras. Escrever e votar continuam com deslizar para revelar. Na vez da Palavra proibida, a palavra fica à vista para quem descreve, que toca nos botões com o tempo correndo; no modo online, os outros times seguram o cartão (PRO-06.2).
+
+**Tela baixa ou deitada** *(2026-12-24)*: a tela do segredo usa `SecretScreen`, com o `SwipeToReveal` no rodapé fixo, sempre visível. Em tela baixa, o nome e o cartão encolhem; com o celular deitado, ficam lado a lado. O segredo em destaque usa `SecretText`, que encolhe com o cartão. O texto do topo só diz "Passe o celular para" enquanto o celular não chegou; depois, "Só você olha".
+
+**Entrega no Impostor** *(2026-12-24, IMP-02.2)*: no celular compartilhado, a tela de entrega mostra "Sou <nome>" e "Deslize para confirmar". Após soltar o deslize, o cartão entra coberto. O próprio toque usado para confirmar a entrega termina antes de alguém poder segurar o cartão.
 
 ## Botões
 
@@ -91,19 +99,24 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
   |---|---|
   | `primary` | A ação principal. No máximo uma grande por tela, exceto nos menus (T1) |
   | `secondary` | As outras ações |
-  | `danger` | Encerra, apaga ou descarta |
-  | `warning` | Zera ou reinicia algo que dá para refazer, ou encerra sem registrar resultado |
+  | `danger` | Encerra, apaga, descarta ou tira alguém do jogo ("Errou" no palpite do Impostor) |
+  | `warning` | Zera ou reinicia algo que dá para refazer, encerra sem registrar resultado ou passa a vez sem ponto ("Não acertou") |
 
 - **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: o **Desfazer** e o **Encerrar** dos jogos, só com ícone no [cabeçalho](#cabeçalho), os botões dos diálogos e as escolhas de opção única, inclusive as frases da votação de Adivinhe a frase, em que cada botão é uma opção.
-- **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
+- **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Juntar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
 - Botões lado a lado: no máximo 3, tamanho `medium`, ícone em cima (`iconPosition="top"`) quando o texto não cabe.
 - **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
+- **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no Sortear times e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.
+- **Configuração de um jogo** usa `SetupScreen`, com a ação no rodapé por `SetupFooter`, para o mesmo formulário servir na Partida offline, na online e no "Jogar de novo" (RF-10.14).
+- **Também tem versão online** *(decidido em 2026-12-24)*: ícone `ACTION_ICONS.salaOnline` no canto direito do botão (`online` no `PrimaryButton`) ou ao lado do nome da opção (`online` e `onlineLegend` no `SegmentedControl`), sempre com uma legenda na tela (`OnlineLegend`), que o leitor de tela lê junto com o item. Na Partida online, em que tudo é online, o ícone não aparece.
+- **Botão com uma linha de explicação** (`detail` do `PrimaryButton`) só quando o nome não basta para escolher, como em Partida offline e Partida online *(2026-12-24)*.
 
 ## Cabeçalho
 
 - Atalho para uma tela de consulta (histórico de jogadas dos Dados e da Roleta, rodadas da Fodinha, evolução do placar) fica só como **ícone no canto superior direito**, com `HeaderIconButton` e nome acessível *(decidido em 2026-12-08)*. No máximo 2 ícones, ou 3 nos jogos (T4).
-- **Encerrar um jogo** também fica só como ícone no cabeçalho, em vermelho, para não se confundir com os de consulta *(decidido em 2026-12-23)*. Vale para os jogos (T4); "Encerrar sessão" continua como botão no menu, e "Encerrar" como resposta a uma pergunta (diálogos, "Mais uma rodada?" do Impostor) continua como botão com texto.
-- **Desfazer uma jogada** também fica só como ícone no cabeçalho dos jogos, à esquerda do Encerrar. O nome acessível e o título da confirmação (`UndoDialog`) dizem o que será desfeito, como "Desfazer pontos?" *(decidido em 2026-12-23)*. Nas telas de resultado (T5), Desfazer continua como botão com texto no rodapé, sem confirmação.
+- **Encerrar um jogo** também fica só como ícone no cabeçalho, em vermelho, para não se confundir com os de consulta *(decidido em 2026-12-23)*. Vale para os jogos (T4); "Encerrar sessão" continua como botão no menu, e o "Encerrar" que confirma um diálogo continua como botão com texto. O ícone aparece em todas as telas do jogo em andamento, inclusive numa pergunta como "Mais uma rodada?" do Impostor *(decidido em 2026-12-24)*; só fica de fora a tela cheia de passar o celular.
+- **Desfazer uma jogada** também fica só como ícone no cabeçalho dos jogos, à esquerda do Encerrar. O nome acessível e o título da confirmação (`UndoDialog`) dizem o que será desfeito, como "Desfazer pontos?" *(decidido em 2026-12-23)*. Vale também na tela de resultado de um jogo (T5), sem o Encerrar *(decidido em 2026-12-24)*.
+- **Som e vibração da Campainha online** abrem num diálogo pelo ícone de configurar no cabeçalho (`ACTION_ICONS.configurar`), no host e no convidado.
 - O título diz onde a pessoa está.
 
 ## Avisos e resultados
@@ -115,9 +128,11 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 - `ConfirmDialog`, nunca o `Alert` (não mostra botões na web).
 - Diálogos com campos usam `ConfirmDialog` com o formulário em `children`. O conteúdo rola acima do teclado e `confirmDisabled` bloqueia a confirmação enquanto houver valores inválidos.
-- Título é uma pergunta com o verbo ("Excluir dado?"); a mensagem diz o que se perde; o botão de confirmar repete o verbo ("Excluir").
+- Diálogo de resultado (Campainha) diz o resultado no título e só fecha pelos botões (`backdropCancels={false}`). Quando ele abre no meio de toques rápidos, `locked` ignora os toques por um instante. Diálogo de opções tem o nome da configuração no título e um botão só, "Pronto".
+- Nas confirmações, o título é uma pergunta com o verbo ("Excluir dado?"); a mensagem diz o que se perde; o botão de confirmar repete o verbo ("Excluir").
 - Encerrar, apagar ou descartar usa `tone="danger"`; zerar ou reiniciar usa `tone="warning"`; confirmar sem perda (ex.: Sortear novos times) usa o padrão.
 - Num diálogo de encerrar, a segunda ação (`secondaryAction`), que encerra sem registrar resultado, usa `variant: 'warning'`: fica âmbar, entre o "Encerrar" vermelho e o "Cancelar" azul claro (ex.: "Encerrar sem vencedor" na partida e na Fodinha) *(decidido em 2026-12-15)*.
+- Na pergunta "Time 2 acertou?" ao passar a vez (RF-05.12), "Não acertou" usa `warning`, para não se confundir com o "Cancelar" azul claro *(decidido em 2026-12-24)*.
 
 ## Voltar
 
@@ -139,4 +154,4 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Itens em aberto
 
-Nenhuma tela fora do guia no momento.
+Ainda com o Desfazer em botão no rodapé, sem confirmação, em vez do ícone no cabeçalho: resultado do Stop, da Palavra proibida, do Meu top 5 e do Impostor (também no Local secreto), e a tela de eliminação do Impostor.

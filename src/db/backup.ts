@@ -49,8 +49,11 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.characterDrawSettings,
   schema.characterDraws,
   schema.qseGames,
+  schema.qseResults,
   schema.phraseGames,
   schema.phraseResults,
+  schema.roleLists,
+  schema.roleGames,
 ];
 
 const APP_ID = 'auxiliar-de-jogos';
@@ -80,9 +83,9 @@ export class BackupError extends Error {
 const NOT_A_BACKUP = 'Esse arquivo não é uma cópia de segurança do Auxiliar de Jogos.';
 const NEWER_BACKUP =
   'Essa cópia foi feita numa versão mais nova do app. Atualize o app e tente de novo.';
-const DAMAGED = 'O arquivo da cópia está danificado ou foi alterado.';
+export const DAMAGED = 'O arquivo da cópia está danificado ou foi alterado.';
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
 export type BackupFile = {
   app: typeof APP_ID;
@@ -105,6 +108,15 @@ export type ParsedBackup = {
   sessionCount: number;
 };
 
+/** Linha do banco no formato do arquivo: datas viram milissegundos. */
+export function exportRow(row: Row): Row {
+  const out: Row = {};
+  for (const [key, value] of Object.entries(row)) {
+    out[key] = value instanceof Date ? value.getTime() : value;
+  }
+  return out;
+}
+
 /** Lê todas as tabelas e monta o arquivo. Datas viram milissegundos. */
 export function createBackup(
   db: Database,
@@ -114,13 +126,7 @@ export function createBackup(
   const tabelas: Record<string, Row[]> = {};
   for (const table of BACKUP_TABLES) {
     const rows = db.select().from(table).all() as Row[];
-    tabelas[getTableName(table)] = rows.map((row) => {
-      const out: Row = {};
-      for (const [key, value] of Object.entries(row)) {
-        out[key] = value instanceof Date ? value.getTime() : value;
-      }
-      return out;
-    });
+    tabelas[getTableName(table)] = rows.map(exportRow);
   }
   return {
     app: APP_ID,
@@ -151,6 +157,11 @@ function jsonDepth(value: unknown, depth = 0): number {
     );
   }
   return depth;
+}
+
+/** A estrutura de uma coluna JSON é aceita pela cópia de segurança? */
+export function isRestorableJson(table: string, key: string, value: unknown): boolean {
+  return jsonDepth(value) <= MAX_JSON_DEPTH && isValidBackupJson(table, key, value);
 }
 
 /** Confere um campo contra a coluna do schema e devolve o valor como o Drizzle espera. */
@@ -213,13 +224,51 @@ function convertRow(
     if (
       column.columnType === 'SQLiteTextJson' &&
       raw[key] !== null &&
-      (jsonDepth(raw[key]) > MAX_JSON_DEPTH || !isValidBackupJson(name, key, raw[key]))
+      !isRestorableJson(name, key, raw[key])
     ) {
       throw new BackupError(DAMAGED, `${field}: estrutura inválida`);
     }
     row[key] = convertValue(column, raw[key], field);
   }
   return row;
+}
+
+/** Confere as tabelas de uma cópia ou de uma sessão recebida pela sala (RF-14.15). */
+export function parseTables(
+  tabelas: unknown,
+  banco: number,
+  tables: readonly SQLiteTable[],
+): Map<SQLiteTable, Row[]> {
+  if (!isPlainObject(tabelas)) throw new BackupError(DAMAGED, 'tabelas');
+
+  const byName = new Map(tables.map((table) => [getTableName(table), table]));
+  for (const name of Object.keys(tabelas)) {
+    if (!byName.has(name)) throw new BackupError(DAMAGED, `tabela ${name}`);
+  }
+
+  const rows = new Map<SQLiteTable, Row[]>();
+  for (const [name, table] of byName) {
+    const present = Object.hasOwn(tabelas, name);
+    const expected = (tableVersion[name] ?? DATABASE_VERSION) <= banco;
+    if (present !== expected) {
+      throw new BackupError(DAMAGED, `tabela ${name}: ${expected ? 'faltando' : 'fora da versão'}`);
+    }
+    const list = present ? tabelas[name] : [];
+    if (!Array.isArray(list) || list.length > MAX_ROWS_PER_TABLE) {
+      throw new BackupError(DAMAGED, `tabela ${name}`);
+    }
+    const converted = list.map((raw, index) =>
+      convertRow(table, name, raw, `${name}[${index}]`, banco),
+    );
+    // Cópia anterior à coluna `kind`: a origem sai do rótulo, como na migração (RF-06.11).
+    if (table === schema.diceRolls) {
+      for (const row of converted) {
+        row.kind ??= inferRollKind(row.groups as RollGroup[]);
+      }
+    }
+    rows.set(table, converted);
+  }
+  return rows;
 }
 
 /** Lê o texto do arquivo e confere tudo. Lança `BackupError` com a frase para a tela. */
@@ -248,35 +297,7 @@ export function parseBackup(text: string): ParsedBackup {
   if (versaoApp !== null && (typeof versaoApp !== 'string' || versaoApp.length > 50)) {
     throw new BackupError(DAMAGED, 'versaoApp');
   }
-  if (!isPlainObject(tabelas)) throw new BackupError(DAMAGED, 'tabelas');
-
-  const byName = new Map(BACKUP_TABLES.map((table) => [getTableName(table), table]));
-  for (const name of Object.keys(tabelas)) {
-    if (!byName.has(name)) throw new BackupError(DAMAGED, `tabela ${name}`);
-  }
-
-  const rows = new Map<SQLiteTable, Row[]>();
-  for (const [name, table] of byName) {
-    const present = Object.hasOwn(tabelas, name);
-    const expected = (tableVersion[name] ?? DATABASE_VERSION) <= banco;
-    if (present !== expected) {
-      throw new BackupError(DAMAGED, `tabela ${name}: ${expected ? 'faltando' : 'fora da versão'}`);
-    }
-    const list = present ? tabelas[name] : [];
-    if (!Array.isArray(list) || list.length > MAX_ROWS_PER_TABLE) {
-      throw new BackupError(DAMAGED, `tabela ${name}`);
-    }
-    const converted = list.map((raw, index) =>
-      convertRow(table, name, raw, `${name}[${index}]`, banco),
-    );
-    // Cópia anterior à coluna `kind`: a origem sai do rótulo, como na migração (RF-06.11).
-    if (table === schema.diceRolls) {
-      for (const row of converted) {
-        row.kind ??= inferRollKind(row.groups as RollGroup[]);
-      }
-    }
-    rows.set(table, converted);
-  }
+  const rows = parseTables(tabelas, banco, BACKUP_TABLES);
 
   return {
     criadaEm,
@@ -288,7 +309,7 @@ export function parseBackup(text: string): ParsedBackup {
 }
 
 /** Linhas por comando INSERT: bem abaixo do limite de parâmetros do SQLite. */
-const INSERT_CHUNK = 50;
+export const INSERT_CHUNK = 50;
 
 /**
  * Troca todos os dados do app pelos da cópia, numa transação só: se algo falhar (ex.: um

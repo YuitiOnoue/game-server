@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-import { openHome } from './helpers';
+import { addPlayers, openHome } from './helpers';
 
 test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
   test.beforeEach(async ({ page }) => {
@@ -11,11 +11,7 @@ test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
 
   test('edita, reordena e remove jogadores e salva a sessão', async ({ page }) => {
     await page.getByLabel('Nome da sessão').fill('Noite de Truco');
-    const input = page.getByLabel('Nome do novo jogador');
-    for (const name of ['Ana', 'Bruno', 'Carla']) {
-      await input.fill(name);
-      await input.press('Enter');
-    }
+    await addPlayers(page, ['Ana', 'Bruno', 'Carla']);
 
     await page.getByLabel('Mover Carla para cima').click();
     await page.getByText('Bruno', { exact: true }).click();

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -25,6 +25,7 @@ import {
   matches,
   players as playersTable,
   presets as presetsTable,
+  qseResults,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
@@ -80,7 +81,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export default function DrawTeamsScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  // `voltar=partida`/`contador`: veio do atalho de "Nova partida" (RF-03.7) ou do
+  // `voltar=partida`/`contador`: veio do atalho da Partida offline (RF-03.7) ou do
   // contador por time (RF-12.10).
   const { id, voltar } = useLocalSearchParams<{ id: string; voltar?: string }>();
   const sessionId = Number(id);
@@ -94,7 +95,7 @@ export default function DrawTeamsScreen() {
   // Histórico da sessão para o modo ranqueado (RF-02.3).
   const entries = useDbQuery(
     () => sessionRankingEntries(db, sessionId),
-    [matches, externalResults],
+    [matches, externalResults, qseResults],
     sessionId,
   );
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
@@ -112,13 +113,12 @@ export default function DrawTeamsScreen() {
   const [pendingTeams, setPendingTeams] = useState<Teams | null>(null);
   const [fixedOpen, setFixedOpen] = useState(false);
 
-  useEffect(() => {
-    saveDrawSettings(db, sessionId, settings);
-  }, [db, sessionId, settings]);
-
+  // Grava só quando a pessoa muda uma opção: abrir a tela não escreve no banco (RF-02.5).
   const update = (patch: Partial<DrawSettings>) => {
     setError(null);
-    setSettings((current) => ({ ...current, ...patch }));
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    saveDrawSettings(db, sessionId, next);
   };
 
   // Sem histórico nem lista com níveis, o modo ranqueado não é oferecido (RF-02.3.3).

@@ -50,7 +50,7 @@ export const test = base.extend<{
   // um perfil persistente novo, numa pasta própria: o banco continua começando vazio.
   context: async ({ context, browserName, playwright }, use, testInfo) => {
     if (browserName !== 'webkit') return use(context);
-    const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL } =
+    const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch, baseURL, serviceWorkers } =
       testInfo.project.use;
     // Pasta só com ASCII: o WebKit não aceita acento no caminho do perfil.
     const directory = mkdtempSync(join(tmpdir(), 'perfil-webkit-'));
@@ -62,6 +62,7 @@ export const test = base.extend<{
         isMobile,
         hasTouch,
         baseURL,
+        serviceWorkers,
       });
       try {
         await use(persistent);

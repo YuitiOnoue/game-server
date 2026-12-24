@@ -22,6 +22,7 @@ import {
   freezeCompetitor,
   setRoundPoints,
   teamKey,
+  unfreezeCompetitor,
   type ScoreKey,
   type ScoreSheet,
   type ScoringConfig,
@@ -47,6 +48,7 @@ import {
   type TurnUnit,
 } from './turns';
 import type { StopGame } from './stop';
+import type { Top5Game } from './meu-top-5';
 
 export type MatchConfig = {
   turnUnit: TurnUnit;
@@ -97,6 +99,8 @@ type MatchCore = {
   departed?: Record<PlayerId, string>;
   /** Letra e conferência da rodada no jogo Stop (STP-01). Ausente nas outras partidas. */
   stop?: StopGame;
+  /** Listas, ordem e palpites do jogo Meu top 5 (TOP-01). Ausente nas outras partidas. */
+  top5?: Top5Game;
   /**
    * Times da partida (do último sorteio), mais quem entrou no meio. Servem para
    * creditar vitórias de time aos jogadores no resumo da sessão (RF-01.8).
@@ -158,6 +162,8 @@ export type NewMatch = {
   players: readonly PlayerId[];
   /** Partida do jogo Stop (STP-01). */
   stop?: StopGame;
+  /** Partida do jogo Meu top 5 (TOP-01). */
+  top5?: Top5Game;
   /** Times do último sorteio. Obrigatórios nos modos por time. */
   teams: Teams;
   order?: readonly number[];
@@ -196,6 +202,7 @@ export function createMatch(
       score: createScoreSheet(competitors),
       status: 'playing',
       ...(setup.stop ? { stop: setup.stop } : {}),
+      ...(setup.top5 ? { top5: setup.top5 } : {}),
       result: null,
       dismissedVictory: null,
       teams: usableTeams.map((team) => [...team]),
@@ -443,6 +450,33 @@ export function addPlayerToMatch(
   // Sem turno (RF-03.8) e placar por time, só a lista de times muda.
   if (turns === state.turns && score === state.score && teams === state.teams) return state;
   return { ...state, turns, score, teams, undo: null };
+}
+
+/** O time com menos jogadores: o padrão para quem chega numa partida por time (RF-01.7). */
+export function smallestTeam(teams: Teams): number {
+  return teams.reduce((best, team, i) => (team.length < teams[best].length ? i : best), 0);
+}
+
+/**
+ * Quem tinha saído voltou, com o mesmo id (RF-01.7). No placar por jogador, a linha dele volta a
+ * valer com os pontos que tinha. Por time, volta para o de antes ou, se não tinha um, para o menor.
+ * Quem já estava eliminado continua fora da ordem. Limpa o desfazer, como a saída.
+ */
+export function returnPlayerToMatch(state: MatchState, playerId: PlayerId): MatchState {
+  let team: number | undefined;
+  if (needsTeams(state.config)) {
+    const teams = state.teams ?? state.turns.members;
+    const previous = teams.findIndex((t) => t.includes(playerId));
+    team = previous >= 0 ? previous : smallestTeam(teams);
+  }
+  const seat = state.turns.unit === 'team' ? team : playerId;
+  const eliminated = seat != null && state.turns.eliminated.includes(seat);
+  const base: MatchState = {
+    ...state,
+    score: unfreezeCompetitor(state.score, playerKey(playerId)),
+  };
+  const next = addPlayerToMatch(base, playerId, { team });
+  return { ...next, turns: eliminated ? state.turns : next.turns, undo: null };
 }
 
 /** O que pode mudar durante a partida (RF-10.5). */

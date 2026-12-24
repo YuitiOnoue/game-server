@@ -1,6 +1,6 @@
 /**
- * Lista inicial do dicionário (RF-08.4). A migração 0015 insere estas mesmas
- * palavras; "Restaurar lista inicial" devolve as que faltam.
+ * Lista inicial do dicionário (RF-08.4). As migrações 0015, 0027 e 0034 deixam o
+ * banco com estas mesmas palavras; "Restaurar lista inicial" devolve as que faltam.
  * Formato de cada linha: `palavra ; dica ; proibida1, proibida2` (RF-08.2).
  */
 
@@ -104,124 +104,124 @@ Controle remoto ; Sofá ; televisão, botão, pilha
 Cofrinho ; Moedas ; porquinho, dinheiro, guardar
 
 # Profissões
-Médico ; Hospital
-Professor ; Escola
-Bombeiro ; Sirene
-Policial ; Viatura
-Cozinheiro ; Avental
-Dentista ; Sorriso
-Motorista ; Volante
-Pedreiro ; Obra
-Jardineiro ; Plantas
-Padeiro ; Madrugada
-Piloto ; Cabine
-Astronauta ; Espaço
-Veterinário ; Bichos
-Cabeleireiro ; Tesoura
-Carteiro ; Cartas
-Garçom ; Bandeja
-Advogado ; Tribunal
-Fotógrafo ; Câmera
-Palhaço ; Circo
-Mecânico ; Oficina
-Pescador ; Barco
-Costureira ; Agulha
-Juiz de futebol ; Apito
-Eletricista ; Fios
-Salva-vidas ; Praia
+Médico ; Hospital ; doente, remédio, consulta
+Professor ; Escola ; aula, aluno, ensinar
+Bombeiro ; Sirene ; fogo, incêndio, mangueira
+Policial ; Viatura ; ladrão, prender, farda
+Cozinheiro ; Avental ; comida, restaurante, panela
+Dentista ; Sorriso ; dente, boca, cárie
+Motorista ; Volante ; dirigir, carro, ônibus
+Pedreiro ; Obra ; tijolo, cimento, construir
+Jardineiro ; Plantas ; flor, jardim, regar
+Padeiro ; Madrugada ; pão, forno, farinha
+Piloto ; Cabine ; avião, voar, corrida
+Astronauta ; Espaço ; foguete, Lua, planeta
+Veterinário ; Bichos ; animal, cachorro, médico
+Cabeleireiro ; Tesoura ; cabelo, cortar, salão
+Carteiro ; Cartas ; correio, entregar, envelope
+Garçom ; Bandeja ; restaurante, mesa, servir
+Advogado ; Tribunal ; lei, juiz, defender
+Fotógrafo ; Câmera ; foto, retrato, flash
+Palhaço ; Circo ; rir, nariz, engraçado
+Mecânico ; Oficina ; carro, consertar, motor
+Pescador ; Barco ; peixe, rede, mar
+Costureira ; Agulha ; roupa, linha, costurar
+Juiz de futebol ; Apito ; cartão, falta, jogo
+Eletricista ; Fios ; luz, choque, tomada
+Salva-vidas ; Praia ; afogar, mar, piscina
 
 # Ações para mímica
-Escovar os dentes ; Manhã
-Dirigir ; Carro
-Nadar ; Água
-Dançar ; Música
-Pescar ; Vara
-Cozinhar ; Panela
-Tirar foto ; Câmera
-Andar de bicicleta ; Pedal
-Jogar boliche ; Pinos
-Pular corda ; Brincadeira
-Tocar violão ; Cordas
-Lavar louça ; Pia
-Passar roupa ; Ferro
-Dormir ; Cama
-Espirrar ; Gripe
-Tomar banho ; Chuveiro
-Chutar a bola ; Gol
-Pintar parede ; Rolo
-Plantar ; Terra
-Remar ; Canoa
-Surfar ; Onda
-Malhar ; Academia
-Ler jornal ; Notícia
-Trocar pneu ; Estrada
-Fazer bolo ; Forno
+Escovar os dentes ; Manhã ; boca, pasta, escova
+Dirigir ; Carro ; volante, motorista, rua
+Nadar ; Água ; piscina, mar, braçada
+Dançar ; Música ; ritmo, festa, corpo
+Pescar ; Vara ; peixe, anzol, isca
+Cozinhar ; Panela ; comida, fogão, receita
+Tirar foto ; Câmera ; celular, imagem, sorrir
+Andar de bicicleta ; Pedal ; pedalar, roda, capacete
+Jogar boliche ; Pinos ; bola, pista, strike
+Pular corda ; Brincadeira ; saltar, criança, bater
+Tocar violão ; Cordas ; música, instrumento, dedo
+Lavar louça ; Pia ; prato, sabão, esponja
+Passar roupa ; Ferro ; quente, camisa, amassado
+Dormir ; Cama ; sono, sonhar, noite
+Espirrar ; Gripe ; nariz, atchim, saúde
+Tomar banho ; Chuveiro ; água, sabonete, toalha
+Chutar a bola ; Gol ; pé, futebol, jogador
+Pintar parede ; Rolo ; tinta, cor, casa
+Plantar ; Terra ; semente, muda, regar
+Remar ; Canoa ; barco, remo, rio
+Surfar ; Onda ; prancha, mar, praia
+Malhar ; Academia ; peso, músculo, exercício
+Ler jornal ; Notícia ; papel, revista, letra
+Trocar pneu ; Estrada ; carro, furado, macaco
+Fazer bolo ; Forno ; massa, farinha, aniversário
 
 # Lugares
-Padaria ; Manhã
-Pastelaria ; Fritura
-Churrascaria ; Rodízio
-Sorveteria ; Verão
-Feira livre ; Barracas
-Festa junina ; Fogueira
-Desfile de escola de samba ; Fantasia
-Casamento ; Festa
-Aniversário infantil ; Bolo
-Campinho de futebol ; Bola
-Estádio em dia de clássico ; Torcida
-Quiosque na praia ; Areia
-Cachoeira ; Água
-Fazenda ; Animais
-Acampamento ; Barraca
-Zoológico ; Jaulas
-Aquário ; Peixes
-Parque de diversões ; Brinquedos
-Cinema ; Tela
-Museu ; Arte
-Biblioteca ; Silêncio
-Shopping ; Lojas
-Rodoviária ; Viagem
-Metrô na hora do rush ; Lotado
-Academia ; Suor
-Salão de beleza ; Cabelo
-Farmácia ; Remédio
-Consultório do dentista ; Cadeira
-Pet shop ; Banho
-Corpo de bombeiros ; Sirene
+Padaria ; Manhã ; pão, café, padeiro
+Pastelaria ; Fritura ; pastel, queijo
+Churrascaria ; Rodízio ; carne, espeto, garçom
+Sorveteria ; Verão ; sorvete, casquinha, gelado
+Feira livre ; Barracas ; fruta, verdura, rua
+Festa junina ; Fogueira ; quadrilha, milho, caipira
+Desfile de escola de samba ; Fantasia ; Carnaval, avenida
+Casamento ; Festa ; noiva, igreja, aliança
+Aniversário infantil ; Bolo ; parabéns, vela
+Campinho de futebol ; Bola ; gol, jogar, grama
+Estádio em dia de clássico ; Torcida ; futebol, time
+Quiosque na praia ; Areia ; mar, coco, sol
+Cachoeira ; Água ; queda, rio, pedra
+Fazenda ; Animais ; vaca, campo, sítio
+Acampamento ; Barraca ; fogueira, mato, dormir
+Zoológico ; Jaulas ; animal, leão, bicho
+Aquário ; Peixes ; tubarão, água, vidro
+Parque de diversões ; Brinquedos ; montanha-russa, criança
+Cinema ; Tela ; filme, pipoca, ingresso
+Museu ; Arte ; quadro, antigo, exposição
+Biblioteca ; Silêncio ; livro, ler, estante
+Shopping ; Lojas ; compras, vitrine
+Rodoviária ; Viagem ; ônibus, passagem, mala
+Metrô na hora do rush ; Lotado ; trem, estação
+Academia ; Suor ; peso, músculo, malhar
+Salão de beleza ; Cabelo ; unha, cortar
+Farmácia ; Remédio ; doente, receita, comprar
+Consultório do dentista ; Cadeira ; dente, boca
+Pet shop ; Banho ; cachorro, ração, animal
+Corpo de bombeiros ; Sirene ; fogo, incêndio
 
 # Personagens
-Batman ; Morcego
-Homem-Aranha ; Teia
-Superman ; Capa
-Mulher-Maravilha ; Laço
-Hulk ; Verde
-Harry Potter ; Bruxo
-Shrek ; Pântano
-Mickey Mouse ; Orelhas
-Bob Esponja ; Fundo do mar
-Pikachu ; Choque
-Mario ; Encanador
-Sonic ; Velocidade
-Branca de Neve ; Maçã
-Cinderela ; Sapatinho
-Chapeuzinho Vermelho ; Lobo
-Pinóquio ; Nariz
-Peter Pan ; Voar
-Saci ; Gorro
-Curupira ; Pés
-Mônica ; Coelho
-Cebolinha ; Plano
-Chaves ; Barril
-Chapolin ; Marreta
-Pica-Pau ; Bico
-Scooby-Doo ; Mistério
-Homer Simpson ; Rosquinha
-Darth Vader ; Respiração
-Elsa ; Gelo
-Buzz Lightyear ; Espaço
-Papai Noel ; Presentes
-Sherlock Holmes ; Lupa
-Drácula ; Sangue
+Batman ; Morcego ; Robin, Coringa, Gotham
+Homem-Aranha ; Teia ; Peter Parker, prédio
+Superman ; Capa ; criptonita, voar
+Mulher-Maravilha ; Laço ; amazona, tiara
+Hulk ; Verde ; forte, raiva, esmagar
+Harry Potter ; Bruxo ; Hogwarts, varinha
+Shrek ; Pântano ; ogro, burro, Fiona
+Mickey Mouse ; Orelhas ; rato, Disney, Minnie
+Bob Esponja ; Fundo do mar ; Patrick, amarelo
+Pikachu ; Choque ; Pokémon, amarelo, Ash
+Mario ; Encanador ; Luigi, bigode, cogumelo
+Sonic ; Velocidade ; azul, ouriço, correr
+Branca de Neve ; Maçã ; anões, bruxa, espelho
+Cinderela ; Sapatinho ; baile, meia-noite
+Chapeuzinho Vermelho ; Lobo ; vovó, cesta
+Pinóquio ; Nariz ; mentira, madeira
+Peter Pan ; Voar ; Sininho, Gancho
+Saci ; Gorro ; perna, cachimbo, redemoinho
+Curupira ; Pés ; floresta, folclore, trás
+Mônica ; Coelho ; dentuça, Sansão, Cebolinha
+Cebolinha ; Plano ; Mônica, cabelo
+Chaves ; Barril ; vila, Quico
+Chapolin ; Marreta ; herói, anteninhas
+Pica-Pau ; Bico ; pássaro, risada, madeira
+Scooby-Doo ; Mistério ; cachorro, Salsicha, fantasma
+Homer Simpson ; Rosquinha ; Bart, cerveja
+Darth Vader ; Respiração ; Star Wars, Luke, capacete
+Elsa ; Gelo ; Frozen, Anna, rainha
+Buzz Lightyear ; Espaço ; Woody, brinquedo
+Papai Noel ; Presentes ; Natal, barba, rena
+Sherlock Holmes ; Lupa ; detetive, Watson
+Drácula ; Sangue ; vampiro, morcego, caixão
 `;
 
 export const DICTIONARY_SEED: DictionaryEntry[] = parseBulkText(SEED_TEXT, '');

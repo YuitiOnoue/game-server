@@ -1,19 +1,18 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { RemoteWait } from '@/components/impostor/remote-wait';
-import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { WordHintFields } from '@/components/impostor/word-hint-fields';
 import { usePlayerColors } from '@/hooks/use-player-colors';
-import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
-import { TextField } from '@/components/text-field';
+import { SecretEntry } from '@/components/secret-entry';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import {
   ImpostorError,
   impostorErrorMessage,
@@ -23,16 +22,8 @@ import {
 import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import {
-  configErrorMessage,
-  MAX_HINT_LENGTH,
-  MAX_WORD_LENGTH,
-  prepareWord,
-  wordErrorMessage,
-} from '@/domain/impostor';
+import { configErrorMessage, prepareWord, wordErrorMessage } from '@/domain/impostor';
 import { lerPalavraOnline } from '@/domain/online/impostor';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
-import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePalavrasOnline } from '@/hooks/use-palavras-online';
 
 /**
@@ -41,7 +32,6 @@ import { usePalavrasOnline } from '@/hooks/use-palavras-online';
  * Com o mestre conectado na sala online, ele escreve no próprio aparelho (IMP-10.3).
  */
 export default function ImpostorWordScreen() {
-  const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -60,7 +50,6 @@ export default function ImpostorWordScreen() {
   const [error, setError] = useState<string | null>(null);
   const [aqui, setAqui] = useState(false);
   const [remoto, setRemoto] = useState({ erro: null as string | null, tentativa: 0 });
-  useHideSecret(() => setOpen(false));
 
   /** Começa a partida com a palavra; devolve a mensagem de erro, se houver. */
   const start = (text: string, hintText: string): string | null => {
@@ -96,6 +85,7 @@ export default function ImpostorWordScreen() {
       const erro = start(palavra.palavra, palavra.dica);
       if (erro) setRemoto((r) => ({ erro, tentativa: r.tentativa + 1 }));
     },
+    { usarSala: !config.oneDevice },
   );
 
   if (!master) {
@@ -122,64 +112,44 @@ export default function ImpostorWordScreen() {
     );
   }
 
-  if (!open) {
-    return (
-      <ThemedView style={styles.container}>
-        <PassPhone
-          own={hostId === master.id}
-          fallback={aqui && vinculados.includes(master.id)}
-          name={master.name}
-          color={colors[master.id]}
-          note="O mestre escreve a palavra secreta sem que ninguém veja."
-          onReveal={() => setOpen(true)}
-        />
-      </ThemedView>
-    );
-  }
-
   return (
     <ThemedView style={styles.container}>
-      <KeyboardAvoidingScreen>
-        <ScrollView
-          contentContainerStyle={[styles.content, bottomInset]}
-          keyboardShouldPersistTaps="handled">
-          <ThemedText type="subtitle">Palavra secreta</ThemedText>
-          <TextField
-            value={word}
-            onChangeText={(text) => {
-              setWord(text);
-              setError(null);
-            }}
-            maxLength={MAX_WORD_LENGTH}
-            autoFocus
-            autoCorrect={false}
-            accessibilityLabel="Palavra secreta"
-            placeholder="Ex.: Praia"
-          />
-          <ThemedText type="smallBold">
-            {config.impostorGetsHint ? 'Dica para o impostor' : 'Dica (opcional)'}
-          </ThemedText>
-          <TextField
-            value={hint}
-            onChangeText={(text) => {
-              setHint(text);
-              setError(null);
-            }}
-            maxLength={MAX_HINT_LENGTH}
-            autoCorrect={false}
-            onSubmitEditing={confirm}
-            accessibilityLabel="Dica"
-            placeholder="Ex.: Verão"
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            {config.impostorGetsHint
-              ? 'A dica ajuda o impostor a disfarçar sem entregar a palavra.'
-              : 'O impostor não vai receber a dica nesta partida.'}
-          </ThemedText>
-          {error && <ThemedText themeColor="danger">{error}</ThemedText>}
+      <SecretEntry
+        open={open}
+        onOpenChange={setOpen}
+        pass={{
+          own: hostId === master.id,
+          fallback: aqui && vinculados.includes(master.id),
+          name: master.name,
+          color: colors[master.id],
+          note: 'O mestre escreve a palavra secreta sem que ninguém veja.',
+        }}
+        footer={
           <PrimaryButton icon={ACTION_ICONS.confirmar} label="Confirmar" onPress={confirm} />
-        </ScrollView>
-      </KeyboardAvoidingScreen>
+        }>
+        <ThemedText type="subtitle">Palavra secreta</ThemedText>
+        <WordHintFields
+          autoFocus
+          word={word}
+          hint={hint}
+          hintRequired={config.impostorGetsHint}
+          onChangeWord={(text) => {
+            setWord(text);
+            setError(null);
+          }}
+          onChangeHint={(text) => {
+            setHint(text);
+            setError(null);
+          }}
+          onSubmit={confirm}
+        />
+        <ThemedText type="small" themeColor="textSecondary">
+          {config.impostorGetsHint
+            ? 'A dica ajuda o impostor a disfarçar sem entregar a palavra.'
+            : 'O impostor não vai receber a dica nesta partida.'}
+        </ThemedText>
+        {error && <ThemedText themeColor="danger">{error}</ThemedText>}
+      </SecretEntry>
     </ThemedView>
   );
 }
@@ -193,9 +163,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
-  },
-  content: {
-    ...ScreenContent,
-    gap: Spacing.three,
   },
 });

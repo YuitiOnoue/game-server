@@ -46,13 +46,15 @@ Os requisitos funcionais ficam um arquivo por funcionalidade, em [`funcionalidad
 | RNF-02 | Plataformas: **Android e iOS**, e navegador pela versão web (RF-15). |
 | RNF-03 | Idioma: **somente português (PT-BR)** por ora. Textos devem ficar externalizados para facilitar i18n futura. |
 | RNF-04 | Persistência **local** no aparelho (sessões, jogadores, sorteios, dados personalizados, presets, listas de palavras, histórico). |
-| RNF-05 | Sem conta e sem coleta de dados. O único servidor é a sala do modo online (RF-14), que repassa mensagens e não guarda nada depois que a sala fecha. |
+| RNF-05 | Sem conta e sem coleta de dados de quem joga. O único servidor é o Worker da versão web: a sala do modo online (RF-14) repassa mensagens e não guarda nada depois que fecha, e o registro de erros (RNF-13) guarda só detalhes técnicos das falhas, com opção de desligar. |
 | RNF-06 | Usabilidade em mesa: botões grandes, alto contraste, leitura à distância e operação rápida ao passar o aparelho. As regras de tela (templates, botões, ícones, cabeçalho, diálogos e textos) ficam no [guia de interface](../interface.md), e o significado das cores no RNF-11. |
 | RNF-07 | Manter a tela ligada enquanto houver sessão ativa em uso (wake lock). |
 | RNF-08 | Suportar até algumas dezenas de jogadores por sessão sem degradação. |
 | RNF-09 | **Versão visível.** A tela inicial mostra no rodapé a versão do app e o número do build (ex.: "v0.5.0 (build 12)"), para saber qual APK está instalado. Como a versão é escolhida e publicada está no [README](../../README.md#versionamento) *(decidido em 2026-12-06)*. |
 | RNF-10 | **Novidades da versão.** Tocar na versão do rodapé da tela inicial abre a tela **Novidades**, com o que mudou em cada versão, da mais nova para a mais antiga, em linhas curtas escritas para quem usa o app. A tela abre sozinha uma vez quando o app é aberto numa versão nova que traz linhas novas, com o selo "Novo" nas versões que a pessoa ainda não tinha visto; na primeira instalação ela não abre. O texto é o [CHANGELOG.md](../../CHANGELOG.md), e cada PR que muda o app traz a sua linha num fragmento, que o PR de release junta na versão nova ([README](../../README.md#versionamento)) *(decidido em 2026-12-06)*. |
-| RNF-11 | **Identidade visual e tema.** A cor principal é um **azul** (claro `#1A73D9`, escuro `#1F6FD1`), e cada cor tem um significado só: **azul** é a ação principal, **vermelho** encerra, apaga ou mostra erro, **âmbar** zera algo que dá para refazer (Zerar, Reiniciar o relógio de xadrez e a roleta) ou encerra sem registrar resultado (Encerrar sem vencedor) e **verde** mostra resultado. Texto sobre cor cheia tem contraste de pelo menos 4,5:1 nos modos claro e escuro. Jogadores e times têm cor de identificação em toda a sessão (RF-01.15, RF-05.14), e eles, a roleta, os dedos na tela e o gráfico da evolução do placar usam o mesmo conjunto de 8 **cores de jogador**, na mesma ordem. O ícone do app e a tela de abertura são um dado branco sobre o azul. A tela inicial tem a escolha de **Tema**: Automático (segue o aparelho, padrão), Claro ou Escuro; a escolha fica salva no aparelho e vale para o app inteiro. Temas além de claro e escuro ficam para o futuro *(decidido em 2026-12-08)*. |
+| RNF-11 | **Identidade visual e tema.** A cor principal é um **azul** (claro `#1A73D9`, escuro `#1F6FD1`), e cada cor tem um significado só: **azul** é a ação principal, **vermelho** encerra, apaga, elimina ("Errou" no palpite do Impostor) ou mostra erro, **âmbar** zera algo que dá para refazer (Zerar, Reiniciar o relógio de xadrez e a roleta), encerra sem registrar resultado (Encerrar sem vencedor) ou passa a vez sem ponto (Não acertou) e **verde** mostra resultado. Texto sobre cor cheia tem contraste de pelo menos 4,5:1 nos modos claro e escuro. Jogadores e times têm cor de identificação em toda a sessão (RF-01.15, RF-05.14), e eles, a roleta, os dedos na tela e o gráfico da evolução do placar usam o mesmo conjunto de 8 **cores de jogador**, na mesma ordem. O ícone do app e a tela de abertura são um dado branco sobre o azul. A tela inicial tem a escolha de **Tema**: Automático (segue o aparelho, padrão), Claro ou Escuro; a escolha fica salva no aparelho e vale para o app inteiro. Temas além de claro e escuro ficam para o futuro *(decidido em 2026-12-08)*. |
+| RNF-12 | **App parado não trabalha sem motivo.** Com uma tela aberta e sem toque, o app não repete tarefas (cronômetro, renderização, consulta ao banco, pedido à rede), para não esquentar o aparelho nem gastar bateria. Só um relógio em andamento atualiza a tela, e a sala online confere a conexão de vez em quando (RF-14.9). Um teste de ponta a ponta deixa as telas principais da versão web paradas e falha se alguma continuar trabalhando *(decidido em 2026-12-24)*. |
+| RNF-13 | **Registro de erros.** Quando algo falha, o app guarda o erro no aparelho e o envia ao Worker da versão web, para ser investigado. O jogo não espera o envio, e sem internet o erro sai depois. **Na tela:** a tela que falhou mostra "Algo deu errado", um código curto (ex.: `E-7K2F`), "Tentar de novo" e a volta à tela inicial; erros iguais da mesma versão têm o mesmo código. Falhas ao abrir ou salvar os dados também mostram o código. Erro fora de uma tela é enviado sem aviso. **O que vai:** código, tipo e mensagem do erro, as linhas do código que falharam, versão, plataforma, sistema ou navegador, tela e horário. Nomes, palavras, parâmetros do banco, ids e código de sala são retirados antes do envio, e o Worker repete a limpeza. O endereço de rede não é guardado. **Desligar:** a tela inicial avisa do envio e tem a opção "Enviar erros do app", ligada por padrão; desligar também apaga o que ainda não saiu. **Lista:** fica em `/api/erros`, só com senha ([README](../../README.md#erros-do-app)), agrupada por código. Nos erros da web, a pilha aparece com o arquivo e a linha originais, para as 10 últimas versões publicadas; no APK, ela fica como veio. Um erro some 90 dias depois da última vez, ou antes, se houver mais de 500. **Contra spam:** cada erro vai uma vez por abertura do app; o Worker só aceita o formato exato, com até 16 KB, e recusa envios de outros sites; o limite é de 10 pedidos por minuto por endereço e 100 no total, e, por dia, de 50 erros diferentes e 2.000 envios *(decidido em 2026-12-24)*. |
 
 ## 6. Arquitetura e tecnologias
 
@@ -60,7 +62,7 @@ A [seção de tecnologias do README](../../README.md#stack) lista as dependênci
 
 **Diretriz de arquitetura:** manter a lógica de jogo (turnos, placar, times, sorteios) em **TypeScript puro**, sem dependência de React Native. Isso facilita testes e permite reaproveitar a lógica na página web do modo online.
 
-**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma da prévia dos testes de ponta a ponta). A sala é um **Durable Object da Cloudflare** por código de sala, no mesmo Worker da versão web, via WebSocket, que repassa mensagens entre o host e os convidados (RF-14.7). Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
+**Modo online:** os convidados usam a versão web do app (React Native Web, a mesma dos testes de ponta a ponta). A sala é um **Durable Object da Cloudflare** por código de sala, no mesmo Worker da versão web, via WebSocket, que repassa mensagens entre o host e os convidados (RF-14.7). Um servidor dentro do celular do host foi descartado: dependeria de bibliotecas nativas da comunidade, de *development build* e de permissões de rede local, e não funcionaria à distância.
 
 ## 7. Roadmap em fases
 
@@ -75,11 +77,11 @@ A entrega é **faseada**. As fases 1 a 6 rodam no modo **standalone** e **offlin
 | **5. Times ranqueados + Presets** | Ranking por jogo com base no placar, presets salvos, exemplos, QR code | Implementada (em validação) |
 | **6. Novos jogos** | Dicionário de palavras, histórico de partidas, Local secreto como preset do Impostor ([local-secreto.md](jogos/local-secreto.md)), jogo Fodinha com vidas e apostas ([fodinha.md](jogos/fodinha.md)), jogo Quem sou eu? ([quem-sou-eu.md](jogos/quem-sou-eu.md)) | Implementada (em validação) |
 | **7. Versão web** | App completo no navegador, instalável na tela inicial e offline, com publicação automática ([versao-web.md](funcionalidades/versao-web.md)) | Em desenvolvimento |
-| **8. Modo online** | Sala online com QR code, segredos e votação do Impostor no aparelho de cada um e [Adivinhe a frase](jogos/adivinhe-a-frase.md) ([modo-online.md](funcionalidades/modo-online.md)) | Implementada (em validação) |
+| **8. Modo online** | Sala online com QR code, segredos e votação do Impostor no aparelho de cada um, [Adivinhe a frase](jogos/adivinhe-a-frase.md), [Meu top 5](jogos/meu-top-5.md) e [campainha online](funcionalidades/campainha.md) ([modo-online.md](funcionalidades/modo-online.md)) | Implementada (em validação) |
 
 **Dependências:** o Impostor (Fase 3) usa a persistência de partida, o placar da sessão, o desfazer e o resumo da Fase 2. O modo online (Fase 8) usa a versão web (Fase 7) como página dos convidados. O modo ranqueado (Fase 5) depende dos resultados de partida registrados pelo placar (Fase 2). Os presets (Fase 5) guardam a configuração dos utilitários (Fase 4), por isso vêm depois deles.
 
-**Futuro / despriorizado:** funções secretas ([RF-07](funcionalidades/funcoes-secretas.md)), outros idiomas.
+**Futuro / despriorizado:** outros idiomas.
 
 ## 8. Mapa de navegação
 
@@ -94,39 +96,45 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ "Cópia de segurança" (só na versão web) ──► [Exportar / Importar] ──► "Importar": confirmação ──► [Tela inicial]
    └─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
 
+[Qualquer tela que falhe] ──► "Algo deu errado" com o código do erro (RNF-13) ──► "Tentar de novo" ou "Tela inicial"
+
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
    ├─ sem seta no topo; voltar do Android ou do navegador ──► "Sair da sessão?" ──► [Tela inicial]
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
-   │  ├─ "Nova partida" ──► [Configurar partida] (Partida livre, preset, Impostor, Fodinha ou Quem sou eu?) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
-   │  │   com sala aberta: "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
+   │  ├─ "Partida offline" ──► [Partida offline] (Partida livre, preset ou jogo pronto) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
    │  │   Partida livre: "Salvar como preset" (RF-10.10) abre o diálogo de nome e, ao confirmar, seleciona o novo preset
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
    │  │   na partida: atalhos dos utilitários selecionados, incluindo "Campainha" ──► [Utilitário]; "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
-   │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Nova partida"
+   │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Partida offline"
+   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Palavra proibida, Funções secretas, Adivinhe a frase ou Meu top 5)
+   │  │   sala fechada ou sem convidado conectado: "Abrir sala online" / "Ver sala online" ──► [Sala online]
+   │  │   "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
-   │  ├─ "Stop" (2+ jogadores; em andamento, "Continuar Stop") ──► [Stop] (categorias e tempo, letra, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida offline com "Stop" (2+ jogadores; em andamento, "Continuar Stop") ──► [Stop] (categorias e tempo, letra, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida online com "Meu top 5" (sala aberta e 2+ jogadores; em andamento, "Continuar Meu top 5") ──► [Meu top 5] (tema e tempo, escrita, vez, revelação, colocação final) ──► [Menu principal]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
-   │  ├─ "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
+   │  ├─ Partida offline ou online com "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
-   │  └─ Nova partida com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
-   │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► [Placar do Impostor] ──► [Menu principal]
+   │  └─ Partida offline ou online com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta com confirmação de entrega no passa e repassa]
+   │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► "Jogar de novo" (a mesma configuração) ou "Voltar ao menu" ──► [Menu principal]; ícone do topo ◄──► [Placar do Impostor]
    │      Histórico de partidas (aba Sessão) com partida do Impostor: "Placar do Impostor" ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
    │      (fluxo completo em jogos/impostor.md)
-   │      Nova partida com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
-   ├─ Nova partida com "Fodinha" ou preset dela (2+ jogadores) ──► vidas iniciais e modo ──► "Começar Fodinha" ou "Começar <preset>" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
+   │      Partida offline ou online com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]
+   ├─ Partida offline com "Fodinha" ou preset dela (2+ jogadores) ──► vidas iniciais e modo ──► "Começar Fodinha" ou "Começar <preset>" ──► [Fodinha] (vidas e apostas, "Fechar rodada", "Desfazer")
    │      ├─ ícone de tabela no topo ──► [Rodadas da Fodinha]
    │      ├─ "Ajustes" ──► diálogo de contabilização de vidas
    │      ├─ "Fechar rodada" (automático) ──► diálogo de apuração
    │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
-   ├─ Nova partida com "Quem sou eu?" (2+ jogadores) ──► personagens e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?] (escrita, distribuição, vez, colocação final) ──► [Menu principal]
-   │      em andamento, a Nova partida e a aba Jogar mostram "Continuar Quem sou eu?"
+   ├─ Partida offline ou online com "Quem sou eu?" (2+ jogadores) ──► personagens e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?] (escrita, distribuição, vez, colocação final) ──► [Menu principal]
+   │      em andamento, as duas partidas e a aba Jogar mostram "Continuar Quem sou eu?"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► seta do topo ──► [Tela de dados]
    │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
@@ -140,12 +148,13 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │                   "Por time" sem sorteio ──► "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para o contador"
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
    │  ├─ "Campainha" ──► [Campainha]
+   │  ├─ "Campainha online" (só com a sala online aberta) ──► [Campainha online]; se a sala fechar, "Sala online" ──► [Sala online]
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Deslize para a próxima palavra"
+   │  │     com a sala online: "De quem é a vez" ──► "Sortear palavra" ──► a palavra abre no aparelho da pessoa ──► "Passar a vez" ("Mostrar neste celular" traz para o host)
    │  │   "Escritas pelo grupo" ──► "Escrever palavras" ──► passar o celular e guardar as palavras de cada jogador ──► "Sortear palavra" ──► "Nova rodada de palavras" quando o banco esgotar
    │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: partida com placar, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
    │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │  │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
-   │  ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, estatísticas, "Excluir perfil")
    │  └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
    │                           │                                        ├─ "Compartilhar" ──► [Texto para compartilhar]
    │                           │                                        ├─ "QR code" ──► [QR code da categoria] (ou aviso se for grande demais)
@@ -156,7 +165,10 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │                           └─ "Restaurar lista inicial"
    └─ aba "Sessão"
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
+      ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, estatísticas, "Excluir perfil")
+      │                                                              └─ "Juntar com outro perfil" ──► [Juntar perfis] ──► "Juntar" ──► [Perfil]
       ├─ "Sala online" ──► [Sala online] ──► "Quem é você?" ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desligar") ──► "Fechar sala"
+      │                    "Passar o host" ──► convidado aceita ──► [Sala do convidado] (o host anterior, já com o próprio nome)
       ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo"; com Impostor, "Placar do Impostor"; tocar numa partida de Adivinhe a frase ──► [Pérolas da partida])
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
       ├─ "Sair da sessão" ──► [Tela inicial] (a sessão continua aberta)
@@ -168,9 +180,11 @@ Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as tel
 ```
 Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o host"
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
-[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase) ──► "Aguardando o host"
-[Sala do convidado] ──► "Aguardando o host" (host caiu) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
+[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Palavra proibida; Funções secretas; Palavras) ──► "Aguardando o host"
+[Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
+[Sala do convidado] ──► "Quer ser o host?" ──► "Aceitar" ──► [Menu principal], agora como host
+[Sala do convidado] ──► "Aguardando o host" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
 [Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
 ```
 

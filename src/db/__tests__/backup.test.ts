@@ -195,6 +195,24 @@ describe('cópia de segurança (RF-15.9)', () => {
     expectRejected(file, /danificado/);
   });
 
+  it('restaura a colocação do Quem sou eu? e recusa posição com formato inválido (QSE-05.4)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const [first, second] = sessionPlayersQuery(source, sessionId).all();
+    const placement = [
+      { playerId: first.id, name: first.name, character: 'Saci', position: 1 },
+      { playerId: second.id, name: second.name, character: 'Shrek', position: null },
+    ];
+    source.insert(schema.qseResults).values({ sessionId, placement }).run();
+    const file = exported(source);
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    expect(exported(target).tabelas.qse_results).toEqual(file.tabelas.qse_results);
+
+    file.tabelas.qse_results[0].placement = [{ ...placement[0], position: 'primeiro' }];
+    expectRejected(file, /danificado/);
+  });
+
   it('continua numerando depois dos dados importados', () => {
     const source = createTestDatabase();
     seed(source);
@@ -392,10 +410,16 @@ describe('cópia de segurança (RF-15.9)', () => {
     const previous = createQse({
       players: sessionPlayersQuery(db, sessionId).all(),
       source: 'dicionario',
-      turnSeconds: null,
+      turnSeconds: 90,
       characters: ['Astronauta', 'Cientista', 'Pianista'],
+      oneDevice: true,
     });
-    const state = nextReveal(previous);
+    const state = {
+      ...nextReveal(previous),
+      round: 2,
+      times: { [previous.players[0].id]: 1500 },
+      guessedRounds: { [previous.players[0].id]: 1 },
+    };
     db.insert(schema.qseGames).values({ sessionId, state, previous }).run();
 
     const before = exported(db).tabelas;
@@ -409,6 +433,11 @@ describe('cópia de segurança (RF-15.9)', () => {
       { ...state, step: -1 },
       { ...state, step: state.players.length },
       { ...state, phase: 'jogo', turn: state.players.length },
+      { ...state, finish: 'outro' },
+      { ...state, turnSeconds: 0 },
+      { ...state, turnSeconds: '90' },
+      { ...state, showWritten: 'sim' },
+      { ...state, times: { 1: 'x' } },
     ];
     for (const column of ['state', 'previous']) {
       for (const invalid of invalidStates) {

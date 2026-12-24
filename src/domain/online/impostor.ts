@@ -43,7 +43,7 @@ export type PalavrasPossiveis = { categoria: string; palavras: string[] };
 
 /** Telas do Impostor no aparelho do convidado. */
 export type TelaImpostor =
-  /** IMP-10.1: deslizar para ver a palavra, ou "Você é o impostor" e a dica. */
+  /** IMP-10.1: segurar para ver a palavra, ou "Você é o impostor" e a dica. */
   (
     | {
         tela: 'impostor-revelar';
@@ -124,7 +124,11 @@ export type TelaImpostor =
         /** `null` para o mestre, que não joga. */
         venceu: boolean | null;
       }
-  ) & { cor?: number };
+  ) & {
+    cor?: number;
+    /** Partida e rodada desta tela. Volta com a jogada, para uma atrasada não valer em outra. */
+    momento?: string;
+  };
 
 /** Palavra e dica mandadas pelo aparelho (IMP-10.2, IMP-10.3). O host ainda valida. */
 export type PalavraOnline = { palavra: string; dica: string };
@@ -440,8 +444,12 @@ function lerTelaDaPartida(d: Record<string, unknown>, nome: string): TelaImposto
 }
 
 /** Lê uma tela do Impostor mandada pelo host (no aparelho do convidado). */
-export function lerTelaImpostor(dados: Record<string, unknown>): TelaImpostor | null {
-  const d = dados;
+export function lerTelaImpostor(d: Record<string, unknown>): TelaImpostor | null {
+  const tela = lerTela(d);
+  return tela && ehTexto(d.momento) ? { ...tela, momento: d.momento } : tela;
+}
+
+function lerTela(d: Record<string, unknown>): TelaImpostor | null {
   if (!ehTexto(d.nome)) return null;
   if (
     d.tela === 'impostor-revelar' &&

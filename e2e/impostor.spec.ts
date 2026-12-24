@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
-import { swipe } from './swipe';
+import { hold, seeRole, seeSharedRole, swipe } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 
@@ -12,7 +12,7 @@ const button = (page: Page, name: string) =>
 
 /** O Impostor é configurado na Nova partida, como opção do seletor "Jogo" (IMP-01.8). */
 async function openImpostor(page: Page) {
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
   await expect(button(page, 'Começar Impostor')).toBeVisible();
 }
@@ -89,20 +89,28 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
 
     // IMP-02.2: Bruno, Carla e Davi, nessa ordem; o mestre não joga.
     let impostors = 0;
+    const card = button(page, 'Segure para ver o seu papel');
+    const secret = page.getByLabel(/^(Palavra secreta: |Você é o impostor)/);
     for (const name of ['Bruno', 'Carla', 'Davi']) {
       await expectPassTo(page, name);
-      await expect(visibleText(page, 'Praia')).toHaveCount(0);
+      await expect(visibleText(page, `Sou ${name}`)).toBeVisible();
+      await expect(card).toHaveCount(0);
+      await expect(secret).toHaveCount(0);
+      // Um toque ou um arraste curto na entrega deixa a tela intermediária aberta.
+      await page.getByTestId('swipe-handle').tap();
+      await swipe(page, 0.3);
+      await expect(card).toHaveCount(0);
+      await expect(secret).toHaveCount(0);
       await swipe(page);
-      await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-      const isImpostor = await visibleText(page, 'Você é o impostor').isVisible();
-      if (isImpostor) {
-        impostors++;
-        await expect(page.getByLabel('Dica: Verão')).toBeVisible();
-        await expect(visibleText(page, 'Praia')).toHaveCount(0);
-      } else {
-        await expect(page.getByLabel('Palavra secreta: Praia')).toBeVisible();
-      }
-      await button(page, 'Confirmar').click();
+      await expect(card).toBeVisible();
+      await expect(secret).toHaveCount(0);
+      // Sem ver o papel, deslizar não passa o celular.
+      await swipe(page);
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(visibleText(page, /^Só você olha$/)).toBeVisible();
+      const word = await seeRole(page, { hint: 'Verão' });
+      if (word === null) impostors++;
+      else expect(word).toBe('Praia');
     }
     expect(impostors).toBe(1);
 
@@ -115,7 +123,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await button(page, 'Encerrar partida').click();
     await button(page, 'Encerrar').click();
     await expect(button(page, 'Continuar Impostor')).toHaveCount(0);
-    await expect(button(page, 'Nova partida')).toBeVisible();
+    await expect(button(page, OFFLINE)).toBeVisible();
 
     // IMP-01.9: a configuração volta preenchida.
     await openImpostor(page);
@@ -132,13 +140,17 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await button(page, 'Confirmar').click();
 
     await expectPassTo(page, 'Ana');
-    await swipe(page);
-    await expect(visibleText(page, /Praia|Você é o impostor/)).toBeVisible();
+    await page.getByLabel('Deslize para confirmar', { exact: true }).press('Enter');
+    await hold(page);
+    await expect(visibleText(page, /^(Praia|Você é o impostor)$/)).toBeVisible();
+    await page.mouse.up();
 
     // Voltar ao menu e continuar: de novo em "Passe o celular para Ana".
     await page.goBack();
     await button(page, 'Continuar Impostor').click();
     await expectPassTo(page, 'Ana');
+    await expect(visibleText(page, 'Sou Ana')).toBeVisible();
+    await expect(button(page, 'Segure para ver o seu papel')).toHaveCount(0);
     await expect(visibleText(page, /Praia|Você é o impostor/)).toHaveCount(0);
   });
 
@@ -152,7 +164,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await page.getByRole('radio', { name: 'Ana' }).click();
     await expect(button(page, 'Começar Impostor')).toBeEnabled();
     // Sem mestre, os 4 jogam: ainda no máximo 1 impostor (precisa ser menos que os inocentes).
-    await page.getByRole('radio', { name: 'Jogadores' }).click();
+    await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
     await expect(page.getByLabel('Aumentar número de impostores')).toBeDisabled();
   });
 });
@@ -185,10 +197,7 @@ async function startGame(
   const impostors: string[] = [];
   for (const name of participants) {
     await expectPassTo(page, name);
-    await swipe(page);
-    await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-    if (await visibleText(page, 'Você é o impostor').isVisible()) impostors.push(name);
-    await button(page, 'Confirmar').click();
+    if ((await seeSharedRole(page)) === null) impostors.push(name);
   }
   return impostors;
 }
@@ -213,6 +222,7 @@ test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () =
     await page.clock.runFor('00:05');
     await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
     await button(page, 'Começar').click();
+    await expect(button(page, 'Reiniciar')).toHaveCount(0);
     await button(page, 'Pausar').click();
     await button(page, 'Retomar').click();
     // IMP-04.3: ao zerar, avisa e não encerra a rodada.
@@ -251,6 +261,14 @@ test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () =
     await button(page, 'Ver resultado').click();
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
     await expect(visibleText(page, 'O impostor escapou da votação')).toBeVisible();
+
+    // IMP-01.13: "Jogar de novo" abre a mesma configuração, a um toque de começar.
+    await button(page, 'Jogar de novo').click();
+    await expect(page.getByRole('radio', { name: 'Rodada única' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Ana' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Usar timer' })).not.toBeChecked();
+    await button(page, 'Começar Impostor').click();
+    await expectPassTo(page, 'Ana');
   });
 
   test('várias rodadas: ninguém eliminado, palpite conferido pelo app (IMP-04.5)', async ({
@@ -312,12 +330,21 @@ test.describe('Impostor: duração dinâmica (IMP-01.10)', () => {
 
     await vote(page, innocent);
     await expect(visibleText(page, 'Não era impostor')).toBeVisible();
+    // Na eliminação, o Desfazer também fica no topo.
+    await undoMove(page, 'Desfazer eliminação');
+    await expect(visibleText(page, 'Rodada 2')).toBeVisible();
+    await vote(page, innocent);
+    await expect(visibleText(page, 'Não era impostor')).toBeVisible();
+    // O Encerrar é o ícone do topo e diz quem vence antes de confirmar.
+    await expect(button(page, 'Encerrar')).toHaveCount(0);
+    await button(page, 'Encerrar partida').click();
+    await expect(button(page, 'Encerrar sem vencedor')).toBeVisible();
     await button(page, 'Encerrar').click();
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
     await expect(visibleText(page, 'O grupo encerrou sem pegar o impostor')).toBeVisible();
 
     // IMP-06.4: desfazer volta para a pergunta.
-    await button(page, 'Desfazer última marcação').click();
+    await undoMove(page, 'Desfazer fim da partida');
     await expect(visibleText(page, 'Mais uma rodada?')).toBeVisible();
     await button(page, 'Mais uma rodada').click();
     await expect(visibleText(page, 'Rodada 3')).toBeVisible();
@@ -329,6 +356,13 @@ test.describe('Impostor: duração dinâmica (IMP-01.10)', () => {
     await expect(visibleText(page, 'Rodada 4')).toBeVisible();
     await undoMove(page, 'Desfazer votação');
     await expect(visibleText(page, 'Rodada 3')).toBeVisible();
+
+    // Em "Mais uma rodada?", também dá para encerrar sem vencedor (RF-05.11).
+    await vote(page, 'Ninguém foi eliminado');
+    await button(page, 'Encerrar partida').click();
+    await button(page, 'Encerrar sem vencedor').click();
+    await expect(button(page, OFFLINE)).toBeVisible();
+    await expect(button(page, 'Continuar Impostor')).toHaveCount(0);
   });
 });
 
@@ -342,7 +376,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     page,
   }) => {
     await openImpostor(page);
-    await page.getByRole('radio', { name: 'Jogadores' }).click();
+    await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
     await expect(
       visibleText(page, /o celular passa por todos para escreverem as palavras/),
     ).toBeVisible();
@@ -365,17 +399,9 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     let author = '';
     for (const name of PLAYERS) {
       await expectPassTo(page, name);
-      await swipe(page);
-      await expect(visibleText(page, /^(A palavra secreta é|Você é o impostor)$/)).toBeVisible();
-      if (await visibleText(page, 'Você é o impostor').isVisible()) impostor = name;
-      else {
-        const label = await page
-          .getByLabel(/^Palavra secreta: Palavra /)
-          .filter({ visible: true })
-          .getAttribute('aria-label');
-        author = label!.replace('Palavra secreta: Palavra ', '');
-      }
-      await button(page, 'Confirmar').click();
+      const word = await seeSharedRole(page);
+      if (word === null) impostor = name;
+      else author = word.replace('Palavra ', '');
     }
     // IMP-03.3: quem escreveu a palavra sorteada não é o impostor.
     expect(impostor).not.toBe('');
@@ -402,7 +428,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
 
     // IMP-06.4: desfazer a resposta e responder de novo.
-    await button(page, 'Desfazer última marcação').click();
+    await undoMove(page, 'Desfazer resposta do palpite');
     await expect(visibleText(page, 'Era impostor!')).toBeVisible();
     await button(page, 'Errou').click();
     await expect(visibleText(page, 'Os inocentes venceram!')).toBeVisible();
@@ -414,8 +440,10 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await expect(page.getByLabel(`${impostor}: `)).toHaveCount(0);
     await expect(page.getByLabel('Palavras restantes: 3')).toBeVisible();
 
-    // Voltar do placar leva ao menu da sessão.
+    // Voltar do placar leva ao resultado, e de lá ao menu da sessão.
     await page.goBack();
+    await expect(visibleText(page, 'Os inocentes venceram!')).toBeVisible();
+    await button(page, 'Voltar ao menu').click();
     await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 
     // O placar também abre pelo Histórico de partidas da sessão (IMP-07.2, RF-09.3).
@@ -449,8 +477,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await button(page, 'Confirmar').click();
     for (const name of ['Bruno', 'Carla', 'Davi']) {
       await expectPassTo(page, name);
-      await swipe(page);
-      await button(page, 'Confirmar').click();
+      await seeSharedRole(page);
     }
     await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
     await button(page, 'Começar').click();

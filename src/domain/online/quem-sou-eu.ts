@@ -6,9 +6,14 @@
 import {
   cleanCharacter,
   currentQsePlayer,
+  isLastQseRound,
+  nextQsePlayer,
+  pendingWriters,
   playersInPlay,
   qsePlacement,
+  qseRound,
   writingPair,
+  writtenCharacters,
   type QsePlayer,
   type QseState,
 } from '../quem-sou-eu';
@@ -16,23 +21,48 @@ import { corDoLobby } from './impostor';
 import type { JogadorLobby } from './lobby';
 
 /** `personagem` é `null` só para o dono do aparelho, enquanto ele não acertou. */
-type NaRoda = { jogador: JogadorLobby; personagem: string | null };
-type Colocado = { posicao: number; jogador: JogadorLobby; personagem: string; perdeu: boolean };
+export type NaRoda = { jogador: JogadorLobby; personagem: string | null };
+type Colocado = {
+  /** `null`: não acertou (QSE-05.3). */
+  posicao: number | null;
+  jogador: JogadorLobby;
+  personagem: string;
+  perdeu: boolean;
+  /** Rodada do acerto e tempo total. Ausentes para quem não acertou e em host com app anterior. */
+  rodada?: number;
+  segundos?: number;
+};
 
 export type TelaQse = {
   tela: 'quem-sou-eu';
   nome: string;
   cor?: number;
   fase:
-    /** QSE-07.3: `alvo` só para quem está escrevendo; os outros esperam `quem`. */
-    | { tipo: 'escrever'; passo: number; quem: JogadorLobby; alvo: JogadorLobby | null }
+    /**
+     * QSE-07.3: `alvo` é para quem o dono do aparelho escreve, ou `null` se já enviou; `passo` é o
+     * lugar dele na roda, e `faltam`, quem ainda não escreveu. `escolhidos` são os personagens já
+     * enviados (QSE-02.3); ausente com a opção desligada e em host com app anterior.
+     */
+    | {
+        tipo: 'escrever';
+        passo: number;
+        alvo: JogadorLobby | null;
+        faltam: JogadorLobby[];
+        escolhidos?: NaRoda[];
+      }
     /** QSE-07.1: `vez` é `null` enquanto o host ainda distribui os personagens. */
     | {
         tipo: 'jogo';
         vez: JogadorLobby | null;
         minhaVez: boolean;
+        /** QSE-04.8: falta na distribuição e com o host num app mais antigo. */
+        proximo?: JogadorLobby;
         naRoda: NaRoda[];
         acertaram: Colocado[];
+        /** QSE-04.6. Ausente na distribuição e em host com app anterior. */
+        rodada?: number;
+        /** QSE-05.3: o jogo acaba no fim desta rodada. */
+        ultimaRodada?: boolean;
       }
     | { tipo: 'fim'; colocacao: Colocado[] };
 };
@@ -54,15 +84,22 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
     ...corDoLobby(cores[jogador]),
   };
 
-  const par = writingPair(state);
-  if (par) {
+  if (state.phase === 'escrever') {
+    const par = writingPair(state, jogador);
+    const escolhidos = writtenCharacters(state, [jogador]);
     return {
       ...base,
       fase: {
         tipo: 'escrever',
-        passo: state.step,
-        quem: pintar(par.writer),
-        alvo: par.writer.id === jogador ? pintar(par.target) : null,
+        passo: state.players.indexOf(dono),
+        alvo: par && pintar(par.target),
+        faltam: pendingWriters(state).map(pintar),
+        ...(escolhidos && {
+          escolhidos: escolhidos.map(({ player, character }) => ({
+            jogador: pintar(player),
+            personagem: character,
+          })),
+        }),
       },
     };
   }
@@ -72,21 +109,25 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
     jogador: pintar(r.player),
     personagem: r.character,
     perdeu: r.lost,
+    ...(r.round !== undefined && { rodada: r.round, segundos: r.seconds }),
   }));
   if (state.phase === 'fim') return { ...base, fase: { tipo: 'fim', colocacao } };
 
   const vez = currentQsePlayer(state);
+  const proximo = nextQsePlayer(state);
   return {
     ...base,
     fase: {
       tipo: 'jogo',
       vez: vez && pintar(vez),
       minhaVez: vez?.id === jogador,
+      ...(proximo && { proximo: pintar(proximo) }),
       naRoda: playersInPlay(state).map((p) => ({
         jogador: pintar(p),
         personagem: p.id === jogador ? null : (state.characters[p.id] ?? ''),
       })),
       acertaram: colocacao,
+      ...(vez && { rodada: qseRound(state), ultimaRodada: isLastQseRound(state) }),
     },
   };
 }
@@ -102,6 +143,22 @@ export function escondidosNoHost(
 ): number[] {
   const vez = currentQsePlayer(state)?.id;
   return vez === undefined || vez === hostId || conectados.includes(vez) ? [hostId] : [hostId, vez];
+}
+
+/**
+ * QSE-07.3: enquanto espera os aparelhos, o celular do host esconde o personagem dele e o de quem
+ * não tem aparelho. `ultimoAqui`, o último a escrever neste celular, ainda pode estar com ele na
+ * mão, mesmo que tenha entrado na sala enquanto digitava.
+ */
+export function escondidosNaEspera(
+  state: QseState,
+  hostId: number,
+  vinculados: readonly number[],
+  ultimoAqui: number | null,
+): number[] {
+  return state.players
+    .map(({ id }) => id)
+    .filter((id) => id === hostId || id === ultimoAqui || !vinculados.includes(id));
 }
 
 /** QSE-07.4: todos, fora o host, veem os personagens no próprio aparelho. */
@@ -128,9 +185,9 @@ export function lerMensagemQse(dados: unknown): MensagemQse | null {
   return limpo ? mensagemQse(passo, limpo) : null;
 }
 
-/** QSE-07.3: só vale o personagem de quem está escrevendo agora; repetido ou atrasado não conta. */
+/** QSE-07.3: cada um escreve uma vez, em qualquer ordem; repetido ou atrasado não conta. */
 export function podeEscrever(state: QseState, jogador: number, passo: number): boolean {
-  return state.step === passo && writingPair(state)?.writer.id === jogador;
+  return state.players[passo]?.id === jogador && writingPair(state, jogador) !== null;
 }
 
 const objeto = (valor: unknown): valor is Record<string, unknown> =>
@@ -167,16 +224,22 @@ function lerNaRoda(valor: unknown): NaRoda | null {
 function lerColocado(valor: unknown): Colocado | null {
   if (!objeto(valor)) return null;
   const jogador = lerJogador(valor.jogador);
-  const { posicao, personagem, perdeu } = valor;
+  const { posicao, personagem, perdeu, rodada, segundos } = valor;
   if (
     !jogador ||
-    !natural(posicao) ||
+    (posicao !== null && !natural(posicao)) ||
     typeof personagem !== 'string' ||
     typeof perdeu !== 'boolean'
   ) {
     return null;
   }
-  return { posicao, jogador, personagem, perdeu };
+  return {
+    posicao,
+    jogador,
+    personagem,
+    perdeu,
+    ...(natural(rodada) && natural(segundos) && { rodada, segundos }),
+  };
 }
 
 /** Lê a tela no aparelho do convidado. `null` se estiver fora do formato. */
@@ -185,24 +248,49 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
   if (dados.tela !== 'quem-sou-eu' || typeof nome !== 'string' || !objeto(fase)) return null;
   const base = { tela: 'quem-sou-eu' as const, nome, ...corDoLobby(dados.cor) };
   if (fase.tipo === 'escrever') {
-    const quem = lerJogador(fase.quem);
+    // Host com app anterior: escreve um por vez e manda só `quem`.
+    const faltam = lerLista(fase.faltam ?? [fase.quem], lerJogador);
     const alvo = fase.alvo === null ? null : lerJogador(fase.alvo);
-    if (!quem || !natural(fase.passo) || (fase.alvo !== null && !alvo)) return null;
-    return { ...base, fase: { tipo: 'escrever', passo: fase.passo, quem, alvo } };
+    if (!faltam || !natural(fase.passo) || (fase.alvo !== null && !alvo)) return null;
+    const escolhidos = lerLista(fase.escolhidos, lerNaRoda);
+    return {
+      ...base,
+      fase: {
+        tipo: 'escrever',
+        passo: fase.passo,
+        alvo,
+        faltam,
+        ...(escolhidos && { escolhidos }),
+      },
+    };
   }
   if (fase.tipo === 'jogo') {
     const vez = fase.vez === null ? null : lerJogador(fase.vez);
+    const proximo = fase.proximo === undefined ? undefined : lerJogador(fase.proximo);
     const naRoda = lerLista(fase.naRoda, lerNaRoda);
     const acertaram = lerLista(fase.acertaram, lerColocado);
     if (
       (fase.vez !== null && !vez) ||
       typeof fase.minhaVez !== 'boolean' ||
+      proximo === null ||
       !naRoda ||
       !acertaram
     ) {
       return null;
     }
-    return { ...base, fase: { tipo: 'jogo', vez, minhaVez: fase.minhaVez, naRoda, acertaram } };
+    const { minhaVez, rodada, ultimaRodada } = fase;
+    return {
+      ...base,
+      fase: {
+        tipo: 'jogo',
+        vez,
+        minhaVez,
+        ...(proximo && { proximo }),
+        naRoda,
+        acertaram,
+        ...(natural(rodada) && { rodada, ultimaRodada: ultimaRodada === true }),
+      },
+    };
   }
   if (fase.tipo === 'fim') {
     const colocacao = lerLista(fase.colocacao, lerColocado);

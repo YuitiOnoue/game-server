@@ -18,9 +18,9 @@ Primeiro **jogo pronto** do app. Todos os jogadores recebem a mesma **palavra se
 ### IMP-01 — Configuração da partida
 Todas as opções são definidas **antes** da partida, em uma tela de configuração.
 
-- IMP-01.1 **Origem da palavra:**
+- IMP-01.1 **De onde vêm as palavras** (RF-08.11):
   - **Mestre:** um jogador da sessão é escolhido como mestre. Ele **não participa** da partida, informa a palavra e a dica e conduz o jogo.
-  - **Jogadores:** cada jogador escreve uma palavra e uma dica (IMP-03).
+  - **Escritas pelo grupo:** cada jogador escreve uma palavra e uma dica (IMP-03).
   - **Dicionário:** o app sorteia palavra e dica do dicionário (IMP-01.11). Não há mestre: todos jogam.
 - IMP-01.2 **Número de impostores** (padrão: 1). Nas várias rodadas e na dinâmica (IMP-01.10), o app só aceita valores em que, no início, os impostores sejam **menos** que os inocentes. Na rodada única (IMP-01.10), o máximo é 1, ou **2 com 7 ou mais participantes**.
 - IMP-01.3 **Impostor recebe a dica** (sim/não, padrão: sim).
@@ -28,37 +28,39 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-01.5 **Tipo de votação:** aberta ou fechada (IMP-05).
 - IMP-01.6 **Timer da rodada de dicas:** ligado/desligado e duração.
 - IMP-01.7 **Pontuação:** pontos por vitória dos inocentes (padrão: **1**) e do impostor (padrão: **2**).
-- IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos, o jogo não é oferecido.
+- IMP-01.8 **Mínimo de 3 jogadores participando** (o mestre não conta). Com menos de 3 na sessão, o jogo fica desabilitado (RF-10.13).
   - O Impostor é configurado e começa na própria **"Nova partida"**: fica no seletor "Jogo" depois de Partida livre e dos presets (entre eles os presets do Impostor, como o Local secreto, RF-10.9 e LOC-09), e, escolhido, troca a configuração da partida de placar por uma explicação curta, a configuração do Impostor (IMP-01.1 a IMP-01.12) e o botão **"Começar Impostor"**. Não tem botão próprio no menu da sessão. O placar do Impostor fica no Histórico de partidas (IMP-07.2).
   - A partida do Impostor fica por cima do menu da sessão: voltar dela leva ao menu. Com uma partida em andamento, a aba Jogar mostra **"Continuar Impostor"**.
 - IMP-01.9 A última configuração usada fica salva na sessão e vem preenchida na próxima partida. Uma partida começada por um preset do Impostor (RF-10.9) não troca essa configuração.
 - IMP-01.10 **Duração do jogo** (o seletor mostra "Dinâmica" primeiro):
   - **Rodada única:** uma rodada de dicas e uma votação decidem o jogo (IMP-06.6). Com 2 impostores, pegar um deles basta para os inocentes vencerem, a menos que ele acerte a palavra.
   - **Várias rodadas:** eliminações rodada após rodada até um lado vencer (IMP-06.1 e IMP-06.2).
-  - **Dinâmica** (padrão, também nos presets do Impostor, RF-10.9, e no Local secreto, LOC-09): como "Várias rodadas", mas o grupo decide entre uma rodada e outra se continua. Depois de **toda votação que não terminou o jogo** (inclusive quando pegou um impostor e ainda há outro, depois do "acertou a palavra?") e de todo palpite errado durante a rodada (IMP-04.5), a tela do aviso pergunta **"Mais uma rodada?"**, com **"Mais uma rodada"** e **"Encerrar"**. O grupo combina em voz alta e quem está com o celular toca; não há votação no app.
+  - **Dinâmica** (padrão, também nos presets do Impostor, RF-10.9, e no Local secreto, LOC-09): como "Várias rodadas", mas o grupo decide entre uma rodada e outra se continua. Depois de **toda votação que não terminou o jogo** (inclusive quando pegou um impostor e ainda há outro, depois do "acertou a palavra?") e de todo palpite errado durante a rodada (IMP-04.5), a tela do aviso pergunta **"Mais uma rodada?"**, com **"Mais uma rodada"** no rodapé e **"Encerrar"** no ícone do topo. O grupo combina em voz alta e quem está com o celular toca; não há votação no app.
     - **Mais uma rodada:** segue como "Várias rodadas", com nova rodada de dicas sem o eliminado.
-    - **Encerrar:** os **impostores vencem** (IMP-06.3), e a partida conta as rodadas jogadas até ali.
+    - **Encerrar:** depois da confirmação, os **impostores vencem** (IMP-06.3), e a partida conta as rodadas jogadas até ali. A confirmação também oferece "Encerrar sem vencedor" (RF-05.11).
     - Pegar todos os impostores, os impostores ficarem em número igual ou maior (IMP-06.2) ou um impostor acertar a palavra termina o jogo como em "Várias rodadas", sem a pergunta.
     - No modo online (IMP-10), a pergunta aparece só no celular do host.
 - IMP-01.11 **Palavra do dicionário:** com a origem "Dicionário", a configuração mostra a escolha **"Categoria"** (RF-08.7), com as categorias que têm palavras e **"Todas (aleatório)"** (padrão), e quantas palavras ainda não saíram na sessão. Com IMP-01.3 ligada, só contam as palavras **com dica**. O botão **"Começar"** sorteia uma palavra que ainda não saiu na sessão (RF-08.3) e vai direto para a distribuição secreta. Sem palavras, o botão fica desabilitado e a tela manda adicionar no Dicionário.
 - IMP-01.12 **Mostrar as palavras possíveis** (sim/não, padrão: não; só com a origem "Dicionário"). A rodada ganha o botão **"Ver palavras possíveis"**, que mostra a todos as palavras da categoria da palavra sorteada, em ordem alfabética, sem destacar a sorteada. O palpite do impostor (IMP-04.5 e IMP-05.4) passa a ser **escolhido nessa lista**, e o app confere sozinho se acertou. A lista é a da categoria no começo da partida.
+- IMP-01.13 **"Jogar de novo"**, no resultado, abre a configuração já preenchida com a da partida que acabou, inclusive o mestre e o modo offline ou online, a um toque de começar. Repetir uma partida que veio de um preset não troca a última configuração usada (IMP-01.9).
 
 ### IMP-02 — Distribuição secreta (passa e repassa)
 - IMP-02.1 O app sorteia o(s) impostor(es) entre os participantes, respeitando IMP-03.3.
 - IMP-02.2 Para cada participante, em sequência:
-  1. Tela **"Passe o celular para Fulano"**.
-  2. Confirmação **à prova de toque acidental** (deslizar para revelar).
-  3. Tela de revelação: a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada.
-  4. Botão **"Confirmar"**, que esconde a tela e passa para o próximo.
+  1. Tela **"Passe o celular para Fulano"**, com **"Sou Fulano"** e **"Deslize para confirmar"**. O cartão fica fora da tela até quem recebe concluir e soltar o deslize. Toque rápido ou arraste curto mantém a confirmação aberta. Leitor de tela e teclado também podem confirmar.
+  2. O topo passa de "Passe o celular para" a **"Só você olha"**. Um novo gesto no cartão **"Segure para ver o seu papel"** mostra a **palavra secreta** ou **"Você é o impostor"**, mais a **dica** se IMP-01.3 estiver ligada. Aparece **só enquanto o dedo segura** e some ao soltar. Com leitor de tela, o toque duplo alterna entre mostrar e esconder.
+  3. **"Deslize para passar"** vai para o próximo; no último, **"Deslize para começar"**. O controle só funciona depois de a pessoa ver o papel.
+
+  Os dois controles de deslizar ficam no rodapé fixo, e o cartão encolhe em tela baixa ou deitada: nome, papel e controle cabem sem rolar a partir de 320x568 *(2026-12-24)*.
 - IMP-02.3 Com 2 ou mais impostores, eles **não sabem** quem são os outros impostores.
-- IMP-02.4 Não há como rever a palavra depois de confirmar.
+- IMP-02.4 Não há como rever a palavra depois de deslizar para passar. Antes disso, dá para segurar de novo.
 
 ### IMP-03 — Palavras informadas pelos jogadores (modo custom)
 - IMP-03.1 Antes da distribuição, o celular passa por todos os participantes (mesmo fluxo de "passe para" + deslizar). Cada um escreve **uma palavra e uma dica**, sem que os outros vejam.
 - IMP-03.2 O app sorteia **uma** das palavras para a partida.
 - IMP-03.3 O app **memoriza o autor** de cada palavra. O autor da palavra sorteada **nunca pode ser impostor** naquela partida.
 - IMP-03.5 **Banco de palavras da sessão:** as palavras não sorteadas **ficam guardadas** e são reutilizadas nas próximas partidas de Impostor da sessão, sem pedir palavras novas. Uma palavra sorteada não volta a ser sorteada.
-- IMP-03.6 A configuração (origem "Jogadores") e o **placar do Impostor** mostram quantas palavras ainda restam e oferecem **"Nova rodada de palavras"**, que passa o celular por todos de novo para escrever palavras novas, somadas às que restam.
+- IMP-03.6 A configuração (origem "Escritas pelo grupo") e o **placar do Impostor** mostram quantas palavras ainda restam e oferecem **"Nova rodada de palavras"**, que passa o celular por todos de novo para escrever palavras novas, somadas às que restam.
 - IMP-03.7 Se não restar nenhuma palavra ao iniciar uma partida, o app pede uma nova rodada de palavras automaticamente.
 - IMP-03.8 Se um autor sair da sessão, suas palavras continuam no banco (ele não está jogando, então não há risco de ser impostor).
 - IMP-03.4 No modo mestre, só o mestre escreve a palavra e a dica, com o mesmo cuidado de privacidade.
@@ -66,8 +68,8 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 ### IMP-04 — Rodada de dicas
 - IMP-04.1 O app sorteia e exibe **quem começa**. A ordem das dicas a partir daí é combinada pelo grupo (fora do app).
 - IMP-04.2 Se o timer estiver ligado (IMP-01.6), a tela da rodada exibe a contagem, parada até tocar em **Começar** (RF-04.15), com:
-  - **Reiniciar** (botão principal, depois de começar);
-  - **Pausar / retomar**;
+  - **Pausar** (botão principal, com o tempo correndo) e **Retomar** (com o tempo pausado);
+  - **Reiniciar**, só com o tempo pausado ou esgotado;
   - **Fechar rodada**, que leva à acusação e votação (IMP-05).
 - IMP-04.3 Ao zerar o timer, o app **avisa** (vibração e "Tempo esgotado!" na tela) e **não** encerra a rodada sozinho.
 - IMP-04.4 Sem timer, a tela mostra quem começa e o botão "Fechar rodada".
@@ -94,7 +96,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
   - "Fulano (impostor) acertou a palavra";
   - "O impostor escapou da votação" (rodada única);
   - "O grupo encerrou sem pegar o impostor" (dinâmica, IMP-01.10).
-- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?". Durante a rodada, é um ícone no topo com confirmação (RF-11.3); nas telas de eliminação e de resultado, um botão com texto.
+- IMP-06.4 **Desfazer** (RF-11) vale para a última marcação de eliminação, para a resposta "acertou a palavra?" e para o "Encerrar" da duração dinâmica (IMP-01.10), que volta para a pergunta "Mais uma rodada?". É um ícone no topo, com confirmação (RF-11.3), na rodada, na eliminação e no resultado.
 - IMP-06.5 A vitória é **por lado**: se um impostor vence, **todos os impostores** vencem, inclusive os já eliminados. O mesmo vale para os inocentes.
 - IMP-06.6 *(rodada única)* Depois da primeira votação o jogo acaba:
   - eliminado **era o impostor**: os inocentes vencem, a menos que ele acerte a palavra (IMP-05.4);
@@ -103,7 +105,7 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 
 ### IMP-07 — Pontuação na sessão
 - IMP-07.1 Ao fim de cada partida, os pontos de IMP-01.7 vão para **cada jogador do lado vencedor**, inclusive os já eliminados.
-- IMP-07.2 A pontuação **acumula entre partidas** de Impostor na mesma sessão e aparece no placar do Impostor e no resumo da sessão (RF-01.8). O resultado da partida leva ao placar com **"Ver placar do Impostor"**; com alguma partida do Impostor na sessão, o **Histórico de partidas** (RF-09.3) também mostra **"Placar do Impostor"** no topo da lista.
+- IMP-07.2 A pontuação **acumula entre partidas** de Impostor na mesma sessão e aparece no placar do Impostor e no resumo da sessão (RF-01.8). No resultado da partida, o placar é um ícone no topo, **"Ver placar do Impostor"**, e voltar dele leva ao resultado; o rodapé tem **"Voltar ao menu"** e **"Jogar de novo"** (IMP-01.13); com alguma partida do Impostor na sessão, o **Histórico de partidas** (RF-09.3) também mostra **"Placar do Impostor"** no topo da lista.
 - IMP-07.3 O mestre não pontua na partida em que foi mestre.
 
 ### IMP-08 — Retomada
@@ -111,19 +113,21 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 - IMP-08.2 Ao retomar no meio da distribuição secreta ou da votação fechada, o app volta à tela **"Passe o celular para…"** do jogador da vez, nunca a uma tela com segredo exposto.
 
 ### IMP-09 — Privacidade dos segredos
-- IMP-09.1 **Nenhuma tela com segredo** (palavra, papel, voto) aparece sem o gesto de deslizar. Voltar ou minimizar o app esconde o segredo.
+- IMP-09.1 **Nenhuma tela com segredo** (palavra, papel, voto) aparece sem um gesto: segurar para ver o papel (IMP-02.2) ou deslizar para escrever e votar. Voltar ou minimizar o app esconde o segredo. No celular compartilhado, na distribuição, volta também à confirmação de quem recebe.
 - IMP-09.2 A palavra, a dica e os papéis **não aparecem** em listas, histórico ou notificações antes do fim da partida.
 - IMP-09.3 As telas de passa e repassa são legíveis à distância, com o nome do jogador em destaque (RNF-06).
 
 ### IMP-10 — Modo online
 
+Vale para o Impostor começado pela Partida online (RF-10.14); pela Partida offline, ele fica só no celular do host (RF-14.16).
+
 Com a sala online aberta (RF-14), o que é secreto acontece no aparelho de cada jogador conectado, que também acompanha a rodada, o timer, a eliminação e o resultado. O jogo é conduzido no celular do host: configuração, timer, votação aberta, desfazer, pontos e placar.
 
-Quando participa da etapa, o host joga primeiro no próprio celular. A tela mostra "Sua vez" e exige deslizar para revelar, escrever ou votar. Quem não vinculou um aparelho entra no passa e repassa com o aviso "Passe o celular para" e o nome.
+Quando participa da etapa, o host joga primeiro no próprio celular. A tela mostra "Sua vez": ele segura para ver o papel ou desliza para abrir a escrita ou o voto. Quem não vinculou um aparelho entra no passa e repassa com o aviso "Passe o celular para" e o nome.
 
 Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação fechada, quem perde a conexão mantém o vínculo. O host vê o progresso e quem falta. Pode aguardar a reconexão ou tocar em "Mostrar neste celular" ("Escrever neste celular" para palavras). Nesse caso, aparece "Vire o celular para" e o nome antes do gesto de deslizar.
 
-- IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho, com o mesmo gesto de deslizar (IMP-09.1). O passa e repassa (IMP-02.2) só passa pelos jogadores sem aparelho. Depois deles, o host mostra quantos já viram e quem falta, com "Mostrar neste celular" para quem ficou sem conexão.
+- IMP-10.1 **Distribuição secreta:** cada jogador conectado recebe a palavra (ou "Você é o impostor" e a dica) no próprio aparelho: segura para ver e usa **"Deslize para confirmar"** depois de ver. Quem usa o celular do host faz a confirmação de entrega (IMP-02.2), inclusive ao usar "Mostrar neste celular" depois de perder a conexão. O host mostra quantos já viram e quem falta.
 - IMP-10.2 **Palavras dos jogadores:** cada jogador conectado escreve a palavra e a dica no próprio aparelho (IMP-03.1), ao mesmo tempo que os outros. O celular do host passa só por quem não tem aparelho, depois mostra quantos já escreveram e quem falta, com "Escrever neste celular". A partida começa quando todos escreveram.
 - IMP-10.3 **Mestre:** se o mestre estiver conectado, ele escreve a palavra no próprio aparelho (IMP-03.4), e o host espera, com "Escrever neste celular". O host confere a palavra e, se faltar algo (como a dica obrigatória), o aviso aparece no aparelho do mestre.
 - IMP-10.4 **Votação fechada:** cada jogador ainda no jogo vota no próprio aparelho (IMP-05.2). O host vê quantos já votaram, mas não em quem, e o resultado sai quando todos votarem. Quem não tem aparelho vota no celular do host, e "Mostrar neste celular" também serve para quem caiu.
@@ -144,6 +148,10 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
   - Se o impostor é o host ou não tem aparelho, o palpite continua falado, no celular do host.
 
 ## Regras confirmadas
+
+Decisão de Yuiti em 2026-12-23: ver o papel e passar o celular usam o mesmo gesto da ferramenta Palavras, segurar para ver e deslizar para passar (IMP-02.2).
+
+Decisão de Yuiti em 2026-12-24: no celular compartilhado, cada jogador confirma que recebeu o celular antes de poder segurar para ver o papel (IMP-02.2).
 
 Decisões de Yuiti na entrevista de 2026-12-04:
 - É um **jogo pronto**, e não um preset montado com utilitários genéricos, porque o fluxo de votação não existe em nenhum utilitário.
@@ -168,7 +176,7 @@ Decisões da implementação (2026-12-04), validadas pelo Yuiti no celular em 20
 - A dica é **obrigatória** quando o impostor a recebe (IMP-01.3) e opcional quando não recebe.
 - A configuração é salva ao tocar em "Começar Impostor" (IMP-01.9).
 - O jogo aparece como opção da "Nova partida" a partir de 3 jogadores; no modo mestre a configuração pede 4 (3 participantes + mestre).
-- "Encerrar partida", ícone no topo durante a rodada, termina a partida sem vencedor e sem pontos; ela fica no histórico como "Sem vencedor (interrompida)" (RF-05.11).
+- "Encerrar partida", ícone vermelho no topo na rodada, na votação aberta, no palpite e na eliminação, termina a partida sem vencedor e sem pontos (em "Mais uma rodada?", vale a IMP-01.10); ela fica no histórico como "Sem vencedor (interrompida)" (RF-05.11).
 - O alerta do timer ao zerar (IMP-04.3) é **vibração** e o aviso "Tempo esgotado!" na tela, sem som. O timer é o mesmo do utilitário Timer (RF-04), com esse alerta fixo.
 - Na votação aberta, o resultado é escolhido numa lista e confirmado num botão, para evitar toque acidental.
 - No modo jogadores, a **dica é sempre pedida** ao escrever a palavra, porque o banco serve a várias partidas com configurações diferentes.
@@ -186,9 +194,12 @@ Decisões de 2026-12-06:
 
 2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7), e o impostor conectado digita o palpite nele (IMP-10.8). O placar acumulado é compartilhado conforme RF-14.14.
 
+2026-12-24 (Yuiti): em "Mais uma rodada?", o "Encerrar" é o ícone vermelho do topo, como nos outros jogos (IMP-01.10). O "Errou" do palpite fica em vermelho, e o placar do Impostor é um ícone no topo do resultado (IMP-07.2).
+
+2026-12-24 (Yuiti): "Pausar" toma o lugar de "Reiniciar" como botão principal do timer da rodada (IMP-04.2).
+
 Decisões da implementação (2026-12-15), a validar:
 - A pergunta também aparece depois de um palpite errado durante a rodada (IMP-04.5), porque ele também leva a uma rodada nova.
-- O "Encerrar" fica na tela do aviso (quem saiu ou "Ninguém foi eliminado"), no lugar de "Próxima rodada".
 
 Decisões da implementação (2026-12-06), a validar:
 - Sem dica para o impostor (IMP-01.3 desligada), a origem "Dicionário" aceita palavras sem dica.
@@ -205,7 +216,7 @@ Decisões da implementação (2026-12-06), a validar:
          ├─ origem = Mestre ───► [Passe para o mestre ► deslizar ► escrever palavra + dica]
          └─ origem = Dicionário ─► (categoria ou "Todas") sorteia palavra + dica
          ▼
-       [Passe para X ► deslizar ► palavra ou "Você é o impostor" (+ dica) ► Confirmar] × N
+       [Passe para X ► Sou X: deslizar para confirmar ► segurar para ver o papel ► deslizar para passar] × N
          ▼
    ┌─► [Rodada de dicas] (quem começa, timer: reiniciar / pausar / encerrar rodada, "Impostor vai adivinhar" ─► acertou? ─► [Resultado])
    │     ▼
@@ -214,7 +225,7 @@ Decisões da implementação (2026-12-06), a validar:
    │   [Eliminação] (quem saiu, era/não era impostor, "acertou a palavra?"; na dinâmica, "Mais uma rodada?")
    └──── jogo continua (várias rodadas; na dinâmica, com "Mais uma rodada"; "Encerrar" ─► [Resultado])
          ▼ fim
-       [Resultado] (vencedor, motivo, impostores, palavra, dica, pontos) ─► [Placar do Impostor] ─► [Menu principal]
+       [Resultado] (vencedor, motivo, impostores, palavra, dica, pontos) ─► "Jogar de novo" ─► a mesma configuração, ou "Voltar ao menu" ─► [Menu principal]; ícone do topo ◄─► [Placar do Impostor]
 
 [Placar do Impostor]: pontos acumulados, palavras restantes, "Nova rodada de palavras"
 ```

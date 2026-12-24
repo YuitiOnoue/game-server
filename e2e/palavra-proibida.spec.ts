@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 import { swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
@@ -16,7 +16,8 @@ const score = (page: Page, team: string, points: string) =>
 async function openGame(page: Page) {
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Duda']);
-  await button(page, 'Palavra proibida').click();
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Palavra proibida', exact: true }).click();
   await expect(button(page, 'Começar Palavra proibida')).toBeDisabled();
   await button(page, 'Sortear times').click();
   await button(page, 'Sortear').click();
@@ -76,7 +77,7 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await score(page, '2º Time 2', '0 pontos');
 
   await button(page, 'Voltar ao menu').click();
-  await expect(button(page, 'Palavra proibida')).toBeVisible();
+  await expect(button(page, OFFLINE)).toBeVisible();
   await openMenuTab(page, 'Sessão');
   await button(page, 'Histórico de partidas').click();
   await expect(visibleText(page, 'Palavra proibida')).toBeVisible();
@@ -100,11 +101,97 @@ test('Palavra proibida: encerrar sem vencedor e jogar de novo', async ({ page })
   await expect(button(page, 'Encerrar')).toHaveCount(0);
   await expect(button(page, 'Ver evolução do placar')).toBeVisible();
   // PRO-05.2: desfazer volta para a vez pausada, sem mostrar a palavra.
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer fim da partida');
   await expect(visibleText(page, /^Vez pausada/)).toBeVisible();
   await expect(visibleText(page, 'Não pode falar:')).toHaveCount(0);
   await button(page, 'Encerrar').click();
   await button(page, 'Encerrar sem vencedor').click();
   await button(page, 'Jogar de novo').click();
   await expect(button(page, 'Começar Palavra proibida')).toBeEnabled();
+});
+
+test('Palavra proibida: o grupo escreve as palavras e as proibidas (PRO-01.7)', async ({
+  page,
+}) => {
+  await openGame(page);
+  await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Escrever palavras').click();
+
+  const word = page.getByRole('textbox', { name: 'Palavra 1', exact: true });
+  const forbidden = page.getByRole('textbox', { name: 'Proibidas da palavra 1' });
+  const written: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    const name = page.getByRole('heading', { name: /^(Ana|Bia|Caio|Duda)$/ });
+    const writer = (await name.filter({ visible: true }).textContent())!;
+    await expect(word).toHaveCount(0);
+    await swipe(page);
+    await word.fill(`Palavra de ${writer}`);
+    if (i === 0) {
+      // Uma proibida igual à palavra não vale.
+      await forbidden.fill(`palavra de ${writer}`);
+      await button(page, 'Guardar palavra').click();
+      await expect(visibleText(page, /^Cada palavra precisa de pelo menos uma/)).toBeVisible();
+    }
+    await forbidden.fill(`pista, dica de ${writer}`);
+    await button(page, 'Guardar palavra').click();
+    written.push(writer);
+  }
+  // Os dois primeiros são do Time 1, que recebe só as palavras do Time 2.
+  const others = written.slice(2);
+
+  await expect(page.getByRole('heading', { name: /\(Time 1\)$/ })).toBeVisible();
+  await swipe(page);
+  const shown = page.getByRole('heading', { name: /^Palavra de / }).filter({ visible: true });
+  const seen: string[] = [];
+  for (let i = 0; i < 2; i++) {
+    const text = (await shown.textContent())!;
+    const writer = text.replace('Palavra de ', '');
+    seen.push(writer);
+    await expect(visibleText(page, `dica de ${writer}`)).toBeVisible();
+    await button(page, 'Acertou').click();
+    // Só segue quando a palavra sai da tela, para não ler a mesma duas vezes.
+    await expect(shown.filter({ hasText: text })).toHaveCount(0);
+  }
+  expect(seen.sort()).toEqual(others.sort());
+  await expect(visibleText(page, 'Acabaram as palavras!')).toBeVisible();
+  await expect(visibleText(page, 'Time 1: 2 pontos nesta vez')).toBeVisible();
+
+  // Vez do Time 2, com as palavras do Time 1.
+  await button(page, 'Confirmar e passar a vez').click();
+  await expect(page.getByRole('heading', { name: /\(Time 2\)$/ })).toBeVisible();
+  await swipe(page);
+  for (let i = 0; i < 2; i++) {
+    const text = (await shown.textContent())!;
+    expect(written.slice(0, 2)).toContain(text.replace('Palavra de ', ''));
+    await button(page, 'Pular').click();
+    await expect(shown.filter({ hasText: text })).toHaveCount(0);
+  }
+  await button(page, 'Confirmar e passar a vez').click();
+
+  // PRO-01.8: as palavras não voltam; o grupo escreve outras antes da próxima vez.
+  await expect(
+    page.getByRole('heading', { name: 'Acabaram as palavras para o Time 1' }),
+  ).toBeVisible();
+  await button(page, 'Nova rodada de palavras').click();
+  for (const [i, writer] of written.entries()) {
+    await expect(
+      page.getByRole('heading', { name: writer, exact: true }).filter({ visible: true }),
+    ).toBeVisible();
+    await swipe(page);
+    await forbidden.fill('pista');
+    if (i === 0) {
+      await word.fill(`Palavra de ${writer}`);
+      await button(page, 'Guardar palavra').click();
+      await expect(visibleText(page, /^Escolha palavras diferentes/)).toBeVisible();
+    }
+    await word.fill(`Outra de ${writer}`);
+    await button(page, 'Guardar palavra').click();
+  }
+  await expect(page.getByRole('heading', { name: /\(Time 1\)$/ })).toBeVisible();
+  await swipe(page);
+  await expect(
+    page.getByRole('heading', { name: /^Outra de / }).filter({ visible: true }),
+  ).toBeVisible();
 });

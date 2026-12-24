@@ -70,7 +70,7 @@ test.describe('Resultado de jogo fora do app (RF-02.10)', () => {
   test('não registra com partida em andamento', async ({ page }) => {
     await page.getByText('Sortear times').click();
     await drawTeams(page);
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await page.getByRole('button', { name: 'Começar partida' }).click();
     await expect(visibleText(page, 'Passar a vez')).toBeVisible();
     await page.goBack();

@@ -146,11 +146,11 @@ export function EliminacaoConvidado({ tela }: Tela<'impostor-eliminacao'>) {
       <View
         style={[
           styles.card,
-          { backgroundColor: eraImpostor ? theme.danger : theme.backgroundElement },
+          { backgroundColor: eraImpostor ? theme.successSoft : theme.backgroundElement },
         ]}>
         <ThemedText
           type="subtitle"
-          style={[styles.center, eraImpostor && { color: theme.onAccent }]}>
+          style={[styles.center, eraImpostor && { color: theme.onSuccessSoft }]}>
           {eraImpostor ? 'Era impostor!' : 'Não era impostor'}
         </ThemedText>
       </View>
@@ -258,16 +258,19 @@ export function ResultadoConvidado({ tela }: Tela<'impostor-resultado'>) {
       <View
         style={[
           styles.card,
-          { backgroundColor: impostoresVenceram ? theme.danger : theme.accent },
+          styles.result,
+          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
         ]}>
-        <ThemedText type="subtitle" style={[styles.center, { color: theme.onAccent }]}>
+        <ThemedText type="subtitle" style={[styles.center, { color: theme.onSuccessSoft }]}>
           {!impostoresVenceram
             ? 'Os inocentes venceram!'
             : plural
               ? 'Os impostores venceram!'
               : 'O impostor venceu!'}
         </ThemedText>
-        <ThemedText style={[styles.center, { color: theme.onAccent }]}>{tela.motivo}</ThemedText>
+        <ThemedText style={[styles.center, { color: theme.onSuccessSoft }]}>
+          {tela.motivo}
+        </ThemedText>
       </View>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         <ThemedText type="smallBold">Palavra</ThemedText>
@@ -306,5 +309,8 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     gap: Spacing.two,
     alignItems: 'center',
+  },
+  result: {
+    borderLeftWidth: 5,
   },
 });
