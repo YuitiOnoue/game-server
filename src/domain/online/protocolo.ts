@@ -20,7 +20,8 @@ export const BYTES_CHAVE = 16;
 /** Limites da sala (RF-14.13). */
 export const MAX_CONVIDADOS = 24;
 export const MAX_BYTES_HOST = 16 * 1024;
-export const MAX_BYTES_CONVIDADO = 2 * 1024;
+/** Cabem 10 palavras com 5 proibidas cada, com acentos (PRO-06.7). */
+export const MAX_BYTES_CONVIDADO = 8 * 1024;
 
 /** Sem o host conectado por esse tempo, a sala fecha sozinha (RF-14.10). */
 export const MINUTOS_SEM_HOST = 30;

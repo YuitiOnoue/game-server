@@ -138,6 +138,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | QSE-01 a QSE-06 | Jogo Quem sou eu? | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 6 | Implementado (em validação) |
 | QSE-07 | Quem sou eu? no modo online | [quem-sou-eu.md](jogos/quem-sou-eu.md) | 8 | Implementado (em validação) |
 | PRO-01 a PRO-05 | Jogo Palavra proibida | [palavra-proibida.md](jogos/palavra-proibida.md) | — | Implementado (em validação) |
+| PRO-06 | Palavra proibida no modo online | [palavra-proibida.md](jogos/palavra-proibida.md) | 8 | Implementado (em validação) |
 | FRA-01 a FRA-04 | Jogo Adivinhe a frase | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | FRA-05 | Pérolas da partida (Adivinhe a frase) | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | RNF-01 a RNF-11 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |

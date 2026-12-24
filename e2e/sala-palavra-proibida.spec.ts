@@ -1,0 +1,207 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test, type NewContext } from './fixtures';
+import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { swipe } from './swipe';
+
+test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
+
+const button = (page: Page, name: string) =>
+  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole('heading', { name, exact: true }).filter({ visible: true });
+
+async function join(
+  newContext: NewContext,
+  baseURL: string | undefined,
+  code: string,
+  name: string,
+) {
+  const guest = await (await newContext({ baseURL })).newPage();
+  await guest.goto(`/s/${code}`);
+  await button(guest, name).click();
+  await expect(guest.getByRole('heading', { name })).toBeVisible();
+  return guest;
+}
+
+/** Ana abre a sala e sorteia sempre os mesmos times: Ana e Bia contra Caio e Duda. */
+async function openGame(page: Page, newContext: NewContext, baseURL: string | undefined) {
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Duda']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
+  const [bia, caio, duda] = await Promise.all(
+    ['Bia', 'Caio', 'Duda'].map((name) => join(newContext, baseURL, code, name)),
+  );
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Palavra proibida').click();
+  // O menu também tem "Sortear times": espera a tela do jogo.
+  await expect(button(page, 'Começar Palavra proibida')).toBeDisabled();
+  await button(page, 'Sortear times').click();
+  await page.evaluate(() => {
+    let seed = 1;
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  });
+  await button(page, 'Sortear').click();
+  await button(page, 'Voltar para Palavra proibida').click();
+  return { code, bia, caio, duda };
+}
+
+const word = (page: Page) => visibleText(page, 'Não pode falar:');
+const score = (page: Page, team: string, points: string) =>
+  expect(
+    page.getByLabel(`${team}: ${points}`, { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+
+test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavra', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.install();
+  const { bia, caio, duda } = await openGame(page, newContext, baseURL);
+  await page.getByRole('radio', { name: '30 s' }).click();
+  await button(page, 'Diminuir rodadas').click();
+  await button(page, 'Começar Palavra proibida').click();
+
+  // PRO-06.2 e PRO-06.3: Ana, a host, descreve no dela. O outro time fiscaliza; Bia adivinha.
+  await expect(bia.getByText('Bia, você é do Time 1')).toBeVisible();
+  await swipe(page);
+  await expect(word(page)).toBeVisible();
+  await expect(word(caio)).toBeVisible();
+  await expect(word(duda)).toBeVisible();
+  await expect(bia.getByText('Adivinhe a palavra!')).toBeVisible();
+  await expect(word(bia)).toHaveCount(0);
+  await expect(button(bia, 'Falou proibida')).toHaveCount(0);
+  await button(page, 'Acertou').click();
+  await expect(bia.getByText(/· 1 acerto$/)).toBeVisible();
+  const before = await caio.getByRole('heading').last().textContent();
+  await button(caio, 'Falou proibida').click();
+  await expect(caio.getByRole('heading').last()).not.toHaveText(before!);
+  await page.clock.fastForward(31_000);
+  await expect(visibleText(page, 'Time 1: 0 pontos nesta vez')).toBeVisible();
+
+  // PRO-06.4: a correção do host aparece nos aparelhos.
+  await page.getByRole('radio', { name: 'Acertou' }).nth(1).click();
+  for (const guest of [bia, caio]) {
+    await expect(guest.getByText('Time 1: 2 pontos nesta vez')).toBeVisible();
+  }
+  await button(page, 'Confirmar e passar a vez').click();
+
+  // PRO-06.1: Caio começa no aparelho dele. A host, do outro time, fiscaliza.
+  await expect(heading(page, 'Vez de Caio (Time 2)')).toBeVisible();
+  await button(caio, 'Começar').click();
+  await expect(word(caio)).toBeVisible();
+  await expect(word(page)).toBeVisible();
+  await expect(button(page, 'Acertou')).toHaveCount(0);
+  await expect(word(duda)).toHaveCount(0);
+  await button(caio, 'Acertou').click();
+  await expect(duda.getByText(/· 1 acerto$/)).toBeVisible();
+  await button(page, 'Falou proibida').click();
+
+  // PRO-03.6: a pausa esconde a palavra em todos, e quem descreve continua.
+  await button(caio, 'Pausar').click();
+  for (const device of [page, bia, caio, duda]) {
+    await expect(visibleText(device, /^Vez pausada/)).toBeVisible();
+    await expect(word(device)).toHaveCount(0);
+  }
+  await button(caio, 'Continuar').click();
+  await expect(word(bia)).toBeVisible();
+
+  // PRO-06.6: Caio cai. A vez para, e ele continua pelo celular da host.
+  await caio.context().close();
+  await expect(visibleText(page, /^Vez pausada. Vire o celular/)).toBeVisible();
+  await expect(word(bia)).toHaveCount(0);
+  await button(page, 'Continuar').click();
+  await expect(button(page, 'Acertou')).toBeVisible();
+  await expect(word(bia)).toBeVisible();
+  await page.clock.fastForward(31_000);
+  await button(page, 'Confirmar e passar a vez').click();
+  await score(bia, 'Time 1', '2 pontos');
+
+  // PRO-06.3: na vez de Bia, a host é do time dela e não vê a palavra.
+  await button(bia, 'Começar').click();
+  await expect(word(bia)).toBeVisible();
+  await expect(visibleText(page, 'Adivinhe a palavra!')).toBeVisible();
+  await expect(word(page)).toHaveCount(0);
+  await expect(button(page, 'Falou proibida')).toHaveCount(0);
+
+  // RF-14.9: recarregar mantém o aparelho na vez; no host, a vez volta pausada.
+  await page.reload();
+  await expect(button(page, 'Jogar neste celular')).toBeVisible();
+  await expect(bia.getByText(/^Vez pausada/)).toBeVisible();
+  await expect(bia.getByText(/^Aguardando o host/)).toHaveCount(0);
+  await button(bia, 'Continuar').click();
+  await expect(word(bia)).toBeVisible();
+  await page.clock.fastForward(31_000);
+  await expect(bia.getByText('Tempo esgotado!')).toBeVisible();
+
+  // PRO-05.1: encerrar mostra o resultado em todos.
+  await button(page, 'Encerrar').click();
+  await page
+    .getByRole('alert', { name: 'Encerrar partida?' })
+    .getByRole('button', { name: 'Encerrar', exact: true })
+    .click();
+  await expect(bia.getByText('Time 1 venceu!')).toBeVisible();
+  await score(duda, '1º Time 1', '2 pontos');
+  await button(page, 'Voltar ao menu').click();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+});
+
+test('PRO-06.7: cada um escreve as palavras do grupo no próprio celular', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bia, caio, duda } = await openGame(page, newContext, baseURL);
+  const write = async (device: Page, text: string, action: string) => {
+    await device.getByRole('textbox', { name: 'Palavra 1', exact: true }).fill(text);
+    await device.getByRole('textbox', { name: 'Proibidas da palavra 1' }).fill(`dica de ${text}`);
+    await button(device, action).click();
+  };
+  await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Diminuir Palavras por jogador').click();
+  await button(page, 'Escrever palavras').click();
+
+  await write(duda, 'Sol', 'Enviar palavra');
+  await expect(duda.getByText(/^Palavras enviadas/)).toBeVisible();
+  // Uma palavra repetida volta com o motivo e o que foi digitado.
+  await write(caio, 'sol', 'Enviar palavra');
+  await expect(caio.getByText(/^Escolha palavras diferentes/)).toBeVisible();
+  await write(caio, 'Mar', 'Enviar palavra');
+  await swipe(page);
+  await write(page, 'Lua', 'Guardar palavra');
+  await expect(visibleText(page, '3 de 4 já escreveram')).toBeVisible();
+  await write(bia, 'Rio', 'Enviar palavra');
+
+  // PRO-01.7: Ana, do Time 1, recebe só as palavras de Caio e Duda.
+  await swipe(page);
+  await expect(heading(caio, /^(Sol|Mar)$/)).toBeVisible();
+  await button(page, 'Acertou').click();
+  await expect(bia.getByText(/· 1 acerto$/)).toBeVisible();
+  await button(page, 'Acertou').click();
+  await expect(bia.getByText('Acabaram as palavras!')).toBeVisible();
+  await button(page, 'Confirmar e passar a vez').click();
+  await button(caio, 'Começar').click();
+  // PRO-06.2: só o primeiro toque em cada palavra vale, então espera a seguinte aparecer.
+  const first = await heading(caio, /^(Lua|Rio)$/).textContent();
+  await button(caio, 'Pular').click();
+  await expect(heading(caio, first === 'Lua' ? 'Rio' : 'Lua')).toBeVisible();
+  await button(caio, 'Pular').click();
+  await button(page, 'Confirmar e passar a vez').click();
+
+  // PRO-01.8: acabaram as palavras, e a rodada nova também vai para os aparelhos.
+  await expect(bia.getByText(/^Acabaram as palavras para o Time 1/)).toBeVisible();
+  await button(page, 'Nova rodada de palavras').click();
+  await write(bia, 'Pedra', 'Enviar palavra');
+  await expect(bia.getByText(/^Palavras enviadas/)).toBeVisible();
+  await button(page, 'Cancelar rodada de palavras').click();
+  await expect(bia.getByText(/^Acabaram as palavras para o Time 1/)).toBeVisible();
+});

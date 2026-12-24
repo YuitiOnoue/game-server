@@ -1,0 +1,423 @@
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { GroupWordFields, useGroupWordDraft } from '@/components/group-word-entry';
+import { Notice } from '@/components/notice';
+import { NomeConvidado } from '@/components/online/nome-convidado';
+import { PlayerColorMark } from '@/components/player-color-mark';
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { TimerReadout } from '@/components/timer-readout';
+import { ACTION_ICONS } from '@/constants/icons';
+import { Spacing } from '@/constants/theme';
+import type { GroupWord } from '@/domain/group-words';
+import { joinNames } from '@/domain/match';
+import type {
+  FaseProibida,
+  JogadaProibida,
+  TelaProibida,
+  TelaProibidaEscrever,
+} from '@/domain/online/palavra-proibida';
+import type { WordOutcome } from '@/domain/palavra-proibida';
+import { ordinal } from '@/domain/placement';
+import { teamName } from '@/domain/teams';
+import { formatRemaining } from '@/domain/timer';
+import { useTicker } from '@/hooks/use-app-lifecycle';
+import { usePlayerPalette } from '@/hooks/use-player-colors';
+import { useTheme } from '@/hooks/use-theme';
+import { useTimerAlert } from '@/hooks/use-timer-alert';
+
+/** PRO-03.5: a mesa toda precisa perceber o fim do tempo. */
+const TURN_ALERT = { vibrate: true, sound: true };
+
+/** Toca quando o tempo acaba com a tela aberta, nunca ao reabrir a conferência. */
+export function useTurnAlert(describing: boolean, expired: boolean) {
+  const fire = useTimerAlert(TURN_ALERT);
+  const before = useRef(false);
+  useEffect(() => {
+    if (before.current && expired) fire();
+    before.current = describing;
+  }, [describing, expired, fire]);
+}
+
+export const OUTCOME_LABELS: Record<WordOutcome, string> = {
+  hit: 'Acertou',
+  skipped: 'Pulou',
+  foul: 'Proibida',
+};
+
+export const pointsText = (points: number) =>
+  `${points} ${Math.abs(points) === 1 ? 'ponto' : 'pontos'}`;
+
+export const hitsText = (hits: number) => `${hits} ${hits === 1 ? 'acerto' : 'acertos'}`;
+
+export function resultText(winners: readonly string[], draw: boolean): string {
+  if (winners.length === 0) return 'Sem vencedor';
+  return draw ? `Empate: ${joinNames(winners)}` : `${winners[0]} venceu!`;
+}
+
+/** PRO-03.1: a palavra e as proibidas em letra grande. */
+export function ForbiddenWordCard({ word }: { word: GroupWord }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.card, styles.palavra, { backgroundColor: theme.backgroundElement }]}>
+      <ThemedText type="title" style={styles.center} accessibilityRole="header">
+        {word.text}
+      </ThemedText>
+      <ThemedText type="smallBold" themeColor="danger">
+        Não pode falar:
+      </ThemedText>
+      {word.forbidden.map((forbidden) => (
+        <ThemedText key={forbidden} style={[styles.center, styles.proibida]}>
+          {forbidden}
+        </ThemedText>
+      ))}
+    </View>
+  );
+}
+
+/** Pontos dos times; com `position`, é a colocação final (RF-05.9). */
+export function ForbiddenScore({
+  title,
+  rows,
+}: {
+  title: string;
+  rows: readonly { team: number; points: number; position?: number }[];
+}) {
+  const theme = useTheme();
+  const teamColor = usePlayerPalette();
+  return (
+    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <ThemedText type="smallBold">{title}</ThemedText>
+      {rows.map(({ team, points, position }) => {
+        const name = `${position === undefined ? '' : `${ordinal(position)} `}${teamName(team)}`;
+        return (
+          <View
+            key={team}
+            accessible
+            accessibilityLabel={`${name}: ${pointsText(points)}`}
+            style={styles.linha}>
+            <PlayerColorMark color={teamColor(team)} />
+            <ThemedText style={styles.flex}>{name}</ThemedText>
+            <ThemedText type="subtitle">{points}</ThemedText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * PRO-06: a tela de um jogador na sala online, igual no aparelho dele e no do host. `acabaEm` só
+ * vem no host: o fim do tempo no relógio dele, no lugar do que falta.
+ */
+export function ProibidaTurn({
+  tela,
+  jogar,
+  acabaEm,
+}: {
+  tela: TelaProibida;
+  jogar: (jogada: JogadaProibida) => void;
+  acabaEm?: number | null;
+}) {
+  const { fase, placar } = tela;
+  // No aparelho de quem descreve, junto com o do host. No do host, é a tela da partida que toca.
+  useTurnAlert(
+    fase.tipo === 'vez' && tela.papel === 'descreve',
+    fase.tipo === 'conferir' && !fase.semPalavras,
+  );
+  return (
+    <View style={styles.container}>
+      {tela.time !== null && (
+        <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+          {tela.nome}, você é do {teamName(tela.time)}
+        </ThemedText>
+      )}
+      <Fase tela={tela} jogar={jogar} acabaEm={acabaEm} />
+      <ForbiddenScore
+        title={
+          fase.tipo !== 'fim'
+            ? `Placar · Rodada ${tela.rodada} de ${tela.rodadas}`
+            : fase.interrompida
+              ? 'Placar ao encerrar'
+              : 'Colocação final'
+        }
+        rows={placar.map(({ time, pontos, posicao }) => ({
+          team: time,
+          points: pontos,
+          position: posicao,
+        }))}
+      />
+    </View>
+  );
+}
+
+function Fase({ tela, jogar, acabaEm }: Parameters<typeof ProibidaTurn>[0]) {
+  const { fase } = tela;
+  switch (fase.tipo) {
+    case 'preparar':
+      return <Preparar tela={tela} jogar={jogar} />;
+    case 'faltam-palavras':
+      return (
+        <Notice
+          text={`Acabaram as palavras${
+            tela.timeDaVez === null ? '' : ` para o ${teamName(tela.timeDaVez)}`
+          }. O host vai pedir palavras novas.`}
+        />
+      );
+    case 'vez':
+      return <Vez tela={tela} fase={fase} jogar={jogar} acabaEm={acabaEm} />;
+    case 'conferir':
+      return <Conferir fase={fase} timeDaVez={tela.timeDaVez} />;
+    case 'fim':
+      return (
+        <Notice tone="success" text={resultText(fase.vencedores.map(teamName), fase.empate)} />
+      );
+  }
+}
+
+function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibida) => void }) {
+  if (tela.papel !== 'descreve') {
+    return (
+      <>
+        <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
+          Vez de {tela.quem}
+        </ThemedText>
+        <ThemedText themeColor="textSecondary" style={styles.center}>
+          {tela.papel === 'fiscal'
+            ? 'Você vai ver a palavra. Se falarem uma proibida, avise tocando no botão.'
+            : 'Prepare-se para adivinhar. O tempo ainda não começou.'}
+        </ThemedText>
+      </>
+    );
+  }
+  return (
+    <>
+      <ThemedText type="title" style={styles.center} accessibilityRole="header">
+        Sua vez de descrever
+      </ThemedText>
+      <ThemedText themeColor="textSecondary" style={styles.center}>
+        Seu time não pode ver esta tela. O tempo começa quando a palavra aparecer.
+      </ThemedText>
+      <PrimaryButton
+        label="Começar"
+        icon={ACTION_ICONS.comecar}
+        onPress={() => jogar({ tipo: 'comecar' })}
+      />
+    </>
+  );
+}
+
+/** PRO-06.1 a PRO-06.3: cada papel vê só o que é seu. */
+function Vez({
+  tela,
+  fase,
+  jogar,
+  acabaEm,
+}: {
+  tela: TelaProibida;
+  fase: Extract<FaseProibida, { tipo: 'vez' }>;
+  jogar: (jogada: JogadaProibida) => void;
+  acabaEm?: number | null;
+}) {
+  const { papel } = tela;
+  const { correndo, palavra, indice, restanteMs } = fase;
+  const marcar = (resultado: WordOutcome) => jogar({ tipo: 'palavra', indice, resultado });
+  return (
+    <>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+        {papel === 'descreve' ? 'Sua vez' : `Vez de ${tela.quem}`} · {hitsText(fase.acertos)}
+      </ThemedText>
+      {correndo ? (
+        <Contagem
+          key={acabaEm ?? restanteMs}
+          restanteMs={restanteMs}
+          acabaEm={acabaEm ?? undefined}
+        />
+      ) : (
+        <TimerReadout text={formatRemaining(restanteMs)} label="Tempo restante" />
+      )}
+      {palavra ? (
+        <ForbiddenWordCard word={palavra} />
+      ) : correndo ? (
+        <ThemedText type="subtitle" style={styles.center}>
+          {tela.time === null ? 'O grupo está jogando' : 'Adivinhe a palavra!'}
+        </ThemedText>
+      ) : (
+        <Notice text="Vez pausada. A palavra volta quando a vez continuar." />
+      )}
+      {papel === 'fiscal' && correndo && (
+        <PrimaryButton
+          label="Falou proibida"
+          icon="message-off-outline"
+          variant="danger"
+          onPress={() => marcar('foul')}
+        />
+      )}
+      {papel === 'descreve' &&
+        (correndo ? (
+          <>
+            <PrimaryButton
+              label="Acertou"
+              icon={ACTION_ICONS.confirmar}
+              onPress={() => marcar('hit')}
+            />
+            <View style={styles.row}>
+              <PrimaryButton
+                label="Pular"
+                icon="skip-next"
+                variant="secondary"
+                size="medium"
+                style={styles.flex}
+                onPress={() => marcar('skipped')}
+              />
+              <PrimaryButton
+                label="Pausar"
+                icon="pause"
+                variant="secondary"
+                size="medium"
+                style={styles.flex}
+                onPress={() => jogar({ tipo: 'pausar' })}
+              />
+            </View>
+          </>
+        ) : (
+          <PrimaryButton
+            label="Continuar"
+            icon={ACTION_ICONS.comecar}
+            onPress={() => jogar({ tipo: 'continuar' })}
+          />
+        ))}
+    </>
+  );
+}
+
+function Contagem({ restanteMs, acabaEm }: { restanteMs: number; acabaEm?: number }) {
+  const [fim] = useState(() => acabaEm ?? Date.now() + restanteMs);
+  const [falta, setFalta] = useState(() => Math.max(0, fim - Date.now()));
+  useTicker(true, () => setFalta(Math.max(0, fim - Date.now())));
+  return (
+    <TimerReadout text={formatRemaining(falta)} label="Tempo restante" expired={falta === 0} />
+  );
+}
+
+/** PRO-06.4: a conferência é do host; os aparelhos acompanham. */
+function Conferir({
+  fase,
+  timeDaVez,
+}: {
+  fase: Extract<FaseProibida, { tipo: 'conferir' }>;
+  timeDaVez: number | null;
+}) {
+  const theme = useTheme();
+  return (
+    <>
+      <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
+        {fase.semPalavras ? 'Acabaram as palavras!' : 'Tempo esgotado!'}
+      </ThemedText>
+      <Notice
+        tone="success"
+        text={`${timeDaVez === null ? '' : `${teamName(timeDaVez)}: `}${pointsText(
+          fase.pontos,
+        )} nesta vez`}
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Confiram as palavras. O host corrige o que for preciso e passa a vez.
+      </ThemedText>
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        {fase.palavras.map(({ texto, resultado }, i) => (
+          <View
+            key={i}
+            accessible
+            accessibilityLabel={`${texto}: ${OUTCOME_LABELS[resultado]}`}
+            style={styles.linha}>
+            <ThemedText style={styles.flex}>{texto}</ThemedText>
+            <ThemedText
+              type="smallBold"
+              themeColor={
+                resultado === 'hit' ? undefined : resultado === 'foul' ? 'danger' : 'textSecondary'
+              }>
+              {OUTCOME_LABELS[resultado]}
+            </ThemedText>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+/** PRO-06.7: as palavras do grupo escritas no próprio aparelho. */
+export function ProibidaEscrever({
+  tela,
+  enviar,
+}: {
+  tela: TelaProibidaEscrever;
+  enviar: (palavras: GroupWord[]) => void;
+}) {
+  const draft = useGroupWordDraft({ count: tela.quantas, withForbidden: true });
+  const guardar = () => {
+    const palavras = draft.check();
+    if (palavras) enviar(palavras);
+  };
+  return (
+    <>
+      <NomeConvidado nome={tela.nome} slot={tela.cor} />
+      {tela.enviadas ? (
+        <ThemedText type="subtitle" style={styles.center} accessibilityLiveRegion="polite">
+          Palavras enviadas. Aguarde o grupo.
+        </ThemedText>
+      ) : (
+        <>
+          <ThemedText type="subtitle">Escreva em segredo</ThemedText>
+          <GroupWordFields draft={draft} />
+          {tela.erro && !draft.error && (
+            <ThemedText themeColor="danger" accessibilityRole="alert">
+              {tela.erro}
+            </ThemedText>
+          )}
+          <PrimaryButton
+            label={tela.quantas === 1 ? 'Enviar palavra' : 'Enviar palavras'}
+            icon={ACTION_ICONS.confirmar}
+            disabled={!draft.ready}
+            onPress={guardar}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    alignSelf: 'stretch',
+    gap: Spacing.three,
+  },
+  card: {
+    padding: Spacing.three,
+    borderRadius: Spacing.three,
+    gap: Spacing.two,
+  },
+  palavra: {
+    alignItems: 'center',
+    paddingVertical: Spacing.four,
+  },
+  proibida: {
+    fontSize: 22,
+    lineHeight: 30,
+  },
+  center: {
+    textAlign: 'center',
+  },
+  linha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  flex: {
+    flex: 1,
+  },
+});

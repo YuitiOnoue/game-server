@@ -15,6 +15,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
+import { activeMatchesQuery } from '@/db/matches-repository';
 import { activeTop5 } from '@/db/meu-top-5-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
@@ -61,6 +62,14 @@ export default function CampainhaOnlineScreen() {
   );
   const qse = useDbQuery(() => qseGameQuery(db, sessionId).get(), [qseGames], sessionId);
   const top5 = useDbQuery(() => activeTop5(db, sessionId), [matches], sessionId);
+  const proibida = useDbQuery(
+    () =>
+      activeMatchesQuery(db, sessionId)
+        .all()
+        .some((row) => row.state.proibida),
+    [matches],
+    sessionId,
+  );
   const outroJogo = impostor
     ? 'Impostor'
     : sala && frase?.roomCode === sala.codigo && frase.state.hostId === sala.hostId
@@ -69,7 +78,9 @@ export default function CampainhaOnlineScreen() {
         ? 'Quem sou eu?'
         : top5
           ? 'Meu top 5'
-          : null;
+          : proibida
+            ? 'Palavra proibida'
+            : null;
 
   const { tela, apertar, zerar } = useCampainhaOnline(
     sessionId,

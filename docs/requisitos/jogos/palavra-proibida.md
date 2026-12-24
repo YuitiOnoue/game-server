@@ -1,14 +1,14 @@
 # Palavra proibida
 
 > Prefixo: PRO · Fase e status: [registro de IDs](../README.md#registro-de-ids)
-> Utilitários usados: RF-02 (times), RF-03 (turnos), RF-05 (placar), RF-08 (dicionário), RF-11 (desfazer)
+> Utilitários usados: RF-02 (times), RF-03 (turnos), RF-05 (placar), RF-08 (dicionário), RF-11 (desfazer), RF-14 (modo online)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
 ## Resumo do jogo
 
 Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem falar nenhuma das proibidas, até o tempo acabar. Cada acerto vale 1 ponto, e ganha o time com mais pontos no fim das rodadas.
 
-- Roda no passa e repassa, **100% offline** (RNF-01), com um celular só.
+- Roda no passa e repassa, **100% offline** (RNF-01), com um celular só. Com a [sala online](../funcionalidades/modo-online.md) aberta, cada um joga no próprio aparelho (PRO-06).
 - É uma partida da sessão, por time com rodízio interno (RF-03.5): só uma em andamento (RF-01.3), e entra no histórico (RF-09), no resumo e no ranking (RF-02.3) com o nome "Palavra proibida".
 - Abre pela aba Jogar do menu da sessão, numa tela própria (template T4 do [guia de interface](../../interface.md)).
 
@@ -49,6 +49,18 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 - PRO-05.2 **"Desfazer"** volta a última vez confirmada para a conferência, inclusive depois do fim. Desfazer um "Encerrar" no meio da vez volta com ela pausada. Começar a vez seguinte apaga o desfazer. Durante o jogo, pede confirmação (RF-11.3).
 - PRO-05.3 O estado fica salvo a cada palavra (RF-01.6). Se quem descreve sai da sessão, a vez recomeça com o próximo do time; se sai durante a conferência, a vez continua valendo. As outras entradas e saídas seguem o RF-01.7.
 
+### PRO-06 — Modo online
+Com a [sala online](../funcionalidades/modo-online.md) aberta, as regras são as mesmas e a partida continua conduzida no celular do host. Quando a vez é de quem está com o próprio aparelho, o celular do host mostra ao dono dele só o que o papel dele na vez permite.
+
+- PRO-06.1 **Quem descreve** vê a palavra e as proibidas no próprio aparelho. Nele toca em "Começar", "Acertou", "Pular", "Pausar" e "Continuar". "Falou proibida" não aparece no aparelho dela. A vez que corre no celular do host, inclusive a do próprio host, usa a tela do PRO-03, com todos os botões.
+- PRO-06.2 **Os outros times** veem a palavra e as proibidas para conferir, com o botão **"Falou proibida"** (PRO-03.4). Só o primeiro toque em cada palavra vale. Se ninguém dos outros times tem aparelho, a correção fica para a conferência.
+- PRO-06.3 **Os colegas de quem descreve** veem só o tempo, os acertos da vez e o placar. O aparelho deles nunca recebe a palavra durante a vez (RF-14.8). O mesmo vale para o host que não está em nenhum time.
+- PRO-06.4 **A conferência fica no host** (PRO-04). Os aparelhos acompanham a lista e os pontos, sem corrigir. No fim, todos veem o resultado e a colocação final enquanto o host está nessa tela. O aviso de tempo esgotado toca no aparelho de quem descreve e no do host.
+- PRO-06.5 **Host ausente:** o toque numa palavra feito sem o host fica guardado e vale quando ele volta (RF-14.9). "Começar", "Pausar" e "Continuar" só valem com o host presente.
+- PRO-06.6 **Sem aparelho ou desconectado:** a vez de quem não tem aparelho segue no celular do host, com "Passe o celular" (RF-14.5). Se quem descreve cai no meio da vez, ela pausa e continua no celular do host. O host também pode trazer a vez com **"Jogar neste celular"**, pausar e continuar. Se o host minimiza o app ou sai da tela, a vez pausa para todos.
+- PRO-06.7 **Palavras escritas pelo grupo:** todos escrevem ao mesmo tempo, cada um no próprio aparelho, com as regras do PRO-01.7. O host escreve no dele, que depois passa por quem não tem aparelho e então mostra quantos já escreveram e quem falta. Se alguém caiu, **"Escrever neste celular"** passa este celular por todos os que faltam. A nova rodada de palavras (PRO-01.8) funciona do mesmo jeito.
+- PRO-06.8 **Um jogo online por vez** (FRA-01.4): com o Impostor, Adivinhe a frase, Meu top 5 ou Quem sou eu? em andamento, a Palavra proibida segue só no celular do host. Com ela em andamento, a Campainha online não abre (RF-19.5).
+
 ## Fluxo de telas
 
 ```
@@ -58,6 +70,7 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
    └─ "Começar Palavra proibida" ──► "Passe o celular" ──► deslizar ──► [Vez] "Acertou" / "Pular" / "Falou proibida"
         ──► tempo esgotado ──► [Conferir] ──► "Confirmar e passar a vez" ──► "Passe o celular"
         ──► acabaram as palavras do grupo ──► "Nova rodada de palavras" ──► "Passe o celular"
+        ──► sala online: a vez abre no aparelho de quem descreve ──► "Começar" ──► [Vez] ("Jogar neste celular" traz para o host)
         ──► última vez ──► [Colocação final] ──► "Jogar de novo" / "Voltar ao menu"
 ```
 
@@ -70,3 +83,4 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 ## Itens em aberto
 
 1. Começar pela Nova partida e por preset, como o Impostor e a Fodinha.
+2. Confirmar com o Yuiti as escolhas do modo online (PRO-06): quem descreve no próprio aparelho não tem "Falou proibida", mas a vez no celular do host tem; vale o primeiro toque em cada palavra, sem confirmação dos outros times; a conferência é só do host; se quem descreve cai, a vez pausa e segue no celular do host; e o jogo cede a sala aos outros jogos online.

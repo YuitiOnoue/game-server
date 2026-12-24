@@ -46,9 +46,27 @@ export function momentoDaTela(tela: TelaConvidado | null): string | null {
       return tela.fase.tipo === 'escrever' && tela.fase.alvo
         ? [tela.tela, tela.fase.passo, tela.fase.alvo.id].join(':')
         : null;
+    case 'palavra-proibida': {
+      // Na pausa a palavra é a mesma: o toque guardado antes dela ainda vale (PRO-06.5).
+      if (tela.fase.tipo !== 'vez' || tela.papel === 'adivinha') return null;
+      return [tela.tela, tela.partida, tela.vez, tela.fase.indice].join(':');
+    }
+    case 'palavra-proibida-escrever':
+      return tela.enviadas || tela.momento === undefined
+        ? null
+        : [tela.tela, tela.momento, tela.tentativa].join(':');
     default:
       return null;
   }
+}
+
+/** A tela mostra agora uma jogada que pode esperar o host? */
+export function podeJogarSemHost(tela: TelaConvidado): boolean {
+  // Com a vez parada, a palavra e os botões somem.
+  if (tela.tela === 'palavra-proibida' && !(tela.fase.tipo === 'vez' && tela.fase.correndo)) {
+    return false;
+  }
+  return momentoDaTela(tela) !== null;
 }
 
 /** Telas de um jogo com ações no aparelho: continuam abertas enquanto o host está fora. */
@@ -57,6 +75,7 @@ export function continuaSemHost(tela: TelaConvidado): boolean {
     (tela.tela.startsWith('impostor-') && tela.tela !== 'impostor-placar') ||
     tela.tela.startsWith('adivinhe-a-frase') ||
     tela.tela === 'meu-top-5' ||
+    tela.tela.startsWith('palavra-proibida') ||
     tela.tela === 'quem-sou-eu'
   );
 }
