@@ -27,6 +27,7 @@ import {
   type Top5Bonus,
   type Top5Recipient,
 } from '@/domain/meu-top-5';
+import { gameSummary } from '@/domain/game-guides';
 import { inRoom } from '@/domain/online/one-device';
 import { useSessionRoom } from '@/hooks/use-session-room';
 import { useTheme } from '@/hooks/use-theme';
@@ -88,10 +89,7 @@ export function Top5Setup({
 
   return (
     <>
-      <ThemedText>
-        Cada um escreve 5 itens sobre o tema e recebe os de outro jogador. Na sua vez, ponha os
-        itens em ordem, em segredo. Os outros tentam adivinhar.
-      </ThemedText>
+      <ThemedText>{gameSummary('meu-top-5')}</ThemedText>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         <FieldLabel>Tema</FieldLabel>
         <TextField

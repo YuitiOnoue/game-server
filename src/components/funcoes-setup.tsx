@@ -23,6 +23,7 @@ import {
 } from '@/db/secret-roles-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import { gameSummary } from '@/domain/game-guides';
 import {
   cleanRolesConfig,
   EMPTY_ROLES_CONFIG,
@@ -93,9 +94,8 @@ export function RolesSetup({
 
   return (
     <>
-      <ThemedText>
-        Diga quantos jogadores recebem cada função. O app sorteia, e cada um vê só a sua.
-      </ThemedText>
+      <ThemedText>{gameSummary('funcoes-secretas', oneDevice)}</ThemedText>
+      <ThemedText>Diga quantos jogadores recebem cada função.</ThemedText>
 
       {lists.length > 0 && (
         <SegmentedControl<number>

@@ -17,6 +17,7 @@ import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { lastStopConfig, startStop } from '@/db/stop-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import { gameSummary } from '@/domain/game-guides';
 import { joinNames } from '@/domain/match';
 import {
   addStopCategory,
@@ -112,11 +113,7 @@ export function StopSetup({
 
   return (
     <>
-      <ThemedText>
-        {oneDevice
-          ? 'O app sorteia uma letra e cada um escreve no papel uma palavra por categoria. Quem termina primeiro grita Stop!'
-          : 'O app sorteia uma letra e cada um escreve no próprio celular uma palavra por categoria. Quem termina primeiro toca em Stop!'}
-      </ThemedText>
+      <ThemedText>{gameSummary('stop', oneDevice)}</ThemedText>
       {!enough && <Notice text={`O Stop precisa de pelo menos ${MIN_STOP_PLAYERS} jogadores.`} />}
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>

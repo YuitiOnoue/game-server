@@ -59,9 +59,16 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - **Offline com a sala aberta:** o Impostor, o Quem sou eu?, o Stop, a Palavra proibida e as Funções secretas ficam só no celular do host: ninguém recebe nada no próprio aparelho, e a sala fica livre para um jogo online (FRA-01.4) ou para a Campainha online. A Partida livre e os presets de placar continuam compartilhando a vez, o cronômetro e o placar (RF-14.12).
   - **Online** só começa com a sala aberta, conectada e com pelo menos um convidado conectado; sem isso, o jogo não cai no passa e repassa, e a tela leva à sala. Quem não tem aparelho joga pelo celular do host (RF-14.5). Se a sala fechar no meio, a partida que já começou pode terminar no celular do host.
   - "Jogar de novo" e "Distribuir de novo" mantêm o modo, com a mesma exigência na online.
+- RF-14.17 **Jogo escolhido e "Como se joga":** com a Partida online aberta no host (RF-10.14), quem está na espera vê **"Próximo jogo"**, o nome do jogo marcado e um resumo de como se joga. O jogo que já vem marcado ao abrir a tela conta (RF-10.15).
+  - **Muda junto:** se o host marca outro jogo, a espera troca. Se ele sai da Partida online sem começar, ela volta ao texto do RF-14.14. Quem entra ou recarrega depois da escolha também vê o jogo. Abrir a Sala online por cima da Partida online não desfaz a escolha.
+  - **Partida em andamento vale mais:** com um jogo na tela ou o aviso de partida em andamento (RF-14.14), a escolha não aparece. Se a tela do host só oferece continuar uma partida, também não.
+  - **Só o jogo:** as configurações, como a categoria e o número de impostores, não vão para os aparelhos (RF-14.8). Um preset do Impostor, inclusive o Local secreto, aparece como "Impostor", porque o nome do preset pode dar pistas.
+  - **Com o jogo começado**, o nome dele fica no topo, à esquerda, e o resumo fica recolhido em **"Como se joga"**, que abre e fecha com um toque. Partida livre, presets de placar, Campainha online e Palavras não têm resumo.
+  - O texto é o mesmo que o host lê ao escolher o jogo na Partida online.
 
 ## Regras confirmadas
 
+- 2026-12-24 (Yuiti, #320). O convidado vê o jogo que o host marcou na Partida online antes de ele começar, inclusive o que já vem marcado ao abrir a tela, com um resumo que fica recolhido durante o jogo (RF-14.17).
 - 2026-12-24 (Yuiti). Nas salas online, o aviso da vez chama a pessoa pelo nome: "Sua vez, <nome>!", em todos os jogos (RF-14.14).
 - 2026-12-24 (Yuiti). O nome do convidado é só um indicador pequeno, no canto superior direito da página, e não no cabeçalho (RF-14.14).
 - 2026-12-24 (Yuiti, #355). A espera do convidado diz o que está acontecendo no jogo (RF-14.14).

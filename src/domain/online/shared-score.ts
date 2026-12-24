@@ -1,3 +1,4 @@
+import type { GuidedGame } from '../game-guides';
 import { competitorLabel, matchTurn, turnLabel, type MatchState } from '../match';
 import { playerKey, teamKey, totals, type ScoreKey } from '../scoring';
 import type { PlayerId } from '../teams';
@@ -5,6 +6,7 @@ import type { CountdownState } from '../timer';
 import { DEFAULT_ORDER_VIEW, upcomingTurns, type TurnHolder } from '../turns';
 import { lerAndamento, type Andamento } from './espera';
 import { corDoLobby } from './impostor';
+import { lerJogoEscolhido } from './jogo-da-tela';
 
 export type PublicScore = { key: string; name: string; points: number };
 
@@ -33,6 +35,8 @@ export type SharedScoreView =
       cor?: number;
       /** Jogo em andamento enquanto a pessoa espera, como na tela `espera`. */
       andamento?: Andamento;
+      /** Jogo escolhido pelo host, como na tela `espera` (RF-14.17). */
+      jogo?: GuidedGame;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     };
@@ -127,6 +131,7 @@ export function readSharedScore(d: Record<string, unknown>): SharedScoreView | n
       ...(typeof d.nome === 'string' ? { nome: d.nome } : {}),
       ...corDoLobby(d.cor),
       ...lerAndamento(d.andamento),
+      ...lerJogoEscolhido(d.jogo),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   }
