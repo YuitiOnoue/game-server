@@ -1,5 +1,6 @@
 import type { ImpostorGame } from './impostor';
 import type { MatchState } from './match';
+import type { Top5Phase } from './meu-top-5';
 import {
   mapCounterEntries,
   mapDiceSelection,
@@ -55,6 +56,31 @@ describe('ids da sessão no aparelho do novo host (RF-14.15)', () => {
     expect(turns).toMatchObject({ order: [1, 0], eliminated: [0], members: [[101], [102]] });
     expect(score.competitors).toEqual(['t:0', 't:1']);
     expect(teams).toEqual([[101], [102]]);
+  });
+
+  it.each<[Top5Phase, Top5Phase]>([
+    [
+      { kind: 'writing', lists: { 1: ['a'], 2: ['b'] } },
+      { kind: 'writing', lists: { 101: ['a'], 102: ['b'] } },
+    ],
+    [
+      { kind: 'guessing', ranking: [1, 0], guesses: { 2: [0, 1] }, endsAt: 9 },
+      { kind: 'guessing', ranking: [1, 0], guesses: { 102: [0, 1] }, endsAt: 9 },
+    ],
+    [
+      { kind: 'reveal', ranking: [1, 0], guesses: { 2: [0, 1] }, points: { 1: 3, 2: 4 } },
+      { kind: 'reveal', ranking: [1, 0], guesses: { 102: [0, 1] }, points: { 101: 3, 102: 4 } },
+    ],
+    [{ kind: 'skipped' }, { kind: 'skipped' }],
+  ])('troca os jogadores do Meu top 5 (%j)', (phase, expected) => {
+    const config = { theme: 'Comidas', seconds: 60, bonus: 'each' } as const;
+    const top5 = { config, deals: [{ playerId: 1, authorId: 2, items: ['a'] }], turn: 0, phase };
+    expect(mapMatchPlayers({ ...match('player'), top5 }, to).top5).toEqual({
+      config,
+      deals: [{ playerId: 101, authorId: 102, items: ['a'] }],
+      turn: 0,
+      phase: expected,
+    });
   });
 
   it('troca os papéis, votos e palpites do Impostor', () => {

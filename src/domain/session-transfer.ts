@@ -8,6 +8,7 @@ import type { CounterEntry } from './counters';
 import type { DiceSelection, RollGroup } from './dice';
 import type { ImpostorConfig, ImpostorGame } from './impostor';
 import type { MatchState } from './match';
+import type { Top5Game, Top5Phase } from './meu-top-5';
 import { playerKey, type ScoreKey } from './scoring';
 import type { TeamConstraints } from './teams';
 import type { WheelSource } from './wheel';
@@ -23,6 +24,35 @@ function mapKeys<V>(record: Record<number, V>, to: MapId): Record<number, V> {
 /** "p:<id>" muda de id; "t:<índice>" fica como está. */
 function mapScoreKey(key: ScoreKey, to: MapId): ScoreKey {
   return key.startsWith('p:') ? playerKey(to(Number(key.slice(2)))) : key;
+}
+
+function mapTop5Phase(phase: Top5Phase, to: MapId): Top5Phase {
+  switch (phase.kind) {
+    case 'writing':
+      return { ...phase, lists: mapKeys(phase.lists, to) };
+    case 'guessing':
+      return { ...phase, guesses: mapKeys(phase.guesses, to) };
+    case 'reveal':
+      return {
+        ...phase,
+        guesses: mapKeys(phase.guesses, to),
+        points: mapKeys(phase.points, to),
+      };
+    case 'skipped':
+      return phase;
+  }
+}
+
+function mapTop5(game: Top5Game, to: MapId): Top5Game {
+  return {
+    ...game,
+    deals: game.deals.map((deal) => ({
+      ...deal,
+      playerId: to(deal.playerId),
+      authorId: to(deal.authorId),
+    })),
+    phase: mapTop5Phase(game.phase, to),
+  };
 }
 
 type MatchCore = NonNullable<MatchState['undo']>['previous'];
@@ -51,6 +81,7 @@ function mapMatchCore<T extends MatchCore>(state: T, to: MapId): T {
     dismissedVictory: state.dismissedVictory && state.dismissedVictory.map(key),
     ...(state.departed && { departed: mapKeys(state.departed, to) }),
     ...(state.teams && { teams: state.teams.map((team) => team.map(to)) }),
+    ...(state.top5 && { top5: mapTop5(state.top5, to) }),
     ...(state.stop?.round && {
       stop: {
         ...state.stop,
