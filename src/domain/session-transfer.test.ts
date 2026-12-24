@@ -28,7 +28,17 @@ function match(unit: 'player' | 'team'): MatchState {
     dismissedVictory: [by[1]],
     departed: { 3: 'Caio' },
     teams: [[1], [2]],
-    stop: { config: {}, used: [], round: { letter: 'A', marks: [{ 1: 10, 2: 0 }] } },
+    stop: {
+      config: {},
+      used: [],
+      round: {
+        letter: 'A',
+        marks: [{ 1: 10, 2: 0 }],
+        answers: { 1: ['Ana'] },
+        pending: [2],
+        stoppedBy: 1,
+      },
+    },
   };
   return { ...core, undo: { action: 'finish', previous: core } } as unknown as MatchState;
 }
@@ -47,7 +57,13 @@ describe('ids da sessão no aparelho do novo host (RF-14.15)', () => {
       expect(state.result!.winners).toEqual(['p:101']);
       expect(state.dismissedVictory).toEqual(['p:102']);
       expect(state.departed).toEqual({ 103: 'Caio' });
-      expect(state.stop!.round!.marks).toEqual([{ 101: 10, 102: 0 }]);
+      expect(state.stop!.round).toEqual({
+        letter: 'A',
+        marks: [{ 101: 10, 102: 0 }],
+        answers: { 101: ['Ana'] },
+        pending: [102],
+        stoppedBy: 101,
+      });
     }
   });
 

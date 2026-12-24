@@ -74,6 +74,14 @@ export default function CampainhaOnlineScreen() {
     [matches],
     sessionId,
   );
+  const stop = useDbQuery(
+    () =>
+      activeMatchesQuery(db, sessionId)
+        .all()
+        .some((row) => inRoom(row.state.stop)),
+    [matches],
+    sessionId,
+  );
   const funcoes = useDbQuery(
     () => {
       const state = roleGameQuery(db, sessionId).get()?.state;
@@ -92,9 +100,11 @@ export default function CampainhaOnlineScreen() {
           ? 'Meu top 5'
           : proibida
             ? 'Palavra proibida'
-            : funcoes
-              ? 'Funções secretas'
-              : null;
+            : stop
+              ? 'Stop'
+              : funcoes
+                ? 'Funções secretas'
+                : null;
 
   const { tela, apertar, zerar } = useCampainhaOnline(
     sessionId,

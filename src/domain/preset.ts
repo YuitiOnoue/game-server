@@ -112,6 +112,7 @@ export type MatchMode = 'offline' | 'online';
 const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([
   IMPOSTOR,
   QUEM_SOU_EU,
+  STOP,
   FORBIDDEN_WORD,
   SECRET_ROLES,
 ]);

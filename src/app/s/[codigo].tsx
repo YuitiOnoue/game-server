@@ -30,6 +30,7 @@ import { Top5Turn } from '@/components/online/top5-turn';
 import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
 import { ProibidaEscrever, ProibidaTurn } from '@/components/online/proibida-turn';
 import { QseConvidado } from '@/components/online/qse-convidado';
+import { StopConvidado } from '@/components/online/stop-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -41,6 +42,7 @@ import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
 import { continuaSemHost, podeJogarSemHost } from '@/domain/online/jogada';
 import { mensagemPalavras, mensagemProibida } from '@/domain/online/palavra-proibida';
+import { mensagemStop } from '@/domain/online/stop';
 import { mensagemEscritas, mensagemProxima } from '@/domain/online/palavras';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
@@ -301,6 +303,19 @@ function Tela({
         key={momento}
         tela={tela}
         enviar={(palavras) => sala.jogar({ ...mensagemPalavras(palavras), momento })}
+      />
+    );
+  }
+  if (tela.tela === 'stop') {
+    return (
+      <StopConvidado
+        key={tela.momento}
+        tela={tela}
+        enviar={(jogada, respostas) => {
+          const mensagem = mensagemStop(tela, jogada, respostas);
+          if (jogada === 'rascunho') sala.enviar(mensagem);
+          else sala.jogar(mensagem);
+        }}
       />
     );
   }

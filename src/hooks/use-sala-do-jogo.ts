@@ -40,16 +40,16 @@ export function useSalaComJogo(
     [qseGames],
     sessionId ?? '',
   );
-  const proibida = useDbQuery(
+  const partida = useDbQuery(
     () =>
       sessionId !== null &&
       activeMatchesQuery(db, sessionId)
         .all()
-        .some((row) => inRoom(row.state.proibida)),
+        .some((row) => inRoom(row.state.proibida) || inRoom(row.state.stop)),
     [matches],
     sessionId ?? '',
   );
-  return ocupada || quemSouEu || proibida;
+  return ocupada || quemSouEu || partida;
 }
 
 export type SalaDoJogo = {
