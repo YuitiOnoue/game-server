@@ -12,7 +12,7 @@ Reconhece a mesma pessoa em várias sessões, para não digitar os nomes de novo
   - **Trocar o nome** de um jogador na sessão liga ao perfil do nome novo. Se o perfil nasceu nessa sessão e não é usado em outra, a troca é uma correção: o perfil muda de nome junto, sem deixar o nome errado na lista. Um perfil renomeado na tela Perfis continua ligado, a não ser que o nome novo seja o de outro perfil.
   - Os jogadores que já estavam nas sessões, e os de uma cópia de segurança anterior aos perfis (RF-15.9), ganham o perfil pela mesma regra.
 - RF-18.3 **Adicionar com um toque:** "Nova sessão" e "Jogadores" mostram, abaixo do campo do nome, até 12 perfis que ainda não estão na lista, quem jogou em mais sessões primeiro. Digitar no campo filtra os perfis. Numa partida em andamento, valem o time e os pontos escolhidos na tela (RF-01.7).
-- RF-18.4 **Tela Perfis:** fica em "Listas do app", na aba Ferramentas (RF-01.13), e segue o template T6. Cada linha mostra o nome e em quantas sessões a pessoa jogou.
+- RF-18.4 **Tela Perfis:** abre pelo botão "Perfis" da aba Sessão, logo abaixo de "Jogadores" (RF-01.13), e segue o template T6. Cada linha mostra o nome e em quantas sessões a pessoa jogou.
 - RF-18.5 **Editar perfil** (template T3): muda o nome, que não se repete entre os perfis, ou exclui o perfil. As sessões e as partidas não mudam em nenhum dos dois casos. Excluir uma sessão arquivada também não apaga perfis.
 - RF-18.6 **Estatísticas por jogador:** partidas, vitórias e empates de cada perfil, somando todas as sessões salvas, abertas ou arquivadas. A lista de perfis mostra o total, e o perfil mostra também cada jogo, do mais jogado para o menos.
   - Contam as partidas de placar, o Impostor, a Fodinha e os resultados de jogo fora do app (RF-09.1). Adivinhe a frase não conta, porque não tem vencedor (RF-09.5). O nome do jogo é comparado como no ranking (RF-02.3.2).
@@ -22,9 +22,10 @@ Reconhece a mesma pessoa em várias sessões, para não digitar os nomes de novo
 
 ## Regras confirmadas
 
+- Os perfis abrem pela aba Sessão, e não pela aba Ferramentas (RF-18.4) *(decidido em 2026-12-23)*.
+
 Decisões da implementação (2026-12-23), a validar com o Yuiti:
 - O perfil nasce sozinho pelo nome, sem um cadastro à parte (RF-18.2).
-- Os perfis ficam em "Listas do app", junto de Presets e Dicionário (RF-18.4).
 - As estatísticas juntam todos os jogos, sem pontos nem porcentagem, e partida de uma pessoa só não conta (RF-18.6).
 
 ## Itens em aberto
