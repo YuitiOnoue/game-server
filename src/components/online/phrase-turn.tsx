@@ -39,10 +39,10 @@ export function PhraseTurn({
           {!(view.guessing && phase.kind === 'guessing') && (
             <ThemedText type="title">
               {view.guessing ? (
-                'Sua vez'
+                `Sua vez, ${view.nome}!`
               ) : (
                 <>
-                  Vez de <NomeConvidado inline nome={view.turnName} slot={view.turnColor} />
+                  Vez de <NomeConvidado nome={view.turnName} slot={view.turnColor} />
                 </>
               )}
             </ThemedText>
@@ -98,7 +98,7 @@ function PhrasePhaseView({
       return (
         <>
           {view.guessing ? (
-            <ThemedText type="subtitle">Sua vez! Ouça as dicas</ThemedText>
+            <ThemedText type="subtitle">Sua vez, {view.nome}! Ouça as dicas</ThemedText>
           ) : (
             <ThemedText type="subtitle">{phase.phrase}</ThemedText>
           )}
@@ -153,7 +153,7 @@ function WritePhrase({
   return (
     <>
       <ThemedText>
-        Escreva uma frase que tenha a cara de <NomeConvidado inline nome={name} slot={slot} />.
+        Escreva uma frase que tenha a cara de <NomeConvidado nome={name} slot={slot} />.
       </ThemedText>
       <TextField
         value={draft}

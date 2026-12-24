@@ -1,25 +1,22 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Notice } from '@/components/notice';
 import { TimerConvidado } from '@/components/online/impostor-partida-convidado';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
-import {
-  PERSONAGEM_OCULTO,
-  QseOthersToggle,
-  QseRevealButton,
-  QseTurnCharacter,
-} from '@/components/qse-reveal-button';
+import { QseHoldRow } from '@/components/qse-reveal-button';
 import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
+import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import {
+  mensagemPassarQse,
   mensagemQse,
+  type MensagemPassarQse,
   type MensagemQse,
   type NaRoda,
   type TelaQse,
@@ -33,7 +30,7 @@ type Fase<T extends TelaQse['fase']['tipo']> = Extract<TelaQse['fase'], { tipo: 
 
 /** "Quem sou eu?" no aparelho do convidado (QSE-07): escreve um personagem e acompanha. */
 export function QseConvidado({
-  tela: { nome, cor, fase },
+  tela: { nome, fase },
   enviar,
 }: {
   tela: TelaQse;
@@ -41,18 +38,38 @@ export function QseConvidado({
 }) {
   return (
     <>
-      <NomeConvidado nome={nome} slot={cor} />
       {fase.tipo === 'escrever' && fase.alvo && (
         <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
       )}
       {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
       {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
       {fase.tipo === 'jogo' && (
-        // Ao começar o jogo, a lista aberta da espera fecha e ninguém continua segurando (QSE-07.8).
-        <Jogo key={fase.vez === null ? 'espera' : 'jogo'} fase={fase} />
+        // Ao começar o jogo, ninguém continua segurando (QSE-07.6).
+        <Jogo key={fase.vez === null ? 'espera' : 'jogo'} nome={nome} fase={fase} />
       )}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
+  );
+}
+
+/** QSE-07.11: na própria vez, o convidado que não sabe o que perguntar passa a vez. */
+export function QseRodape({
+  tela: { fase },
+  enviar,
+}: {
+  tela: TelaQse;
+  enviar: (mensagem: MensagemPassarQse) => void;
+}) {
+  const jogada = fase.tipo === 'jogo' ? fase.jogada : undefined;
+  if (jogada === undefined) return null;
+  return (
+    <ScreenFooter>
+      <PrimaryButton
+        label="Passar a vez"
+        icon="arrow-right-circle-outline"
+        onPress={() => enviar(mensagemPassarQse(jogada))}
+      />
+    </ScreenFooter>
   );
 }
 
@@ -111,7 +128,7 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        Quem <NomeConvidado inline nome={alvo.name} slot={alvo.cor} /> vai ser?
+        Quem <NomeConvidado nome={alvo.name} slot={alvo.cor} /> vai ser?
       </ThemedText>
       <TextField
         accessibilityLabel={qseFieldLabel(alvo.name)}
@@ -136,14 +153,11 @@ function Escrever({
   );
 }
 
-function Jogo({ fase }: { fase: Fase<'jogo'> }) {
+function Jogo({ nome, fase }: { nome: string; fase: Fase<'jogo'> }) {
   const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada, timer } = fase;
-  const [abertos, setAbertos] = useState(vez === null);
-  const [mostrando, setMostrando] = useState(false);
-  const daVez = naRoda.find(({ jogador }) => jogador.id === vez?.id)?.personagem ?? null;
-  const outros = naRoda.filter(({ jogador }) => jogador.id !== vez?.id);
+  const colorAt = usePlayerPalette();
   // O próprio personagem é o único que vem vazio (RF-14.8).
-  const souProximo = outros.some((r) => r.personagem === null && r.jogador.id === proximo?.id);
+  const souProximo = naRoda.some((r) => r.personagem === null && r.jogador.id === proximo?.id);
   return (
     <>
       {vez === null ? (
@@ -164,10 +178,10 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
             )}
             <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
               {minhaVez ? (
-                'Sua vez!'
+                `Sua vez, ${nome}!`
               ) : (
                 <>
-                  Vez de <NomeConvidado inline nome={vez.name} slot={vez.cor} />
+                  Vez de <NomeConvidado nome={vez.name} slot={vez.cor} />
                 </>
               )}
             </ThemedText>
@@ -177,54 +191,48 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
                   'Você é o próximo'
                 ) : (
                   <>
-                    Próximo: <NomeConvidado inline nome={proximo.name} slot={proximo.cor} />
+                    Próximo: <NomeConvidado nome={proximo.name} slot={proximo.cor} />
                   </>
                 )}
               </ThemedText>
             )}
           </View>
           {timer && <TimerConvidado timer={timer} />}
-          {daVez !== null && <QseTurnCharacter key={vez.id} name={vez.name} character={daVez} />}
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
-            {minhaVez
-              ? 'Faça uma pergunta de sim ou não para descobrir quem você é.'
-              : 'Responda às perguntas com sim ou não.'}
-          </ThemedText>
+          {minhaVez && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+              Faça uma pergunta de sim ou não para descobrir quem você é.
+            </ThemedText>
+          )}
         </>
       )}
-      {outros.length > 0 && <QseOthersToggle open={abertos} onChange={setAbertos} />}
-      {abertos && outros.length > 0 && (
-        <>
-          {outros.map(({ jogador, personagem }) => (
-            <Linha
+      <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+        Segure um nome para ver o personagem.
+      </ThemedText>
+      <View style={styles.lista}>
+        {acertaram.map((r) => (
+          <Linha key={r.jogador.id} {...r} cartao />
+        ))}
+        {naRoda.map(({ jogador, personagem }) =>
+          personagem === null ? (
+            <Linha key={jogador.id} jogador={jogador} personagem={null} cartao />
+          ) : (
+            <QseHoldRow
               key={jogador.id}
-              jogador={jogador}
-              personagem={personagem}
-              oculto={personagem !== null && !mostrando}
+              name={jogador.name}
+              color={jogador.cor === undefined ? undefined : colorAt(jogador.cor)}
+              character={personagem}
+              onTurn={jogador.id === vez?.id}
             />
-          ))}
-          <QseRevealButton visible={mostrando} onChange={setMostrando} />
-        </>
-      )}
-      {acertaram.length > 0 && (
-        <>
-          <ThemedText type="smallBold">Já acertaram</ThemedText>
-          {acertaram.map((r) => (
-            <Linha key={r.jogador.id} {...r} />
-          ))}
-        </>
-      )}
+          ),
+        )}
+      </View>
     </>
   );
 }
 
 function Fim({ fase: { colocacao } }: { fase: Fase<'fim'> }) {
-  const perdeu = colocacao.find((r) => r.perdeu);
   return (
     <>
-      {perdeu && (
-        <Notice tone="success" text={`${perdeu.jogador.name} perdeu! Era ${perdeu.personagem}.`} />
-      )}
       <ThemedText type="smallBold">Colocação final</ThemedText>
       {colocacao.map((r) => (
         <Linha key={r.jogador.id} {...r} />
@@ -237,7 +245,7 @@ function Linha({
   posicao,
   jogador,
   personagem,
-  oculto = false,
+  cartao = false,
   perdeu = false,
   rodada,
   segundos,
@@ -247,26 +255,34 @@ function Linha({
   jogador: JogadorLobby;
   /** `null`: o do próprio dono do aparelho. */
   personagem: string | null;
-  /** QSE-07.6: o de outro jogador, enquanto ninguém segura o botão. */
-  oculto?: boolean;
+  /** QSE-07.12: na lista do jogo, quem acertou fica em verde e o dono do aparelho, em cinza. */
+  cartao?: boolean;
   perdeu?: boolean;
   rodada?: number;
   segundos?: number;
 }) {
-  const detalhe = posicao === null ? 'Não acertou' : qseGuessDetail(rodada, segundos);
+  const acerto = posicao === null ? 'Não acertou' : qseGuessDetail(rodada, segundos);
+  const detalhe = !cartao
+    ? acerto
+    : posicao == null
+      ? 'Você'
+      : ['Acertou', acerto].filter(Boolean).join(' · ');
   const theme = useTheme();
   const colorAt = usePlayerPalette();
   return (
     <View
-      style={[styles.linha, { borderBottomColor: theme.border }]}
+      style={
+        cartao
+          ? [
+              styles.cartao,
+              { backgroundColor: posicao == null ? theme.backgroundElement : theme.successSoft },
+            ]
+          : [styles.linha, { borderBottomColor: theme.border }]
+      }
       accessibilityLabel={
         posicao === undefined
-          ? `${jogador.name}: ${oculto ? 'personagem oculto' : (personagem ?? 'escondido')}`
-          : [
-              `${posicao === null ? '' : `${ordinal(posicao)} `}${jogador.name}`,
-              personagem,
-              detalhe,
-            ]
+          ? `${jogador.name}: ${personagem ?? 'escondido'}`
+          : [`${posicao === null ? '' : `${ordinal(posicao)} `}${jogador.name}`, personagem, acerto]
               .filter(Boolean)
               .join(', ')
       }>
@@ -282,9 +298,9 @@ function Linha({
       </View>
       <ThemedText
         type="smallBold"
-        themeColor={personagem === null || oculto ? 'textSecondary' : perdeu ? 'danger' : undefined}
+        themeColor={personagem === null ? 'textSecondary' : perdeu ? 'danger' : undefined}
         style={styles.personagem}>
-        {oculto ? PERSONAGEM_OCULTO : (personagem ?? '???')}
+        {personagem ?? '???'}
       </ThemedText>
     </View>
   );
@@ -293,12 +309,22 @@ function Linha({
 const styles = StyleSheet.create({
   centro: { textAlign: 'center' },
   vez: { gap: Spacing.one },
+  lista: { gap: Spacing.two },
   linha: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     paddingVertical: Spacing.two,
     borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  cartao: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    minHeight: 56,
+    borderRadius: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
   },
   nome: { flexShrink: 1 },
   personagem: { flex: 1, textAlign: 'right' },

@@ -43,6 +43,11 @@ export function momentoDaTela(tela: TelaConvidado | null): string | null {
       return joga ? [tela.tela, tela.matchId, tela.turn, kind].join(':') : null;
     }
     case 'quem-sou-eu':
+      if (tela.fase.tipo === 'jogo') {
+        return tela.fase.jogada === undefined
+          ? null
+          : [tela.tela, 'vez', tela.fase.jogada].join(':');
+      }
       return tela.fase.tipo === 'escrever' && tela.fase.alvo
         ? [tela.tela, tela.fase.passo, tela.fase.alvo.id].join(':')
         : null;

@@ -9,12 +9,12 @@ import { Notice } from '@/components/notice';
 import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ConviteHost } from '@/components/online/convite-host';
+import { DonoDoAparelho } from '@/components/online/nome-convidado';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { ImpostorPlacar } from '@/components/online/impostor-placar';
 import { TextField } from '@/components/text-field';
 import { MAX_PLAYER_NAME_LENGTH } from '@/domain/session';
 import { PrimaryButton } from '@/components/primary-button';
-import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
@@ -29,7 +29,7 @@ import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
 import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
 import { ProibidaEscrever, ProibidaTurn } from '@/components/online/proibida-turn';
-import { QseConvidado } from '@/components/online/qse-convidado';
+import { QseConvidado, QseRodape } from '@/components/online/qse-convidado';
 import { StopConvidado } from '@/components/online/stop-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -37,7 +37,7 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
 import { textosDaEspera, type Andamento } from '@/domain/online/espera';
-import type { TelaConvidado } from '@/domain/online/lobby';
+import type { DonoDaTela, TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
 import { continuaSemHost, podeJogarSemHost } from '@/domain/online/jogada';
@@ -129,6 +129,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const jogo = 'tela' in estado && estado.tela && continuaSemHost(estado.tela) ? estado.tela : null;
   const tela = estado.fase === 'tela' ? estado.tela : jogo;
   const aviso = textoDoAviso(estado, jogo);
+  const dono = 'dono' in estado ? estado.dono : null;
 
   return (
     <ThemedView style={styles.container}>
@@ -170,6 +171,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         </View>
       )}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {dono && <DonoDoAparelho nome={dono.nome} slot={dono.cor} />}
         {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
         {estado.fase === 'sem-conexao' && !jogo && (
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
@@ -178,16 +180,13 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
         {estado.fase === 'aguardando-host' && !jogo && (
-          <>
-            {(estado.tela?.tela === 'espera' || estado.tela?.tela === 'impostor-placar') &&
-              estado.tela.nome !== undefined && (
-                <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
-              )}
-            <Carregando texto="Aguardando o host" alerta />
-          </>
+          <Carregando texto="Aguardando o host" alerta />
         )}
-        {tela && <Tela tela={tela} sala={sala} codigo={codigo} alerta={alerta} />}
+        {tela && <Tela tela={tela} dono={dono} sala={sala} codigo={codigo} alerta={alerta} />}
       </ScrollView>
+      {tela?.tela === 'quem-sou-eu' && (
+        <QseRodape tela={tela} enviar={(dados) => sala.jogar(dados)} />
+      )}
       <ConfirmDialog
         visible={confirmarSaida}
         title="Sair da sala?"
@@ -244,11 +243,13 @@ function useEntrarComo(nome: string | undefined, estado: EstadoConvidado, sala: 
 
 function Tela({
   tela,
+  dono,
   sala,
   codigo,
   alerta,
 }: {
   tela: TelaConvidado;
+  dono: DonoDaTela | null;
   sala: SalaConvidado;
   codigo: string;
   alerta: TimerAlert;
@@ -344,11 +345,12 @@ function Tela({
       />
     );
   }
-  if (tela.tela === 'partida-compartilhada') return <SharedScore view={tela} />;
+  if (tela.tela === 'partida-compartilhada') {
+    return <SharedScore view={tela} nome={dono?.nome} />;
+  }
   if (tela.tela === 'impostor-placar') {
     return (
       <>
-        {tela.nome !== undefined && <Nome nome={tela.nome} slot={tela.cor} />}
         <Espera andamento={tela.andamento} />
         {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
@@ -366,7 +368,6 @@ function Tela({
   }
   return (
     <>
-      <Nome nome={tela.nome} slot={tela.cor} />
       <Espera andamento={tela.andamento} />
       {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
     </>
@@ -479,19 +480,6 @@ function NomeNovo({
         Nome novo: se a partida já começou, você joga a partir da próxima.
       </ThemedText>
     </>
-  );
-}
-
-function Nome({ nome, slot }: { nome: string; slot?: number }) {
-  const colorAt = usePlayerPalette();
-  return (
-    <ThemedText
-      type="title"
-      style={styles.center}
-      accessibilityRole="header"
-      accessibilityLabel={nome}>
-      <InlinePlayerName name={nome} color={slot === undefined ? undefined : colorAt(slot)} />
-    </ThemedText>
   );
 }
 

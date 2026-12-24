@@ -265,7 +265,8 @@ describe('reconexão do host (RF-14.9)', () => {
       sala.definirJogo(1, { leitura: 'vez', telaDe: () => vez }, 'palavras-espera');
       expect(paraAna().at(-1)).toMatchObject({ tela: 'palavras-espera' });
       sala.definirJogo(1, { leitura: 'partida', telaDe: () => partida });
-      expect(paraAna().at(-1)).toMatchObject({ tela: 'partida-compartilhada' });
+      // RF-14.14: o dono do aparelho vai junto de toda tela, até das que não têm nome.
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'partida-compartilhada', nome: 'Ana' });
     });
 
     it('convida, manda a sessão só depois do aceite e vira convidado quando o outro assume', async () => {

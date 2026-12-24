@@ -161,7 +161,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
     ['Bruno', bruno],
     ['Carla', carla],
   ] as const) {
-    await expect(pagina.getByText(`${nome}, em quem você vota?`)).toBeVisible();
+    await expect(pagina.getByText('Em quem você vota?')).toBeVisible();
     await expect(pagina.getByRole('radio', { name: nome, exact: true })).toHaveCount(0);
     await pagina.getByRole('radio', { name: alvo(nome), exact: true }).click();
     await pagina.getByRole('button', { name: 'Confirmar voto' }).click();
@@ -239,7 +239,7 @@ test('o mestre conectado escreve a palavra no próprio aparelho (IMP-10.3)', asy
 
   await expect(visibleText(page, 'O mestre escreve a palavra no próprio celular')).toBeVisible();
   await expect(carla.getByText('Aguardando o host')).toBeVisible();
-  await expect(bruno.getByText('Bruno, a palavra secreta')).toBeVisible();
+  await expect(bruno.getByText('A palavra secreta')).toBeVisible();
   // O host confere a palavra: sem a dica obrigatória, o aparelho mostra o erro.
   await escreverNoAparelho(bruno, 'Praia', '', 'Confirmar');
   await expect(bruno.getByText('Escreva a dica para o impostor.')).toBeVisible();
@@ -280,7 +280,7 @@ test('sair durante a escrita devolve a vez do mestre ao aparelho do host (IMP-10
   await page.getByRole('radio', { name: 'Bruno' }).click();
   await button(page, 'Começar Impostor').click();
 
-  await expect(bruno.getByText('Bruno, a palavra secreta')).toBeVisible();
+  await expect(bruno.getByText('A palavra secreta')).toBeVisible();
   await expect(visibleText(page, 'O mestre escreve a palavra no próprio celular')).toBeVisible();
   await button(bruno, 'Sair da sala').click();
   await button(bruno, 'Sair').click();

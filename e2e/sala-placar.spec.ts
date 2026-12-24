@@ -45,10 +45,10 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
   await expect(guest.getByLabel('Pontos de Ana: 1', { exact: true })).toBeVisible();
 
   await button(page, 'Passar a vez').click();
-  await expect(guest.getByText('Sua vez!', { exact: true })).toBeVisible();
+  await expect(guest.getByText('Sua vez, Bia!', { exact: true })).toBeVisible();
   await expect(guest.getByText('Próximo: Ana', { exact: true })).toBeVisible();
   await guest.reload();
-  await expect(guest.getByText('Sua vez!', { exact: true })).toBeVisible();
+  await expect(guest.getByText('Sua vez, Bia!', { exact: true })).toBeVisible();
   await expect(guest.getByLabel('Pontos de Ana: 1', { exact: true })).toBeVisible();
   await expect(button(guest, 'Passar a vez')).toHaveCount(0);
   // RF-14.5: com todos conectados, o host não passa o celular.
@@ -64,7 +64,7 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
   await back.goto(link);
   await expect(back.getByText('Vez de Ana', { exact: true })).toBeVisible();
   await button(page, 'Passar a vez').click();
-  await expect(back.getByText('Sua vez!', { exact: true })).toBeVisible();
+  await expect(back.getByText('Sua vez, Bia!', { exact: true })).toBeVisible();
   await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
 
   // RF-14.14: com o host no menu, a espera diz que a partida continua.
@@ -73,7 +73,7 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
     back.getByText('Tem uma partida em andamento. Ela volta quando o host abrir.'),
   ).toBeVisible();
   await button(page, 'Continuar partida').click();
-  await expect(back.getByText('Sua vez!', { exact: true })).toBeVisible();
+  await expect(back.getByText('Sua vez, Bia!', { exact: true })).toBeVisible();
 
   await button(page, 'Encerrar partida').click();
   await button(page, 'Encerrar').click();

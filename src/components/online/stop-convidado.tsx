@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Notice } from '@/components/notice';
-import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
@@ -56,7 +55,6 @@ export function StopConvidado({
   const rodada = `Rodada ${tela.rodada}${tela.rodadas === null ? '' : ` de ${tela.rodadas}`}`;
   return (
     <View style={styles.container}>
-      <NomeConvidado nome={tela.nome} slot={tela.cor} />
       {fase.tipo === 'escrever' && letra !== null && (
         <>
           <StopCampos

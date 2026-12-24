@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 
 import { GroupWordFields, useGroupWordDraft } from '@/components/group-word-entry';
 import { Notice } from '@/components/notice';
-import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { SecretCard } from '@/components/secret-card';
@@ -223,7 +222,7 @@ function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibi
   return (
     <>
       <ThemedText type="title" style={styles.center} accessibilityRole="header">
-        Sua vez de descrever
+        Sua vez de descrever, {tela.nome}!
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.center}>
         Seu time não pode ver esta tela. O tempo começa quando a palavra aparecer.
@@ -255,7 +254,8 @@ function Vez({
   return (
     <>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        {papel === 'descreve' ? 'Sua vez' : `Vez de ${tela.quem}`} · {hitsText(fase.acertos)}
+        {papel === 'descreve' ? `Sua vez, ${tela.nome}` : `Vez de ${tela.quem}`} ·{' '}
+        {hitsText(fase.acertos)}
       </ThemedText>
       {correndo ? (
         <Contagem
@@ -392,7 +392,6 @@ export function ProibidaEscrever({
   };
   return (
     <>
-      <NomeConvidado nome={tela.nome} slot={tela.cor} />
       {tela.enviadas ? (
         <ThemedText type="subtitle" style={styles.center} accessibilityLiveRegion="polite">
           Palavras enviadas. Aguarde o grupo.

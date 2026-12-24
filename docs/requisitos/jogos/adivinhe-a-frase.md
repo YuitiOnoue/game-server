@@ -20,7 +20,7 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 ## FRA-03 — Adivinhar
 
-- FRA-03.1 A frase aparece em todos os aparelhos, exceto no do jogador da vez. Ele recebe **Sua vez! Ouça as dicas**. O cronômetro conta para cima e aparece em todos os aparelhos.
+- FRA-03.1 A frase aparece em todos os aparelhos, exceto no do jogador da vez. Ele recebe **"Sua vez, <nome>! Ouça as dicas"**. O cronômetro conta para cima e aparece em todos os aparelhos.
 - FRA-03.2 Só o jogador da vez tem o botão **Desistir**. Os outros têm só o **Acertou**, e qualquer um deles pode tocar. Nos dois casos, o cronômetro para e a frase é revelada para todos. Se a resposta esperou o host voltar (RF-14.9), a espera não conta no tempo. Após cinco segundos de revelação, o jogo avança de vez ou chega ao fim da rodada.
 
 ## FRA-04 — Rodadas

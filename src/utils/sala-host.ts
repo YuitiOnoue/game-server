@@ -634,7 +634,7 @@ export class SalaHost {
     }
   }
 
-  /** O que o aparelho mostra agora, com as cores dos jogadores. */
+  /** O que o aparelho mostra agora, com as cores dos jogadores e o dono do aparelho (RF-14.14). */
   private telaDe(lobby: Lobby, aparelho: string): TelaConvidado {
     const jogador = lobby.ligacoes[aparelho];
     const tela =
@@ -646,8 +646,9 @@ export class SalaHost {
       ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela,
       jogador,
     );
-    if (!('nome' in pintada)) return pintada;
-    return { ...pintada, cor: corDoJogador(jogador) } as TelaConvidado;
+    const dono = this.jogadores.find((j) => j.id === jogador);
+    if (!dono) return pintada;
+    return { nome: dono.name, ...pintada, cor: dono.cor } as TelaConvidado;
   }
 
   private comAndamento(tela: TelaConvidado, jogador: number | undefined): TelaConvidado {

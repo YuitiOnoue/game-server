@@ -12,7 +12,6 @@ import {
   ResultadoConvidado,
   RodadaConvidado,
 } from '@/components/online/impostor-partida-convidado';
-import { NomeConvidado as Nome } from '@/components/online/nome-convidado';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -36,12 +35,7 @@ export function ImpostorConvidado({ tela, papel, enviar }: Props) {
     return <Escrever key={`${tela.nome}:${tela.momento}`} tela={tela} enviar={enviar} />;
   }
   if (tela.tela === 'impostor-escreveu') {
-    return (
-      <>
-        <Nome nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>Palavra guardada. Esperando os outros.</ThemedText>
-      </>
-    );
+    return <ThemedText style={styles.center}>Palavra guardada. Esperando os outros.</ThemedText>;
   }
   if (tela.tela === 'impostor-rodada') {
     return <RodadaConvidado tela={tela} papel={papel} enviar={enviar} />;
@@ -56,10 +50,7 @@ export function ImpostorConvidado({ tela, papel, enviar }: Props) {
     return <Votar key={votacao} tela={tela} enviar={enviar} />;
   }
   return (
-    <>
-      <Nome nome={tela.nome} slot={tela.cor} />
-      <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
-    </>
+    <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
   );
 }
 
@@ -78,16 +69,10 @@ function Revelar({
   const [viu, setViu] = useState(false);
 
   if (confirmado) {
-    return (
-      <>
-        <Nome nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>Papel visto. Esperando os outros.</ThemedText>
-      </>
-    );
+    return <ThemedText style={styles.center}>Papel visto. Esperando os outros.</ThemedText>;
   }
   return (
     <>
-      <Nome nome={tela.nome} slot={tela.cor} />
       <SecretRoleCard
         word={tela.papel === 'inocente' ? tela.palavra : null}
         hint={tela.papel === 'inocente' ? null : tela.dica}
@@ -123,17 +108,12 @@ function Votar({
   const [enviado, setEnviado] = useState(false);
   if (enviado) {
     return (
-      <>
-        <Nome nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
-      </>
+      <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
     );
   }
   return (
     <>
-      <ThemedText type="subtitle">
-        <Nome nome={tela.nome} slot={tela.cor} inline />, em quem você vota?
-      </ThemedText>
+      <ThemedText type="subtitle">Em quem você vota?</ThemedText>
       <ThemedText themeColor="textSecondary">Ninguém mais vê o seu voto.</ThemedText>
       <SegmentedControl
         options={tela.opcoes.map((o) => ({
@@ -187,8 +167,7 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        <Nome nome={tela.nome} slot={tela.cor} inline />
-        {tela.quem === 'mestre' ? ', a palavra secreta' : ', sua palavra'}
+        {tela.quem === 'mestre' ? 'A palavra secreta' : 'Sua palavra'}
       </ThemedText>
       <ThemedText themeColor="textSecondary">Só você vê o que escrever aqui.</ThemedText>
       <WordHintFields

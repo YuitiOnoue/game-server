@@ -71,6 +71,27 @@ describe('jogada guardada no convidado (RF-14.9)', () => {
     expect(continuaSemHost(tela(true))).toBe(true);
   });
 
+  it('Quem sou eu?: o "Passar a vez" vale só para a vez que a pessoa via (QSE-07.11)', () => {
+    const tela = (jogada?: number) =>
+      ler({
+        tela: 'quem-sou-eu',
+        nome: 'Bia',
+        fase: {
+          tipo: 'jogo',
+          vez: { id: 2, name: 'Bia' },
+          minhaVez: true,
+          naRoda: [],
+          acertaram: [],
+          jogada,
+        },
+      });
+    expect(momentoDaTela(tela(3))).toBe('quem-sou-eu:vez:3');
+    expect(momentoDaTela(tela())).toBeNull();
+    const jogada = { momento: 'quem-sou-eu:vez:3', dados: {}, em: 0 };
+    expect(aoReceberTela(jogada, tela(3))).toBe('reenviar');
+    expect(aoReceberTela(jogada, tela(6))).toBe('largar');
+  });
+
   it('Stop: guarda o "Stop!" e as respostas finais da rodada (STP-05)', () => {
     const tela = (fase: Record<string, unknown>) =>
       ler({
