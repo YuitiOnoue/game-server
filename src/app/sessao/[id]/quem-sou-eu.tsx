@@ -203,6 +203,8 @@ function Topo({ sessionId, state, previous }: Pick<FaseProps, 'sessionId' | 'sta
  */
 function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const [abertoPara, setAbertoPara] = useState<number | null>(null);
+  /** O último que salvou neste celular: ainda pode estar com ele na mão na tela de espera. */
+  const [ultimoAqui, setUltimoAqui] = useState<number | null>(null);
   /** "Escrever neste celular": o host não espera mais os aparelhos. */
   const [aqui, setAqui] = useState(false);
   const vinculados = sala?.vinculados ?? [];
@@ -231,7 +233,7 @@ function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
             <Escolhidos
               state={state}
               colors={colors}
-              escondidos={escondidosNaEspera(state, sala.hostId, vinculados)}
+              escondidos={escondidosNaEspera(state, sala.hostId, vinculados, ultimoAqui)}
             />
           )}
         </RemoteWait>
@@ -250,6 +252,7 @@ function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
       temAparelho={vinculados.includes(quem.id)}
       aberto={abertoPara === quem.id}
       onAberto={(aberto) => setAbertoPara(aberto ? quem.id : null)}
+      onSalvar={() => setUltimoAqui(quem.id)}
     />
   );
 }
@@ -284,6 +287,7 @@ function EscreverAqui({
   temAparelho,
   aberto,
   onAberto,
+  onSalvar,
 }: Pick<FaseProps, 'sessionId' | 'state' | 'colors'> & {
   writerId: number;
   topo: ReactNode;
@@ -291,6 +295,7 @@ function EscreverAqui({
   temAparelho: boolean;
   aberto: boolean;
   onAberto: (aberto: boolean) => void;
+  onSalvar: () => void;
 }) {
   const db = useDatabase();
   const [texto, setTexto] = useState('');
@@ -298,7 +303,9 @@ function EscreverAqui({
   if (!pair) return null;
 
   const salvar = () => {
-    if (texto.trim()) writeQseCharacter(db, sessionId, writerId, texto);
+    if (!texto.trim()) return;
+    onSalvar();
+    writeQseCharacter(db, sessionId, writerId, texto);
   };
   return (
     <SecretEntry

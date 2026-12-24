@@ -206,3 +206,43 @@ test('QSE-07.3: os convidados escrevem ao mesmo tempo, fora da ordem da roda', a
   await button(page, 'Salvar personagem').click();
   await expect(page.getByRole('heading', { name: 'Ana, não olhe!' })).toBeVisible();
 });
+
+test('QSE-02.3: esconde na espera o personagem de quem escreveu no celular do host e entrou na sala', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Davi']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
+  const bia = await entrar(newContext, baseURL, code, 'Bia');
+  await entrar(newContext, baseURL, code, 'Davi');
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await button(page, 'Começar Quem sou eu?').click();
+
+  await bia.getByRole('textbox', { name: 'Quem Caio vai ser?' }).fill('Saci');
+  await button(bia, 'Salvar personagem').click();
+  await swipe(page);
+  await page.getByLabel('Quem Bia vai ser?').fill('Shrek');
+  await button(page, 'Salvar personagem').click();
+
+  // Caio entra na sala com o formulário dele ainda aberto no celular do host.
+  await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
+  await swipe(page);
+  await page.getByLabel('Quem Davi vai ser?').fill('Elsa');
+  await entrar(newContext, baseURL, code, 'Caio');
+  await button(page, 'Salvar personagem').click();
+  await expect(visibleText(page, '3 de 4 já escreveram')).toBeVisible();
+  await expect(row(page, 'Bia: Shrek')).toBeVisible();
+  await expect(row(page, 'Caio: escondido')).toBeVisible();
+  await expect(page.getByText('Saci')).toHaveCount(0);
+});

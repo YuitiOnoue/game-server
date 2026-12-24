@@ -180,8 +180,10 @@ describe('escrever no próprio aparelho (QSE-07.3)', () => {
 
   it('na espera, o host esconde o dele e o de quem não tem aparelho', () => {
     const state = createQse({ players, source: 'jogadores', turnSeconds: null });
-    expect(escondidosNaEspera(state, ANA, [BIA, CAIO])).toEqual([ANA]);
-    expect(escondidosNaEspera(state, ANA, [ANA, BIA])).toEqual([ANA, CAIO]);
+    expect(escondidosNaEspera(state, ANA, [BIA, CAIO], null)).toEqual([ANA]);
+    expect(escondidosNaEspera(state, ANA, [ANA, BIA], null)).toEqual([ANA, CAIO]);
+    // Caio entrou na sala enquanto escrevia no celular do host.
+    expect(escondidosNaEspera(state, ANA, [BIA, CAIO], CAIO)).toEqual([ANA, CAIO]);
   });
 
   it('lê a escrita de um host com app anterior, um por vez', () => {

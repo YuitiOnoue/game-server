@@ -147,16 +147,18 @@ export function escondidosNoHost(
 
 /**
  * QSE-07.3: enquanto espera os aparelhos, o celular do host esconde o personagem dele e o de quem
- * não tem aparelho, que acabou de escrever aqui e ainda pode estar com o celular na mão.
+ * não tem aparelho. `ultimoAqui`, o último a escrever neste celular, ainda pode estar com ele na
+ * mão, mesmo que tenha entrado na sala enquanto digitava.
  */
 export function escondidosNaEspera(
   state: QseState,
   hostId: number,
   vinculados: readonly number[],
+  ultimoAqui: number | null,
 ): number[] {
   return state.players
     .map(({ id }) => id)
-    .filter((id) => id === hostId || !vinculados.includes(id));
+    .filter((id) => id === hostId || id === ultimoAqui || !vinculados.includes(id));
 }
 
 /** QSE-07.4: todos, fora o host, veem os personagens no próprio aparelho. */
