@@ -2,6 +2,33 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.34.0
+
+- Unifica a leitura de QR code e explica quando a câmera precisa de internet.
+- Unifica regras de configuração de partidas e presets.
+- Encerrar um jogo agora é um ícone no topo da tela.
+- Estatísticas: partidas e vitórias de cada jogador, no perfil.
+- Quem sou eu? online: cada celular mostra os personagens dos outros.
+- Dados e moeda mais leve ao entrar e sair várias vezes.
+- Desfazer nos jogos fica no topo e pergunta antes de desfazer.
+- Quem sou eu? agora começa pela Nova partida, como o Impostor e a Fodinha.
+- Escreva palavras em grupo para sortear na Mímica e em outros jogos.
+- Acompanhe a vez, o cronômetro e o placar no celular dos convidados.
+- Campainha online: cada um aperta no próprio celular e vence o mais rápido.
+- Quem sou eu? esconde o que você escreve ao minimizar o app.
+- Campainha com botões na tela toda e janela de quem venceu.
+- Dois toques na seta de voltar não saem mais da sessão.
+- Sortear times abre sem gravar nada à toa.
+- Campainha online com som e vibração, que cada um liga e desliga.
+- Quem sou eu? online: segure para ver os personagens dos outros.
+- Funções secretas: cada jogador vê a sua, como no Lobisomem.
+- Perfis agora fica na aba Sessão, logo abaixo de Jogadores.
+- Jogo novo na sala online: Meu top 5, em que o grupo adivinha a sua ordem.
+- Nos jogos com segredo, segure para ver e deslize para passar o celular.
+- Todas as palavras da lista inicial têm palavras proibidas.
+- Na sala online, passe o host para o celular de um convidado.
+- Perfis: junte dois perfis da mesma pessoa e some as sessões e partidas dela.
+
 ## 0.33.0
 
 - Valida a cópia de segurança antes de substituir os dados.
