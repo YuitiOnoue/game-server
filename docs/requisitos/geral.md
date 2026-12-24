@@ -120,7 +120,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
    │  ├─ "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
-   │  └─ Nova partida com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta]
+   │  └─ Nova partida com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta com confirmação de entrega no passa e repassa]
    │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► [Placar do Impostor] ──► [Menu principal]
    │      Histórico de partidas (aba Sessão) com partida do Impostor: "Placar do Impostor" ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
    │      (fluxo completo em jogos/impostor.md)

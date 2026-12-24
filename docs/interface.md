@@ -87,6 +87,8 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 **Segredo que só se lê** *(2026-12-23)*: em vez de deslizar para revelar, o cartão "Segure para…" (`SecretCard`) mostra o segredo enquanto o dedo segura, e um `SwipeToReveal` passa para o próximo, desativado até a pessoa ver. Vale para o papel do Impostor, as Funções secretas, a distribuição do Quem sou eu? e a ferramenta Palavras. Escrever e votar continuam com deslizar para revelar. Na vez da Palavra proibida, a palavra fica à vista, porque quem descreve toca nos botões com o tempo correndo.
 
+**Entrega no Impostor** *(2026-12-24, IMP-02.2)*: no celular compartilhado, a tela de entrega mostra "Sou <nome>" e "Deslize para confirmar". Após soltar o deslize, o cartão entra coberto. O próprio toque usado para confirmar a entrega termina antes de alguém poder segurar o cartão.
+
 ## Botões
 
 - **Botão sempre tem cor**, para não se confundir com texto ou aviso *(decidido em 2026-12-05)*. Variantes de `PrimaryButton`, com o significado de cada cor no RNF-11:

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
-import { hold, seeRole, swipe } from './swipe';
+import { hold, seeRole, seeSharedRole, swipe } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 
@@ -89,9 +89,21 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
 
     // IMP-02.2: Bruno, Carla e Davi, nessa ordem; o mestre não joga.
     let impostors = 0;
+    const card = button(page, 'Segure para ver o seu papel');
+    const secret = page.getByLabel(/^(Palavra secreta: |Você é o impostor)/);
     for (const name of ['Bruno', 'Carla', 'Davi']) {
       await expectPassTo(page, name);
-      await expect(visibleText(page, 'Praia')).toHaveCount(0);
+      await expect(visibleText(page, `Sou ${name}`)).toBeVisible();
+      await expect(card).toHaveCount(0);
+      await expect(secret).toHaveCount(0);
+      // Um toque ou um arraste curto na entrega deixa a tela intermediária aberta.
+      await page.getByTestId('swipe-handle').tap();
+      await swipe(page, 0.3);
+      await expect(card).toHaveCount(0);
+      await expect(secret).toHaveCount(0);
+      await swipe(page);
+      await expect(card).toBeVisible();
+      await expect(secret).toHaveCount(0);
       // Sem ver o papel, deslizar não passa o celular.
       await swipe(page);
       await expectPassTo(page, name);
@@ -127,6 +139,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await button(page, 'Confirmar').click();
 
     await expectPassTo(page, 'Ana');
+    await page.getByLabel('Deslize para confirmar', { exact: true }).press('Enter');
     await hold(page);
     await expect(visibleText(page, /^(Praia|Você é o impostor)$/)).toBeVisible();
     await page.mouse.up();
@@ -135,6 +148,8 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await page.goBack();
     await button(page, 'Continuar Impostor').click();
     await expectPassTo(page, 'Ana');
+    await expect(visibleText(page, 'Sou Ana')).toBeVisible();
+    await expect(button(page, 'Segure para ver o seu papel')).toHaveCount(0);
     await expect(visibleText(page, /Praia|Você é o impostor/)).toHaveCount(0);
   });
 
@@ -181,7 +196,7 @@ async function startGame(
   const impostors: string[] = [];
   for (const name of participants) {
     await expectPassTo(page, name);
-    if ((await seeRole(page)) === null) impostors.push(name);
+    if ((await seeSharedRole(page)) === null) impostors.push(name);
   }
   return impostors;
 }
@@ -358,7 +373,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     let author = '';
     for (const name of PLAYERS) {
       await expectPassTo(page, name);
-      const word = await seeRole(page);
+      const word = await seeSharedRole(page);
       if (word === null) impostor = name;
       else author = word.replace('Palavra ', '');
     }
@@ -434,7 +449,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await button(page, 'Confirmar').click();
     for (const name of ['Bruno', 'Carla', 'Davi']) {
       await expectPassTo(page, name);
-      await seeRole(page);
+      await seeSharedRole(page);
     }
     await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
     await button(page, 'Começar').click();
