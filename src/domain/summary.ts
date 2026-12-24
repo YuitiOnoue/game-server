@@ -7,6 +7,13 @@
 import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
 import { competitorLabel, competitorPlayers, type MatchState } from './match';
 import { matchPlacement, ordinal } from './placement';
+import {
+  qseOutcomeParts,
+  qsePlacementParts,
+  QSE_LABEL,
+  qseWinner,
+  type QseResultRow,
+} from './qse-result';
 import { teamKey, type ScoreKey } from './scoring';
 import {
   joinParticipantText,
@@ -35,8 +42,11 @@ export type SessionSummary = { matches: MatchOutcome[]; standings: Standing[] };
 /** Resultado de jogo fora do app (RF-02.10), que conta como uma partida no resumo. */
 export type ExternalEntry = { external: ExternalResult };
 
-/** Item do resumo: partida do app ou resultado de jogo fora do app. */
-export type SummaryEntry = MatchState | ExternalEntry;
+/** Quem sou eu? que chegou ao fim (QSE-05.4). */
+export type QseEntry = { qse: QseResultRow[] };
+
+/** Item do resumo: partida do app, resultado de jogo fora do app ou Quem sou eu?. */
+export type SummaryEntry = MatchState | ExternalEntry | QseEntry;
 
 /**
  * Monta o resumo a partir das partidas da sessão, na ordem em que aconteceram.
@@ -72,6 +82,21 @@ export function buildSessionSummary(
         text: `${gameLabel(result)}: ${outcomeText(result)}`,
         finished: true,
         textParts: [`${gameLabel(result)}: `, ...externalOutcomeParts(result)],
+      };
+    }
+    if ('qse' in entry) {
+      const rows = entry.qse.map((row) => ({ ...row, name: names[row.playerId] ?? row.name }));
+      const winner = qseWinner(rows);
+      if (winner) credit(winner.playerId, winner.name, 'wins');
+      const textParts = [`${QSE_LABEL}: `, ...qseOutcomeParts(rows)];
+      const placementParts = qsePlacementParts(rows);
+      return {
+        number,
+        text: participantTextValue(textParts),
+        textParts,
+        placement: participantTextValue(placementParts),
+        placementParts,
+        finished: true,
       };
     }
     const state = entry;
