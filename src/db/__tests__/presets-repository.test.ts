@@ -9,6 +9,10 @@ import {
   FREE_MATCH_CONFIG,
   EXAMPLE_PRESETS,
   DEFAULT_PRESET_CONFIG,
+  PRESET_QR_PREFIX,
+  defaultImpostorPresetConfig,
+  encodePresetShare,
+  normalizePresetConfig,
   IMPOSTOR,
   FODINHA,
   QUEM_SOU_EU,
@@ -25,6 +29,7 @@ import {
   duplicatePreset,
   getPreset,
   importPreset,
+  readPresetShare,
   listPresets,
   setGameHidden,
   hiddenGames,
@@ -132,6 +137,33 @@ describe('importar por QR code (RF-10.7)', () => {
     const imported = importPreset(db, 'Buraco', config);
     expect(imported.name).toBe('Buraco');
     expect(getPreset(db, imported.id)?.config).toEqual(config);
+  });
+
+  it('lê todo preset que o app compartilha', () => {
+    const configs = [
+      ...EXAMPLE_PRESETS.map((p) => p.config),
+      defaultImpostorPresetConfig(),
+      normalizePresetConfig({ fodinha: { initialLives: 3, mode: 'manual' } }),
+    ];
+    for (const config of configs) {
+      expect(readPresetShare(encodePresetShare('Jogo', config))?.name).toBe('Jogo');
+    }
+  });
+
+  it('recusa configuração fora do formato, que estragaria a cópia de segurança (RF-15.9)', () => {
+    let fundo: unknown = 1;
+    for (let i = 0; i < 40; i++) fundo = [fundo];
+    for (const match of [
+      { turnUnit: 42 },
+      { scoring: { win: null } },
+      { scoring: { win: { winner: 'highest', end: null } } },
+      { timer: 'x' },
+      { extra: fundo },
+    ]) {
+      const text = PRESET_QR_PREFIX + JSON.stringify({ n: 'Jogo', c: { match } });
+      expect(readPresetShare(text)).toBeNull();
+    }
+    expect(readPresetShare('https://exemplo.com')).toBeNull();
   });
 });
 
