@@ -106,7 +106,8 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
       await expect(secret).toHaveCount(0);
       // Sem ver o papel, deslizar não passa o celular.
       await swipe(page);
-      await expectPassTo(page, name);
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expect(visibleText(page, /^Só você olha$/)).toBeVisible();
       const word = await seeRole(page, { hint: 'Verão' });
       if (word === null) impostors++;
       else expect(word).toBe('Praia');

@@ -87,6 +87,8 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 **Segredo que só se lê** *(2026-12-23)*: em vez de deslizar para revelar, o cartão "Segure para…" (`SecretCard`) mostra o segredo enquanto o dedo segura, e um `SwipeToReveal` passa para o próximo, desativado até a pessoa ver. Vale para o papel do Impostor, as Funções secretas, a distribuição do Quem sou eu? e a ferramenta Palavras. Escrever e votar continuam com deslizar para revelar. Na vez da Palavra proibida, a palavra fica à vista para quem descreve, que toca nos botões com o tempo correndo; no modo online, os outros times seguram o cartão (PRO-06.2).
 
+**Tela baixa ou deitada** *(2026-12-24)*: a tela do segredo usa `SecretScreen`, com o `SwipeToReveal` no rodapé fixo, sempre visível. Em tela baixa, o nome e o cartão encolhem; com o celular deitado, ficam lado a lado. O segredo em destaque usa `SecretText`, que encolhe com o cartão. O texto do topo só diz "Passe o celular para" enquanto o celular não chegou; depois, "Só você olha".
+
 **Entrega no Impostor** *(2026-12-24, IMP-02.2)*: no celular compartilhado, a tela de entrega mostra "Sou <nome>" e "Deslize para confirmar". Após soltar o deslize, o cartão entra coberto. O próprio toque usado para confirmar a entrega termina antes de alguém poder segurar o cartão.
 
 ## Botões

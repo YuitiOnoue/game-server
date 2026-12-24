@@ -20,8 +20,9 @@ import {
   QseTurnCharacter,
 } from '@/components/qse-reveal-button';
 import { ScreenFooter } from '@/components/screen-footer';
-import { SecretCard } from '@/components/secret-card';
+import { SecretCard, SecretText } from '@/components/secret-card';
 import { SecretEntry } from '@/components/secret-entry';
+import { SecretScreen } from '@/components/secret-screen';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -400,16 +401,32 @@ function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
   return (
     <>
       <Topo sessionId={sessionId} state={state} previous={previous} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText type="small" themeColor="textSecondary">
-          Mostre para a mesa ({state.step + 1} de {state.players.length})
-        </ThemedText>
-        <View style={styles.nameRow}>
-          <PlayerColorMark color={colors[atual.player.id]} />
-          <ThemedText type="title" style={styles.shrink} accessibilityRole="header">
-            {atual.player.name}, não olhe!
-          </ThemedText>
-        </View>
+      <SecretScreen
+        who={(compact) => (
+          <>
+            <ThemedText type="small" themeColor="textSecondary">
+              Mostre para a mesa ({state.step + 1} de {state.players.length})
+            </ThemedText>
+            <View style={styles.nameRow}>
+              <PlayerColorMark color={colors[atual.player.id]} />
+              <ThemedText
+                type={compact ? 'subtitle' : 'title'}
+                style={[styles.shrink, styles.textCenter]}
+                accessibilityRole="header">
+                {atual.player.name}, não olhe!
+              </ThemedText>
+            </View>
+          </>
+        )}
+        footer={
+          <SwipeToReveal
+            label={ultimo ? 'Deslize para começar o jogo' : 'Deslize para o próximo'}
+            actionLabel={ultimo ? 'Começar o jogo' : 'Próximo'}
+            hint="Arraste até o fim depois de mostrar o personagem à mesa"
+            disabled={!mostrou}
+            onReveal={() => nextQseReveal(db, sessionId)}
+          />
+        }>
         <SecretCard
           visible={mostrando}
           onChange={(visivel) => {
@@ -422,20 +439,9 @@ function Distribuir({ sessionId, state, colors, previous, sala }: FaseComSala) {
           <ThemedText type="small" themeColor="textSecondary">
             Personagem de {atual.player.name}
           </ThemedText>
-          <ThemedText type="title" style={styles.textCenter}>
-            {atual.character}
-          </ThemedText>
+          <SecretText>{atual.character}</SecretText>
         </SecretCard>
-      </ScrollView>
-      <ScreenFooter>
-        <SwipeToReveal
-          label={ultimo ? 'Deslize para começar o jogo' : 'Deslize para o próximo'}
-          actionLabel={ultimo ? 'Começar o jogo' : 'Próximo'}
-          hint="Arraste até o fim depois de mostrar o personagem à mesa"
-          disabled={!mostrou}
-          onReveal={() => nextQseReveal(db, sessionId)}
-        />
-      </ScreenFooter>
+      </SecretScreen>
     </>
   );
 }
