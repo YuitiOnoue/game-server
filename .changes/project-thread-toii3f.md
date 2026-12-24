@@ -1,3 +1,5 @@
 tipo: feat
 
-- Quem sou eu? com escrita ao mesmo tempo na sala, colocação por rodada e tempo e fim com 3 acertos.
+- Quem sou eu? online: todos escrevem os personagens ao mesmo tempo.
+- Quem sou eu?: colocação pela rodada do acerto e pelo tempo usado.
+- Quem sou eu? pode terminar com 3 acertos.
