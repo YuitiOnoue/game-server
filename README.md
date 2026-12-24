@@ -183,6 +183,8 @@ Abra **Actions → APK → Run workflow** e selecione `main`.
 
 A Action usa o perfil `preview` do `eas.json` e o segredo `EXPO_TOKEN` do repositório. O build roda no GitHub com `eas build --local` e usa a chave de assinatura e o `versionCode` guardados no EAS.
 
+O APK traz só o código para processadores ARM, os dos celulares (`expo-build-properties` no `app.json`), e fica com cerca de metade do tamanho. Ele não instala em emulador x86.
+
 Para testar na nuvem da Expo, use `npx eas-cli@latest build --profile preview --platform android`. Esse build usa a cota do EAS. Se houver uma publicação na Play Store, use o perfil `production` para gerar um Android App Bundle (`.aab`).
 
 ## Estrutura do projeto
