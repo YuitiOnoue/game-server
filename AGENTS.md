@@ -60,6 +60,8 @@ Ao revisar um PR (inclusive com `@codex review`), confira:
 - Regra de jogo em `src/domain/` sem React Native e com teste; tela nova com teste de ponta a ponta; migração nova gerada pelo `db:generate`, sem editar migração que já está na `main`.
 - Textos de interface em PT-BR e seguindo o [guia de interface](docs/interface.md).
 
+Todo PR passa pela [revisão do Claude](README.md#revisão-do-claude), que trava o merge se achar um problema. Ela só comenta: não corrija os achados sem pedido do Yuiti, nem no seu próprio PR. Cada PR tem uma revisão só, para poupar a assinatura: ponha o rótulo `revisar` apenas quando o Yuiti pedir. O rótulo `revisao-dispensada` é só do Yuiti: nenhum agente o põe.
+
 ## Expo muda a cada versão: não confie na memória
 
 O Expo traz mudanças incompatíveis a cada SDK. Antes de escrever código que use uma API do Expo, do EAS ou do React Native:
