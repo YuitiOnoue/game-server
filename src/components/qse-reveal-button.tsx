@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { HoldToReveal } from '@/components/hold-to-reveal';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -90,6 +91,52 @@ export function QseTurnCharacter({ name, character }: { name: string; character:
   );
 }
 
+/**
+ * QSE-04.9: num celular só, cada personagem aparece sozinho, enquanto alguém segura a linha dele.
+ * Um botão para todos mostraria também o personagem de quem está segurando.
+ */
+export function QseHoldRow({
+  name,
+  color,
+  character,
+}: {
+  name: string;
+  color: string | undefined;
+  character: string;
+}) {
+  const theme = useTheme();
+  const [visible, setVisible] = useState(false);
+  return (
+    <HoldToReveal
+      visible={visible}
+      onChange={setVisible}
+      hiddenLabel={`Segure para ver o personagem de ${name}`}
+      visibleLabel={`${name}: ${character}`}
+      style={[
+        styles.row,
+        { backgroundColor: visible ? theme.backgroundElement : theme.accentSoft },
+      ]}
+      contentStyle={styles.rowContent}>
+      <PlayerColorMark color={color} />
+      <ThemedText style={[styles.rowName, { color: visible ? theme.text : theme.onAccentSoft }]}>
+        {name}
+      </ThemedText>
+      <ThemedText
+        type="smallBold"
+        style={[styles.rowCharacter, { color: visible ? theme.text : theme.onAccentSoft }]}>
+        {visible ? character : PERSONAGEM_OCULTO}
+      </ThemedText>
+      <MaterialCommunityIcons
+        name="eye-outline"
+        size={24}
+        color={visible ? theme.text : theme.onAccentSoft}
+        aria-hidden
+        importantForAccessibility="no-hide-descendants"
+      />
+    </HoldToReveal>
+  );
+}
+
 /** QSE-07.8: abre e fecha a lista dos outros jogadores. */
 export function QseOthersToggle({
   open,
@@ -123,6 +170,25 @@ const styles = StyleSheet.create({
     minHeight: 96,
     paddingVertical: Spacing.two,
     borderWidth: 2,
+  },
+  row: {
+    minHeight: 56,
+    borderRadius: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    justifyContent: 'center',
+  },
+  rowContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  rowName: {
+    flexShrink: 1,
+  },
+  rowCharacter: {
+    flex: 1,
+    textAlign: 'right',
   },
   open: {
     alignItems: 'center',

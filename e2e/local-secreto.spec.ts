@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openHome, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, visibleText, undoMove } from './helpers';
 
 import { seeSharedRole } from './swipe';
 
@@ -82,11 +82,17 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     await expect(page.getByLabel(`Palavra: ${place}`).filter({ visible: true })).toBeVisible();
 
     // Desfazer e acertar o lugar.
-    await button(page, 'Desfazer última marcação').click();
+    await undoMove(page, 'Desfazer resposta do palpite');
     await radio(page, place).click();
     await button(page, 'Confirmar palpite').click();
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
     await expect(visibleText(page, `${spy} (impostor) acertou a palavra`)).toBeVisible();
+
+    // IMP-01.13: repete a configuração do preset.
+    await button(page, 'Jogar de novo').click();
+    await expect(radio(page, 'Lugares')).toBeChecked();
+    await button(page, 'Começar Impostor').click();
+    await expect(visibleText(page, 'Deslize para confirmar')).toBeVisible();
   });
 
   test('"Impostor vai adivinhar" na rodada usa a lista', async ({ page }) => {

@@ -296,6 +296,14 @@ describe('Partida offline e online (RF-10.14)', () => {
       'Meu top 5',
     ]);
   });
+  it('marca na offline os jogos que também estão na online', () => {
+    const online = labels('online');
+    const offline = gameOptions('offline', presets, new Set(), 4, false);
+    const marked = offline.filter((o) => o.online).map((o) => o.label);
+    expect(marked).toEqual(offline.map((o) => o.label).filter((label) => online.includes(label)));
+    expect(marked).toEqual(expect.arrayContaining(['Local secreto', 'Impostor']));
+    expect(gameOptions('online', presets, new Set(), 4, false).some((o) => o.online)).toBe(false);
+  });
   it('vale a escolha de Presets nos dois modos', () => {
     expect(labels('offline', 4, [IMPOSTOR])).not.toContain('Impostor');
     expect(labels('online', 4, [IMPOSTOR])).not.toContain('Impostor');

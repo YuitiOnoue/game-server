@@ -55,7 +55,7 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await button(page, 'Encerrar sem vencedor').click();
   await expect(button(page, 'Encerrar')).toHaveCount(0);
   await expect(button(page, 'Ver evolução do placar')).toBeVisible();
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer fim da partida');
   await expect(letter(page)).toBeVisible();
   await expect(button(page, 'Começar')).toBeVisible();
   await expect(button(page, 'Pausar')).toHaveCount(0);

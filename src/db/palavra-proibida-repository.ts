@@ -106,7 +106,8 @@ export function lastForbiddenConfig(db: Database, sessionId: number): ForbiddenC
 
 /** PRO-05.1: a última partida começou pela Partida offline? "Jogar de novo" mantém o modo. */
 export function lastForbiddenOneDevice(db: Database, sessionId: number): boolean {
-  return !!lastForbidden(db, sessionId)?.oneDevice;
+  const last = lastForbidden(db, sessionId);
+  return !last || !!last.oneDevice;
 }
 
 /** Aplica uma mudança do jogo e salva na hora (RF-01.6). */

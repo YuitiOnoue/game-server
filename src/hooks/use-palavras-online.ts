@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { TelaImpostor } from '@/domain/online/impostor';
 import { doMomento } from '@/domain/online/jogada';
 import { jogadoresVinculados } from '@/domain/online/lobby';
+import type { TelaPalavrasEscrever } from '@/domain/online/palavras';
 import type { TelaProibidaEscrever } from '@/domain/online/palavra-proibida';
 import type { PlayerId } from '@/domain/teams';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -11,14 +12,14 @@ import { salaHost } from '@/utils/sala-host';
 const SEM_VINCULOS: PlayerId[] = [];
 
 /**
- * Liga a tela que pede palavras (IMP-10.2, IMP-10.3, PRO-06.7) à sala online: cada aparelho
+ * Liga a tela que pede palavras (IMP-10.2, IMP-10.3, PRO-06.7, RF-08.12) à sala online: cada aparelho
  * conectado recebe `telaDe(jogador)` e o que ele manda chega em `aoReceber`. As funções podem
  * mudar a cada render; a sala sempre usa a mais nova. Devolve quem tem aparelho vinculado (vazio
  * sem sala aberta para a sessão).
  */
 export function usePalavrasOnline(
   sessionId: number,
-  telaDe: (jogador: PlayerId) => TelaImpostor | TelaProibidaEscrever | null,
+  telaDe: (jogador: PlayerId) => TelaImpostor | TelaPalavrasEscrever | TelaProibidaEscrever | null,
   aoReceber: (jogador: PlayerId, dados: unknown) => void,
   opcoes: {
     /** Falso na Partida offline (RF-14.16) ou com a sala em outro jogo (FRA-01.4): todos escrevem neste celular. */

@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
@@ -19,13 +19,14 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { UndoHeader } from '@/components/undo-header';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
 import { advanceTop5, applyTop5Action, undoTop5End } from '@/db/meu-top-5-repository';
 import { matches } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
-import { competitorLabel, joinNames, type MatchState } from '@/domain/match';
+import { competitorLabel, joinNames, undoLabel, type MatchState } from '@/domain/match';
 import { isLastTop5Turn, pendingTop5Players, top5Players, type Top5Game } from '@/domain/meu-top-5';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import { top5View, type Top5PersonOf } from '@/domain/online/meu-top-5';
@@ -69,10 +70,7 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   return (
     <>
       {state.status === 'finished' ? (
-        <>
-          <GameHeader consult={scoreTimeline(sessionId, matchId)} />
-          <Fim {...props} />
-        </>
+        <Fim {...props} />
       ) : (
         <>
           <KeepAwake />
@@ -270,6 +268,12 @@ function Fim({ sessionId, matchId, state, personOf }: FaseProps) {
   };
   return (
     <>
+      <UndoHeader
+        label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
+        disabled={!state.undo}
+        onUndo={undo}
+        consult={scoreTimeline(sessionId, matchId)}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <Notice
           tone="success"
@@ -284,25 +288,13 @@ function Fim({ sessionId, matchId, state, personOf }: FaseProps) {
         {view && <Top5Turn view={view} send={() => {}} />}
       </ScrollView>
       <ScreenFooter>
-        <View style={styles.row}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!state.undo}
-            onPress={undo}
-          />
-          <PrimaryButton
-            label="Voltar ao menu"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.voltarAoMenu}
-            style={styles.flex}
-            onPress={() => router.back()}
-          />
-        </View>
+        <PrimaryButton
+          label="Voltar ao menu"
+          variant="secondary"
+          size="medium"
+          icon={ACTION_ICONS.voltarAoMenu}
+          onPress={() => router.back()}
+        />
         <PrimaryButton label="Jogar de novo" icon={ACTION_ICONS.repetir} onPress={() => open({})} />
       </ScreenFooter>
       <ConfirmDialog
@@ -331,17 +323,5 @@ const styles = StyleSheet.create({
   },
   grow: {
     flexGrow: 1,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  flex: {
-    flex: 1,
   },
 });

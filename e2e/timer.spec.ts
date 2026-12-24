@@ -25,14 +25,25 @@ test.describe('Timer (RF-04)', () => {
     await button(page, 'Começar').click();
     await page.clock.fastForward(10_000);
     await expect(page.getByLabel('Tempo restante: 0:40')).toBeVisible();
+    // Correndo, só "Pausar"; "Reiniciar" aparece com o tempo parado (RF-04.15).
+    await expect(button(page, 'Reiniciar')).toHaveCount(0);
     await button(page, 'Pausar').click();
+    await expect(button(page, 'Reiniciar')).toBeVisible();
     await page.clock.fastForward(10_000);
     await expect(page.getByLabel('Tempo restante: 0:40')).toBeVisible();
     await button(page, 'Retomar').click();
     await page.clock.fastForward(41_000);
     await expect(visibleText(page, 'Tempo esgotado!')).toBeVisible();
+    await expect(button(page, 'Pausar')).toHaveCount(0);
+    await expect(button(page, 'Retomar')).toHaveCount(0);
     await button(page, 'Reiniciar').click();
     await expect(page.getByLabel('Tempo restante: 0:50')).toBeVisible();
+    // Reiniciar com o tempo pausado também volta ao tempo cheio, já correndo.
+    await page.clock.fastForward(10_000);
+    await button(page, 'Pausar').click();
+    await button(page, 'Reiniciar').click();
+    await expect(page.getByLabel('Tempo restante: 0:50')).toBeVisible();
+    await expect(button(page, 'Pausar')).toBeVisible();
   });
 
   test('por jogador: passa a vez, desconta de quem joga e avisa quando acaba', async ({ page }) => {

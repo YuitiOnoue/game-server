@@ -30,6 +30,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TimerReadout } from '@/components/timer-readout';
 import { UndoDialog } from '@/components/undo-dialog';
+import { UndoHeader } from '@/components/undo-header';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
@@ -613,33 +614,26 @@ function Fim({
   };
   return (
     <>
-      <GameHeader consult={scoreTimeline(sessionId, matchId)} />
+      <UndoHeader
+        label={state.undo ? undoLabel[state.undo.action] : 'Desfazer'}
+        disabled={!state.undo}
+        onUndo={desfazer}
+        consult={scoreTimeline(sessionId, matchId)}
+      />
       <ScrollView contentContainerStyle={styles.content}>
         <Notice tone="success" text={resultText(winners, state.result?.draw === true)} />
         <Placar state={state} />
       </ScrollView>
       <ScreenFooter>
-        <View style={styles.row}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!state.undo}
-            onPress={desfazer}
-          />
-          <PrimaryButton
-            label="Voltar ao menu"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.voltarAoMenu}
-            style={styles.flex}
-            onPress={() =>
-              router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } })
-            }
-          />
-        </View>
+        <PrimaryButton
+          label="Voltar ao menu"
+          variant="secondary"
+          size="medium"
+          icon={ACTION_ICONS.voltarAoMenu}
+          onPress={() =>
+            router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } })
+          }
+        />
         <PrimaryButton
           label="Jogar de novo"
           icon={ACTION_ICONS.repetir}

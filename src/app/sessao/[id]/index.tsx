@@ -6,7 +6,7 @@ import {
   useNavigation,
   usePreventRemove,
 } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -15,6 +15,7 @@ import { FieldLabel } from '@/components/field-label';
 import { KeepAwake } from '@/components/keep-awake';
 import { LastDrawCard } from '@/components/last-draw-card';
 import { GameButton } from '@/components/game-button';
+import { OnlineLegend, onlineMarkProps } from '@/components/online-mark';
 import { PlayerChips } from '@/components/player-chips';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
@@ -56,8 +57,12 @@ import { salaHost } from '@/utils/sala-host';
 
 type Dialog = 'archive' | 'leave' | null;
 
+/** Legenda do ícone das ferramentas que também funcionam online (RF-01.13). */
+const ONLINE_TOOL = 'Também funciona online, com a sala aberta';
+
 /** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
 export default function SessionMenuScreen() {
+  const onlineLegendId = useId();
   const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -324,6 +329,7 @@ export default function SessionMenuScreen() {
         {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1, RF-08.8) e histórico (RF-06.11). */}
         {tab === 'ferramentas' && (
           <View style={styles.menu}>
+            <OnlineLegend id={onlineLegendId} text={ONLINE_TOOL} />
             <PrimaryButton
               label="Dados e moeda"
               icon={UTILITY_ICONS.dados}
@@ -352,6 +358,8 @@ export default function SessionMenuScreen() {
             <PrimaryButton
               label="Campainha"
               icon={UTILITY_ICONS.campainha}
+              online
+              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
               onPress={() => goTo('/sessao/[id]/campainha')}
             />
             {/* RF-19.1: cada jogador no próprio aparelho, só com a sala aberta. */}
@@ -365,6 +373,8 @@ export default function SessionMenuScreen() {
             <PrimaryButton
               label="Palavras"
               icon={UTILITY_ICONS.palavras}
+              online
+              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
               onPress={() => goTo('/sessao/[id]/palavras')}
             />
             {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}

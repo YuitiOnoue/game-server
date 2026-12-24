@@ -450,6 +450,7 @@ export default function NewMatchScreen() {
                 accessibilityLabel="Jogo"
                 label="Começar de"
                 wrap
+                onlineLegend="Também tem na Partida online"
               />
               {OWN_INTRO.has(presetId) ? null : isPhraseGame ? (
                 <ThemedText type="small" themeColor="textSecondary">

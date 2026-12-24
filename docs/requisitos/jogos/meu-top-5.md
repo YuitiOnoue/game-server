@@ -38,7 +38,7 @@ O grupo escolhe um tema, e cada jogador escreve 5 itens sobre ele. Cada um receb
 
 ### TOP-05 — Fim, desfazer e saída de jogador
 - TOP-05.1 O jogo acaba quando todos tiveram a sua vez. O host e os convidados veem a colocação final (RF-05.9). Os convidados voltam a "Aguardando o host" quando o host sai da tela.
-- TOP-05.2 **"Encerrar"**, ícone no topo, termina antes, pelo placar ou sem vencedor (RF-05.11). **"Desfazer"**, na colocação final, reabre a partida; no meio da adivinhação, o tempo recomeça inteiro. As jogadas não têm desfazer.
+- TOP-05.2 **"Encerrar"**, ícone no topo, termina antes, pelo placar ou sem vencedor (RF-05.11). **"Desfazer"**, ícone no topo da colocação final com confirmação (RF-11.3), reabre a partida; no meio da adivinhação, o tempo recomeça inteiro. As jogadas não têm desfazer.
 - TOP-05.3 Quem sai da sessão fica no placar com os pontos que tinha (RF-01.7), e o grupo não espera mais por ele. Se era a vez dele, ela é pulada.
 
 ## Fluxo de telas
