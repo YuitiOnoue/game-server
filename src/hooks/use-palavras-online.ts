@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { TelaImpostor } from '@/domain/online/impostor';
+import { doMomento } from '@/domain/online/jogada';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import type { PlayerId } from '@/domain/teams';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -22,6 +23,8 @@ export function usePalavrasOnline(
   const sala = useSalaHost();
   const aberta = sala.fase === 'aberta' && sala.sessionId === sessionId;
   const vinculados = aberta ? jogadoresVinculados(sala.lobby) : SEM_VINCULOS;
+  // Cada vez que a tela abre é um pedido novo: uma palavra atrasada não vale para outra partida.
+  const [momento] = useState(() => `palavras:${Date.now()}`);
   const atual = useRef({ telaDe, aoReceber });
   useEffect(() => {
     atual.current = { telaDe, aoReceber };
@@ -34,12 +37,17 @@ export function usePalavrasOnline(
     salaHost.definirJogo(
       sessionId,
       {
-        telaDe: (jogador) => atual.current.telaDe(jogador),
-        aoReceber: (jogador, dados) => atual.current.aoReceber(jogador, dados),
+        telaDe: (jogador) => {
+          const tela = atual.current.telaDe(jogador);
+          return tela && { ...tela, momento };
+        },
+        aoReceber: (jogador, dados) => {
+          if (doMomento(dados, momento)) atual.current.aoReceber(jogador, dados);
+        },
       },
       'palavras',
     );
-  }, [aberta, sessionId, telas]);
+  }, [aberta, momento, sessionId, telas]);
 
   useEffect(() => () => salaHost.definirJogo(sessionId, null, 'palavras'), [sessionId]);
 

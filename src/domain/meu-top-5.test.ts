@@ -1,5 +1,7 @@
 import { createMatch, applyAction, removePlayerFromMatch, type MatchState } from './match';
 import {
+  TOP5_RETURN_MS,
+  top5ExpiryDelay,
   checkTop5Items,
   createTop5,
   currentDeal,
@@ -134,6 +136,13 @@ describe('Meu top 5: a vez (TOP-03, TOP-04)', () => {
     // Sem a ordem de quem tem a vez, não há o que revelar.
     const noRanking = written();
     expect(expireTop5(noRanking, 0, 10 ** 9)).toBe(noRanking);
+  });
+
+  it('se o prazo passou com o host fora, espera uma vez pelos palpites guardados (RF-14.9)', () => {
+    expect(top5ExpiryDelay(10_000, 4_000, false)).toBe(6_000);
+    expect(top5ExpiryDelay(10_000, 10_050, false)).toBe(0);
+    expect(top5ExpiryDelay(10_000, 60_000, false)).toBe(TOP5_RETURN_MS);
+    expect(top5ExpiryDelay(10_000, 65_000, true)).toBe(0);
   });
 
   it('"todos acertarem" pontua só as posições que todos acertaram', () => {
