@@ -3,7 +3,7 @@ import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
 import { groupWordsPerPlayer } from '../domain/group-words';
 import { canOfferQse, isQseTurnSeconds } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
-import { isTop5Order, TOP5_BONUSES, TOP5_SECONDS_OPTIONS } from '../domain/meu-top-5';
+import { isTop5Order, isTop5Seconds, TOP5_BONUSES, TOP5_RECIPIENTS } from '../domain/meu-top-5';
 import { ORDER_VIEWS } from '../domain/turns';
 
 type Check = (value: unknown) => boolean;
@@ -113,9 +113,11 @@ const top5Phase: Check = (value) => {
 const top5Game = shape({
   config: shape({
     theme: str,
-    seconds: oneOf(...TOP5_SECONDS_OPTIONS),
+    seconds: isTop5Seconds,
     bonus: oneOf(...TOP5_BONUSES),
+    recipient: optional(oneOf(...TOP5_RECIPIENTS)),
   }),
+  circle: optional(ints),
   deals: array(shape({ playerId: int, authorId: int, items: strings })),
   turn: int,
   phase: top5Phase,

@@ -43,7 +43,8 @@ export function useTop5PersonOf(
 /** TOP-03.4: revela a ordem quando o tempo da vez acaba. */
 export function useTop5Expiry(db: AppDatabase, matchId: number, state: MatchState | undefined) {
   const game = state?.status === 'playing' ? state.top5 : undefined;
-  const endsAt = game?.phase.kind === 'guessing' ? game.phase.endsAt : null;
+  // Sem a ordem de quem tem a vez, o fim do tempo não revela nada: espera-se por ela.
+  const endsAt = game?.phase.kind === 'guessing' && game.phase.ranking ? game.phase.endsAt : null;
   const turn = game?.turn ?? 0;
   const sala = useSalaHost();
   // Sem conexão, os palpites não têm como chegar: a contagem recomeça quando ela volta.

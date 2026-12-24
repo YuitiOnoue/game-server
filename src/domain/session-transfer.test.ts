@@ -90,9 +90,16 @@ describe('ids da sessão no aparelho do novo host (RF-14.15)', () => {
     [{ kind: 'skipped' }, { kind: 'skipped' }],
   ])('troca os jogadores do Meu top 5 (%j)', (phase, expected) => {
     const config = { theme: 'Comidas', seconds: 60, bonus: 'each' } as const;
-    const top5 = { config, deals: [{ playerId: 1, authorId: 2, items: ['a'] }], turn: 0, phase };
+    const top5 = {
+      config,
+      circle: [2, 1],
+      deals: [{ playerId: 1, authorId: 2, items: ['a'] }],
+      turn: 0,
+      phase,
+    };
     expect(mapMatchPlayers({ ...match('player'), top5 }, to).top5).toEqual({
       config,
+      circle: [102, 101],
       deals: [{ playerId: 101, authorId: 102, items: ['a'] }],
       turn: 0,
       phase: expected,
