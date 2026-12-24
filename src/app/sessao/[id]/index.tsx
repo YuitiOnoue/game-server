@@ -58,7 +58,7 @@ import { salaHost } from '@/utils/sala-host';
 
 type Dialog = 'archive' | 'leave' | null;
 
-/** Menu principal da sessão (docs/requisitos/geral.md §7.1). */
+/** Menu principal da sessão (docs/requisitos/geral.md §8). */
 export default function SessionMenuScreen() {
   const theme = useTheme();
   const db = useDatabase();

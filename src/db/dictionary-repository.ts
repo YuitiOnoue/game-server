@@ -121,7 +121,7 @@ export function drawnIds(db: Database, sessionId: number): Set<number> {
   );
 }
 
-function resetDictionaryCycle(db: Database, sessionId: number, filter: WordFilter): void {
+export function resetDictionaryCycle(db: Database, sessionId: number, filter: WordFilter): void {
   const words = db
     .select({ id: dictionaryWords.id })
     .from(dictionaryWords)
@@ -163,5 +163,3 @@ export function drawDictionaryWord(
     return picked;
   });
 }
-
-export { resetDictionaryCycle };

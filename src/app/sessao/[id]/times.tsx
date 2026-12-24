@@ -16,7 +16,7 @@ import { usePlayerColors } from '@/hooks/use-player-colors';
 
 /**
  * Resultado do sorteio. Só oferece "Voltar ao menu": para sortear de novo,
- * o usuário entra outra vez em "Sortear times" pelo menu (§7.1). Quando o sorteio
+ * o usuário entra outra vez em "Sortear times" pelo menu (docs/requisitos/geral.md §8). Quando o sorteio
  * veio do atalho de "Nova partida" (RF-03.7) ou do contador por time (RF-12.10),
  * volta para a tela de onde saiu.
  */

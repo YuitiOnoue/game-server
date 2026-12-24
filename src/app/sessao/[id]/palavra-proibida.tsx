@@ -4,12 +4,13 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { GroupWordCollection, type AuthoredWord } from '@/components/group-word-entry';
 import { KeepAwake } from '@/components/keep-awake';
+import { MatchEnd } from '@/components/match-end';
+import { MatchHeader } from '@/components/match-header';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
 import { PassPhone } from '@/components/pass-phone';
@@ -22,11 +23,10 @@ import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TimerReadout } from '@/components/timer-readout';
-import { UndoDialog } from '@/components/undo-dialog';
 import { WordsSource } from '@/components/words-source';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
+import { applyMatchAction, matchByIdQuery } from '@/db/matches-repository';
 import {
   addGroupWords,
   beginTurn,
@@ -44,7 +44,7 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { availableCategory } from '@/domain/dictionary';
-import { joinNames, matchTurn, turnLabel, type MatchState, undoLabel } from '@/domain/match';
+import { matchTurn, turnLabel, type MatchState } from '@/domain/match';
 import {
   canPlayForbidden,
   DEFAULT_FORBIDDEN_CONFIG,
@@ -285,6 +285,7 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
         sessionId={sessionId}
         matchId={matchId}
         state={state}
+        names={names}
         // Desfazer o fim no meio de uma vez também volta pausado, sem mostrar a palavra.
         onUndo={() => setRevealed(false)}
       />
@@ -384,49 +385,13 @@ function Topo({
   /** Fica de fora durante a vez, para não expor a palavra ao voltar da evolução. */
   consult?: ReturnType<typeof scoreTimeline>;
 }) {
-  const db = useDatabase();
-  const [confirmar, setConfirmar] = useState<'desfazer' | 'encerrar' | null>(null);
-  const desfazer = state.undo ? undoLabel[state.undo.action] : 'Desfazer';
-  const encerrar = (stopped: boolean) => {
-    setConfirmar(null);
-    applyMatchAction(db, matchId, { type: 'finish', stopped });
-  };
   return (
-    <>
-      <GameHeader
-        undo={{ label: desfazer, disabled: !state.undo, onPress: () => setConfirmar('desfazer') }}
-        onEnd={() => setConfirmar('encerrar')}
-        consult={consult}
-      />
-      <UndoDialog
-        visible={confirmar === 'desfazer'}
-        label={desfazer}
-        onConfirm={() => {
-          setConfirmar(null);
-          applyMatchAction(db, matchId, { type: 'undo' });
-        }}
-        onCancel={() => setConfirmar(null)}
-      />
-      <ConfirmDialog
-        visible={confirmar === 'encerrar'}
-        title="Encerrar partida?"
-        tone="danger"
-        message={
-          state.proibida?.turn
-            ? 'O resultado é calculado pelo placar atual, sem os pontos desta vez.'
-            : 'O resultado é calculado pelo placar atual.'
-        }
-        confirmLabel="Encerrar"
-        onConfirm={() => encerrar(false)}
-        secondaryAction={{
-          label: 'Encerrar sem vencedor',
-          icon: ACTION_ICONS.semVencedor,
-          variant: 'warning',
-          onPress: () => encerrar(true),
-        }}
-        onCancel={() => setConfirmar(null)}
-      />
-    </>
+    <MatchHeader
+      matchId={matchId}
+      state={state}
+      lost={state.proibida?.turn ? 'os pontos desta vez' : undefined}
+      consult={consult}
+    />
   );
 }
 
@@ -671,84 +636,30 @@ function Fim({
   sessionId,
   matchId,
   state,
+  names,
   onUndo,
 }: {
   sessionId: number;
   matchId: number;
   state: MatchState;
+  names: Record<number, string>;
   onUndo: () => void;
 }) {
   const db = useDatabase();
-  const [conflito, setConflito] = useState<number | null>(null);
-  const winners = (state.result?.winners ?? []).map((key) => teamName(Number(key.slice(2))));
-  const abrir = (params: { matchId?: string }) =>
-    router.replace({
-      pathname: '/sessao/[id]/palavra-proibida',
-      params: { id: String(sessionId), ...params },
-    });
-  const desfazer = () => {
-    try {
-      onUndo();
-      applyMatchAction(db, matchId, { type: 'undo' });
-    } catch (error) {
-      if (!(error instanceof MatchReopenConflict)) throw error;
-      setConflito(error.activeMatchId);
-    }
-  };
   return (
     <>
       <GameHeader consult={scoreTimeline(sessionId, matchId)} />
-      <ScrollView contentContainerStyle={styles.content}>
-        <Notice
-          tone="success"
-          text={
-            winners.length === 0
-              ? 'Sem vencedor'
-              : state.result?.draw
-                ? `Empate: ${joinNames(winners)}`
-                : `${winners[0]} venceu!`
-          }
-        />
+      <MatchEnd
+        sessionId={sessionId}
+        pathname="/sessao/[id]/palavra-proibida"
+        state={state}
+        names={names}
+        onUndo={() => {
+          onUndo();
+          applyMatchAction(db, matchId, { type: 'undo' });
+        }}>
         <Placar state={state} />
-      </ScrollView>
-      <ScreenFooter>
-        <View style={styles.row}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!state.undo}
-            onPress={desfazer}
-          />
-          <PrimaryButton
-            label="Voltar ao menu"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.voltarAoMenu}
-            style={styles.flex}
-            onPress={() => router.back()}
-          />
-        </View>
-        <PrimaryButton
-          label="Jogar de novo"
-          icon={ACTION_ICONS.repetir}
-          onPress={() => abrir({})}
-        />
-      </ScreenFooter>
-      <ConfirmDialog
-        visible={conflito !== null}
-        title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
-        confirmLabel="Abrir partida em andamento"
-        cancelLabel="Voltar ao resultado"
-        onConfirm={() => {
-          setConflito(null);
-          abrir({ matchId: String(conflito) });
-        }}
-        onCancel={() => setConflito(null)}
-      />
+      </MatchEnd>
     </>
   );
 }
