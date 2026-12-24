@@ -151,11 +151,13 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const activeTop5 = activeMatches.find((match) => match.state.top5);
+  const activeForbidden = activeMatches.find((match) => inRoom(match.state.proibida));
   const activeOnlineImpostor =
     activeImpostor && inRoom(activeImpostor.state.config) ? activeImpostor : null;
   const canStartPhrase =
     !activeOnlineImpostor &&
     !activeTop5 &&
+    !activeForbidden &&
     !!phraseRoom &&
     phraseRoom.conexao === 'conectada' &&
     players.length >= MIN_PHRASE_PLAYERS &&
@@ -332,6 +334,7 @@ export default function NewMatchScreen() {
       if (
         activeOnlineImpostor ||
         activeTop5 ||
+        activeForbidden ||
         current.conexao !== 'conectada' ||
         roster.some(
           ({ id }) => id !== current.hostId && situacao(current.lobby, id) !== 'conectado',
@@ -380,10 +383,14 @@ export default function NewMatchScreen() {
         ? { name: ADIVINHE_A_FRASE, open: openPhraseGame }
         : activeTop5 && presetId !== MY_TOP_5
           ? { name: 'Meu top 5', open: () => continueExisting(activeTop5.id) }
-          : // RF-07.8: as Funções secretas cedem a sala ao Quem sou eu?.
-            presetId === SECRET_ROLES && inRoom(activeQse?.state)
-            ? { name: 'Quem sou eu?', open: openQse }
-            : null;
+          : activeForbidden && presetId !== FORBIDDEN_WORD
+            ? { name: 'Palavra proibida', open: () => continueExisting(activeForbidden.id) }
+            : // RF-07.8, PRO-06.8: estes jogos cedem a sala ao Quem sou eu?.
+              (presetId === SECRET_ROLES || presetId === FORBIDDEN_WORD) &&
+                inRoom(activeQse?.state) &&
+                activeQse?.state.phase !== 'fim'
+              ? { name: 'Quem sou eu?', open: openQse }
+              : null;
   const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && rolesActive);
 
   /** Partida em andamento do jogo pronto escolhido: continua em vez de começar outra. */
@@ -520,6 +527,7 @@ export default function NewMatchScreen() {
         ) : presetId === FORBIDDEN_WORD ? (
           <ForbiddenSetup
             sessionId={sessionId}
+            oneDevice={!online}
             onStarted={openMatch('/sessao/[id]/palavra-proibida')}
           />
         ) : presetId === MY_TOP_5 ? (

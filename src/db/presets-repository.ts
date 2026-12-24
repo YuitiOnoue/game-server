@@ -5,12 +5,14 @@ import {
   BUILT_IN_GAMES,
   type BuiltInGame,
   copyName,
+  decodePresetShare,
   MAX_PRESET_NAME,
   normalizePresetConfig,
   validatePresetName,
   type PresetConfig,
   type PresetNameError,
 } from '../domain/preset';
+import { isRestorableJson } from './backup';
 import { getSetting, setSetting } from './settings-repository';
 import { matches, presets } from './schema';
 import type { AppDatabase as Database } from './types';
@@ -119,6 +121,15 @@ export function duplicatePreset(db: Database, id: number): number | null {
       .returning({ id: presets.id })
       .get().id;
   });
+}
+
+/**
+ * Lê o QR code de um preset (RF-10.7). `null` se não for um preset ou se a configuração estiver
+ * fora do formato: gravada, ela quebraria o editor e a cópia de segurança (RF-15.9).
+ */
+export function readPresetShare(text: string): { name: string; config: PresetConfig } | null {
+  const preset = decodePresetShare(text);
+  return preset && isRestorableJson('presets', 'config', preset.config) ? preset : null;
 }
 
 /**

@@ -47,7 +47,7 @@ export default defineConfig({
     // Página e sala do modo online (RF-14) no runtime local da Cloudflare, no mesmo endereço, como na
     // versão publicada. É onde os testes abrem o app.
     {
-      command: `node -e "require('fs').mkdirSync('dist',{recursive:true})" && npx wrangler dev --port ${SALA_PORT} --ip 127.0.0.1 --var SEM_LIMITE:1`,
+      command: `node -e "require('fs').mkdirSync('dist',{recursive:true})" && npx wrangler dev --port ${SALA_PORT} --ip 127.0.0.1 --var SEM_LIMITE:1 --var CHAVE_ERROS:senha-dos-testes-de-tela`,
       url: `http://127.0.0.1:${SALA_PORT}/api/sala`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

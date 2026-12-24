@@ -67,7 +67,13 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await page.getByRole('button', { name: OFFLINE }).click();
     const game = 'Também tem na Partida online';
     await expect(visibleText(page, game)).toBeVisible();
-    for (const name of ['Local secreto', 'Impostor', 'Quem sou eu?', 'Funções secretas']) {
+    for (const name of [
+      'Local secreto',
+      'Impostor',
+      'Quem sou eu?',
+      'Palavra proibida',
+      'Funções secretas',
+    ]) {
       await expect(page.getByRole('radio', { name, exact: true })).toHaveAccessibleDescription(
         game,
       );
