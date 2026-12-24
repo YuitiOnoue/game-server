@@ -24,9 +24,13 @@ function resposta(corpo: string | null, status: number, extra: HeadersInit = {})
   return new Response(corpo, { status, headers: { ...CABECALHOS, ...extra } });
 }
 
+function enderecoDe(request: Request): string {
+  return request.headers.get('CF-Connecting-IP') ?? 'local';
+}
+
 async function dentroDoLimite(request: Request, env: EnvErros): Promise<boolean> {
   if (env.SEM_LIMITE === '1') return true;
-  const endereco = request.headers.get('CF-Connecting-IP') ?? 'local';
+  const endereco = enderecoDe(request);
   // O do endereço vem primeiro: quem já passou do próprio limite não gasta o de todos.
   if (env.LIMITE_ERROS && !(await env.LIMITE_ERROS.limit({ key: endereco })).success) return false;
   if (request.method !== 'POST' || !env.LIMITE_ERROS_TOTAL) return true;
@@ -60,7 +64,8 @@ async function receber(request: Request, env: EnvErros, caixa: Caixa): Promise<R
   } catch {
     return resposta('Formato inválido', 400);
   }
-  return caixa.guardar(valor, registro(env));
+  const endereco = env.SEM_LIMITE === '1' ? null : enderecoDe(request);
+  return caixa.guardar(valor, registro(env), endereco);
 }
 
 function registro(env: EnvErros) {
@@ -71,7 +76,8 @@ type Registro = ReturnType<typeof registro>;
 
 /** O que o app envia e o Yuiti lê numa lista com senha. As duas caixas têm as mesmas proteções. */
 type Caixa = {
-  guardar: (valor: unknown, registro: Registro) => Promise<Response>;
+  /** `endereco` é `null` nos testes locais, sem limite por rede. */
+  guardar: (valor: unknown, registro: Registro, endereco: string | null) => Promise<Response>;
   pagina: (registro: Registro) => Promise<string>;
   apagar: (registro: Registro, codigo: string) => Promise<void>;
 };
@@ -91,11 +97,11 @@ const CAIXAS: Record<string, Caixa> = {
   },
   /** Feedback (RF-20). */
   '/api/feedback': {
-    guardar: async (valor, registro) => {
+    guardar: async (valor, registro, endereco) => {
       const feedback = parseFeedback(valor);
       if (!feedback) return resposta('Formato inválido', 400);
       // Aqui o descarte aparece: a pessoa não pode achar que a mensagem chegou.
-      const guardado = await registro.guardarFeedback(feedback);
+      const guardado = await registro.guardarFeedback(feedback, endereco);
       return guardado ? resposta(null, 204) : resposta('Tente de novo amanhã.', 429);
     },
     pagina: async (registro) => paginaDeFeedback(await registro.listarFeedback()),

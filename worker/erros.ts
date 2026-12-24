@@ -1,7 +1,7 @@
 /**
  * Registro de erros do app (RNF-13): um Durable Object só, que agrupa os erros pelo código.
  *
- * Não guarda endereço de rede nem nada que identifique a pessoa. Os limites valem para um envio
+ * Não guarda o endereço de rede: o feedback conta por um código embaralhado, que muda todo dia. Os limites valem para um envio
  * de má-fé também: erro repetido só soma, e o que passa do limite do dia é descartado.
  *
  * O feedback (RF-20) fica no mesmo objeto, em outra tabela e com contagem própria: uma classe nova
@@ -12,6 +12,12 @@ import { DurableObject } from 'cloudflare:workers';
 import { countReport, type DayCount } from '../src/domain/error-limits';
 import type { ErrorReport } from '../src/domain/error-report';
 import type { Feedback } from '../src/domain/feedback';
+import {
+  addToNetwork,
+  networkIsFull,
+  networkOf,
+  type NetworkCount,
+} from '../src/domain/feedback-limits';
 
 const MS_DIA = 24 * 60 * 60 * 1000;
 /** Um erro some depois desse tempo sem se repetir. */
@@ -29,6 +35,7 @@ export type ListaDeFeedback = { feedbacks: FeedbackGuardado[]; descartadosHoje: 
 
 const CHAVE_CONTAGEM = 'contagem';
 const CHAVE_CONTAGEM_FEEDBACK = 'contagem-feedback';
+const CHAVE_REDES = 'redes-feedback';
 
 export class RegistroErros extends DurableObject {
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
@@ -104,17 +111,23 @@ export class RegistroErros extends DurableObject {
     this.ctx.storage.sql.exec('DELETE FROM erros WHERE codigo = ?', codigo);
   }
 
-  /** Guarda um feedback. `false` quando o limite do dia acabou: a pessoa precisa saber. */
-  async guardarFeedback(feedback: Feedback): Promise<boolean> {
+  /**
+   * Guarda um feedback. `false` quando o limite do dia acabou, da rede ou de todos: a pessoa
+   * precisa saber. Sem `endereco` (testes locais), só vale o limite de todos.
+   */
+  async guardarFeedback(feedback: Feedback, endereco: string | null): Promise<boolean> {
     const agora = Date.now();
+    const dia = Math.floor(agora / MS_DIA);
     const sql = this.ctx.storage.sql;
-    const { accepted, next } = countReport(
-      this.contagem(CHAVE_CONTAGEM_FEEDBACK),
-      Math.floor(agora / MS_DIA),
-      false,
-    );
+    const rede = endereco === null ? null : await this.codigoDaRede(endereco, dia);
+    // Lida depois do código, que é assíncrono: daqui até gravar, nenhum outro envio entra no meio.
+    const redes = this.redesDoDia(dia);
+    // Antes do limite de todos: quem já passou do próprio não gasta o dos outros.
+    if (rede !== null && networkIsFull(redes, rede)) return false;
+    const { accepted, next } = countReport(this.contagem(CHAVE_CONTAGEM_FEEDBACK), dia, false);
     if (next) this.ctx.storage.kv.put(CHAVE_CONTAGEM_FEEDBACK, next);
     if (!accepted) return false;
+    if (rede !== null) this.ctx.storage.kv.put(CHAVE_REDES, addToNetwork(redes, rede));
     sql.exec(
       'INSERT INTO feedbacks (quando, feedback) VALUES (?, ?)',
       agora,
@@ -150,10 +163,13 @@ export class RegistroErros extends DurableObject {
     const sql = this.ctx.storage.sql;
     sql.exec('DELETE FROM erros WHERE ultima < ?', agora - DIAS_GUARDADO * MS_DIA);
     sql.exec('DELETE FROM feedbacks WHERE quando < ?', agora - DIAS_FEEDBACK * MS_DIA);
+    const redes = this.ctx.storage.kv.get<NetworkCount>(CHAVE_REDES);
+    const redesDeHoje = redes?.day === Math.floor(agora / MS_DIA);
+    if (redes && !redesDeHoje) this.ctx.storage.kv.delete(CHAVE_REDES);
     const resta = sql.exec(
       'SELECT 1 WHERE EXISTS (SELECT 1 FROM erros) OR EXISTS (SELECT 1 FROM feedbacks)',
     );
-    if (resta.toArray().length > 0) {
+    if (redesDeHoje || resta.toArray().length > 0) {
       await this.ctx.storage.setAlarm(agora + MS_DIA);
     }
   }
@@ -162,6 +178,23 @@ export class RegistroErros extends DurableObject {
     if ((await this.ctx.storage.getAlarm()) === null) {
       await this.ctx.storage.setAlarm(agora + MS_DIA);
     }
+  }
+
+  /** A contagem por rede de hoje. A primeira do dia sorteia outro sal e apaga a de ontem. */
+  private redesDoDia(dia: number): NetworkCount {
+    const salva = this.ctx.storage.kv.get<NetworkCount>(CHAVE_REDES);
+    if (salva?.day === dia) return salva;
+    const nova = { day: dia, salt: crypto.randomUUID(), counts: {} };
+    this.ctx.storage.kv.put(CHAVE_REDES, nova);
+    return nova;
+  }
+
+  private async codigoDaRede(endereco: string, dia: number): Promise<string> {
+    const texto = `${this.redesDoDia(dia).salt} ${networkOf(endereco)}`;
+    const resumo = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+    return Array.from(new Uint8Array(resumo), (byte) => byte.toString(16).padStart(2, '0')).join(
+      '',
+    );
   }
 
   private contagem(chave: string): DayCount | undefined {
