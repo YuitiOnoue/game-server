@@ -2,6 +2,8 @@
  * @jest-environment node
  */
 import { sql } from 'drizzle-orm';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import { parseBulkText } from '../../domain/dictionary';
 import { DICTIONARY_SEED } from '../../domain/dictionary-seed';
@@ -36,6 +38,33 @@ describe('dicionário (RF-08)', () => {
     const sort = (list: typeof rows) =>
       [...list].sort((a, b) => `${a.category}|${a.text}`.localeCompare(`${b.category}|${b.text}`));
     expect(sort(rows)).toEqual(sort(DICTIONARY_SEED));
+  });
+
+  it('a migração das proibidas não mexe no que o usuário escreveu (RF-08.4)', () => {
+    const edit = (text: string, set: { forbidden: string[]; hint?: string }) =>
+      db
+        .update(dictionaryWords)
+        .set(set)
+        .where(sql`${dictionaryWords.text} = ${text}`)
+        .run();
+    edit('Padaria', { forbidden: ['sonho'] });
+    edit('Batman', { forbidden: [], hint: 'Caverna' });
+    addDictionaryWords(db, parseBulkText('Batman', 'Heróis'));
+
+    const file = resolve(__dirname, '../../../drizzle/0033_forbidden_words.sql');
+    db.run(sql.raw(readFileSync(file, 'utf8')));
+
+    const words = strip(dictionaryWordsQuery(db).all());
+    expect(words.find((w) => w.text === 'Padaria')?.forbidden).toEqual(['sonho']);
+    expect(words.filter((w) => w.text === 'Batman')).toEqual([
+      { text: 'Batman', category: 'Heróis', hint: null, forbidden: [] },
+      {
+        text: 'Batman',
+        category: 'Personagens',
+        hint: 'Caverna',
+        forbidden: ['Robin', 'Coringa', 'Gotham'],
+      },
+    ]);
   });
 
   it('adiciona várias, ignora repetidas e restaura a lista inicial', () => {
