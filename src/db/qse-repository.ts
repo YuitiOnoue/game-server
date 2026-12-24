@@ -66,6 +66,7 @@ export function startQse(
     category: string;
     turnSeconds: QseTurnSeconds;
     finish?: QseFinish;
+    oneDevice?: boolean;
     showWritten?: boolean;
   },
   random: Random = Math.random,

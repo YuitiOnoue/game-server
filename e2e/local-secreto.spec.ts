@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, visibleText } from './helpers';
 
 import { seeSharedRole } from './swipe';
 
@@ -33,7 +33,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
   test('fica desabilitado com menos de 4 jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Trio', ['Ana', 'Bruno', 'Carla']);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await expect(radio(page, 'Impostor')).toBeVisible();
     await expect(radio(page, 'Local secreto. Precisa de 4 jogadores. Falta 1.')).toBeDisabled();
   });
@@ -43,7 +43,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
   }) => {
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await radio(page, 'Local secreto').click();
 
     // LOC-09.2: configuração do Impostor já preenchida.
@@ -92,7 +92,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
   test('"Impostor vai adivinhar" na rodada usa a lista', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await radio(page, 'Local secreto').click();
     await button(page, 'Começar Local secreto').click();
     const { spy, place } = await distribute(page);

@@ -2,6 +2,7 @@
  * Funções secretas (RF-07, docs/requisitos/funcionalidades/funcoes-secretas.md): o grupo diz
  * quantos jogadores recebem cada função, e o app sorteia. Quem sobra recebe a função do resto.
  */
+import type { OneDevice } from './online/one-device';
 import { shuffle, type Random } from './random';
 import { nameKey, normalizeName } from './session';
 
@@ -31,7 +32,7 @@ export type RolesState = {
   deal?: number;
   /** RF-07.6: as funções já foram mostradas para todos. */
   revealed: boolean;
-};
+} & OneDevice;
 
 export const EMPTY_ROLES_CONFIG: RolesConfig = { roles: [{ name: '', count: 1 }], rest: '' };
 

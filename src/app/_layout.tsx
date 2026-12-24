@@ -128,7 +128,15 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/sala" options={{ title: 'Sala online' }} />
         <Stack.Screen name="s/index" options={{ title: 'Entrar na sala' }} />
         <Stack.Screen name="s/[codigo]" options={{ title: 'Sala online' }} />
-        <Stack.Screen name="sessao/[id]/partida-nova" options={{ title: 'Nova partida' }} />
+        <Stack.Screen
+          name="sessao/[id]/partida-nova"
+          options={({ route }) => ({
+            title:
+              (route.params as { modo?: string } | undefined)?.modo === 'online'
+                ? 'Partida online'
+                : 'Partida offline',
+          })}
+        />
         <Stack.Screen name="sessao/[id]/adivinhe-a-frase" options={{ title: 'Adivinhe a frase' }} />
         <Stack.Screen
           name="sessao/[id]/adivinhe-a-frase-perolas"

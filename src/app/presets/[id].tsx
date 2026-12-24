@@ -186,7 +186,7 @@ export default function PresetEditorScreen() {
                 maxImpostors={maxPresetImpostors(impostor.length)}
                 master={
                   <ThemedText type="small" themeColor="textSecondary">
-                    O mestre é escolhido em Nova partida, ao começar.
+                    O mestre é escolhido ao começar a partida.
                   </ThemedText>
                 }
                 players={
@@ -197,7 +197,7 @@ export default function PresetEditorScreen() {
                 }
               />
               <ThemedText type="small" themeColor="textSecondary">
-                {`Aparece em Nova partida a partir de ${minPlayersForPreset(impostor)} jogadores.`}
+                {`Pode ser jogado a partir de ${minPlayersForPreset(impostor)} jogadores.`}
                 {impostor.impostorCount > 1 && impostor.length === 'single'
                   ? ` Na rodada única, 2 impostores só com ${MIN_PARTICIPANTS_FOR_TWO_IN_SINGLE} ou mais jogadores.`
                   : ''}

@@ -43,9 +43,11 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - **Host anterior:** vira convidado, ligado ao próprio jogador sem escolher o nome. Na versão web, na mesma aba; no app instalado, o botão **"Entrar como convidado"** abre o navegador. A sessão continua aberta no aparelho dele como uma cópia, que não recebe as próximas partidas.
   - **Chave:** o novo host troca a chave secreta da sala ao assumir, e o aparelho anterior não consegue mais voltar como host (RF-14.13).
   - **Quem não pode receber:** o navegador que não salva os dados (RF-15.13) ou com o app aberto em outra aba (RF-15.12) mostra o motivo e não recebe a sessão.
+- RF-14.16 **Partida offline com a sala aberta:** o Impostor, o Quem sou eu? e as Funções secretas começados pela Partida offline (RF-10.14) ficam só no celular do host: ninguém recebe nada no próprio aparelho, e a sala fica livre para um jogo online (FRA-01.4) ou para a Campainha online. "Jogar de novo" e "Distribuir de novo" mantêm o modo. A Partida livre e os presets de placar continuam compartilhando a vez, o cronômetro e o placar (RF-14.12).
 
 ## Regras confirmadas
 
+- 2026-12-24 (Yuiti). Quem escolhe Partida offline joga só no celular do host, mesmo com a sala aberta (RF-14.16).
 - 2026-12-24 (Yuiti). Com todos conectados, a partida não pede para passar o celular. Os jogos sem versão online continuam no passa e repassa até terem uma (RF-14.5). O convidado pode editar o próprio nome na tela de espera, para corrigir um erro de digitação (RF-14.4).
 - 2026-12-24 (Yuiti). Com o host fora, a jogada do convidado fica guardada no próprio aparelho, e não na sala, e chega quando o host voltar (RF-14.9).
 

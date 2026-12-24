@@ -1,7 +1,7 @@
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, visibleText } from './helpers';
 
 /**
  * App aberto e parado não trabalha sem motivo (RNF-12). Cada tela fica 2 s sem toque, e o teste
@@ -155,7 +155,7 @@ test('partida e timer em andamento só acordam para o relógio (RNF-12)', async 
   await openHome(page);
   await createSession(page, 'Parada', ['Ana', 'Bia']);
   const sessao = new URL(page.url()).pathname;
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await button(page, 'Começar partida').click();
   await expect(page.getByLabel('Vez de Ana')).toBeVisible();
   await esperarSossego(page, 'partida');

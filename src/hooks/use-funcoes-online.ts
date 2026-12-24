@@ -8,6 +8,7 @@ import { markRoleSeenOnline, roleGameQuery } from '@/db/secret-roles-repository'
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { lerMensagemFuncoes, telaFuncoes } from '@/domain/online/funcoes-secretas';
+import { inRoom } from '@/domain/online/one-device';
 import { rolesDealt } from '@/domain/secret-roles';
 import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -19,7 +20,7 @@ const CHAVE = 'funcoes-secretas';
 function useOutroJogo(db: AppDatabase, sessionId: number | null, codigo: string | null): boolean {
   const ocupada = useSalaOcupada(db, sessionId, codigo);
   const quemSouEu = useDbQuery(
-    () => sessionId !== null && !!qseGameQuery(db, sessionId).get(),
+    () => sessionId !== null && inRoom(qseGameQuery(db, sessionId).get()?.state),
     [qseGames],
     sessionId ?? '',
   );
@@ -56,7 +57,7 @@ export function useFuncoesOnline(db: AppDatabase) {
     if (sessionId === null) return;
     salaHost.definirJogo(
       sessionId,
-      state && rolesDealt(state) && !outroJogo
+      state && rolesDealt(state) && inRoom(state) && !outroJogo
         ? {
             cede: true,
             telaDe: (jogador) => telaFuncoes(state, jogador, cores),
@@ -71,10 +72,10 @@ export function useFuncoesOnline(db: AppDatabase) {
   }, [cores, db, outroJogo, sessionId, state]);
 }
 
-/** Sala da distribuição na tela do host. `null` no passa e repassa. */
-export function useFuncoesSala(sessionId: number): SalaDoJogo | null {
+/** Sala da distribuição na tela do host. `null` no passa e repassa e na Partida offline (RF-14.16). */
+export function useFuncoesSala(sessionId: number, oneDevice: boolean): SalaDoJogo | null {
   const db = useDatabase();
   const sala = useSalaHost();
   const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
-  return useSalaDoJogo(sessionId, useOutroJogo(db, sessionId, codigo));
+  return useSalaDoJogo(sessionId, useOutroJogo(db, sessionId, codigo) || oneDevice);
 }

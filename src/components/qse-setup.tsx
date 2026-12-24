@@ -40,10 +40,13 @@ const TURN_LABELS: Record<string, string> = {
 };
 
 /**
- * QSE-01: de onde vêm os personagens, o timer da vez e quando o jogo termina. Usado na Nova
- * partida e no "Jogar de novo" do jogo, que mantém o `lastFinish` (QSE-05.2).
+ * QSE-01: de onde vêm os personagens, o timer da vez e quando o jogo termina. Usado na
+ * Partida offline, na online e no "Jogar de novo" do jogo, que mantém o `lastFinish` (QSE-05.2) e o `oneDevice`.
  */
-export function useQseSetup(sessionId: number, lastFinish: QseFinish = 'ultimo') {
+export function useQseSetup(
+  sessionId: number,
+  { oneDevice, lastFinish = 'ultimo' }: { oneDevice: boolean; lastFinish?: QseFinish },
+) {
   const db = useDatabase();
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
@@ -76,6 +79,7 @@ export function useQseSetup(sessionId: number, lastFinish: QseFinish = 'ultimo')
       category: category ?? '',
       turnSeconds,
       finish,
+      oneDevice,
       showWritten,
     });
     setErro(

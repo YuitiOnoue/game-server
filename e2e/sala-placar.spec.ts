@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -29,7 +29,7 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
 
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
   await button(page, 'Começar partida').click();
 

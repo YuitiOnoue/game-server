@@ -412,6 +412,7 @@ describe('cópia de segurança (RF-15.9)', () => {
       source: 'dicionario',
       turnSeconds: null,
       characters: ['Astronauta', 'Cientista', 'Pianista'],
+      oneDevice: true,
     });
     const state = {
       ...nextReveal(previous),

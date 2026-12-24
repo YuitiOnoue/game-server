@@ -81,7 +81,7 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 export default function DrawTeamsScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  // `voltar=partida`/`contador`: veio do atalho de "Nova partida" (RF-03.7) ou do
+  // `voltar=partida`/`contador`: veio do atalho da Partida offline (RF-03.7) ou do
   // contador por time (RF-12.10).
   const { id, voltar } = useLocalSearchParams<{ id: string; voltar?: string }>();
   const sessionId = Number(id);

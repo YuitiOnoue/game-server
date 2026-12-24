@@ -132,6 +132,7 @@ const rolesState: Check = (value) =>
         (ids as number[]).length === (value as Row).seen,
     ),
     deal: optional(int),
+    oneDevice: optional(bool),
     revealed: bool,
   })(value);
 
@@ -233,6 +234,7 @@ const impostorConfig = shape({
   timer: shape({ enabled: bool, seconds: int }),
   points: shape({ innocents: num, impostors: num }),
   wordList: optional(bool),
+  oneDevice: optional(bool),
 });
 
 const impostorState: Check = (value) =>
@@ -288,6 +290,7 @@ const qseShape = shape({
   guessed: ints,
   moves: int,
   finish: optional(oneOf('ultimo', 'podio')),
+  oneDevice: optional(bool),
   round: optional(int),
   times: optional(record(num)),
   guessedRounds: optional(record(int)),

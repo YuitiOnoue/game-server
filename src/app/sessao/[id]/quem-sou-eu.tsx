@@ -86,10 +86,13 @@ export default function QuemSouEuScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
-  const sala = useQseSala(sessionId);
-  /** Opção do jogo que acabou, para o "Jogar de novo" (QSE-05.2). */
-  const [lastFinish, setLastFinish] = useState<QseFinish>();
+  /** Opções do jogo que acabou, para o "Jogar de novo" (QSE-05.2). */
+  const [last, setLast] = useState<{ lastFinish?: QseFinish; oneDevice: boolean }>({
+    oneDevice: false,
+  });
   const game = useDbQuery(() => qseGameQuery(db, sessionId).get() ?? null, [qseGames], sessionId);
+
+  const sala = useQseSala(sessionId, !!game?.state.oneDevice);
 
   return (
     <ThemedView style={styles.container}>
@@ -97,7 +100,7 @@ export default function QuemSouEuScreen() {
       {/* A tela fica ligada durante o jogo (RNF-07). */}
       {game && <KeepAwake />}
       {!game ? (
-        <Configurar sessionId={sessionId} lastFinish={lastFinish} />
+        <Configurar sessionId={sessionId} last={last} />
       ) : game.state.phase === 'escrever' ? (
         <Escrever
           sessionId={sessionId}
@@ -130,7 +133,7 @@ export default function QuemSouEuScreen() {
           colors={colors}
           previous={game.previous}
           onRepeat={() => {
-            setLastFinish(game.state.finish);
+            setLast({ lastFinish: game.state.finish, oneDevice: !!game.state.oneDevice });
             endQse(db, sessionId);
           }}
         />
@@ -139,9 +142,15 @@ export default function QuemSouEuScreen() {
   );
 }
 
-/** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Nova partida. */
-function Configurar({ sessionId, lastFinish }: { sessionId: number; lastFinish?: QseFinish }) {
-  const setup = useQseSetup(sessionId, lastFinish);
+/** QSE-05.2: "Jogar de novo" volta para as mesmas opções da Partida offline. */
+function Configurar({
+  sessionId,
+  last,
+}: {
+  sessionId: number;
+  last: { lastFinish?: QseFinish; oneDevice: boolean };
+}) {
+  const setup = useQseSetup(sessionId, last);
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>

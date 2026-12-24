@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
+/** Botões da aba Jogar que começam uma partida (RF-10.14), com a linha que o leitor de tela lê. */
+export const OFFLINE = 'Partida offline. Um celular para todos';
+export const ONLINE = 'Partida online. Cada um no próprio celular';
+
 /** Abre a tela inicial e espera o banco local ficar pronto. */
 export async function openHome(page: Page) {
   await page.goto('/');

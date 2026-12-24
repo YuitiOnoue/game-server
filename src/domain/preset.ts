@@ -5,6 +5,7 @@
  * dependência de React Native ou do banco.
  */
 
+import { MIN_PHRASE_PLAYERS, ADIVINHE_A_FRASE } from './adivinhe-a-frase';
 import {
   MIN_FODINHA_PLAYERS,
   DEFAULT_FODINHA_LIVES,
@@ -12,6 +13,7 @@ import {
   MAX_FODINHA_LIVES,
   type FodinhaMode,
 } from './fodinha';
+import { groupWordsPerPlayer } from './group-words';
 import {
   MIN_PARTICIPANTS,
   minPlayersForPreset,
@@ -21,12 +23,15 @@ import {
   type ImpostorConfig,
   type ImpostorPresetConfig,
 } from './impostor';
-import { groupWordsPerPlayer } from './group-words';
 import type { MatchConfig } from './match';
+import { MIN_TOP5_PLAYERS } from './meu-top-5';
+import { MIN_FORBIDDEN_PLAYERS } from './palavra-proibida';
 import { missingPlayers } from './player-count';
 import { MIN_QSE_PLAYERS } from './quem-sou-eu';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
+import { MIN_ROLES_PLAYERS } from './secret-roles';
+import { MIN_STOP_PLAYERS } from './stop';
 import { ORDER_VIEWS } from './turns';
 
 /** Utilitários que podem aparecer como atalho na tela da partida (RF-10.1). */
@@ -76,23 +81,45 @@ export function presetKindOf(config: Pick<PresetConfig, 'impostor' | 'fodinha'>)
 export const CUSTOM = 0;
 export const IMPOSTOR = -1;
 export const FODINHA = -2;
-// -3 é "Adivinhe a frase", que só aparece com a sala online (FRA-01.1).
+export const PHRASE_GAME = -3;
 export const QUEM_SOU_EU = -4;
+export const STOP = -5;
+export const FORBIDDEN_WORD = -6;
+export const SECRET_ROLES = -7;
+export const MY_TOP_5 = -8;
 const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
 export const BUILT_IN_GAMES = [
   { value: IMPOSTOR, label: 'Impostor' },
   { value: FODINHA, label: 'Fodinha' },
   { value: QUEM_SOU_EU, label: 'Quem sou eu?' },
+  { value: STOP, label: 'Stop' },
+  { value: FORBIDDEN_WORD, label: 'Palavra proibida' },
+  { value: SECRET_ROLES, label: 'Funções secretas' },
 ] as const;
 const BUILT_IN_MIN_PLAYERS: Record<BuiltInGame, number> = {
   [IMPOSTOR]: MIN_PARTICIPANTS,
   [FODINHA]: MIN_FODINHA_PLAYERS,
   [QUEM_SOU_EU]: MIN_QSE_PLAYERS,
+  [STOP]: MIN_STOP_PLAYERS,
+  [FORBIDDEN_WORD]: MIN_FORBIDDEN_PLAYERS,
+  [SECRET_ROLES]: MIN_ROLES_PLAYERS,
 };
 export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
 
+/** Partida offline (tudo no celular do host) ou online (cada um no próprio), RF-10.14. */
+export type MatchMode = 'offline' | 'online';
+/** Jogos prontos que também usam o aparelho de cada um (RF-14.12). */
+const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([IMPOSTOR, QUEM_SOU_EU, SECRET_ROLES]);
+/** Jogos que só existem na Partida online; aparecem sempre nela. */
+const ONLINE_ONLY_GAMES = [
+  { value: PHRASE_GAME, label: ADIVINHE_A_FRASE, min: MIN_PHRASE_PLAYERS },
+  { value: MY_TOP_5, label: 'Meu top 5', min: MIN_TOP5_PLAYERS },
+] as const;
+
 export function presetLabel(name: string): string {
-  return [FREE_GAME, ...BUILT_IN_GAMES].some((game) => gameKey(game.label) === gameKey(name))
+  return [FREE_GAME, ...BUILT_IN_GAMES, ...ONLINE_ONLY_GAMES].some(
+    (game) => gameKey(game.label) === gameKey(name),
+  )
     ? name + ' (preset)'
     : name;
 }
@@ -109,8 +136,9 @@ export type GameOption = {
   disabledReason?: string;
 };
 
-/** Jogos do seletor da Nova partida (RF-10.4, RF-10.8, RF-10.13). */
+/** Jogos do seletor da Partida offline ou da online (RF-10.4, RF-10.8, RF-10.13, RF-10.14). */
 export function gameOptions(
+  mode: MatchMode,
   presets: readonly { id: number; name: string; config: PresetConfig; hidden: boolean }[],
   hidden: ReadonlySet<BuiltInGame>,
   players: number,
@@ -124,6 +152,17 @@ export function gameOptions(
   const available = presets.filter(
     ({ hidden, config }) => !hidden && !(config.fodinha && activeFodinha),
   );
+  if (mode === 'online') {
+    return [
+      ...available
+        .filter((p) => p.config.impostor)
+        .map((p) => option(p.id, presetLabel(p.name), presetMinPlayers(p.config))),
+      ...builtIns
+        .filter((g) => ONLINE_BUILT_INS.has(g.value))
+        .map((g) => option(g.value, g.label, BUILT_IN_MIN_PLAYERS[g.value])),
+      ...ONLINE_ONLY_GAMES.map((g) => option(g.value, g.label, g.min)),
+    ];
+  }
   return [
     FREE_GAME,
     ...available.map((p) => option(p.id, presetLabel(p.name), presetMinPlayers(p.config))),
@@ -138,7 +177,7 @@ export const DEFAULT_MATCH_CONFIG: MatchConfig = {
 };
 
 /**
- * Partida livre (RF-10.4): ponto de partida da "Nova partida" sem preset. Por jogador,
+ * Partida livre (RF-10.4): ponto de partida da Partida offline sem preset. Por jogador,
  * fim manual e atalho para dados e moeda.
  */
 export const FREE_MATCH_CONFIG: MatchConfig = {

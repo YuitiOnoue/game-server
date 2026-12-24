@@ -34,10 +34,10 @@ describe('funções secretas no banco (RF-07)', () => {
     expect(startRoles(db, sessionId, { ...config, rest: '' })).toBe('missingRest');
     expect(roleGameQuery(db, sessionId).get()).toBeUndefined();
 
-    expect(startRoles(db, sessionId, config, seededRandom(1))).toBeNull();
+    expect(startRoles(db, sessionId, config, false, seededRandom(1))).toBeNull();
     const first = state();
     // Toque duplo em "Distribuir" não sorteia de novo.
-    startRoles(db, sessionId, config, seededRandom(9));
+    startRoles(db, sessionId, config, false, seededRandom(9));
     expect(state()).toEqual(first);
 
     markRoleSeen(db, sessionId, first.players[0].id);
@@ -55,13 +55,13 @@ describe('funções secretas no banco (RF-07)', () => {
   });
 
   it('o aviso do aparelho só vale na própria distribuição (RF-07.8)', () => {
-    startRoles(db, sessionId, config, seededRandom(1));
+    startRoles(db, sessionId, config, false, seededRandom(1));
     const { deal, players } = state();
     markRoleSeenOnline(db, sessionId, players[2].id, deal!);
     expect(state()).toMatchObject({ seen: 1, seenIds: [players[2].id] });
 
     endRoles(db, sessionId);
-    startRoles(db, sessionId, config, seededRandom(2));
+    startRoles(db, sessionId, config, false, seededRandom(2));
     expect(state().deal).toBe(deal! + 1);
     markRoleSeenOnline(db, sessionId, players[2].id, deal!);
     expect(state().seen).toBe(0);
@@ -83,7 +83,8 @@ describe('funções secretas no banco (RF-07)', () => {
 
   it('vai na cópia de segurança, que recusa uma distribuição quebrada (RF-15.9)', () => {
     saveRoleList(db, 'Lobisomem', config);
-    startRoles(db, sessionId, config, seededRandom(1));
+    startRoles(db, sessionId, config, true, seededRandom(1));
+    expect(state().oneDevice).toBe(true);
     const file = createBackup(db, null);
     const restored = createTestDatabase();
     restoreBackup(restored, parseBackup(JSON.stringify(file)));

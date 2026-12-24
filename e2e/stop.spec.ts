@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -15,7 +15,8 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await page.clock.install();
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia']);
-  await button(page, 'Stop').click();
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Stop', exact: true }).click();
 
   // STP-01.2: fica só com Nome e Time, categoria do grupo.
   for (const category of ['Animal', 'Comida', 'Objeto', 'Cor', 'Lugar']) {

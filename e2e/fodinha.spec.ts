@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, undoMove } from './helpers';
 
 function button(page: Page, name: string) {
   return page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -13,7 +13,7 @@ function value(page: Page, label: string) {
 
 /** A Fodinha começa pela Nova partida, como opção do seletor "Jogo" (FOD-01). */
 async function openFodinha(page: Page) {
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();
 }
 
@@ -119,7 +119,7 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
     // Encerrar descarta o jogo (FOD-06.2).
     await button(page, 'Encerrar Fodinha').click();
     await button(page, 'Encerrar').click();
-    await expect(button(page, 'Nova partida')).toBeVisible();
+    await expect(button(page, OFFLINE)).toBeVisible();
     await expect(button(page, 'Continuar Fodinha')).toHaveCount(0);
   });
 });

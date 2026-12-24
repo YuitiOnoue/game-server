@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
 
@@ -62,9 +62,15 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
   };
   await openHome(page);
   await createSession(page, 'Frases', ['Ana']);
-  await button(page, 'Nova partida').click();
-  await expect(page).toHaveURL(/\/partida-nova$/);
-  await expect(page.getByRole('radio', { name: 'Adivinhe a frase' })).toHaveCount(0);
+  await button(page, OFFLINE).click();
+  await expect(page.getByRole('radio', { name: 'Partida livre' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Adivinhe a frase/ })).toHaveCount(0);
+  await page.goBack();
+  // Com um jogador só, nenhum jogo online pode ser escolhido (RF-10.13).
+  await button(page, ONLINE).click();
+  await expect(
+    page.getByRole('radio', { name: 'Adivinhe a frase. Precisa de 3 jogadores. Faltam 2.' }),
+  ).toBeDisabled();
   await page.goBack();
   await openMenuTab(page, 'Sessão');
   await button(page, 'Sala online').click();
@@ -76,12 +82,13 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
   try {
     await page.goBack();
     await openMenuTab(page, 'Jogar');
-    await button(page, 'Nova partida').click();
-    await page.getByRole('radio', { name: 'Adivinhe a frase', exact: true }).click();
-    await expect(button(page, 'Começar Adivinhe a frase')).toBeDisabled();
+    await button(page, ONLINE).click();
+    const phrase = page.getByRole('radio', { name: /^Adivinhe a frase/ });
+    await expect(phrase).toBeDisabled();
 
     const carla = await join(newContext, baseURL!, code!, 'Carla');
     try {
+      await phrase.click();
       await button(page, 'Começar Adivinhe a frase').click();
       await expect(page.getByText('O grupo está escolhendo a sua frase')).toBeVisible();
       await submit(bruno, `Bora lá${LONG}`);
@@ -142,7 +149,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
 
       // FRA-01.4: com a frase em andamento, o Impostor não começa e o convidado segue na frase.
       await page.goBack();
-      await button(page, 'Nova partida').click();
+      await button(page, ONLINE).click();
       await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
       await expect(
         page.getByText('Adivinhe a frase está em andamento na sala.', { exact: false }),
@@ -192,7 +199,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await expect(page.getByLabel(/^Acerto mais rápido:/)).toBeVisible();
       await expect(bruno.getByLabel(/^Acerto mais rápido:/)).toBeVisible();
       await button(page, 'Voltar ao menu').click();
-      await expect(button(page, 'Nova partida')).toBeVisible();
+      await expect(button(page, ONLINE)).toBeVisible();
       await expect(bruno.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
 
       // RF-09.5: a mesma tela abre pelo histórico, só no celular do host.

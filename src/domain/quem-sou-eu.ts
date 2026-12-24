@@ -4,6 +4,7 @@
  * da roda; a colocação sai da rodada do acerto e do tempo usado.
  */
 import { MAX_WORD_LENGTH } from './dictionary';
+import type { OneDevice } from './online/one-device';
 import { shuffle, type Random } from './random';
 import { formatSeconds } from './timer';
 
@@ -62,7 +63,7 @@ export type QseState = {
   guessedRounds?: Record<number, number>;
   /** QSE-02.3: quem escreve vê os já escolhidos. Ausente nos jogos salvos antes dela: desligada. */
   showWritten?: boolean;
-};
+} & OneDevice;
 
 export function canOfferQse(playerCount: number): boolean {
   return playerCount >= MIN_QSE_PLAYERS;
@@ -89,6 +90,8 @@ export function createQse(options: {
   showWritten?: boolean;
   /** Obrigatório com `dicionario`: um personagem por jogador, na ordem da roda. */
   characters?: readonly string[];
+  /** Partida offline: só no celular do host (RF-14.16). */
+  oneDevice?: boolean;
 }): QseState {
   const { players, source, turnSeconds } = options;
   if (players.length < MIN_QSE_PLAYERS) throw new Error('Poucos jogadores para o Quem sou eu?');
@@ -109,6 +112,7 @@ export function createQse(options: {
     guessed: [],
     moves: 0,
     finish: options.finish === 'podio' && canOfferPodium(players.length) ? 'podio' : 'ultimo',
+    ...(options.oneDevice ? { oneDevice: true } : {}),
     ...(source === 'jogadores' && options.showWritten && { showWritten: true }),
   };
 }

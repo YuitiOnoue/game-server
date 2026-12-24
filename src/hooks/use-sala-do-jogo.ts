@@ -7,6 +7,7 @@ import { impostorGames, matches, phraseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
+import { inRoom } from '@/domain/online/one-device';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
 /** FRA-01.4: a sala tem um jogo online por vez; o Impostor, Adivinhe a frase e Meu top 5 ficam com ela. */
@@ -14,7 +15,7 @@ export function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo
   return useDbQuery(
     () =>
       sessionId !== null &&
-      (!!activeImpostorGameQuery(db, sessionId).get() ||
+      (inRoom(activeImpostorGameQuery(db, sessionId).get()?.state.config) ||
         phraseGameQuery(db, sessionId).get()?.roomCode === codigo ||
         !!activeTop5(db, sessionId)),
     [impostorGames, matches, phraseGames],
