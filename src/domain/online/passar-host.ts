@@ -16,7 +16,7 @@ export type ParteSessao = { parte: number; total: number; texto: string };
 
 /** O que o novo host precisa para assumir a sala. Ids de jogador são os do aparelho antigo. */
 export type PacoteHost = {
-  /** Chave do host em uso, que o novo host troca ao assumir (RF-14.13). */
+  /** Chave provisória, que o novo host troca pela dele ao assumir (RF-14.13). */
   chave: string;
   /** Jogador do novo host. */
   hostId: number;
