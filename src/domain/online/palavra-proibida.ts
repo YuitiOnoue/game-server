@@ -1,0 +1,426 @@
+/**
+ * Palavra proibida no modo online (PRO-06, docs/requisitos/jogos/palavra-proibida.md): quem
+ * descreve e os outros times veem a palavra no próprio aparelho; os colegas, só o tempo e o placar.
+ * O jogo continua no host, com as regras de `src/domain/palavra-proibida.ts`; aqui só se decide a
+ * tela de cada um (RF-14.8) e quem pode fazer cada jogada (RF-14.13).
+ */
+import { cleanEntry, MAX_FORBIDDEN } from '../dictionary';
+import { MAX_GROUP_WORDS, type GroupWord } from '../group-words';
+import { turnLabel, type MatchState } from '../match';
+import {
+  forbiddenTurnPoints,
+  needsGroupForbidden,
+  WORD_OUTCOMES,
+  type WordOutcome,
+} from '../palavra-proibida';
+import { matchPlacement } from '../placement';
+import { currentRoundNumber, totals } from '../scoring';
+import type { PlayerId } from '../teams';
+import { currentTurn } from '../turns';
+import { corDoLobby } from './impostor';
+
+/** `adivinha`: colega de quem descreve; nunca recebe a palavra (PRO-06.3). */
+export type PapelProibida = 'descreve' | 'fiscal' | 'adivinha';
+
+/** Últimas palavras da vez mandadas aos aparelhos: a mensagem da sala tem limite de tamanho. */
+const MAX_PALAVRAS_DA_VEZ = 60;
+
+export type FaseProibida =
+  /** A vez ainda não começou. */
+  | { tipo: 'preparar' }
+  /** PRO-01.8: o host precisa pedir palavras novas. */
+  | { tipo: 'faltam-palavras' }
+  | {
+      tipo: 'vez';
+      restanteMs: number;
+      correndo: boolean;
+      acertos: number;
+      /** Posição da palavra na vez: uma jogada só vale para a palavra que a pessoa viu. */
+      indice: number;
+      /** `null` para quem adivinha e, na pausa, para todos (PRO-03.6). */
+      palavra: GroupWord | null;
+    }
+  | {
+      tipo: 'conferir';
+      pontos: number;
+      semPalavras: boolean;
+      palavras: { texto: string; resultado: WordOutcome }[];
+    }
+  | { tipo: 'fim'; vencedores: number[]; empate: boolean; interrompida: boolean };
+
+export type TelaProibida = {
+  tela: 'palavra-proibida';
+  nome: string;
+  cor?: number;
+  partida: number;
+  vez: number;
+  /** `null` para o host que não está em nenhum time. */
+  time: number | null;
+  papel: PapelProibida;
+  /** Quem descreve, com o time. */
+  quem: string;
+  timeDaVez: number | null;
+  rodada: number;
+  rodadas: number;
+  /** `posicao` só na colocação final. */
+  placar: { time: number; pontos: number; posicao?: number }[];
+  fase: FaseProibida;
+};
+
+/** PRO-06.7: escrever as palavras do grupo no próprio aparelho. */
+export type TelaProibidaEscrever = {
+  tela: 'palavra-proibida-escrever';
+  nome: string;
+  cor?: number;
+  /** Pedido de palavras a que a tela pertence: palavra atrasada não vale para outro. */
+  momento?: string;
+  quantas: number;
+  enviadas: boolean;
+  /** Uma recusa do host é uma decisão nova: as palavras recusadas não voltam a ser enviadas. */
+  tentativa: number;
+  erro: string | null;
+};
+
+export function papelProibida(state: MatchState, jogador: PlayerId): PapelProibida | null {
+  const time = state.turns.members.findIndex((membros) => membros.includes(jogador));
+  if (time < 0) return null;
+  const vez = currentTurn(state.turns);
+  if (vez.player === jogador) return 'descreve';
+  return vez.team === time ? 'adivinha' : 'fiscal';
+}
+
+/**
+ * Tela de um jogador. `null` se ele não está nos times. `acabaEm` é o fim do tempo no relógio do
+ * host, ou `null` com a vez parada.
+ */
+export function telaProibida(
+  partida: number,
+  state: MatchState,
+  jogador: PlayerId,
+  nomes: Readonly<Record<number, string>>,
+  acabaEm: number | null,
+  agora: number,
+): TelaProibida | null {
+  const papel = papelProibida(state, jogador);
+  return papel && montar(partida, state, jogador, papel, nomes, acabaEm, agora);
+}
+
+/** Tela do host. Fora dos times, ele acompanha sem ver a palavra. */
+export function telaProibidaHost(
+  partida: number,
+  state: MatchState,
+  hostId: PlayerId,
+  nomes: Readonly<Record<number, string>>,
+  acabaEm: number | null,
+  agora: number,
+): TelaProibida | null {
+  const papel = papelProibida(state, hostId) ?? 'adivinha';
+  return montar(partida, state, hostId, papel, nomes, acabaEm, agora);
+}
+
+function montar(
+  partida: number,
+  state: MatchState,
+  jogador: PlayerId,
+  papel: PapelProibida,
+  nomes: Readonly<Record<number, string>>,
+  acabaEm: number | null,
+  agora: number,
+): TelaProibida | null {
+  const game = state.proibida;
+  if (!game) return null;
+  const vez = currentTurn(state.turns);
+  const time = state.turns.members.findIndex((membros) => membros.includes(jogador));
+  const somas = totals(state.score);
+  const terminou = state.status === 'finished';
+  const colocacao = terminou && !state.result?.stopped;
+  const placar = terminou
+    ? matchPlacement(state).map(({ key, position, total }) => ({
+        time: numeroDoTime(key),
+        pontos: total,
+        ...(colocacao && { posicao: position }),
+      }))
+    : state.score.competitors.map((key) => ({ time: numeroDoTime(key), pontos: somas[key] ?? 0 }));
+  return {
+    tela: 'palavra-proibida',
+    nome: nomes[jogador] ?? '',
+    partida,
+    vez: state.turns.turnNumber,
+    time: time < 0 ? null : time,
+    papel,
+    quem: turnLabel(vez, nomes),
+    timeDaVez: vez.team,
+    rodada: currentRoundNumber(state.score),
+    rodadas: game.config.rounds,
+    placar,
+    fase: faseDe(state, papel, acabaEm, agora),
+  };
+}
+
+const numeroDoTime = (key: string) => Number(key.slice(2));
+
+function faseDe(
+  state: MatchState,
+  papel: PapelProibida,
+  acabaEm: number | null,
+  agora: number,
+): FaseProibida {
+  if (state.status === 'finished') {
+    return {
+      tipo: 'fim',
+      vencedores: (state.result?.winners ?? []).map(numeroDoTime),
+      empate: state.result?.draw === true,
+      interrompida: state.result?.stopped === true,
+    };
+  }
+  const game = state.proibida;
+  const turn = game?.turn;
+  if (!game || !turn) return { tipo: needsGroupForbidden(state) ? 'faltam-palavras' : 'preparar' };
+  if (turn.over) {
+    return {
+      tipo: 'conferir',
+      pontos: forbiddenTurnPoints(game),
+      semPalavras: turn.leftMs > 0,
+      palavras: turn.results
+        .slice(-MAX_PALAVRAS_DA_VEZ)
+        .map(({ text, outcome }) => ({ texto: text, resultado: outcome })),
+    };
+  }
+  const correndo = acabaEm !== null;
+  return {
+    tipo: 'vez',
+    restanteMs: acabaEm === null ? turn.leftMs : Math.max(0, acabaEm - agora),
+    correndo,
+    acertos: turn.results.filter((r) => r.outcome === 'hit').length,
+    indice: turn.results.length,
+    palavra: correndo && papel !== 'adivinha' ? turn.word : null,
+  };
+}
+
+export type JogadaProibida =
+  | { tipo: 'comecar' | 'pausar' | 'continuar' }
+  | { tipo: 'palavra'; indice: number; resultado: WordOutcome };
+
+export type MensagemProibida = {
+  acao: 'palavra-proibida';
+  partida: number;
+  vez: number;
+  jogada: JogadaProibida;
+};
+
+export function mensagemProibida(tela: TelaProibida, jogada: JogadaProibida): MensagemProibida {
+  return { acao: 'palavra-proibida', partida: tela.partida, vez: tela.vez, jogada };
+}
+
+/**
+ * RF-14.13: a jogada é desta partida e desta vez, e o jogador pode fazê-la? Quem descreve começa,
+ * pausa, continua, acerta e pula; quem é de outro time marca a proibida. Se duas pessoas tocam
+ * juntas, a segunda chega com a palavra anterior e não conta.
+ */
+export function podeJogarProibida(
+  state: MatchState,
+  jogador: PlayerId,
+  { vez, jogada }: Pick<MensagemProibida, 'vez' | 'jogada'>,
+): boolean {
+  const game = state.proibida;
+  if (state.status !== 'playing' || !game || state.turns.turnNumber !== vez) return false;
+  const papel = papelProibida(state, jogador);
+  const { turn } = game;
+  if (jogada.tipo === 'comecar') {
+    return papel === 'descreve' && !turn && !needsGroupForbidden(state);
+  }
+  if (!turn || turn.over) return false;
+  if (jogada.tipo !== 'palavra') return papel === 'descreve';
+  if (jogada.indice !== turn.results.length) return false;
+  return papel === (jogada.resultado === 'foul' ? 'fiscal' : 'descreve');
+}
+
+type MensagemPalavras = {
+  acao: 'palavra-proibida-escrever';
+  palavras: GroupWord[];
+};
+
+export function mensagemPalavras(palavras: readonly GroupWord[]): MensagemPalavras {
+  return { acao: 'palavra-proibida-escrever', palavras: [...palavras] };
+}
+
+const objeto = (valor: unknown): valor is Record<string, unknown> =>
+  typeof valor === 'object' && valor !== null;
+const natural = (valor: unknown): valor is number =>
+  typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
+const inteiro = (valor: unknown): valor is number =>
+  typeof valor === 'number' && Number.isSafeInteger(valor);
+const textos = (valor: unknown): valor is string[] =>
+  Array.isArray(valor) && valor.every((item) => typeof item === 'string');
+const resultado = (valor: unknown): valor is WordOutcome =>
+  WORD_OUTCOMES.includes(valor as WordOutcome);
+
+/** RF-14.13: lê a jogada de um convidado. `null` se não for uma mensagem do jogo. */
+export function lerMensagemProibida(dados: unknown): MensagemProibida | null {
+  if (!objeto(dados) || dados.acao !== 'palavra-proibida') return null;
+  const { partida, vez, jogada } = dados;
+  if (!natural(partida) || !natural(vez) || !objeto(jogada)) return null;
+  const base = { acao: 'palavra-proibida' as const, partida, vez };
+  const { tipo, indice } = jogada;
+  if (tipo === 'comecar' || tipo === 'pausar' || tipo === 'continuar') {
+    return { ...base, jogada: { tipo } };
+  }
+  if (tipo === 'palavra' && natural(indice) && resultado(jogada.resultado)) {
+    return { ...base, jogada: { tipo, indice, resultado: jogada.resultado } };
+  }
+  return null;
+}
+
+/** RF-14.13: palavras escritas num aparelho, limpas como as do host (PRO-01.7). */
+export function lerPalavrasProibidas(dados: unknown): GroupWord[] | null {
+  if (!objeto(dados) || dados.acao !== 'palavra-proibida-escrever') return null;
+  const { palavras } = dados;
+  if (!Array.isArray(palavras) || palavras.length === 0 || palavras.length > MAX_GROUP_WORDS) {
+    return null;
+  }
+  const lidas: GroupWord[] = [];
+  for (const palavra of palavras as unknown[]) {
+    const lida = lerPalavra(palavra);
+    const limpa =
+      lida && cleanEntry({ text: lida.text, category: '', hint: null, forbidden: lida.forbidden });
+    if (!limpa) return null;
+    lidas.push({ text: limpa.text, forbidden: limpa.forbidden });
+  }
+  return lidas;
+}
+
+function lerPalavra(valor: unknown): GroupWord | null {
+  if (!objeto(valor) || typeof valor.text !== 'string' || !textos(valor.forbidden)) return null;
+  return { text: valor.text, forbidden: valor.forbidden.slice(0, MAX_FORBIDDEN) };
+}
+
+function lerFase(fase: Record<string, unknown>): FaseProibida | null {
+  switch (fase.tipo) {
+    case 'preparar':
+    case 'faltam-palavras':
+      return { tipo: fase.tipo };
+    case 'vez': {
+      const { restanteMs, correndo, acertos, indice } = fase;
+      const palavra = fase.palavra === null ? null : lerPalavra(fase.palavra);
+      if (
+        !natural(restanteMs) ||
+        typeof correndo !== 'boolean' ||
+        !natural(acertos) ||
+        !natural(indice) ||
+        (fase.palavra !== null && !palavra)
+      ) {
+        return null;
+      }
+      return { tipo: 'vez', restanteMs, correndo, acertos, indice, palavra };
+    }
+    case 'conferir': {
+      const { pontos, semPalavras, palavras } = fase;
+      if (!inteiro(pontos) || typeof semPalavras !== 'boolean' || !Array.isArray(palavras)) {
+        return null;
+      }
+      const lidas: { texto: string; resultado: WordOutcome }[] = [];
+      for (const palavra of palavras as unknown[]) {
+        if (!objeto(palavra) || typeof palavra.texto !== 'string') return null;
+        if (!resultado(palavra.resultado)) return null;
+        lidas.push({ texto: palavra.texto, resultado: palavra.resultado });
+      }
+      return { tipo: 'conferir', pontos, semPalavras, palavras: lidas };
+    }
+    case 'fim': {
+      const { vencedores, empate, interrompida } = fase;
+      if (
+        !Array.isArray(vencedores) ||
+        !vencedores.every(natural) ||
+        typeof empate !== 'boolean' ||
+        typeof interrompida !== 'boolean'
+      ) {
+        return null;
+      }
+      return { tipo: 'fim', vencedores, empate, interrompida };
+    }
+    default:
+      return null;
+  }
+}
+
+function lerPlacar(valor: unknown): TelaProibida['placar'] | null {
+  if (!Array.isArray(valor)) return null;
+  const linhas: TelaProibida['placar'] = [];
+  for (const linha of valor as unknown[]) {
+    if (!objeto(linha) || !natural(linha.time) || !inteiro(linha.pontos)) return null;
+    linhas.push({
+      time: linha.time,
+      pontos: linha.pontos,
+      ...(natural(linha.posicao) && { posicao: linha.posicao }),
+    });
+  }
+  return linhas;
+}
+
+/** Lê a tela no aparelho do convidado. `null` se estiver fora do formato. */
+export function lerTelaProibida(dados: Record<string, unknown>): TelaProibida | null {
+  const { nome, partida, vez, time, papel, quem, timeDaVez, rodada, rodadas, fase } = dados;
+  const placar = lerPlacar(dados.placar);
+  if (
+    dados.tela !== 'palavra-proibida' ||
+    typeof nome !== 'string' ||
+    !natural(partida) ||
+    !natural(vez) ||
+    (time !== null && !natural(time)) ||
+    (papel !== 'descreve' && papel !== 'fiscal' && papel !== 'adivinha') ||
+    typeof quem !== 'string' ||
+    (timeDaVez !== null && !natural(timeDaVez)) ||
+    !natural(rodada) ||
+    !natural(rodadas) ||
+    !placar ||
+    !objeto(fase)
+  ) {
+    return null;
+  }
+  const lida = lerFase(fase);
+  return (
+    lida && {
+      tela: 'palavra-proibida',
+      nome,
+      ...corDoLobby(dados.cor),
+      partida,
+      vez,
+      time,
+      papel,
+      quem,
+      timeDaVez,
+      rodada,
+      rodadas,
+      placar,
+      fase: lida,
+    }
+  );
+}
+
+export function lerTelaProibidaEscrever(
+  dados: Record<string, unknown>,
+): TelaProibidaEscrever | null {
+  const { nome, momento, quantas, enviadas, tentativa, erro } = dados;
+  if (
+    dados.tela !== 'palavra-proibida-escrever' ||
+    typeof nome !== 'string' ||
+    !natural(quantas) ||
+    quantas < 1 ||
+    quantas > MAX_GROUP_WORDS ||
+    typeof enviadas !== 'boolean' ||
+    !natural(tentativa) ||
+    (erro !== null && typeof erro !== 'string')
+  ) {
+    return null;
+  }
+  return {
+    tela: 'palavra-proibida-escrever',
+    nome,
+    ...corDoLobby(dados.cor),
+    ...(typeof momento === 'string' && { momento }),
+    quantas,
+    enviadas,
+    tentativa,
+    erro,
+  };
+}

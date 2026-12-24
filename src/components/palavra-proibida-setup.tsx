@@ -6,8 +6,9 @@ import { CategoryPicker, useWordCategories } from '@/components/category-picker'
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
-import { GroupWordCollection, type AuthoredWord } from '@/components/group-word-entry';
+import type { AuthoredWord } from '@/components/group-word-entry';
 import { Notice } from '@/components/notice';
+import { ProibidaPalavras } from '@/components/online/proibida-palavras';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SetupCover, SetupFooter } from '@/components/setup-screen';
@@ -35,6 +36,7 @@ import {
   type ForbiddenTurnSeconds,
 } from '@/domain/palavra-proibida';
 import { usePlayerColors } from '@/hooks/use-player-colors';
+import { useProibidaSala } from '@/hooks/use-proibida-online';
 import { useTheme } from '@/hooks/use-theme';
 
 const TURN_LABELS: Record<ForbiddenTurnSeconds, string> = {
@@ -55,9 +57,12 @@ const START_ERRORS: Record<Extract<StartForbiddenResult, { ok: false }>['error']
 /** PRO-01: times do último sorteio, origem das palavras, tempo, rodadas e penalidade. */
 export function ForbiddenSetup({
   sessionId,
+  oneDevice,
   onStarted,
 }: {
   sessionId: number;
+  /** Partida offline: o jogo fica só neste celular, mesmo com a sala aberta (RF-14.16). */
+  oneDevice: boolean;
   onStarted: (matchId: number) => void;
 }) {
   const db = useDatabase();
@@ -75,6 +80,7 @@ export function ForbiddenSetup({
   );
   const [erro, setErro] = useState<string>();
   const [escrevendo, setEscrevendo] = useState(false);
+  const sala = useProibidaSala(sessionId, oneDevice);
 
   // Categoria apagada no meio do caminho volta para "Todas".
   const category = availableCategory(config.category, categories);
@@ -88,6 +94,7 @@ export function ForbiddenSetup({
       teams,
       config: { ...config, category },
       words,
+      oneDevice,
     });
     if (result.ok) onStarted(result.matchId);
     else setErro(START_ERRORS[result.error]);
@@ -103,8 +110,9 @@ export function ForbiddenSetup({
       {/* PRO-01.7: só quem está nos times escreve. */}
       {escrevendo && groupWords !== undefined && (
         <SetupCover>
-          <GroupWordCollection
-            withForbidden
+          <ProibidaPalavras
+            sessionId={sessionId}
+            usarSala={sala !== null}
             participants={(lastDraw?.teams ?? [])
               .flat()
               .map((p) => ({ id: p.playerId, name: p.name }))}

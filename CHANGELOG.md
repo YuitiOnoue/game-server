@@ -2,6 +2,13 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.36.0
+
+- Quem sou eu?: a colocação final fica no histórico e conta no ranking.
+- Impostor: confirme que recebeu o celular antes de ver seu papel.
+- Partida offline e Partida online: escolha entre um celular ou cada um no seu.
+- Quando algo falha, a tela mostra um código e o erro é enviado para correção.
+
 ## 0.35.0
 
 - Sala online reconecta logo quando você volta para o app ou para a página.

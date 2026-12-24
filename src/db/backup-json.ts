@@ -171,6 +171,7 @@ const forbiddenGame = shape({
     }),
   ),
   bank: optional(array(shape({ text: str, forbidden: strings, team: int, used: bool }))),
+  oneDevice: optional(bool),
 });
 
 const matchCore = shape({

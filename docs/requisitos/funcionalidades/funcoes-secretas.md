@@ -17,7 +17,7 @@ Distribuição aleatória de funções que cada jogador vê em segredo, no modo 
   - **No próprio celular:** cada jogador com aparelho na sala recebe só a própria função (RF-14.8) e segura para ver, em qualquer ordem. Ao soltar o cartão, a função conta como vista. Quem esqueceu segura de novo, sem chamar o host, enquanto a distribuição durar.
   - **No celular do host:** o host vê a própria função, passa o celular por quem não tem aparelho (RF-14.5) e então vê **"2 de 5 já viram"** e quem falta, nunca as funções. Se alguém caiu, **"Mostrar neste celular"** passa este celular por todos os que faltam. Em "Todos já viram", só abre de novo ali a função do host e a de quem não está com o aparelho conectado.
   - **Fim do jogo:** "Mostrar todas" e "Encerrar" ficam no host. Ao mostrar todas, elas aparecem também nos aparelhos. Ao encerrar, os aparelhos voltam para a espera.
-  - **Um jogo online por vez (FRA-01.4):** com o Impostor, Adivinhe a frase, Meu top 5 ou Quem sou eu? em andamento na sala, as Funções secretas seguem só no celular do host, e voltam aos aparelhos quando o outro jogo acaba. Com uma distribuição em andamento, a Campainha online não abre (RF-19.5).
+  - **Um jogo online por vez (FRA-01.4):** com o Impostor, Adivinhe a frase, Meu top 5, Quem sou eu? ou Palavra proibida em andamento na sala, as Funções secretas seguem só no celular do host, e voltam aos aparelhos quando o outro jogo acaba. Com uma distribuição em andamento, a Campainha online não abre (RF-19.5).
 
 ## Fluxo de telas
 

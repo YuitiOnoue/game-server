@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { createBackup, parseBackup, restoreBackup } from '../backup';
 import { DEFAULT_FORBIDDEN_CONFIG, needsGroupForbidden } from '../../domain/palavra-proibida';
 import { parseBulkText } from '../../domain/dictionary';
 import { seededRandom } from '../../domain/random';
@@ -16,6 +17,7 @@ import {
   correctWord,
   endTurn,
   lastForbiddenConfig,
+  lastForbiddenOneDevice,
   markWord,
   pauseTurn,
   startForbidden,
@@ -83,6 +85,21 @@ describe('Palavra proibida no banco (PRO)', () => {
       category: 'Teste',
       turnSeconds: 90,
     });
+  });
+
+  it('guarda o modo da Partida offline para o "Jogar de novo" (RF-14.16)', () => {
+    expect(lastForbiddenOneDevice(db, sessionId)).toBe(false);
+    startForbidden(db, sessionId, {
+      players: ids,
+      teams: [ids.slice(0, 2), ids.slice(2)],
+      config: DEFAULT_FORBIDDEN_CONFIG,
+      oneDevice: true,
+    });
+    expect(lastForbiddenOneDevice(db, sessionId)).toBe(true);
+    // A cópia de segurança também leva o modo (RF-15.9).
+    const restored = createTestDatabase();
+    restoreBackup(restored, parseBackup(JSON.stringify(createBackup(db, '0.0.0'))));
+    expect(lastForbiddenOneDevice(restored, sessionId)).toBe(true);
   });
 
   it('categoria apagada no meio da partida passa a sortear de todas (PRO-01.2)', () => {
