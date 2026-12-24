@@ -280,6 +280,10 @@ const qseShape = shape({
   characters: record(str),
   guessed: ints,
   moves: int,
+  finish: optional(oneOf('ultimo', 'podio')),
+  round: optional(int),
+  times: optional(record(num)),
+  guessedRounds: optional(record(int)),
 });
 
 const qseState: Check = (value) => {

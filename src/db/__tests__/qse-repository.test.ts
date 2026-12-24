@@ -14,6 +14,7 @@ import {
   passQse,
   qseCategoryWords,
   qseGameQuery,
+  saveQseTime,
   startQse,
   startQsePlay,
   undoQse,
@@ -121,10 +122,10 @@ describe('Quem sou eu? no banco (QSE)', () => {
 
     for (let i = 0; i < 3; i++) nextQseReveal(db, sessionId);
     expect(currentQsePlayer(state())?.name).toBe('Ana');
-    passQse(db, sessionId);
+    passQse(db, sessionId, 1000);
     expect(currentQsePlayer(state())?.name).toBe('Bia');
-    guessedQse(db, sessionId);
-    guessedQse(db, sessionId);
+    guessedQse(db, sessionId, 2000);
+    guessedQse(db, sessionId, 3000);
     expect(state().phase).toBe('fim');
     expect(qsePlacement(state()).map((r) => [r.player.name, r.lost])).toEqual([
       ['Bia', false],
@@ -140,8 +141,8 @@ describe('Quem sou eu? no banco (QSE)', () => {
       category: QSE_DEFAULT_CATEGORY,
       turnSeconds: null,
     });
-    writeQseCharacter(db, sessionId, 'Shrek');
-    writeQseCharacter(db, sessionId, 'Saci');
+    writeQseCharacter(db, sessionId, players()[0].id, 'Shrek');
+    writeQseCharacter(db, sessionId, players()[1].id, 'Saci');
     undoQse(db, sessionId);
     expect(state().step).toBe(1);
     expect(state().characters).toEqual({ [players()[1].id]: 'Shrek' });
@@ -149,7 +150,34 @@ describe('Quem sou eu? no banco (QSE)', () => {
     expect(state().step).toBe(1);
   });
 
-  it('aceita o personagem do aparelho só de quem está escrevendo e começa direto (QSE-07)', () => {
+  it('guarda o tempo ao sair e o desfazer volta a rodada e o tempo (QSE-04.7, QSE-06.2)', () => {
+    startQse(db, sessionId, {
+      players: players(),
+      source: 'dicionario',
+      category: QSE_DEFAULT_CATEGORY,
+      turnSeconds: null,
+    });
+    startQsePlay(db, sessionId);
+    const [ana, bia] = players();
+    passQse(db, sessionId, 1000);
+    const vezDaBia = state().moves;
+    saveQseTime(db, sessionId, vezDaBia, 2000);
+    expect(state().times).toEqual({ [ana.id]: 1000, [bia.id]: 2000 });
+    // O tempo de uma vez que já passou não conta para quem está jogando agora.
+    saveQseTime(db, sessionId, vezDaBia - 1, 9000);
+    expect(state().times).toEqual({ [ana.id]: 1000, [bia.id]: 2000 });
+
+    guessedQse(db, sessionId, 500);
+    passQse(db, sessionId, 4000);
+    expect(state().round).toBe(2);
+    undoQse(db, sessionId);
+    // Caio volta à vez com o tempo que já tinha usado.
+    expect(currentQsePlayer(state())?.name).toBe('Caio');
+    expect(state()).toMatchObject({ round: 1, guessedRounds: { [bia.id]: 1 } });
+    expect(state().times).toEqual({ [ana.id]: 1000, [bia.id]: 2500, [players()[2].id]: 4000 });
+  });
+
+  it('aceita um personagem por aparelho, em qualquer ordem, e começa direto (QSE-07)', () => {
     startQse(db, sessionId, {
       players: players(),
       source: 'jogadores',
@@ -159,10 +187,10 @@ describe('Quem sou eu? no banco (QSE)', () => {
     const [ana, bia, caio] = players();
     writeQseCharacterOnline(db, sessionId, bia.id, 0, 'Errado');
     expect(state().step).toBe(0);
-    writeQseCharacterOnline(db, sessionId, ana.id, 0, 'Shrek');
-    writeQseCharacterOnline(db, sessionId, ana.id, 0, 'Repetido');
-    writeQseCharacterOnline(db, sessionId, bia.id, 1, 'Saci');
     writeQseCharacterOnline(db, sessionId, caio.id, 2, 'Batman');
+    writeQseCharacterOnline(db, sessionId, caio.id, 2, 'Repetido');
+    writeQseCharacterOnline(db, sessionId, bia.id, 1, 'Saci');
+    writeQseCharacterOnline(db, sessionId, ana.id, 0, 'Shrek');
     expect(state().characters).toEqual({
       [ana.id]: 'Batman',
       [bia.id]: 'Shrek',

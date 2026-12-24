@@ -6,7 +6,7 @@
 
 ## Resumo do jogo
 
-Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda; a ordem de acerto vira a colocação final, e o último perde.
+Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda. A colocação final sai da rodada do acerto, com desempate pelo tempo usado, e o jogo acaba quando só falta um, que perde, ou com 3 acertos (QSE-01.5).
 
 - Roda no passa e repassa, **100% offline** (RNF-01), ou com cada um no próprio celular pela sala online (QSE-07), com os jogadores da **sessão ativa**, na ordem da tela Jogadores.
 - Começa pela Nova partida, como o Impostor e a Fodinha, e roda numa tela própria (template T4 do [guia de interface](../../interface.md)), com vez e colocação próprias, sem placar da partida.
@@ -18,6 +18,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-01.2 Antes de começar, o grupo escolhe em **"De onde vêm os personagens"** (RF-08.11): **"Dicionário"** (padrão) ou **"Escritos pelo grupo"** (QSE-02).
 - QSE-01.3 Do dicionário, o app sorteia um personagem diferente para cada jogador, de uma categoria à escolha; a sugerida é **"Personagens"**, da lista inicial ([RF-08.4](../funcionalidades/palavras.md)). Os sorteados ficam marcados na sessão e só voltam quando os novos acabarem, como no RF-08.3. Se os inéditos acabarem durante a distribuição, os sorteios restantes contam para o novo ciclo da categoria. Um personagem só aparece uma vez por partida. Se a categoria tiver menos palavras diferentes que jogadores, o jogo não começa e a tela avisa.
 - QSE-01.4 **"Timer por vez"** opcional: sem timer (padrão), 30 s, 1 min ou 2 min. O timer espera "Começar" (RF-04.15), recomeça a cada vez e, ao zerar, só vibra e mostra "Tempo esgotado!": a vez não passa sozinha.
+- QSE-01.5 Com 5 ou mais jogadores, **"O jogo termina quando"**: **"Só faltar um"** (padrão) ou **"3 acertarem"** (QSE-05.3). Com menos jogadores, a opção não aparece e vale "Só faltar um".
 
 ### QSE-02 — Personagens escritos pelos jogadores
 - QSE-02.1 Cada jogador escreve, em segredo, o personagem do **seguinte** na roda; o último escreve o do primeiro.
@@ -28,27 +29,30 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-03.2 **"Deslize para o próximo"** passa para o seguinte; no último, **"Deslize para começar o jogo"** dá a vez ao primeiro da roda. O controle só funciona depois de mostrar o personagem.
 
 ### QSE-04 — A vez
-- QSE-04.1 No topo, **"Vez de <nome>"** em letra grande. Abaixo, os personagens de quem ainda está na roda, com o de quem está na vez escondido ("???"), e os que já acertaram, na ordem de acerto.
+- QSE-04.1 No topo, **"Vez de <nome>"** em letra grande. Abaixo, os personagens de quem ainda está na roda, com o de quem está na vez escondido ("???"), e **"Já acertaram"**, na colocação do momento (QSE-05.1), que ainda pode mudar até a rodada acabar.
 - QSE-04.2 Sem limite de perguntas. Resposta "não" passa a vez: **"Não, passar a vez"**, no rodapé.
 - QSE-04.3 O palpite é confirmado pelo grupo: **"Errou"** passa a vez.
 - QSE-04.4 **"Acertou"** tira o jogador da roda e passa a vez ao seguinte que ainda não acertou.
 - QSE-04.5 O alerta do timer da vez só vibra, como na rodada de dicas do Impostor.
+- QSE-04.6 Uma **rodada** é uma volta completa da roda: todos os que ainda não acertaram têm uma vez. A tela mostra **"Rodada N"** acima da vez.
+- QSE-04.7 O app soma o **tempo de cada jogador** em todas as suas vezes, mesmo sem o timer: de quando a vez começa até "Acertou", "Errou" ou "Não, passar a vez". A contagem para com o app minimizado ou fora da tela.
 
 ### QSE-05 — Fim
-- QSE-05.1 Quando sobra um só jogador, o jogo acaba: a **colocação final** é a ordem de acerto, e quem sobrou fica em último e **perde** (faixa verde "<nome> perdeu! Era <personagem>.").
-- QSE-05.2 **"Jogar de novo"** volta para a escolha dos personagens; **"Voltar ao menu"** encerra e volta ao menu da sessão.
+- QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (faixa verde "<nome> perdeu! Era <personagem>."), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
+- QSE-05.2 **"Jogar de novo"** volta para a escolha dos personagens e mantém a opção do QSE-01.5; **"Voltar ao menu"** encerra e volta ao menu da sessão.
+- QSE-05.3 Com **"3 acertarem"**, depois do terceiro acerto a rodada em andamento vai até o fim, com o aviso **"Última rodada"**, e então o jogo acaba. Quem acertar até lá entra na colocação e pode chegar ao pódio pelo tempo. Quem não acertou aparece no fim, com o personagem e "Não acertou", sem posição e sem a faixa de quem perdeu.
 
 ### QSE-06 — Salvar, desfazer e encerrar
 - QSE-06.1 O jogo em andamento fica salvo na sessão e volta igual ao reabrir o app (RF-01.6), inclusive na escrita e na distribuição. Os jogadores e os nomes ficam como estavam ao começar.
-- QSE-06.2 **"Desfazer"** volta a última jogada (personagem escrito, próximo da distribuição, passar a vez, acertou), um nível só, como no RF-11.2, e pede confirmação (RF-11.3).
+- QSE-06.2 **"Desfazer"** volta a última jogada (personagem escrito, próximo da distribuição, passar a vez, acertou), um nível só, como no RF-11.2, e pede confirmação (RF-11.3). Desfeita a jogada, a rodada e os tempos voltam a ser os daquele momento. Enquanto os aparelhos escrevem ao mesmo tempo (QSE-07.3), fica desabilitado.
 - QSE-06.3 **"Encerrar"**, ícone no topo, pede confirmação e tira o jogo da sessão, sem colocação.
 
 ### QSE-07 — Modo online
 Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo, conduzido no celular do host.
 
-- QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez e quem já acertou, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
+- QSE-07.1 **Cada celular mostra os personagens dos outros**, a vez, a rodada e quem já acertou, com a rodada e o tempo de cada um, e nunca o personagem do dono: o aparelho nem o recebe antes de ele acertar (RF-14.8). No fim, todos veem a colocação. As respostas, os palpites, o timer, "Desfazer" e "Encerrar" ficam no host.
 - QSE-07.2 **No celular do host**, o personagem do host fica sempre escondido. O de quem está na vez aparece quando esse jogador está com o próprio aparelho conectado; sem aparelho, ele joga pelo celular do host (RF-14.5) e o dele também fica escondido.
-- QSE-07.3 Com "Escritos pelo grupo", quem está com o aparelho conectado escreve nele, na sua vez de escrever. O celular do host continua oferecendo "Passe o celular", se o grupo preferir.
+- QSE-07.3 Com "Escritos pelo grupo", **todos escrevem ao mesmo tempo**, cada um o personagem do seguinte na roda, no próprio aparelho. Quem já enviou vê **"Personagem enviado"** e quem falta, nunca o que os outros escreveram. O host escreve no dele, que depois passa por quem não tem aparelho ("Passe o celular") e então mostra **"2 de 5 já escreveram"** e quem falta. Se alguém caiu, **"Escrever neste celular"** passa este celular por todos os que faltam.
 - QSE-07.4 Com todos os outros jogadores conectados, a distribuição vira a tela **"Personagens prontos"**, com **"Começar o jogo"**. Se faltar algum aparelho, vale a distribuição do QSE-03.
 - QSE-07.5 A sala tem um jogo online por vez (FRA-01.4): com o Impostor, Adivinhe a frase ou Meu top 5 em andamento, "Quem sou eu?" segue só no celular do host.
 - QSE-07.6 **Segurar para ver:** na lista "Personagens na roda", nos celulares dos convidados e no do host, os nomes dos jogadores ficam à vista e o personagem dos outros aparece como "•••". Ele só é mostrado enquanto a pessoa segura **"Segure para ver os personagens"**, para ninguém ler o próprio personagem no celular do vizinho. Soltar o dedo, sair da tela ou minimizar o app esconde de novo; com leitor de tela, o toque duplo alterna. O personagem do dono continua "???", mesmo segurando. Quem já acertou e a colocação final ficam sempre à vista.
@@ -58,12 +62,13 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 ```
 [Nova partida] "Quem sou eu?" ──► personagens (dicionário ou jogadores) e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?]
    ├─ jogadores escrevem: "Passe o celular" ──► "Personagem de <seguinte>" ──► "Salvar personagem" (um por jogador)
+   │    (sala online: todos ao mesmo tempo, cada um no próprio celular ──► o host vê quem falta)
    └─ distribuição: "<nome>, não olhe!" ──► "Segure para mostrar à mesa" ──► "Deslize para o próximo" / "Deslize para começar o jogo"
       (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
 [Quem sou eu?] vez: personagens dos outros, timer opcional
    ├─ "Acertou" / "Errou" / "Não, passar a vez"
    ├─ "Desfazer" e "Encerrar" (ícones no topo, com confirmação)
-   └─ sobra um ──► colocação final ──► "Jogar de novo" / "Voltar ao menu"
+   └─ sobra um, ou acaba a rodada com 3 acertos ──► colocação final ──► "Jogar de novo" / "Voltar ao menu"
 ```
 
 ## Regras confirmadas
@@ -72,10 +77,13 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-23 (Yuiti). O jogo começa pela Nova partida, como a Fodinha (issue #254). Preset próprio, histórico e ranking ficam fora desta etapa.
 - 2026-12-23 (Yuiti). No modo online, o personagem dos outros fica oculto e aparece ao segurar (QSE-07.6).
 - 2026-12-23 (Yuiti). Na distribuição, segurar mostra o personagem e deslizar passa para o próximo, como na ferramenta Palavras (QSE-03).
+- 2026-12-24 (Yuiti). Na sala online, todos escrevem os personagens ao mesmo tempo (QSE-07.3).
+- 2026-12-24 (Yuiti). A colocação sai da rodada do acerto, com desempate pelo tempo total (QSE-05.1).
+- 2026-12-24 (Yuiti). O jogo pode terminar com 3 acertos, e a rodada do terceiro vai até o fim (QSE-05.3).
 
 ## Itens em aberto
 
 1. Levar o resultado para o histórico de partidas (RF-09) e para o ranking.
 2. Preset próprio do jogo, como o Impostor e a Fodinha.
-3. Confirmar com o Yuiti as regras do modo online (QSE-07): escrever no próprio aparelho, na ordem da roda, e o timer só no celular do host.
+3. Confirmar com o Yuiti o timer só no celular do host (QSE-07.1).
 4. Confirmar com o Yuiti a aba Jogar sem o botão "Quem sou eu?", só com "Continuar Quem sou eu?" (QSE-01.1).

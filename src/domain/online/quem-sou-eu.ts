@@ -6,8 +6,11 @@
 import {
   cleanCharacter,
   currentQsePlayer,
+  isLastQseRound,
+  pendingWriters,
   playersInPlay,
   qsePlacement,
+  qseRound,
   writingPair,
   type QsePlayer,
   type QseState,
@@ -17,15 +20,27 @@ import type { JogadorLobby } from './lobby';
 
 /** `personagem` é `null` só para o dono do aparelho, enquanto ele não acertou. */
 type NaRoda = { jogador: JogadorLobby; personagem: string | null };
-type Colocado = { posicao: number; jogador: JogadorLobby; personagem: string; perdeu: boolean };
+type Colocado = {
+  /** `null`: não acertou (QSE-05.3). */
+  posicao: number | null;
+  jogador: JogadorLobby;
+  personagem: string;
+  perdeu: boolean;
+  /** Rodada do acerto e tempo total. Ausentes para quem não acertou e em host com app anterior. */
+  rodada?: number;
+  segundos?: number;
+};
 
 export type TelaQse = {
   tela: 'quem-sou-eu';
   nome: string;
   cor?: number;
   fase:
-    /** QSE-07.3: `alvo` só para quem está escrevendo; os outros esperam `quem`. */
-    | { tipo: 'escrever'; passo: number; quem: JogadorLobby; alvo: JogadorLobby | null }
+    /**
+     * QSE-07.3: `alvo` é para quem o dono do aparelho escreve, ou `null` se já enviou; `passo` é o
+     * lugar dele na roda, e `faltam`, quem ainda não escreveu.
+     */
+    | { tipo: 'escrever'; passo: number; alvo: JogadorLobby | null; faltam: JogadorLobby[] }
     /** QSE-07.1: `vez` é `null` enquanto o host ainda distribui os personagens. */
     | {
         tipo: 'jogo';
@@ -33,6 +48,10 @@ export type TelaQse = {
         minhaVez: boolean;
         naRoda: NaRoda[];
         acertaram: Colocado[];
+        /** QSE-04.6. Ausente na distribuição e em host com app anterior. */
+        rodada?: number;
+        /** QSE-05.3: o jogo acaba no fim desta rodada. */
+        ultimaRodada?: boolean;
       }
     | { tipo: 'fim'; colocacao: Colocado[] };
 };
@@ -54,15 +73,15 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
     ...corDoLobby(cores[jogador]),
   };
 
-  const par = writingPair(state);
-  if (par) {
+  if (state.phase === 'escrever') {
+    const par = writingPair(state, jogador);
     return {
       ...base,
       fase: {
         tipo: 'escrever',
-        passo: state.step,
-        quem: pintar(par.writer),
-        alvo: par.writer.id === jogador ? pintar(par.target) : null,
+        passo: state.players.indexOf(dono),
+        alvo: par && pintar(par.target),
+        faltam: pendingWriters(state).map(pintar),
       },
     };
   }
@@ -72,6 +91,7 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
     jogador: pintar(r.player),
     personagem: r.character,
     perdeu: r.lost,
+    ...(r.round !== undefined && { rodada: r.round, segundos: r.seconds }),
   }));
   if (state.phase === 'fim') return { ...base, fase: { tipo: 'fim', colocacao } };
 
@@ -87,6 +107,7 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
         personagem: p.id === jogador ? null : (state.characters[p.id] ?? ''),
       })),
       acertaram: colocacao,
+      ...(vez && { rodada: qseRound(state), ultimaRodada: isLastQseRound(state) }),
     },
   };
 }
@@ -128,9 +149,9 @@ export function lerMensagemQse(dados: unknown): MensagemQse | null {
   return limpo ? mensagemQse(passo, limpo) : null;
 }
 
-/** QSE-07.3: só vale o personagem de quem está escrevendo agora; repetido ou atrasado não conta. */
+/** QSE-07.3: cada um escreve uma vez, em qualquer ordem; repetido ou atrasado não conta. */
 export function podeEscrever(state: QseState, jogador: number, passo: number): boolean {
-  return state.step === passo && writingPair(state)?.writer.id === jogador;
+  return state.players[passo]?.id === jogador && writingPair(state, jogador) !== null;
 }
 
 const objeto = (valor: unknown): valor is Record<string, unknown> =>
@@ -167,16 +188,22 @@ function lerNaRoda(valor: unknown): NaRoda | null {
 function lerColocado(valor: unknown): Colocado | null {
   if (!objeto(valor)) return null;
   const jogador = lerJogador(valor.jogador);
-  const { posicao, personagem, perdeu } = valor;
+  const { posicao, personagem, perdeu, rodada, segundos } = valor;
   if (
     !jogador ||
-    !natural(posicao) ||
+    (posicao !== null && !natural(posicao)) ||
     typeof personagem !== 'string' ||
     typeof perdeu !== 'boolean'
   ) {
     return null;
   }
-  return { posicao, jogador, personagem, perdeu };
+  return {
+    posicao,
+    jogador,
+    personagem,
+    perdeu,
+    ...(natural(rodada) && natural(segundos) && { rodada, segundos }),
+  };
 }
 
 /** Lê a tela no aparelho do convidado. `null` se estiver fora do formato. */
@@ -185,10 +212,11 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
   if (dados.tela !== 'quem-sou-eu' || typeof nome !== 'string' || !objeto(fase)) return null;
   const base = { tela: 'quem-sou-eu' as const, nome, ...corDoLobby(dados.cor) };
   if (fase.tipo === 'escrever') {
-    const quem = lerJogador(fase.quem);
+    // Host com app anterior: escreve um por vez e manda só `quem`.
+    const faltam = lerLista(fase.faltam ?? [fase.quem], lerJogador);
     const alvo = fase.alvo === null ? null : lerJogador(fase.alvo);
-    if (!quem || !natural(fase.passo) || (fase.alvo !== null && !alvo)) return null;
-    return { ...base, fase: { tipo: 'escrever', passo: fase.passo, quem, alvo } };
+    if (!faltam || !natural(fase.passo) || (fase.alvo !== null && !alvo)) return null;
+    return { ...base, fase: { tipo: 'escrever', passo: fase.passo, alvo, faltam } };
   }
   if (fase.tipo === 'jogo') {
     const vez = fase.vez === null ? null : lerJogador(fase.vez);
@@ -202,7 +230,18 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
     ) {
       return null;
     }
-    return { ...base, fase: { tipo: 'jogo', vez, minhaVez: fase.minhaVez, naRoda, acertaram } };
+    const { minhaVez, rodada, ultimaRodada } = fase;
+    return {
+      ...base,
+      fase: {
+        tipo: 'jogo',
+        vez,
+        minhaVez,
+        naRoda,
+        acertaram,
+        ...(natural(rodada) && { rodada, ultimaRodada: ultimaRodada === true }),
+      },
+    };
   }
   if (fase.tipo === 'fim') {
     const colocacao = lerLista(fase.colocacao, lerColocado);
