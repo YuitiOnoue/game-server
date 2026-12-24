@@ -35,6 +35,9 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
     As partidas da Partida offline (RF-14.16) não contam.
   - Na **Partida livre**, os convidados acompanham a vez, o cronômetro e os pontos da partida que o host abriu. Os controles ficam no host.
+    - O aparelho de quem joga mostra **"Sua vez!"** em destaque; os outros, "Vez de Fulano". Na vez por time, todos do time veem **"Vez do seu time!"**. No rodízio interno, só o jogador da vez vê o aviso (RF-03.5).
+    - Abaixo da vez, "Próximo: Fulano", "Você é o próximo" ou "Seu time é o próximo". Com a ordem em "Ocultar" (RF-03.9), nada aparece.
+    - No placar, os nomes ficam em letra grande e a linha do convidado, ou a do time dele quando os pontos são por time, vem marcada com "Você" ou "Seu time". O nome da partida fica pequeno, no topo.
   - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos, participa da votação, digita o palpite quando é o impostor e acompanha a rodada, o timer, a eliminação e o resultado. O placar acumulado das partidas encerradas aparece entre as ações do jogo.
   - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou** ou **Desistir** (FRA-03.1, FRA-03.2). Ao encerrar, todos veem as Pérolas da partida (FRA-05).
   - No [Meu top 5](../jogos/meu-top-5.md), o convidado escreve os itens, ordena, adivinha e vê a revelação e a colocação final (TOP-02, TOP-03, TOP-05.1).
@@ -55,6 +58,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 ## Regras confirmadas
 
 - 2026-12-24 (Yuiti, #355). A espera do convidado diz o que está acontecendo no jogo (RF-14.14).
+- 2026-12-24 (Yuiti). Na Partida livre, o convidado da vez vê "Sua vez!"; na vez por time, o aviso vale para o time todo, e no rodízio interno, só para o jogador da vez. "Próximo" não aparece quando o host oculta a ordem (RF-14.14).
 - 2026-12-24 (Yuiti). Quem escolhe Partida offline joga só no celular do host, mesmo com a sala aberta (RF-14.16).
 - 2026-12-24 (Yuiti). Com todos conectados, a partida não pede para passar o celular. Os jogos sem versão online continuam no passa e repassa até terem uma (RF-14.5). O convidado pode editar o próprio nome na tela de espera, para corrigir um erro de digitação (RF-14.4).
 - 2026-12-24 (Yuiti). Com o host fora, a jogada do convidado fica guardada no próprio aparelho, e não na sala, e chega quando o host voltar (RF-14.9).

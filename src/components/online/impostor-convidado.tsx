@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { SecretRole } from '@/components/impostor/secret-role';
+import { SecretRoleCard, SecretRoleConfirm } from '@/components/impostor/secret-role';
 import { WordHintFields } from '@/components/impostor/word-hint-fields';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -75,6 +75,7 @@ function Revelar({
   enviar: Props['enviar'];
 }) {
   const [confirmado, setConfirmado] = useState(false);
+  const [viu, setViu] = useState(false);
 
   if (confirmado) {
     return (
@@ -87,9 +88,13 @@ function Revelar({
   return (
     <>
       <Nome nome={tela.nome} slot={tela.cor} />
-      <SecretRole
+      <SecretRoleCard
         word={tela.papel === 'inocente' ? tela.palavra : null}
         hint={tela.papel === 'inocente' ? null : tela.dica}
+        onSeen={() => setViu(true)}
+      />
+      <SecretRoleConfirm
+        seen={viu}
         swipeLabel="Deslize para confirmar"
         warning={
           // Host com app anterior não diz a partida, e o aparelho não guarda o papel.

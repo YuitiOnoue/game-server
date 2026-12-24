@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useState, type ComponentProps } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
@@ -13,6 +13,7 @@ import { PassPhoneName } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { RoleCard, RoleRow } from '@/components/role-card';
 import { ScreenFooter } from '@/components/screen-footer';
+import { SecretScreen } from '@/components/secret-screen';
 import { SetupScreen } from '@/components/setup-screen';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
@@ -25,6 +26,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { nextToSee, pendingRoles, rolesDealt, type RolesState } from '@/domain/secret-roles';
 import { useFuncoesSala } from '@/hooks/use-funcoes-online';
 import { usePlayerColors, type PlayerColorMap } from '@/hooks/use-player-colors';
+import { useShortScreen } from '@/hooks/use-short-screen';
 
 type FaseProps = { sessionId: number; state: RolesState; colors: PlayerColorMap };
 
@@ -93,76 +95,65 @@ function Distribuir({ sessionId, state, colors }: FaseProps) {
           onUseThisPhone={() => setAqui(true)}
         />
       )}
-      {!esperando && (
-        <ScrollView contentContainerStyle={[styles.content, jogador && styles.centro]}>
-          {jogador ? (
-            <VerFuncao
-              key={jogador.id}
-              name={jogador.name}
-              role={jogador.role}
-              own={jogador.id === sala?.hostId}
-              fallback={vinculados.includes(jogador.id)}
-              color={colors[jogador.id]}
-              note={
-                proximo
-                  ? `${state.seen + 1} de ${state.players.length}`
-                  : 'Só essa pessoa pode ver a função dela.'
-              }
-              swipeLabel={
-                !proximo
-                  ? 'Deslize para voltar'
-                  : ultimo
-                    ? 'Deslize para começar'
-                    : 'Deslize para passar'
-              }
-              onConfirm={() => {
-                setDeNovo(null);
-                if (proximo) markRoleSeen(db, sessionId, proximo.id);
-              }}
-            />
-          ) : (
-            <>
-              <ThemedText type="subtitle" accessibilityRole="header">
-                Todos já viram
-              </ThemedText>
-              <ThemedText>
-                {sala?.conectados.length
-                  ? 'Podem jogar! Quem esqueceu vê de novo no próprio celular, ou toca no nome se não tiver um.'
-                  : 'Podem jogar! Quem esqueceu a função toca no próprio nome.'}
-              </ThemedText>
-              {state.players.map((p) => {
-                const noProprio = sala?.conectados.includes(p.id) ?? false;
-                return (
-                  <ListRow
-                    key={p.id}
-                    title={p.name}
-                    detail={noProprio ? 'Vê no próprio celular' : 'Ver de novo'}
-                    disabled={noProprio}
-                    onPress={() => setDeNovo(p.id)}
-                  />
-                );
-              })}
-            </>
-          )}
-        </ScrollView>
+      {jogador && (
+        <VerFuncao
+          key={jogador.id}
+          player={{
+            name: jogador.name,
+            own: jogador.id === sala?.hostId,
+            fallback: vinculados.includes(jogador.id),
+            color: colors[jogador.id],
+            note: proximo
+              ? `${state.seen + 1} de ${state.players.length}`
+              : 'Só essa pessoa pode ver a função dela.',
+          }}
+          role={jogador.role}
+          swipeLabel={
+            !proximo
+              ? 'Deslize para voltar'
+              : ultimo
+                ? 'Deslize para começar'
+                : 'Deslize para passar'
+          }
+          onConfirm={() => {
+            setDeNovo(null);
+            if (proximo) markRoleSeen(db, sessionId, proximo.id);
+          }}
+          onCancel={proximo ? undefined : () => setDeNovo(null)}
+        />
       )}
-      {!proximo && !esperando && (
-        <ScreenFooter>
-          {jogador ? (
-            <PrimaryButton
-              label="Cancelar"
-              icon={ACTION_ICONS.cancelar}
-              variant="secondary"
-              onPress={() => setDeNovo(null)}
-            />
-          ) : (
+      {!esperando && !jogador && (
+        <>
+          <ScrollView contentContainerStyle={styles.content}>
+            <ThemedText type="subtitle" accessibilityRole="header">
+              Todos já viram
+            </ThemedText>
+            <ThemedText>
+              {sala?.conectados.length
+                ? 'Podem jogar! Quem esqueceu vê de novo no próprio celular, ou toca no nome se não tiver um.'
+                : 'Podem jogar! Quem esqueceu a função toca no próprio nome.'}
+            </ThemedText>
+            {state.players.map((p) => {
+              const noProprio = sala?.conectados.includes(p.id) ?? false;
+              return (
+                <ListRow
+                  key={p.id}
+                  title={p.name}
+                  detail={noProprio ? 'Vê no próprio celular' : 'Ver de novo'}
+                  disabled={noProprio}
+                  onPress={() => setDeNovo(p.id)}
+                />
+              );
+            })}
+          </ScrollView>
+          <ScreenFooter>
             <PrimaryButton
               label="Mostrar todas"
               icon="eye-outline"
               onPress={() => setDialogo('mostrar')}
             />
-          )}
-        </ScreenFooter>
+          </ScreenFooter>
+        </>
       )}
       <ConfirmDialog
         visible={dialogo === 'mostrar'}
@@ -192,31 +183,50 @@ function Distribuir({ sessionId, state, colors }: FaseProps) {
 
 /** A função de um jogador: segurar mostra, soltar ou minimizar esconde, deslizar confirma. */
 function VerFuncao({
-  name,
+  player,
   role,
-  own,
-  fallback,
-  color,
-  note,
   swipeLabel,
   onConfirm,
+  onCancel,
 }: {
-  name: string;
+  player: ComponentProps<typeof PassPhoneName>;
   role: string;
-  /** RF-07.8: é o host, com este celular já na mão. */
-  own: boolean;
-  /** Tem aparelho na sala, mas vê por aqui. */
-  fallback: boolean;
-  color?: string;
-  note: string;
   swipeLabel: string;
   onConfirm: () => void;
+  /** Só ao ver de novo (RF-07.5). */
+  onCancel?: () => void;
 }) {
   const [visible, setVisible] = useState(false);
   const [seen, setSeen] = useState(false);
+  const { low } = useShortScreen();
   return (
-    <>
-      <PassPhoneName name={name} own={own} fallback={fallback} color={color} note={note} />
+    <SecretScreen
+      // Sem a confirmação de entrega, segurar o cartão mostra que o celular já chegou.
+      who={(compact) => <PassPhoneName {...player} viewing={seen} compact={compact} />}
+      footer={
+        <View style={[styles.rodape, low && styles.rodapeDeitado]}>
+          <View style={low && styles.metade}>
+            <SwipeToReveal
+              label={swipeLabel}
+              actionLabel="Confirmar"
+              hint="Arraste até o fim depois de ver a sua função"
+              disabled={!seen}
+              onReveal={onConfirm}
+            />
+          </View>
+          {onCancel && (
+            <View style={low && styles.metade}>
+              <PrimaryButton
+                label="Cancelar"
+                icon={ACTION_ICONS.cancelar}
+                variant="secondary"
+                size="medium"
+                onPress={onCancel}
+              />
+            </View>
+          )}
+        </View>
+      }>
       <RoleCard
         role={role}
         visible={visible}
@@ -225,14 +235,7 @@ function VerFuncao({
           if (next) setSeen(true);
         }}
       />
-      <SwipeToReveal
-        label={swipeLabel}
-        actionLabel="Confirmar"
-        hint="Arraste até o fim depois de ver a sua função"
-        disabled={!seen}
-        onReveal={onConfirm}
-      />
-    </>
+    </SecretScreen>
   );
 }
 
@@ -273,5 +276,7 @@ function Todas({ sessionId, state, colors }: FaseProps) {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { ...ScreenContent, gap: Spacing.three },
-  centro: { flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
+  rodape: { gap: Spacing.two },
+  rodapeDeitado: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  metade: { flex: 1 },
 });

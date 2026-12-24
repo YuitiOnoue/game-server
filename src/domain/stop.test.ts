@@ -9,6 +9,7 @@ import { seededRandom } from './random';
 import { totals } from './scoring';
 import {
   addStopCategory,
+  asksForAnotherStopRound,
   callStop,
   closeStopRound,
   DEFAULT_STOP_CONFIG,
@@ -103,6 +104,25 @@ describe('Stop (STP)', () => {
     expect(finished.status).toBe('finished');
     expect(finished.result).toEqual({ winners: ['p:1'], draw: false });
     expect(applyAction(finished, { type: 'undo' }).stop!.round!.phase).toBe('scoring');
+  });
+
+  it('sem número de rodadas, só o grupo encerra (STP-01.7)', () => {
+    let state = start({ rounds: null });
+    expect(asksForAnotherStopRound(state)).toBe(false);
+    const rng = random();
+    for (let i = 0; i < 25; i++) {
+      state = callStop(drawStopLetter(state, rng));
+      expect(asksForAnotherStopRound(state)).toBe(false);
+      state = closeStopRound(markStopAnswer(state, 0, 2, 5));
+      expect(state.status).toBe('playing');
+      expect(asksForAnotherStopRound(state)).toBe(true);
+    }
+    const finished = applyAction(state, { type: 'finish' });
+    expect(finished.result).toEqual({ winners: ['p:1'], draw: false });
+    expect(asksForAnotherStopRound(finished)).toBe(false);
+    expect(asksForAnotherStopRound(applyAction(finished, { type: 'undo' }))).toBe(true);
+    // Com número fixo, a pergunta não aparece entre as rodadas.
+    expect(asksForAnotherStopRound(closeStopRound(scoring(start({ rounds: 2 }))))).toBe(false);
   });
 
   it('quem sai fica congelado e quem chega na conferência começa sem pontos (STP-04.3)', () => {

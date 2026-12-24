@@ -98,3 +98,45 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await button(page, 'Histórico de partidas').click();
   await expect(visibleText(page, 'Stop')).toBeVisible();
 });
+
+test('Stop sem número de rodadas: pergunta no fim de cada uma se continua ou encerra', async ({
+  page,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia']);
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Stop', exact: true }).click();
+  for (const category of ['Animal', 'Comida', 'Objeto', 'Cor', 'Lugar']) {
+    await page.getByRole('checkbox', { name: category, exact: true }).click();
+  }
+  await page.getByRole('radio', { name: 'Sem limite' }).click();
+  await expect(button(page, 'Diminuir rodadas')).toHaveCount(0);
+  await button(page, 'Começar Stop').click();
+
+  // STP-01.7: a primeira rodada começa sem pergunta e sem "de N".
+  await expect(visibleText(page, 'Rodada 1')).toBeVisible();
+  await button(page, 'Sortear letra').click();
+  await button(page, 'Stop!').click();
+  await page.getByRole('radio', { name: 'Bia: 5 pontos' }).click();
+  await button(page, 'Fechar rodada').click();
+  await expect(page.getByRole('heading', { name: 'Mais uma rodada?' })).toBeVisible();
+  await score(page, 'Ana: 10 pontos');
+
+  // Continuar já sorteia a letra.
+  await button(page, 'Mais uma rodada').click();
+  await expect(letter(page)).toBeVisible();
+  await button(page, 'Stop!').click();
+  await button(page, 'Fechar rodada').click();
+  await button(page, 'Encerrar e ver o resultado').click();
+  await expect(visibleText(page, 'Ana venceu!')).toBeVisible();
+  await score(page, '1º Ana: 20 pontos');
+
+  // Desfazer o fim volta para a pergunta.
+  await undoMove(page, 'Desfazer fim da partida');
+  await expect(page.getByRole('heading', { name: 'Mais uma rodada?' })).toBeVisible();
+  await button(page, 'Encerrar e ver o resultado').click();
+
+  // STP-01.5: a próxima já vem sem limite.
+  await button(page, 'Jogar de novo').click();
+  await expect(page.getByRole('radio', { name: 'Sem limite' })).toBeChecked();
+});

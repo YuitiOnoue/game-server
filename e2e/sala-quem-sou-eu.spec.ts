@@ -67,6 +67,23 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(page.getByRole('heading', { name: 'Ana, não olhe!' })).toBeVisible();
   const caio = await join(code, 'Caio');
   await expect(visibleText(page, 'Personagens prontos')).toBeVisible();
+  // QSE-07.8: antes de começar, a lista já vem aberta, com os personagens ocultos (QSE-07.6).
+  for (const [guest, own, other, character] of [
+    [bia, 'Bia', 'Caio', 'Saci'],
+    [caio, 'Caio', 'Bia', 'Shrek'],
+  ] as const) {
+    await expect(guest.getByText('Veja quem são os outros. O seu fica escondido.')).toBeVisible();
+    await expect(button(guest, 'Esconder outros jogadores')).toBeVisible();
+    await expect(row(guest, `${own}: escondido`)).toBeVisible();
+    await expect(row(guest, `${other}: personagem oculto`)).toBeVisible();
+    await expect(guest.getByText(character, { exact: true })).toHaveCount(0);
+    await button(guest, 'Segure para ver os personagens').hover();
+    await guest.mouse.down();
+    await expect(row(guest, `${other}: ${character}`)).toBeVisible();
+    await expect(row(guest, `${own}: escondido`)).toBeVisible();
+    await guest.mouse.up();
+    await expect(row(guest, `${other}: personagem oculto`)).toBeVisible();
+  }
   await button(page, 'Começar o jogo').click();
 
   // QSE-07.1 e QSE-07.2: na vez de Bia, o host vê o dela, mas nunca o próprio.
@@ -90,7 +107,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
     await expect(device.getByText('Shrek')).toHaveCount(0);
   }
 
-  // QSE-07.8: os outros jogadores começam recolhidos, sem repetir quem está na vez.
+  // QSE-07.8: com o jogo começado, os outros jogadores ficam recolhidos, sem repetir quem está na vez.
   for (const [device, own, others] of [
     [page, 'Ana', ['Caio: Saci']],
     [bia, null, ['Ana: Batman', 'Caio: Saci']],

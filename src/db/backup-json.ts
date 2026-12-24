@@ -68,7 +68,7 @@ const stopGame = shape({
   config: shape({
     categories: strings,
     seconds: oneOf(...STOP_ROUND_OPTIONS),
-    rounds: int,
+    rounds: nullable(int),
     hardLetters: bool,
   }),
   used: strings,
