@@ -45,6 +45,7 @@ export const ACTION_ICONS = {
   atualizar: 'update',
   exportar: 'download',
   importar: 'upload',
+  enviar: 'send',
   salaOnline: 'access-point',
   /** Partida offline: tudo neste celular (RF-10.14). */
   partidaOffline: 'cellphone',

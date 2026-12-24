@@ -146,6 +146,13 @@ export default function HomeScreen() {
                 onPress={() => router.push('/copia-de-seguranca')}
               />
             )}
+            {/* Feedback para quem faz o app (RF-20). */}
+            <PrimaryButton
+              label="Enviar feedback"
+              icon="message-text-outline"
+              variant="secondary"
+              onPress={() => router.push('/feedback')}
+            />
           </ThemedView>
 
           {/* Tema do app (RNF-11). */}

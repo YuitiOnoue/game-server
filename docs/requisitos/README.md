@@ -127,6 +127,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-18.6 | Estatísticas por jogador | [perfis.md](funcionalidades/perfis.md) | — | Implementado (em validação) |
 | RF-18.7 | Juntar perfis | [perfis.md](funcionalidades/perfis.md) | — | Implementado (em validação) |
 | RF-19 | Campainha online | [campainha.md](funcionalidades/campainha.md) | 8 | Implementado (em validação) |
+| RF-20 | Enviar feedback | [feedback.md](funcionalidades/feedback.md) | — | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-01.10 | Duração do jogo (Dinâmica) | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
 | IMP-01.13 | Impostor: Jogar de novo | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
