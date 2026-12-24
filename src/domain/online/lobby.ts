@@ -221,6 +221,22 @@ export function todosConectados(
   );
 }
 
+/**
+ * RF-14.16: o que falta para começar uma partida online: a sala aberta, a conexão com ela ou um
+ * convidado conectado. `null` quando dá para começar.
+ */
+export function faltaNaSala(
+  sala: { conexao: string; hostId: number; lobby: Lobby } | null,
+  jogadores: readonly number[],
+): 'sala' | 'conexao' | 'convidado' | null {
+  if (!sala) return 'sala';
+  if (sala.conexao !== 'conectada') return 'conexao';
+  const convidado = jogadores.some(
+    (id) => id !== sala.hostId && situacao(sala.lobby, id) === 'conectado',
+  );
+  return convidado ? null : 'convidado';
+}
+
 /** IMP-10: quem caiu ainda pode voltar ou usar o aparelho do host por escolha explícita. */
 export function jogadoresVinculados(lobby: Lobby): number[] {
   return Object.values(lobby.ligacoes);
