@@ -5,24 +5,23 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
-import { GroupWordCollection } from '@/components/group-word-entry';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
+import { PalavrasDoGrupo } from '@/components/online/palavras-do-grupo';
+import { PassPhoneName } from '@/components/pass-phone';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
-import { SecretCard } from '@/components/secret-card';
+import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { WordSecretCard } from '@/components/word-secret-card';
 import { WordsSource } from '@/components/words-source';
-import { UTILITY_ICONS } from '@/constants/icons';
+import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import {
-  dictionaryWordCount,
-  drawDictionaryWord,
-  type DictionaryWord,
-} from '@/db/dictionary-repository';
-import { drawGroupWord, groupWordCount, replaceGroupWords } from '@/db/group-words-repository';
+import { dictionaryWordCount } from '@/db/dictionary-repository';
+import { groupWordCount, replaceGroupWords } from '@/db/group-words-repository';
 import {
   dictionaryDraws,
   dictionaryWords,
@@ -31,52 +30,57 @@ import {
 } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { availableCategory, categoryLabel } from '@/domain/dictionary';
+import { drawToolWord } from '@/db/word-draw';
+import { availableCategory } from '@/domain/dictionary';
 import { groupWordsPerPlayer } from '@/domain/group-words';
+import { proximoJogador, type OrigemPalavras, type Sorteio } from '@/domain/online/palavras';
+import { usePalavrasSala } from '@/hooks/use-palavras-vez-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
-
-type Drawn = {
-  text: string;
-  dictionary?: DictionaryWord;
-  restarted?: boolean;
-  visible: boolean;
-};
+import { palavrasVez } from '@/utils/palavras-vez';
 
 const remainingText = ({ total, remaining }: { total: number; remaining: number }) =>
   remaining === 0
     ? `Todas as ${total} palavras já saíram nesta sessão. O próximo sorteio recomeça a lista.`
     : `${remaining} de ${total} ${total === 1 ? 'palavra ainda não saiu' : 'palavras ainda não saíram'} nesta sessão.`;
 
-/** O que o leitor de tela lê com a palavra à mostra: o rótulo do cartão cobre o texto dele. */
-const wordAccessibilityLabel = (
-  word: DictionaryWord,
-  forbidden: string[],
-  showForbidden: boolean,
-) =>
-  [
-    `Palavra sorteada: ${word.text}.`,
-    `Categoria: ${categoryLabel(word.category)}.`,
-    forbidden.length > 0 && `Não pode falar: ${forbidden.join(', ')}.`,
-    showForbidden && forbidden.length === 0 && 'Esta palavra não tem palavras proibidas.',
-  ]
-    .filter(Boolean)
-    .join(' ');
-
 /**
  * Utilitário "Palavras" (RF-08.8): sorteia uma palavra do dicionário e a mostra só
  * enquanto alguém segura o cartão, com as palavras proibidas se a opção estiver ligada. Serve
- * para Mímica, palavra proibida e jogos de descrever. Não repete na sessão (RF-08.3).
+ * para Mímica, palavra proibida e jogos de descrever. Não repete na sessão (RF-08.3). Com a sala
+ * online, a palavra vai para o aparelho de quem está na vez (RF-08.12).
  */
 export default function WordsScreen() {
   const theme = useTheme();
   const db = useDatabase();
-  const { id, grupo } = useLocalSearchParams<{ id: string; grupo?: string }>();
+  const {
+    id,
+    grupo,
+    vez: daPartida,
+  } = useLocalSearchParams<{
+    id: string;
+    grupo?: string;
+    /** Jogador da vez na partida que abriu o atalho. */
+    vez?: string;
+  }>();
   const sessionId = Number(id);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [showForbidden, setShowForbidden] = useState(false);
-  const [drawn, setDrawn] = useState<Drawn | null>(null);
-  const [groupSize, setGroupSize] = useState(() => groupWordsPerPlayer(Number(grupo)));
+  // RF-08.12: quem volta à tela com uma vez em andamento encontra as mesmas opções.
+  const [before] = useState(() => {
+    const vez = palavrasVez.getSnapshot();
+    return vez?.sessionId === sessionId ? vez.origem : null;
+  });
+  const fromDictionary = before?.tipo === 'dicionario' ? before : null;
+  const [selected, setSelected] = useState<string | null>(fromDictionary?.categoria ?? null);
+  const [showForbidden, setShowForbidden] = useState(fromDictionary?.proibidas ?? false);
+  const [drawn, setDrawn] = useState<Sorteio | null>(null);
+  const [visible, setVisible] = useState(false);
+  const [groupSize, setGroupSize] = useState(() =>
+    before
+      ? before.tipo === 'grupo'
+        ? before.porJogador
+        : undefined
+      : groupWordsPerPlayer(Number(grupo)),
+  );
   const [collecting, setCollecting] = useState(false);
   const useGroup = groupSize !== undefined;
   const colors = usePlayerColors(sessionId);
@@ -96,45 +100,68 @@ export default function WordsScreen() {
     `${sessionId}|${category ?? ''}`,
   );
 
-  const setVisible = (visible: boolean) =>
-    setDrawn((current) => current && { ...current, visible });
+  const origem: OrigemPalavras =
+    groupSize !== undefined
+      ? { tipo: 'grupo', porJogador: groupSize }
+      : { tipo: 'dicionario', categoria: category, proibidas: showForbidden };
+
+  // RF-08.12: `null` no passa e repassa.
+  const sala = usePalavrasSala(sessionId);
+  const turn = sala?.vez ?? null;
+  const [chosen, setChosen] = useState(() => Number(daPartida));
+  const turnPlayer = participants.find((p) => p.id === chosen) ?? participants[0];
+  const connected = (playerId: number) => !!sala?.conectados.includes(playerId);
+  const nameOf = (playerId: number) => participants.find((p) => p.id === playerId)?.name ?? '';
 
   const draw = () => {
-    if (useGroup) {
-      const text = drawGroupWord(db, sessionId);
-      setDrawn(text === null ? null : { text, visible: false });
-      return;
-    }
-    const result = drawDictionaryWord(db, sessionId, { category });
-    setDrawn(
-      result && {
-        text: result.word.text,
-        dictionary: result.word,
-        restarted: result.restarted,
-        visible: false,
-      },
+    setVisible(false);
+    if (sala && turnPlayer) {
+      palavrasVez.comecar(db, {
+        sessionId,
+        codigo: sala.codigo,
+        jogador: turnPlayer.id,
+        aqui: !connected(turnPlayer.id),
+        origem,
+      });
+    } else setDrawn(drawToolWord(db, sessionId, origem));
+  };
+  const next = () => {
+    setVisible(false);
+    if (turn) palavrasVez.proxima(db, turn.numero);
+    else draw();
+  };
+  const passTurn = () => {
+    if (!turn) return;
+    // Aberta pela partida, segue a vez dela; senão, a ordem da sessão.
+    const fromMatch = Number(daPartida);
+    const following = proximoJogador(
+      participants.map((p) => p.id),
+      turn.jogador,
     );
+    setChosen(
+      nameOf(fromMatch) && fromMatch !== turn.jogador ? fromMatch : (following ?? turn.jogador),
+    );
+    palavrasVez.encerrar();
   };
 
   const startCollection = () => {
     if (groupSize === undefined || !participants.length) return;
     setDrawn(null);
+    passTurn();
     setCollecting(true);
   };
 
   if (collecting && groupSize !== undefined) {
     return (
       <ThemedView style={styles.container}>
-        <GroupWordCollection
+        <PalavrasDoGrupo
+          sessionId={sessionId}
           participants={participants}
           colors={colors}
           perPlayer={groupSize}
+          usarSala={sala !== null}
           onDone={(words) => {
-            replaceGroupWords(
-              db,
-              sessionId,
-              words.map((word) => word.text),
-            );
+            replaceGroupWords(db, sessionId, words);
             setCollecting(false);
           }}
           onCancel={() => setCollecting(false)}
@@ -143,65 +170,96 @@ export default function WordsScreen() {
     );
   }
 
-  // Palavra sorteada: escondida, aparece só enquanto alguém segura o cartão.
-  if (drawn) {
-    const forbidden = showForbidden ? (drawn.dictionary?.forbidden ?? []) : [];
+  // A origem pode ter mudado de tela desde o sorteio: vale a da vez em andamento.
+  const fromGroup = turn ? turn.origem.tipo === 'grupo' : useGroup;
+  const remaining = fromGroup ? `Palavras restantes: ${bank.remaining}` : remainingText(count);
+
+  // RF-08.12: a palavra está no aparelho da pessoa; aqui, só de quem é a vez.
+  if (sala && turn && !turn.aqui && turn.jogador !== sala.hostId) {
+    const name = nameOf(turn.jogador);
     return (
       <ThemedView style={styles.container}>
         <KeepAwake />
         <ScrollView contentContainerStyle={styles.content}>
-          {drawn.restarted && (
-            <Notice text="Todas as palavras já tinham saído. A lista recomeçou." />
-          )}
-          {/* RF-08.8: a palavra só aparece enquanto o dedo segura o cartão. */}
-          <SecretCard
-            visible={drawn.visible}
-            onChange={setVisible}
-            prompt="Segure para ver a palavra"
-            note="Ela some quando você solta. Só quem vai jogar olha."
-            visibleLabel={
-              drawn.dictionary
-                ? wordAccessibilityLabel(drawn.dictionary, forbidden, showForbidden)
-                : `Palavra sorteada: ${drawn.text}.`
-            }>
-            {drawn.dictionary && (
-              <ThemedText type="small" themeColor="textSecondary">
-                {categoryLabel(drawn.dictionary.category)}
-              </ThemedText>
-            )}
-            <ThemedText type="title" style={styles.center} accessibilityRole="header">
-              {drawn.text}
-            </ThemedText>
-            {forbidden.length > 0 && (
-              <View style={styles.forbidden}>
-                <ThemedText type="smallBold" style={{ color: theme.danger }}>
-                  Não pode falar:
-                </ThemedText>
-                <ThemedText style={[styles.center, styles.forbiddenWords]}>
-                  {forbidden.join(' · ')}
-                </ThemedText>
-              </View>
-            )}
-            {drawn.dictionary && showForbidden && forbidden.length === 0 && (
-              <ThemedText type="small" themeColor="textSecondary">
-                Esta palavra não tem palavras proibidas.
-              </ThemedText>
-            )}
-          </SecretCard>
-
+          <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
+            A palavra está no celular de{' '}
+            <InlinePlayerName name={name} color={colors[turn.jogador]} />
+          </ThemedText>
+          <ThemedText style={styles.center} accessibilityLiveRegion="polite">
+            {!connected(turn.jogador)
+              ? `${name} está sem conexão. A palavra continua lá quando voltar.`
+              : turn.acabou
+                ? 'É a última palavra do grupo.'
+                : `${name} pode sortear a próxima sem passar a vez.`}
+          </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-            {useGroup ? `Palavras restantes: ${bank.remaining}` : remainingText(count)}
+            {remaining}
           </ThemedText>
           <PrimaryButton
-            label={useGroup ? 'Voltar às opções' : 'Mudar categoria'}
-            icon="tune-variant"
+            label="Mostrar neste celular"
+            icon={ACTION_ICONS.mostrarNesteCelular}
             variant="secondary"
-            onPress={() => setDrawn(null)}
+            onPress={() => {
+              setVisible(false);
+              palavrasVez.mostrarAqui();
+            }}
           />
         </ScrollView>
         <ScreenFooter>
+          <PrimaryButton
+            label="Passar a vez"
+            icon="arrow-right-circle-outline"
+            onPress={passTurn}
+          />
+        </ScreenFooter>
+      </ThemedView>
+    );
+  }
+
+  // Palavra sorteada: escondida, aparece só enquanto alguém segura o cartão.
+  const shown = sala ? turn : drawn;
+  if (shown) {
+    return (
+      <ThemedView style={styles.container}>
+        <KeepAwake />
+        <ScrollView contentContainerStyle={styles.content}>
+          {turn && (
+            <View style={styles.who}>
+              <PassPhoneName
+                name={nameOf(turn.jogador)}
+                color={colors[turn.jogador]}
+                own={turn.jogador === sala?.hostId}
+              />
+            </View>
+          )}
+          {shown.recomecou && (
+            <Notice text="Todas as palavras já tinham saído. A lista recomeçou." />
+          )}
+          {/* RF-08.8: a palavra só aparece enquanto o dedo segura o cartão. */}
+          <WordSecretCard word={shown.palavra} visible={visible} onChange={setVisible} />
+
+          <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+            {remaining}
+          </ThemedText>
+          {turn ? (
+            <PrimaryButton
+              label="Passar a vez"
+              icon="arrow-right-circle-outline"
+              variant="secondary"
+              onPress={passTurn}
+            />
+          ) : (
+            <PrimaryButton
+              label={useGroup ? 'Voltar às opções' : 'Mudar categoria'}
+              icon="tune-variant"
+              variant="secondary"
+              onPress={() => setDrawn(null)}
+            />
+          )}
+        </ScrollView>
+        <ScreenFooter>
           {/* RF-08.8: deslizar, para um toque sem querer não descartar a palavra em jogo. */}
-          {useGroup && bank.remaining === 0 ? (
+          {fromGroup && bank.remaining === 0 ? (
             <PrimaryButton
               label="Nova rodada de palavras"
               icon="restart"
@@ -213,7 +271,7 @@ export default function WordsScreen() {
               label="Deslize para a próxima palavra"
               actionLabel="Próxima palavra"
               hint="Arraste até o fim para sortear outra palavra"
-              onReveal={draw}
+              onReveal={next}
             />
           )}
         </ScreenFooter>
@@ -227,6 +285,26 @@ export default function WordsScreen() {
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
           <WordsSource groupWords={groupSize} onChange={setGroupSize} />
         </View>
+        {sala && turnPlayer && (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <SegmentedControl<number>
+              label="De quem é a vez"
+              accessibilityLabel="De quem é a vez"
+              wrap
+              options={participants.map((p) => ({
+                value: p.id,
+                label: p.name,
+                markerColor: colors[p.id],
+                description:
+                  p.id !== sala.hostId && connected(p.id)
+                    ? `A palavra vai só para o celular de ${p.name}.`
+                    : 'A palavra aparece neste celular.',
+              }))}
+              value={turnPlayer.id}
+              onChange={setChosen}
+            />
+          </View>
+        )}
         {useGroup ? (
           <Notice
             text={
@@ -234,7 +312,9 @@ export default function WordsScreen() {
                 ? 'Adicione jogadores à sessão para escrever palavras.'
                 : bank.remaining > 0
                   ? `Palavras restantes: ${bank.remaining}`
-                  : 'Passe o celular para que cada jogador escreva suas palavras em segredo.'
+                  : sala
+                    ? 'Quem está na sala escreve no próprio celular. Este celular passa pelos outros.'
+                    : 'Passe o celular para que cada jogador escreva suas palavras em segredo.'
             }
           />
         ) : categories.length > 0 ? (
@@ -304,12 +384,8 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
   },
-  forbidden: {
+  who: {
     alignItems: 'center',
-    gap: Spacing.one,
-  },
-  forbiddenWords: {
-    fontSize: 22,
-    lineHeight: 30,
+    gap: Spacing.two,
   },
 });

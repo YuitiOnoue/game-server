@@ -11,6 +11,7 @@ import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
+import { usePalavrasVezOnline } from '@/hooks/use-palavras-vez-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { useProibidaOnline } from '@/hooks/use-proibida-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
@@ -80,6 +81,7 @@ function HostNavigation() {
   useImpostorOnline(db);
   useTop5Online(db);
   useProibidaOnline(db);
+  usePalavrasVezOnline(db);
   return <Navigation />;
 }
 

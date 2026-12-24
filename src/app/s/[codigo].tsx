@@ -19,6 +19,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
 import { SharedScore } from '@/components/online/shared-score';
 import { EditarNome } from '@/components/online/editar-nome';
+import {
+  PalavrasConvidado,
+  PalavrasEscrever,
+  PalavrasEspera,
+} from '@/components/online/palavras-convidado';
 import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
 import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
@@ -34,6 +39,7 @@ import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
 import { continuaSemHost, podeJogarSemHost } from '@/domain/online/jogada';
 import { mensagemPalavras, mensagemProibida } from '@/domain/online/palavra-proibida';
+import { mensagemEscritas, mensagemProxima } from '@/domain/online/palavras';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
@@ -280,6 +286,26 @@ function Tela({
   if (tela.tela === 'funcoes-secretas') {
     return (
       <FuncoesConvidado key={tela.distribuicao} tela={tela} enviar={(dados) => sala.jogar(dados)} />
+    );
+  }
+  if (tela.tela === 'palavras') {
+    return (
+      <PalavrasConvidado
+        key={tela.numero}
+        tela={tela}
+        proxima={() => sala.jogar(mensagemProxima(tela.numero))}
+      />
+    );
+  }
+  if (tela.tela === 'palavras-espera') return <PalavrasEspera tela={tela} />;
+  if (tela.tela === 'palavras-escrever') {
+    const { momento } = tela;
+    return (
+      <PalavrasEscrever
+        key={momento}
+        tela={tela}
+        enviar={(palavras) => sala.jogar({ ...mensagemEscritas(palavras), momento })}
+      />
     );
   }
   if (tela.tela === 'partida-compartilhada') return <SharedScore view={tela} />;
