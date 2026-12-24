@@ -27,7 +27,13 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.11 **Privacidade:** nada do jogo fica na nuvem depois que a sala fecha. Sem conta e sem coleta de dados de quem joga (RNF-05).
 - RF-14.12 **Jogos com suporte:** cada jogo diz o que acontece no aparelho de cada um. A Partida livre compartilha vez, cronômetro e placar. Têm suporte interativo o Impostor ([IMP-10](../jogos/impostor.md#imp-10--modo-online)), [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online), [Funções secretas](funcoes-secretas.md) (RF-07.8), [Palavra proibida](../jogos/palavra-proibida.md#pro-06--modo-online), [Adivinhe a frase](../jogos/adivinhe-a-frase.md) e [Meu top 5](../jogos/meu-top-5.md). Os dois últimos só existem no modo online. A [Campainha online](campainha.md#rf-19--campainha-online) e a ferramenta [Palavras](palavras.md) (RF-08.12) também usam os aparelhos. A sala tem um jogo online por vez (FRA-01.4, RF-19.5). Os jogos e utilitários sem suporte ao modo online seguem só no celular do host.
 - RF-14.13 **Só o host é o host:** ao abrir a sala, o app do host recebe uma chave secreta. Sem ela, ninguém se conecta como host, nem sabendo o código. A sala só aceita mensagens pequenas no formato esperado, e o host confere toda ação de convidado com as regras do jogo. Quem conecta e não se apresenta não ocupa lugar: o host e os convidados sempre conseguem entrar. Um convidado que manda mensagens sem parar (mais de 40 seguidas, ou 10 por segundo) é desconectado, e os convidados criam no máximo 5 nomes novos por aparelho e 50 por sala; depois disso, escolhem da lista ou o host cadastra.
-- RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera e as telas de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e “O host vai começar o próximo jogo.”
+- RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera e as telas de cada jogo. Entre as ações, a espera mostra o nome do jogador, o indicador “Aguardando o host” e uma linha com o que está acontecendo:
+    - sem jogo, “O host vai começar o próximo jogo.”;
+    - com uma partida em andamento sem a pessoa, “Tem uma partida em andamento. Você entra na próxima.”;
+    - com a pessoa na partida e o host em outra tela, “Tem uma partida em andamento. Ela volta quando o host abrir.”;
+    - na distribuição do Impostor, quantos já viram o papel (IMP-10.5).
+
+    As partidas da Partida offline (RF-14.16) não contam.
   - Na **Partida livre**, os convidados acompanham a vez, o cronômetro e os pontos da partida que o host abriu. Os controles ficam no host.
     - O aparelho de quem joga mostra **"Sua vez!"** em destaque; os outros, "Vez de Fulano". Na vez por time, todos do time veem **"Vez do seu time!"**. No rodízio interno, só o jogador da vez vê o aviso (RF-03.5).
     - Abaixo da vez, "Próximo: Fulano", "Você é o próximo" ou "Seu time é o próximo". Com a ordem em "Ocultar" (RF-03.9), nada aparece.
@@ -54,6 +60,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
 ## Regras confirmadas
 
+- 2026-12-24 (Yuiti, #355). A espera do convidado diz o que está acontecendo no jogo (RF-14.14).
 - 2026-12-24 (Yuiti). Os pontos do Impostor saem do corpo da espera do convidado e abrem numa janela, pelo ícone no topo (RF-14.14).
 - 2026-12-24 (Yuiti). Na Partida livre, o convidado da vez vê "Sua vez!"; na vez por time, o aviso vale para o time todo, e no rodízio interno, só para o jogador da vez. "Próximo" não aparece quando o host oculta a ordem (RF-14.14).
 - 2026-12-24 (Yuiti). Quem escolhe Partida offline joga só no celular do host, mesmo com a sala aberta (RF-14.16).

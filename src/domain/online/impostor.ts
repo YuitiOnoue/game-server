@@ -83,6 +83,8 @@ export type TelaImpostor =
         saiu: boolean;
         /** Os outros estão na votação fechada. */
         votacao: boolean;
+        /** Votação aberta: o grupo decide em voz alta. Um aparelho com a página anterior a ignora. */
+        votacaoAberta?: true;
         timer: TimerOnline | null;
         palavras: PalavrasPossiveis | null;
         /** IMP-10.8: só no aparelho do impostor, que pode arriscar a palavra. */
@@ -189,6 +191,8 @@ export function telaImpostor(
   jogador: PlayerId,
   nomeDe: (id: PlayerId) => string,
   timer: TimerOnline | null = null,
+  /** O host está na tela da votação aberta, que não fica salva na partida. */
+  votandoEmVozAlta = false,
 ): TelaImpostor | null {
   const nome = nomeDe(jogador);
   if (pendingReveals(game).includes(jogador)) {
@@ -248,7 +252,8 @@ export function telaImpostor(
       venceu: mestre ? null : winnersOf(game).includes(jogador),
     };
   }
-  const votacao = game.phase === 'voting';
+  const votacaoAberta = game.phase === 'round' && votandoEmVozAlta;
+  const votacao = game.phase === 'voting' || votacaoAberta;
   return {
     tela: 'impostor-rodada',
     nome,
@@ -257,6 +262,7 @@ export function telaImpostor(
     sairam: game.eliminated.map(pessoa),
     saiu: game.eliminated.includes(jogador),
     votacao,
+    ...(votacaoAberta ? { votacaoAberta } : {}),
     timer: votacao ? null : timer,
     palavras: palavrasPossiveis(game),
     podeArriscar: canRiskGuess(game, jogador),
@@ -383,6 +389,7 @@ function lerTelaDaPartida(d: Record<string, unknown>, nome: string): TelaImposto
       sairam,
       saiu: d.saiu,
       votacao: d.votacao,
+      ...(d.votacaoAberta === true ? { votacaoAberta: true } : {}),
       timer,
       palavras,
       podeArriscar: d.podeArriscar,

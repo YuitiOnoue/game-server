@@ -26,6 +26,7 @@ import {
   type RespostaHost,
   type TelaConvidado,
 } from '@/domain/online/lobby';
+import type { Andamento } from '@/domain/online/espera';
 import { comCores, ehTelaImpostor } from '@/domain/online/impostor';
 import { dividir } from '@/domain/online/passar-host';
 import {
@@ -173,6 +174,8 @@ export class SalaHost {
   private pararDeOuvirVolta: (() => void) | null = null;
   /** Jogos ligados à sala, por tela que os ligou (ex.: 'partida', 'palavras'). */
   private jogos = new Map<string, JogoOnline>();
+  /** Jogo em andamento para quem espera (RF-14.14). */
+  private andamentoDe: ((jogador: number) => Andamento | null) | null = null;
 
   subscribe = (ouvinte: () => void) => {
     this.ouvintes.add(ouvinte);
@@ -395,6 +398,13 @@ export class SalaHost {
     if (!jogo && !this.jogos.has(chave)) return;
     if (jogo) this.jogos.set(chave, jogo);
     else this.jogos.delete(chave);
+    this.mandarTelas(this.estado.lobby);
+  }
+
+  /** RF-14.14: o que quem está na espera lê. Chamado a cada mudança das partidas da sessão. */
+  definirAndamento(sessionId: number, andamentoDe: (jogador: number) => Andamento | null): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    this.andamentoDe = andamentoDe;
     this.mandarTelas(this.estado.lobby);
   }
 
@@ -632,9 +642,18 @@ export class SalaHost {
       (jogador !== undefined && this.telaDoJogo(jogador)) ||
       telaDoLobby(lobby, aparelho, this.convidados());
     const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
-    const pintada = ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela;
+    const pintada = this.comAndamento(
+      ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela,
+      jogador,
+    );
     if (!('nome' in pintada)) return pintada;
     return { ...pintada, cor: corDoJogador(jogador) } as TelaConvidado;
+  }
+
+  private comAndamento(tela: TelaConvidado, jogador: number | undefined): TelaConvidado {
+    if (tela.tela !== 'espera' && tela.tela !== 'impostor-placar') return tela;
+    const andamento = jogador === undefined ? null : this.andamentoDe?.(jogador);
+    return andamento ? { ...tela, andamento } : tela;
   }
 
   private telaPassarHost(aparelho: string): TelaConvidado | null {
@@ -684,6 +703,7 @@ export class SalaHost {
     if (this.prazoPassagem) clearTimeout(this.prazoPassagem);
     this.prazoPassagem = null;
     this.jogos.clear();
+    this.andamentoDe = null;
     this.db = null;
     ws?.close();
     this.definir(estado);

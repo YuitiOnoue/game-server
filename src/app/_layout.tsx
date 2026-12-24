@@ -10,6 +10,7 @@ import { ThemePreferenceProvider } from '@/components/theme-preference-provider'
 import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
+import { useEsperaOnline } from '@/hooks/use-espera-online';
 import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePalavrasVezOnline } from '@/hooks/use-palavras-vez-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
@@ -75,6 +76,7 @@ export default function RootLayout() {
 
 function HostNavigation() {
   const db = useDatabase();
+  useEsperaOnline(db);
   useQseOnline(db);
   useFuncoesOnline(db);
   usePhraseGameOnline(db);

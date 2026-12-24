@@ -43,7 +43,7 @@ async function verPapel(pagina: Page): Promise<boolean> {
   await expect(cartao).toBeVisible();
   const palavra = await seeRole(pagina);
   if (palavra !== null) expect(palavra).toBe('Praia');
-  // IMP-02.4: não dá para ver de novo.
+  // Depois de confirmar, só na rodada dá para rever (IMP-10.9).
   await expect(cartao).toHaveCount(0);
   return palavra === null;
 }
@@ -112,7 +112,11 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
   papeis.Davi = (await seeSharedRole(page)) === null;
   await expect(visibleText(page, 'Cada um vê o papel no próprio celular')).toBeVisible();
   await expect(visibleText(page, '1 de 3 já viram')).toBeVisible();
+  // IMP-10.5: a espera diz o que está acontecendo.
+  await expect(eva.getByText('Tem uma partida em andamento. Você entra na próxima.')).toBeVisible();
   papeis.Bruno = await verPapel(bruno);
+  await expect(bruno.getByText('Papel visto. Esperando os outros.')).toBeVisible();
+  await expect(bruno.getByText('2 de 3 já viram')).toBeVisible();
   papeis.Carla = await verPapel(carla);
   expect(Object.values(papeis).filter(Boolean)).toHaveLength(1);
 
@@ -489,4 +493,80 @@ test('RF-14.16: na Partida offline, o Impostor fica só no celular do host com a
   await page.getByRole('radio', { name: 'Meu top 5', exact: true }).click();
   await expect(page.getByText('Impostor está em andamento na sala.')).toHaveCount(0);
   await expect(page.getByRole('textbox', { name: 'Tema', exact: true })).toBeVisible();
+});
+
+test('votação aberta avisa os aparelhos, e cada um revê o papel no próprio celular (IMP-10.9)', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bruno, carla, codigo } = await salaComBrunoECarla(page, newContext, baseURL!);
+  const davi = await (await newContext({ baseURL: baseURL! })).newPage();
+  await davi.goto(`/s/${codigo}`);
+  await button(davi, 'Davi').click();
+  await expect(davi.getByText('O host vai começar o próximo jogo.')).toBeVisible();
+
+  // Bruno é o mestre; Ana, a host, joga com Carla e Davi.
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Mestre' }).click();
+  await page.getByRole('radio', { name: 'Bruno' }).click();
+  await button(page, 'Começar Impostor').click();
+  await escreverNoAparelho(bruno, 'Praia', 'Verão', 'Confirmar');
+  await expect(bruno.getByText('Os outros estão vendo o papel.')).toBeVisible();
+  await seeRole(page);
+  const papeis = new Map([
+    [carla, await verPapel(carla)],
+    [davi, await verPapel(davi)],
+  ]);
+
+  const rever = (pagina: Page) =>
+    pagina.getByRole('button', { name: 'Segure para rever o seu papel' }).filter({ visible: true });
+  const aVista = (pagina: Page) =>
+    pagina.getByLabel(/^(Palavra secreta: |Você é o impostor)/).filter({ visible: true });
+  const conferir = async (pagina: Page, impostor: boolean) => {
+    await rever(pagina).hover();
+    await pagina.mouse.down();
+    await expect(aVista(pagina)).toHaveAttribute(
+      'aria-label',
+      impostor ? 'Você é o impostor. Dica: Verão' : 'Palavra secreta: Praia',
+    );
+    await pagina.mouse.up();
+    await expect(aVista(pagina)).toHaveCount(0);
+  };
+  for (const [pagina, impostor] of papeis) await conferir(pagina, impostor);
+  await conferir(page, ![...papeis.values()].includes(true));
+  // O mestre não tem papel para rever.
+  await expect(bruno.getByText('Rodada 1', { exact: true })).toBeVisible();
+  await expect(rever(bruno)).toHaveCount(0);
+  await carla.reload();
+  await conferir(carla, papeis.get(carla)!);
+
+  // Host: só com todos os outros conectados.
+  await davi.goto('about:blank');
+  await expect(rever(page)).toHaveCount(0);
+  await davi.goto(`/s/${codigo}`);
+  await expect(rever(page)).toBeVisible();
+
+  const aviso = 'Hora de votar: combinem em voz alta quem sai.';
+  await button(page, 'Fechar rodada').click();
+  for (const pagina of [bruno, carla, davi]) {
+    await expect(pagina.getByText(aviso)).toBeVisible();
+    await expect(pagina.getByText('Timer parado')).toHaveCount(0);
+  }
+  await button(page, 'Voltar à rodada').click();
+  await expect(carla.getByText(aviso)).toHaveCount(0);
+  await expect(carla.getByText('Timer parado')).toBeVisible();
+
+  // Quem sai da sala perde o papel guardado, mesmo voltando como o mesmo jogador.
+  await button(carla, 'Sair da sala').click();
+  await button(carla, 'Sair').click();
+  await expect(carla.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();
+  await carla.goto(`/s/${codigo}`);
+  await button(carla, 'Carla').click();
+  await expect(carla.getByText('Rodada 1', { exact: true })).toBeVisible();
+  await expect(rever(carla)).toHaveCount(0);
 });

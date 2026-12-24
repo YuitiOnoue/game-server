@@ -67,9 +67,17 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
   await expect(back.getByText('Sua vez!', { exact: true })).toBeVisible();
   await expect(visibleText(page, 'Passe o celular para')).toHaveCount(0);
 
+  // RF-14.14: com o host no menu, a espera diz que a partida continua.
+  await page.goBack();
+  await expect(
+    back.getByText('Tem uma partida em andamento. Ela volta quando o host abrir.'),
+  ).toBeVisible();
+  await button(page, 'Continuar partida').click();
+  await expect(back.getByText('Sua vez!', { exact: true })).toBeVisible();
+
   await button(page, 'Encerrar partida').click();
   await button(page, 'Encerrar').click();
-  await expect(back.getByText('Aguardando o host')).toBeVisible();
+  await expect(back.getByText('O host vai começar o próximo jogo.')).toBeVisible();
 });
 
 test('na vez por time, avisa o time inteiro e não mostra o próximo com a ordem oculta (RF-14.14)', async ({

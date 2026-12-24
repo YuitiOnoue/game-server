@@ -7,6 +7,12 @@ import {
   momentoDaTela,
   type JogadaGuardada,
 } from '@/domain/online/jogada';
+import {
+  lerPapelVisto,
+  papelDaTela,
+  podeRever,
+  type PapelVisto,
+} from '@/domain/online/papel-visto';
 import { lerParte, type ParteSessao } from '@/domain/online/passar-host';
 import {
   BYTES_CHAVE,
@@ -36,6 +42,8 @@ export type EstadoConvidado =
 /** Sem tela nova do host nesse tempo, o convidado vê que a jogada ainda não chegou. */
 const MS_AVISAR_JOGADA = 3000;
 const PREFIXO_JOGADA = 'auxiliar-jogos:jogada:';
+/** Um papel por navegador: o de outra sala ou partida é trocado pelo novo. */
+const CHAVE_PAPEL = 'auxiliar-jogos:papel';
 const CHAVE_APARELHO = 'auxiliar-jogos:aparelho';
 let chaveTemporaria: string | undefined;
 
@@ -83,6 +91,7 @@ export class SalaConvidado {
   private ativa = false;
   private pronta = false;
   private jogada: JogadaGuardada | null = null;
+  private papel: PapelVisto | null = null;
   private atrasada = false;
   private avisoJogada: ReturnType<typeof setTimeout> | null = null;
   private aoReceberParte: ((parte: ParteSessao) => void) | null = null;
@@ -95,6 +104,11 @@ export class SalaConvidado {
       this.jogada = lerJogadaGuardada(sessionStorage.getItem(PREFIXO_JOGADA + codigo));
     } catch {
       // Sem armazenamento, a jogada vale enquanto a página estiver aberta.
+    }
+    try {
+      this.papel = lerPapelVisto(localStorage.getItem(CHAVE_PAPEL));
+    } catch {
+      // Sem armazenamento, o papel também vale só com a página aberta.
     }
   }
 
@@ -133,6 +147,7 @@ export class SalaConvidado {
   /** RF-14.4: a sala confirma a saída, mesmo que o host esteja desconectado. */
   sair(): void {
     this.largarJogada();
+    this.largarPapel();
     this.tela = null;
     this.definir({ fase: 'saindo' });
     this.enviarSaida();
@@ -169,6 +184,7 @@ export class SalaConvidado {
    * vez; jogar de novo antes disso troca a guardada.
    */
   jogar(dados: Record<string, unknown>): void {
+    if (dados.acao === 'impostor-vi') this.guardarPapel();
     const momento = momentoDaTela(this.tela);
     if (momento === null) return this.enviar(dados);
     this.largarJogada();
@@ -210,11 +226,41 @@ export class SalaConvidado {
     }
   }
 
+  /** IMP-10.9: o papel que este aparelho confirmou, se for o da rodada na tela. */
+  papelParaRever(tela: TelaConvidado): PapelVisto | null {
+    return this.papel && podeRever(this.papel, this.codigo, tela) ? this.papel : null;
+  }
+
+  private guardarPapel(): void {
+    const papel = papelDaTela(this.codigo, this.tela);
+    if (!papel) return;
+    this.papel = papel;
+    try {
+      localStorage.setItem(CHAVE_PAPEL, JSON.stringify(papel));
+    } catch {
+      // Continua guardado em memória.
+    }
+  }
+
+  private largarPapel(): void {
+    if (this.papel?.codigo !== this.codigo) return;
+    this.papel = null;
+    try {
+      localStorage.removeItem(CHAVE_PAPEL);
+    } catch {
+      // Nada guardado.
+    }
+  }
+
   private receberTela(tela: TelaConvidado): void {
     this.tela = tela;
     const destino = this.jogada && aoReceberTela(this.jogada, tela);
     if (destino === 'reenviar') this.enviarJogada();
     else if (destino === 'largar') this.largarJogada();
+    // Sem jogador ligado, ou com um papel que ainda não foi confirmado aqui, o guardado é de antes.
+    if (tela.tela === 'nome' || (tela.tela === 'impostor-revelar' && !this.jogada)) {
+      this.largarPapel();
+    }
     this.mostrar('tela');
   }
 
@@ -290,7 +336,10 @@ export class SalaConvidado {
         this.ativa = false;
         // A mesma pessoa continua em outra aba; nos outros casos, a jogada não vale mais.
         if (fim === 'outra-aba') this.pararAviso();
-        else this.largarJogada();
+        else {
+          this.largarJogada();
+          this.largarPapel();
+        }
         this.definir({ fase: 'fim', motivo: fim });
         return;
       }
