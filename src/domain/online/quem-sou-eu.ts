@@ -17,7 +17,8 @@ import {
   type QsePlayer,
   type QseState,
 } from '../quem-sou-eu';
-import { corDoLobby } from './impostor';
+import type { CountdownState } from '../timer';
+import { corDoLobby, lerTimer, type TimerOnline } from './impostor';
 import type { JogadorLobby } from './lobby';
 
 /** `personagem` é `null` só para o dono do aparelho, enquanto ele não acertou. */
@@ -63,14 +64,37 @@ export type TelaQse = {
         rodada?: number;
         /** QSE-05.3: o jogo acaba no fim desta rodada. */
         ultimaRodada?: boolean;
+        /** QSE-07.10. Ausente sem timer, na distribuição e em host com app anterior. */
+        timer?: TimerOnline;
       }
     | { tipo: 'fim'; colocacao: Colocado[] };
 };
 
 type Cores = Readonly<Partial<Record<number, number>>>;
 
+/**
+ * QSE-07.10: timer da vez para os aparelhos. `estado` é o que está na tela do host; sem ele (tela
+ * fechada), a vez está parada no tempo cheio, como o host a encontra ao voltar.
+ */
+export function timerDaVez(
+  state: QseState,
+  estado: CountdownState | null,
+  agora: number,
+): TimerOnline | null {
+  if (state.turnSeconds === null || !currentQsePlayer(state)) return null;
+  if (estado && 'endsAt' in estado) {
+    return { restanteMs: Math.max(0, estado.endsAt - agora), rodando: true };
+  }
+  return { restanteMs: estado?.leftMs ?? state.turnSeconds * 1000, rodando: false };
+}
+
 /** Tela de um jogador. `null` se ele não está neste jogo (entrou depois de começar). */
-export function telaQse(state: QseState, jogador: number, cores: Cores = {}): TelaQse | null {
+export function telaQse(
+  state: QseState,
+  jogador: number,
+  cores: Cores = {},
+  timer: TimerOnline | null = null,
+): TelaQse | null {
   const dono = state.players.find(({ id }) => id === jogador);
   if (!dono) return null;
   const pintar = ({ id, name }: QsePlayer): JogadorLobby => ({
@@ -128,6 +152,7 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
       })),
       acertaram: colocacao,
       ...(vez && { rodada: qseRound(state), ultimaRodada: isLastQseRound(state) }),
+      ...(vez && timer && { timer }),
     },
   };
 }
@@ -279,6 +304,7 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
       return null;
     }
     const { minhaVez, rodada, ultimaRodada } = fase;
+    const timer = lerTimer(fase.timer);
     return {
       ...base,
       fase: {
@@ -289,6 +315,7 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
         naRoda,
         acertaram,
         ...(natural(rodada) && { rodada, ultimaRodada: ultimaRodada === true }),
+        ...(timer && { timer }),
       },
     };
   }

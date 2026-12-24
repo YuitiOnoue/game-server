@@ -35,16 +35,22 @@ export const QSE_RULES =
 
 /**
  * QSE-01: de onde vêm os personagens, o timer da vez e quando o jogo termina. Usado na
- * Partida offline, na online e no "Jogar de novo" do jogo, que mantém o
- * `lastFinish`, o `lastTurnSeconds` (QSE-05.2) e o `oneDevice`.
+ * Partida offline, na online e no "Jogar de novo" do jogo, que mantém o `lastSource`,
+ * o `lastFinish`, o `lastTurnSeconds` (QSE-05.2) e o `oneDevice`.
  */
 export function useQseSetup(
   sessionId: number,
   {
     oneDevice,
+    lastSource = 'jogadores',
     lastFinish = 'podio',
     lastTurnSeconds = QSE_DEFAULT_TURN_SECONDS,
-  }: { oneDevice: boolean; lastFinish?: QseFinish; lastTurnSeconds?: QseTurnSeconds },
+  }: {
+    oneDevice: boolean;
+    lastSource?: QseSource;
+    lastFinish?: QseFinish;
+    lastTurnSeconds?: QseTurnSeconds;
+  },
 ) {
   const db = useDatabase();
   const players = useDbQuery(
@@ -53,7 +59,7 @@ export function useQseSetup(
     sessionId,
   );
   const categories = useWordCategories();
-  const [source, setSource] = useState<QseSource>('dicionario');
+  const [source, setSource] = useState(lastSource);
   const [chosen, setChosen] = useState<string>();
   const [timerOn, setTimerOn] = useState(lastTurnSeconds !== null);
   /** Continua guardado com o timer desligado, para voltar igual ao ligar de novo. */
