@@ -15,9 +15,16 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
+import { activeTop5 } from '@/db/meu-top-5-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
-import { impostorGames, phraseGames, players as playersTable, qseGames } from '@/db/schema';
+import {
+  impostorGames,
+  matches,
+  phraseGames,
+  players as playersTable,
+  qseGames,
+} from '@/db/schema';
 import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
@@ -53,13 +60,16 @@ export default function CampainhaOnlineScreen() {
     sessionId,
   );
   const qse = useDbQuery(() => qseGameQuery(db, sessionId).get(), [qseGames], sessionId);
+  const top5 = useDbQuery(() => activeTop5(db, sessionId), [matches], sessionId);
   const outroJogo = impostor
     ? 'Impostor'
     : sala && frase?.roomCode === sala.codigo && frase.state.hostId === sala.hostId
       ? 'Adivinhe a frase'
       : qse && qse.state.phase !== 'fim'
         ? 'Quem sou eu?'
-        : null;
+        : top5
+          ? 'Meu top 5'
+          : null;
 
   const { tela, apertar, zerar } = useCampainhaOnline(
     sessionId,

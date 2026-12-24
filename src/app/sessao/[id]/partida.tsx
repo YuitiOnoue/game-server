@@ -157,6 +157,18 @@ export default function MatchScreen() {
     );
   }
 
+  // TOP-01.4: a partida de Meu top 5 continua na tela do jogo.
+  if (state.top5) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/sessao/[id]/meu-top-5',
+          params: { id: String(sessionId), matchId: String(matchId) },
+        }}
+      />
+    );
+  }
+
   const act = (action: MatchAction) => applyMatchAction(db, matchId, action);
   const undo = () => {
     try {

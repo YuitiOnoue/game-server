@@ -2,10 +2,11 @@ import { useEffect, useMemo } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
+import { activeTop5 } from '@/db/meu-top-5-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { playerColorsQuery } from '@/db/player-colors-repository';
 import { qseGameQuery, writeQseCharacterOnline } from '@/db/qse-repository';
-import { impostorGames, phraseGames, playerColors, qseGames } from '@/db/schema';
+import { impostorGames, matches, phraseGames, playerColors, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { situacao } from '@/domain/online/lobby';
@@ -15,14 +16,15 @@ import { salaHost } from '@/utils/sala-host';
 
 const CHAVE = 'quem-sou-eu';
 
-/** FRA-01.4: a sala tem um jogo online por vez; o Impostor e Adivinhe a frase ficam com ela. */
+/** FRA-01.4: a sala tem um jogo online por vez; o Impostor, Adivinhe a frase e Meu top 5 ficam com ela. */
 function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo: string | null) {
   return useDbQuery(
     () =>
       sessionId !== null &&
       (!!activeImpostorGameQuery(db, sessionId).get() ||
-        phraseGameQuery(db, sessionId).get()?.roomCode === codigo),
-    [impostorGames, phraseGames],
+        phraseGameQuery(db, sessionId).get()?.roomCode === codigo ||
+        !!activeTop5(db, sessionId)),
+    [impostorGames, matches, phraseGames],
     `${sessionId}:${codigo}`,
   );
 }

@@ -18,6 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
 import { SharedScore } from '@/components/online/shared-score';
 import { PhraseTurn } from '@/components/online/phrase-turn';
+import { Top5Turn } from '@/components/online/top5-turn';
 import { QseConvidado } from '@/components/online/qse-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -26,6 +27,7 @@ import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
 import type { TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
+import { top5Message } from '@/domain/online/meu-top-5';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
@@ -203,6 +205,9 @@ function Tela({
   }
   if (tela.tela === 'adivinhe-a-frase') {
     return <PhraseTurn view={tela} send={(action) => sala.enviar(phraseMessage(tela, action))} />;
+  }
+  if (tela.tela === 'meu-top-5') {
+    return <Top5Turn view={tela} send={(action) => sala.enviar(top5Message(tela, action))} />;
   }
   if (tela.tela === 'adivinhe-a-frase-perolas') {
     return (

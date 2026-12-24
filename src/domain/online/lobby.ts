@@ -9,6 +9,7 @@ import { idPublicoValido } from './protocolo';
 import { lerTelaCampainha, type TelaCampainha } from './campainha';
 import { readSharedScore, type SharedScoreView } from './shared-score';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
+import { readTop5View, type Top5View } from './meu-top-5';
 import {
   readPearlsView,
   readPhraseView,
@@ -42,6 +43,7 @@ export type TelaConvidado =
   | { tela: 'passar-host'; nome: string; cor?: number }
   | TelaCampainha
   | TelaImpostor
+  | Top5View
   | SharedScoreView
   | PhraseView
   | PearlsView
@@ -219,6 +221,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (typeof d.tela === 'string' && d.tela.startsWith('impostor-')) return lerTelaImpostor(d);
   if (d.tela === 'campainha') return lerTelaCampainha(d);
   if (d.tela === 'adivinhe-a-frase') return readPhraseView(d);
+  if (d.tela === 'meu-top-5') return readTop5View(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
   if (d.tela === 'quem-sou-eu') return lerTelaQse(d);
   if (d.tela === 'nome' || d.tela === 'escolher') {

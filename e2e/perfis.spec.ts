@@ -1,14 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import {
-  createSession,
-  leaveSession,
-  openAppList,
-  openHome,
-  openMenuTab,
-  visibleText,
-} from './helpers';
+import { createSession, leaveSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -40,7 +33,12 @@ test.describe('Perfis de jogador (RF-18)', () => {
   test('renomeia e exclui um perfil sem mudar a sessão', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Mesa', ['Ana', 'Bruno']);
-    await openAppList(page, 'Perfis');
+    // Perfis fica na aba Sessão, e não em Ferramentas (RF-01.13).
+    await openMenuTab(page, 'Ferramentas');
+    await expect(button(page, 'Dicionário')).toBeVisible();
+    await expect(button(page, 'Perfis')).toHaveCount(0);
+    await openMenuTab(page, 'Sessão');
+    await button(page, 'Perfis').click();
     await button(page, 'Ana. 1 sessão').click();
     const name = page.getByLabel('Nome do perfil');
     await name.fill('bruno');
@@ -78,7 +76,8 @@ test.describe('Perfis de jogador (RF-18)', () => {
     await createSession(page, 'Segunda', ['ana', 'Carla']);
     await winWith('Carla');
 
-    await openAppList(page, 'Perfis');
+    await openMenuTab(page, 'Sessão');
+    await button(page, 'Perfis').click();
     await expect(button(page, 'Bruno. 1 sessão · 1 partida · 0 vitórias')).toBeVisible();
     await button(page, 'Ana. 2 sessões · 2 partidas · 1 vitória').click();
     await expect(visibleText(page, 'Partida livre')).toBeVisible();

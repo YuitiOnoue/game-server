@@ -50,6 +50,7 @@ import { MIN_FORBIDDEN_PLAYERS } from '@/domain/palavra-proibida';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { MIN_STOP_PLAYERS } from '@/domain/stop';
+import { MIN_TOP5_PLAYERS } from '@/domain/meu-top-5';
 import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
 
@@ -185,6 +186,7 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/campainha'
       | '/sessao/[id]/stop'
+      | '/sessao/[id]/meu-top-5'
       | '/sessao/[id]/palavras'
       | '/sessao/[id]/fodinha'
       | '/sessao/[id]/quem-sou-eu'
@@ -240,7 +242,9 @@ export default function SessionMenuScreen() {
                     router.push({
                       pathname: match.state.proibida
                         ? '/sessao/[id]/palavra-proibida'
-                        : '/sessao/[id]/partida',
+                        : match.state.top5
+                          ? '/sessao/[id]/meu-top-5'
+                          : '/sessao/[id]/partida',
                       params: { id: String(sessionId), matchId: String(match.id) },
                     })
                   }
@@ -301,6 +305,16 @@ export default function SessionMenuScreen() {
                   onPress={() => goTo('/sessao/[id]/stop')}
                 />
               )}
+              {/* TOP-01.1: só com a sala aberta; em andamento, continua pelo "Continuar Meu top 5". */}
+              {salaAberta &&
+                players.length >= MIN_TOP5_PLAYERS &&
+                !activeMatches.some((m) => m.state.top5) && (
+                  <PrimaryButton
+                    label="Meu top 5"
+                    icon="format-list-numbered"
+                    onPress={() => goTo('/sessao/[id]/meu-top-5')}
+                  />
+                )}
               {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}
               {players.length >= MIN_FORBIDDEN_PLAYERS &&
                 !activeMatches.some((match) => match.state.proibida) && (
@@ -374,7 +388,7 @@ export default function SessionMenuScreen() {
               icon={UTILITY_ICONS.palavras}
               onPress={() => goTo('/sessao/[id]/palavras')}
             />
-            {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1, RF-18.4). */}
+            {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
             <View style={styles.sectionLabel}>
               <FieldLabel>Listas do app</FieldLabel>
             </View>
@@ -390,12 +404,6 @@ export default function SessionMenuScreen() {
               variant="secondary"
               onPress={() => router.push('/dicionario')}
             />
-            <PrimaryButton
-              label="Perfis"
-              icon="card-account-details-outline"
-              variant="secondary"
-              onPress={() => router.push('/perfis')}
-            />
           </View>
         )}
 
@@ -405,6 +413,13 @@ export default function SessionMenuScreen() {
               label="Jogadores"
               icon="account-group"
               onPress={() => goTo('/sessao/[id]/jogadores')}
+            />
+            {/* Quem já jogou, em todas as sessões (RF-18.4). */}
+            <PrimaryButton
+              label="Perfis"
+              icon="card-account-details-outline"
+              variant="secondary"
+              onPress={() => router.push('/perfis')}
             />
             {/* Modo online (RF-14.2): com a sala aberta, o código aparece no botão. */}
             <PrimaryButton
