@@ -60,7 +60,7 @@ Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Ti
 
 Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas da partida.
 
-- **Cabeçalho:** "Resultado" ou o nome do resultado.
+- **Cabeçalho:** "Resultado" ou o nome do resultado. No resultado de um jogo que pode ser desfeito, o ícone **Desfazer**, com `GameHeader` e confirmação, nunca um botão no rodapé.
 - **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo.
 - **Compartilhar como imagem** *(2026-12-24)*: botão `secondary` logo abaixo do destaque, com `ShareResultImage`, que usa a mesma moldura para qualquer jogo online. Hoje só nas Pérolas da partida.
 - **Rodapé fixo:** repetir em `primary` (Rolar novamente, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
@@ -112,7 +112,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 - Atalho para uma tela de consulta (histórico de jogadas dos Dados e da Roleta, rodadas da Fodinha, evolução do placar) fica só como **ícone no canto superior direito**, com `HeaderIconButton` e nome acessível *(decidido em 2026-12-08)*. No máximo 2 ícones, ou 3 nos jogos (T4).
 - **Encerrar um jogo** também fica só como ícone no cabeçalho, em vermelho, para não se confundir com os de consulta *(decidido em 2026-12-23)*. Vale para os jogos (T4); "Encerrar sessão" continua como botão no menu, e "Encerrar" como resposta a uma pergunta (diálogos, "Mais uma rodada?" do Impostor) continua como botão com texto.
-- **Desfazer uma jogada** também fica só como ícone no cabeçalho dos jogos, à esquerda do Encerrar. O nome acessível e o título da confirmação (`UndoDialog`) dizem o que será desfeito, como "Desfazer pontos?" *(decidido em 2026-12-23)*. Nas telas de resultado (T5), Desfazer continua como botão com texto no rodapé, sem confirmação.
+- **Desfazer uma jogada** também fica só como ícone no cabeçalho dos jogos, à esquerda do Encerrar. O nome acessível e o título da confirmação (`UndoDialog`) dizem o que será desfeito, como "Desfazer pontos?" *(decidido em 2026-12-23)*. Vale também na tela de resultado de um jogo (T5), sem o Encerrar *(decidido em 2026-12-24)*.
 - **Som e vibração da Campainha online** abrem num diálogo pelo ícone de configurar no cabeçalho (`ACTION_ICONS.configurar`), no host e no convidado.
 - O título diz onde a pessoa está.
 
@@ -151,4 +151,4 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Itens em aberto
 
-Nenhuma tela fora do guia no momento.
+Ainda com o Desfazer em botão no rodapé, sem confirmação, em vez do ícone no cabeçalho: resultado do Stop, da Palavra proibida, do Meu top 5 e do Impostor (também no Local secreto), e a tela de eliminação do Impostor.

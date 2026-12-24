@@ -69,16 +69,33 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
     await swipe(page);
   }
 
-  // QSE-04: a vez esconde só o personagem de quem joga.
+  // QSE-04.9: os outros jogadores começam recolhidos, sem repetir quem está na vez.
   await vezDe(page, 'Ana');
-  await expect(page.getByLabel('Ana: escondido')).toBeVisible();
-  await expect(page.getByLabel('Bia: Shrek')).toBeVisible();
+  const verBia = button(page, 'Segure para ver o personagem de Bia');
+  const verCaio = button(page, 'Segure para ver o personagem de Caio');
+  await expect(verBia).toHaveCount(0);
+  await button(page, 'Exibir outros jogadores').click();
+  await expect(verCaio).toBeVisible();
+  await expect(button(page, 'Segure para ver o personagem de Ana')).toHaveCount(0);
+  await expect(visibleText(page, 'Shrek')).toHaveCount(0);
+  // Segurar uma linha mostra só aquele personagem, e soltar esconde de novo.
+  await verBia.hover();
+  await page.mouse.down();
+  await expect(visibleText(page, 'Shrek')).toBeVisible();
+  await expect(visibleText(page, 'Saci')).toHaveCount(0);
+  await expect(visibleText(page, 'Batman')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(visibleText(page, 'Shrek')).toHaveCount(0);
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
-  // Sem sala, a lista fica aberta e não há caixa do personagem (QSE-07.7, QSE-07.8).
-  await expect(button(page, 'Exibir outros jogadores')).toHaveCount(0);
+  // Quem está na vez também olha este celular: não há caixa com o personagem dele (QSE-07.7).
   await expect(button(page, 'Aperte e segure para exibir o personagem')).toHaveCount(0);
   await button(page, 'Não, passar a vez').click();
   await vezDe(page, 'Bia');
+  // A lista continua aberta, agora sem Bia.
+  await expect(verCaio).toBeVisible();
+  await expect(verBia).toHaveCount(0);
+  await button(page, 'Esconder outros jogadores').click();
+  await expect(verCaio).toHaveCount(0);
   await button(page, 'Errou').click();
   await vezDe(page, 'Caio');
   await button(page, 'Acertou').click();
@@ -97,15 +114,21 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   // Pela Nova partida, também continua o que está em andamento (QSE-01.1).
   await page.goBack();
   await openQse(page);
-  await expect(page.getByRole('radiogroup', { name: 'Timer por vez' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Usar timer por vez' })).toHaveCount(0);
   await button(page, 'Continuar Quem sou eu?').click();
   await vezDe(page, 'Ana');
   await button(page, 'Acertou').click();
 
   // QSE-05: sobrou Bia, que perde.
   await expect(visibleText(page, 'Bia perdeu! Era Shrek.')).toBeVisible();
-  // Acabou: o ícone de encerrar sai do topo.
+  // Acabou: o ícone de encerrar sai do topo, e o de desfazer continua lá, com confirmação.
   await expect(button(page, 'Encerrar')).toHaveCount(0);
+  await expect(button(page, 'Desfazer')).toHaveCount(0);
+  await undoMove(page, 'Desfazer acerto');
+  await vezDe(page, 'Ana');
+  await expect(button(page, 'Encerrar')).toBeVisible();
+  await button(page, 'Acertou').click();
+  await expect(visibleText(page, 'Bia perdeu! Era Shrek.')).toBeVisible();
   await expect(page.getByLabel(/^1º Caio, Saci, Rodada 1 · \d+:\d\d$/)).toBeVisible();
   await expect(page.getByLabel(/^2º Ana, Batman, Rodada 2 · \d+:\d\d$/)).toBeVisible();
   await expect(page.getByLabel('3º Bia, Shrek', { exact: true })).toBeVisible();
@@ -136,7 +159,11 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
 
   await openQse(page);
   await expect(page.getByRole('radio', { name: 'Personagens', exact: true })).toBeChecked();
-  await page.getByRole('radio', { name: '1 min' }).click();
+  // QSE-01.4: vem ligado, com 2 min, e o tempo é editável.
+  await expect(page.getByRole('checkbox', { name: 'Usar timer por vez' })).toBeChecked();
+  await expect(visibleText(page, '2:00')).toBeVisible();
+  await button(page, 'Aumentar tempo de cada vez').click();
+  await expect(visibleText(page, '2:30')).toBeVisible();
   await button(page, 'Começar Quem sou eu?').click();
 
   for (const name of ['Ana', 'Bia']) {
@@ -148,6 +175,7 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
   await vezDe(page, 'Ana');
   // QSE-01.4: o timer da vez espera "Começar".
   await expect(button(page, 'Começar')).toBeVisible();
+  await expect(visibleText(page, '2:30')).toBeVisible();
 
   await button(page, 'Encerrar').click();
   await page.getByRole('button', { name: 'Encerrar', exact: true }).last().click();
@@ -202,7 +230,9 @@ test('Quem sou eu? termina com 3 acertos, no fim da rodada, e desempata pelo tem
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Davi', 'Eva']);
   await openQse(page);
-  await page.getByRole('radio', { name: '3 acertarem' }).click();
+  // QSE-01.5: já vem marcado.
+  await expect(page.getByRole('radio', { name: '3 acertarem' })).toBeChecked();
+  await page.getByRole('checkbox', { name: 'Usar timer por vez' }).click();
   await button(page, 'Começar Quem sou eu?').click();
   for (const name of ['Ana', 'Bia', 'Caio', 'Davi', 'Eva']) {
     await expect(page.getByRole('heading', { name: `${name}, não olhe!` })).toBeVisible();
@@ -240,4 +270,6 @@ test('Quem sou eu? termina com 3 acertos, no fim da rodada, e desempata pelo tem
 
   await button(page, 'Jogar de novo').click();
   await expect(page.getByRole('radio', { name: '3 acertarem' })).toBeChecked();
+  // QSE-05.2: o timer também fica como estava.
+  await expect(page.getByRole('checkbox', { name: 'Usar timer por vez' })).not.toBeChecked();
 });
