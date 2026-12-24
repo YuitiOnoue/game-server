@@ -135,9 +135,7 @@ test.describe('Presets (RF-10)', () => {
     await page.getByRole('radio', { name: 'Impostor' }).click();
     await page.getByLabel('Nome do jogo').fill('Impostor relâmpago');
     // Sem mestre no preset: ele é escolhido ao começar.
-    await expect(
-      visibleText(page, 'O mestre é escolhido em Nova partida, ao começar.'),
-    ).toBeVisible();
+    await expect(visibleText(page, 'O mestre é escolhido ao começar a partida.')).toBeVisible();
     // Sem pesos do ranking no preset do Impostor.
     await expect(visibleText(page, 'Pesos do ranking')).toHaveCount(0);
     await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
