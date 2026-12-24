@@ -58,7 +58,7 @@ test('host abre a sala, vê o convidado escolher ou digitar o nome, desliga e fe
   await convidado.enviar({ t: 'enviar', dados: { acao: 'entrar', nome: 'Davi' } });
   expect(await convidado.proxima()).toEqual({
     t: 'dados',
-    dados: { tela: 'espera', nome: 'Davi', cor: 3, trocarNome: true },
+    dados: { tela: 'espera', nome: 'Davi', cor: 3, editarNome: true },
   });
   await expect(page.getByLabel('Davi: Conectado')).toBeVisible();
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
@@ -72,7 +72,7 @@ test('host abre a sala, vê o convidado escolher ou digitar o nome, desliga e fe
   await segundo.enviar({ t: 'enviar', dados: { acao: 'sou', jogador: 1 } });
   expect(await segundo.proxima()).toEqual({
     t: 'dados',
-    dados: { tela: 'espera', nome: 'Ana', cor: 0, trocarNome: true },
+    dados: { tela: 'espera', nome: 'Ana', cor: 0, editarNome: true },
   });
   await expect(page.getByLabel('Ana: Conectado')).toBeVisible();
   await segundo.enviar({ t: 'enviar', dados: { acao: 'nao-sou' } });

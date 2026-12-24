@@ -34,7 +34,7 @@ describe('lobby da sala online (RF-14.4 a RF-14.6)', () => {
     expect(telaDoLobby(lobby, 'a1', JOGADORES)).toEqual({
       tela: 'espera',
       nome: 'Bia',
-      trocarNome: true,
+      editarNome: true,
     });
     expect(situacao(lobby, 2)).toBe('conectado');
     expect(situacao(lobby, 1)).toBe('sem-aparelho');
@@ -127,7 +127,7 @@ describe('mensagens do lobby', () => {
       tela: 'espera',
       nome: 'Ana',
     });
-    const recusado = { tela: 'espera', nome: 'Ana', trocarNome: true, erro: 'X' };
+    const recusado = { tela: 'espera', nome: 'Ana', editarNome: true, erro: 'X' };
     expect(lerTelaConvidado(recusado)).toEqual(recusado);
     expect(
       lerTelaConvidado({ tela: 'nome', jogadores: [{ id: 2, name: 'Bia', cor: 1 }], erro: 'X' }),

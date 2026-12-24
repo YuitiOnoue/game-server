@@ -61,7 +61,7 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
 
   // RF-14.4: corrige o próprio nome; o repetido é recusado, inclusive o do host.
-  await convidado.getByRole('button', { name: 'Trocar nome' }).click();
+  await convidado.getByRole('button', { name: 'Editar nome' }).click();
   await expect(nome).toHaveValue('Ana');
   await nome.fill('caio');
   await convidado.getByRole('button', { name: 'Salvar' }).click();
@@ -73,7 +73,7 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   await expect(page.getByLabel('Ana Luísa: Conectado')).toBeVisible();
   await convidado.reload();
   await expect(convidado.getByRole('heading', { name: 'Ana Luísa' })).toBeVisible();
-  await convidado.getByRole('button', { name: 'Trocar nome' }).click();
+  await convidado.getByRole('button', { name: 'Editar nome' }).click();
   await nome.fill('Ana');
   await convidado.getByRole('button', { name: 'Salvar' }).click();
   await expect(page.getByLabel('Ana: Conectado')).toBeVisible();

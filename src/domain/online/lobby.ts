@@ -43,7 +43,7 @@ export type TelaConvidado =
       nome: string;
       cor?: number;
       /** O host aceita `renomear`. Sem a marca (host com app anterior), o botão não aparece. */
-      trocarNome?: true;
+      editarNome?: true;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     }
@@ -182,7 +182,7 @@ export function telaDoLobby(
       tela: 'espera',
       nome: jogador.name,
       ...corDoLobby(jogador.cor),
-      trocarNome: true,
+      editarNome: true,
       ...(erro === undefined ? {} : { erro }),
     };
   }
@@ -251,7 +251,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
       tela: 'espera',
       nome: d.nome,
       ...corDoLobby(d.cor),
-      ...(d.trocarNome === true ? { trocarNome: true } : {}),
+      ...(d.editarNome === true ? { editarNome: true } : {}),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   if (d.tela === 'passar-host' && typeof d.nome === 'string')

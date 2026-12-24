@@ -11,7 +11,7 @@ import type { SalaConvidado } from '@/utils/sala-convidado';
  * RF-14.4: o convidado corrige o próprio nome enquanto espera. O host confere o nome: a janela
  * só fecha quando a tela volta com ele, e o motivo aparece se ele for recusado.
  */
-export function TrocarNome({
+export function EditarNome({
   nome,
   tela,
   sala,
@@ -40,7 +40,7 @@ export function TrocarNome({
   return (
     <>
       <PrimaryButton
-        label="Trocar nome"
+        label="Editar nome"
         icon="account-edit-outline"
         variant="secondary"
         onPress={() => {
@@ -50,7 +50,7 @@ export function TrocarNome({
       />
       <ConfirmDialog
         visible={texto !== null}
-        title="Trocar nome"
+        title="Editar nome"
         confirmLabel="Salvar"
         confirmDisabled={!novo}
         onConfirm={salvar}
