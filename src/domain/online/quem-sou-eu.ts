@@ -32,7 +32,7 @@ export type TelaQse = {
         tipo: 'jogo';
         vez: JogadorLobby | null;
         minhaVez: boolean;
-        /** QSE-04.6: falta na distribuição e com o host num app mais antigo. */
+        /** QSE-04.8: falta na distribuição e com o host num app mais antigo. */
         proximo?: JogadorLobby;
         naRoda: NaRoda[];
         acertaram: Colocado[];

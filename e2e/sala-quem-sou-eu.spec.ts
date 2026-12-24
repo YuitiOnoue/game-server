@@ -62,7 +62,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   // QSE-07.1 e QSE-07.2: na vez de Bia, o host vê o dela, mas nunca o próprio.
   await button(page, 'Não, passar a vez').click();
   await expect(bia.getByText('Sua vez!')).toBeVisible();
-  // QSE-04.6: quem vem depois.
+  // QSE-04.8: quem vem depois.
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
   await expect(bia.getByText(/^Próximo: .*Caio$/)).toBeVisible();
   await expect(caio.getByText('Você é o próximo')).toBeVisible();

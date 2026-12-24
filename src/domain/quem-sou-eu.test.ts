@@ -126,7 +126,7 @@ describe('Quem sou eu? (QSE)', () => {
     expect(markQseGuessed(s)).toBe(s);
   });
 
-  it('QSE-04.6: o próximo pula quem já acertou e é quem recebe a vez', () => {
+  it('QSE-04.8: o próximo pula quem já acertou e é quem recebe a vez', () => {
     const vezDaBia = passQseTurn(emJogo());
     expect(nextQsePlayer(vezDaBia)).toEqual(caio);
     // Bia acerta: vez de Caio, e a roda volta para Ana.
