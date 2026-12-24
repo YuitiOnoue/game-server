@@ -7,13 +7,12 @@ import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { GameHeader } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
-import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { Notice } from '@/components/notice';
-import { PassPhone } from '@/components/pass-phone';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import { ScreenFooter } from '@/components/screen-footer';
+import { SecretEntry } from '@/components/secret-entry';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -44,7 +43,6 @@ import {
   type QseState,
 } from '@/domain/quem-sou-eu';
 import { escondidosNoHost, todosNoProprioAparelho } from '@/domain/online/quem-sou-eu';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useQseSala, type QseSala } from '@/hooks/use-qse-online';
 import { useTheme } from '@/hooks/use-theme';
@@ -167,73 +165,64 @@ function Topo({ sessionId, state, previous }: Pick<FaseProps, 'sessionId' | 'sta
 /** QSE-02: passa e repassa; cada um escreve, em segredo, o personagem do seguinte. */
 function Escrever({ sessionId, state, colors, previous, sala }: FaseComSala) {
   const db = useDatabase();
-  const bottomInset = useBottomInsetPadding();
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState('');
   const pair = writingPair(state);
   if (!pair) return null;
   const doHost = pair.writer.id === sala?.hostId;
 
-  if (!aberto) {
-    return (
-      <>
-        <Topo sessionId={sessionId} state={state} previous={previous} />
-        <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-          {sala?.conectados.includes(pair.writer.id) && (
-            <Notice
-              text={`${pair.writer.name} pode escrever no próprio celular. Se preferir, passe este.`}
-            />
-          )}
-          <PassPhone
-            own={doHost}
-            name={pair.writer.name}
-            color={colors[pair.writer.id]}
-            note={`Escreva o personagem de ${pair.target.name}. ${pair.target.name}, não olhe!`}
-            onReveal={() => setAberto(true)}
-          />
-        </ScrollView>
-      </>
-    );
-  }
-
   const salvar = () => {
     if (texto.trim()) writeQseCharacter(db, sessionId, texto);
   };
   return (
-    <KeyboardAvoidingScreen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ThemedText type="small" themeColor="textSecondary">
-          {pair.writer.name}, escreva em segredo
-        </ThemedText>
-        <View style={styles.nameRow}>
-          <PlayerColorMark color={colors[pair.target.id]} />
-          <ThemedText type="subtitle" style={styles.shrink}>
-            Personagem de {pair.target.name}
-          </ThemedText>
-        </View>
-        <TextField
-          accessibilityLabel={`Personagem de ${pair.target.name}`}
-          placeholder="Ex.: Batman"
-          value={texto}
-          onChangeText={setTexto}
-          autoCapitalize="words"
-          autoCorrect={false}
-          maxLength={MAX_QSE_CHARACTER_LENGTH}
-          onSubmitEditing={salvar}
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          Escolha alguém que o grupo todo conhece.
-        </ThemedText>
-      </ScrollView>
-      <ScreenFooter>
+    <SecretEntry
+      open={aberto}
+      onOpenChange={setAberto}
+      header={<Topo sessionId={sessionId} state={state} previous={previous} />}
+      notice={
+        sala?.conectados.includes(pair.writer.id) && (
+          <Notice
+            text={`${pair.writer.name} pode escrever no próprio celular. Se preferir, passe este.`}
+          />
+        )
+      }
+      pass={{
+        own: doHost,
+        name: pair.writer.name,
+        color: colors[pair.writer.id],
+        note: `Escreva o personagem de ${pair.target.name}. ${pair.target.name}, não olhe!`,
+      }}
+      footer={
         <PrimaryButton
           label="Salvar personagem"
           icon={ACTION_ICONS.confirmar}
           disabled={!texto.trim()}
           onPress={salvar}
         />
-      </ScreenFooter>
-    </KeyboardAvoidingScreen>
+      }>
+      <ThemedText type="small" themeColor="textSecondary">
+        {pair.writer.name}, escreva em segredo
+      </ThemedText>
+      <View style={styles.nameRow}>
+        <PlayerColorMark color={colors[pair.target.id]} />
+        <ThemedText type="subtitle" style={styles.shrink}>
+          Personagem de {pair.target.name}
+        </ThemedText>
+      </View>
+      <TextField
+        accessibilityLabel={`Personagem de ${pair.target.name}`}
+        placeholder="Ex.: Batman"
+        value={texto}
+        onChangeText={setTexto}
+        autoCapitalize="words"
+        autoCorrect={false}
+        maxLength={MAX_QSE_CHARACTER_LENGTH}
+        onSubmitEditing={salvar}
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Escolha alguém que o grupo todo conhece.
+      </ThemedText>
+    </SecretEntry>
   );
 }
 

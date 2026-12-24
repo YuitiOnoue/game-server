@@ -5,7 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
-import { ImpostorConfigFields, useImpostorCategories } from '@/components/impostor/config-fields';
+import { useWordCategories } from '@/components/category-picker';
+import { ImpostorConfigFields } from '@/components/impostor/config-fields';
 import { MatchConfigForm } from '@/components/match-config-form';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
@@ -87,7 +88,7 @@ export default function PresetEditorScreen() {
     normalizePresetImpostorConfig(base.impostor ?? defaultImpostorPresetConfig().impostor),
   );
   const [fodinha, setFodinha] = useState(base.fodinha ?? DEFAULT_FODINHA_PRESET);
-  const categories = useImpostorCategories(impostor.impostorGetsHint);
+  const categories = useWordCategories({ requireHint: impostor.impostorGetsHint });
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const editing = () =>

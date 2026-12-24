@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { CategoryPicker } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
-import { useDatabase } from '@/components/database-provider';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { dictionaryWordsQuery } from '@/db/dictionary-repository';
-import { dictionaryWords } from '@/db/schema';
-import { useDbQuery } from '@/db/use-db-query';
-import { ALL_CATEGORIES_LABEL, categoriesOf, categoryLabel } from '@/domain/dictionary';
+import { availableCategory, type DictionaryCategory } from '@/domain/dictionary';
 import {
   formatSeconds,
   MAX_POINTS,
@@ -35,43 +32,10 @@ const SOURCE: SegmentOption<WordSource>[] = [
   { value: 'players', label: 'Jogadores' },
   { value: 'dictionary', label: 'Dicionário' },
 ];
-/** Valor da escolha "todas as categorias" no seletor (IMP-01.11). */
-const ALL = '\u0000todas';
 const VOTING: SegmentOption<VoteMode>[] = [
   { value: 'open', label: 'Aberta' },
   { value: 'closed', label: 'Fechada' },
 ];
-
-export type DictionaryCategory = { category: string; count: number };
-
-/**
- * IMP-01.11: categorias do dicionário que o Impostor pode sortear; só as palavras com
- * dica contam quando o impostor a recebe (RF-08.6).
- */
-export function useImpostorCategories(requireHint: boolean): DictionaryCategory[] {
-  const db = useDatabase();
-  return useDbQuery(
-    () =>
-      categoriesOf(
-        dictionaryWordsQuery(db)
-          .all()
-          .filter((w) => !requireHint || !!w.hint),
-      ),
-    [dictionaryWords],
-    String(requireHint),
-  );
-}
-
-/** Categoria escolhida, ou `null` (todas) se ela não tem mais palavras no dicionário. */
-export function resolveCategory(
-  config: Pick<ImpostorPresetConfig, 'dictionaryCategory'>,
-  categories: readonly DictionaryCategory[],
-): string | null {
-  return config.dictionaryCategory != null &&
-    categories.some((c) => c.category === config.dictionaryCategory)
-    ? config.dictionaryCategory
-    : null;
-}
 
 type Props = {
   config: ImpostorPresetConfig;
@@ -105,7 +69,7 @@ export function ImpostorConfigFields({
 }: Props) {
   const theme = useTheme();
   const requireHint = config.impostorGetsHint;
-  const category = resolveCategory(config, categories);
+  const category = availableCategory(config.dictionaryCategory, categories);
 
   const section = (title: string, children: ReactNode) => (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
@@ -180,21 +144,11 @@ export function ImpostorConfigFields({
                 </ThemedText>
               ) : (
                 <>
-                  <ThemedText>Categoria</ThemedText>
-                  <SegmentedControl
-                    options={[
-                      { value: ALL, label: ALL_CATEGORIES_LABEL },
-                      ...categories.map((c) => ({
-                        value: c.category,
-                        label: categoryLabel(c.category),
-                      })),
-                    ]}
-                    value={category ?? ALL}
-                    onChange={(value) =>
-                      onChange({ dictionaryCategory: value === ALL ? null : value })
-                    }
-                    accessibilityLabel="Categoria"
-                    wrap
+                  <CategoryPicker
+                    allowAll
+                    categories={categories}
+                    value={category}
+                    onChange={(dictionaryCategory) => onChange({ dictionaryCategory })}
                   />
                   {dictionaryNote}
                   {/* IMP-01.12 */}
