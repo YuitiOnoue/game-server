@@ -128,7 +128,15 @@ As Actions externas ficam fixadas pelo SHA, com a versão em comentário. Ao atu
 
 O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome e no Safari/WebKit em dois jobs paralelos, em todo pull request. No push na `main`, roda só o primeiro job: o Playwright já rodou no PR e volta a rodar no PR de release e no merge dele, antes de publicar. Dois PRs que só quebram juntos aparecem no PR de release. Cada PR e o branch de release cancelam sua execução anterior quando chega um novo commit. Na `main`, os pushes ficam em fila na **CI da main** (`.github/workflows/ci-main.yml`), que chama a mesma CI (`.github/workflows/ci.yml`) sem substituir execuções pendentes. PR que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias. Quanto tempo a etapa do Playwright leva e por que o Chrome não é dividido em mais jobs: [tempo do Playwright](docs/tempo-playwright.md).
 
-**Versão web:** só o merge do PR de release publica (a versão do `app.json` muda). O job `deploy-web` aguarda as checagens e o Playwright antes de publicar. Os outros merges na `main` rodam só as checagens rápidas e chegam à web no próximo release. Se a publicação falhar, use **Re-run failed jobs** na execução **CI da main** daquele merge. O job gera a web estática com `npm run web:export` (pasta `dist/`, como aplicativo de página única: ver `app.config.js`; o script também liga o manifesto e gera o service worker `dist/sw.js` a partir de `scripts/web/sw.js`, para instalar na tela inicial e abrir sem internet; a fonte de ícones vai só com os que aparecem em `src/`) e publica na Cloudflare (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). O mesmo Worker tem a sala do modo online (RF-14): os arquivos são servidos direto, e só as rotas `/api/*` passam pelo script `worker/index.ts`, com um Durable Object por sala (`worker/sala.ts`). O job precisa dos segredos `CLOUDFLARE_API_TOKEN` ([permissões do token](docs/token-cloudflare.md)) e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `npm run web:export` e `npm run web:serve` (abre em `localhost:8082` com os mesmos cabeçalhos) ou `npm run sala` (página e sala juntas em `localhost:8787`).
+**Versão web:** só o merge do PR de release publica (a versão do `app.json` muda). O job `deploy-web` aguarda as checagens e o Playwright antes de publicar. Os outros merges na `main` rodam só as checagens rápidas e chegam à web no próximo release. Se a publicação falhar, use **Re-run failed jobs** na execução **CI da main** daquele merge. O job gera a web estática com `npm run web:export` (pasta `dist/`, como aplicativo de página única: ver `app.config.js`; o script também liga o manifesto e gera o service worker `dist/sw.js` a partir de `scripts/web/sw.js`, para instalar na tela inicial e abrir sem internet; a fonte de ícones vai só com os que aparecem em `src/`) e publica na Cloudflare (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). O mesmo Worker tem a sala do modo online (RF-14): os arquivos são servidos direto, e só as rotas `/api/*` passam pelo script `worker/index.ts`, com um Durable Object por sala (`worker/sala.ts`) e um para o [registro de erros](#erros-do-app) (`worker/erros.ts`). O job precisa dos segredos `CLOUDFLARE_API_TOKEN` ([permissões do token](docs/token-cloudflare.md)) e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `npm run web:export` e `npm run web:serve` (abre em `localhost:8082` com os mesmos cabeçalhos) ou `npm run sala` (página e sala juntas em `localhost:8787`).
+
+### Erros do app
+
+Os erros que o app envia (RNF-13) ficam em `https://auxiliar-jogos.yuiti-onoue.workers.dev/api/erros`. O navegador pede uma senha; o nome de usuário pode ser qualquer um.
+
+A senha é o segredo `CHAVE_ERROS` do Worker, com pelo menos 16 caracteres. Para criar ou trocar, depois da primeira publicação com o registro de erros: painel da Cloudflare → **Workers & Pages** → `auxiliar-jogos` → **Settings** → **Variables and Secrets** → **Add**, tipo **Secret**. Ou, no terminal, `npx wrangler secret put CHAVE_ERROS`. Sem o segredo, o Worker recebe os erros, mas a lista não abre. Para testar no computador: `npm run sala -- --var CHAVE_ERROS:<senha>`.
+
+No servidor de desenvolvimento do Expo, o app mostra o código e não envia nada.
 
 ## Scripts
 
@@ -202,8 +210,8 @@ Para testar na nuvem da Expo, use `npx eas-cli@latest build --profile preview --
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
 ├── .changes/                # fragmentos de novidades dos PRs, juntados pelo PR de release
 ├── CHANGELOG.md             # novidades de cada versão, mostradas no app (RNF-10)
-├── worker/                  # sala do modo online na Cloudflare: Worker + Durable Object (RF-14)
-├── wrangler.jsonc           # publicação da versão web e da sala na Cloudflare (RF-15, RF-14)
+├── worker/                  # Worker da Cloudflare: sala do modo online (RF-14) e registro de erros (RNF-13)
+├── wrangler.jsonc           # publicação da versão web e do Worker na Cloudflare (RF-15, RF-14, RNF-13)
 └── src/
     ├── app/                 # telas: cada arquivo é uma rota (Expo Router)
     ├── components/          # componentes de UI reutilizáveis

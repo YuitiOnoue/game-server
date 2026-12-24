@@ -41,7 +41,9 @@ self.addEventListener('message', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
-  if (new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  // As rotas do Worker (ex.: a lista de erros, RNF-13) não são telas do app.
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
   const key = request.mode === 'navigate' ? '/' : request;
   event.respondWith(
     caches

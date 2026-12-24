@@ -42,10 +42,11 @@ import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
+import { reportError } from '@/utils/error-reporter';
 
 function errorMessage(error: unknown): string {
   if (error instanceof PlayerValidationError) return error.message;
-  return 'Não foi possível salvar. Tente de novo.';
+  return `Não foi possível salvar. Tente de novo. (código ${reportError(error, 'salvar')})`;
 }
 
 /** O que perguntar a quem chega numa partida em andamento (RF-01.7). */
