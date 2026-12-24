@@ -5,6 +5,7 @@ import { Notice } from '@/components/notice';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
+import { PERSONAGEM_OCULTO, QseRevealButton } from '@/components/qse-reveal-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -87,6 +88,7 @@ function Escrever({
 }
 
 function Jogo({ fase: { vez, minhaVez, naRoda, acertaram } }: { fase: Fase<'jogo'> }) {
+  const [mostrando, setMostrando] = useState(false);
   return (
     <>
       {vez === null ? (
@@ -111,8 +113,14 @@ function Jogo({ fase: { vez, minhaVez, naRoda, acertaram } }: { fase: Fase<'jogo
       )}
       <ThemedText type="smallBold">Personagens na roda</ThemedText>
       {naRoda.map(({ jogador, personagem }) => (
-        <Linha key={jogador.id} jogador={jogador} personagem={personagem} />
+        <Linha
+          key={jogador.id}
+          jogador={jogador}
+          personagem={personagem}
+          oculto={personagem !== null && !mostrando}
+        />
       ))}
+      <QseRevealButton visible={mostrando} onChange={setMostrando} />
       {acertaram.length > 0 && (
         <>
           <ThemedText type="smallBold">Já acertaram</ThemedText>
@@ -144,12 +152,15 @@ function Linha({
   posicao,
   jogador,
   personagem,
+  oculto = false,
   perdeu = false,
 }: {
   posicao?: number;
   jogador: JogadorLobby;
   /** `null`: o do próprio dono do aparelho. */
   personagem: string | null;
+  /** QSE-07.6: o de outro jogador, enquanto ninguém segura o botão. */
+  oculto?: boolean;
   perdeu?: boolean;
 }) {
   const theme = useTheme();
@@ -159,7 +170,7 @@ function Linha({
       style={[styles.linha, { borderBottomColor: theme.border }]}
       accessibilityLabel={
         posicao === undefined
-          ? `${jogador.name}: ${personagem ?? 'escondido'}`
+          ? `${jogador.name}: ${oculto ? 'personagem oculto' : (personagem ?? 'escondido')}`
           : `${ordinal(posicao)} ${jogador.name}, ${personagem}`
       }>
       {posicao !== undefined && <ThemedText type="smallBold">{ordinal(posicao)}</ThemedText>}
@@ -167,9 +178,9 @@ function Linha({
       <ThemedText style={styles.nome}>{jogador.name}</ThemedText>
       <ThemedText
         type="smallBold"
-        themeColor={personagem === null ? 'textSecondary' : perdeu ? 'danger' : undefined}
+        themeColor={personagem === null || oculto ? 'textSecondary' : perdeu ? 'danger' : undefined}
         style={styles.personagem}>
-        {personagem ?? '???'}
+        {oculto ? PERSONAGEM_OCULTO : (personagem ?? '???')}
       </ThemedText>
     </View>
   );

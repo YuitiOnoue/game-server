@@ -21,7 +21,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-02 — Personagens escritos pelos jogadores
 - QSE-02.1 Cada jogador escreve, em segredo, o personagem do **seguinte** na roda; o último escreve o do primeiro.
-- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "<seguinte>, não olhe!", depois o campo **"Personagem de <seguinte>"** e **"Salvar personagem"**. Depois do último, começa a distribuição.
+- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "<seguinte>, não olhe!", depois o campo **"Personagem de <seguinte>"** e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
 
 ### QSE-03 — Distribuição
 - QSE-03.1 O celular mostra para a mesa, na ordem da roda, **"<nome>, não olhe!"** e, ao tocar em **"Mostrar personagem"**, o personagem dele.
@@ -51,6 +51,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - QSE-07.3 Com "Os jogadores escrevem", quem está com o aparelho conectado escreve nele, na sua vez de escrever. O celular do host continua oferecendo "Passe o celular", se o grupo preferir.
 - QSE-07.4 Com todos os outros jogadores conectados, a distribuição vira a tela **"Personagens prontos"**, com **"Começar o jogo"**. Se faltar algum aparelho, vale a distribuição do QSE-03.
 - QSE-07.5 A sala tem um jogo online por vez (FRA-01.4): com o Impostor, Adivinhe a frase ou Meu top 5 em andamento, "Quem sou eu?" segue só no celular do host.
+- QSE-07.6 **Segurar para ver:** na lista "Personagens na roda", nos celulares dos convidados e no do host, os nomes dos jogadores ficam à vista e o personagem dos outros aparece como "•••". Ele só é mostrado enquanto a pessoa segura **"Segure para ver os personagens"**, para ninguém ler o próprio personagem no celular do vizinho. Soltar o dedo, sair da tela ou minimizar o app esconde de novo; com leitor de tela, o toque duplo alterna. O personagem do dono continua "???", mesmo segurando. Quem já acertou e a colocação final ficam sempre à vista.
 
 ## Fluxo de telas
 
@@ -69,6 +70,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 
 - 2026-12-17 (Yuiti). O jogo segue a proposta da issue #115 e fica numa tela própria.
 - 2026-12-23 (Yuiti). O jogo começa pela Nova partida, como a Fodinha (issue #254). Preset próprio, histórico e ranking ficam fora desta etapa.
+- 2026-12-23 (Yuiti). No modo online, o personagem dos outros fica oculto e aparece ao segurar (QSE-07.6).
 
 ## Itens em aberto
 

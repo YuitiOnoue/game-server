@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -8,12 +9,11 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
-import { dictionaryWordsQuery } from '@/db/dictionary-repository';
 import { startQse } from '@/db/qse-repository';
-import { dictionaryWords, players as playersTable } from '@/db/schema';
+import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { categoriesOf, categoryLabel, wordKey } from '@/domain/dictionary';
+import { wordKey } from '@/domain/dictionary';
 import {
   canOfferQse,
   MIN_QSE_PLAYERS,
@@ -46,10 +46,7 @@ export function useQseSetup(sessionId: number) {
     [playersTable],
     sessionId,
   );
-  const categories = useDbQuery(
-    () => categoriesOf(dictionaryWordsQuery(db).all()),
-    [dictionaryWords],
-  );
+  const categories = useWordCategories();
   const [source, setSource] = useState<QseSource>('dicionario');
   const [chosen, setChosen] = useState<string>();
   const [turnSeconds, setTurnSeconds] = useState<QseTurnSeconds>(null);
@@ -134,14 +131,8 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
           (categories.length === 0 ? (
             <Notice text="O dicionário está vazio. Adicione palavras ou restaure a lista inicial no Dicionário." />
           ) : (
-            <SegmentedControl<string>
-              label="Categoria"
-              accessibilityLabel="Categoria"
-              wrap
-              options={categories.map((c) => ({
-                value: c.category,
-                label: categoryLabel(c.category),
-              }))}
+            <CategoryPicker
+              categories={categories}
               value={category}
               onChange={setup.chooseCategory}
             />

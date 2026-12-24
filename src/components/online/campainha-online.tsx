@@ -1,4 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useEffect, useRef } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Notice } from '@/components/notice';
@@ -8,15 +9,20 @@ import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { PlayerColors, Spacing } from '@/constants/theme';
 import type { TelaCampainha } from '@/domain/online/campainha';
 import type { JogadorLobby } from '@/domain/online/lobby';
+import type { TimerAlert } from '@/domain/timer';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
+import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 /** RF-19.2: o botão grande e a ordem de quem apertou, no host e em cada convidado. */
 export function CampainhaOnline({
   tela,
+  alerta,
   apertar,
   semConexao = false,
 }: {
   tela: TelaCampainha;
+  /** Som e vibração deste aparelho (RF-19.7). */
+  alerta: TimerAlert;
   apertar: () => void;
   semConexao?: boolean;
 }) {
@@ -24,6 +30,15 @@ export function CampainhaOnline({
   const venceu = posicao === 1;
   const apertou = posicao !== null;
   const texto = venceu ? 'Você venceu!' : apertou ? `Você foi o ${posicao}º` : 'Aperte!';
+  const temVencedor = ordem.length > 0;
+  const tocar = useTimerAlert(alerta);
+  // Quem abre a tela com a rodada já vencida (ex.: recarregou) não ouve o alerta de novo.
+  const tocada = useRef(temVencedor ? rodada : null);
+  useEffect(() => {
+    if (!temVencedor || tocada.current === rodada) return;
+    tocada.current = rodada;
+    tocar();
+  }, [rodada, temVencedor, tocar]);
   return (
     <View style={styles.tela}>
       <Pressable
@@ -53,7 +68,7 @@ export function CampainhaOnline({
           {texto}
         </ThemedText>
       </Pressable>
-      {ordem.length > 0 ? (
+      {temVencedor ? (
         <>
           <Notice
             tone="success"

@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { GroupWordEntry } from '@/components/group-word-entry';
@@ -10,7 +11,6 @@ import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
-import { SegmentedControl } from '@/components/segmented-control';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -19,7 +19,6 @@ import { UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import {
   dictionaryWordCount,
-  dictionaryWordsQuery,
   drawDictionaryWord,
   type DictionaryWord,
 } from '@/db/dictionary-repository';
@@ -32,14 +31,11 @@ import {
 } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { ALL_CATEGORIES_LABEL, categoriesOf, categoryLabel } from '@/domain/dictionary';
+import { availableCategory, categoryLabel } from '@/domain/dictionary';
 import { groupWordsPerPlayer } from '@/domain/group-words';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
-
-/** Valor da opção "Todas (aleatório)" no seletor (nenhuma categoria tem esse nome). */
-const ALL = '\u0000todas';
 
 type Drawn = {
   text: string;
@@ -99,13 +95,9 @@ export default function WordsScreen() {
   const bank = useDbQuery(() => groupWordCount(db, sessionId), [groupWordsTable], sessionId);
   useHideSecret(() => setDrawn((current) => current && { ...current, visible: false }));
 
-  const categories = useDbQuery(
-    () => categoriesOf(dictionaryWordsQuery(db).all()),
-    [dictionaryWords],
-  );
+  const categories = useWordCategories();
   // Categoria apagada no meio do caminho volta para "Todas".
-  const category =
-    selected != null && categories.some((c) => c.category === selected) ? selected : null;
+  const category = availableCategory(selected, categories);
   const count = useDbQuery(
     () => dictionaryWordCount(db, sessionId, { category }),
     [dictionaryWords, dictionaryDraws],
@@ -326,19 +318,11 @@ export default function WordsScreen() {
         ) : categories.length > 0 ? (
           <>
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-              <SegmentedControl
-                label="Categoria"
-                options={[
-                  { value: ALL, label: ALL_CATEGORIES_LABEL },
-                  ...categories.map((c) => ({
-                    value: c.category,
-                    label: categoryLabel(c.category),
-                  })),
-                ]}
-                value={category ?? ALL}
-                onChange={(value) => setSelected(value === ALL ? null : value)}
-                accessibilityLabel="Categoria"
-                wrap
+              <CategoryPicker
+                allowAll
+                categories={categories}
+                value={category}
+                onChange={setSelected}
               />
               <ThemedText type="small" themeColor="textSecondary">
                 {remainingText(count)}

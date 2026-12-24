@@ -1,12 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CheckboxRow } from '@/components/checkbox-row';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
-import { PrimaryButton } from '@/components/primary-button';
-import { ScreenFooter } from '@/components/screen-footer';
-import { ThemedText } from '@/components/themed-text';
+import { HeaderIconButton } from '@/components/header-icon-button';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { PlayerColors, Spacing } from '@/constants/theme';
@@ -15,11 +16,16 @@ import { buzzerWinner, type Side } from '@/domain/buzzer';
 import type { TimerAlert } from '@/domain/timer';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
 
+/** Tempo em que o resultado ignora toques, para o toque atrasado de quem perdeu não valer (RF-17.2). */
+const LATE_TAP_MS = 800;
+
 /** Campainha local para duas pessoas (RF-17). */
 export default function BuzzerScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDatabase();
   const [alert, setAlert] = useState(() => getBuzzerAlert(db));
   const [winner, dispatch] = useReducer(buzzerWinner, null);
+  const [configuring, setConfiguring] = useState(false);
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
   const ring = useTimerAlert(alert);
@@ -37,9 +43,30 @@ export default function BuzzerScreen() {
     setAlert((current) => ({ ...current, [option]: on }));
   };
 
+  const leave = () => {
+    // Fecha o resultado antes de sair, para o modal não ficar por cima da tela anterior.
+    dispatch('reset');
+    // Aberta direto pelo endereço (web), a tela não tem para onde voltar.
+    if (router.canGoBack()) router.back();
+    else router.replace({ pathname: '/sessao/[id]', params: { id } });
+  };
+
   return (
     <ThemedView style={styles.screen}>
-      <View style={[styles.pads, landscape && styles.landscape]}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <HeaderIconButton
+              icon={ACTION_ICONS.configurar}
+              accessibilityLabel="Configurar campainha"
+              onPress={() => setConfiguring(true)}
+            />
+          ),
+        }}
+      />
+      <SafeAreaView
+        edges={['bottom', 'left', 'right']}
+        style={[styles.pads, landscape && styles.landscape]}>
         {([1, 2] as const).map((side) => {
           const won = winner === side;
           const lost = winner !== null && !won;
@@ -65,34 +92,58 @@ export default function BuzzerScreen() {
             </Pressable>
           );
         })}
-      </View>
-      <ScreenFooter>
-        {/* Deitado, a frase e as opções dividem a linha para sobrar altura para as áreas. */}
-        <View style={[styles.info, landscape && styles.infoLandscape]}>
-          <ThemedText accessibilityLiveRegion="polite" style={styles.status}>
-            {winner === null ? 'Quem tocar primeiro vence!' : 'Jogador ' + winner + ' venceu!'}
-          </ThemedText>
-          <View style={styles.options}>
-            <CheckboxRow
-              label="Som"
-              checked={alert.sound}
-              onChange={(on) => changeAlert('sound', on)}
-            />
-            <CheckboxRow
-              label="Vibrar"
-              checked={alert.vibrate}
-              onChange={(on) => changeAlert('vibrate', on)}
-            />
-          </View>
-        </View>
-        <PrimaryButton
-          label="Nova rodada"
-          icon={ACTION_ICONS.repetir}
-          disabled={winner === null}
-          onPress={() => dispatch('reset')}
+      </SafeAreaView>
+      <ConfirmDialog
+        visible={configuring && winner === null}
+        title="Configurar campainha"
+        confirmLabel="Pronto"
+        cancelLabel={null}
+        onConfirm={() => setConfiguring(false)}
+        onCancel={() => setConfiguring(false)}>
+        <CheckboxRow
+          label="Som"
+          checked={alert.sound}
+          onChange={(on) => changeAlert('sound', on)}
         />
-      </ScreenFooter>
+        <CheckboxRow
+          label="Vibrar"
+          checked={alert.vibrate}
+          onChange={(on) => changeAlert('vibrate', on)}
+        />
+      </ConfirmDialog>
+      {winner !== null && (
+        <WinnerDialog winner={winner} onPlayAgain={() => dispatch('reset')} onLeave={leave} />
+      )}
     </ThemedView>
+  );
+}
+
+/** Resultado da rodada (RF-17.2). Montado a cada vitória, então sempre abre ignorando toques. */
+function WinnerDialog({
+  winner,
+  onPlayAgain,
+  onLeave,
+}: {
+  winner: Side;
+  onPlayAgain: () => void;
+  onLeave: () => void;
+}) {
+  const [locked, setLocked] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setLocked(false), LATE_TAP_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <ConfirmDialog
+      visible
+      title={'Jogador ' + winner + ' venceu!'}
+      confirmLabel="Jogar novamente"
+      cancelLabel="Sair"
+      backdropCancels={false}
+      locked={locked}
+      onConfirm={onPlayAgain}
+      onCancel={onLeave}
+    />
   );
 }
 
@@ -115,12 +166,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     userSelect: 'none',
   },
-  info: { gap: Spacing.two },
-  infoLandscape: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  options: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.five },
-  status: { textAlign: 'center', fontWeight: '600' },
 });

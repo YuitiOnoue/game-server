@@ -28,7 +28,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - No [Impostor](../jogos/impostor.md#imp-10--modo-online), o convidado vê os segredos, participa da votação, digita o palpite quando é o impostor e acompanha a rodada, o timer, a eliminação e o resultado. O placar acumulado das partidas encerradas aparece entre as ações do jogo.
   - Em [Adivinhe a frase](../jogos/adivinhe-a-frase.md), o convidado escreve, vota e vê a revelação no próprio aparelho. Na adivinhação, todos veem o cronômetro. Quem dá as dicas vê a frase e pode tocar **Acertou** ou **Desistir** (FRA-03.1, FRA-03.2). Ao encerrar, todos veem as Pérolas da partida (FRA-05).
   - No [Meu top 5](../jogos/meu-top-5.md), o convidado escreve os itens, ordena, adivinha e vê a revelação e a colocação final (TOP-02, TOP-03, TOP-05.1).
-  - Em [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online), o convidado vê os personagens dos outros, nunca o próprio, e escreve o do seguinte quando os personagens são dos jogadores.
+  - Em [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online), o convidado vê os personagens dos outros enquanto segura o botão (QSE-07.6), nunca o próprio, e escreve o do seguinte quando os personagens são dos jogadores.
   - Na [Campainha online](campainha.md#rf-19--campainha-online), o convidado aperta o botão grande e vê a ordem de quem apertou (RF-19.2).
 
 ## Regras confirmadas

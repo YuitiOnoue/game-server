@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
@@ -23,7 +24,6 @@ import { TimerReadout } from '@/components/timer-readout';
 import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { dictionaryWordsQuery } from '@/db/dictionary-repository';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
 import {
   beginTurn,
@@ -36,11 +36,11 @@ import {
   startForbidden,
   type StartForbiddenResult,
 } from '@/db/palavra-proibida-repository';
-import { dictionaryWords, matches, players as playersTable } from '@/db/schema';
+import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
-import { ALL_CATEGORIES_LABEL, categoriesOf, categoryLabel } from '@/domain/dictionary';
+import { availableCategory } from '@/domain/dictionary';
 import { joinNames, matchTurn, turnLabel, type MatchState, undoLabel } from '@/domain/match';
 import {
   canPlayForbidden,
@@ -64,9 +64,6 @@ import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
-
-/** Valor da opção "Todas (aleatório)" no seletor (nenhuma categoria tem esse nome). */
-const ALL = '\u0000todas';
 
 /** PRO-03.5: a mesa toda precisa perceber o fim do tempo. */
 const TURN_ALERT = { vibrate: true, sound: true };
@@ -115,22 +112,14 @@ function Configurar({ sessionId }: { sessionId: number }) {
     [playersTable],
     sessionId,
   );
-  const categories = useDbQuery(
-    () =>
-      categoriesOf(
-        dictionaryWordsQuery(db)
-          .all()
-          .filter((w) => w.forbidden.length > 0),
-      ),
-    [dictionaryWords],
-  );
+  const categories = useWordCategories({ requireForbidden: true });
   const [config, setConfig] = useState(
     () => lastForbiddenConfig(db, sessionId) ?? DEFAULT_FORBIDDEN_CONFIG,
   );
   const [erro, setErro] = useState<string>();
 
   // Categoria apagada no meio do caminho volta para "Todas".
-  const category = categories.some((c) => c.category === config.category) ? config.category : null;
+  const category = availableCategory(config.category, categories);
   const teams = (lastDraw?.teams ?? []).map((team) => team.map((p) => p.playerId));
   const teamsOk = canPlayForbidden(teams);
 
@@ -173,16 +162,11 @@ function Configurar({ sessionId }: { sessionId: number }) {
               text={`${NO_WORDS} Restaure a lista inicial ou adicione palavras em Dicionário, no fim da aba Ferramentas.`}
             />
           ) : (
-            <SegmentedControl<string>
-              label="Categoria"
-              accessibilityLabel="Categoria"
-              wrap
-              options={[
-                { value: ALL, label: ALL_CATEGORIES_LABEL },
-                ...categories.map((c) => ({ value: c.category, label: categoryLabel(c.category) })),
-              ]}
-              value={category ?? ALL}
-              onChange={(value) => setConfig({ ...config, category: value === ALL ? null : value })}
+            <CategoryPicker
+              allowAll
+              categories={categories}
+              value={category}
+              onChange={(value) => setConfig({ ...config, category: value })}
             />
           )}
         </View>

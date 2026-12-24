@@ -29,6 +29,10 @@ type ConfirmDialogProps = {
     variant?: 'secondary' | 'warning';
     onPress: () => void;
   };
+  /** `false` quando a pessoa precisa escolher um dos botões: tocar fora não faz nada. */
+  backdropCancels?: boolean;
+  /** Ignora os botões, o toque fora e o voltar do Android enquanto for `true`. */
+  locked?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -47,10 +51,15 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   tone = 'default',
   secondaryAction,
+  backdropCancels = true,
+  locked = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const theme = useTheme();
+  const cancel = () => {
+    if (!locked) onCancel();
+  };
   const content = (
     <>
       <ThemedText type="subtitle" style={styles.title}>
@@ -63,7 +72,7 @@ export function ConfirmDialog({
           label={confirmLabel}
           size="medium"
           variant={tone === 'warning' ? 'warning' : 'primary'}
-          disabled={confirmDisabled}
+          disabled={confirmDisabled || locked}
           onPress={onConfirm}
           style={tone === 'danger' ? { backgroundColor: theme.danger } : undefined}
         />
@@ -73,28 +82,39 @@ export function ConfirmDialog({
             icon={secondaryAction.icon}
             size="medium"
             variant={secondaryAction.variant ?? 'secondary'}
+            disabled={locked}
             onPress={secondaryAction.onPress}
           />
         )}
         {cancelLabel !== null && (
-          <PrimaryButton label={cancelLabel} size="medium" variant="secondary" onPress={onCancel} />
+          <PrimaryButton
+            label={cancelLabel}
+            size="medium"
+            variant="secondary"
+            disabled={locked}
+            onPress={cancel}
+          />
         )}
       </View>
     </>
   );
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={cancel}>
       <KeyboardAvoidingView
         enabled={!!children}
         behavior="padding"
         style={[styles.container, children ? styles.compact : null]}>
         {/* Fundo escurecido: tocar fora do diálogo cancela. Fica atrás do diálogo, não em volta. */}
-        <Pressable
-          style={[StyleSheet.absoluteFill, styles.backdrop]}
-          onPress={onCancel}
-          accessibilityLabel="Fechar diálogo"
-          accessibilityRole="button"
-        />
+        {backdropCancels ? (
+          <Pressable
+            style={[StyleSheet.absoluteFill, styles.backdrop]}
+            onPress={cancel}
+            accessibilityLabel="Fechar diálogo"
+            accessibilityRole="button"
+          />
+        ) : (
+          <View style={[StyleSheet.absoluteFill, styles.backdrop]} />
+        )}
         <View
           style={[
             styles.dialog,

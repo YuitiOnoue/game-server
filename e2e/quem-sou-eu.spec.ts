@@ -126,3 +126,26 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
   await expect(button(page, 'Nova partida')).toBeVisible();
   await expect(button(page, 'Continuar Quem sou eu?')).toHaveCount(0);
 });
+
+test('Quem sou eu? esconde o que está sendo escrito ao minimizar o app (QSE-02.2)', async ({
+  page,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia']);
+  await openQse(page);
+  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await button(page, 'Começar Quem sou eu?').click();
+
+  await swipe(page);
+  await page.getByLabel('Personagem de Bia').fill('Shrek');
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect(page.getByLabel('Personagem de Bia')).toHaveCount(0);
+  await expect(visibleText(page, 'Escreva o personagem de Bia. Bia, não olhe!')).toBeVisible();
+
+  // Deslizar de novo volta com o texto.
+  await swipe(page);
+  await expect(page.getByLabel('Personagem de Bia')).toHaveValue('Shrek');
+});

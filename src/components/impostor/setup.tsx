@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { usePlayerColors } from '@/hooks/use-player-colors';
+import { useWordCategories } from '@/components/category-picker';
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -26,6 +27,7 @@ import {
 } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import { availableCategory } from '@/domain/dictionary';
 import {
   configErrorMessage,
   maxImpostorsFor,
@@ -38,7 +40,7 @@ import {
   type ImpostorPresetConfig,
 } from '@/domain/impostor';
 
-import { ImpostorConfigFields, resolveCategory, useImpostorCategories } from './config-fields';
+import { ImpostorConfigFields } from './config-fields';
 import { openImpostorGame } from './navigation';
 
 /**
@@ -84,8 +86,8 @@ export function ImpostorSetup({
   const participants = participantsOf(playerIds, config).length;
   const max = maxImpostorsFor(config, participants);
   const requireHint = config.impostorGetsHint;
-  const categories = useImpostorCategories(requireHint);
-  const category = resolveCategory(config, categories);
+  const categories = useWordCategories({ requireHint });
+  const category = availableCategory(config.dictionaryCategory, categories);
   const error = validateConfig(config, playerIds);
   const remaining = useDbQuery(
     () => remainingWordsQuery(db, sessionId).get()?.count ?? 0,

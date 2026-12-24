@@ -1,20 +1,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { RemoteWait } from '@/components/impostor/remote-wait';
-import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { WordHintFields } from '@/components/impostor/word-hint-fields';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { InlinePlayerName } from '@/components/player-color-mark';
-import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
-import { TextField } from '@/components/text-field';
+import { SecretEntry } from '@/components/secret-entry';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
 import {
   addImpostorWord,
   ImpostorError,
@@ -24,16 +23,9 @@ import {
 import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import {
-  MAX_HINT_LENGTH,
-  MAX_WORD_LENGTH,
-  prepareBankWord,
-  wordErrorMessage,
-} from '@/domain/impostor';
+import { prepareBankWord, wordErrorMessage } from '@/domain/impostor';
 import { lerPalavraOnline } from '@/domain/online/impostor';
 import type { PlayerId } from '@/domain/teams';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
-import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePalavrasOnline } from '@/hooks/use-palavras-online';
 
 /**
@@ -44,7 +36,6 @@ import { usePalavrasOnline } from '@/hooks/use-palavras-online';
  * outros, e o celular só passa por quem não tem aparelho (IMP-10.2).
  */
 export default function ImpostorWordsRoundScreen() {
-  const bottomInset = useBottomInsetPadding();
   const db = useDatabase();
   const { id, iniciar } = useLocalSearchParams<{ id: string; iniciar?: string }>();
   const sessionId = Number(id);
@@ -63,7 +54,6 @@ export default function ImpostorWordsRoundScreen() {
   const [aqui, setAqui] = useState(false);
   /** Recusas da palavra mandada por cada aparelho (IMP-10.2). */
   const [remoto, setRemoto] = useState<Record<PlayerId, { erro: string; tentativa: number }>>({});
-  useHideSecret(() => setOpenFor(null));
 
   /** Guarda a palavra do jogador no banco; devolve a mensagem de erro, se houver. */
   const stored = useRef(new Set<PlayerId>());
@@ -170,62 +160,42 @@ export default function ImpostorWordsRoundScreen() {
     );
   }
 
-  if (openFor !== player.id) {
-    return (
-      <ThemedView style={styles.container}>
-        <PassPhone
-          own={hostId === player.id}
-          fallback={aqui && vinculados.includes(player.id)}
-          name={player.name}
-          color={colors[player.id]}
-          note={`Palavra ${done.length + 1} de ${players.length}. Escreva sem que ninguém veja.`}
-          onReveal={() => setOpenFor(player.id)}
-        />
-      </ThemedView>
-    );
-  }
-
   return (
     <ThemedView style={styles.container}>
-      <KeyboardAvoidingScreen>
-        <ScrollView
-          contentContainerStyle={[styles.content, bottomInset]}
-          keyboardShouldPersistTaps="handled">
-          <ThemedText type="subtitle">
-            <InlinePlayerName name={player.name} color={colors[player.id]} />, sua palavra
-          </ThemedText>
-          <TextField
-            value={word}
-            onChangeText={(text) => {
-              setWord(text);
-              setError(null);
-            }}
-            maxLength={MAX_WORD_LENGTH}
-            autoFocus
-            autoCorrect={false}
-            accessibilityLabel="Palavra secreta"
-            placeholder="Ex.: Praia"
-          />
-          <ThemedText type="smallBold">Dica para o impostor</ThemedText>
-          <TextField
-            value={hint}
-            onChangeText={(text) => {
-              setHint(text);
-              setError(null);
-            }}
-            maxLength={MAX_HINT_LENGTH}
-            autoCorrect={false}
-            onSubmitEditing={save}
-            accessibilityLabel="Dica"
-            placeholder="Ex.: Verão"
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            Se a sua palavra for sorteada, você nunca vai ser o impostor nessa partida.
-          </ThemedText>
-          {error && <ThemedText themeColor="danger">{error}</ThemedText>}
-          <PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar palavra" onPress={save} />
-        </ScrollView>
-      </KeyboardAvoidingScreen>
+      <SecretEntry
+        open={openFor === player.id}
+        onOpenChange={(open) => setOpenFor(open ? player.id : null)}
+        pass={{
+          own: hostId === player.id,
+          fallback: aqui && vinculados.includes(player.id),
+          name: player.name,
+          color: colors[player.id],
+          note: `Palavra ${done.length + 1} de ${players.length}. Escreva sem que ninguém veja.`,
+        }}
+        footer={<PrimaryButton icon={ACTION_ICONS.salvar} label="Salvar palavra" onPress={save} />}>
+        <ThemedText type="subtitle">
+          <InlinePlayerName name={player.name} color={colors[player.id]} />, sua palavra
+        </ThemedText>
+        <WordHintFields
+          autoFocus
+          hintRequired
+          word={word}
+          hint={hint}
+          onChangeWord={(text) => {
+            setWord(text);
+            setError(null);
+          }}
+          onChangeHint={(text) => {
+            setHint(text);
+            setError(null);
+          }}
+          onSubmit={save}
+        />
+        <ThemedText type="small" themeColor="textSecondary">
+          Se a sua palavra for sorteada, você nunca vai ser o impostor nessa partida.
+        </ThemedText>
+        {error && <ThemedText themeColor="danger">{error}</ThemedText>}
+      </SecretEntry>
     </ThemedView>
   );
 }
@@ -238,9 +208,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
-  },
-  content: {
-    ...ScreenContent,
-    gap: Spacing.three,
   },
 });
