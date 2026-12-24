@@ -60,7 +60,7 @@ Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Ti
 
 Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas da partida.
 
-- **Cabeçalho:** "Resultado" ou o nome do resultado. No resultado de um jogo que pode ser desfeito, o ícone **Desfazer**, com `UndoHeader` e confirmação, nunca um botão no rodapé.
+- **Cabeçalho:** "Resultado" ou o nome do resultado. No resultado de um jogo que pode ser desfeito, o ícone **Desfazer**, com `UndoHeader` e confirmação, nunca um botão no rodapé. O placar ou a evolução do jogo também é um ícone ali (`consult`).
 - **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo. A cor é a mesma para qualquer lado que vença: vermelho e azul não indicam vencedor (RNF-11).
 - **Compartilhar como imagem** *(2026-12-24)*: botão `secondary` logo abaixo do destaque, com `ShareResultImage`, que usa a mesma moldura para qualquer jogo online. Hoje só nas Pérolas da partida.
 - **Rodapé fixo:** repetir em `primary` (Rolar novamente, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
@@ -99,7 +99,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
   |---|---|
   | `primary` | A ação principal. No máximo uma grande por tela, exceto nos menus (T1) |
   | `secondary` | As outras ações |
-  | `danger` | Encerra, apaga ou descarta |
+  | `danger` | Encerra, apaga, descarta ou tira alguém do jogo ("Errou" no palpite do Impostor) |
   | `warning` | Zera ou reinicia algo que dá para refazer, encerra sem registrar resultado ou passa a vez sem ponto ("Não acertou") |
 
 - **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: o **Desfazer** e o **Encerrar** dos jogos, só com ícone no [cabeçalho](#cabeçalho), os botões dos diálogos e as escolhas de opção única, inclusive as frases da votação de Adivinhe a frase, em que cada botão é uma opção.
@@ -114,7 +114,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Cabeçalho
 
 - Atalho para uma tela de consulta (histórico de jogadas dos Dados e da Roleta, rodadas da Fodinha, evolução do placar) fica só como **ícone no canto superior direito**, com `HeaderIconButton` e nome acessível *(decidido em 2026-12-08)*. No máximo 2 ícones, ou 3 nos jogos (T4).
-- **Encerrar um jogo** também fica só como ícone no cabeçalho, em vermelho, para não se confundir com os de consulta *(decidido em 2026-12-23)*. Vale para os jogos (T4); "Encerrar sessão" continua como botão no menu, e "Encerrar" como resposta a uma pergunta (diálogos, "Mais uma rodada?" do Impostor) continua como botão com texto, também em vermelho (`danger`) *(cor decidida em 2026-12-24)*.
+- **Encerrar um jogo** também fica só como ícone no cabeçalho, em vermelho, para não se confundir com os de consulta *(decidido em 2026-12-23)*. Vale para os jogos (T4); "Encerrar sessão" continua como botão no menu, e o "Encerrar" que confirma um diálogo continua como botão com texto. O ícone aparece em todas as telas do jogo em andamento, inclusive numa pergunta como "Mais uma rodada?" do Impostor *(decidido em 2026-12-24)*; só fica de fora a tela cheia de passar o celular.
 - **Desfazer uma jogada** também fica só como ícone no cabeçalho dos jogos, à esquerda do Encerrar. O nome acessível e o título da confirmação (`UndoDialog`) dizem o que será desfeito, como "Desfazer pontos?" *(decidido em 2026-12-23)*. Vale também na tela de resultado de um jogo (T5), sem o Encerrar *(decidido em 2026-12-24)*.
 - **Som e vibração da Campainha online** abrem num diálogo pelo ícone de configurar no cabeçalho (`ACTION_ICONS.configurar`), no host e no convidado.
 - O título diz onde a pessoa está.

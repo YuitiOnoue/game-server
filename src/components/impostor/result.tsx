@@ -16,13 +16,13 @@ type ResultProps = {
   game: ImpostorGame;
   nameOf: (id: PlayerId) => string;
   colors: PlayerColorMap;
-  onScore: () => void;
+  onMenu: () => void;
   /** IMP-01.13: volta para a configuração, já preenchida. */
   onRepeat: () => void;
 };
 
 /** Tela final (IMP-06.3): lado vencedor, motivo, impostores, palavra e dica. */
-export function Result({ game, nameOf, colors, onScore, onRepeat }: ResultProps) {
+export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) {
   const theme = useTheme();
   const result = game.result;
   if (!result) return null;
@@ -36,11 +36,11 @@ export function Result({ game, nameOf, colors, onScore, onRepeat }: ResultProps)
       footer={
         <>
           <PrimaryButton
-            icon={ACTION_ICONS.vitoria}
-            label="Ver placar do Impostor"
+            icon={ACTION_ICONS.voltarAoMenu}
+            label="Voltar ao menu"
             variant="secondary"
             size="medium"
-            onPress={onScore}
+            onPress={onMenu}
           />
           <PrimaryButton icon={ACTION_ICONS.repetir} label="Jogar de novo" onPress={onRepeat} />
         </>

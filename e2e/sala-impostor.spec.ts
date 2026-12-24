@@ -196,7 +196,7 @@ test('papel e voto no aparelho de cada um, com passa e repassa para quem não te
     await expect(pagina.getByLabel('Palavra: Praia')).toBeVisible();
   }
   // O host sai do resultado: os aparelhos voltam para a espera.
-  await button(page, 'Ver placar do Impostor').click();
+  await button(page, 'Voltar ao menu').click();
   await expect(bruno.getByText('Aguardando o host')).toBeVisible();
   await expect(bruno.getByText('Pontos no Impostor')).toBeVisible();
   await expect(bruno.getByLabel(new RegExp(`^Pontos de ${inocente}: [1-9]`))).toBeVisible();
