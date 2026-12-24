@@ -1,8 +1,8 @@
 {
-  "id": "9c46768f-1b6f-42b4-a677-f2ae37bdbb9b",
-  "prevId": "9c6cf24f-d40a-49ae-87fe-c5abc312796f",
   "version": "6",
   "dialect": "sqlite",
+  "id": "616fdc97-293d-42b1-84b2-89ccaa98bc8d",
+  "prevId": "9c6cf24f-d40a-49ae-87fe-c5abc312796f",
   "tables": {
     "app_settings": {
       "name": "app_settings",
@@ -67,15 +67,15 @@
         "character_draw_settings_session_id_sessions_id_fk": {
           "name": "character_draw_settings_session_id_sessions_id_fk",
           "tableFrom": "character_draw_settings",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -120,15 +120,15 @@
         "character_draws_session_id_sessions_id_fk": {
           "name": "character_draws_session_id_sessions_id_fk",
           "tableFrom": "character_draws",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -241,15 +241,15 @@
         "counter_types_session_id_sessions_id_fk": {
           "name": "counter_types_session_id_sessions_id_fk",
           "tableFrom": "counter_types",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -309,15 +309,15 @@
         "custom_dice_session_id_sessions_id_fk": {
           "name": "custom_dice_session_id_sessions_id_fk",
           "tableFrom": "custom_dice",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -385,15 +385,15 @@
         "dice_rolls_session_id_sessions_id_fk": {
           "name": "dice_rolls_session_id_sessions_id_fk",
           "tableFrom": "dice_rolls",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -440,15 +440,15 @@
         "dice_selections_session_id_sessions_id_fk": {
           "name": "dice_selections_session_id_sessions_id_fk",
           "tableFrom": "dice_selections",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -478,28 +478,28 @@
         "dictionary_draws_session_id_sessions_id_fk": {
           "name": "dictionary_draws_session_id_sessions_id_fk",
           "tableFrom": "dictionary_draws",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "dictionary_draws_word_id_dictionary_words_id_fk": {
           "name": "dictionary_draws_word_id_dictionary_words_id_fk",
           "tableFrom": "dictionary_draws",
+          "tableTo": "dictionary_words",
           "columnsFrom": [
             "word_id"
           ],
-          "tableTo": "dictionary_words",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -651,28 +651,28 @@
         "external_results_session_id_sessions_id_fk": {
           "name": "external_results_session_id_sessions_id_fk",
           "tableFrom": "external_results",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "external_results_draw_id_team_draws_id_fk": {
           "name": "external_results_draw_id_team_draws_id_fk",
           "tableFrom": "external_results",
+          "tableTo": "team_draws",
           "columnsFrom": [
             "draw_id"
           ],
-          "tableTo": "team_draws",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -709,15 +709,15 @@
         "fodinha_games_session_id_sessions_id_fk": {
           "name": "fodinha_games_session_id_sessions_id_fk",
           "tableFrom": "fodinha_games",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -785,15 +785,15 @@
         "fodinha_results_session_id_sessions_id_fk": {
           "name": "fodinha_results_session_id_sessions_id_fk",
           "tableFrom": "fodinha_results",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -845,15 +845,15 @@
         "group_words_session_id_sessions_id_fk": {
           "name": "group_words_session_id_sessions_id_fk",
           "tableFrom": "group_words",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -921,15 +921,15 @@
         "impostor_games_session_id_sessions_id_fk": {
           "name": "impostor_games_session_id_sessions_id_fk",
           "tableFrom": "impostor_games",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -966,15 +966,15 @@
         "impostor_settings_session_id_sessions_id_fk": {
           "name": "impostor_settings_session_id_sessions_id_fk",
           "tableFrom": "impostor_settings",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1048,28 +1048,28 @@
         "impostor_words_session_id_sessions_id_fk": {
           "name": "impostor_words_session_id_sessions_id_fk",
           "tableFrom": "impostor_words",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "impostor_words_author_id_players_id_fk": {
           "name": "impostor_words_author_id_players_id_fk",
           "tableFrom": "impostor_words",
+          "tableTo": "players",
           "columnsFrom": [
             "author_id"
           ],
-          "tableTo": "players",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1151,15 +1151,15 @@
         "matches_session_id_sessions_id_fk": {
           "name": "matches_session_id_sessions_id_fk",
           "tableFrom": "matches",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1211,15 +1211,15 @@
         "phrase_games_session_id_sessions_id_fk": {
           "name": "phrase_games_session_id_sessions_id_fk",
           "tableFrom": "phrase_games",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1279,15 +1279,15 @@
         "phrase_results_session_id_sessions_id_fk": {
           "name": "phrase_results_session_id_sessions_id_fk",
           "tableFrom": "phrase_results",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1332,15 +1332,15 @@
         "player_colors_session_id_sessions_id_fk": {
           "name": "player_colors_session_id_sessions_id_fk",
           "tableFrom": "player_colors",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1392,28 +1392,28 @@
         "player_profiles_session_id_sessions_id_fk": {
           "name": "player_profiles_session_id_sessions_id_fk",
           "tableFrom": "player_profiles",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "player_profiles_profile_id_profiles_id_fk": {
           "name": "player_profiles_profile_id_profiles_id_fk",
           "tableFrom": "player_profiles",
+          "tableTo": "profiles",
           "columnsFrom": [
             "profile_id"
           ],
-          "tableTo": "profiles",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1473,15 +1473,15 @@
         "players_session_id_sessions_id_fk": {
           "name": "players_session_id_sessions_id_fk",
           "tableFrom": "players",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1597,17 +1597,86 @@
         "qse_games_session_id_sessions_id_fk": {
           "name": "qse_games_session_id_sessions_id_fk",
           "tableFrom": "qse_games",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "role_games": {
+      "name": "role_games",
+      "columns": {
+        "session_id": {
+          "name": "session_id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "state": {
+          "name": "state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "role_games_session_id_sessions_id_fk": {
+          "name": "role_games_session_id_sessions_id_fk",
+          "tableFrom": "role_games",
+          "tableTo": "sessions",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "role_lists": {
+      "name": "role_lists",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "config": {
+          "name": "config",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -1703,28 +1772,28 @@
         "team_draw_members_draw_id_team_draws_id_fk": {
           "name": "team_draw_members_draw_id_team_draws_id_fk",
           "tableFrom": "team_draw_members",
+          "tableTo": "team_draws",
           "columnsFrom": [
             "draw_id"
           ],
-          "tableTo": "team_draws",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "team_draw_members_player_id_players_id_fk": {
           "name": "team_draw_members_player_id_players_id_fk",
           "tableFrom": "team_draw_members",
+          "tableTo": "players",
           "columnsFrom": [
             "player_id"
           ],
-          "tableTo": "players",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1817,15 +1886,15 @@
         "team_draw_settings_session_id_sessions_id_fk": {
           "name": "team_draw_settings_session_id_sessions_id_fk",
           "tableFrom": "team_draw_settings",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1899,15 +1968,15 @@
         "team_draws_session_id_sessions_id_fk": {
           "name": "team_draws_session_id_sessions_id_fk",
           "tableFrom": "team_draws",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1958,15 +2027,15 @@
         "timer_states_session_id_sessions_id_fk": {
           "name": "timer_states_session_id_sessions_id_fk",
           "tableFrom": "timer_states",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2026,15 +2095,15 @@
         "wheel_lists_session_id_sessions_id_fk": {
           "name": "wheel_lists_session_id_sessions_id_fk",
           "tableFrom": "wheel_lists",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2081,15 +2150,15 @@
         "wheel_states_session_id_sessions_id_fk": {
           "name": "wheel_states_session_id_sessions_id_fk",
           "tableFrom": "wheel_states",
+          "tableTo": "sessions",
           "columnsFrom": [
             "session_id"
           ],
-          "tableTo": "sessions",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2100,9 +2169,9 @@
   "views": {},
   "enums": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
+    "tables": {},
+    "columns": {}
   },
   "internal": {
     "indexes": {}

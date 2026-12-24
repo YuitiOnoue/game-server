@@ -1,5 +1,5 @@
 /**
- * Lista inicial do dicionário (RF-08.4). As migrações 0015, 0027 e 0033 deixam o
+ * Lista inicial do dicionário (RF-08.4). As migrações 0015, 0027 e 0034 deixam o
  * banco com estas mesmas palavras; "Restaurar lista inicial" devolve as que faltam.
  * Formato de cada linha: `palavra ; dica ; proibida1, proibida2` (RF-08.2).
  */

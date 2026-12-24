@@ -51,7 +51,7 @@ describe('dicionário (RF-08)', () => {
     edit('Batman', { forbidden: [], hint: 'Caverna' });
     addDictionaryWords(db, parseBulkText('Batman', 'Heróis'));
 
-    const file = resolve(__dirname, '../../../drizzle/0033_forbidden_words.sql');
+    const file = resolve(__dirname, '../../../drizzle/0034_forbidden_words.sql');
     db.run(sql.raw(readFileSync(file, 'utf8')));
 
     const words = strip(dictionaryWordsQuery(db).all());
