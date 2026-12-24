@@ -44,11 +44,19 @@ import {
 import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
 import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
+import { todosConectados } from '@/domain/online/lobby';
 import { teamName } from '@/domain/teams';
 import type { CountdownState } from '@/domain/timer';
 import { useSharedMatch } from '@/hooks/use-shared-match';
-import { DEFAULT_ORDER_VIEW, hasTurns, upcomingTurns, type TurnHolder } from '@/domain/turns';
+import {
+  DEFAULT_ORDER_VIEW,
+  hasTurns,
+  turnPlayers,
+  upcomingTurns,
+  type TurnHolder,
+} from '@/domain/turns';
 import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
+import { useSalaHost } from '@/hooks/use-sala-host';
 import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -93,6 +101,19 @@ export default function MatchScreen() {
   const [seenTurn, setSeenTurn] = useState(turnNumber);
   // Desfazer uma passagem de vez faz a vez voltar: não pede para passar o celular de novo.
   if (turnNumber < seenTurn) setSeenTurn(turnNumber);
+  // RF-14.5: com todos no próprio aparelho, o celular do host não passa de mão em mão. Quem
+  // saiu da sessão no meio da partida não conta.
+  const sala = useSalaHost();
+  const semPassar =
+    !!state &&
+    sala.fase === 'aberta' &&
+    sala.sessionId === sessionId &&
+    todosConectados(
+      sala.lobby,
+      sala.hostId,
+      turnPlayers(state.turns).filter((id) => players.some((p) => p.id === id)),
+    );
+  if (semPassar && turnNumber > seenTurn) setSeenTurn(turnNumber);
 
   // RF-04.15: tempo que faltava ao abrir outra tela, só para a mesma vez e a mesma duração.
   const [pausedTimer, setPausedTimer] = useState<{ key: string; leftMs: number } | null>(null);

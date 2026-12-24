@@ -180,6 +180,7 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 [Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Sala encerrada" · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
 [Sala do convidado] ──► "Quer ser o host?" ──► "Aceitar" ──► [Menu principal], agora como host
+[Sala do convidado] ──► "Aguardando o host" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
 [Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
 ```
 

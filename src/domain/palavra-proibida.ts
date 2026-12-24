@@ -9,7 +9,7 @@ import { applyAction, type MatchConfig, type MatchState } from './match';
 import type { GroupWord } from './group-words';
 import type { Random } from './random';
 import { addPoints, currentRoundNumber, teamKey } from './scoring';
-import type { Teams } from './teams';
+import type { PlayerId, Teams } from './teams';
 import { currentTurn } from './turns';
 
 export const FORBIDDEN_GAME_NAME = 'Palavra proibida';
@@ -88,43 +88,71 @@ export function forbiddenMatchConfig(config: ForbiddenConfig): MatchConfig {
   };
 }
 
-/** PRO-01.7: guarda cada palavra com o time de quem escreveu. */
+type WrittenWord = ForbiddenWord & { playerId: PlayerId };
+
+/** PRO-01.7: guarda cada palavra com o time de quem escreveu, na numeração de `teams`. */
 export function groupForbiddenBank(
-  words: readonly (ForbiddenWord & { playerId: number })[],
+  words: readonly WrittenWord[],
   teams: Teams,
 ): GroupForbiddenWord[] {
-  // A partida numera só os times com gente.
-  const used = teams.filter((team) => team.length > 0);
   return words.flatMap(({ playerId, text, forbidden }) => {
-    const team = used.findIndex((members) => members.includes(playerId));
+    const team = teams.findIndex((members) => members.includes(playerId));
     return team < 0 ? [] : [{ text, forbidden, team, used: false }];
   });
 }
 
+/** Palavras do grupo que ainda não saíram e que o time da vez pode receber. */
+function groupOptions(state: MatchState): GroupForbiddenWord[] {
+  const { team } = currentTurn(state.turns);
+  if (team == null) return [];
+  return (state.proibida?.bank ?? []).filter((word) => word.team !== team && !word.used);
+}
+
+/** PRO-01.8: antes da vez, faltam palavras dos outros times e o grupo precisa escrever mais? */
+export function needsGroupForbidden(state: MatchState): boolean {
+  const game = state.proibida;
+  return (
+    state.status === 'playing' && !!game?.bank && !game.turn && groupOptions(state).length === 0
+  );
+}
+
 /**
- * PRO-01.7: sorteia para o time da vez uma palavra escrita por outro time. Não repete até
- * acabarem, e nunca repete na mesma vez; `null` quando não sobra nenhuma.
+ * PRO-01.7: sorteia para o time da vez uma palavra escrita por outro time. Cada uma sai uma
+ * vez só na partida; `null` quando acabam.
  */
 export function drawGroupForbidden(
   state: MatchState,
   random: Random,
 ): { state: MatchState; word: ForbiddenWord } | null {
   const game = state.proibida;
-  const { team } = currentTurn(state.turns);
-  if (!game?.bank || team == null) return null;
-  const { turn } = game;
-  const inTurn = new Set(turn ? [turn.word.text, ...turn.results.map((r) => r.text)] : []);
-  const options = game.bank.filter((w) => w.team !== team && !inTurn.has(w.text));
-  if (options.length === 0) return null;
-  const fresh = options.filter((w) => !w.used);
-  const restarted = fresh.length === 0;
-  const pool = restarted ? options : fresh;
-  const { text, forbidden } = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
-  const bank = game.bank.map((w) => {
-    if (w.text === text) return { ...w, used: true };
-    return restarted && w.team !== team ? { ...w, used: inTurn.has(w.text) } : w;
-  });
-  return { state: { ...state, proibida: { ...game, bank } }, word: { text, forbidden } };
+  const options = groupOptions(state);
+  if (!game?.bank || options.length === 0) return null;
+  const drawn = options[Math.min(options.length - 1, Math.floor(random() * options.length))];
+  const bank = game.bank.map((word) => (word === drawn ? { ...word, used: true } : word));
+  return {
+    state: { ...state, proibida: { ...game, bank } },
+    word: { text: drawn.text, forbidden: drawn.forbidden },
+  };
+}
+
+/**
+ * PRO-01.8: soma as palavras novas às que restam. Entram também no estado guardado para
+ * desfazer, senão voltar à conferência perderia o que o grupo acabou de escrever.
+ */
+export function addGroupForbidden(state: MatchState, words: readonly WrittenWord[]): MatchState {
+  if (!needsGroupForbidden(state)) return state;
+  const added = groupForbiddenBank(words, state.turns.members);
+  const withWords = <T extends { proibida?: ForbiddenGame }>(target: T): T =>
+    target.proibida?.bank
+      ? {
+          ...target,
+          proibida: { ...target.proibida, bank: [...target.proibida.bank, ...added] },
+        }
+      : target;
+  const next = withWords(state);
+  return next.undo
+    ? { ...next, undo: { ...next.undo, previous: withWords(next.undo.previous) } }
+    : next;
 }
 
 function withTurn(state: MatchState, turn: ForbiddenTurn | null): MatchState {
@@ -143,8 +171,8 @@ export function beginForbiddenTurn(state: MatchState, word: ForbiddenWord): Matc
 }
 
 /**
- * PRO-03: registra a palavra atual e mostra a próxima. Sem próxima (dicionário esvaziado no meio
- * da vez), a vez acaba e vai para a conferência.
+ * PRO-03: registra a palavra atual e mostra a próxima. Sem próxima (acabaram as palavras no
+ * meio da vez), a vez acaba e vai para a conferência.
  */
 export function markForbiddenWord(
   state: MatchState,

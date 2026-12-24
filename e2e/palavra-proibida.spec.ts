@@ -156,4 +156,41 @@ test('Palavra proibida: o grupo escreve as palavras e as proibidas (PRO-01.7)', 
   expect(seen.sort()).toEqual(others.sort());
   await expect(visibleText(page, 'Acabaram as palavras!')).toBeVisible();
   await expect(visibleText(page, 'Time 1: 2 pontos nesta vez')).toBeVisible();
+
+  // Vez do Time 2, com as palavras do Time 1.
+  await button(page, 'Confirmar e passar a vez').click();
+  await expect(page.getByRole('heading', { name: /\(Time 2\)$/ })).toBeVisible();
+  await swipe(page);
+  for (let i = 0; i < 2; i++) {
+    const text = (await shown.textContent())!;
+    expect(written.slice(0, 2)).toContain(text.replace('Palavra de ', ''));
+    await button(page, 'Pular').click();
+    await expect(shown.filter({ hasText: text })).toHaveCount(0);
+  }
+  await button(page, 'Confirmar e passar a vez').click();
+
+  // PRO-01.8: as palavras não voltam; o grupo escreve outras antes da próxima vez.
+  await expect(
+    page.getByRole('heading', { name: 'Acabaram as palavras para o Time 1' }),
+  ).toBeVisible();
+  await button(page, 'Nova rodada de palavras').click();
+  for (const [i, writer] of written.entries()) {
+    await expect(
+      page.getByRole('heading', { name: writer, exact: true }).filter({ visible: true }),
+    ).toBeVisible();
+    await swipe(page);
+    await forbidden.fill('pista');
+    if (i === 0) {
+      await word.fill(`Palavra de ${writer}`);
+      await button(page, 'Guardar palavra').click();
+      await expect(visibleText(page, /^Escolha palavras diferentes/)).toBeVisible();
+    }
+    await word.fill(`Outra de ${writer}`);
+    await button(page, 'Guardar palavra').click();
+  }
+  await expect(page.getByRole('heading', { name: /\(Time 1\)$/ })).toBeVisible();
+  await swipe(page);
+  await expect(
+    page.getByRole('heading', { name: /^Outra de / }).filter({ visible: true }),
+  ).toBeVisible();
 });

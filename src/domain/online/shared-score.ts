@@ -12,7 +12,14 @@ export type SharedScoreView =
       scores: PublicScore[];
       timer: { remainingMs: number; endsAt: number | null } | null;
     }
-  | { tela: 'impostor-placar'; scores: PublicScore[] };
+  | {
+      tela: 'impostor-placar';
+      scores: PublicScore[];
+      /** Nome de quem vê, para poder trocá-lo entre as partidas (RF-14.4). */
+      nome?: string;
+      /** Por que o nome novo foi recusado. */
+      erro?: string;
+    };
 
 /** RF-14.14: os convidados recebem só a projeção pública da partida. */
 export function sharedMatchView(
@@ -64,7 +71,14 @@ function readScores(value: unknown): PublicScore[] | null {
 export function readSharedScore(d: Record<string, unknown>): SharedScoreView | null {
   const scores = readScores(d.scores);
   if (!scores) return null;
-  if (d.tela === 'impostor-placar') return { tela: d.tela, scores };
+  if (d.tela === 'impostor-placar') {
+    return {
+      tela: d.tela,
+      scores,
+      ...(typeof d.nome === 'string' ? { nome: d.nome } : {}),
+      ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
+    };
+  }
   if (
     d.tela !== 'partida-compartilhada' ||
     typeof d.title !== 'string' ||

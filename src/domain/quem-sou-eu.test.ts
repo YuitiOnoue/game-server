@@ -6,6 +6,7 @@ import {
   currentQsePlayer,
   isLastQseRound,
   markQseGuessed,
+  nextQsePlayer,
   nextReveal,
   passQseTurn,
   pendingWriters,
@@ -144,6 +145,18 @@ describe('Quem sou eu? (QSE)', () => {
     expect(markQseGuessed(s)).toBe(s);
   });
 
+  it('QSE-04.8: o próximo pula quem já acertou e é quem recebe a vez', () => {
+    const vezDaBia = passQseTurn(emJogo());
+    expect(nextQsePlayer(vezDaBia)).toEqual(caio);
+    // Bia acerta: vez de Caio, e a roda volta para Ana.
+    const vezDoCaio = markQseGuessed(vezDaBia);
+    expect(nextQsePlayer(vezDoCaio)).toEqual(ana);
+    const vezDaAna = passQseTurn(vezDoCaio);
+    expect(nextQsePlayer(vezDaAna)).toEqual(caio);
+    expect(currentQsePlayer(passQseTurn(vezDaAna))).toEqual(caio);
+    expect(nextQsePlayer(markQseGuessed(vezDaAna))).toBeNull();
+  });
+
   it('conta as jogadas para trocar o timer a cada vez (QSE-01.4)', () => {
     const s = emJogo();
     expect(passQseTurn(s).moves).toBe(s.moves + 1);
@@ -279,6 +292,13 @@ describe('terminar com 3 acertos (QSE-01.5, QSE-05.3)', () => {
       [4, null, false],
       [5, null, false],
     ]);
+  });
+
+  it('QSE-04.8: na última rodada, o próximo só existe se ainda vai jogar', () => {
+    const s = jogar(podio(), 'AAA');
+    expect(nextQsePlayer(s)?.id).toBe(5);
+    expect(nextQsePlayer(jogar(s, '.'))).toBeNull();
+    expect(nextQsePlayer(jogar(s, 'A'))).toBeNull();
   });
 
   it('acaba na hora se o terceiro acerto fecha a rodada', () => {

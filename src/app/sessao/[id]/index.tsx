@@ -14,6 +14,7 @@ import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { KeepAwake } from '@/components/keep-awake';
 import { LastDrawCard } from '@/components/last-draw-card';
+import { GameButton } from '@/components/game-button';
 import { PlayerChips } from '@/components/player-chips';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
@@ -45,6 +46,7 @@ import {
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
+import { MIN_TEAMS } from '@/domain/teams';
 import { MIN_ROLES_PLAYERS, rolesDealt } from '@/domain/secret-roles';
 import { MIN_FORBIDDEN_PLAYERS } from '@/domain/palavra-proibida';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
@@ -289,49 +291,52 @@ export default function SessionMenuScreen() {
                   })
                 }
               />
-              {/* RF-02.6: "Sortear times" só aparece com 2 ou mais jogadores. */}
-              {players.length >= 2 && (
-                <PrimaryButton
-                  label="Sortear times"
-                  icon="shuffle-variant"
-                  onPress={() => goTo('/sessao/[id]/sortear')}
-                />
-              )}
+              {/* RF-02.6, RF-10.13: com poucos jogadores, aparece desabilitado, com o motivo. */}
+              <GameButton
+                label="Sortear times"
+                icon="shuffle-variant"
+                minPlayers={MIN_TEAMS}
+                playerCount={players.length}
+                onPress={() => goTo('/sessao/[id]/sortear')}
+              />
               {/* STP-01.1: o jogo em andamento continua pelo "Continuar Stop", acima. */}
-              {players.length >= MIN_STOP_PLAYERS && !activeMatches.some((m) => m.state.stop) && (
-                <PrimaryButton
+              {!activeMatches.some((m) => m.state.stop) && (
+                <GameButton
                   label="Stop"
                   icon="alphabetical-variant"
+                  minPlayers={MIN_STOP_PLAYERS}
+                  playerCount={players.length}
                   onPress={() => goTo('/sessao/[id]/stop')}
                 />
               )}
               {/* TOP-01.1: só com a sala aberta; em andamento, continua pelo "Continuar Meu top 5". */}
-              {salaAberta &&
-                players.length >= MIN_TOP5_PLAYERS &&
-                !activeMatches.some((m) => m.state.top5) && (
-                  <PrimaryButton
-                    label="Meu top 5"
-                    icon="format-list-numbered"
-                    onPress={() => goTo('/sessao/[id]/meu-top-5')}
-                  />
-                )}
-              {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}
-              {players.length >= MIN_FORBIDDEN_PLAYERS &&
-                !activeMatches.some((match) => match.state.proibida) && (
-                  <PrimaryButton
-                    label="Palavra proibida"
-                    icon="message-off-outline"
-                    onPress={() => goTo('/sessao/[id]/palavra-proibida')}
-                  />
-                )}
-              {/* RF-07.5: a distribuição em andamento continua daqui. */}
-              {(rolesActive || players.length >= MIN_ROLES_PLAYERS) && (
-                <PrimaryButton
-                  label={rolesActive ? 'Continuar Funções secretas' : 'Funções secretas'}
-                  icon="card-account-details-outline"
-                  onPress={() => goTo('/sessao/[id]/funcoes')}
+              {salaAberta && !activeMatches.some((m) => m.state.top5) && (
+                <GameButton
+                  label="Meu top 5"
+                  icon="format-list-numbered"
+                  minPlayers={MIN_TOP5_PLAYERS}
+                  playerCount={players.length}
+                  onPress={() => goTo('/sessao/[id]/meu-top-5')}
                 />
               )}
+              {/* PRO-01.1: o jogo em andamento continua pelo "Continuar Palavra proibida", acima. */}
+              {!activeMatches.some((match) => match.state.proibida) && (
+                <GameButton
+                  label="Palavra proibida"
+                  icon="message-off-outline"
+                  minPlayers={MIN_FORBIDDEN_PLAYERS}
+                  playerCount={players.length}
+                  onPress={() => goTo('/sessao/[id]/palavra-proibida')}
+                />
+              )}
+              {/* RF-07.5: a distribuição em andamento continua daqui. */}
+              <GameButton
+                label={rolesActive ? 'Continuar Funções secretas' : 'Funções secretas'}
+                icon="card-account-details-outline"
+                minPlayers={rolesActive ? 0 : MIN_ROLES_PLAYERS}
+                playerCount={players.length}
+                onPress={() => goTo('/sessao/[id]/funcoes')}
+              />
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
               <PrimaryButton
                 label="Sortear personagens"
