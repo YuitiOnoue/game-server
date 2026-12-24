@@ -140,7 +140,7 @@ test.describe('Presets (RF-10)', () => {
     ).toBeVisible();
     // Sem pesos do ranking no preset do Impostor.
     await expect(visibleText(page, 'Pesos do ranking')).toHaveCount(0);
-    await page.getByRole('radio', { name: 'Jogadores' }).click();
+    await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
     await page.getByRole('checkbox', { name: 'Usar timer' }).click();
     await button(page, 'Criar preset').click();
     await expect(button(page, 'Impostor relâmpago. Impostor')).toBeVisible();
@@ -148,7 +148,7 @@ test.describe('Presets (RF-10)', () => {
     // O tipo não muda depois de criado.
     await button(page, 'Impostor relâmpago. Impostor').click();
     await expect(page.getByRole('radio', { name: 'Partida com placar' })).toHaveCount(0);
-    await expect(page.getByRole('radio', { name: 'Jogadores' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Escritas pelo grupo' })).toBeChecked();
     await page.goBack();
     await page.goBack();
 
@@ -157,7 +157,7 @@ test.describe('Presets (RF-10)', () => {
     // Com 3 jogadores: o preset sem lista aparece; o Local secreto (com lista) pede 4.
     await expect(page.getByRole('radio', { name: 'Local secreto' })).toHaveCount(0);
     await page.getByRole('radio', { name: 'Impostor relâmpago' }).click();
-    await expect(page.getByRole('radio', { name: 'Jogadores' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Escritas pelo grupo' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Usar timer' })).not.toBeChecked();
     await expect(button(page, 'Começar Impostor relâmpago')).toBeVisible();
 

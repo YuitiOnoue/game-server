@@ -24,7 +24,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
 
   await openQse(page);
-  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-02: cada um escreve o personagem do seguinte.
@@ -139,7 +139,7 @@ test('Quem sou eu? esconde o que está sendo escrito ao minimizar o app (QSE-02.
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia']);
   await openQse(page);
-  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   await swipe(page);

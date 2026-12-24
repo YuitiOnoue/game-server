@@ -6,6 +6,7 @@ import { CheckboxRow } from '@/components/checkbox-row';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
+import { OriginControl } from '@/components/words-source';
 import { Spacing } from '@/constants/theme';
 import { availableCategory, type DictionaryCategory } from '@/domain/dictionary';
 import {
@@ -27,11 +28,8 @@ const LENGTH: SegmentOption<GameLength>[] = [
   { value: 'single', label: 'Rodada única' },
   { value: 'multi', label: 'Várias rodadas' },
 ];
-const SOURCE: SegmentOption<WordSource>[] = [
-  { value: 'master', label: 'Mestre' },
-  { value: 'players', label: 'Jogadores' },
-  { value: 'dictionary', label: 'Dicionário' },
-];
+/** Só o Impostor tem mestre (RF-08.11). */
+const MASTER: SegmentOption<WordSource>[] = [{ value: 'master', label: 'Mestre' }];
 const VOTING: SegmentOption<VoteMode>[] = [
   { value: 'open', label: 'Aberta' },
   { value: 'closed', label: 'Fechada' },
@@ -49,7 +47,7 @@ type Props = {
   master: ReactNode;
   /** Contagem de palavras do dicionário que ainda não saíram (só na sessão). */
   dictionaryNote?: ReactNode;
-  /** Texto e ações da origem "Jogadores" (banco de palavras da sessão). */
+  /** Texto e ações da origem "Escritas pelo grupo" (banco de palavras da sessão). */
   players: ReactNode;
 };
 
@@ -71,9 +69,9 @@ export function ImpostorConfigFields({
   const requireHint = config.impostorGetsHint;
   const category = availableCategory(config.dictionaryCategory, categories);
 
-  const section = (title: string, children: ReactNode) => (
+  const section = (title: string | null, children: ReactNode) => (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-      <ThemedText type="smallBold">{title}</ThemedText>
+      {title && <ThemedText type="smallBold">{title}</ThemedText>}
       {children}
     </View>
   );
@@ -116,13 +114,14 @@ export function ImpostorConfigFields({
       )}
 
       {section(
-        'Quem escreve a palavra',
+        null,
         <>
-          <SegmentedControl
-            options={SOURCE}
+          <OriginControl<WordSource>
+            dictionary="dictionary"
+            group="players"
+            extra={MASTER}
             value={config.wordSource}
             onChange={(wordSource) => onChange({ wordSource })}
-            accessibilityLabel="Origem da palavra"
           />
           {config.wordSource === 'master' ? (
             <>
