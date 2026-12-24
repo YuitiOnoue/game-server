@@ -253,13 +253,6 @@
       "when": 1798086576779,
       "tag": "0035_mimica_palavras",
       "breakpoints": true
-    },
-    {
-      "idx": 36,
-      "version": "6",
-      "when": 1798115274560,
-      "tag": "0036_corrigir-sela",
-      "breakpoints": true
     }
   ]
 }
