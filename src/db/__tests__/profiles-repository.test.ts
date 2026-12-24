@@ -206,6 +206,7 @@ it('a cópia de segurança leva os perfis, e a anterior a eles liga pelo nome (R
   for (const [table, version] of Object.entries(tableVersion)) {
     if (version > file.banco) delete file.tabelas[table];
   }
+  for (const row of file.tabelas.sessions) delete row.lastGame;
   const old = createTestDatabase();
   restoreBackup(old, parseBackup(JSON.stringify(file)));
   expect(summary(old)).toEqual(['Ana: 2', 'Bia: 1']);

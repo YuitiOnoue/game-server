@@ -60,6 +60,14 @@ export function markSessionOpened(db: Database, sessionId: number): void {
     .run();
 }
 
+/** Guarda o último jogo começado, em que a Partida offline e a online abrem (RF-10.15). */
+export function saveLastGame(db: Database, sessionId: number, game: number): void {
+  db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
+    tx.update(sessions).set({ lastGame: game }).where(eq(sessions.id, sessionId)).run();
+  });
+}
+
 export function sessionByIdQuery(db: Database, id: number) {
   return db.select().from(sessions).where(eq(sessions.id, id));
 }

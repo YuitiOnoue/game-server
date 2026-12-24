@@ -138,8 +138,8 @@ export function ImpostorConfigFields({
               </ThemedText>
               {categories.length === 0 ? (
                 <ThemedText themeColor="danger">
-                  O dicionário não tem palavras{requireHint ? ' com dica' : ''}. Adicione na tela
-                  inicial, em Dicionário.
+                  O dicionário não tem palavras{requireHint ? ' com dica' : ''}. Adicione em
+                  Dicionário, no fim da aba Ferramentas.
                 </ThemedText>
               ) : (
                 <>

@@ -62,6 +62,7 @@ export function ImpostorSetup({
   onSaveToPreset,
   notice,
   oneDevice,
+  onStart,
 }: {
   sessionId: number;
   /** Partida offline: fica só neste celular, mesmo com a sala aberta (RF-14.16). */
@@ -74,6 +75,8 @@ export function ImpostorSetup({
   onSaveToPreset?: (config: ImpostorPresetConfig) => void;
   /** Aviso depois de salvar no preset. */
   notice?: string | null;
+  /** Ao tocar em começar, com a configuração já salva. */
+  onStart?: () => void;
 }) {
   const db = useDatabase();
   const colors = usePlayerColors(sessionId);
@@ -114,6 +117,14 @@ export function ImpostorSetup({
     `${sessionId}|${category ?? ''}|${requireHint}`,
   );
 
+  // IMP-01.8: por que o botão está apagado, ou por que a partida não começou.
+  const blocked = error
+    ? configErrorMessage[error]
+    : config.wordSource === 'dictionary' && categories.length === 0
+      ? 'O dicionário não tem palavras para sortear.'
+      : null;
+  const reason = blocked ?? startError;
+
   const offline = oneDevice ? { offline: '1' } : {};
   const proceed = () => {
     const chosen: ImpostorConfig = {
@@ -123,6 +134,7 @@ export function ImpostorSetup({
     };
     if (preset || repeatsPreset) saveNextImpostorConfig(db, sessionId, chosen);
     else saveImpostorConfig(db, sessionId, chosen);
+    onStart?.();
     const params = { id: String(sessionId) };
     const openGame = (gameId: number) => openImpostorGame(sessionId, gameId);
     if (config.wordSource === 'dictionary') {
@@ -219,8 +231,6 @@ export function ImpostorSetup({
         }
       />
 
-      {error && <ThemedText themeColor="danger">{configErrorMessage[error]}</ThemedText>}
-      {startError && <ThemedText themeColor="danger">{startError}</ThemedText>}
       {notice && (
         <ThemedText themeColor="textSecondary" accessibilityRole="alert">
           {notice}
@@ -236,12 +246,19 @@ export function ImpostorSetup({
       )}
 
       <SetupFooter>
-        <PrimaryButton
-          label={startLabel}
-          icon="incognito"
-          disabled={!!error || (config.wordSource === 'dictionary' && categories.length === 0)}
-          onPress={proceed}
-        />
+        <>
+          {reason && (
+            <ThemedText type="small" accessibilityRole="alert" themeColor="danger">
+              {reason}
+            </ThemedText>
+          )}
+          <PrimaryButton
+            label={startLabel}
+            icon="incognito"
+            disabled={!!blocked}
+            onPress={proceed}
+          />
+        </>
       </SetupFooter>
     </>
   );

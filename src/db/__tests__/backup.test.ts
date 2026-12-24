@@ -250,7 +250,10 @@ describe('cópia de segurança (RF-15.9)', () => {
     file.banco = 1;
     file.tabelas = { sessions: file.tabelas.sessions, players: file.tabelas.players };
     file.tabelas.players.reverse();
-    for (const row of file.tabelas.sessions) delete row.lastOpenedAt;
+    for (const row of file.tabelas.sessions) {
+      delete row.lastOpenedAt;
+      delete row.lastGame;
+    }
     const parsed = parseBackup(JSON.stringify(file));
     const target = createTestDatabase();
     restoreBackup(target, parsed);
@@ -275,6 +278,7 @@ describe('cópia de segurança (RF-15.9)', () => {
       if (version > file.banco) delete file.tabelas[table];
     }
     for (const row of file.tabelas.dice_rolls) delete row.kind;
+    for (const row of file.tabelas.sessions) delete row.lastGame;
     const target = createTestDatabase();
     restoreBackup(target, parseBackup(JSON.stringify(file)));
     expect(rollHistoryQuery(target, sessionId, 'wheel').all()).toMatchObject([{ groups: [wheel] }]);
