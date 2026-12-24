@@ -148,7 +148,7 @@ test.describe('Impostor (IMP-01, IMP-02)', () => {
     await page.getByRole('radio', { name: 'Ana' }).click();
     await expect(button(page, 'Começar Impostor')).toBeEnabled();
     // Sem mestre, os 4 jogam: ainda no máximo 1 impostor (precisa ser menos que os inocentes).
-    await page.getByRole('radio', { name: 'Jogadores' }).click();
+    await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
     await expect(page.getByLabel('Aumentar número de impostores')).toBeDisabled();
   });
 });
@@ -335,7 +335,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     page,
   }) => {
     await openImpostor(page);
-    await page.getByRole('radio', { name: 'Jogadores' }).click();
+    await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
     await expect(
       visibleText(page, /o celular passa por todos para escreverem as palavras/),
     ).toBeVisible();

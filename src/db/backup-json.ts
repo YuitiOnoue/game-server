@@ -148,6 +148,7 @@ const matchConfig = shape({
 
 const forbiddenGame = shape({
   config: shape({
+    groupWords: optional((value) => groupWordsPerPlayer(value) !== undefined),
     category: nullable(str),
     turnSeconds: oneOf(...FORBIDDEN_TURN_OPTIONS),
     rounds: int,
@@ -161,6 +162,7 @@ const forbiddenGame = shape({
       over: bool,
     }),
   ),
+  bank: optional(array(shape({ text: str, forbidden: strings, team: int, used: bool }))),
 });
 
 const matchCore = shape({
@@ -278,6 +280,10 @@ const qseShape = shape({
   characters: record(str),
   guessed: ints,
   moves: int,
+  finish: optional(oneOf('ultimo', 'podio')),
+  round: optional(int),
+  times: optional(record(num)),
+  guessedRounds: optional(record(int)),
 });
 
 const qseState: Check = (value) => {

@@ -9,7 +9,7 @@ import { qseGameQuery, writeQseCharacterOnline } from '@/db/qse-repository';
 import { impostorGames, matches, phraseGames, playerColors, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
-import { situacao } from '@/domain/online/lobby';
+import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
 import { lerMensagemQse, telaQse } from '@/domain/online/quem-sou-eu';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
@@ -79,6 +79,8 @@ export type QseSala = {
   hostId: number;
   /** Jogadores com o aparelho conectado agora. Quem caiu volta a usar o celular do host. */
   conectados: number[];
+  /** Jogadores com aparelho na sala, mesmo que tenha caído (QSE-07.3). */
+  vinculados: number[];
 };
 
 /** Sala do jogo na tela do host. `null` no passa e repassa. */
@@ -98,6 +100,7 @@ export function useQseSala(sessionId: number): QseSala | null {
             conectados: Object.values(lobby.ligacoes).filter(
               (id) => situacao(lobby, id) === 'conectado',
             ),
+            vinculados: jogadoresVinculados(lobby),
           },
     [hostId, lobby, ocupada],
   );

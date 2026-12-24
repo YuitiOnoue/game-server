@@ -6,6 +6,8 @@
  * módulo cuida só do que é do jogo: as palavras da vez e a conferência no fim do tempo.
  */
 import { applyAction, type MatchConfig, type MatchState } from './match';
+import type { GroupWord } from './group-words';
+import type { Random } from './random';
 import { addPoints, currentRoundNumber, teamKey } from './scoring';
 import type { Teams } from './teams';
 import { currentTurn } from './turns';
@@ -23,6 +25,8 @@ export type ForbiddenTurnSeconds = (typeof FORBIDDEN_TURN_OPTIONS)[number];
 export const MAX_FORBIDDEN_ROUNDS = 20;
 
 export type ForbiddenConfig = {
+  /** PRO-01.7: palavras que cada jogador escreve; ausente = dicionário. */
+  groupWords?: number;
   /** Categoria do dicionário; null = todas (RF-08.7). */
   category: string | null;
   turnSeconds: ForbiddenTurnSeconds;
@@ -43,7 +47,10 @@ export const DEFAULT_FORBIDDEN_CONFIG: ForbiddenConfig = {
 export const WORD_OUTCOMES = ['hit', 'skipped', 'foul'] as const;
 export type WordOutcome = (typeof WORD_OUTCOMES)[number];
 
-export type ForbiddenWord = { text: string; forbidden: string[] };
+export type ForbiddenWord = GroupWord;
+
+/** PRO-01.7: palavra escrita por alguém do time `team`, que nunca a recebe. */
+export type GroupForbiddenWord = ForbiddenWord & { team: number; used: boolean };
 
 export type ForbiddenTurn = {
   word: ForbiddenWord;
@@ -55,7 +62,12 @@ export type ForbiddenTurn = {
 };
 
 /** Parte do jogo dentro do estado da partida. Sem `turn`, o celular está passando de mão. */
-export type ForbiddenGame = { config: ForbiddenConfig; turn: ForbiddenTurn | null };
+export type ForbiddenGame = {
+  config: ForbiddenConfig;
+  turn: ForbiddenTurn | null;
+  /** Palavras escritas pelo grupo (PRO-01.7); ausente quando vêm do dicionário. */
+  bank?: GroupForbiddenWord[];
+};
 
 /** PRO-01.1: há 2 ou mais times, e todos têm quem descreva e quem adivinhe? */
 export function canPlayForbidden(teams: Teams): boolean {
@@ -74,6 +86,45 @@ export function forbiddenMatchConfig(config: ForbiddenConfig): MatchConfig {
       tie: 'draw',
     },
   };
+}
+
+/** PRO-01.7: guarda cada palavra com o time de quem escreveu. */
+export function groupForbiddenBank(
+  words: readonly (ForbiddenWord & { playerId: number })[],
+  teams: Teams,
+): GroupForbiddenWord[] {
+  // A partida numera só os times com gente.
+  const used = teams.filter((team) => team.length > 0);
+  return words.flatMap(({ playerId, text, forbidden }) => {
+    const team = used.findIndex((members) => members.includes(playerId));
+    return team < 0 ? [] : [{ text, forbidden, team, used: false }];
+  });
+}
+
+/**
+ * PRO-01.7: sorteia para o time da vez uma palavra escrita por outro time. Não repete até
+ * acabarem, e nunca repete na mesma vez; `null` quando não sobra nenhuma.
+ */
+export function drawGroupForbidden(
+  state: MatchState,
+  random: Random,
+): { state: MatchState; word: ForbiddenWord } | null {
+  const game = state.proibida;
+  const { team } = currentTurn(state.turns);
+  if (!game?.bank || team == null) return null;
+  const { turn } = game;
+  const inTurn = new Set(turn ? [turn.word.text, ...turn.results.map((r) => r.text)] : []);
+  const options = game.bank.filter((w) => w.team !== team && !inTurn.has(w.text));
+  if (options.length === 0) return null;
+  const fresh = options.filter((w) => !w.used);
+  const restarted = fresh.length === 0;
+  const pool = restarted ? options : fresh;
+  const { text, forbidden } = pool[Math.min(pool.length - 1, Math.floor(random() * pool.length))];
+  const bank = game.bank.map((w) => {
+    if (w.text === text) return { ...w, used: true };
+    return restarted && w.team !== team ? { ...w, used: inTurn.has(w.text) } : w;
+  });
+  return { state: { ...state, proibida: { ...game, bank } }, word: { text, forbidden } };
 }
 
 function withTurn(state: MatchState, turn: ForbiddenTurn | null): MatchState {

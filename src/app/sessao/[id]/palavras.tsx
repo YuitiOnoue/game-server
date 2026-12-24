@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
-import { GroupWordEntry } from '@/components/group-word-entry';
+import { GroupWordCollection } from '@/components/group-word-entry';
 import { KeepAwake } from '@/components/keep-awake';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -43,12 +43,6 @@ type Drawn = {
   visible: boolean;
 };
 
-type Collection = {
-  perPlayer: number;
-  participants: { id: number; name: string }[];
-  words: string[];
-};
-
 const remainingText = ({ total, remaining }: { total: number; remaining: number }) =>
   remaining === 0
     ? `Todas as ${total} palavras já saíram nesta sessão. O próximo sorteio recomeça a lista.`
@@ -83,7 +77,7 @@ export default function WordsScreen() {
   const [showForbidden, setShowForbidden] = useState(false);
   const [drawn, setDrawn] = useState<Drawn | null>(null);
   const [groupSize, setGroupSize] = useState(() => groupWordsPerPlayer(Number(grupo)));
-  const [collection, setCollection] = useState<Collection | null>(null);
+  const [collecting, setCollecting] = useState(false);
   const useGroup = groupSize !== undefined;
   const colors = usePlayerColors(sessionId);
   const participants = useDbQuery(
@@ -125,31 +119,25 @@ export default function WordsScreen() {
   const startCollection = () => {
     if (groupSize === undefined || !participants.length) return;
     setDrawn(null);
-    setCollection({ perPlayer: groupSize, participants, words: [] });
+    setCollecting(true);
   };
 
-  if (collection) {
-    const writer =
-      collection.participants[Math.floor(collection.words.length / collection.perPlayer)];
-    const save = (words: string[]) => {
-      const combined = [...collection.words, ...words];
-      if (combined.length === collection.participants.length * collection.perPlayer) {
-        replaceGroupWords(db, sessionId, combined);
-        setCollection(null);
-      } else {
-        setCollection({ ...collection, words: combined });
-      }
-    };
+  if (collecting && groupSize !== undefined) {
     return (
       <ThemedView style={styles.container}>
-        <GroupWordEntry
-          key={writer.id}
-          name={writer.name}
-          color={colors[writer.id]}
-          count={collection.perPlayer}
-          previous={collection.words}
-          onSave={save}
-          onCancel={() => setCollection(null)}
+        <GroupWordCollection
+          participants={participants}
+          colors={colors}
+          perPlayer={groupSize}
+          onDone={(words) => {
+            replaceGroupWords(
+              db,
+              sessionId,
+              words.map((word) => word.text),
+            );
+            setCollecting(false);
+          }}
+          onCancel={() => setCollecting(false)}
         />
       </ThemedView>
     );

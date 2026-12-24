@@ -8,6 +8,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { GameHeader, scoreTimeline } from '@/components/game-header';
+import { GroupWordCollection, type AuthoredWord } from '@/components/group-word-entry';
 import { KeepAwake } from '@/components/keep-awake';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
@@ -22,7 +23,8 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { TimerReadout } from '@/components/timer-readout';
 import { UndoDialog } from '@/components/undo-dialog';
-import { ACTION_ICONS } from '@/constants/icons';
+import { WordsSource } from '@/components/words-source';
+import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
 import {
@@ -101,7 +103,7 @@ export default function PalavraProibidaScreen() {
   );
 }
 
-/** PRO-01: times do último sorteio, categoria, tempo, rodadas e penalidade. */
+/** PRO-01: times do último sorteio, origem das palavras, tempo, rodadas e penalidade. */
 function Configurar({ sessionId }: { sessionId: number }) {
   const db = useDatabase();
   const theme = useTheme();
@@ -117,17 +119,20 @@ function Configurar({ sessionId }: { sessionId: number }) {
     () => lastForbiddenConfig(db, sessionId) ?? DEFAULT_FORBIDDEN_CONFIG,
   );
   const [erro, setErro] = useState<string>();
+  const [escrevendo, setEscrevendo] = useState(false);
 
   // Categoria apagada no meio do caminho volta para "Todas".
   const category = availableCategory(config.category, categories);
   const teams = (lastDraw?.teams ?? []).map((team) => team.map((p) => p.playerId));
   const teamsOk = canPlayForbidden(teams);
 
-  const comecar = () => {
+  const { groupWords } = config;
+  const comecar = (words?: AuthoredWord[]) => {
     const result = startForbidden(db, sessionId, {
       players: players.map((p) => p.id),
       teams,
       config: { ...config, category },
+      words,
     });
     if (result.ok) router.setParams({ matchId: String(result.matchId) });
     else setErro(START_ERRORS[result.error]);
@@ -137,6 +142,23 @@ function Configurar({ sessionId }: { sessionId: number }) {
       pathname: '/sessao/[id]/sortear',
       params: { id: String(sessionId), voltar: 'proibida' },
     });
+
+  // PRO-01.7: só quem está nos times escreve.
+  if (escrevendo && groupWords !== undefined) {
+    return (
+      <GroupWordCollection
+        withForbidden
+        participants={(lastDraw?.teams ?? []).flat().map((p) => ({ id: p.playerId, name: p.name }))}
+        colors={playerColors}
+        perPlayer={groupWords}
+        onDone={(words) => {
+          setEscrevendo(false);
+          comecar(words);
+        }}
+        onCancel={() => setEscrevendo(false)}
+      />
+    );
+  }
 
   return (
     <>
@@ -157,7 +179,16 @@ function Configurar({ sessionId }: { sessionId: number }) {
         />
 
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          {categories.length === 0 ? (
+          <WordsSource
+            groupWords={groupWords}
+            onChange={(value) => setConfig({ ...config, groupWords: value })}
+          />
+          {groupWords !== undefined ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Cada um escreve em segredo as palavras e as proibidas delas. Um time nunca recebe as
+              palavras que escreveu.
+            </ThemedText>
+          ) : categories.length === 0 ? (
             <Notice
               text={`${NO_WORDS} Restaure a lista inicial ou adicione palavras em Dicionário, no fim da aba Ferramentas.`}
             />
@@ -204,12 +235,21 @@ function Configurar({ sessionId }: { sessionId: number }) {
         )}
       </ScrollView>
       <ScreenFooter>
-        <PrimaryButton
-          label="Começar Palavra proibida"
-          icon={ACTION_ICONS.comecar}
-          disabled={!teamsOk || categories.length === 0}
-          onPress={comecar}
-        />
+        {groupWords !== undefined ? (
+          <PrimaryButton
+            label="Escrever palavras"
+            icon={UTILITY_ICONS.palavras}
+            disabled={!teamsOk}
+            onPress={() => setEscrevendo(true)}
+          />
+        ) : (
+          <PrimaryButton
+            label="Começar Palavra proibida"
+            icon={ACTION_ICONS.comecar}
+            disabled={!teamsOk || categories.length === 0}
+            onPress={() => comecar()}
+          />
+        )}
       </ScreenFooter>
     </>
   );

@@ -222,7 +222,7 @@ test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo a
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
-  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
   await expect(button(page, 'Encerrar')).toBeVisible();
   await page.goBack();

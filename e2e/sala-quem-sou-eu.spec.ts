@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { createSession, openHome, openMenuTab, visibleText } from './helpers';
@@ -11,19 +11,28 @@ const button = (page: Page, name: string) =>
 const row = (page: Page, label: string) =>
   page.getByLabel(label, { exact: true }).filter({ visible: true });
 
+type NewContext = (options: { baseURL?: string }) => Promise<BrowserContext>;
+
+const entrar = async (
+  newContext: NewContext,
+  baseURL: string | undefined,
+  code: string,
+  name: string,
+) => {
+  const guest = await (await newContext({ baseURL })).newPage();
+  await guest.goto(`/s/${code}`);
+  await button(guest, name).click();
+  await expect(guest.getByRole('heading', { name })).toBeVisible();
+  return guest;
+};
+
 test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', async ({
   page,
   newContext,
   baseURL,
 }) => {
   test.setTimeout(120_000);
-  const join = async (code: string, name: string) => {
-    const guest = await (await newContext({ baseURL })).newPage();
-    await guest.goto(`/s/${code}`);
-    await button(guest, name).click();
-    await expect(guest.getByRole('heading', { name })).toBeVisible();
-    return guest;
-  };
+  const join = (code: string, name: string) => entrar(newContext, baseURL, code, name);
 
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
@@ -37,17 +46,17 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await openMenuTab(page, 'Jogar');
   await button(page, 'Nova partida').click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
-  await page.getByRole('radio', { name: 'Os jogadores escrevem' }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
-  // QSE-07.3: Ana escreve no celular do host e Bia no próprio. Caio ainda está sem aparelho.
-  await expect(bia.getByText('está escrevendo um personagem.')).toBeVisible();
+  // QSE-07.3: Bia escreve no próprio aparelho antes de Ana, no do host. Caio está sem aparelho.
+  await bia.getByRole('textbox', { name: 'Personagem de Caio' }).fill('Saci');
+  await button(bia, 'Salvar personagem').click();
+  await expect(bia.getByText('Personagem enviado')).toBeVisible();
+  await expect(bia.getByLabel('Faltam: Ana, Caio')).toBeVisible();
   await swipe(page);
   await page.getByLabel('Personagem de Bia').fill('Shrek');
   await button(page, 'Salvar personagem').click();
-  await expect(visibleText(page, /^Bia pode escrever no próprio celular/)).toBeVisible();
-  await bia.getByRole('textbox', { name: 'Personagem de Caio' }).fill('Saci');
-  await button(bia, 'Salvar personagem').click();
   await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
   await swipe(page);
   await page.getByLabel('Personagem de Ana').fill('Batman');
@@ -111,7 +120,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(row(bia, 'Ana: personagem oculto')).toBeVisible();
 
   await button(page, 'Acertou').click();
-  await expect(row(bia, '1º Bia, Shrek')).toBeVisible();
+  await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 1 · /)).toBeVisible();
   // A lista aberta continua aberta quando a vez muda, e a caixa não aparece na própria vez.
   await expect(caio.getByText('Sua vez!')).toBeVisible();
   await expect(button(caio, 'Esconder outros jogadores')).toBeVisible();
@@ -120,7 +129,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
 
   // Recarregar mantém o jogo nos dois lados (RF-14.9).
   await bia.reload();
-  await expect(row(bia, '1º Bia, Shrek')).toBeVisible();
+  await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 1 · /)).toBeVisible();
   await page.reload();
   await expect(button(page, caixa)).toBeVisible();
   await expect(caio.getByText('Sua vez!')).toBeVisible();
@@ -137,4 +146,53 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
   await expect(button(page, 'Nova partida')).toBeVisible();
+});
+
+test('QSE-07.3: os convidados escrevem ao mesmo tempo, fora da ordem da roda', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
+  const bia = await entrar(newContext, baseURL, code, 'Bia');
+  const caio = await entrar(newContext, baseURL, code, 'Caio');
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, 'Nova partida').click();
+  await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
+  await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await button(page, 'Começar Quem sou eu?').click();
+
+  // Os dois têm o campo aberto; Caio, o último da roda, envia primeiro.
+  const campoDaBia = bia.getByRole('textbox', { name: 'Personagem de Caio' });
+  await campoDaBia.fill('Saci');
+  await caio.getByRole('textbox', { name: 'Personagem de Ana' }).fill('Batman');
+  await button(caio, 'Salvar personagem').click();
+  await expect(caio.getByLabel('Faltam: Ana, Bia')).toBeVisible();
+  await expect(campoDaBia).toHaveValue('Saci');
+
+  // O host escreve o dele e depois só acompanha, sem "Desfazer" nem "Passe o celular".
+  await swipe(page);
+  await page.getByLabel('Personagem de Bia').fill('Shrek');
+  await button(page, 'Salvar personagem').click();
+  await expect(visibleText(page, '2 de 3 já escreveram')).toBeVisible();
+  await expect(page.getByLabel('Faltam: Bia')).toBeVisible();
+  await expect(button(page, 'Desfazer')).toBeDisabled();
+  await expect(page.getByText('Batman')).toHaveCount(0);
+
+  // Bia caiu: o host pode escrever por aqui.
+  await bia.context().close();
+  await button(page, 'Escrever neste celular').click();
+  await expect(page.getByRole('heading', { name: 'Bia', exact: true })).toBeVisible();
+  await swipe(page);
+  await page.getByLabel('Personagem de Caio').fill('Elsa');
+  await button(page, 'Salvar personagem').click();
+  await expect(page.getByRole('heading', { name: 'Ana, não olhe!' })).toBeVisible();
 });
