@@ -127,6 +127,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-19 | Campainha online | [campainha.md](funcionalidades/campainha.md) | 8 | Implementado (em validação) |
 | IMP-01 a IMP-09 | Jogo Impostor | [impostor.md](jogos/impostor.md) | 3 | Concluído |
 | IMP-01.10 | Duração do jogo (Dinâmica) | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
+| IMP-01.13 | Impostor: Jogar de novo | [impostor.md](jogos/impostor.md) | 3 | Implementado (em validação) |
 | IMP-10 | Impostor no modo online | [impostor.md](jogos/impostor.md) | 8 | Concluído |
 | IMP-10.5 | Espera e saída do convidado | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |
 | IMP-10.6 | Rodada e timer no aparelho do convidado | [impostor.md](jogos/impostor.md) | 8 | Implementado (em validação) |

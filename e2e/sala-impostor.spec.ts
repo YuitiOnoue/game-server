@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
-import { OFFLINE, ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  ONLINE,
+  createSession,
+  openHome,
+  openMenuTab,
+  visibleText,
+  undoMove,
+} from './helpers';
 
 import { seeRole, seeSharedRole, swipe as dragSwipe } from './swipe';
 
@@ -370,7 +378,7 @@ test('impostor conectado arrisca a palavra no próprio aparelho durante a rodada
   await expect(carla.getByRole('heading', { name: 'Você perdeu' })).toBeVisible();
 
   // IMP-06.4: desfazer volta à espera, e o host pode responder por quem caiu.
-  await button(page, 'Desfazer última marcação').click();
+  await undoMove(page, 'Desfazer resposta do palpite');
   await expect(bruno.getByRole('textbox', { name: 'Palpite' })).toBeVisible();
   await bruno.context().close();
   await button(page, 'Responder neste celular').click();

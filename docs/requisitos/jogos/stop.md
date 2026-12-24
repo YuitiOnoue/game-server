@@ -37,7 +37,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 
 ### STP-04 — Fim, desfazer e saída de jogador
 - STP-04.1 Fechar a última rodada encerra a partida e mostra o vencedor (ou o empate) e a colocação final (RF-05.9). "Encerrar", ícone no topo, termina antes, pelo placar ou sem vencedor (RF-05.11).
-- STP-04.2 **"Desfazer"** volta a última rodada fechada para a conferência, inclusive depois do fim. Desfazer um "Encerrar" durante a escrita volta com a mesma letra e o tempo inteiro, parado. Sortear a letra seguinte apaga o desfazer. Durante o jogo, pede confirmação (RF-11.3).
+- STP-04.2 **"Desfazer"** volta a última rodada fechada para a conferência, inclusive depois do fim. Desfazer um "Encerrar" durante a escrita volta com a mesma letra e o tempo inteiro, parado. Sortear a letra seguinte apaga o desfazer. É um ícone no topo e pede confirmação (RF-11.3).
 - STP-04.3 O estado fica salvo a cada passo (RF-01.6). Entradas e saídas seguem o RF-01.7; quem chega durante a conferência não pontua naquela rodada, a não ser que o grupo marque.
 
 ## Fluxo de telas

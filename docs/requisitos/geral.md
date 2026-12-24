@@ -125,7 +125,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ Partida offline ou online com "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
    │  └─ Partida offline ou online com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta com confirmação de entrega no passa e repassa]
-   │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► [Placar do Impostor] ──► [Menu principal]
+   │      ──► [Rodada de dicas] ──► [Votação aberta ou fechada] ──► [Eliminação] ──► [Resultado] ──► "Jogar de novo" (a mesma configuração) ou [Placar do Impostor] ──► [Menu principal]
    │      Histórico de partidas (aba Sessão) com partida do Impostor: "Placar do Impostor" ──► [Placar do Impostor] (pontos, palavras restantes, "Nova rodada de palavras")
    │      (fluxo completo em jogos/impostor.md)
    │      Partida offline ou online com um preset do Impostor, como o "Local secreto" (RF-10.9, LOC-09) ──► a mesma configuração, já preenchida ──► "Começar <preset>" ──► [Distribuição secreta]

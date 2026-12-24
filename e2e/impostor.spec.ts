@@ -260,6 +260,14 @@ test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () =
     await button(page, 'Ver resultado').click();
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
     await expect(visibleText(page, 'O impostor escapou da votação')).toBeVisible();
+
+    // IMP-01.13: "Jogar de novo" abre a mesma configuração, a um toque de começar.
+    await button(page, 'Jogar de novo').click();
+    await expect(page.getByRole('radio', { name: 'Rodada única' })).toBeChecked();
+    await expect(page.getByRole('radio', { name: 'Ana' })).toBeChecked();
+    await expect(page.getByRole('checkbox', { name: 'Usar timer' })).not.toBeChecked();
+    await button(page, 'Começar Impostor').click();
+    await expectPassTo(page, 'Ana');
   });
 
   test('várias rodadas: ninguém eliminado, palpite conferido pelo app (IMP-04.5)', async ({
@@ -321,12 +329,17 @@ test.describe('Impostor: duração dinâmica (IMP-01.10)', () => {
 
     await vote(page, innocent);
     await expect(visibleText(page, 'Não era impostor')).toBeVisible();
+    // Na eliminação, o Desfazer também fica no topo.
+    await undoMove(page, 'Desfazer eliminação');
+    await expect(visibleText(page, 'Rodada 2')).toBeVisible();
+    await vote(page, innocent);
+    await expect(visibleText(page, 'Não era impostor')).toBeVisible();
     await button(page, 'Encerrar').click();
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
     await expect(visibleText(page, 'O grupo encerrou sem pegar o impostor')).toBeVisible();
 
     // IMP-06.4: desfazer volta para a pergunta.
-    await button(page, 'Desfazer última marcação').click();
+    await undoMove(page, 'Desfazer fim da partida');
     await expect(visibleText(page, 'Mais uma rodada?')).toBeVisible();
     await button(page, 'Mais uma rodada').click();
     await expect(visibleText(page, 'Rodada 3')).toBeVisible();
@@ -403,7 +416,7 @@ test.describe('Impostor: palavras dos jogadores, votação fechada, pontos e ret
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
 
     // IMP-06.4: desfazer a resposta e responder de novo.
-    await button(page, 'Desfazer última marcação').click();
+    await undoMove(page, 'Desfazer resposta do palpite');
     await expect(visibleText(page, 'Era impostor!')).toBeVisible();
     await button(page, 'Errou').click();
     await expect(visibleText(page, 'Os inocentes venceram!')).toBeVisible();
