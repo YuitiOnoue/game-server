@@ -86,6 +86,10 @@ export type EstadoSalaHost =
       avisoPassagem?: AvisoPassagem;
     };
 
+/** Nomes novos que os convidados podem criar, por aparelho e na sala toda (RF-14.13). */
+const MAX_NOMES_APARELHO = 5;
+const MAX_NOMES_SALA = 50;
+
 /** Tempo para o novo host gravar a sessão e assumir a sala (RF-14.15). */
 const MS_ASSUMIR = 45_000;
 
@@ -160,6 +164,8 @@ export class SalaHost {
   private prazoPassagem: ReturnType<typeof setTimeout> | null = null;
   private db: AppDatabase | null = null;
   private jogadores: JogadorLobby[] = [];
+  /** Quantos nomes cada aparelho já criou nesta sala. */
+  private nomesCriados = new Map<string, number>();
   private readonly timers = new SalaTimers();
   private pararDeOuvirVolta: (() => void) | null = null;
   /** Jogos ligados à sala, por tela que os ligou (ex.: 'partida', 'palavras'). */
@@ -235,6 +241,7 @@ export class SalaHost {
   ) {
     this.db = db;
     this.jogadores = jogadores;
+    this.nomesCriados.clear();
     this.timers.reiniciar();
     this.definir({ fase: 'aberta', sessionId, hostId, codigo, conexao: 'conectando', lobby });
     this.guardar();
@@ -284,6 +291,8 @@ export class SalaHost {
     if (this.prazoPassagem) clearTimeout(this.prazoPassagem);
     this.prazoPassagem = null;
     if (this.estado.fase !== 'aberta') return;
+    // Quem aceitou e falhou não pode assumir a sala depois.
+    if (this.estado.passagem?.fase === 'enviando') this.mandar({ t: 'cancelar-convite' });
     this.definir({ ...this.estado, passagem: undefined, avisoPassagem: aviso });
     this.mandarTelas(this.estado.lobby);
   }
@@ -294,31 +303,40 @@ export class SalaHost {
     else if (resposta === 'falhou') {
       this.passado = null;
       this.cancelarPassagem('falhou');
-    } else if (this.estado.passagem.fase === 'convite') this.enviarSessao(aparelho);
+    } else if (this.estado.passagem.fase === 'convite') this.pedirChaveProvisoria();
+  }
+
+  /** O novo host assume com uma chave provisória: a deste aparelho nunca sai daqui. */
+  private pedirChaveProvisoria(): void {
+    if (this.estado.fase !== 'aberta' || !this.estado.passagem || !this.db) return;
+    if (hasRunningGame(this.db, this.estado.sessionId)) return this.cancelarPassagem('partida');
+    this.definir({ ...this.estado, passagem: { ...this.estado.passagem, fase: 'enviando' } });
+    this.prazoPassagem = setTimeout(() => this.cancelarPassagem('falhou'), MS_ASSUMIR);
+    this.mandar({ t: 'convite-host' });
   }
 
   /**
-   * Manda a sessão e a chave da sala. Este aparelho continua sendo o host até o outro assumir:
-   * se algo falhar no caminho, a sala e a sessão seguem aqui.
+   * Manda a sessão e a chave provisória da sala. Este aparelho continua sendo o host até o outro
+   * assumir: se algo falhar no caminho, a sala e a sessão seguem aqui.
    */
-  private enviarSessao(aparelho: string): void {
-    if (this.estado.fase !== 'aberta' || !this.estado.passagem || !this.db) return;
+  private enviarSessao(chave: string): void {
+    if (this.estado.fase !== 'aberta' || !this.db) return;
     const { sessionId, codigo, hostId, lobby, passagem } = this.estado;
+    if (passagem?.fase !== 'enviando') return;
+    const { aparelho } = passagem;
     if (hasRunningGame(this.db, sessionId)) return this.cancelarPassagem('partida');
     const ligacoes = { ...lobby.ligacoes };
     delete ligacoes[aparelho];
     let partes: ReturnType<typeof dividir>;
     try {
       const sessao = exportSession(this.db, sessionId);
-      partes = dividir({ chave: this.chave, hostId: passagem.jogador, ligacoes, sessao });
+      partes = dividir({ chave, hostId: passagem.jogador, ligacoes, sessao });
     } catch {
       return this.cancelarPassagem('falhou');
     }
     if (!partes) return this.cancelarPassagem('grande');
     const nomeDe = (id: number) => this.jogadores.find((j) => j.id === id)?.name ?? '';
     this.passado = { codigo, novoHost: nomeDe(passagem.jogador), nome: nomeDe(hostId) };
-    this.definir({ ...this.estado, passagem: { ...passagem, fase: 'enviando' } });
-    this.prazoPassagem = setTimeout(() => this.cancelarPassagem('falhou'), MS_ASSUMIR);
     for (const parteSessao of partes) this.mandar({ t: 'para', aparelho, dados: { parteSessao } });
   }
 
@@ -484,6 +502,8 @@ export class SalaHost {
         }
         this.mudarLobby(saiu(lobby, mensagem.aparelho));
         return;
+      case 'convite-host':
+        return this.enviarSessao(mensagem.chave);
       case 'eco':
         this.entregar(this.estado.hostId, mensagem.dados);
         return;
@@ -511,6 +531,7 @@ export class SalaHost {
           if (!this.db) return;
           let novo: JogadorLobby;
           try {
+            this.conferirNomesCriados(aparelho);
             novo = addOnlineGuest(this.db, this.estado.sessionId, acao.nome);
           } catch (e) {
             this.mandar({
@@ -520,6 +541,7 @@ export class SalaHost {
             });
             return;
           }
+          this.nomesCriados.set(aparelho, (this.nomesCriados.get(aparelho) ?? 0) + 1);
           this.jogadores = [...this.jogadores, novo];
           this.mudarLobby(vincular(lobby, aparelho, novo.id, this.convidados()));
           return;
@@ -531,6 +553,17 @@ export class SalaHost {
         return;
       }
     }
+  }
+
+  /** RF-14.13: um aparelho em laço não enche a sessão de jogadores. */
+  private conferirNomesCriados(aparelho: string): void {
+    const daSala = [...this.nomesCriados.values()].reduce((soma, n) => soma + n, 0);
+    if ((this.nomesCriados.get(aparelho) ?? 0) < MAX_NOMES_APARELHO && daSala < MAX_NOMES_SALA) {
+      return;
+    }
+    throw new PlayerValidationError(
+      'Muitos nomes novos nesta sala. Escolha um da lista ou peça ao host para cadastrar.',
+    );
   }
 
   /**

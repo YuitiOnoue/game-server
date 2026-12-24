@@ -8,12 +8,15 @@
 import { DurableObject } from 'cloudflare:workers';
 
 import {
+  BYTES_CHAVE,
   FECHAMENTO,
   MAX_CONVIDADOS,
+  MAX_NOVAS,
   MINUTOS_SEM_HOST,
   PING,
   PONG,
   bytesUtf8,
+  chaveDeBytes,
   hex,
   idPublicoDeHash,
   lerMensagemParaSala,
@@ -22,25 +25,27 @@ import {
   type MensagemDaSala,
   type Papel,
 } from '../src/domain/online/protocolo';
+import { RitmoConvidados } from '../src/domain/online/ritmo';
 
 /** O que fica anexado a cada conexão. */
-type Anexo = { papel: Papel; aparelho?: string };
+type Anexo = { papel: Papel; aparelho?: string; desde?: number };
 
-type Registro = { hashChaveHost: string };
+/** `hashConvite`: chave provisória de uma passagem de host em andamento (RF-14.15). */
+type Registro = { hashChaveHost: string; hashConvite?: string };
 
 const CHAVE_REGISTRO = 'sala';
 const PREFIXO_SAIDA = 'saida:';
 /** WebSocket.readyState de uma conexão aberta. */
 const ABERTA = 1;
 const MS_SEM_HOST = MINUTOS_SEM_HOST * 60 * 1000;
-/** Convidados + host + folga para quem está entrando ou trocando de conexão. */
-const MAX_CONEXOES = MAX_CONVIDADOS + 8;
 
 async function sha256(texto: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)));
 }
 
 export class Sala extends DurableObject {
+  private readonly ritmo = new RitmoConvidados();
+
   constructor(ctx: DurableObjectState, env: Cloudflare.Env) {
     super(ctx, env);
     // Responde o "está vivo?" sem acordar a sala nem contar como pedido.
@@ -53,14 +58,23 @@ export class Sala extends DurableObject {
     if (request.headers.get('Upgrade') !== 'websocket') {
       return new Response('Esperava WebSocket', { status: 426 });
     }
-    // Conexões que ainda não se apresentaram também contam: evita encher a sala de sockets.
-    if (this.ctx.getWebSockets().length >= MAX_CONEXOES) {
-      return new Response('Sala cheia', { status: 503 });
-    }
+    this.abrirVaga();
     const [cliente, servidor] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(servidor);
-    servidor.serializeAttachment({ papel: 'novo' } satisfies Anexo);
+    servidor.serializeAttachment({ papel: 'novo', desde: Date.now() } satisfies Anexo);
     return new Response(null, { status: 101, webSocket: cliente });
+  }
+
+  /**
+   * RF-14.13: quem conecta e não se apresenta não tranca a sala. Com muitas conexões assim, a mais
+   * antiga sai, e o host e os convidados sempre conseguem entrar.
+   */
+  private abrirVaga(): void {
+    const desde = (c: WebSocket) => (c.deserializeAttachment() as Anexo).desde ?? 0;
+    const novas = this.conexoes('novo').sort((a, b) => desde(a) - desde(b));
+    for (const c of novas.slice(0, Math.max(0, novas.length - MAX_NOVAS + 1))) {
+      this.fechar(c, FECHAMENTO.semApresentacao);
+    }
   }
 
   /** Abre a sala com o hash da chave do host. 409 se o código já está em uso. */
@@ -82,23 +96,34 @@ export class Sala extends DurableObject {
     if (typeof mensagem !== 'string' || bytesUtf8(mensagem) > maxBytes(anexo.papel)) {
       return this.expulsar(ws);
     }
+    if (anexo.aparelho && !this.ritmo.permite(anexo.aparelho, Date.now())) {
+      return this.expulsar(ws, FECHAMENTO.excesso);
+    }
     const m = lerMensagemParaSala(mensagem, anexo.papel);
     if (!m) return this.expulsar(ws);
 
     switch (m.t) {
       case 'ola-host': {
+        // Resumos antes de ler o registro: nada pode trocar a chave entre a leitura e a gravação.
+        const hashNova = m.nova === undefined ? null : hex(await sha256(m.nova));
+        const hashChave = hex(await sha256(m.chave));
         const registro = await this.ctx.storage.get<Registro>(CHAVE_REGISTRO);
         if (!registro) return this.fechar(ws, FECHAMENTO.naoExiste);
-        const hashNova = m.nova === undefined ? null : hex(await sha256(m.nova));
         // RF-14.15: se a resposta se perdeu, o novo host repete o pedido com a chave já trocada.
+        // A chave provisória só vale para assumir a sala, trocando a chave.
+        const assume = hashNova !== null && hashChave === registro.hashConvite;
         if (
           hashNova !== registro.hashChaveHost &&
-          hex(await sha256(m.chave)) !== registro.hashChaveHost
+          hashChave !== registro.hashChaveHost &&
+          !assume
         ) {
           return this.fechar(ws, FECHAMENTO.chaveInvalida);
         }
-        if (hashNova !== null) {
-          await this.ctx.storage.put<Registro>(CHAVE_REGISTRO, { hashChaveHost: hashNova });
+        // Com o host de volta ou trocado, uma chave provisória pendente deixa de valer.
+        if (hashNova !== null || registro.hashConvite) {
+          await this.ctx.storage.put<Registro>(CHAVE_REGISTRO, {
+            hashChaveHost: hashNova ?? registro.hashChaveHost,
+          });
         }
         await this.ctx.storage.deleteAlarm();
         const saidas = await this.ctx.storage.list<boolean>({ prefix: PREFIXO_SAIDA });
@@ -146,6 +171,22 @@ export class Sala extends DurableObject {
       case 'eco':
         this.enviar(ws, { t: 'eco', dados: m.dados });
         return;
+      case 'convite-host':
+      case 'cancelar-convite': {
+        const chave = chaveDeBytes(crypto.getRandomValues(new Uint8Array(BYTES_CHAVE)));
+        const hashConvite = hex(await sha256(chave));
+        const registro = await this.ctx.storage.get<Registro>(CHAVE_REGISTRO);
+        // Entre o pedido e a leitura, outro aparelho pode ter assumido a sala.
+        if (!registro || (ws.deserializeAttachment() as Anexo).papel !== 'host') return;
+        const { hashChaveHost } = registro;
+        if (m.t === 'cancelar-convite') {
+          await this.ctx.storage.put<Registro>(CHAVE_REGISTRO, { hashChaveHost });
+          return;
+        }
+        await this.ctx.storage.put<Registro>(CHAVE_REGISTRO, { hashChaveHost, hashConvite });
+        this.enviar(ws, { t: 'convite-host', chave });
+        return;
+      }
       case 'fechar':
         return this.encerrar();
       case 'sair': {
@@ -200,10 +241,13 @@ export class Sala extends DurableObject {
     }
   }
 
-  /** Mensagem inválida: avisa como uma queda e fecha a conexão. */
-  private async expulsar(ws: WebSocket): Promise<void> {
+  /** Mensagem inválida ou em excesso: avisa como uma queda e fecha a conexão. */
+  private async expulsar(
+    ws: WebSocket,
+    codigo: CodigoFechamento = FECHAMENTO.mensagemInvalida,
+  ): Promise<void> {
     await this.saiu(ws);
-    this.fechar(ws, FECHAMENTO.mensagemInvalida);
+    this.fechar(ws, codigo);
   }
 
   /** Fecha a sala: avisa todos, desconecta e apaga o registro (RF-14.10, RF-14.11). */

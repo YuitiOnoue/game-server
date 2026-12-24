@@ -2,7 +2,7 @@
 import { AppState } from 'react-native';
 
 import { FECHAMENTO, PING, PONG } from '../domain/online/protocolo';
-import { PlayerValidationError, renamePlayer } from '../db/sessions-repository';
+import { addOnlineGuest, PlayerValidationError, renamePlayer } from '../db/sessions-repository';
 import { hasRunningGame } from '../db/session-transfer';
 import type { AppDatabase } from '../db/types';
 import { registroHost } from './registro-host';
@@ -15,6 +15,7 @@ jest.mock('react-native', () => ({
 jest.mock('../db/sessions-repository', () => ({
   sessionByIdQuery: () => ({ get: () => ({ status: 'open' }) }),
   renamePlayer: jest.fn(),
+  addOnlineGuest: jest.fn(),
   PlayerValidationError: class extends Error {
     code?: string;
     constructor(...args: string[]) {
@@ -132,6 +133,7 @@ describe('reconexão do host (RF-14.9)', () => {
   describe('passar o host (RF-14.15)', () => {
     const ANA = '0123456789ab';
     const BIA = 'ba9876543210';
+    const PROVISORIA = 'd'.repeat(32);
     const db = {} as AppDatabase;
     const jogadores = [
       { id: 1, name: 'Caio' },
@@ -154,12 +156,13 @@ describe('reconexão do host (RF-14.9)', () => {
         receber({ t: 'entrou', aparelho });
         de(aparelho, { acao: 'sou', jogador });
       }
+      const enviadas = () =>
+        socket.send.mock.calls.map(([texto]) => (texto === PING ? {} : JSON.parse(texto)));
       const paraAna = () =>
-        socket.send.mock.calls
-          .map(([texto]) => (texto === PING ? {} : JSON.parse(texto)))
+        enviadas()
           .filter((m) => m.t === 'para' && m.aparelho === ANA)
           .map((m) => m.dados);
-      return { sala, socket, receber, de, paraAna };
+      return { sala, socket, receber, de, paraAna, enviadas };
     }
 
     it('o convidado troca só o próprio nome, e só entre as partidas (RF-14.4)', async () => {
@@ -197,6 +200,34 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(renomear).toHaveBeenCalledTimes(3);
     });
 
+    it('um aparelho em laço não enche a sessão de jogadores (RF-14.13)', async () => {
+      const { de, receber, enviadas } = await abrir();
+      const criar = jest.mocked(addOnlineGuest);
+      criar.mockClear();
+      let id = 10;
+      criar.mockImplementation((_db, _sessao, name) => ({ id: ++id, name, cor: 0 }));
+      const laco = (aparelho: string, vezes: number) => {
+        receber({ t: 'entrou', aparelho });
+        for (let i = 0; i < vezes; i++) {
+          de(aparelho, { acao: 'entrar', nome: `${aparelho}-${i}` });
+          de(aparelho, { acao: 'nao-sou' });
+        }
+      };
+      laco('cccccccccccc', 8);
+      expect(criar).toHaveBeenCalledTimes(5);
+      de('cccccccccccc', { acao: 'entrar', nome: 'Outro' });
+      expect(enviadas().at(-1).dados).toMatchObject({
+        tela: 'nome',
+        erro: expect.stringContaining('Muitos nomes novos'),
+      });
+      // Trocar de aparelho também tem limite, e escolher da lista continua valendo.
+      for (let i = 0; i < 15; i++) laco(i.toString(16).padStart(12, '0'), 5);
+      expect(criar).toHaveBeenCalledTimes(50);
+      de('cccccccccccc', { acao: 'sou', jogador: 11 });
+      const doAparelho = enviadas().filter((m) => m.aparelho === 'cccccccccccc');
+      expect(doAparelho.at(-1).dados).toMatchObject({ tela: 'espera' });
+    });
+
     it('Funções secretas cedem o aparelho a outro jogo e voltam depois dele (RF-07.8)', async () => {
       const { sala, paraAna } = await abrir();
       const funcoes = {
@@ -216,7 +247,7 @@ describe('reconexão do host (RF-14.9)', () => {
     });
 
     it('convida, manda a sessão só depois do aceite e vira convidado quando o outro assume', async () => {
-      const { sala, socket, de, receber, paraAna } = await abrir();
+      const { sala, socket, de, receber, paraAna, enviadas } = await abrir();
       sala.convidarParaHost(ANA);
       expect(paraAna().at(-1)).toMatchObject({ tela: 'passar-host', nome: 'Ana' });
       expect(JSON.stringify(paraAna())).not.toContain('a'.repeat(32));
@@ -227,8 +258,11 @@ describe('reconexão do host (RF-14.9)', () => {
 
       de(ANA, { acao: 'host', resposta: 'aceitar' });
       expect(sala.getSnapshot()).toMatchObject({ passagem: { fase: 'enviando' } });
+      expect(enviadas().at(-1)).toEqual({ t: 'convite-host' });
+      receber({ t: 'convite-host', chave: PROVISORIA });
+      expect(JSON.stringify(enviadas().slice(1))).not.toContain('a'.repeat(32));
       expect(JSON.parse(paraAna().at(-1).parteSessao.texto)).toEqual({
-        chave: 'a'.repeat(32),
+        chave: PROVISORIA,
         hostId: 2,
         ligacoes: { [BIA]: 3 },
         sessao: { banco: 1, tabelas: {} },
@@ -242,9 +276,10 @@ describe('reconexão do host (RF-14.9)', () => {
     });
 
     it('reconhece a passagem mesmo se a rede caiu enquanto o outro assumia', async () => {
-      const { sala, socket, de } = await abrir();
+      const { sala, socket, de, receber } = await abrir();
       sala.convidarParaHost(ANA);
       de(ANA, { acao: 'host', resposta: 'aceitar' });
+      receber({ t: 'convite-host', chave: PROVISORIA });
       socket.onclose?.({ code: 1006 });
       jest.advanceTimersByTime(1000);
       Socket.made.at(-1)!.onclose?.({ code: FECHAMENTO.chaveInvalida });
@@ -252,7 +287,8 @@ describe('reconexão do host (RF-14.9)', () => {
     });
 
     it('continua host se o convidado recusa, cai, falha ou não responde', async () => {
-      const { sala, de, receber, paraAna } = await abrir();
+      const { sala, de, receber, paraAna, enviadas } = await abrir();
+      const cancelados = () => enviadas().filter((m) => m.t === 'cancelar-convite').length;
       const aviso = (avisoPassagem: string) => {
         expect(sala.getSnapshot()).toMatchObject({ fase: 'aberta', avisoPassagem });
         expect(sala.getSnapshot()).not.toHaveProperty('passagem.fase');
@@ -261,10 +297,12 @@ describe('reconexão do host (RF-14.9)', () => {
       const aceitar = () => {
         sala.convidarParaHost(ANA);
         de(ANA, { acao: 'host', resposta: 'aceitar' });
+        receber({ t: 'convite-host', chave: PROVISORIA });
       };
       sala.convidarParaHost(ANA);
       de(ANA, { acao: 'host', resposta: 'recusar' });
       aviso('recusou');
+      expect(cancelados()).toBe(0);
       aceitar();
       de(ANA, { acao: 'host', resposta: 'falhou' });
       aviso('falhou');
@@ -274,6 +312,12 @@ describe('reconexão do host (RF-14.9)', () => {
       aceitar();
       receber({ t: 'entrou', aparelho: ANA });
       aviso('falhou');
+      // A chave provisória deixa de valer a cada tentativa que falha.
+      expect(cancelados()).toBe(3);
+      const partes = () => paraAna().filter((dados) => dados.parteSessao).length;
+      const antes = partes();
+      receber({ t: 'convite-host', chave: PROVISORIA });
+      expect(partes()).toBe(antes);
       sala.convidarParaHost(ANA);
       receber({ t: 'saiu', aparelho: ANA });
       expect(sala.getSnapshot()).toMatchObject({ avisoPassagem: 'caiu' });
