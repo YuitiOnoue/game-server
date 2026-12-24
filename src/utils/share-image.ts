@@ -1,5 +1,5 @@
 import * as Sharing from 'expo-sharing';
-import type { HostInstance } from 'react-native';
+import { PixelRatio, Platform, type HostInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 /** Imagem pronta, só neste aparelho até a pessoa compartilhar. */
@@ -15,12 +15,14 @@ export async function createImage(
   { fileName, width, height, scale }: ImageOptions,
 ): Promise<ReadyImage> {
   if (!(await Sharing.isAvailableAsync())) throw new Error('compartilhamento indisponível');
-  // No Android, o view-shot recebe a medida final em pixels, e só em números inteiros.
+  // O view-shot recebe a medida final em pixels no Android. No iOS ela é em pontos, e ele multiplica
+  // pela escala da tela.
+  const points = Platform.OS === 'ios' ? PixelRatio.get() : 1;
   const uri = await captureRef(view, {
     fileName,
     format: 'png',
-    width: Math.round(width * scale),
-    height: Math.round(height * scale),
+    width: Math.round(width * scale) / points,
+    height: Math.round(height * scale) / points,
   });
   return {
     canShare: true,

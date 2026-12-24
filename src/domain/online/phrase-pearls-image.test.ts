@@ -1,4 +1,10 @@
-import type { PearlsView, PearlView } from './adivinhe-a-frase';
+import {
+  fitPearlsView,
+  MAX_PEARLS_BYTES,
+  readPearlsView,
+  type PearlsView,
+  type PearlView,
+} from './adivinhe-a-frase';
 import { imagePearls, pearlsText } from './phrase-pearls-image';
 
 const pearl = (text: string, votes: number, guessed = true): PearlView => ({
@@ -32,6 +38,20 @@ describe('imagem das pérolas (FRA-05.4)', () => {
     ]);
     expect(image.total).toBe(9);
     expect(pearls[0].text).toBe('Frase 0');
+  });
+
+  it('sai igual no convidado quando a partida longa não cabe na mensagem da sala', () => {
+    const votes = [3, 1, 2, ...Array.from({ length: 77 }, () => 1), 2];
+    const long = view(votes.map((count, i) => pearl(`${i} ${'😀'.repeat(75)}`, count)));
+    const sent = JSON.stringify(fitPearlsView(long));
+    expect(Buffer.byteLength(sent)).toBeLessThanOrEqual(MAX_PEARLS_BYTES);
+
+    const guest = readPearlsView(JSON.parse(sent))!;
+    expect(guest.omitted).toBeGreaterThan(5);
+    expect(guest.pearls.at(-1)).toEqual(long.pearls.at(-1));
+    expect(imagePearls(guest)).toEqual(imagePearls(long));
+    expect(readPearlsView({ ...guest, topOmitted: [{}] })).toBeNull();
+    expect(readPearlsView({ ...guest, topOmitted: undefined })).not.toBeNull();
   });
 
   it('escreve o texto que vai no lugar da imagem', () => {

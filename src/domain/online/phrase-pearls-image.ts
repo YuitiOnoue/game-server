@@ -3,10 +3,7 @@
  * no lugar quando o aparelho não consegue criar a imagem. TypeScript puro, sem React Native.
  */
 import { formatSeconds } from '../timer';
-import type { PearlsView, PearlView } from './adivinhe-a-frase';
-
-/** Máximo de frases na imagem. Com frases longas, a moldura mostra menos (`ResultImage`). */
-export const MAX_IMAGE_PEARLS = 5;
+import { topPearls, type PearlsView, type PearlView } from './adivinhe-a-frase';
 
 export const pearlTime = (elapsedMs: number) => formatSeconds(Math.floor(elapsedMs / 1000));
 
@@ -19,13 +16,13 @@ export const outcomeText = ({ guessed, elapsedMs }: PearlView) =>
 export const morePearlsText = (count: number) =>
   count === 1 ? 'e mais 1 frase' : `e mais ${count} frases`;
 
-/** As mais votadas primeiro; no empate, a ordem da partida. `total` conta as que ficaram de fora. */
-export function imagePearls({ pearls, omitted }: PearlsView): {
+/** As frases da imagem. `total` conta também as que ficaram de fora. */
+export function imagePearls({ pearls, omitted, topOmitted = [] }: PearlsView): {
   pearls: PearlView[];
   total: number;
 } {
   return {
-    pearls: [...pearls].sort((a, b) => b.votes - a.votes).slice(0, MAX_IMAGE_PEARLS),
+    pearls: topPearls([...topOmitted, ...pearls]),
     total: pearls.length + omitted,
   };
 }
