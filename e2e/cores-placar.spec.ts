@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { addPlayers, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test('repete a cor do jogador na sessão, no sorteio e na partida após reordenar (RF-01.15)', async ({
   page,
@@ -8,12 +8,7 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   await page.setViewportSize({ width: 360, height: 720 });
   await openHome(page);
   await visibleText(page, 'Nova sessão').click();
-  const input = page.getByLabel('Nome do novo jogador');
-  for (const name of ['Ana', 'Bruno', 'Carla', 'Duda']) {
-    await input.fill(name);
-    await input.press('Enter');
-    await expect(input).toHaveValue('');
-  }
+  await addPlayers(page, ['Ana', 'Bruno', 'Carla', 'Duda']);
 
   const blue = 'rgb(37, 125, 224)';
   const orange = 'rgb(244, 114, 48)';
@@ -48,6 +43,9 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   const drawRow = page.getByRole('radio', { name: 'Ana no sorteio' }).locator('..');
   await expect(drawRow.getByTestId('player-color-mark')).toHaveCSS('background-color', blue);
   await page.getByRole('button', { name: 'Sortear', exact: true }).click();
+  // Até o resultado abrir, a tela do sorteio ainda mostra a Ana mais de uma vez.
+  await expect(page.getByRole('button', { name: 'Voltar ao menu', exact: true })).toBeVisible();
+  await expect(drawRow).toBeHidden();
   await expect(anaColor()).toHaveCSS('background-color', blue);
 
   await page.getByRole('button', { name: 'Voltar ao menu', exact: true }).click();

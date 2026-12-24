@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { addPlayers, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.describe('Menu da sessão em abas (RF-01.13)', () => {
   test('separa Jogar, Ferramentas e Sessão, sem histórico de jogadas no menu', async ({ page }) => {
@@ -125,12 +125,7 @@ test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam 
   // Com jogadores suficientes, o jogo fica liberado.
   await openMenuTab(page, 'Sessão');
   await button('Jogadores').click();
-  const input = page.getByLabel('Nome do novo jogador');
-  for (const name of ['Carla', 'Davi']) {
-    await input.fill(name);
-    await input.press('Enter');
-    await expect(input).toHaveValue('');
-  }
+  await addPlayers(page, ['Carla', 'Davi']);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await expect(button('Palavra proibida')).toBeEnabled();
