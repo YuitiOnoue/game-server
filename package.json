@@ -50,6 +50,7 @@
     "jest-expo": "~58.0.17",
     "patch-package": "^8.0.1",
     "prettier": "^3.10.2",
+    "subset-font": "^2.10.0",
     "typescript": "~6.0.3",
     "wrangler": "4.171.1"
   },

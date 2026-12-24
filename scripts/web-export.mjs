@@ -1,6 +1,7 @@
 /**
  * Gera a versão web publicada (RF-15.1) em `dist/`, pronta para instalar e abrir sem internet:
- * 1. `expo export` como aplicativo de página única (WEB_EXPORT=1, ver app.config.js);
+ * 1. a fonte de ícones só com os usados no app, e o `expo export` como aplicativo de página única
+ *    (WEB_EXPORT=1, ver app.config.js e metro.config.js);
  * 2. no index.html, o idioma e os links do manifesto e do ícone do iPhone (RF-15.4);
  * 3. `dist/sw.js` a partir de `scripts/web/sw.js`, com a lista de arquivos do export e uma
  *    versão tirada do conteúdo deles: cada build diferente vira uma versão nova (RF-15.5, RF-15.8).
@@ -10,6 +11,8 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
+
+import { writeUsedIcons } from './lib/icons.mjs';
 
 const DIST = 'dist';
 // Fora do cache: cabeçalhos da Cloudflare, metadados do Expo e o próprio service worker.
@@ -23,6 +26,8 @@ const HEAD = [
   '<meta name="mobile-web-app-capable" content="yes"/>',
   '<meta name="apple-mobile-web-app-title" content="Auxiliar de Jogos"/>',
 ].join('');
+
+await writeUsedIcons();
 
 const result = spawnSync('npx', ['expo', 'export', '--platform', 'web'], {
   stdio: 'inherit',
