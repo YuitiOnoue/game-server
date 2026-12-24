@@ -64,6 +64,7 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   baseURL,
 }) => {
   test.setTimeout(130_000);
+  await page.clock.install();
   await openHome(page);
   await createSession(page, 'Top', ['Ana', 'Bruno', 'Carla']);
   // RF-10.14: sem sala aberta, a Partida online mostra os jogos e leva à sala.
@@ -144,7 +145,8 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await order(page, [5, 4, 3, 2, 1], 'Enviar palpite');
   await order(bruno, [5, 4, 3, 2, 1], 'Enviar ordem');
   await expect(bruno.getByText('Ordem enviada.', { exact: false })).toBeVisible();
-  await expect(button(page, 'Próxima vez')).toBeVisible({ timeout: 40_000 });
+  await page.clock.fastForward(28_000);
+  await expect(button(page, 'Próxima vez')).toBeVisible();
   await points(bruno, 'Bruno', '5 pontos');
   await points(bruno, 'Carla', '0 pontos');
 

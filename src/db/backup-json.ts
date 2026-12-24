@@ -448,6 +448,9 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
     ),
   },
   qse_games: { state: qseState, previous: qseState },
+  qse_results: {
+    placement: array(shape({ playerId: int, name: str, character: str, position: nullable(int) })),
+  },
   phrase_games: {
     state: shape({
       players: phrasePlayers,

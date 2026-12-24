@@ -44,11 +44,12 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 - QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (faixa verde "<nome> perdeu! Era <personagem>."), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
 - QSE-05.2 **"Jogar de novo"** volta para a escolha dos personagens e mantém a opção do QSE-01.5; **"Voltar ao menu"** encerra e volta ao menu da sessão.
 - QSE-05.3 Com **"3 acertarem"**, depois do terceiro acerto a rodada em andamento vai até o fim, com o aviso **"Última rodada"**, e então o jogo acaba. Quem acertar até lá entra na colocação e pode chegar ao pódio pelo tempo. Quem não acertou aparece no fim, com o personagem e "Não acertou", sem posição e sem a faixa de quem perdeu.
+- QSE-05.4 **O resultado fica guardado** assim que o jogo acaba, mesmo sem tocar em "Voltar ao menu": entra no histórico (RF-09.6), no resumo da sessão (RF-01.8), nas estatísticas do perfil (RF-18.6) e no ranking (RF-02.3), com o nome "Quem sou eu?". **Vence o 1º lugar.** No ranking, a nota de pontos é igual à de posição, porque o jogo não tem pontos, e quem não acertou divide a posição logo depois do último que acertou. "Desfazer" a última jogada tira o resultado.
 
 ### QSE-06 — Salvar, desfazer e encerrar
 - QSE-06.1 O jogo em andamento fica salvo na sessão e volta igual ao reabrir o app (RF-01.6), inclusive na escrita e na distribuição. Os jogadores e os nomes ficam como estavam ao começar.
 - QSE-06.2 **"Desfazer"** volta a última jogada (personagem escrito, próximo da distribuição, passar a vez, acertou), um nível só, como no RF-11.2, e pede confirmação (RF-11.3). Desfeita a jogada, a rodada e os tempos voltam a ser os daquele momento. Enquanto os aparelhos escrevem ao mesmo tempo (QSE-07.3), fica desabilitado.
-- QSE-06.3 **"Encerrar"**, ícone no topo, pede confirmação e tira o jogo da sessão, sem colocação.
+- QSE-06.3 **"Encerrar"**, ícone no topo, pede confirmação e tira o jogo da sessão, sem colocação e sem ir para o histórico.
 
 ### QSE-07 — Modo online
 Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo, conduzido no celular do host.
@@ -75,13 +76,13 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
    ├─ sala online: "Aperte e segure para exibir o personagem" / "Exibir outros jogadores"
    ├─ "Acertou" / "Errou" / "Não, passar a vez"
    ├─ "Desfazer" e "Encerrar" (ícones no topo, com confirmação)
-   └─ sobra um, ou acaba a rodada com 3 acertos ──► colocação final ──► "Jogar de novo" / "Voltar ao menu"
+   └─ sobra um, ou acaba a rodada com 3 acertos ──► colocação final (vai para o histórico) ──► "Jogar de novo" / "Voltar ao menu"
 ```
 
 ## Regras confirmadas
 
 - 2026-12-17 (Yuiti). O jogo segue a proposta da issue #115 e fica numa tela própria.
-- 2026-12-23 (Yuiti). O jogo começa pela Nova partida, como a Fodinha (issue #254). Preset próprio, histórico e ranking ficam fora desta etapa.
+- 2026-12-23 (Yuiti). O jogo começa pela Nova partida, como a Fodinha (issue #254). O preset próprio fica fora desta etapa.
 - 2026-12-23 (Yuiti). No modo online, o personagem dos outros fica oculto e aparece ao segurar (QSE-07.6).
 - 2026-12-23 (Yuiti). Na distribuição, segurar mostra o personagem e deslizar passa para o próximo, como na ferramenta Palavras (QSE-03).
 - 2026-12-24 (Yuiti). Tela da vez com o próximo, a caixa do personagem de quem está na vez, só enquanto a pessoa segura, e os outros jogadores recolhidos na sala online (QSE-04.8, QSE-07.7 a QSE-07.9; issues #306, #308 e #309).
@@ -90,9 +91,11 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-24 (Yuiti). O jogo pode terminar com 3 acertos, e a rodada do terceiro vai até o fim (QSE-05.3).
 - 2026-12-24 (Yuiti). Quem escreve vê os personagens já escolhidos para os outros, sempre à vista, com o próprio escondido e a opção ligada por padrão (QSE-02.3).
 
+Decisão da implementação (2026-12-24), a validar com o Yuiti:
+- O 1º lugar conta como vitória no histórico, no resumo, nas estatísticas e no ranking, e a posição faz as vezes dos pontos (QSE-05.4).
+
 ## Itens em aberto
 
-1. Levar o resultado para o histórico de partidas (RF-09) e para o ranking.
-2. Preset próprio do jogo, como o Impostor e a Fodinha.
-3. Confirmar com o Yuiti o timer só no celular do host (QSE-07.1).
-4. Confirmar com o Yuiti a aba Jogar sem o botão "Quem sou eu?", só com "Continuar Quem sou eu?" (QSE-01.1).
+1. Preset próprio do jogo, como o Impostor e a Fodinha.
+2. Confirmar com o Yuiti o timer só no celular do host (QSE-07.1).
+3. Confirmar com o Yuiti a aba Jogar sem o botão "Quem sou eu?", só com "Continuar Quem sou eu?" (QSE-01.1).

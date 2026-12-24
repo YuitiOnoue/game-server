@@ -427,7 +427,7 @@ export default function NewMatchScreen() {
                 <ThemedText type="small" themeColor="textSecondary">
                   {activeQse
                     ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
-                    : `${QSE_RULES} O jogo não entra no placar nem no ranking.`}
+                    : `${QSE_RULES} O 1º lugar conta como vitória no ranking.`}
                 </ThemedText>
               ) : isFodinha ? (
                 <>

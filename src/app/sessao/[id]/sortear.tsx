@@ -25,6 +25,7 @@ import {
   matches,
   players as playersTable,
   presets as presetsTable,
+  qseResults,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
@@ -94,7 +95,7 @@ export default function DrawTeamsScreen() {
   // Histórico da sessão para o modo ranqueado (RF-02.3).
   const entries = useDbQuery(
     () => sessionRankingEntries(db, sessionId),
-    [matches, externalResults],
+    [matches, externalResults, qseResults],
     sessionId,
   );
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);

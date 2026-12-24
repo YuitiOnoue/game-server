@@ -29,18 +29,27 @@ export async function refusePersistentStorage(page: Page) {
   });
 }
 
+/** Digita os nomes e espera cada um entrar na lista, na nova sessão e na tela Jogadores. */
+export async function addPlayers(page: Page, players: string[]) {
+  const input = page.getByLabel('Nome do novo jogador');
+  for (const player of players) {
+    await input.fill(player);
+    // O campo limpa quando o nome entra. Com a máquina ocupada, o Enter às vezes chega antes de o
+    // campo guardar o nome: aí aperta de novo.
+    await expect(async () => {
+      if ((await input.inputValue()) !== '') await input.press('Enter');
+      await expect(input).toHaveValue('', { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+  }
+}
+
 /** Cria uma sessão pela interface e espera o menu principal. */
 export async function createSession(page: Page, name: string, players: string[]) {
   await page.getByText('Nova sessão').click();
   const input = page.getByLabel('Nome do novo jogador');
   await expect(input).toBeVisible();
   if (name) await page.getByLabel('Nome da sessão').fill(name);
-  for (const player of players) {
-    await input.fill(player);
-    await input.press('Enter');
-    // Espera o campo limpar antes do próximo nome, senão um nome pode se perder.
-    await expect(input).toHaveValue('');
-  }
+  await addPlayers(page, players);
   await page.getByRole('button', { name: 'Começar sessão' }).click();
   await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 }

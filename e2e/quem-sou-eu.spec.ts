@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openHome, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 
 import { hold, swipe } from './swipe';
 
@@ -116,6 +116,18 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await page.goBack();
   await expect(button(page, OFFLINE)).toBeVisible();
   await expect(button(page, 'Continuar Quem sou eu?')).toHaveCount(0);
+
+  // QSE-05.4: a colocação fica no histórico da sessão.
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Histórico de partidas').click();
+  await expect(
+    page.getByLabel('Caio venceu', { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByLabel('1º Caio (Saci) · 2º Ana (Batman) · 3º Bia (Shrek)', { exact: true })
+      .filter({ visible: true }),
+  ).toBeVisible();
 });
 
 test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) => {
