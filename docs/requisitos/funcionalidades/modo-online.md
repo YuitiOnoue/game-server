@@ -13,8 +13,11 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - **Escolher um nome da lista** liga o aparelho a esse jogador, que continua nas partidas em andamento.
   - **Digitar um nome novo** em “Seu nome” e tocar em **“Entrar”** cadastra o jogador na sessão, sem aprovação do host. Ele só joga a partir da próxima partida. Valem os limites e a comparação de RF-01.10, inclusive com o nome do host: um nome igual a um da sessão é recusado com “Já tem um jogador com esse nome.”
   - O host pode desligar o aparelho de um jogador. O jogador continua na sessão, sem aparelho, e o nome volta para a lista. O host pode removê-lo em Jogadores.
+  - **Editar nome:** na tela de espera, inclusive com o placar do Impostor entre as partidas, o convidado corrige o próprio nome. A janela abre com o nome atual, e valem as mesmas regras do nome novo. O jogador continua o mesmo, com a cor, os pontos, o histórico e o aparelho. Durante um jogo o botão não aparece, porque alguns jogos guardam os nomes do começo.
   - **Sair da sala** no cabeçalho abre a pergunta “Sair da sala?” com “Sair” e “Cancelar”. Quando a sala na nuvem confirma a saída, o aparelho mostra “Você saiu da sala”. Se o host estiver desconectado, a sala entrega a saída quando ele voltar, mesmo que a página do convidado já esteja fechada. O jogador continua na sessão, o nome volta para a lista e quem estava numa partida segue pelo aparelho do host (RF-14.5), menos em Adivinhe a frase, que espera o jogador voltar (FRA-01.3). Para voltar à sala, o convidado abre o link ou lê o QR code de novo.
 - RF-14.5 **Modo misto:** o jogador sem aparelho conectado continua usando o celular do host no passa e repassa. A exceção é Adivinhe a frase, que exige todos conectados (FRA-01.2).
+  - Com **todos** os jogadores da partida conectados (o host conta como conectado), a Partida livre e os presets de placar mudam a vez direto, sem "Passe o celular" (RF-03.6). Se alguém cair ou não tiver aparelho, a tela volta na próxima troca de vez.
+  - Palavra proibida, Funções secretas e Palavras não têm versão online e continuam no passa e repassa.
 - RF-14.6 **Lobby:** o host vê quem está conectado e quem caiu, ao lado do nome de cada jogador, e quantos aparelhos ainda estão escolhendo o nome. Sem internet, a tela avisa que está tentando de novo. A sala fica ligada a uma sessão; encerrar a sessão fecha a sala.
 - RF-14.7 **O host manda no jogo:** o estado e as regras ficam no celular do host, com a mesma lógica do modo standalone. A sala na nuvem repassa mensagens e guarda temporariamente os avisos de saída pendentes, sem guardar o jogo. Ao passar o host, o estado muda de celular (RF-14.15).
 - RF-14.8 **Cada um recebe só o que é seu:** um segredo (palavra, papel, voto) só é enviado ao aparelho do próprio jogador.
@@ -42,6 +45,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
 ## Regras confirmadas
 
+- 2026-12-24 (Yuiti). Com todos conectados, a partida não pede para passar o celular. Os jogos sem versão online continuam no passa e repassa até terem uma (RF-14.5). O convidado pode editar o próprio nome na tela de espera, para corrigir um erro de digitação (RF-14.4).
 - 2026-12-24 (Yuiti). Com o host fora, a jogada do convidado fica guardada no próprio aparelho, e não na sala, e chega quando o host voltar (RF-14.9).
 
 - 2026-12-23 (Yuiti). Os convidados acompanham a Partida livre aberta pelo host, incluindo o cronômetro e o placar, e veem os pontos públicos do Impostor (RF-14.14).

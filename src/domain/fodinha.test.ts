@@ -1,7 +1,6 @@
 import {
   adjustFodinha,
   betSum,
-  canOfferFodinha,
   closeRound,
   changeFodinhaMode,
   fodinhaMode,
@@ -18,11 +17,6 @@ const bia = { id: 2, name: 'Bia' };
 const caio = { id: 3, name: 'Caio' };
 
 describe('Fodinha', () => {
-  it('é oferecida a partir de 2 jogadores (FOD-01.1)', () => {
-    expect(canOfferFodinha(1)).toBe(false);
-    expect(canOfferFodinha(2)).toBe(true);
-  });
-
   it('começa com as vidas iniciais, aposta 0 e rodada 1 (FOD-01.2, FOD-02)', () => {
     const state = createFodinha(5, 'manual');
     expect(state.round).toBe(1);

@@ -154,8 +154,8 @@ test.describe('Presets (RF-10)', () => {
 
     await openMenuTab(page, 'Jogar');
     await button(page, 'Nova partida').click();
-    // Com 3 jogadores: o preset sem lista aparece; o Local secreto (com lista) pede 4.
-    await expect(page.getByRole('radio', { name: 'Local secreto' })).toHaveCount(0);
+    // Com 3 jogadores: o preset sem lista está liberado; o Local secreto (com lista) pede 4.
+    await expect(page.getByRole('radio', { name: 'Local secreto' })).toBeDisabled();
     await page.getByRole('radio', { name: 'Impostor relâmpago' }).click();
     await expect(page.getByRole('radio', { name: 'Escritas pelo grupo' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Usar timer' })).not.toBeChecked();

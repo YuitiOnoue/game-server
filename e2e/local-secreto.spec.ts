@@ -30,12 +30,12 @@ async function distribute(page: Page): Promise<{ spy: string; place: string }> {
 }
 
 test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
-  test('não aparece com menos de 4 jogadores', async ({ page }) => {
+  test('fica desabilitado com menos de 4 jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Trio', ['Ana', 'Bruno', 'Carla']);
     await button(page, 'Nova partida').click();
     await expect(radio(page, 'Impostor')).toBeVisible();
-    await expect(radio(page, 'Local secreto')).toHaveCount(0);
+    await expect(radio(page, 'Local secreto. Precisa de 4 jogadores. Falta 1.')).toBeDisabled();
   });
 
   test('preenche o Impostor, mostra os lugares e o palpite é escolhido na lista', async ({

@@ -18,6 +18,7 @@ import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { PhrasePearls } from '@/components/online/phrase-pearls';
 import { SharedScore } from '@/components/online/shared-score';
+import { EditarNome } from '@/components/online/editar-nome';
 import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
 import { QseConvidado } from '@/components/online/qse-convidado';
@@ -256,6 +257,7 @@ function Tela({
       <>
         <SharedScore view={tela} />
         <Carregando texto="Aguardando o host" />
+        {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
     );
   }
@@ -268,6 +270,7 @@ function Tela({
       <Nome nome={tela.nome} slot={tela.cor} />
       <Carregando texto="Aguardando o host" />
       <ThemedText style={styles.center}>O host vai começar o próximo jogo.</ThemedText>
+      {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
     </>
   );
 }

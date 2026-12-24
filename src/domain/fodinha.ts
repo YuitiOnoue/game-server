@@ -66,10 +66,6 @@ export type FodinhaRow = { playerId: number; name: string; lives: number; bet: n
 
 export type FodinhaField = 'lives' | 'bet';
 
-export function canOfferFodinha(playerCount: number): boolean {
-  return playerCount >= MIN_FODINHA_PLAYERS;
-}
-
 /** As vidas seguem os limites dos contadores (RF-12) e podem ficar negativas (FOD-02.2). */
 function clampLives(value: number): number {
   return Math.min(MAX_COUNTER_VALUE, Math.max(MIN_COUNTER_VALUE, value));

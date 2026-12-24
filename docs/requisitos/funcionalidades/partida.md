@@ -17,7 +17,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - **por jogador:** a vez roda entre os jogadores;
   - **por time:** a vez alterna entre os times;
   - **por time com rodízio interno:** a vez alterna entre os times e, dentro de cada time, roda o jogador da vez (ex.: quem desenha no Imagem & Ação).
-- RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno.
+- RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno. Com a [sala online](modo-online.md) aberta e todos os jogadores da partida conectados, a vez muda direto, sem essa tela (RF-14.5).
 - RF-03.7 **Atalho para sortear times:** em "Nova partida", se a configuração é por time e a sessão ainda não tem times sorteados, aparece o botão "Sortear times". Ele abre o sorteio (RF-02) e o resultado oferece "Voltar para Nova partida", com a configuração preservada.
 - RF-03.8 **Sem turno:** a unidade do turno "Sem turno" é para jogos em que o grupo não quer que o app controle a vez (ex.: Truco). A partida mostra só o placar: sem "Vez de", sem "Passar a vez", sem "Passe o celular". Em "Nova partida" e no editor de presets somem a ordem inicial, as regras de turno e o timer por turno. Os times só são exigidos se o placar for por time.
 - RF-03.9 **Exibição da ordem:** no card "Vez de", a partida mostra a ordem a partir de quem tem a vez, no sentido atual, de um de três jeitos, escolhido em "Nova partida", no preset e em "Ajustes" (RF-10.5):

@@ -30,7 +30,7 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
   - **Sempre separados:** dois ou mais jogadores ficam em times opostos (ex.: rivalidade).
   - Se as restrições forem impossíveis de cumprir (ex.: 3 "sempre separados" em 2 times), o app avisa e não sorteia.
   - As restrições **ficam salvas na sessão** e vêm preenchidas no próximo sorteio. Elas só podem ser configuradas **na tela de sorteio**. As opções do sorteio são gravadas só quando mudam: abrir a tela não grava nada.
-- RF-02.6 Cada time precisa ter **pelo menos 1 jogador**. O app **não exibe** quantidades de times maiores que o número de jogadores, e **não exibe** "Sortear times" no menu quando a sessão tem menos de 2 jogadores.
+- RF-02.6 Cada time precisa ter **pelo menos 1 jogador**. O app **não exibe** quantidades de times maiores que o número de jogadores, e "Sortear times" fica desabilitado no menu quando a sessão tem menos de 2 jogadores (RF-10.13).
 - RF-02.7 **Divisão desigual:** se os times saem com tamanhos diferentes (ex.: 7 em 2 times, 4×3), o app **avisa antes de mostrar os times** e o usuário confirma ou ajusta a configuração.
 - RF-02.8 **Nomes de times fixos** ("Time 1", "Time 2", …). Renomear e escolher cores ficam para o futuro.
   - As listas de jogadores no sorteio e no resultado usam as cores de identificação da sessão (RF-01.15).

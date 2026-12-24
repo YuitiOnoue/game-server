@@ -6,15 +6,15 @@
  */
 
 import {
-  canOfferFodinha,
+  MIN_FODINHA_PLAYERS,
   DEFAULT_FODINHA_LIVES,
   MIN_FODINHA_LIVES,
   MAX_FODINHA_LIVES,
   type FodinhaMode,
 } from './fodinha';
 import {
-  canOfferImpostor,
-  canOfferImpostorPreset,
+  MIN_PARTICIPANTS,
+  minPlayersForPreset,
   normalizePresetImpostorConfig,
   sharedImpostorConfig,
   SECRET_PLACE_CATEGORY,
@@ -23,7 +23,8 @@ import {
 } from './impostor';
 import { groupWordsPerPlayer } from './group-words';
 import type { MatchConfig } from './match';
-import { canOfferQse } from './quem-sou-eu';
+import { missingPlayers } from './player-count';
+import { MIN_QSE_PLAYERS } from './quem-sou-eu';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
 import { ORDER_VIEWS } from './turns';
@@ -83,6 +84,11 @@ export const BUILT_IN_GAMES = [
   { value: FODINHA, label: 'Fodinha' },
   { value: QUEM_SOU_EU, label: 'Quem sou eu?' },
 ] as const;
+const BUILT_IN_MIN_PLAYERS: Record<BuiltInGame, number> = {
+  [IMPOSTOR]: MIN_PARTICIPANTS,
+  [FODINHA]: MIN_FODINHA_PLAYERS,
+  [QUEM_SOU_EU]: MIN_QSE_PLAYERS,
+};
 export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
 
 export function presetLabel(name: string): string {
@@ -91,29 +97,37 @@ export function presetLabel(name: string): string {
     : name;
 }
 
+function presetMinPlayers(config: PresetConfig): number {
+  if (config.impostor) return minPlayersForPreset(config.impostor);
+  return config.fodinha ? MIN_FODINHA_PLAYERS : 0;
+}
+
+export type GameOption = {
+  value: number;
+  label: string;
+  /** RF-10.13: faltam jogadores. O jogo aparece desabilitado, com este motivo. */
+  disabledReason?: string;
+};
+
+/** Jogos do seletor da Nova partida (RF-10.4, RF-10.8, RF-10.13). */
 export function gameOptions(
   presets: readonly { id: number; name: string; config: PresetConfig; hidden: boolean }[],
   hidden: ReadonlySet<BuiltInGame>,
   players: number,
   activeFodinha: boolean,
-) {
-  const builtIns = BUILT_IN_GAMES.filter(
-    ({ value }) =>
-      !hidden.has(value) &&
-      (value !== IMPOSTOR || canOfferImpostor(players)) &&
-      (value !== FODINHA || canOfferFodinha(players)) &&
-      (value !== QUEM_SOU_EU || canOfferQse(players)),
-  );
+): GameOption[] {
+  const option = (value: number, label: string, min: number): GameOption => {
+    const disabledReason = missingPlayers(min, players);
+    return { value, label, ...(disabledReason ? { disabledReason } : {}) };
+  };
+  const builtIns = BUILT_IN_GAMES.filter(({ value }) => !hidden.has(value));
   const available = presets.filter(
-    ({ hidden, config }) =>
-      !hidden &&
-      (!config.impostor || canOfferImpostorPreset(config.impostor, players)) &&
-      (!config.fodinha || (canOfferFodinha(players) && !activeFodinha)),
+    ({ hidden, config }) => !hidden && !(config.fodinha && activeFodinha),
   );
   return [
     FREE_GAME,
-    ...available.map((p) => ({ value: p.id, label: presetLabel(p.name) })),
-    ...builtIns,
+    ...available.map((p) => option(p.id, presetLabel(p.name), presetMinPlayers(p.config))),
+    ...builtIns.map((g) => option(g.value, g.label, BUILT_IN_MIN_PLAYERS[g.value])),
   ];
 }
 

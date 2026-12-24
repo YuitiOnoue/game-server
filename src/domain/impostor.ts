@@ -84,13 +84,6 @@ export function minPlayersForPreset(config: Pick<ImpostorConfig, 'wordList'>): n
   return config.wordList ? MIN_WORD_LIST_PRESET_PLAYERS : MIN_PARTICIPANTS;
 }
 
-export function canOfferImpostorPreset(
-  config: Pick<ImpostorConfig, 'wordList'>,
-  playerCount: number,
-): boolean {
-  return playerCount >= minPlayersForPreset(config);
-}
-
 /** IMP-01.8: mínimo de participantes (o mestre não conta). */
 export const MIN_PARTICIPANTS = 3;
 export const MAX_POINTS = 99;

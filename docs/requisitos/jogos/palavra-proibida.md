@@ -15,7 +15,7 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 ## Requisitos
 
 ### PRO-01 — Começar o jogo
-- PRO-01.1 A aba Jogar mostra **"Palavra proibida"** com 4 ou mais jogadores. O jogo usa os times do último sorteio e exige 2 ou mais times, cada um com pelo menos 2 jogadores. **"Sortear times"** (ou "Sortear outros times") abre o sorteio, e o resultado oferece "Voltar para Palavra proibida".
+- PRO-01.1 A aba Jogar mostra **"Palavra proibida"**, que pede 4 ou mais jogadores (RF-10.13). O jogo usa os times do último sorteio e exige 2 ou mais times, cada um com pelo menos 2 jogadores. **"Sortear times"** (ou "Sortear outros times") abre o sorteio, e o resultado oferece "Voltar para Palavra proibida".
 - PRO-01.2 Em **"De onde vêm as palavras"** (RF-08.11), o padrão é **"Dicionário"**: as palavras vêm de uma **"Categoria"** ou de todas (RF-08.7). Só entram palavras com proibidas, e elas não se repetem na sessão até acabarem (RF-08.3). Se a categoria for apagada no meio da partida, o sorteio passa a usar todas.
 - PRO-01.3 **"Tempo por vez"**: 30 s, 1 min (padrão), 1min30 ou 2 min.
 - PRO-01.4 **"Rodadas"**: de 1 a 20 (padrão 3). A opção "Falar palavra proibida tira 1 ponto" vem ligada.
