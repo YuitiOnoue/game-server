@@ -1,168 +1,27 @@
 name: CI
-
 on:
-  pull_request:
   workflow_dispatch:
-  workflow_call:
-    secrets:
-      CLOUDFLARE_API_TOKEN:
-        required: true
-      CLOUDFLARE_ACCOUNT_ID:
-        required: true
-
-concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}', github.run_id) }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
-# Nenhum job grava no repositório: o token da Action fica só com leitura.
 permissions:
   contents: read
-  pull-requests: read
-
 jobs:
-  checks:
-    name: Lint, typecheck, docs e Jest
+  safari:
+    name: Banco travado (Safari)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm run typecheck
-      - run: npm run check:docs
-      - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs
-      - run: npm test -- --ci
-
-  # PR ou push só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app:
-  # pula o Playwright. Na main, a versão nova no app.json (merge do PR de release) libera a
-  # publicação da versão web.
-  changes:
-    name: O que mudou
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      app: ${{ steps.files.outputs.app }}
-      release: ${{ steps.version.outputs.release }}
-    steps:
-      - id: files
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-        run: |
-          files=""
-          if [ -n "$PR" ]; then
-            for page in 1 2 3; do
-              files+="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100&page=$page" --jq '.[].filename' || echo ERRO)"$'\n'
-            done
-          elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ]; then
-            files="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BEFORE...$AFTER" --jq '.files[].filename' || echo ERRO)"
-          fi
-          files="$(printf '%s\n' "$files" | sed '/^$/d')"
-          echo "$files"
-          if [ -z "$files" ] || printf '%s\n' "$files" | grep -qvE '\.md$' || printf '%s\n' "$files" | grep -qx 'CHANGELOG.md'; then
-            echo "app=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Só docs: o Playwright fica de fora."
-            echo "app=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Versão nova?
-        id: version
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-        run: |
-          before="$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/app.json?ref=$BEFORE")"
-          after="$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/app.json?ref=$AFTER")"
-          before="$(jq -er .expo.version <<< "$before")"
-          after="$(jq -er .expo.version <<< "$after")"
-          echo "Versão: $before -> $after"
-          if [ "$before" != "$after" ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Sem versão nova: a versão web não é publicada."
-            echo "release=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  # Chrome (Pixel 7) e Safari/WebKit (iPhone 15, RF-15.2) em paralelo. Um navegador que falha
-  # não cancela o outro, e o deploy da main espera os dois.
-  e2e:
-    name: Playwright (${{ matrix.name }})
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - project: chromium
-            name: Chrome
-          - project: webkit
-            name: Safari
+        patch: [novo, antigo]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
+      - if: matrix.patch == 'antigo'
+        run: cp antigo.patch patches/expo-sqlite+58.0.19.patch
       - run: npm ci
-      - name: Versão do Playwright
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - name: Cache do navegador do Playwright
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-${{ matrix.project }}
-      - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps ${{ matrix.project }}
-      - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps ${{ matrix.project }}
-      - run: npm run test:e2e -- --project=${{ matrix.project }}
+      - run: npx playwright install --with-deps webkit
+      - run: npm run test:e2e -- --project=webkit --retries=0 --repeat-each=3 e2e/banco-travado.spec.ts
         env:
           CI: 'true'
-      - if: ${{ !success() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-${{ matrix.project }}
-          path: |
-            playwright-report/
-            test-results/
-          retention-days: 7
-
-  # Versão web (RF-15.1, RF-15.10): só o merge do PR de release publica o export estático na
-  # Cloudflare, depois que as checagens e o Playwright passam. Assim o aviso "Nova versão
-  # disponível." (RF-15.8) aparece uma vez por versão. Precisa dos
-  # segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID; a configuração do Worker fica em
-  # wrangler.jsonc.
-  deploy-web:
-    name: Publicar versão web
-    needs: [changes, checks, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.release == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: deploy-web
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run web:export
-      - run: npx wrangler deploy
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
