@@ -6,6 +6,7 @@ import { Notice } from '@/components/notice';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
+import { SecretCard } from '@/components/secret-card';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -61,6 +62,14 @@ export function ForbiddenWordCard({ word }: { word: GroupWord }) {
   const theme = useTheme();
   return (
     <View style={[styles.card, styles.palavra, { backgroundColor: theme.backgroundElement }]}>
+      <WordAndForbidden word={word} />
+    </View>
+  );
+}
+
+function WordAndForbidden({ word }: { word: GroupWord }) {
+  return (
+    <>
       <ThemedText type="title" style={styles.center} accessibilityRole="header">
         {word.text}
       </ThemedText>
@@ -72,7 +81,27 @@ export function ForbiddenWordCard({ word }: { word: GroupWord }) {
           {forbidden}
         </ThemedText>
       ))}
-    </View>
+    </>
+  );
+}
+
+/**
+ * PRO-06.2: os outros times só veem a palavra enquanto seguram, para quem adivinha não ler no
+ * celular do lado. Segurando, a próxima palavra aparece no lugar da anterior.
+ */
+function HeldWordCard({ word }: { word: GroupWord }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <SecretCard
+      visible={visible}
+      onChange={setVisible}
+      prompt="Segure para ver a palavra"
+      note="Quem está adivinhando não pode olhar."
+      visibleLabel={`Palavra: ${word.text}. Não pode falar: ${word.forbidden.join(', ')}`}>
+      <View style={styles.segurando}>
+        <WordAndForbidden word={word} />
+      </View>
+    </SecretCard>
   );
 }
 
@@ -237,7 +266,9 @@ function Vez({
       ) : (
         <TimerReadout text={formatRemaining(restanteMs)} label="Tempo restante" />
       )}
-      {palavra ? (
+      {palavra && papel === 'fiscal' ? (
+        <HeldWordCard word={palavra} />
+      ) : palavra ? (
         <ForbiddenWordCard word={palavra} />
       ) : correndo ? (
         <ThemedText type="subtitle" style={styles.center}>
@@ -400,6 +431,10 @@ const styles = StyleSheet.create({
   palavra: {
     alignItems: 'center',
     paddingVertical: Spacing.four,
+  },
+  segurando: {
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   proibida: {
     fontSize: 22,

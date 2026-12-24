@@ -53,7 +53,7 @@ Em times. Na vez de cada time, um jogador descreve palavras para os colegas sem 
 Vale para a Palavra proibida começada pela Partida online (RF-10.14), com a [sala](../funcionalidades/modo-online.md) aberta; pela Partida offline, ela fica só no celular do host (RF-14.16). As regras são as mesmas, e a partida continua conduzida no celular do host. Quando a vez é de quem está com o próprio aparelho, o celular do host mostra ao dono dele só o que o papel dele na vez permite.
 
 - PRO-06.1 **Quem descreve** vê a palavra e as proibidas no próprio aparelho. Nele toca em "Começar", "Acertou", "Pular", "Pausar" e "Continuar". "Falou proibida" não aparece no aparelho dela. A vez que corre no celular do host, inclusive a do próprio host, usa a tela do PRO-03, com todos os botões.
-- PRO-06.2 **Os outros times** veem a palavra e as proibidas para conferir, com o botão **"Falou proibida"** (PRO-03.4). Só o primeiro toque em cada palavra vale. Se ninguém dos outros times tem aparelho, a correção fica para a conferência.
+- PRO-06.2 **Os outros times** conferem a palavra e as proibidas, com o botão **"Falou proibida"** (PRO-03.4). As duas ficam escondidas e só aparecem enquanto a pessoa segura **"Segure para ver a palavra"**, inclusive no celular do host, para quem adivinha não ler no celular do lado. Soltar o dedo, sair da tela ou minimizar o app esconde de novo; com leitor de tela, o toque duplo alterna. Só o primeiro toque em cada palavra vale. Se ninguém dos outros times tem aparelho, a correção fica para a conferência.
 - PRO-06.3 **Os colegas de quem descreve** veem só o tempo, os acertos da vez e o placar. O aparelho deles nunca recebe a palavra durante a vez (RF-14.8). O mesmo vale para o host que não está em nenhum time.
 - PRO-06.4 **A conferência fica no host** (PRO-04). Os aparelhos acompanham a lista e os pontos, sem corrigir. No fim, todos veem o resultado e a colocação final enquanto o host está nessa tela. O aviso de tempo esgotado toca no aparelho de quem descreve e no do host.
 - PRO-06.5 **Host ausente:** o toque numa palavra feito sem o host fica guardado e vale quando ele volta (RF-14.9). "Começar", "Pausar" e "Continuar" só valem com o host presente.
@@ -79,6 +79,7 @@ Vale para a Palavra proibida começada pela Partida online (RF-10.14), com a [sa
 - 2026-12-23 (Yuiti). O jogo segue a proposta da issue #130 com 1 ponto por acerto, −1 por palavra proibida (ligado por padrão, dá para desligar), pulos sem limite e conferência no fim da vez.
 - 2026-12-23 (Yuiti). O jogo usa a mesma escolha de origem das palavras dos outros, com "Escritas pelo grupo" (PRO-01.7).
 - 2026-12-24 (Yuiti). Um time só recebe palavras escritas pelo outro time. Elas não voltam a valer: quando acabam, o grupo escreve palavras novas (PRO-01.7, PRO-01.8).
+- 2026-12-24 (Yuiti). No modo online, a palavra e as proibidas ficam escondidas nos celulares dos outros times e aparecem ao segurar (PRO-06.2).
 
 ## Itens em aberto
 
