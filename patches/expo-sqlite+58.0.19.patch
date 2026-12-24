@@ -1,8 +1,22 @@
 diff --git a/node_modules/expo-sqlite/web/WorkerChannel.ts b/node_modules/expo-sqlite/web/WorkerChannel.ts
-index 3d58775..6cc9f03 100644
+index 3d58775..93601ad 100644
 --- a/node_modules/expo-sqlite/web/WorkerChannel.ts
 +++ b/node_modules/expo-sqlite/web/WorkerChannel.ts
-@@ -136,6 +136,11 @@ export async function invokeWorkerAsync<T extends SQLiteWorkerMessageType & keyo
+@@ -13,8 +13,11 @@ let messageId = 0;
+ const deferredMap = new Map<number, Deferred>();
+ const PENDING = 1;
+ const RESOLVED = 2;
+-/** How long a synchronous call may block the main thread after the worker has loaded. */
+-const SYNC_OPERATION_TIMEOUT_MS = 15_000;
++/**
++ * How long a synchronous call may block the main thread after the worker has loaded.
++ * Patched (auxiliar-de-jogos): 5 s instead of 15 s, because the wait keeps the CPU at 100%.
++ */
++const SYNC_OPERATION_TIMEOUT_MS = 5_000;
+ /** Reading the clock on every busy-loop turn is several times slower. */
+ const SYNC_CLOCK_CHECK_SPINS = 4096;
+ export const SYNC_WORKER_NOT_READY_MESSAGE =
+@@ -136,6 +139,71 @@ export async function invokeWorkerAsync<T extends SQLiteWorkerMessageType & keyo
    return deferred.getPromise();
  }
  
@@ -11,10 +25,78 @@ index 3d58775..6cc9f03 100644
 +// up to tens of MB each time a screen opens.
 +let syncBuffers: { lockBuffer: SharedArrayBuffer; resultBuffer: SharedArrayBuffer } | null = null;
 +
++/** Patched (auxiliar-de-jogos): how long a call waits for one that already timed out. */
++const STALLED_CALL_GRACE_MS = 500;
++
++// Patched (auxiliar-de-jogos): the call that timed out and that the worker hasn't finished yet.
++// `released` tells whether the main thread was free since then: WebKit may need that to let the
++// worker finish.
++let stalledCall: { lock: Int32Array; released: boolean } | null = null;
++
++function markStalled(lock: Int32Array): void {
++  const call = { lock, released: false };
++  stalledCall = call;
++  setTimeout(() => {
++    call.released = true;
++  }, 0);
++}
++
++/**
++ * Patched (auxiliar-de-jogos): without this, each call made while the worker is stalled would
++ * block the main thread for the whole timeout, one after the other. Fails at once until the main
++ * thread is released, and then waits only for a short time.
++ */
++function assertWorkerNotStalled(): void {
++  if (stalledCall == null) return;
++  const { lock, released } = stalledCall;
++  const deadline = performance.now() + (released ? STALLED_CALL_GRACE_MS : 0);
++  while (Atomics.load(lock, 0) === PENDING) {
++    if (performance.now() >= deadline) {
++      if (released) markStalled(lock);
++      throw new Error('Sync operation timeout');
++    }
++  }
++  stalledCall = null;
++}
++
++/**
++ * Patched (auxiliar-de-jogos): the caller can't clean up while the worker is stalled, so the
++ * statement would stay in progress and the transaction open, and no later write would be saved.
++ * Queue both right after the stalled call. When there is nothing to clean up, the worker only
++ * answers with an error that nobody is waiting for.
++ */
++function cleanUpAfterStall(worker: Worker, data: object): void {
++  if (!('nativeDatabaseId' in data)) return;
++  const { nativeDatabaseId } = data;
++  if ('nativeStatementId' in data) {
++    const { nativeStatementId } = data;
++    worker.postMessage({
++      type: 'reset',
++      id: messageId++,
++      data: { nativeDatabaseId, nativeStatementId },
++      isSync: false,
++    });
++  }
++  worker.postMessage({
++    type: 'exec',
++    id: messageId++,
++    data: { nativeDatabaseId, source: 'ROLLBACK' },
++    isSync: false,
++  });
++}
++
  /**
   * For main thread to invoke worker function synchronously.
   */
-@@ -156,9 +161,12 @@ export function invokeWorkerSync<T extends SQLiteWorkerMessageType & keyof Resul
+@@ -147,6 +215,7 @@ export function invokeWorkerSync<T extends SQLiteWorkerMessageType & keyof Resul
+   // The worker finishes loading SQLite only while the main thread is free.
+   // Spinning before that load finishes blocks the load until this call gives up.
+   assertSyncWorkerCanPost();
++  assertWorkerNotStalled();
+ 
+   if (__DEV__ && !hasWarnedSync) {
+     console.warn(
+@@ -156,9 +225,12 @@ export function invokeWorkerSync<T extends SQLiteWorkerMessageType & keyof Resul
    }
  
    const id = messageId++;
@@ -29,12 +111,14 @@ index 3d58775..6cc9f03 100644
    const resultArray = new Uint8Array(resultBuffer);
  
    Atomics.store(lock, 0, PENDING);
-@@ -179,6 +187,8 @@ export function invokeWorkerSync<T extends SQLiteWorkerMessageType & keyof Resul
+@@ -179,6 +251,10 @@ export function invokeWorkerSync<T extends SQLiteWorkerMessageType & keyof Resul
    const useAtomicsPause = typeof Atomics.pause === 'function';
    while (Atomics.load(lock, 0) === PENDING) {
      if (spins % SYNC_CLOCK_CHECK_SPINS === 0 && performance.now() >= deadline) {
 +      // The worker may still write its late result to these buffers.
 +      syncBuffers = null;
++      markStalled(lock);
++      cleanUpAfterStall(worker, data);
        throw new Error('Sync operation timeout');
      }
      spins += 1;
