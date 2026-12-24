@@ -263,6 +263,8 @@ function Escrever({
             seconds={game.config.seconds}
             alert={ROUND_ALERT}
             autoStart={autoStart}
+            // "Stop!" é a ação principal da tela (STP-02.5).
+            buttonVariant="secondary"
             savedLeftMs={round.leftMs}
             onSave={(leftMs) => saveLetterTime(db, matchId, round.letter, leftMs)}
           />

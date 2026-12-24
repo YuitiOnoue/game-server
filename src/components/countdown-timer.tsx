@@ -26,13 +26,14 @@ type CountdownTimerProps = {
   deferExpire?: boolean;
   /** Tamanho do número: `large` para telas só do timer. */
   size?: 'medium' | 'large';
+  /** Cor de Começar, Pausar e Retomar: `secondary` quando a tela já tem outra ação principal. */
+  buttonVariant?: 'primary' | 'secondary';
 };
 
 /**
- * Contagem regressiva que espera "Começar" (RF-04.15) e depois tem Reiniciar e
- * Pausar/Retomar (RF-04.1, RF-04.4). Ao zerar,
- * dispara o alerta (RF-04.3) e mostra "Tempo esgotado!", sem fazer mais nada sozinho.
- * Usado no timer da sessão, na partida e na rodada de dicas do Impostor.
+ * Contagem regressiva com um botão que muda de Começar para Pausar e Retomar (RF-04.15).
+ * Reiniciar só aparece com o tempo parado, para um toque sem querer não perder a contagem.
+ * Ao zerar, dispara o alerta (RF-04.3) e mostra "Tempo esgotado!", sem fazer mais nada sozinho.
  */
 export function CountdownTimer({
   seconds,
@@ -44,6 +45,7 @@ export function CountdownTimer({
   onExpire,
   deferExpire = false,
   size = 'medium',
+  buttonVariant = 'primary',
 }: CountdownTimerProps) {
   const fireAlert = useTimerAlert(alert);
   const total = seconds * 1000;
@@ -116,17 +118,21 @@ export function CountdownTimer({
           Tempo esgotado!
         </ThemedText>
       )}
-      <PrimaryButton
-        label={started ? 'Reiniciar' : 'Começar'}
-        icon={started ? 'restart' : 'play'}
-        onPress={restart}
-      />
-      {started && !done && (
+      {!done && (
         <PrimaryButton
-          label={running ? 'Pausar' : 'Retomar'}
+          label={running ? 'Pausar' : started ? 'Retomar' : 'Começar'}
           icon={running ? 'pause' : 'play'}
-          variant="secondary"
-          onPress={togglePause}
+          variant={buttonVariant}
+          onPress={started ? togglePause : restart}
+        />
+      )}
+      {started && !running && (
+        <PrimaryButton
+          label="Reiniciar"
+          icon="restart"
+          variant="warning"
+          size="medium"
+          onPress={restart}
         />
       )}
     </View>
