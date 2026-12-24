@@ -51,6 +51,7 @@ export function EditarNome({
       <ConfirmDialog
         visible={texto !== null}
         title="Editar nome"
+        message="Escolheu o nome errado? Saia da sala e entre de novo."
         confirmLabel="Salvar"
         confirmDisabled={!novo}
         onConfirm={salvar}

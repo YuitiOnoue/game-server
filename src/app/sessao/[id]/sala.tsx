@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
-import { useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -23,7 +23,13 @@ import { ScreenContent, Spacing } from '@/constants/theme';
 import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { aparelhoDe, escolhendo, situacao, type SituacaoJogador } from '@/domain/online/lobby';
+import {
+  aparelhoDe,
+  escolhendo,
+  faltaNaSala,
+  situacao,
+  type SituacaoJogador,
+} from '@/domain/online/lobby';
 import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,7 +65,8 @@ const linkComNome = ({ codigo, nome }: HostPassado) =>
 
 /**
  * Sala online do host (RF-14.2, RF-14.4, RF-14.6, RF-14.10): abrir a sala, mostrar o código e o
- * QR code, ver quem está conectado, desligar um aparelho e fechar a sala. Template T2.
+ * QR code, ver quem está conectado, desligar um aparelho, ir escolher o jogo e fechar a sala.
+ * Template T2.
  */
 export default function SalaOnlineScreen() {
   const theme = useTheme();
@@ -98,6 +105,20 @@ export default function SalaOnlineScreen() {
 
   const outraSessao = sala.fase !== 'fechada' && sala.sessionId !== sessionId;
   const aberta = sala.fase === 'aberta' && !outraSessao ? sala : null;
+  const falta = aberta
+    ? faltaNaSala(
+        aberta,
+        jogadores.map((j) => j.id),
+      )
+    : null;
+  const fecharSala = (
+    <PrimaryButton
+      icon={ACTION_ICONS.cancelar}
+      label="Fechar sala"
+      variant="danger"
+      onPress={() => setConfirmar(true)}
+    />
+  );
   const motivo =
     sala.fase === 'fechada' && sala.sessionId === sessionId && sala.motivo
       ? MOTIVOS[sala.motivo]
@@ -236,18 +257,30 @@ export default function SalaOnlineScreen() {
               />
             )}
             <PassarHost sala={aberta} jogadores={jogadores} />
+            {fecharSala}
           </>
         )}
       </ScrollView>
 
       <ScreenFooter>
-        {aberta || outraSessao ? (
-          <PrimaryButton
-            icon={ACTION_ICONS.cancelar}
-            label="Fechar sala"
-            variant="danger"
-            onPress={() => setConfirmar(true)}
-          />
+        {aberta ? (
+          <>
+            {falta === 'convidado' && <Notice text="Espere alguém entrar." />}
+            <PrimaryButton
+              icon={ACTION_ICONS.comecar}
+              label="Escolher o jogo"
+              disabled={falta !== null}
+              onPress={() =>
+                // Volta à Partida online se ela abriu a sala; senão, toma o lugar desta tela.
+                router.dismissTo({
+                  pathname: '/sessao/[id]/partida-nova',
+                  params: { id: String(sessionId), modo: 'online' },
+                })
+              }
+            />
+          </>
+        ) : outraSessao ? (
+          fecharSala
         ) : (
           <PrimaryButton
             icon={ACTION_ICONS.salaOnline}
