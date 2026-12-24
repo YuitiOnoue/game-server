@@ -1,4 +1,4 @@
-import { countDistinct, eq, inArray } from 'drizzle-orm';
+import { and, countDistinct, eq, inArray, ne } from 'drizzle-orm';
 
 import { findProfile, sortProfiles, validateProfileName, type Profile } from '../domain/profiles';
 import { nameKey, normalizeName, type PlayerNameError } from '../domain/session';
@@ -48,6 +48,28 @@ export function linkPlayer(
     existing?.id ??
     tx.insert(profiles).values({ name: player.name }).returning({ id: profiles.id }).get().id;
   tx.insert(playerProfiles).values({ playerId: player.id, sessionId, profileId }).run();
+}
+
+/**
+ * Quem voltou à sessão com o mesmo id (RF-01.7) continua no perfil que tinha. Se o perfil foi
+ * apagado ou já é de outro jogador presente, vale a regra de um jogador novo.
+ */
+export function relinkReturningPlayer(
+  tx: Database,
+  sessionId: number,
+  player: { id: number; name: string },
+): void {
+  const mine = eq(playerProfiles.playerId, player.id);
+  const link = tx.select().from(playerProfiles).where(mine).get();
+  const others = tx
+    .select({ id: playerProfiles.profileId })
+    .from(playerProfiles)
+    .innerJoin(players, eq(players.id, playerProfiles.playerId))
+    .where(and(eq(playerProfiles.sessionId, sessionId), ne(players.id, player.id)))
+    .all();
+  if (link && !others.some((other) => other.id === link.profileId)) return;
+  tx.delete(playerProfiles).where(mine).run();
+  linkPlayer(tx, sessionId, player);
 }
 
 /**

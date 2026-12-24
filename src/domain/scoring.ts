@@ -143,6 +143,12 @@ export function addCompetitor(
   };
 }
 
+/** Quem saiu voltou com os pontos que tinha (RF-01.7): a mesma linha deixa de ficar congelada. */
+export function unfreezeCompetitor(sheet: ScoreSheet, key: ScoreKey): ScoreSheet {
+  if (!sheet.frozen.includes(key)) return sheet;
+  return { ...sheet, frozen: sheet.frozen.filter((k) => k !== key) };
+}
+
 /** Quem está na frente segundo a condição de vitória (pode haver empate). */
 export function leaders(sheet: ScoreSheet, win: WinCondition): ScoreKey[] {
   const t = totals(sheet);

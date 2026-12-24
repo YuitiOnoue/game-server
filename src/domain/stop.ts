@@ -46,7 +46,8 @@ export type StopMark = (typeof STOP_MARKS)[number];
 export type StopConfig = {
   categories: string[];
   seconds: StopRoundSeconds;
-  rounds: number;
+  /** null = sem número definido: o app pergunta no fim de cada rodada (STP-01.7). */
+  rounds: number | null;
   hardLetters: boolean;
 };
 
@@ -78,7 +79,10 @@ export function stopMatchConfig(config: StopConfig): MatchConfig {
     scoring: {
       by: 'player',
       allowNegative: false,
-      win: { winner: 'highest', end: { type: 'rounds', count: config.rounds } },
+      win: {
+        winner: 'highest',
+        end: config.rounds === null ? { type: 'manual' } : { type: 'rounds', count: config.rounds },
+      },
       tie: 'draw',
     },
   };
@@ -196,9 +200,22 @@ export function stopRoundPoints(round: StopRound, playerId: PlayerId): number {
   return round.marks.reduce((sum, marks) => sum + (marks[playerId] ?? 0), 0);
 }
 
-/** A rodada atual é a última da partida? */
+/** A rodada atual é a última da partida? Sem número de rodadas, só o grupo encerra. */
 export function isFinalStopRound(state: MatchState): boolean {
-  return currentRoundNumber(state.score) >= (state.stop?.config.rounds ?? 0);
+  const rounds = state.stop?.config.rounds ?? null;
+  return rounds !== null && currentRoundNumber(state.score) >= rounds;
+}
+
+/** STP-01.7: rodada fechada numa partida sem número de rodadas; o grupo continua ou encerra. */
+export function asksForAnotherStopRound(state: MatchState): boolean {
+  const game = state.stop;
+  return (
+    state.status === 'playing' &&
+    !!game &&
+    game.config.rounds === null &&
+    !game.round &&
+    currentRoundNumber(state.score) > 1
+  );
 }
 
 /**

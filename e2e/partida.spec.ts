@@ -530,4 +530,27 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
     await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();
   });
+
+  test('em 320 px, o placar mantém nomes inteiros e só mostra a rodada com pontos (RF-05.15)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    await page.getByText('Partida offline').click();
+    await button(page, 'Começar partida').click();
+
+    await expect(page.getByLabel(/^Nesta rodada:/)).toHaveCount(0);
+    await page.getByLabel('Dar 1 ponto a Bruno').click();
+    await expect(page.getByLabel('Nesta rodada: +1')).toHaveText('+1');
+    await expect(page.getByLabel(/^Nesta rodada:/)).toHaveCount(1);
+
+    const name = visibleText(page, /^Bruno$/).last();
+    await expect(name).toHaveCSS('font-size', '20px');
+    expect((await name.boundingBox())!.height).toBeLessThan(40);
+
+    // O último ícone do topo não encosta na borda da tela.
+    const chart = (await button(page, 'Ver evolução do placar').boundingBox())!;
+    expect(320 - (chart.x + chart.width)).toBeGreaterThanOrEqual(8);
+  });
 });
