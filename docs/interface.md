@@ -151,4 +151,4 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Itens em aberto
 
-Nenhuma tela fora do guia no momento.
+Ainda com o Desfazer em botão no rodapé, sem confirmação, em vez do ícone no cabeçalho: resultado do Stop, da Palavra proibida, do Meu top 5 e do Impostor (também no Local secreto), e a tela de eliminação do Impostor.

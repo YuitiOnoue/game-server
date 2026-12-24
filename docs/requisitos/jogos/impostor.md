@@ -66,8 +66,8 @@ Todas as opções são definidas **antes** da partida, em uma tela de configura�
 ### IMP-04 — Rodada de dicas
 - IMP-04.1 O app sorteia e exibe **quem começa**. A ordem das dicas a partir daí é combinada pelo grupo (fora do app).
 - IMP-04.2 Se o timer estiver ligado (IMP-01.6), a tela da rodada exibe a contagem, parada até tocar em **Começar** (RF-04.15), com:
-  - **Reiniciar** (botão principal, depois de começar);
-  - **Pausar / retomar**;
+  - **Pausar** (botão principal, com o tempo correndo) e **Retomar** (com o tempo pausado);
+  - **Reiniciar**, só com o tempo pausado ou esgotado;
   - **Fechar rodada**, que leva à acusação e votação (IMP-05).
 - IMP-04.3 Ao zerar o timer, o app **avisa** (vibração e "Tempo esgotado!" na tela) e **não** encerra a rodada sozinho.
 - IMP-04.4 Sem timer, a tela mostra quem começa e o botão "Fechar rodada".
@@ -191,6 +191,8 @@ Decisões de 2026-12-06:
 2026-12-17 (Yuiti): "Dinâmica" é a primeira opção da duração e o padrão do Impostor, sem preset e nos presets (preset novo e o exemplo "Local secreto"). Uma sessão que já jogou o Impostor continua com a última configuração (IMP-01.9).
 
 2026-12-14 (Yuiti): o convidado acompanha a rodada, o timer (só para ler, sem vibrar), a eliminação e o resultado no próprio aparelho (IMP-10.6, IMP-10.7), e o impostor conectado digita o palpite nele (IMP-10.8). O placar acumulado é compartilhado conforme RF-14.14.
+
+2026-12-24 (Yuiti): "Pausar" toma o lugar de "Reiniciar" como botão principal do timer da rodada (IMP-04.2).
 
 Decisões da implementação (2026-12-15), a validar:
 - A pergunta também aparece depois de um palpite errado durante a rodada (IMP-04.5), porque ele também leva a uma rodada nova.

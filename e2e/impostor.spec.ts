@@ -221,6 +221,7 @@ test.describe('Impostor: rodadas, votação e resultado (IMP-04 a IMP-06)', () =
     await page.clock.runFor('00:05');
     await expect(page.getByLabel('Tempo restante: 2:00')).toBeVisible();
     await button(page, 'Começar').click();
+    await expect(button(page, 'Reiniciar')).toHaveCount(0);
     await button(page, 'Pausar').click();
     await button(page, 'Retomar').click();
     // IMP-04.3: ao zerar, avisa e não encerra a rodada.

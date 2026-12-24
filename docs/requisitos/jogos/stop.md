@@ -27,6 +27,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 - STP-02.2 Quando o tempo acaba, o celular vibra e toca. A rodada não fecha sozinha.
 - STP-02.3 **"Sortear outra letra"** troca a letra e recomeça o tempo.
 - STP-02.4 Ao sair da tela ou minimizar o app, o tempo para e fica guardado. Na volta, "Retomar" continua.
+- STP-02.5 "Stop!" é o botão de maior destaque. Os do timer (RF-04.15) ficam em azul claro.
 
 ### STP-03 — Conferir as respostas
 - STP-03.1 **"Stop!"** encerra a escrita e abre a conferência, uma categoria por vez.
@@ -51,6 +52,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 ## Regras confirmadas
 
 - 2026-12-23 (Yuiti). O jogo segue a proposta da issue #129 com respostas no papel, pontos 10/5/0, categorias sugeridas e letras K, Q, W, X, Y e Z de fora por padrão.
+- 2026-12-24 (Yuiti). "Stop!" continua com mais destaque que os botões do timer (STP-02.5).
 
 ## Itens em aberto
 
