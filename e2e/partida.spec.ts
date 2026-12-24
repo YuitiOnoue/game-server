@@ -64,7 +64,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Salvar').click();
 
     // Condição de vitória: pergunta e permite continuar.
-    await expect(visibleText(page, 'Bruno venceu, encerrar partida?')).toBeVisible();
+    await expect(visibleText(page, 'Bruno venceu! Encerrar partida?')).toBeVisible();
     await button(page, 'Continuar jogando').click();
     await expect(page.getByRole('alert')).toHaveCount(0);
 

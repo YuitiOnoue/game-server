@@ -40,6 +40,21 @@ describe('dicionário (RF-08)', () => {
     expect(sort(rows)).toEqual(sort(DICTIONARY_SEED));
   });
 
+  it('preserva a entrada de Cavalo editada ao corrigir a lista inicial (RF-08.4)', () => {
+    db.update(dictionaryWords)
+      .set({ forbidden: ['cela', 'galope', 'crina'] })
+      .where(sql`${dictionaryWords.text} = 'Cavalo'`)
+      .run();
+
+    const file = resolve(__dirname, '../../../drizzle/0036_corrigir-sela.sql');
+    db.run(sql.raw(readFileSync(file, 'utf8')));
+
+    const horse = dictionaryWordsQuery(db)
+      .all()
+      .find((word) => word.text === 'Cavalo');
+    expect(horse?.forbidden).toEqual(['cela', 'galope', 'crina']);
+  });
+
   it('a migração das proibidas não mexe no que o usuário escreveu (RF-08.4)', () => {
     const edit = (text: string, set: { forbidden: string[]; hint?: string }) =>
       db

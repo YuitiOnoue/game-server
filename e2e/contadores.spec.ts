@@ -56,7 +56,7 @@ test.describe('Contadores (RF-12)', () => {
     await button(page, 'Editar Corações').click();
     await button(page, 'Excluir contador').click();
     await button(page, 'Excluir').click();
-    await expect(visibleText(page, /Crie um contador/)).toBeVisible();
+    await expect(visibleText(page, /Acompanhe vidas, moedas ou o que quiser/)).toBeVisible();
   });
 
   test('por time exige sorteio e zerar todos volta tudo ao inicial', async ({ page }) => {

@@ -131,7 +131,9 @@ test('Palavra proibida: o grupo escreve as palavras e as proibidas (PRO-01.7)', 
       // Uma proibida igual à palavra não vale.
       await forbidden.fill(`palavra de ${writer}`);
       await button(page, 'Guardar palavra').click();
-      await expect(visibleText(page, /^Cada palavra precisa de pelo menos uma/)).toBeVisible();
+      await expect(
+        visibleText(page, /^Para cada palavra, escreva pelo menos uma proibida/),
+      ).toBeVisible();
     }
     await forbidden.fill(`pista, dica de ${writer}`);
     await button(page, 'Guardar palavra').click();
