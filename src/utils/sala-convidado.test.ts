@@ -102,6 +102,94 @@ describe('reconexão do convidado (RF-14.9)', () => {
     guest.parar();
   });
 
+  describe('jogada guardada', () => {
+    const voto = { acao: 'impostor-voto', jogador: 3 };
+    const votar = (momento: string) => ({
+      tela: 'impostor-votar',
+      nome: 'Bia',
+      opcoes: [{ id: 3, name: 'Caio' }],
+      momento,
+    });
+    const receber = (socket: Socket, mensagem: object) =>
+      socket.onmessage?.({ data: JSON.stringify(mensagem) });
+    const tela = (socket: Socket, dados: object) => receber(socket, { t: 'dados', dados });
+    const votos = (socket: Socket) =>
+      socket.send.mock.calls.filter(([texto]) => texto.includes('impostor-voto')).length;
+
+    function votando() {
+      const guest = new SalaConvidado('ABCDE', 'a'.repeat(32));
+      guest.iniciar();
+      const socket = Socket.created[0];
+      socket.open();
+      socket.confirm();
+      tela(socket, votar('1:1'));
+      return { guest, socket };
+    }
+
+    it('espera o host voltar, vai uma vez e para quando a tela muda', () => {
+      const { guest, socket } = votando();
+      receber(socket, { t: 'host', conectado: false });
+      expect(guest.getSnapshot()).toMatchObject({ fase: 'aguardando-host', guardada: false });
+      guest.jogar(voto);
+      expect(guest.getSnapshot()).toMatchObject({ fase: 'aguardando-host', guardada: true });
+      socket.send.mockClear();
+
+      receber(socket, { t: 'host', conectado: true });
+      // O host que recarregou manda a espera antes de abrir a partida salva.
+      tela(socket, { tela: 'espera', nome: 'Bia' });
+      expect(votos(socket)).toBe(0);
+      tela(socket, votar('1:1'));
+      expect(votos(socket)).toBe(1);
+      tela(socket, { tela: 'impostor-votou', nome: 'Bia' });
+      tela(socket, votar('1:2'));
+      expect(votos(socket)).toBe(1);
+      expect(guest.getSnapshot()).toMatchObject({ fase: 'tela', guardada: false });
+      guest.parar();
+    });
+
+    it('não manda a jogada de uma rodada que já passou', () => {
+      const { guest, socket } = votando();
+      receber(socket, { t: 'host', conectado: false });
+      guest.jogar(voto);
+      socket.send.mockClear();
+      tela(socket, votar('1:2'));
+      tela(socket, votar('1:1'));
+      expect(votos(socket)).toBe(0);
+      guest.parar();
+    });
+
+    it('avisa se o host parece conectado mas não responde, e reenvia na conexão nova', () => {
+      const { guest, socket } = votando();
+      guest.jogar(voto);
+      expect(votos(socket)).toBe(1);
+      jest.advanceTimersByTime(2999);
+      expect(guest.getSnapshot()).toMatchObject({ fase: 'tela', guardada: false });
+      jest.advanceTimersByTime(1);
+      expect(guest.getSnapshot()).toMatchObject({ fase: 'tela', guardada: true });
+
+      socket.onclose?.({ code: 1006 });
+      expect(guest.getSnapshot()).toMatchObject({ fase: 'sem-conexao', guardada: true });
+      jest.advanceTimersByTime(1000);
+      const next = Socket.created[1];
+      next.open();
+      next.confirm();
+      tela(next, votar('1:1'));
+      expect(votos(next)).toBe(1);
+      expect(next.send.mock.calls.at(-1)[0]).toContain('esperaMs');
+      guest.parar();
+    });
+
+    it('sem a partida na tela (host com app anterior), só envia', () => {
+      const { guest, socket } = votando();
+      tela(socket, { ...votar(''), momento: undefined });
+      guest.jogar(voto);
+      jest.advanceTimersByTime(5000);
+      expect(votos(socket)).toBe(1);
+      expect(guest.getSnapshot()).toMatchObject({ fase: 'tela', guardada: false });
+      guest.parar();
+    });
+  });
+
   it('encerra definitivamente com o motivo da sala', () => {
     const guest = new SalaConvidado('ABCDE', 'a'.repeat(32));
     guest.iniciar();

@@ -7,6 +7,7 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import type { MatchState } from '@/domain/match';
+import { top5ExpiryDelay } from '@/domain/meu-top-5';
 import { readTop5Message, top5View, type Top5PersonOf } from '@/domain/online/meu-top-5';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
@@ -44,14 +45,24 @@ export function useTop5Expiry(db: AppDatabase, matchId: number, state: MatchStat
   const game = state?.status === 'playing' ? state.top5 : undefined;
   const endsAt = game?.phase.kind === 'guessing' ? game.phase.endsAt : null;
   const turn = game?.turn ?? 0;
+  const sala = useSalaHost();
+  // Sem conexão, os palpites não têm como chegar: a contagem recomeça quando ela volta.
+  const semConexao = sala.fase === 'aberta' && sala.conexao !== 'conectada';
   useEffect(() => {
-    if (endsAt === null) return;
-    const timer = setTimeout(
-      () => expireTop5Turn(db, matchId, turn),
-      Math.max(0, endsAt - Date.now()),
-    );
+    if (endsAt === null || semConexao) return;
+    let waited = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (ms: number) => {
+      timer = setTimeout(() => {
+        const rest = top5ExpiryDelay(endsAt, Date.now(), waited);
+        if (rest === 0) return expireTop5Turn(db, matchId, turn);
+        if (Date.now() >= endsAt) waited = true;
+        wait(rest);
+      }, ms);
+    };
+    wait(Math.max(0, endsAt - Date.now()));
     return () => clearTimeout(timer);
-  }, [db, endsAt, matchId, turn]);
+  }, [db, endsAt, matchId, semConexao, turn]);
 }
 
 /** RF-14.9 e TOP-01.4: liga a partida em andamento à sala, em qualquer tela do host. */

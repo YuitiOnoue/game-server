@@ -1,0 +1,77 @@
+import { aoReceberTela, doMomento, lerJogadaGuardada, momentoDaTela } from './jogada';
+import { lerTelaConvidado } from './lobby';
+
+const ler = (dados: object) => lerTelaConvidado(JSON.parse(JSON.stringify(dados)))!;
+
+const top5 = (turn: number, phase: object) =>
+  ler({
+    tela: 'meu-top-5',
+    nome: 'Bia',
+    matchId: 4,
+    turn,
+    turns: 3,
+    theme: 'Comidas',
+    onTurn: { nome: 'Ana' },
+    mine: false,
+    phase,
+  });
+const frase = (guessing: boolean, phase: object) =>
+  ler({
+    tela: 'adivinhe-a-frase',
+    nome: 'Bia',
+    gameId: 2,
+    turn: 1,
+    round: 1,
+    turnName: 'Ana',
+    guessing,
+    phase,
+  });
+const palpite = { kind: 'guess', items: ['a', 'b', 'c', 'd', 'e'], remainingMs: null };
+
+describe('jogada guardada no convidado (RF-14.9)', () => {
+  it('identifica a decisão pela partida, vez e fase, e ignora telas sem ação', () => {
+    expect(momentoDaTela(top5(1, palpite))).toBe('meu-top-5:4:1:guess');
+    expect(momentoDaTela(top5(2, palpite))).toBe('meu-top-5:4:2:guess');
+    expect(momentoDaTela(top5(1, { kind: 'sent', remainingMs: 5 }))).toBeNull();
+    expect(momentoDaTela(frase(false, { kind: 'writing' }))).toBe('adivinhe-a-frase:2:1:writing');
+    expect(momentoDaTela(frase(true, { kind: 'writing' }))).toBeNull();
+    expect(momentoDaTela(ler({ tela: 'espera', nome: 'Bia' }))).toBeNull();
+    const escrever = {
+      tela: 'impostor-escrever',
+      nome: 'Bia',
+      quem: 'jogador',
+      dicaObrigatoria: true,
+      erro: null,
+      tentativa: 0,
+    };
+    expect(momentoDaTela(ler(escrever))).toBeNull();
+    const pedida = momentoDaTela(ler({ ...escrever, momento: 'palavras:1' }));
+    // Uma recusa do host é uma decisão nova: a palavra recusada não volta a ser enviada.
+    expect(momentoDaTela(ler({ ...escrever, momento: 'palavras:1', tentativa: 1 }))).not.toBe(
+      pedida,
+    );
+  });
+
+  it('reenvia na mesma decisão, larga quando o jogo segue e mantém na espera', () => {
+    const jogada = { momento: 'meu-top-5:4:1:guess', dados: {}, em: 0 };
+    expect(aoReceberTela(jogada, top5(1, palpite))).toBe('reenviar');
+    expect(aoReceberTela(jogada, top5(2, palpite))).toBe('largar');
+    expect(aoReceberTela(jogada, ler({ tela: 'espera', nome: 'Bia' }))).toBe('manter');
+    expect(aoReceberTela(jogada, ler({ tela: 'nome', jogadores: [] }))).toBe('largar');
+  });
+
+  it('o host recusa a jogada de outra partida ou rodada e aceita a de uma página anterior', () => {
+    expect(doMomento({ momento: '1:2' }, '1:2')).toBe(true);
+    expect(doMomento({ momento: '1:1' }, '1:2')).toBe(false);
+    expect(doMomento({}, '1:2')).toBe(true);
+    expect(doMomento(null, '1:2')).toBe(false);
+  });
+
+  it('lê a jogada guardada na página e ignora dados inválidos', () => {
+    const jogada = { momento: 'x', dados: { a: 1 }, em: 5 };
+    expect(lerJogadaGuardada(JSON.stringify(jogada))).toEqual(jogada);
+    for (const texto of [null, '', '{', '{}', 'null', '{"momento":"x","dados":[],"em":1}']) {
+      expect(lerJogadaGuardada(texto)).toBeNull();
+    }
+  });
+});

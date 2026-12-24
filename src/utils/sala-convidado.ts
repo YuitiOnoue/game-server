@@ -1,5 +1,12 @@
 import { enderecoSala } from '@/constants/online';
 import { lerTelaConvidado, type AcaoConvidado, type TelaConvidado } from '@/domain/online/lobby';
+import {
+  aoReceberTela,
+  dadosDaJogada,
+  lerJogadaGuardada,
+  momentoDaTela,
+  type JogadaGuardada,
+} from '@/domain/online/jogada';
 import { lerParte, type ParteSessao } from '@/domain/online/passar-host';
 import {
   BYTES_CHAVE,
@@ -20,12 +27,15 @@ export type FimConvidado =
 
 export type EstadoConvidado =
   | { fase: 'conectando' }
-  | { fase: 'sem-conexao' }
   | { fase: 'saindo' }
-  | { fase: 'aguardando-host'; tela: TelaConvidado | null }
-  | { fase: 'tela'; tela: TelaConvidado }
+  /** `guardada`: a jogada desta tela ainda não chegou ao host (RF-14.9). */
+  | { fase: 'sem-conexao' | 'aguardando-host'; tela: TelaConvidado | null; guardada: boolean }
+  | { fase: 'tela'; tela: TelaConvidado; guardada: boolean }
   | { fase: 'fim'; motivo: FimConvidado };
 
+/** Sem tela nova do host nesse tempo, o convidado vê que a jogada ainda não chegou. */
+const MS_AVISAR_JOGADA = 3000;
+const PREFIXO_JOGADA = 'auxiliar-jogos:jogada:';
 const CHAVE_APARELHO = 'auxiliar-jogos:aparelho';
 let chaveTemporaria: string | undefined;
 
@@ -72,12 +82,21 @@ export class SalaConvidado {
   private readonly timers = new SalaTimers();
   private ativa = false;
   private pronta = false;
+  private jogada: JogadaGuardada | null = null;
+  private atrasada = false;
+  private avisoJogada: ReturnType<typeof setTimeout> | null = null;
   private aoReceberParte: ((parte: ParteSessao) => void) | null = null;
 
   constructor(
     private readonly codigo: string,
     private readonly chave: string,
-  ) {}
+  ) {
+    try {
+      this.jogada = lerJogadaGuardada(sessionStorage.getItem(PREFIXO_JOGADA + codigo));
+    } catch {
+      // Sem armazenamento, a jogada vale enquanto a página estiver aberta.
+    }
+  }
 
   subscribe = (ouvinte: () => void) => {
     this.ouvintes.add(ouvinte);
@@ -105,6 +124,7 @@ export class SalaConvidado {
     this.ativa = false;
     this.pronta = false;
     this.timers.desconectou();
+    this.pararAviso();
     const ws = this.ws;
     this.ws = null;
     ws?.close();
@@ -112,6 +132,7 @@ export class SalaConvidado {
 
   /** RF-14.4: a sala confirma a saída, mesmo que o host esteja desconectado. */
   sair(): void {
+    this.largarJogada();
     this.tela = null;
     this.definir({ fase: 'saindo' });
     this.enviarSaida();
@@ -133,7 +154,7 @@ export class SalaConvidado {
     this.pronta = false;
     this.timers.desconectou();
     ws.close();
-    if (this.estado.fase !== 'saindo') this.definir({ fase: 'sem-conexao' });
+    if (this.estado.fase !== 'saindo') this.mostrar('sem-conexao');
     this.conectar();
   }
 
@@ -141,6 +162,75 @@ export class SalaConvidado {
     if (this.ws?.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify({ t: 'enviar', dados: acao }));
     }
+  }
+
+  /**
+   * Jogada de um jogo: fica guardada até a tela do host mostrar que ele a recebeu (RF-14.9). Uma por
+   * vez; jogar de novo antes disso troca a guardada.
+   */
+  jogar(dados: Record<string, unknown>): void {
+    const momento = momentoDaTela(this.tela);
+    if (momento === null) return this.enviar(dados);
+    this.largarJogada();
+    this.jogada = { momento, dados, em: Date.now() };
+    try {
+      sessionStorage.setItem(PREFIXO_JOGADA + this.codigo, JSON.stringify(this.jogada));
+    } catch {
+      // Continua guardada em memória.
+    }
+    this.enviarJogada();
+    if (this.estado.fase !== 'tela') this.atualizar();
+  }
+
+  private enviarJogada(): void {
+    if (!this.jogada) return;
+    if (this.pronta) this.enviar(dadosDaJogada(this.jogada, Date.now()));
+    if (this.atrasada) return;
+    this.avisoJogada ??= setTimeout(() => {
+      this.avisoJogada = null;
+      this.atrasada = true;
+      this.atualizar();
+    }, MS_AVISAR_JOGADA);
+  }
+
+  private pararAviso(): void {
+    if (this.avisoJogada != null) clearTimeout(this.avisoJogada);
+    this.avisoJogada = null;
+  }
+
+  private largarJogada(): void {
+    this.pararAviso();
+    this.atrasada = false;
+    if (!this.jogada) return;
+    this.jogada = null;
+    try {
+      sessionStorage.removeItem(PREFIXO_JOGADA + this.codigo);
+    } catch {
+      // Nada guardado.
+    }
+  }
+
+  private receberTela(tela: TelaConvidado): void {
+    this.tela = tela;
+    const destino = this.jogada && aoReceberTela(this.jogada, tela);
+    if (destino === 'reenviar') this.enviarJogada();
+    else if (destino === 'largar') this.largarJogada();
+    this.mostrar('tela');
+  }
+
+  private mostrar(fase: 'tela' | 'aguardando-host' | 'sem-conexao'): void {
+    const { tela, jogada } = this;
+    const guardada =
+      jogada !== null &&
+      momentoDaTela(tela) === jogada.momento &&
+      (fase !== 'tela' || this.atrasada);
+    if (fase !== 'tela') this.definir({ fase, tela, guardada });
+    else if (tela) this.definir({ fase, tela, guardada });
+  }
+
+  private atualizar(): void {
+    const { fase } = this.estado;
+    if (fase === 'tela' || fase === 'aguardando-host' || fase === 'sem-conexao') this.mostrar(fase);
   }
 
   /** Partes da sessão, para quem aceitou ser o host (RF-14.15). `null` para de receber. */
@@ -186,9 +276,7 @@ export class SalaConvidado {
           return;
         }
         const tela = lerTelaConvidado(m.dados);
-        if (!tela) return;
-        this.tela = tela;
-        this.definir({ fase: 'tela', tela });
+        if (tela) this.receberTela(tela);
       }
     };
     ws.onclose = (evento) => {
@@ -200,18 +288,21 @@ export class SalaConvidado {
       const fim = FINS[evento.code];
       if (fim) {
         this.ativa = false;
+        // A mesma pessoa continua em outra aba; nos outros casos, a jogada não vale mais.
+        if (fim === 'outra-aba') this.pararAviso();
+        else this.largarJogada();
         this.definir({ fase: 'fim', motivo: fim });
         return;
       }
-      if (this.estado.fase !== 'saindo') this.definir({ fase: 'sem-conexao' });
+      if (this.estado.fase !== 'saindo') this.mostrar('sem-conexao');
       if (this.ativa) this.timers.agendarReconexao(() => this.conectar());
     };
   }
 
   /** Sem host, espera por ele (RF-14.9); com host, a última tela até chegar a nova. */
   private aoMudarHost(conectado: boolean): void {
-    if (!conectado) this.definir({ fase: 'aguardando-host', tela: this.tela });
-    else if (this.tela) this.definir({ fase: 'tela', tela: this.tela });
+    if (!conectado) this.mostrar('aguardando-host');
+    else if (this.tela) this.mostrar('tela');
     else this.definir({ fase: 'conectando' });
   }
 }
