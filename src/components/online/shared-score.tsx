@@ -34,7 +34,7 @@ function GuestClock({ timer }: { timer: SharedTimer }) {
 type MatchView = Extract<SharedScoreView, { tela: 'partida-compartilhada' }>;
 
 /** De quem é a vez. No aparelho de quem joga, vira um aviso grande e colorido. */
-function Turn({ view: { turn, turnOwner, next } }: { view: MatchView }) {
+function Turn({ view: { turn, turnOwner, next }, nome }: { view: MatchView; nome?: string }) {
   const theme = useTheme();
   const own = turnOwner === 'you' || turnOwner === 'team';
   return (
@@ -44,7 +44,9 @@ function Turn({ view: { turn, turnOwner, next } }: { view: MatchView }) {
         style={[styles.center, own && { color: theme.onAccent }]}
         accessibilityLiveRegion="polite">
         {turnOwner === 'you'
-          ? 'Sua vez!'
+          ? nome === undefined
+            ? 'Sua vez!'
+            : `Sua vez, ${nome}!`
           : turnOwner === 'team'
             ? 'Vez do seu time!'
             : `Vez de ${turn}`}
@@ -62,7 +64,8 @@ function Turn({ view: { turn, turnOwner, next } }: { view: MatchView }) {
   );
 }
 
-export function SharedScore({ view }: { view: SharedScoreView }) {
+/** `nome`: dono do aparelho; falta com o host num app mais antigo. */
+export function SharedScore({ view, nome }: { view: SharedScoreView; nome?: string }) {
   const theme = useTheme();
   const match = view.tela === 'partida-compartilhada' ? view : null;
   return (
@@ -76,7 +79,7 @@ export function SharedScore({ view }: { view: SharedScoreView }) {
             accessibilityRole="header">
             {match.title}
           </ThemedText>
-          {!!match.turn && <Turn view={match} />}
+          {!!match.turn && <Turn view={match} nome={nome} />}
           {match.timer && (
             <GuestClock
               key={`${match.timer.endsAt}:${match.timer.remainingMs}`}

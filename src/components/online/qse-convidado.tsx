@@ -35,7 +35,7 @@ type Fase<T extends TelaQse['fase']['tipo']> = Extract<TelaQse['fase'], { tipo: 
 
 /** "Quem sou eu?" no aparelho do convidado (QSE-07): escreve um personagem e acompanha. */
 export function QseConvidado({
-  tela: { fase },
+  tela: { nome, fase },
   enviar,
 }: {
   tela: TelaQse;
@@ -50,7 +50,7 @@ export function QseConvidado({
       {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
       {fase.tipo === 'jogo' && (
         // Ao começar o jogo, a lista aberta da espera fecha e ninguém continua segurando (QSE-07.8).
-        <Jogo key={fase.vez === null ? 'espera' : 'jogo'} fase={fase} />
+        <Jogo key={fase.vez === null ? 'espera' : 'jogo'} nome={nome} fase={fase} />
       )}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
@@ -158,7 +158,7 @@ function Escrever({
   );
 }
 
-function Jogo({ fase }: { fase: Fase<'jogo'> }) {
+function Jogo({ nome, fase }: { nome: string; fase: Fase<'jogo'> }) {
   const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada, timer } = fase;
   const [abertos, setAbertos] = useState(vez === null);
   const [mostrando, setMostrando] = useState(false);
@@ -186,7 +186,7 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
             )}
             <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
               {minhaVez ? (
-                'Sua vez!'
+                `Sua vez, ${nome}!`
               ) : (
                 <>
                   Vez de <NomeConvidado nome={vez.name} slot={vez.cor} />

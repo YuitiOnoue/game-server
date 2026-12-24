@@ -94,13 +94,13 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await submit(bruno, `Bora lá${LONG}`);
       await submit(carla, `Fechou${LONG}`);
       await vote(bruno, carla, `Bora lá${LONG}`, `Fechou${LONG}`);
-      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(page.getByText('Sua vez, Ana! Ouça as dicas')).toBeVisible();
       await expect(page.getByText(/^(Bora lá|Fechou)/)).toHaveCount(0);
       await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
       await expect(bruno.getByLabel(/^Tempo decorrido:/)).toBeVisible();
 
       await page.reload();
-      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(page.getByText('Sua vez, Ana! Ouça as dicas')).toBeVisible();
       await expect(page.getByText(/^(Bora lá|Fechou)/)).toHaveCount(0);
       await bruno.reload();
       await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
@@ -119,7 +119,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await submit(page, 'Só mais uma');
       await submit(carla, 'Tô chegando');
       await vote(page, carla, 'Só mais uma', 'Tô chegando');
-      await expect(bruno.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(bruno.getByText('Sua vez, Bruno! Ouça as dicas')).toBeVisible();
       await expect(bruno.getByText(/^(Só mais uma|Tô chegando)$/)).toHaveCount(0);
       await button(page, 'Desistir').click();
       await expect(bruno.getByText('Não acertou')).toBeVisible();
@@ -134,13 +134,13 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await button(page, 'Usar as outras frases').click();
 
       await expect(page.getByText('Rodada 2')).toBeVisible();
-      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(page.getByText('Sua vez, Ana! Ouça as dicas')).toBeVisible();
       await button(bruno, 'Acertou').click();
       await nextTurn('Acertou!');
-      await expect(bruno.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(bruno.getByText('Sua vez, Bruno! Ouça as dicas')).toBeVisible();
       await button(page, 'Acertou').click();
       await nextTurn('Acertou!');
-      await expect(carla.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(carla.getByText('Sua vez, Carla! Ouça as dicas')).toBeVisible();
       await button(page, 'Acertou').click();
       await nextTurn('Acertou!');
       await button(page, 'Escrever frases novas').click();

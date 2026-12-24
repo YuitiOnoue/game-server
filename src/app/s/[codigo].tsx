@@ -34,7 +34,7 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
-import type { TelaConvidado } from '@/domain/online/lobby';
+import type { DonoDaTela, TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
 import { continuaSemHost, podeJogarSemHost } from '@/domain/online/jogada';
@@ -165,7 +165,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         {estado.fase === 'aguardando-host' && !jogo && (
           <Carregando texto="Aguardando o host" alerta />
         )}
-        {tela && <Tela tela={tela} sala={sala} codigo={codigo} alerta={alerta} />}
+        {tela && <Tela tela={tela} dono={dono} sala={sala} codigo={codigo} alerta={alerta} />}
       </ScrollView>
       {tela?.tela === 'quem-sou-eu' && (
         <QseRodape tela={tela} enviar={(dados) => sala.jogar(dados)} />
@@ -221,11 +221,13 @@ function useEntrarComo(nome: string | undefined, estado: EstadoConvidado, sala: 
 
 function Tela({
   tela,
+  dono,
   sala,
   codigo,
   alerta,
 }: {
   tela: TelaConvidado;
+  dono: DonoDaTela | null;
   sala: SalaConvidado;
   codigo: string;
   alerta: TimerAlert;
@@ -308,7 +310,9 @@ function Tela({
       />
     );
   }
-  if (tela.tela === 'partida-compartilhada') return <SharedScore view={tela} />;
+  if (tela.tela === 'partida-compartilhada') {
+    return <SharedScore view={tela} nome={dono?.nome} />;
+  }
   if (tela.tela === 'impostor-placar') {
     return (
       <>

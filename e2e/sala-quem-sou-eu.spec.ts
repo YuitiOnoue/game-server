@@ -99,7 +99,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
 
   // QSE-07.1 e QSE-07.2: na vez de Bia, o host vê o dela, mas nunca o próprio.
   await button(page, 'Não, passar a vez').click();
-  await expect(bia.getByText('Sua vez!')).toBeVisible();
+  await expect(bia.getByText('Sua vez, Bia!')).toBeVisible();
   // QSE-04.10: passar a vez já deixa o timer da seguinte correndo, no host e nos convidados.
   await expect(button(page, 'Pausar')).toBeVisible();
   for (const guest of [bia, caio]) {
@@ -114,7 +114,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   // QSE-07.11: só quem está na vez passa a vez no próprio aparelho, com o mesmo efeito do host.
   await expect(button(caio, 'Passar a vez')).toHaveCount(0);
   await button(bia, 'Passar a vez').click();
-  await expect(caio.getByText('Sua vez!')).toBeVisible();
+  await expect(caio.getByText('Sua vez, Caio!')).toBeVisible();
   await expect(button(bia, 'Passar a vez')).toHaveCount(0);
   await expect(button(page, 'Pausar')).toBeVisible();
   await expect(tempo(caio)).toHaveText(/^0:5\d$/);
@@ -125,7 +125,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByText('Timer parado')).toBeVisible();
   await button(page, 'Continuar Quem sou eu?').click();
   await button(page, 'Não, passar a vez').click();
-  await expect(bia.getByText('Sua vez!')).toBeVisible();
+  await expect(bia.getByText('Sua vez, Bia!')).toBeVisible();
 
   // QSE-07.7: a caixa mostra só o personagem de quem está na vez, e só enquanto a pessoa segura.
   const caixa = 'Aperte e segure para exibir o personagem';
@@ -173,7 +173,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Acertou').click();
   await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 2 · /)).toBeVisible();
   // A lista aberta continua aberta quando a vez muda, e a caixa não aparece na própria vez.
-  await expect(caio.getByText('Sua vez!')).toBeVisible();
+  await expect(caio.getByText('Sua vez, Caio!')).toBeVisible();
   await expect(button(caio, 'Esconder outros jogadores')).toBeVisible();
   await expect(button(caio, caixa)).toHaveCount(0);
   await expect(visibleText(page, 'Você é o próximo')).toBeVisible();
@@ -183,7 +183,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 2 · /)).toBeVisible();
   await page.reload();
   await expect(button(page, caixa)).toBeVisible();
-  await expect(caio.getByText('Sua vez!')).toBeVisible();
+  await expect(caio.getByText('Sua vez, Caio!')).toBeVisible();
 
   // Sem aparelho, Caio joga pelo celular do host, que esconde também o dele.
   await caio.context().close();

@@ -140,7 +140,7 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await button(page, 'Próxima vez').click();
 
   // Vez de Bruno, no aparelho dele; só Carla não envia e o tempo revela a ordem (TOP-03.4).
-  await expect(bruno.getByRole('heading', { name: 'Sua vez' })).toBeVisible();
+  await expect(bruno.getByRole('heading', { name: 'Sua vez, Bruno!' })).toBeVisible();
   await swipe(page);
   await order(page, [5, 4, 3, 2, 1], 'Enviar palpite');
   await order(bruno, [5, 4, 3, 2, 1], 'Enviar ordem');

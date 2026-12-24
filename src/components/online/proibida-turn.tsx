@@ -222,7 +222,7 @@ function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibi
   return (
     <>
       <ThemedText type="title" style={styles.center} accessibilityRole="header">
-        Sua vez de descrever
+        Sua vez de descrever, {tela.nome}!
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.center}>
         Seu time não pode ver esta tela. O tempo começa quando a palavra aparecer.
@@ -254,7 +254,8 @@ function Vez({
   return (
     <>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        {papel === 'descreve' ? 'Sua vez' : `Vez de ${tela.quem}`} · {hitsText(fase.acertos)}
+        {papel === 'descreve' ? `Sua vez, ${tela.nome}` : `Vez de ${tela.quem}`} ·{' '}
+        {hitsText(fase.acertos)}
       </ThemedText>
       {correndo ? (
         <Contagem

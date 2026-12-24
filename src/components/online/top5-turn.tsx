@@ -45,7 +45,7 @@ export function Top5Turn({ view, send, endsAt }: Props) {
       {onTurn && (
         <ThemedText type="title" accessibilityRole="header">
           {view.mine ? (
-            'Sua vez'
+            `Sua vez, ${view.nome}!`
           ) : (
             <>
               {phase.kind === 'guess' ? 'O top 5 de ' : 'Vez de '}
