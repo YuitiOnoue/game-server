@@ -2,6 +2,25 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.38.0
+
+- Partida offline e Partida online abrem já no último jogo da sessão.
+- Quem sou eu? já vem com "Escritos pelo grupo" e 1 min por vez.
+- Quem sou eu?: os convidados da sala também veem o tempo da vez.
+- Quem sou eu?: o tempo começa sozinho quando a vez passa.
+- Impostor online: na espera, o placar abre por um ícone no topo.
+- Meu top 5: o tempo corre desde o início da vez e pode ser editado.
+- Meu top 5: escolha se cada um vê para quem está escrevendo os itens.
+- Adivinhe a frase: só quem está tentando adivinhar pode desistir.
+- Adivinhe a frase: a cor do jogador da vez aparece ao lado do nome.
+- Impostor online: segure para rever o seu papel durante a rodada.
+- Sala online: a espera diz o que está acontecendo no jogo.
+- Stop online: cada um escreve no próprio celular, e o app sugere os pontos.
+- Quem sou eu? online: passe a vez no próprio celular.
+- Celular do convidado: nome pequeno no canto e telas mais enxutas.
+- Sala online: o aviso da vez chama a pessoa pelo nome.
+- Quem sou eu? online: todos numa lista só; segure um nome para ver o personagem.
+
 ## 0.37.0
 
 - Palavra proibida online: cada um joga no próprio celular.
