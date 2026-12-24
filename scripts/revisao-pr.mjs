@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Revisão obrigatória dos PRs (README, seção "Revisão do Claude"), usada em revisao.yml.
+// Revisão dos PRs (README, seção "Revisão do Claude"), usada em revisao.yml.
 //   plan:    decide se o PR precisa do Claude e grava o resultado no GITHUB_OUTPUT.
+//   check:   descarta achado com trecho inventado e separa os bloqueios para a 2ª análise.
 //   publish: comenta os achados e sai com erro se o PR não pode ser mergeado.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -9,8 +10,11 @@ import { RELEASE_BRANCH } from './lib/changes.mjs';
 import {
   INLINE_MARK,
   LABEL_REVIEW,
+  applyConfirmation,
+  checkQuotes,
   commentableLines,
   countBlockers,
+  findQuote,
   inlineBody,
   parseResult,
   parseState,
@@ -77,6 +81,24 @@ function plan() {
   if (mode === 'blocked') process.exitCode = 1;
 }
 
+function check() {
+  const result = parseResult(env.RESULT);
+  if (!result) throw new Error('A análise não devolveu uma resposta válida.');
+  const checked = checkQuotes(result, (path) => {
+    try {
+      return run('git', ['show', `HEAD:${path}`], { stdio: 'pipe' });
+    } catch {
+      return null;
+    }
+  });
+  const blockers = checked.achados.filter((f) => f.gravidade === 'bloqueia');
+  output({
+    result: JSON.stringify(checked),
+    blockers:
+      blockers.length > 0 ? JSON.stringify(blockers.map((f, indice) => ({ indice, ...f }))) : '',
+  });
+}
+
 function removeLabel(name) {
   try {
     api(`issues/${number}/labels/${name}`, { method: 'DELETE' });
@@ -99,23 +121,28 @@ function comment(result) {
     apiList(`pulls/${number}/files`).map((f) => [f.filename, commentableLines(f.patch)]),
   );
   // Achado fora do diff não aceita comentário na linha: vai por extenso no resumo.
-  const onLine = result.achados.filter((f) => lines.get(f.arquivo)?.has(f.linha));
-  const elsewhere = result.achados.filter((f) => !onLine.includes(f));
+  // A linha é achada pelo trecho, porque a do merge de teste pode ser outra no commit do PR.
+  let onLine = result.achados
+    .map((f) => ({ f, line: findQuote(lines.get(f.arquivo) ?? [], f.trecho, f.linha) }))
+    .filter(({ line }) => line !== null);
   if (onLine.length > 0) {
-    api(`pulls/${number}/reviews`, {
-      method: 'POST',
-      body: {
-        commit_id: sha,
-        event: 'COMMENT',
-        comments: onLine.map((f) => ({
-          path: f.arquivo,
-          line: f.linha,
-          side: 'RIGHT',
-          body: inlineBody(f),
-        })),
-      },
-    });
+    const comments = onLine.map(({ f, line }) => ({
+      path: f.arquivo,
+      line,
+      side: 'RIGHT',
+      body: inlineBody(f),
+    }));
+    try {
+      api(`pulls/${number}/reviews`, {
+        method: 'POST',
+        body: { commit_id: sha, event: 'COMMENT', comments },
+      });
+    } catch {
+      console.log('O GitHub recusou os comentários nas linhas: vão todos no resumo.');
+      onLine = [];
+    }
   }
+  const elsewhere = result.achados.filter((f) => !onLine.some((item) => item.f === f));
   const body = [
     summaryBody({ result, sha }),
     ...elsewhere.map((f) => `\n\`${f.arquivo}:${f.linha}\`\n${inlineBody(f)}`),
@@ -142,7 +169,8 @@ function publish() {
   if (MODE === 'reuse') {
     blockers = Number(env.BLOCKERS);
   } else {
-    const result = MODE === 'review' ? parseResult(env.RESULT) : null;
+    const analysis = MODE === 'review' ? parseResult(env.RESULT) : null;
+    const result = analysis && applyConfirmation(analysis, env.CONFIRMATION);
     if (!result) {
       return finish(
         false,
@@ -162,5 +190,6 @@ function publish() {
 }
 
 if (process.argv[2] === 'plan') plan();
+else if (process.argv[2] === 'check') check();
 else if (process.argv[2] === 'publish') publish();
-else throw new Error('Uso: revisao-pr.mjs plan|publish');
+else throw new Error('Uso: revisao-pr.mjs plan|check|publish');

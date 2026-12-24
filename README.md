@@ -132,12 +132,16 @@ O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest nu
 
 Todo PR pronto para revisão passa pelo Claude (`.github/workflows/revisao.yml`), que segue as "Review guidelines" do [AGENTS.md](AGENTS.md#review-guidelines) e só comenta: não corrige nem faz push. A checagem **Revisão do Claude** fica verde ("pode mergear") ou vermelha, quando há problema que bloqueia ou a revisão não terminou. Sugestões não travam o merge.
 
+**Por enquanto, a checagem só avisa:** vermelha, ela não impede o merge. Para voltar a travar, marque "Revisão do Claude" em "Require status checks to pass" na regra da `main`.
+
+Um problema só bloqueia depois de duas conferências: o trecho citado precisa existir no arquivo, e uma segunda análise, que só roda nesse caso, precisa confirmar o erro. O que cai aparece contado no comentário.
+
 - **Uma revisão por PR**, quando ele fica pronto, para poupar o limite da assinatura. Commit novo não gera outra: vale o último veredito, verde ou vermelho.
 - **Passam sem revisão:** rascunhos (até ficarem prontos), o PR de release e os PRs só de `.md` (fora o `CHANGELOG.md`).
 - **Rótulo `revisar`:** pede outra revisão, por exemplo depois de ajustar um problema que bloqueia ou de mudar muito o PR. É o caminho nos PRs do Dependabot, que não recebem os segredos das Actions.
 - **Rótulo `revisao-dispensada`:** libera o merge sem a revisão enquanto estiver no PR. Serve para um achado de que o Yuiti discorda ou para quando o limite da assinatura acabar. Só o Yuiti usa.
 
-A revisão gasta o limite da assinatura do Claude. Ela precisa do segredo `CLAUDE_CODE_OAUTH_TOKEN` (gere com `claude setup-token`) e, para travar o merge, da checagem "Revisão do Claude" marcada em "Require status checks to pass" na regra da `main`. O modelo fica em `--model`, no workflow.
+A revisão gasta o limite da assinatura do Claude. Ela precisa do segredo `CLAUDE_CODE_OAUTH_TOKEN` (gere com `claude setup-token`). O modelo fica em `--model`, no workflow.
 
 ### Publicação
 

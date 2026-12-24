@@ -1,4 +1,4 @@
-// Regras da revisão obrigatória dos PRs (README, seção "Revisão do Claude").
+// Regras da revisão dos PRs (README, seção "Revisão do Claude").
 import { RELEASE_BRANCH } from './changes.mjs';
 
 export const LABEL_REVIEW = 'revisar';
@@ -70,19 +70,74 @@ export function parseResult(json) {
       (f) =>
         ['bloqueia', 'sugestao'].includes(f?.gravidade) &&
         Number.isInteger(f.linha) &&
-        [f.arquivo, f.titulo, f.descricao].every((text) => typeof text === 'string'),
+        [f.arquivo, f.trecho, f.titulo, f.descricao].every((text) => typeof text === 'string'),
     );
   return valid ? data : null;
 }
 
-/** Linhas do lado novo que aceitam comentário, a partir do patch da API do GitHub. */
+const squash = (text) => text.replace(/\s+/g, ' ').trim();
+
+/**
+ * Linha em que o trecho citado aparece, a mais perto da indicada, ou null. `lines` são pares
+ * [número, texto]. Trecho que não existe é sinal de achado inventado.
+ */
+export function findQuote(lines, quote, near) {
+  const wanted = squash(quote);
+  if (!wanted) return null;
+  let best = null;
+  for (const [number, text] of lines) {
+    if (!squash(text).includes(wanted)) continue;
+    if (best === null || Math.abs(number - near) < Math.abs(best - near)) best = number;
+  }
+  return best;
+}
+
+/** Tira os achados cujo trecho não está no arquivo e acerta a linha dos outros. */
+export function checkQuotes(result, readFile) {
+  const achados = [];
+  const descartados = [];
+  for (const finding of result.achados) {
+    const content = readFile(finding.arquivo);
+    const lines = content?.split('\n').map((text, i) => [i + 1, text]) ?? [];
+    const linha = findQuote(lines, finding.trecho, finding.linha);
+    if (linha === null) descartados.push(finding);
+    else achados.push({ ...finding, linha });
+  }
+  return { ...result, achados, descartados };
+}
+
+/**
+ * Aplica a segunda análise: bloqueio que ela não confirmou sai da lista. `null` se faltar o
+ * veredito de algum bloqueio, para a revisão não passar sem a conferência.
+ */
+export function applyConfirmation(result, json) {
+  const blockers = result.achados.filter((f) => f.gravidade === 'bloqueia');
+  if (blockers.length === 0) return result;
+  let verdicts;
+  try {
+    verdicts = JSON.parse(json).vereditos;
+  } catch {
+    return null;
+  }
+  if (!Array.isArray(verdicts)) return null;
+  const confirmed = blockers.map((_, i) => verdicts.find((v) => v?.indice === i)?.confirmado);
+  if (confirmed.some((value) => typeof value !== 'boolean')) return null;
+  const refuted = blockers.filter((_, i) => !confirmed[i]);
+  return {
+    ...result,
+    achados: result.achados.filter((f) => !refuted.includes(f)),
+    descartados: [...result.descartados, ...refuted],
+  };
+}
+
+/** Linhas do lado novo que aceitam comentário e o texto delas, pelo patch da API do GitHub. */
 export function commentableLines(patch) {
-  const lines = new Set();
+  const lines = new Map();
   let current = 0;
   for (const line of (patch ?? '').split('\n')) {
     const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(line);
     if (hunk) current = Number(hunk[1]);
-    else if (line.startsWith('+') || line.startsWith(' ')) lines.add(current++);
+    else if (line.startsWith('+') || line.startsWith(' ')) lines.set(current++, line.slice(1));
   }
   return lines;
 }
@@ -102,12 +157,16 @@ export function countBlockers(findings) {
 /** Comentário único do PR: estado escondido na 1ª linha, veredito e os achados. */
 export function summaryBody({ result, sha }) {
   const blockers = countBlockers(result.achados);
+  const refuted = countBlockers(result.descartados ?? []);
   const findings = [...result.achados].sort((a, b) => a.gravidade.localeCompare(b.gravidade));
   return [
     `<!-- revisao-do-claude ${JSON.stringify({ blockers })} -->`,
     `## Revisão do Claude: ${blockers > 0 ? '🔴 ajustar antes' : '🟢 pode mergear'}`,
     '',
-    plain(result.resumo),
+    // O resumo foi escrito com os achados que caíram: não serve mais.
+    refuted > 0
+      ? `A análise apontou ${refuted} problema(s) que a conferência não confirmou, e eles não contam.`
+      : plain(result.resumo),
     '',
     ...findings.map((f) => `- ${icon(f)}: ${plain(f.titulo)} (\`${f.arquivo}:${f.linha}\`)`),
     '',

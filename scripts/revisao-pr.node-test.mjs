@@ -7,7 +7,10 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  applyConfirmation,
+  checkQuotes,
   commentableLines,
+  findQuote,
   parseResult,
   parseState,
   planReview,
@@ -19,6 +22,7 @@ const finding = {
   gravidade: 'bloqueia',
   arquivo: 'src/a.ts',
   linha: 2,
+  trecho: 'b',
   titulo: 'Convidado fica preso',
   descricao: 'Avise o @codex.',
 };
@@ -82,11 +86,57 @@ test('o estado só vale na primeira linha do comentário', () => {
 
 test('linhas comentáveis são as do lado novo do patch', () => {
   const patch = '@@ -1,3 +1,3 @@\n a\n-b\n+c\n d\n@@ -10 +20,2 @@ f\n x\n+y\n\\ No newline';
-  assert.deepEqual([...commentableLines(patch)], [1, 2, 3, 20, 21]);
+  assert.deepEqual(
+    [...commentableLines(patch)],
+    [
+      [1, 'a'],
+      [2, 'c'],
+      [3, 'd'],
+      [20, 'x'],
+      [21, 'y'],
+    ],
+  );
+});
+
+test('trecho inventado derruba o achado, e o verdadeiro acerta a linha', () => {
+  const script = 'set -e\n  sudo timeout "$1" "$(command -v node)" cli.js\nfim\n';
+  const at = (trecho, linha, arquivo = 'a.sh') => ({ ...finding, arquivo, linha, trecho });
+  const invented = at('"$(command -v node)" node cli.js', 2);
+  const real = at('sudo timeout "$1"  "$(command -v node)" cli.js', 9);
+  const result = checkQuotes(
+    { resumo: 'ok', achados: [invented, real, at('fim', 3, 'nao-existe.sh'), at(' ', 1)] },
+    (path) => (path === 'a.sh' ? script : null),
+  );
+  assert.deepEqual(result.achados, [{ ...real, linha: 2 }]);
+  assert.equal(result.descartados.length, 3);
+});
+
+test('entre trechos iguais vale a linha mais perto', () => {
+  const lines = [
+    [1, 'x'],
+    [5, 'x'],
+    [9, 'x'],
+  ];
+  assert.equal(findQuote(lines, 'x', 6), 5);
+});
+
+test('só o bloqueio confirmado continua, e conferência incompleta não aprova', () => {
+  const tip = { ...finding, gravidade: 'sugestao' };
+  const other = { ...finding, titulo: 'Outro' };
+  const result = { resumo: 'x', achados: [tip, finding, other], descartados: [] };
+  const json = (...values) =>
+    JSON.stringify({ vereditos: values.map((confirmado, indice) => ({ indice, confirmado })) });
+  assert.deepEqual(applyConfirmation(result, json(false, true)).achados, [tip, other]);
+  assert.deepEqual(applyConfirmation(result, json(false, true)).descartados, [finding]);
+  for (const bad of ['', '{}', json(true), '{"vereditos":[null]}']) {
+    assert.equal(applyConfirmation(result, bad), null, bad);
+  }
+  const clean = { ...result, achados: [tip] };
+  assert.equal(applyConfirmation(clean, ''), clean);
 });
 
 /** Roda o publish com um `gh` falso que devolve listas e anota as gravações. */
-function publish(t, { env, labels = [], comments = [], inline = [] }) {
+function publish(t, { env, labels = [], comments = [], inline = [], reject = false }) {
   const dir = mkdtempSync(join(tmpdir(), 'revisao-pr-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const lists = {
@@ -106,6 +156,7 @@ if (method === 'GET') {
 } else {
   const body = process.argv.includes('--input') ? JSON.parse(fs.readFileSync(0, 'utf8')) : null;
   fs.appendFileSync(${JSON.stringify(join(dir, 'log'))}, JSON.stringify({ method, path, body }) + '\\n');
+  if (${reject} && path.endsWith('/reviews')) process.exit(1);
 }
 `,
   );
@@ -135,12 +186,53 @@ if (method === 'GET') {
   return { status: result.status, calls, stderr: result.stderr };
 }
 
+const CONFIRMED = '{"vereditos":[{"indice":0,"confirmado":true}]}';
+const reviewed = { resumo: 'Vai quebrar.', achados: [finding], descartados: [] };
+
+test('publish libera o PR quando a segunda análise derruba o bloqueio', (t) => {
+  const { status, calls } = publish(t, {
+    env: {
+      MODE: 'review',
+      RESULT: JSON.stringify(reviewed),
+      CONFIRMATION: CONFIRMED.replace('true', 'false'),
+    },
+  });
+  assert.equal(status, 0);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].body.body, /pode mergear[\s\S]*não confirmou/);
+  assert.ok(!calls[0].body.body.includes('Vai quebrar.'));
+});
+
+test('publish trava se faltar a segunda análise', (t) => {
+  const env = { MODE: 'review', RESULT: JSON.stringify(reviewed) };
+  assert.equal(publish(t, { env }).status, 1);
+});
+
+test('publish põe tudo no resumo se o GitHub recusar a linha', (t) => {
+  const { status, calls } = publish(t, {
+    env: { MODE: 'review', RESULT: JSON.stringify(reviewed), CONFIRMATION: CONFIRMED },
+    reject: true,
+  });
+  assert.equal(status, 1);
+  assert.match(calls.at(-1).body.body, /src\/a\.ts:2`\n<!-- revisao-do-claude:linha -->/);
+});
+
 test('publish comenta na linha, põe o resto no resumo e trava o merge', (t) => {
-  const far = { ...finding, linha: 99, titulo: 'Longe do diff', gravidade: 'sugestao' };
+  const far = {
+    ...finding,
+    linha: 99,
+    trecho: 'z',
+    titulo: 'Longe do diff',
+    gravidade: 'sugestao',
+  };
   const bot = { login: 'github-actions[bot]' };
   const mark = '<!-- revisao-do-claude:linha -->';
   const { status, calls, stderr } = publish(t, {
-    env: { MODE: 'review', RESULT: JSON.stringify({ resumo: 'ok', achados: [far, finding] }) },
+    env: {
+      MODE: 'review',
+      RESULT: JSON.stringify({ resumo: 'ok', achados: [far, finding], descartados: [] }),
+      CONFIRMATION: CONFIRMED,
+    },
     labels: ['revisar'],
     inline: [
       { id: 1, user: bot, body: mark },
