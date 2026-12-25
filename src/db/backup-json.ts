@@ -1,5 +1,6 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
-import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
+import { STOP_MARKS } from '../domain/stop';
+import { isTimerSeconds } from '../domain/timer';
 import { groupWordsPerPlayer } from '../domain/group-words';
 import { canOfferQse, isQseTurnSeconds } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
@@ -67,9 +68,10 @@ const winEnd: Check = (value) => {
 const stopGame = shape({
   config: shape({
     categories: strings,
-    seconds: oneOf(...STOP_ROUND_OPTIONS),
+    seconds: nullable(isTimerSeconds),
     rounds: nullable(int),
     hardLetters: bool,
+    sound: optional(bool),
   }),
   used: strings,
   round: nullable(

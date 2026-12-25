@@ -37,7 +37,10 @@ export function StopConvidado({
   const [respostas, setRespostas] = useState(() =>
     'respostas' in fase ? fase.respostas : tela.categorias.map(() => ''),
   );
-  useTurnAlert(fase.tipo === 'escrever', fase.tipo === 'entregar' || fase.tipo === 'conferir');
+  useTurnAlert(fase.tipo === 'escrever', fase.tipo === 'entregar' || fase.tipo === 'conferir', {
+    vibrate: true,
+    sound: tela.som,
+  });
 
   // STP-05.4: a escrita acabou; este aparelho manda o que tem, sem a pessoa tocar em nada.
   const entregar = fase.tipo === 'entregar';

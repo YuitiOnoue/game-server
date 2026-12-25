@@ -17,15 +17,16 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 ### STP-01 — Começar o jogo
 - STP-01.1 O **"Stop"** fica na Partida offline e na online (RF-10.14) e pede 2 ou mais jogadores (RF-10.13). Jogam todos os da sessão.
 - STP-01.2 **"Categorias"**: Nome, Animal, Comida, Objeto, Cor e Lugar vêm marcadas; Profissão, Marca, Filme ou série e Parte do corpo são sugestões. O grupo pode digitar outras em "Adicionar categoria", sem repetir. De 1 a 12 por partida.
-- STP-01.3 **"Tempo da rodada"**: sem timer, 1 min, 2 min (padrão) ou 3 min. **"Rodadas"**: "Número fixo", de 1 a 20 (padrão 5), ou "Sem limite" (STP-01.7).
+- STP-01.3 **"Usar timer na rodada"** vem marcado, com 2 min, e o tempo muda com + e − como no RF-04.5. Desmarcado, a rodada fica sem timer. **"Rodadas"**: "Sem limite" (padrão, STP-01.7) ou "Número fixo", de 1 a 20 (começa em 5).
 - STP-01.4 As letras difíceis (K, Q, W, X, Y e Z) ficam de fora, a não ser com a opção "Incluir letras difíceis".
 - STP-01.5 A configuração do último Stop da sessão volta preenchida na próxima partida.
 - STP-01.6 Com uma partida em andamento, a aba Jogar e a Partida offline ou online mostram **"Continuar Stop"**, que volta para ela.
 - STP-01.7 Com as rodadas **"Sem limite"**, fechar uma rodada mostra o placar e pergunta **"Mais uma rodada?"**. "Mais uma rodada" já sorteia a letra seguinte, e "Encerrar e ver o resultado" termina a partida pelo placar.
+- STP-01.8 **"Som no fim da rodada"** vem marcado. Desmarcado, o fim da escrita só vibra e avisa na tela, também nos aparelhos dos convidados. No papel e sem timer a opção não aparece, porque nada toca.
 
 ### STP-02 — Letra e escrita
 - STP-02.1 **"Sortear letra"** mostra a letra em tamanho grande, com as categorias, e já começa o tempo. A letra não se repete na partida até todas saírem.
-- STP-02.2 Quando o tempo acaba, o celular vibra e toca. A rodada não fecha sozinha.
+- STP-02.2 Quando o tempo acaba, o celular vibra e toca (STP-01.8). A rodada não fecha sozinha.
 - STP-02.3 **"Sortear outra letra"** troca a letra e recomeça o tempo.
 - STP-02.4 Ao sair da tela ou minimizar o app, o tempo para e fica guardado. Na volta, "Retomar" continua.
 - STP-02.5 "Stop!" é o botão de maior destaque. Os do timer (RF-04.15) ficam em azul claro.
@@ -45,7 +46,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 - STP-05.1 Pela Partida online, com a sala da sessão aberta (RF-14), o host sorteia a letra e ela aparece em todos os aparelhos ao mesmo tempo. O host também joga, no celular dele. Quem não tem aparelho escreve no papel (RF-14.5). Uma rodada começada sem sala continua no papel até fechar.
 - STP-05.2 Cada um escreve as próprias respostas, até 40 letras por categoria. Ninguém vê as dos outros antes do "Stop!" (RF-14.8). O que já foi escrito vai para o host ao sair de cada campo, para não se perder se a página recarregar.
 - STP-05.3 **"Stop!"** no aparelho do convidado só libera com todas as categorias preenchidas. No do host fica sempre liberado, porque quem está no papel grita. O toque de qualquer um encerra a escrita para todos. O tempo, que não pausa, também encerra a escrita quando acaba, com o host em qualquer tela.
-- STP-05.4 Quando a escrita acaba, cada aparelho toca, vibra e manda sozinho o que tinha escrito. Na conferência, o host vê quem parou e quais respostas ainda não chegaram.
+- STP-05.4 Quando a escrita acaba, cada aparelho toca (STP-01.8), vibra e manda sozinho o que tinha escrito. Na conferência, o host vê quem parou e quais respostas ainda não chegaram.
 - STP-05.5 **Pontos sugeridos:** 0 para resposta vazia ou que não começa com a letra, 5 para repetida e 10 para única. Maiúsculas e acentos não contam. O host corrige o que quiser, como no STP-03.2, e a correção vale mais que a sugestão. Quem está no papel começa com 10.
 - STP-05.6 Os convidados acompanham a categoria que o host está conferindo, com as respostas e os pontos de todos. Entre as rodadas veem o placar. No "Mais uma rodada?" (STP-01.7), só o host responde.
 - STP-05.7 No fim, todos veem a colocação final enquanto o host está nela.
@@ -66,6 +67,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 - 2026-12-23 (Yuiti). O jogo segue a proposta da issue #129 com respostas no papel, pontos 10/5/0, categorias sugeridas e letras K, Q, W, X, Y e Z de fora por padrão.
 - 2026-12-24 (Yuiti). "Stop!" continua com mais destaque que os botões do timer (STP-02.5).
 - 2026-12-24 (Yuiti). O Stop pode começar sem número de rodadas: no fim de cada uma, o app pergunta se o grupo continua ou encerra (STP-01.7). Vale também para o Stop online.
+- 2026-12-25 (Yuiti). O tempo da rodada é editável, com a opção sem timer (STP-01.3); "Sem limite" de rodadas vem escolhido; e dá para desligar o som antes de começar (STP-01.8).
 
 ## Itens em aberto
 

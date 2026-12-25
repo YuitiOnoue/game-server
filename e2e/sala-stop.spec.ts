@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
-import { createSession, OFFLINE, ONLINE, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  countAlerts,
+  createSession,
+  OFFLINE,
+  ONLINE,
+  openHome,
+  openMenuTab,
+  visibleText,
+} from './helpers';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
 
@@ -20,10 +28,11 @@ async function join(
   name: string,
 ) {
   const guest = await (await newContext({ baseURL })).newPage();
+  const alerts = await countAlerts(guest);
   await guest.goto(`/s/${code}`);
   await button(guest, name).click();
   await expect(guest.getByRole('heading', { name })).toBeVisible();
-  return guest;
+  return { guest, alerts };
 }
 
 /** Ana é a host, Bia e Caio entram com o próprio celular e Duda escreve no papel. */
@@ -40,7 +49,7 @@ async function openGame(
   await page.getByRole('radio', { name: 'Ana', exact: true }).click();
   await button(page, 'Abrir sala').click();
   const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
-  const [bia, caio] = await Promise.all(
+  const [{ guest: bia, alerts: biaAlerts }, { guest: caio }] = await Promise.all(
     ['Bia', 'Caio'].map((name) => join(newContext, baseURL, code, name)),
   );
   await page.goBack();
@@ -50,8 +59,7 @@ async function openGame(
   for (const category of ['Comida', 'Objeto', 'Cor', 'Lugar']) {
     await page.getByRole('checkbox', { name: category, exact: true }).click();
   }
-  await page.getByRole('radio', { name: 'Sem limite' }).click();
-  return { bia, caio };
+  return { bia, caio, biaAlerts };
 }
 
 /** Letra em jogo, igual em todos os aparelhos. */
@@ -67,7 +75,7 @@ test('STP-05: cada um escreve no próprio celular, e "Stop!" para todos', async 
   baseURL,
 }) => {
   test.setTimeout(120_000);
-  const { bia, caio } = await openGame(page, newContext, baseURL);
+  const { bia, caio, biaAlerts } = await openGame(page, newContext, baseURL);
   await button(page, 'Começar Stop').click();
   await expect(bia.getByText('O host vai sortear a letra.', { exact: false })).toBeVisible();
   await button(page, 'Sortear letra').click();
@@ -114,6 +122,10 @@ test('STP-05: cada um escreve no próprio celular, e "Stop!" para todos', async 
   expect(second).not.toBe(letter);
   await expect(field(bia, 'Nome')).toHaveValue('');
 
+  // STP-05.4: o fim da escrita toca e vibra no aparelho do convidado.
+  // (a contagem do teste recomeçou quando a página recarregou)
+  await expect.poll(biaAlerts).toEqual({ sound: 1, vibrate: 1 });
+
   // STP-05.3: a host para a rodada, e o que os outros tinham escrito vai junto.
   await field(caio, 'Nome').fill(`${second}ovo`);
   await button(page, 'Stop!').click();
@@ -144,8 +156,9 @@ test('STP-05.3: o tempo acaba para todos, mesmo com o host em outra tela', async
 }) => {
   test.setTimeout(120_000);
   await page.clock.install();
-  const { bia } = await openGame(page, newContext, baseURL);
-  await page.getByRole('radio', { name: '1 min' }).click();
+  const { bia, biaAlerts } = await openGame(page, newContext, baseURL);
+  for (let i = 0; i < 2; i++) await button(page, 'Diminuir tempo da rodada').click();
+  await page.getByRole('checkbox', { name: 'Som no fim da rodada' }).click();
   await button(page, 'Começar Stop').click();
   await button(page, 'Sortear letra').click();
   const letter = await currentLetter(page, bia);
@@ -156,6 +169,8 @@ test('STP-05.3: o tempo acaba para todos, mesmo com o host em outra tela', async
   await page.clock.fastForward(61_000);
   await expect(bia.getByText('O tempo acabou!')).toBeVisible();
   await label(bia, `Bia: ${letter}ia, 10 pontos`);
+  // STP-01.8: com o som desligado pelo host, o aparelho do convidado só vibra.
+  await expect.poll(biaAlerts).toEqual({ sound: 0, vibrate: 1 });
 
   // As respostas da host, guardadas ao sair da tela, valem quando ela volta.
   await button(page, 'Continuar Stop').click();

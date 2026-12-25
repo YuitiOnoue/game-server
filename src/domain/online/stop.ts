@@ -14,6 +14,7 @@ import {
   stopMark,
   stopMoment,
   stopPlayers,
+  stopSoundOn,
   type StopMark,
 } from '../stop';
 import type { PlayerId } from '../teams';
@@ -51,6 +52,8 @@ export type TelaStop = {
   rodadas: number | null;
   letra: string | null;
   categorias: string[];
+  /** O fim da escrita toca nos aparelhos (STP-01.8). */
+  som: boolean;
   /** `posicao` só na colocação final. */
   placar: (PessoaStop & { pontos: number; posicao?: number })[];
   fase: FaseStop;
@@ -79,6 +82,7 @@ export function telaStop(
     rodadas: game.config.rounds,
     letra: game.round?.letter ?? null,
     categorias: game.config.categories,
+    som: stopSoundOn(game.config),
     placar: matchPlacement(state).map(({ key, position, total }) => ({
       ...pessoa(Number(key.slice(2))),
       pontos: total,
@@ -253,7 +257,20 @@ export function lerTelaStop(dados: Record<string, unknown>): TelaStop | null {
     return null;
   }
   const fase = lerFase(dados.fase, categorias.length);
+  // Um host com a versão anterior não manda `som`, e o Stop dele toca.
+  const som = dados.som !== false;
   return (
-    fase && { tela: 'stop', ...pessoa, momento, rodada, rodadas, letra, categorias, placar, fase }
+    fase && {
+      tela: 'stop',
+      ...pessoa,
+      momento,
+      rodada,
+      rodadas,
+      letra,
+      categorias,
+      som,
+      placar,
+      fase,
+    }
   );
 }

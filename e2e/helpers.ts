@@ -98,3 +98,29 @@ export async function undoMove(page: Page, label: string) {
   await dialog.getByRole('button', { name: 'Desfazer', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 }
+
+/**
+ * Conta os alertas da página: a versão web vibra com `navigator.vibrate` e toca com um elemento de
+ * áudio. Chame antes de abrir a página; a contagem recomeça se ela recarregar.
+ */
+export async function countAlerts(page: Page) {
+  await page.addInitScript(() => {
+    const alerts = { sound: 0, vibrate: 0 };
+    Object.assign(window, { alerts });
+    Object.defineProperty(navigator, 'vibrate', {
+      configurable: true,
+      value: () => {
+        alerts.vibrate += 1;
+        return true;
+      },
+    });
+    HTMLMediaElement.prototype.play = () => {
+      alerts.sound += 1;
+      return Promise.resolve();
+    };
+  });
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { alerts: { sound: number; vibrate: number } }).alerts,
+    );
+}

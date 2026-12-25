@@ -49,6 +49,13 @@ describe('Stop online: tela de cada um (STP-05, RF-14.8)', () => {
     expect(JSON.stringify(tela(state, 1))).not.toContain('Amora');
   });
 
+  it('leva ao aparelho a escolha do som; um host de antes da opção toca (STP-01.8)', () => {
+    expect(tela(sortear(comecar()), 2).som).toBe(true);
+    expect(tela(sortear(comecar({ sound: false })), 2).som).toBe(false);
+    const { som: _som, ...antiga } = tela(sortear(comecar()), 2);
+    expect(lerTelaConvidado(antiga)).toMatchObject({ som: true });
+  });
+
   it('depois do "Stop!", pede as respostas a quem falta e mostra a conferência aos outros', () => {
     let state = callStopFromDevice(sortear(comecar()), 2, ['Alice', 'Azul'], APARELHOS);
     expect(tela(state, 1).fase).toEqual({ tipo: 'entregar', respostas: ['', ''] });
