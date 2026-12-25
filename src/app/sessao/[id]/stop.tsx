@@ -134,11 +134,10 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   useStopExpiry(db, sessionId, matchId, state);
   // STP-05.4: na rodada online, o aviso toca em todos os aparelhos quando a escrita acaba.
   const online = state?.status === 'playing' && game?.round?.answers ? game.round : null;
-  useTurnAlert(
-    online?.phase === 'writing',
-    online?.phase === 'scoring',
-    !game || stopSoundOn(game.config),
-  );
+  useTurnAlert(online?.phase === 'writing', online?.phase === 'scoring', {
+    vibrate: true,
+    sound: !game || stopSoundOn(game.config),
+  });
   if (!state || !game) {
     return <NotFound message="Partida não encontrada." />;
   }

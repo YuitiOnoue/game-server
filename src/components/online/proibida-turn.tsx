@@ -21,22 +21,18 @@ import type {
 import type { WordOutcome } from '@/domain/palavra-proibida';
 import { ordinal } from '@/domain/placement';
 import { teamName } from '@/domain/teams';
-import { formatRemaining } from '@/domain/timer';
+import { formatRemaining, type TimerAlert } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 /** PRO-03.5: a mesa toda precisa perceber o fim do tempo. */
-const TURN_ALERT = { vibrate: true, sound: true };
-const SILENT_TURN_ALERT = { vibrate: true, sound: false };
+const TURN_ALERT: TimerAlert = { vibrate: true, sound: true };
 
-/**
- * Toca e vibra quando o tempo acaba com a tela aberta, nunca ao reabrir a conferência. Sem
- * `sound`, só vibra.
- */
-export function useTurnAlert(describing: boolean, expired: boolean, sound = true) {
-  const fire = useTimerAlert(sound ? TURN_ALERT : SILENT_TURN_ALERT);
+/** Toca quando o tempo acaba com a tela aberta, nunca ao reabrir a conferência. */
+export function useTurnAlert(describing: boolean, expired: boolean, alert = TURN_ALERT) {
+  const fire = useTimerAlert(alert);
   const before = useRef(false);
   useEffect(() => {
     if (before.current && expired) fire();
