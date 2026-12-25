@@ -120,7 +120,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ Partida online com "Meu top 5" (sala aberta e 2+ jogadores; em andamento, "Continuar Meu top 5") ──► [Meu top 5] (tema, destinatário e tempo, escrita, vez, revelação, colocação final) ──► [Menu principal]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
-   │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores, ou 3+ na online, sem times; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
    │  ├─ Partida online com "Mímica" (sala aberta e 4+ jogadores; em andamento, "Continuar Mímica") ──► [Mímica] (times, palavras, tempo e fim da partida, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Mímica"

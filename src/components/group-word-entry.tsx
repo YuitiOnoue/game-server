@@ -71,8 +71,8 @@ export function GroupWordFields({ draft }: { draft: ReturnType<typeof useGroupWo
     <>
       {withForbidden && (
         <ThemedText type="small" themeColor="textSecondary">
-          Outro time vai descrever as suas palavras sem falar as proibidas. Separe as proibidas por
-          vírgula.
+          Outra pessoa vai descrever as suas palavras sem falar as proibidas. Separe as proibidas
+          por vírgula.
         </ThemedText>
       )}
       {input.map((word, index) => (
