@@ -63,6 +63,21 @@ describe('Stop no banco (STP)', () => {
     expect(lastStopConfig(db, sessionId)).toEqual(open);
   });
 
+  it('tempo editado e som desligado passam na cópia de segurança (STP-01.3, STP-01.8)', () => {
+    const mudada = { ...config, seconds: 90, sound: false };
+    const antes = state(startStop(db, sessionId, ids, mudada)!);
+    expect(lastStopConfig(db, sessionId)).toEqual(mudada);
+    const valida = (mudar: object) =>
+      isValidBackupJson('matches', 'state', {
+        ...antes,
+        stop: { ...antes.stop!, config: { ...mudada, ...mudar } },
+      });
+    expect(valida({})).toBe(true);
+    expect(valida({ seconds: null, sound: undefined })).toBe(true);
+    expect(valida({ seconds: 5 })).toBe(false);
+    expect(valida({ sound: 'sim' })).toBe(false);
+  });
+
   it('joga até o fim, entra no histórico e o estado passa na cópia de segurança', () => {
     const matchId = startStop(db, sessionId, ids, config)!;
     const valid = () => isValidBackupJson('matches', 'state', state(matchId));

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
+import { DurationStepper } from '@/components/duration-stepper';
 import { FieldLabel } from '@/components/field-label';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
@@ -22,24 +23,17 @@ import { joinNames } from '@/domain/match';
 import {
   addStopCategory,
   DEFAULT_STOP_CONFIG,
+  DEFAULT_STOP_ROUNDS,
+  DEFAULT_STOP_SECONDS,
   HARD_LETTERS,
   MAX_STOP_CATEGORY_LENGTH,
   MAX_STOP_ROUNDS,
   MIN_STOP_PLAYERS,
   STOP_CATEGORIES,
-  STOP_ROUND_OPTIONS,
   stopCategoryErrorMessage,
+  stopSoundOn,
 } from '@/domain/stop';
 import { useTheme } from '@/hooks/use-theme';
-
-const ROUND_LABELS: Record<string, string> = {
-  null: 'Sem timer',
-  60: '1 min',
-  120: '2 min',
-  180: '3 min',
-};
-
-const DEFAULT_ROUND_COUNT = DEFAULT_STOP_CONFIG.rounds ?? 5;
 
 /** STP-01: categorias, tempo, rodadas e letras. */
 export function StopSetup({
@@ -64,8 +58,10 @@ export function StopSetup({
   const [options, setOptions] = useState<string[]>(() => [
     ...new Set([...STOP_CATEGORIES, ...config.categories]),
   ]);
+  // Desligar o timer e ligar de novo mantém o tempo escolhido.
+  const [seconds, setSeconds] = useState(config.seconds ?? DEFAULT_STOP_SECONDS);
   // Alternar para "Sem limite" e voltar mantém o número escolhido.
-  const [roundCount, setRoundCount] = useState(config.rounds ?? DEFAULT_ROUND_COUNT);
+  const [roundCount, setRoundCount] = useState(config.rounds ?? DEFAULT_STOP_ROUNDS);
   const [nova, setNova] = useState('');
   const [erroCategoria, setErroCategoria] = useState<string>();
   const [erro, setErro] = useState<string>();
@@ -153,22 +149,29 @@ export function StopSetup({
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <SegmentedControl<string>
-          label="Tempo da rodada"
-          accessibilityLabel="Tempo da rodada"
-          wrap
-          options={STOP_ROUND_OPTIONS.map((s) => ({
-            value: String(s),
-            label: ROUND_LABELS[String(s)],
-          }))}
-          value={String(config.seconds)}
-          onChange={(value) =>
-            setConfig({
-              ...config,
-              seconds: STOP_ROUND_OPTIONS.find((s) => String(s) === value) ?? null,
-            })
-          }
+        <CheckboxRow
+          label="Usar timer na rodada"
+          checked={config.seconds !== null}
+          onChange={(timerOn) => setConfig({ ...config, seconds: timerOn ? seconds : null })}
         />
+        {config.seconds !== null && (
+          <DurationStepper
+            label="tempo da rodada"
+            value={config.seconds}
+            onChange={(value) => {
+              setSeconds(value);
+              setConfig({ ...config, seconds: value });
+            }}
+          />
+        )}
+        {/* No papel e sem timer, nada toca (STP-01.8). */}
+        {(config.seconds !== null || !oneDevice) && (
+          <CheckboxRow
+            label="Som no fim da rodada"
+            checked={stopSoundOn(config)}
+            onChange={(sound) => setConfig({ ...config, sound })}
+          />
+        )}
         <SegmentedControl<'fixed' | 'open'>
           label="Rodadas"
           accessibilityLabel="Rodadas"

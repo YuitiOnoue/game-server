@@ -29,10 +29,14 @@ import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 /** PRO-03.5: a mesa toda precisa perceber o fim do tempo. */
 const TURN_ALERT = { vibrate: true, sound: true };
+const SILENT_TURN_ALERT = { vibrate: true, sound: false };
 
-/** Toca quando o tempo acaba com a tela aberta, nunca ao reabrir a conferência. */
-export function useTurnAlert(describing: boolean, expired: boolean) {
-  const fire = useTimerAlert(TURN_ALERT);
+/**
+ * Toca e vibra quando o tempo acaba com a tela aberta, nunca ao reabrir a conferência. Sem
+ * `sound`, só vibra.
+ */
+export function useTurnAlert(describing: boolean, expired: boolean, sound = true) {
+  const fire = useTimerAlert(sound ? TURN_ALERT : SILENT_TURN_ALERT);
   const before = useRef(false);
   useEffect(() => {
     if (before.current && expired) fire();

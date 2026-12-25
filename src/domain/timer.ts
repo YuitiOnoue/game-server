@@ -20,6 +20,15 @@ export function formatRemaining(ms: number): string {
 export const MIN_TIMER_SECONDS = 10;
 export const MAX_TIMER_SECONDS = 60 * 60;
 
+/** Duração que o controle de tempo aceita (RF-04.5), em segundos. */
+export function isTimerSeconds(value: unknown): value is number {
+  return (
+    Number.isSafeInteger(value) &&
+    (value as number) >= MIN_TIMER_SECONDS &&
+    (value as number) <= MAX_TIMER_SECONDS
+  );
+}
+
 /**
  * RF-04.5: passo do + e − da duração, maior para tempos longos (10 s até 1 min,
  * 30 s até 10 min, 1 min depois).

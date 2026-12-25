@@ -56,6 +56,7 @@ import {
   stopMoment,
   stopPlayers,
   stopRoundPoints,
+  stopSoundOn,
   type StopGame,
   type StopMark,
   type StopRound,
@@ -70,9 +71,6 @@ import {
   useStopSala,
 } from '@/hooks/use-stop-online';
 import { useTheme } from '@/hooks/use-theme';
-
-/** STP-02.4: a mesa toda precisa perceber o fim do tempo. */
-const ROUND_ALERT = { vibrate: true, sound: true };
 
 const pointsText = (points: number) => `${points} ${points === 1 ? 'ponto' : 'pontos'}`;
 
@@ -136,7 +134,11 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   useStopExpiry(db, sessionId, matchId, state);
   // STP-05.4: na rodada online, o aviso toca em todos os aparelhos quando a escrita acaba.
   const online = state?.status === 'playing' && game?.round?.answers ? game.round : null;
-  useTurnAlert(online?.phase === 'writing', online?.phase === 'scoring');
+  useTurnAlert(
+    online?.phase === 'writing',
+    online?.phase === 'scoring',
+    !game || stopSoundOn(game.config),
+  );
   if (!state || !game) {
     return <NotFound message="Partida não encontrada." />;
   }
@@ -280,7 +282,8 @@ function Escrever({
           <CountdownTimer
             key={`${round.letter}-${game.used.length}`}
             seconds={game.config.seconds}
-            alert={ROUND_ALERT}
+            // STP-02.2: a mesa toda precisa perceber o fim do tempo.
+            alert={{ vibrate: true, sound: stopSoundOn(game.config) }}
             autoStart={autoStart}
             // "Stop!" é a ação principal da tela (STP-02.5).
             buttonVariant="secondary"

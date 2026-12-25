@@ -37,9 +37,9 @@ export const STOP_CATEGORIES = [
 /** STP-01.4: letras que ficam de fora, a não ser que o grupo queira. */
 export const HARD_LETTERS: readonly string[] = ['K', 'Q', 'W', 'X', 'Y', 'Z'];
 
-/** STP-01.3: tempo da rodada, em segundos; null = sem timer. */
-export const STOP_ROUND_OPTIONS = [null, 60, 120, 180] as const;
-export type StopRoundSeconds = (typeof STOP_ROUND_OPTIONS)[number];
+/** STP-01.3: valores ao ligar o timer e ao escolher "Número fixo". */
+export const DEFAULT_STOP_SECONDS = 120;
+export const DEFAULT_STOP_ROUNDS = 5;
 
 /** STP-03.2: resposta só dele, repetida, em branco ou errada. */
 export const STOP_MARKS = [10, 5, 0] as const;
@@ -47,18 +47,25 @@ export type StopMark = (typeof STOP_MARKS)[number];
 
 export type StopConfig = {
   categories: string[];
-  seconds: StopRoundSeconds;
+  /** Tempo da rodada (STP-01.3); null = sem timer. */
+  seconds: number | null;
   /** null = sem número definido: o app pergunta no fim de cada rodada (STP-01.7). */
   rounds: number | null;
   hardLetters: boolean;
+  /** STP-01.8: ausente nas partidas de antes da opção, que tocam. */
+  sound?: boolean;
 };
 
 export const DEFAULT_STOP_CONFIG: StopConfig = {
   categories: STOP_CATEGORIES.slice(0, 6),
-  seconds: 120,
-  rounds: 5,
+  seconds: DEFAULT_STOP_SECONDS,
+  rounds: null,
   hardLetters: false,
+  sound: true,
 };
+
+/** STP-01.8: o fim da escrita toca, a não ser que o grupo desligue o som. */
+export const stopSoundOn = (config: StopConfig): boolean => config.sound !== false;
 
 export type StopRound = {
   letter: string;
