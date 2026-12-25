@@ -248,7 +248,7 @@ function podeRecarregar(estado: EstadoConvidado): boolean {
   return ['nome', 'espera', 'impostor-placar'].includes(estado.tela.tela);
 }
 
-/** RF-14.18: o host abriu um jogo que esta versão da página não conhece. */
+/** RF-14.18: o host abriu um jogo ou ferramenta que esta versão da página não conhece. */
 function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
   useEffect(checkWebUpdate, []);
   return (
@@ -256,7 +256,7 @@ function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
       <ThemedText type="subtitle">Esta página está desatualizada</ThemedText>
       <ThemedText>
         {versaoNova
-          ? 'Atualize para ver o jogo que o host abriu.'
+          ? 'Atualize para ver o que o host abriu.'
           : 'Ela se atualiza sozinha quando a versão nova chegar. Se demorar, feche todas as abas do app neste navegador e abra o link da sala de novo.'}
       </ThemedText>
       {versaoNova && (

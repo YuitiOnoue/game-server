@@ -67,7 +67,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - **Só o jogo:** as configurações, como a categoria e o número de impostores, não vão para os aparelhos (RF-14.8). Um preset do Impostor, inclusive o Local secreto, aparece como "Impostor", porque o nome do preset pode dar pistas.
   - **Com o jogo começado**, o nome dele fica no topo, à esquerda, e o resumo fica recolhido em **"Como se joga"**, que abre e fecha com um toque. Partida livre, presets de placar, Campainha online, Palavras e as outras ferramentas não têm resumo.
   - O texto é o mesmo que o host lê ao escolher o jogo na Partida online.
-- RF-14.18 **Página desatualizada:** se o host abre um jogo que a versão da página do convidado não conhece, o convidado vê **"Esta página está desatualizada"** em vez de continuar em "Aguardando o host". A página procura a versão nova na hora e troca sozinha (RF-15.8), voltando ao jogo como o mesmo jogador (RF-14.9). Se o app está aberto em outra aba do navegador, aparece o botão **"Atualizar"**.
+- RF-14.18 **Página desatualizada:** se o host abre um jogo ou uma ferramenta que a versão da página do convidado não conhece, o convidado vê **"Esta página está desatualizada"** em vez de continuar em "Aguardando o host". A página procura a versão nova na hora e troca sozinha (RF-15.8), voltando ao jogo como o mesmo jogador (RF-14.9). Se o app está aberto em outra aba do navegador, aparece o botão **"Atualizar"**.
 
 ## Regras confirmadas
 
