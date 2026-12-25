@@ -52,7 +52,7 @@ export function FuncoesConvidado({
   };
   return (
     <>
-      <RoleCard role={fase.funcao} visible={mostrando} onChange={mudar} />
+      <RoleCard role={fase.funcao} visible={mostrando} onChange={mudar} alreadySeen={fase.visto} />
       <ThemedText style={styles.centro} accessibilityLiveRegion="polite">
         {!fase.visto
           ? 'Veja a sua função para o jogo começar.'

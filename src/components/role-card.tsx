@@ -11,10 +11,12 @@ export function RoleCard({
   role,
   visible,
   onChange,
+  alreadySeen,
 }: {
   role: string;
   visible: boolean;
   onChange: (visible: boolean) => void;
+  alreadySeen?: boolean;
 }) {
   return (
     <SecretCard
@@ -22,7 +24,8 @@ export function RoleCard({
       onChange={onChange}
       prompt="Segure para ver a sua função"
       note="Ela some quando você solta. Só você olha."
-      visibleLabel={`Sua função: ${role}`}>
+      visibleLabel={`Sua função: ${role}`}
+      alreadySeen={alreadySeen}>
       <ThemedText themeColor="textSecondary">Sua função é</ThemedText>
       <SecretText>{role}</SecretText>
     </SecretCard>

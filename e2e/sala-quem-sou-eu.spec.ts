@@ -2,7 +2,7 @@ import type { BrowserContext, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
-import { swipe } from './swipe';
+import { expectCovered, swipe } from './swipe';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
 
@@ -77,14 +77,18 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
     await expect(guest.getByText('Veja quem são os outros. O seu fica escondido.')).toBeVisible();
     await expect(row(guest, `${own}: escondido`)).toBeVisible();
     await expect(guest.getByText(character, { exact: true })).toHaveCount(0);
+    await expectCovered(guest, segurar(other), 'novo');
     await button(guest, segurar(other)).hover();
     await guest.mouse.down();
     await expect(button(guest, `${other}: ${character}`)).toBeVisible();
     await expect(row(guest, `${own}: escondido`)).toBeVisible();
     await guest.mouse.up();
-    await expect(button(guest, segurar(other))).toBeVisible();
+    await expectCovered(guest, segurar(other), 'visto');
   }
   await button(page, 'Começar o jogo').click();
+  await expect(bia.getByText('Vez de')).toBeVisible();
+  await expectCovered(bia, segurar('Caio'), 'visto');
+  await expectCovered(bia, segurar('Ana'), 'novo');
 
   // QSE-07.10: os convidados veem o timer do host, que na primeira vez espera "Começar".
   const tempo = (guest: Page) => guest.getByLabel(/^Tempo restante/);

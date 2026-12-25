@@ -7,6 +7,7 @@ import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { coveredColors, useSecretSeen } from '@/hooks/use-secret-seen';
 import { useTheme } from '@/hooks/use-theme';
 
 /** O que aparece no lugar do personagem de outro jogador enquanto ninguém segura o botão. */
@@ -109,36 +110,42 @@ export function QseHoldRow({
 }) {
   const theme = useTheme();
   const [visible, setVisible] = useState(false);
+  const label = `${name}: ${character}`;
+  const seen = useSecretSeen(visible, label, `qse:${name}`);
+  const covered = coveredColors(theme, seen);
+  const textColor = visible ? theme.text : covered.color;
+  // Sobre o azul, a faixa da cor do jogador ganha um contorno claro.
+  const fresh = !visible && !seen;
   return (
     <HoldToReveal
       visible={visible}
       onChange={setVisible}
       hiddenLabel={`Segure para ver o personagem de ${name}`}
-      visibleLabel={`${name}: ${character}`}
+      visibleLabel={label}
       style={[
         styles.row,
-        { backgroundColor: visible ? theme.backgroundElement : theme.accentSoft },
-        onTurn && [styles.rowOnTurn, { borderColor: theme.accent }],
+        { backgroundColor: visible ? theme.backgroundElement : covered.backgroundColor },
+        onTurn && [styles.rowOnTurn, { borderColor: fresh ? theme.text : theme.accent }],
       ]}
       contentStyle={styles.rowContent}>
-      <PlayerColorMark color={color} />
+      <View style={[styles.mark, fresh && { backgroundColor: covered.color }]}>
+        <PlayerColorMark color={color} />
+      </View>
       <View style={styles.rowName}>
-        <ThemedText style={{ color: visible ? theme.text : theme.onAccentSoft }}>{name}</ThemedText>
+        <ThemedText style={{ color: textColor }}>{name}</ThemedText>
         {onTurn && (
-          <ThemedText type="small" style={{ color: visible ? theme.text : theme.onAccentSoft }}>
+          <ThemedText type="small" style={{ color: textColor }}>
             Na vez
           </ThemedText>
         )}
       </View>
-      <ThemedText
-        type="smallBold"
-        style={[styles.rowCharacter, { color: visible ? theme.text : theme.onAccentSoft }]}>
+      <ThemedText type="smallBold" style={[styles.rowCharacter, { color: textColor }]}>
         {visible ? character : PERSONAGEM_OCULTO}
       </ThemedText>
       <MaterialCommunityIcons
         name="eye-outline"
         size={24}
-        color={visible ? theme.text : theme.onAccentSoft}
+        color={textColor}
         aria-hidden
         importantForAccessibility="no-hide-descendants"
       />
@@ -194,6 +201,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
+  },
+  mark: {
+    padding: Spacing.half,
+    borderRadius: Spacing.one,
   },
   rowName: {
     flexShrink: 1,

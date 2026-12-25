@@ -241,7 +241,12 @@ export default function WordsScreen() {
               </View>
             )}
             <View style={low && styles.cardSide}>
-              <WordSecretCard word={shown.palavra} visible={visible} onChange={setVisible} />
+              <WordSecretCard
+                word={shown.palavra}
+                visible={visible}
+                onChange={setVisible}
+                slot={turn ? `palavras:${turn.numero}` : undefined}
+              />
             </View>
           </View>
 

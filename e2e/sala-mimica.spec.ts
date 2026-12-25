@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
 import { createSession, OFFLINE, ONLINE, openHome, openMenuTab, visibleText } from './helpers';
-import { hold, swipe } from './swipe';
+import { expectCovered, hold, swipe } from './swipe';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
 
@@ -89,6 +89,12 @@ test('MIM-02: quem faz a mímica e os outros times seguram para ver, e o colega 
   await swipe(page);
   const first = await peek(page);
   expect(await peek(caio)).toBe(first);
+  // RNF-11: já vista, a palavra coberta muda de cor, e continua assim depois de pausar.
+  await expectCovered(caio, 'Segure para ver a palavra', 'visto');
+  await button(page, 'Pausar').click();
+  await expect(covered(caio)).toHaveCount(0);
+  await button(page, 'Continuar').click();
+  await expectCovered(caio, 'Segure para ver a palavra', 'visto');
   await expect(bia.getByText('Adivinhe a mímica!')).toBeVisible();
   await expect(covered(bia)).toHaveCount(0);
   for (const device of [page, bia, caio, duda]) {
@@ -98,6 +104,7 @@ test('MIM-02: quem faz a mímica e os outros times seguram para ver, e o colega 
   // MIM-01.4: com várias palavras, o acerto traz a próxima.
   await button(page, 'Acertou').click();
   await expect(bia.getByText(/· 1 acerto$/)).toBeVisible();
+  await expectCovered(caio, 'Segure para ver a palavra', 'novo');
   expect(await peek(page)).not.toBe(first);
   await page.clock.fastForward(31_000);
   await expect(bia.getByText('Time 1: 1 ponto nesta vez')).toBeVisible();
