@@ -9,6 +9,7 @@ import { Notice } from '@/components/notice';
 import { CampainhaConfig } from '@/components/online/campainha-config';
 import { CampainhaOnline } from '@/components/online/campainha-online';
 import { ConviteHost } from '@/components/online/convite-host';
+import { ComoSeJoga, JogoEscolhido } from '@/components/online/como-se-joga';
 import { DonoDoAparelho } from '@/components/online/nome-convidado';
 import { ImpostorConvidado } from '@/components/online/impostor-convidado';
 import { ImpostorPlacar } from '@/components/online/impostor-placar';
@@ -36,7 +37,9 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
+import type { GuidedGame } from '@/domain/game-guides';
 import { textosDaEspera, type Andamento } from '@/domain/online/espera';
+import { jogoDaTela } from '@/domain/online/jogo-da-tela';
 import type { DonoDaTela, TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
@@ -135,6 +138,8 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const tela = estado.fase === 'tela' ? estado.tela : jogo;
   const aviso = textoDoAviso(estado, jogo);
   const dono = 'dono' in estado ? estado.dono : null;
+  const comoSeJoga = tela && jogoDaTela(tela);
+  const nomeDoDono = dono && <DonoDoAparelho nome={dono.nome} slot={dono.cor} />;
 
   return (
     <ThemedView style={styles.container}>
@@ -176,7 +181,13 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         </View>
       )}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {dono && <DonoDoAparelho nome={dono.nome} slot={dono.cor} />}
+        {comoSeJoga ? (
+          <ComoSeJoga key={comoSeJoga} jogo={comoSeJoga}>
+            {nomeDoDono}
+          </ComoSeJoga>
+        ) : (
+          nomeDoDono
+        )}
         {estado.fase === 'conectando' && <Carregando texto="Entrando na sala…" />}
         {estado.fase === 'sem-conexao' && !jogo && (
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
@@ -356,7 +367,7 @@ function Tela({
   if (tela.tela === 'impostor-placar') {
     return (
       <>
-        <Espera andamento={tela.andamento} />
+        <Espera andamento={tela.andamento} jogo={tela.jogo} />
         {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
     );
@@ -373,14 +384,25 @@ function Tela({
   }
   return (
     <>
-      <Espera andamento={tela.andamento} />
+      <Espera andamento={tela.andamento} jogo={tela.jogo} />
       {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
     </>
   );
 }
 
-/** RF-14.14: a segunda linha diz o que está acontecendo enquanto a pessoa espera. */
-function Espera({ andamento }: { andamento?: Andamento }) {
+/**
+ * RF-14.14: a segunda linha diz o que está acontecendo enquanto a pessoa espera. RF-14.17: com um
+ * jogo escolhido pelo host, o cartão dele toma o lugar dela.
+ */
+function Espera({ andamento, jogo }: { andamento?: Andamento; jogo?: GuidedGame }) {
+  if (jogo && !andamento) {
+    return (
+      <>
+        <Carregando texto="Aguardando o host" />
+        <JogoEscolhido jogo={jogo} />
+      </>
+    );
+  }
   return (
     <>
       <Carregando texto="Aguardando o host" />

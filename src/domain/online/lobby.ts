@@ -5,10 +5,12 @@
  * A sala na nuvem só conhece aparelhos (id público). Quem liga aparelho a jogador é o host.
  */
 
+import type { GuidedGame } from '../game-guides';
 import { idPublicoValido } from './protocolo';
 import { lerTelaCampainha, type TelaCampainha } from './campainha';
 import { readSharedScore, type SharedScoreView } from './shared-score';
 import { lerAndamento, type Andamento } from './espera';
+import { lerJogoEscolhido } from './jogo-da-tela';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
 import { readTop5View, type Top5View } from './meu-top-5';
 import {
@@ -61,6 +63,8 @@ export type TelaConvidado =
       editarNome?: true;
       /** Jogo em andamento enquanto a pessoa espera. Ausente: sem jogo, ou host com app anterior. */
       andamento?: Andamento;
+      /** RF-14.17: jogo que o host escolheu na Partida online e ainda não começou. */
+      jogo?: GuidedGame;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     }
@@ -306,6 +310,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
       ...corDoLobby(d.cor),
       ...(d.editarNome === true ? { editarNome: true } : {}),
       ...lerAndamento(d.andamento),
+      ...lerJogoEscolhido(d.jogo),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   if (d.tela === 'passar-host' && typeof d.nome === 'string')

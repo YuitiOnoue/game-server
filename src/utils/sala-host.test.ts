@@ -200,6 +200,36 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(renomear).toHaveBeenCalledTimes(3);
     });
 
+    it('quem espera vê o jogo escolhido, e um jogo começado vale mais (RF-14.17)', async () => {
+      const { sala, receber, paraAna } = await abrir();
+      sala.definirEscolhido(2, 'stop');
+      expect(paraAna().at(-1)).not.toHaveProperty('jogo');
+      sala.definirEscolhido(1, 'stop');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera', jogo: 'stop' });
+      const enviadas = paraAna().length;
+      sala.definirEscolhido(1, 'stop');
+      expect(paraAna()).toHaveLength(enviadas);
+
+      // Quem recarrega recebe a escolha de novo.
+      receber({ t: 'saiu', aparelho: ANA });
+      receber({ t: 'entrou', aparelho: ANA });
+      expect(paraAna()).toHaveLength(enviadas + 1);
+      expect(paraAna().at(-1)).toMatchObject({ jogo: 'stop' });
+
+      // Entre partidas do Impostor, a espera é a tela do placar.
+      const placar = { tela: 'impostor-placar' as const, scores: [] };
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => placar });
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'impostor-placar', jogo: 'stop' });
+
+      sala.definirAndamento(1, () => ({ tipo: 'partida', participa: false }));
+      expect(paraAna().at(-1)).not.toHaveProperty('jogo');
+      sala.definirAndamento(1, () => null);
+      expect(paraAna().at(-1)).toMatchObject({ jogo: 'stop' });
+      sala.definirEscolhido(1, null);
+      expect(paraAna().at(-1)).not.toHaveProperty('jogo');
+      sala.fechar();
+    });
+
     it('um aparelho em laço não enche a sessão de jogadores (RF-14.13)', async () => {
       const { de, receber, enviadas } = await abrir();
       const criar = jest.mocked(addOnlineGuest);

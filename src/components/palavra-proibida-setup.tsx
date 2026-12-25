@@ -28,6 +28,7 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { availableCategory } from '@/domain/dictionary';
+import { gameSummary } from '@/domain/game-guides';
 import {
   canPlayForbidden,
   DEFAULT_FORBIDDEN_CONFIG,
@@ -126,10 +127,7 @@ export function ForbiddenSetup({
           />
         </SetupCover>
       )}
-      <ThemedText>
-        Quem está na vez descreve a palavra para o próprio time, sem falar nenhuma das proibidas.
-        Cada acerto vale 1 ponto, até o tempo acabar.
-      </ThemedText>
+      <ThemedText>{gameSummary('palavra-proibida', oneDevice)}</ThemedText>
 
       {lastDraw && <TeamList teams={lastDraw.teams} playerColors={playerColors} />}
       {!teamsOk && <Notice text={START_ERRORS.teams} />}
