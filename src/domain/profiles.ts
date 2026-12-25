@@ -8,7 +8,7 @@ import { nameKey, validatePlayerName, type PlayerNameError } from './session';
 export type Profile = { id: number; name: string; sessionCount: number };
 
 /** Quantos perfis aparecem de uma vez para adicionar; digitar o nome filtra o resto. */
-export const MAX_PROFILE_SUGGESTIONS = 12;
+export const MAX_PROFILE_SUGGESTIONS = 10;
 
 export const profileNameErrorMessage: Record<PlayerNameError, string> = {
   empty: 'Digite um nome.',

@@ -25,7 +25,7 @@ describe('perfis de jogador (RF-18)', () => {
 
   it('limita a quantidade de sugestões', () => {
     const many = Array.from({ length: 30 }, (_, id) => ({ id, name: `P${id}`, sessionCount: 1 }));
-    expect(suggestProfiles(many, { names: [] }, '')).toHaveLength(12);
+    expect(suggestProfiles(many, { names: [] }, '')).toHaveLength(10);
   });
 
   it('valida o nome do perfil (RF-18.5)', () => {
