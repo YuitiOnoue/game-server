@@ -1,3 +1,3 @@
 tipo: fix
 
-- Nova sessão e Jogadores: no máximo 10 nomes sugeridos.
+- Nova sessão e Jogadores: até 10 nomes sugeridos, os mais recentes primeiro.

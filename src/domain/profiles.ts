@@ -5,7 +5,13 @@
 
 import { nameKey, validatePlayerName, type PlayerNameError } from './session';
 
-export type Profile = { id: number; name: string; sessionCount: number };
+export type Profile = {
+  id: number;
+  name: string;
+  sessionCount: number;
+  /** Quando a sessão mais recente da pessoa foi aberta, em milissegundos; nulo sem sessões. */
+  lastSessionAt: number | null;
+};
 
 /** Quantos perfis aparecem de uma vez para adicionar; digitar o nome filtra o resto. */
 export const MAX_PROFILE_SUGGESTIONS = 10;
@@ -32,7 +38,7 @@ export function findProfile<T extends { name: string }>(
   return profiles.find((p) => nameKey(p.name) === key);
 }
 
-/** Quem jogou em mais sessões primeiro; empate, em ordem alfabética (RF-18.3). */
+/** Quem jogou em mais sessões primeiro; empate, em ordem alfabética (RF-18.4). */
 export function sortProfiles<T extends Profile>(profiles: readonly T[]): T[] {
   return [...profiles].sort(
     (a, b) =>
@@ -42,7 +48,8 @@ export function sortProfiles<T extends Profile>(profiles: readonly T[]): T[] {
 
 /**
  * Perfis para adicionar com um toque (RF-18.3): fora quem já está na lista, pelo nome ou pelo
- * perfil, e só os que combinam com o que está sendo digitado.
+ * perfil, e só os que combinam com o que está sendo digitado. Quem jogou há menos tempo vem
+ * primeiro; no empate, como em quem estava na mesma sessão, vale a ordem de `sortProfiles`.
  */
 export function suggestProfiles<T extends Profile>(
   profiles: readonly T[],
@@ -53,6 +60,7 @@ export function suggestProfiles<T extends Profile>(
   const ids = new Set(present.profileIds);
   const filter = nameKey(typed);
   return sortProfiles(profiles)
+    .sort((a, b) => (b.lastSessionAt ?? 0) - (a.lastSessionAt ?? 0))
     .filter((p) => !ids.has(p.id) && !names.has(nameKey(p.name)))
     .filter((p) => nameKey(p.name).includes(filter))
     .slice(0, MAX_PROFILE_SUGGESTIONS);
