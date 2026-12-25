@@ -138,6 +138,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
    ├─ Partida offline ou online com "Quem sou eu?" (2+ jogadores) ──► personagens e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?] (escrita, distribuição, vez, colocação final) ──► [Menu principal]
    │      em andamento, as duas partidas e a aba Jogar mostram "Continuar Quem sou eu?"
+   ├─ Partida offline com "Ordem Secreta" (3+ jogadores; em andamento, "Continuar Ordem Secreta") ──► [Ordem Secreta] (tema, números secretos, ordenação, revelação, resultado do grupo) ──► [Menu principal]
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► seta do topo ──► [Tela de dados]
    │  │                       ├─ com a sala online: "Cada um rola o seu" ──► [Resultado], onde cada convidado rola no próprio aparelho

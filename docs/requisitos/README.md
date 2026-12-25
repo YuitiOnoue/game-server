@@ -157,6 +157,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | MIM-01 a MIM-05 | Jogo Mímica (online) | [mimica.md](jogos/mimica.md) | 8 | Implementado (em validação) |
 | FRA-01 a FRA-04 | Jogo Adivinhe a frase | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | FRA-05 | Pérolas da partida (Adivinhe a frase) | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
+| ORD-01 a ORD-04 | Jogo Ordem Secreta | [ordem-secreta.md](jogos/ordem-secreta.md) | — | Implementado (em validação) |
 | RNF-01 a RNF-13 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
 | RNF-09 | Versão visível na tela inicial | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
@@ -165,4 +166,4 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RNF-12 | App parado não trabalha sem motivo | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 | RNF-13 | Registro de erros | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |
 
-**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)), STP (Stop, [jogos/stop.md](jogos/stop.md)), FOD (Fodinha, [jogos/fodinha.md](jogos/fodinha.md)), TOP (Meu top 5, [jogos/meu-top-5.md](jogos/meu-top-5.md)), QSE (Quem sou eu?, [jogos/quem-sou-eu.md](jogos/quem-sou-eu.md)), PRO (Palavra proibida, [jogos/palavra-proibida.md](jogos/palavra-proibida.md)), MIM (Mímica, [jogos/mimica.md](jogos/mimica.md)), FRA (Adivinhe a frase, [jogos/adivinhe-a-frase.md](jogos/adivinhe-a-frase.md)).
+**Prefixos de jogos específicos:** IMP (Impostor, [jogos/impostor.md](jogos/impostor.md)), LOC (Local secreto, [jogos/local-secreto.md](jogos/local-secreto.md)), STP (Stop, [jogos/stop.md](jogos/stop.md)), FOD (Fodinha, [jogos/fodinha.md](jogos/fodinha.md)), TOP (Meu top 5, [jogos/meu-top-5.md](jogos/meu-top-5.md)), QSE (Quem sou eu?, [jogos/quem-sou-eu.md](jogos/quem-sou-eu.md)), PRO (Palavra proibida, [jogos/palavra-proibida.md](jogos/palavra-proibida.md)), MIM (Mímica, [jogos/mimica.md](jogos/mimica.md)), FRA (Adivinhe a frase, [jogos/adivinhe-a-frase.md](jogos/adivinhe-a-frase.md)), ORD (Ordem Secreta, [jogos/ordem-secreta.md](jogos/ordem-secreta.md)).

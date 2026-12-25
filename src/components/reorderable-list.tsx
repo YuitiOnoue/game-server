@@ -2,9 +2,9 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import type { Top5Order } from '@/domain/meu-top-5';
 import { ordinal } from '@/domain/placement';
 import { moveItem } from '@/domain/session';
 import { useTheme } from '@/hooks/use-theme';
@@ -15,15 +15,18 @@ const SLOT = ROW + Spacing.two;
 type Props = {
   items: string[];
   /** Índices de `items`, do 1º ao último lugar. */
-  order: Top5Order;
-  onChange: (order: Top5Order) => void;
+  order: number[];
+  colors?: (string | undefined)[];
+  onChange: (order: number[]) => void;
+  /** Só dispara ao soltar a alça ou ao mover uma posição pelo teclado ou leitor de tela. */
+  onCommit?: (order: number[]) => void;
 };
 
 /**
- * TOP-03.1: lista que se ordena arrastando a alça de cada item. Só a alça captura o gesto, para a
+ * TOP-03.1 e ORD-03.1: lista que se ordena arrastando a alça de cada item. Só a alça captura o gesto, para a
  * tela continuar rolando no resto. Leitor de tela e teclado movem uma posição por vez.
  */
-export function Top5SortableList({ items, order, onChange }: Props) {
+export function ReorderableList({ items, order, colors, onChange, onCommit }: Props) {
   const theme = useTheme();
   const [tops] = useState(() =>
     items.map((_, item) => new Animated.Value(order.indexOf(item) * SLOT)),
@@ -31,11 +34,11 @@ export function Top5SortableList({ items, order, onChange }: Props) {
   const [dragging, setDragging] = useState<number | null>(null);
   // Mover no DOM o item que está sob o dedo cancelaria o toque: a ordem de leitura só muda ao soltar.
   const [rendered, setRendered] = useState(order);
-  const drag = useRef<{ item: number; startY: number; startTop: number; order: Top5Order } | null>(
+  const drag = useRef<{ item: number; startY: number; startTop: number; order: number[] } | null>(
     null,
   );
 
-  const settle = (next: Top5Order, except?: number) =>
+  const settle = (next: number[], except?: number) =>
     next.forEach((item, place) => {
       if (item === except) return;
       Animated.timing(tops[item], {
@@ -50,6 +53,7 @@ export function Top5SortableList({ items, order, onChange }: Props) {
     if (place < 0 || place >= items.length) return;
     const next = moveItem(order, order.indexOf(item), place);
     onChange(next);
+    onCommit?.(next);
     setRendered(next);
     settle(next);
   };
@@ -61,6 +65,7 @@ export function Top5SortableList({ items, order, onChange }: Props) {
     setDragging(null);
     setRendered(current.order);
     settle(current.order);
+    onCommit?.(current.order);
   };
 
   return (
@@ -85,6 +90,7 @@ export function Top5SortableList({ items, order, onChange }: Props) {
                 {ordinal(place + 1)}
               </ThemedText>
             </View>
+            {colors && <PlayerColorMark color={colors[item]} />}
             <ThemedText style={styles.text} numberOfLines={2} maxFontSizeMultiplier={1.2}>
               {items[item]}
             </ThemedText>
