@@ -153,6 +153,40 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await expect(page).toHaveURL(/\/sessao\/\d+$/);
     await expect(visibleText(page, 'Nova sessão')).toHaveCount(0);
   });
+
+  test('entrar e voltar depressa com o navegador lento não tira o app da tela (RF-01.14)', async ({
+    page,
+  }) => {
+    // Num celular ocupado, o navegador demora para voltar depois que o app pede.
+    await page.addInitScript(() => {
+      const go = History.prototype.go;
+      History.prototype.go = function (delta) {
+        setTimeout(() => go.call(this, delta), 200);
+      };
+    });
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno']);
+    const online = page.getByRole('button', { name: ONLINE }).filter({ visible: true });
+    const arrow = page.getByLabel(/back$/i).filter({ visible: true });
+    const openAndBack = async () => {
+      await online.click();
+      await arrow.click();
+      await expect(online).toBeVisible();
+    };
+    const settledLength = async () => {
+      await page.waitForTimeout(1500);
+      return page.evaluate(() => history.length);
+    };
+    await openAndBack();
+    const length = await settledLength();
+    for (let i = 0; i < 4; i++) await openAndBack();
+
+    // O histórico do navegador segue o do app: nem cresce, nem fica uma tela atrás.
+    expect(await settledLength()).toBe(length);
+    await expect(page).toHaveURL(/\/sessao\/\d+$/);
+    await page.evaluate(() => history.back());
+    await expect(visibleText(page, 'Sair da sessão?')).toBeVisible();
+  });
 });
 
 test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam (RF-10.13)', async ({
