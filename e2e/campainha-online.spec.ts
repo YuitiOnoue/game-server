@@ -143,28 +143,29 @@ test('RF-19.7: todos os aparelhos tocam e vibram, e cada um liga e desliga só o
   await openMenuTab(page, 'Ferramentas');
   await button(page, 'Campainha online').click();
   await button(bia, 'Apertar a campainha').click();
-  await expect.poll(() => alertas(page)).toEqual({ som: 1, vibrar: 1 });
-  await expect.poll(() => alertas(bia)).toEqual({ som: 1, vibrar: 1 });
+  await expect.poll(() => alertas(page)).toEqual({ som: 0, vibrar: 1 });
+  await expect.poll(() => alertas(bia)).toEqual({ som: 0, vibrar: 1 });
 
   // Quem aperta depois não toca de novo, nem quem muda uma opção com o vencedor na tela.
   await button(page, 'Apertar a campainha').click();
   await expect(bia.getByLabel('2º Ana')).toBeVisible();
   await button(bia, 'Configurar campainha').click();
-  await opcao(bia, 'Som').click();
   await expect(opcao(bia, 'Som')).not.toBeChecked();
+  await opcao(bia, 'Som').click();
+  await expect(opcao(bia, 'Som')).toBeChecked();
   await expect(opcao(bia, 'Vibrar')).toBeChecked();
   await button(bia, 'Pronto').click();
   await button(page, 'Configurar campainha').click();
-  await expect(opcao(page, 'Som')).toBeChecked();
+  await expect(opcao(page, 'Som')).not.toBeChecked();
   await opcao(page, 'Vibrar').click();
   await button(page, 'Pronto').click();
-  expect(await alertas(page)).toEqual({ som: 1, vibrar: 1 });
-  expect(await alertas(bia)).toEqual({ som: 1, vibrar: 1 });
+  expect(await alertas(page)).toEqual({ som: 0, vibrar: 1 });
+  expect(await alertas(bia)).toEqual({ som: 0, vibrar: 1 });
 
   // A Bia vence outra vez: na rodada nova, cada aparelho segue a própria escolha.
   await button(page, 'Zerar').click();
   await button(bia, 'Apertar a campainha').click();
-  await expect.poll(() => alertas(page)).toEqual({ som: 2, vibrar: 1 });
+  await expect.poll(() => alertas(page)).toEqual({ som: 0, vibrar: 1 });
   await expect.poll(() => alertas(bia)).toEqual({ som: 1, vibrar: 2 });
 
   // Recarregar com a rodada vencida não toca, e o convidado volta ao padrão.
@@ -172,10 +173,13 @@ test('RF-19.7: todos os aparelhos tocam e vibram, e cada um liga e desliga só o
   await expect(button(bia, 'Você venceu!')).toBeVisible();
   expect(await alertas(bia)).toEqual({ som: 0, vibrar: 0 });
   await button(bia, 'Configurar campainha').click();
-  await expect(opcao(bia, 'Som')).toBeChecked();
+  await expect(opcao(bia, 'Som')).not.toBeChecked();
   await button(bia, 'Pronto').click();
 
-  // No host, a escolha é a da campainha de um celular só e continua salva.
+  // No host, a escolha continua salva. O som não muda o da campainha de um celular só.
+  await button(page, 'Configurar campainha').click();
+  await opcao(page, 'Som').click();
+  await button(page, 'Pronto').click();
   await page.goBack();
   await expect(button(bia, 'Configurar campainha')).toHaveCount(0);
   await button(page, 'Campainha online').click();

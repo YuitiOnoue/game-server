@@ -5,9 +5,11 @@ import { createSession } from '../sessions-repository';
 import {
   BUZZER_ALERT_KEYS,
   getBuzzerAlert,
+  getOnlineBuzzerAlert,
   getSetting,
   hasAnySession,
   setBuzzerAlert,
+  setOnlineBuzzerAlert,
   setSetting,
   WHATS_NEW_SEEN_VERSION,
 } from '../settings-repository';
@@ -53,5 +55,21 @@ describe('som e vibração da Campainha (RF-17.1)', () => {
     setSetting(db, BUZZER_ALERT_KEYS.sound, 'talvez');
     setSetting(db, BUZZER_ALERT_KEYS.vibrate, '');
     expect(getBuzzerAlert(db)).toEqual({ sound: true, vibrate: true });
+  });
+});
+
+describe('som e vibração da Campainha online (RF-19.7)', () => {
+  it('começa sem som, mesmo com o da offline ligado', () => {
+    setBuzzerAlert(db, 'sound', true);
+    expect(getOnlineBuzzerAlert(db)).toEqual({ sound: false, vibrate: true });
+  });
+
+  it('guarda o som à parte e divide a vibração com a offline', () => {
+    setOnlineBuzzerAlert(db, 'sound', true);
+    setBuzzerAlert(db, 'sound', false);
+    expect(getOnlineBuzzerAlert(db)).toEqual({ sound: true, vibrate: true });
+    setOnlineBuzzerAlert(db, 'vibrate', false);
+    expect(getOnlineBuzzerAlert(db)).toEqual({ sound: true, vibrate: false });
+    expect(getBuzzerAlert(db)).toEqual({ sound: false, vibrate: false });
   });
 });

@@ -107,7 +107,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   useEntrarComo(nome, estado, sala);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
-  const [alerta, setAlerta] = useState<TimerAlert>({ sound: true, vibrate: true });
+  const [alerta, setAlerta] = useState<TimerAlert>({ sound: false, vibrate: true });
   const [configurando, setConfigurando] = useState(false);
   const naCampainha = estado.fase === 'tela' && estado.tela.tela === 'campainha';
   // Se a campainha sai da tela com a janela aberta, ela não pode reaparecer na próxima.

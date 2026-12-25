@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Notice } from '@/components/notice';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PrimaryButton } from '@/components/primary-button';
@@ -111,10 +112,9 @@ function PhrasePhaseView({
               onPress={() => send({ kind: 'answer', guessed: false })}
             />
           ) : (
-            <PrimaryButton
-              label="Acertou"
-              icon={ACTION_ICONS.confirmar}
-              onPress={() => send({ kind: 'answer', guessed: true })}
+            <GuessedButton
+              name={view.turnName}
+              onConfirm={() => send({ kind: 'answer', guessed: true })}
             />
           )}
         </>
@@ -134,6 +134,31 @@ function PhrasePhaseView({
         </>
       );
   }
+}
+
+/** FRA-03.2: o acerto revela a frase para todos, então um toque sem querer precisa de confirmação. */
+function GuessedButton({ name, onConfirm }: { name: string; onConfirm: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <PrimaryButton
+        label="Acertou"
+        icon={ACTION_ICONS.confirmar}
+        onPress={() => setConfirming(true)}
+      />
+      <ConfirmDialog
+        visible={confirming}
+        title={`${name} acertou?`}
+        message="O cronômetro para e a frase aparece para todos."
+        confirmLabel="Sim, acertou"
+        onConfirm={() => {
+          setConfirming(false);
+          onConfirm();
+        }}
+        onCancel={() => setConfirming(false)}
+      />
+    </>
+  );
 }
 
 function WritePhrase({

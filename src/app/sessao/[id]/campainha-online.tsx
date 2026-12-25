@@ -28,7 +28,7 @@ import {
   qseGames,
   roleGames,
 } from '@/db/schema';
-import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
+import { getOnlineBuzzerAlert, setOnlineBuzzerAlert } from '@/db/settings-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { inRoom } from '@/domain/online/one-device';
@@ -113,11 +113,11 @@ export default function CampainhaOnlineScreen() {
     !!sala && !outroJogo,
   );
 
-  // RF-19.7: a mesma escolha da Campainha offline, salva neste aparelho (RF-17.1).
-  const [alerta, setAlerta] = useState(() => getBuzzerAlert(db));
+  // RF-19.7: escolha salva neste aparelho; só a vibração é a mesma da Campainha offline.
+  const [alerta, setAlerta] = useState(() => getOnlineBuzzerAlert(db));
   const [configurando, setConfigurando] = useState(false);
   const mudarAlerta = (opcao: keyof TimerAlert, ligada: boolean) => {
-    setBuzzerAlert(db, opcao, ligada);
+    setOnlineBuzzerAlert(db, opcao, ligada);
     setAlerta((atual) => ({ ...atual, [opcao]: ligada }));
   };
 

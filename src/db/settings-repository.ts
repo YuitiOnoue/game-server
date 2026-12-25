@@ -19,6 +19,9 @@ export const BUZZER_ALERT_KEYS = {
   vibrate: 'buzzer_vibrate',
 } as const satisfies Record<keyof TimerAlert, string>;
 
+/** Som da Campainha online no host (RF-19.7), separado do da offline. */
+export const ONLINE_BUZZER_SOUND = 'online_buzzer_sound';
+
 export function getSetting(db: Database, key: string): string | null {
   return db.select().from(appSettings).where(eq(appSettings.key, key)).get()?.value ?? null;
 }
@@ -40,6 +43,19 @@ export function getBuzzerAlert(db: Database): TimerAlert {
 
 export function setBuzzerAlert(db: Database, option: keyof TimerAlert, on: boolean): void {
   setSetting(db, BUZZER_ALERT_KEYS[option], on ? 'on' : 'off');
+}
+
+/** RF-19.7: na Campainha online, só 'on' liga o som; a vibração é a mesma da offline. */
+export function getOnlineBuzzerAlert(db: Database): TimerAlert {
+  return {
+    sound: getSetting(db, ONLINE_BUZZER_SOUND) === 'on',
+    vibrate: getBuzzerAlert(db).vibrate,
+  };
+}
+
+export function setOnlineBuzzerAlert(db: Database, option: keyof TimerAlert, on: boolean): void {
+  if (option === 'sound') setSetting(db, ONLINE_BUZZER_SOUND, on ? 'on' : 'off');
+  else setBuzzerAlert(db, option, on);
 }
 
 /** Já existe alguma sessão, aberta ou arquivada? Diferencia instalação nova de atualização. */

@@ -21,7 +21,7 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 ## FRA-03 — Adivinhar
 
 - FRA-03.1 A frase aparece em todos os aparelhos, exceto no do jogador da vez. Ele recebe **"Sua vez, <nome>! Ouça as dicas"**. O cronômetro conta para cima e aparece em todos os aparelhos.
-- FRA-03.2 Só o jogador da vez tem o botão **Desistir**. Os outros têm só o **Acertou**, e qualquer um deles pode tocar. Nos dois casos, o cronômetro para e a frase é revelada para todos. Se a resposta esperou o host voltar (RF-14.9), a espera não conta no tempo. Após cinco segundos de revelação, o jogo avança de vez ou chega ao fim da rodada.
+- FRA-03.2 Só o jogador da vez tem o botão **Desistir**. Os outros têm só o **Acertou**, e qualquer um deles pode tocar. O **Acertou** pede confirmação (**"<nome> acertou?"**), e o cronômetro segue até alguém confirmar. Com o acerto confirmado ou a desistência, o cronômetro para e a frase é revelada para todos. Se a resposta esperou o host voltar (RF-14.9), a espera não conta no tempo. Após cinco segundos de revelação, o jogo avança de vez ou chega ao fim da rodada.
 
 ## FRA-04 — Rodadas
 
@@ -46,3 +46,4 @@ No host, **Partida online → Adivinhe a frase → Começar Adivinhe a frase** a
 - 2026-12-21 (Yuiti). Quem sai da sala no meio da partida trava a escrita e a votação até voltar, e o host pode encerrar (FRA-01.3).
 - 2026-12-24 (Yuiti). **Desistir** aparece só para o jogador que está tentando adivinhar (FRA-03.2).
 - 2026-12-24 (Yuiti). As pérolas são compartilhadas como imagem pronta, no desenho da prévia aprovada por ele. No futuro, a mesma moldura pode servir para os resultados de outros jogos online (FRA-05.4).
+- 2026-12-25 (Yuiti). Marcar que o jogador da vez acertou pede confirmação (FRA-03.2).
