@@ -33,11 +33,14 @@ import {
   canPlayForbidden,
   DEFAULT_FORBIDDEN_CONFIG,
   DEFAULT_MIME_CONFIG,
+  DEFAULT_ONLINE_ALERT,
   FORBIDDEN_GAME_NAME,
   FORBIDDEN_TURN_OPTIONS,
+  MAX_FORBIDDEN_PENALTY,
   MAX_FORBIDDEN_ROUNDS,
   MAX_MIME_TARGET,
   MIME_GAME_NAME,
+  penaltyPoints,
   type ForbiddenTurnSeconds,
 } from '@/domain/palavra-proibida';
 import { usePlayerColors } from '@/hooks/use-player-colors';
@@ -106,6 +109,7 @@ export function ForbiddenSetup({
   const { groupWords } = config;
   const errors = startErrors(mime);
   const options = config.mime;
+  const alert = config.alert ?? DEFAULT_ONLINE_ALERT;
   const comecar = (words?: AuthoredWord[]) => {
     const result = startForbidden(db, sessionId, {
       players: players.map((p) => p.id),
@@ -258,13 +262,44 @@ export function ForbiddenSetup({
           </>
         )}
         {!mime && (
-          <CheckboxRow
-            label="Falar palavra proibida tira 1 ponto"
-            checked={config.penalty}
-            onChange={(penalty) => setConfig({ ...config, penalty })}
-          />
+          <>
+            <FieldLabel>Pontos perdidos por palavra proibida</FieldLabel>
+            <Stepper
+              label="pontos perdidos"
+              value={penaltyPoints(config)}
+              min={0}
+              max={MAX_FORBIDDEN_PENALTY}
+              onChange={(penalty) => setConfig({ ...config, penalty })}
+            />
+          </>
         )}
       </View>
+
+      {!mime && !oneDevice && (
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <CheckboxRow
+            label="Outro time pode ver a palavra"
+            checked={!config.hideFromOthers}
+            onChange={(see) => setConfig({ ...config, hideFromOthers: !see })}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            {config.hideFromOthers
+              ? 'Só quem descreve vê a palavra e marca se falou uma proibida.'
+              : 'O outro time segura para ver a palavra e avisa se falarem uma proibida.'}
+          </ThemedText>
+          <FieldLabel>Quando o tempo acabar</FieldLabel>
+          <CheckboxRow
+            label="Som"
+            checked={alert.sound}
+            onChange={(sound) => setConfig({ ...config, alert: { ...alert, sound } })}
+          />
+          <CheckboxRow
+            label="Vibrar"
+            checked={alert.vibrate}
+            onChange={(vibrate) => setConfig({ ...config, alert: { ...alert, vibrate } })}
+          />
+        </View>
+      )}
 
       {erro && (
         <ThemedText accessibilityRole="alert" themeColor="danger">

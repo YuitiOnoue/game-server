@@ -35,7 +35,7 @@ Em times, cada um no próprio celular. Na vez de cada time, um jogador faz a mí
 - MIM-04.2 **O mesmo nome do preset:** as partidas do jogo e as do preset Mímica contam juntas no ranking (RF-02.3) e no histórico (RF-09). Como só existe uma partida em andamento por nome (RF-01.3), com a do preset aberta o jogo oferece continuá-la, e vice-versa.
 
 ### MIM-05 — Sala
-- MIM-05.1 O host ausente, quem está sem aparelho ou caiu, a escrita das palavras e a preferência entre os jogos da sala seguem PRO-06.5 a PRO-06.8. No celular do host, a palavra também só aparece ao segurar.
+- MIM-05.1 O host ausente, quem está sem aparelho ou caiu, a escrita das palavras e a preferência entre os jogos da sala seguem PRO-06.5 a PRO-06.8, e os nomes têm cor como no PRO-06.9. As opções do PRO-01.9 não existem na Mímica: o aviso de tempo esgotado sempre toca e vibra. No celular do host, a palavra também só aparece ao segurar.
 - MIM-05.2 A Mímica e a Palavra proibida não dividem a sala: com uma em andamento, a Partida online oferece continuá-la antes de começar a outra.
 
 ## Fluxo de telas

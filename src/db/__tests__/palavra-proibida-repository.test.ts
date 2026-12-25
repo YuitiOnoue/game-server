@@ -93,6 +93,11 @@ describe('Palavra proibida no banco (PRO)', () => {
     });
   });
 
+  it('a opção antiga de tirar 1 ponto volta como número (PRO-01.4)', () => {
+    started({ penalty: true });
+    expect(lastForbiddenConfig(db, sessionId)?.penalty).toBe(1);
+  });
+
   it('uma partida da Partida online volta online no "Jogar de novo" (RF-14.16)', () => {
     started();
     expect(lastForbiddenOneDevice(db, sessionId)).toBe(false);

@@ -23,6 +23,7 @@ import {
   useTurnAlert,
 } from '@/components/online/proibida-turn';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
+import { InlinePlayerName } from '@/components/player-color-mark';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
 import { useRoomAction } from '@/components/room-action';
@@ -47,10 +48,12 @@ import { matchTurn, turnLabel, type MatchState } from '@/domain/match';
 import { telaProibidaHost } from '@/domain/online/palavra-proibida';
 import {
   FORBIDDEN_GAME_NAME,
+  forbiddenAlert,
   forbiddenTurnPoints,
   isFinalForbiddenTurn,
   MIME_GAME_NAME,
   needsGroupForbidden,
+  othersSeeWord,
   type ForbiddenGame,
   type ForbiddenTurn,
   type WordOutcome,
@@ -62,7 +65,7 @@ import { formatRemaining } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
-import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
+import { usePlayerColors, usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import {
   useNomesProibida,
   useProibidaFimOnline,
@@ -135,9 +138,13 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   const sala = useProibidaSala(sessionId, !!state?.proibida?.oneDevice);
   const names = useNomesProibida(db, sessionId, state);
   const turno = state?.status === 'playing' ? state.proibida?.turn : null;
-  useTurnAlert(!!turno && !turno.over, !!turno?.over && turno.leftMs === 0);
-
   const game = state?.proibida;
+  useTurnAlert(
+    !!turno && !turno.over,
+    !!turno?.over && turno.leftMs === 0,
+    game && forbiddenAlert(game),
+  );
+
   if (!state) return <NotFound message="Partida não encontrada." />;
   // MIM-04.2: o preset Mímica tem o mesmo nome, e a partida em andamento pode ser a dele.
   if (!game) {
@@ -317,7 +324,9 @@ function Passar({
           note={
             game.config.mime
               ? 'Faça a mímica sem falar. Segure o cartão para ver a palavra. O tempo começa ao deslizar.'
-              : 'Só você e os outros times podem ver a palavra. O tempo começa ao deslizar.'
+              : othersSeeWord(game)
+                ? 'Só você e os outros times podem ver a palavra. O tempo começa ao deslizar.'
+                : 'Só você pode ver a palavra. O tempo começa ao deslizar.'
           }
           onReveal={onReveal}
         />
@@ -383,7 +392,8 @@ function VezRemota({
   const db = useDatabase();
   const relogio = useRelogioProibida();
   const acabaEm = relogio?.matchId === matchId ? relogio.acabaEm : null;
-  const tela = telaProibidaHost(matchId, state, hostId, names, acabaEm, 0);
+  const cores = usePlayerColorSlots(sessionId);
+  const tela = telaProibidaHost(matchId, state, hostId, names, acabaEm, 0, cores);
   const emVez = state.proibida?.turn != null;
   const correndo = acabaEm !== null;
   // PRO-03.6: sair da tela também para o tempo.
@@ -437,6 +447,7 @@ function VezRemota({
 
 /** PRO-03: a palavra, as proibidas e o tempo correndo. Pausado, a palavra some. */
 function Descrever({
+  sessionId,
   matchId,
   state,
   game,
@@ -460,6 +471,8 @@ function Descrever({
 
   const marcar = (outcome: WordOutcome) => marcarPalavra(db, matchId, outcome);
   const { mime } = game.config;
+  const colors = usePlayerColors(sessionId);
+  const holder = matchTurn(state);
   const hits = turn.results.filter((r) => r.outcome === 'hit').length;
 
   return (
@@ -468,7 +481,12 @@ function Descrever({
       {!running && <Topo matchId={matchId} state={state} />}
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          Vez de {turnLabel(matchTurn(state), names)} · {hitsText(hits)}
+          Vez de{' '}
+          <InlinePlayerName
+            name={turnLabel(holder, names)}
+            color={holder.player === null ? undefined : colors[holder.player]}
+          />{' '}
+          · {hitsText(hits)}
         </ThemedText>
         <TimerReadout text={formatRemaining(left)} label="Tempo restante" />
         {running && mime ? (

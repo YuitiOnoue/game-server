@@ -32,6 +32,10 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await page.getByRole('radio', { name: '30 s' }).click();
   await button(page, 'Diminuir rodadas').click();
   await button(page, 'Diminuir rodadas').click();
+  // PRO-01.4: falar uma proibida não tira ponto até alguém escolher quanto. PRO-01.9 é só da online.
+  await expect(button(page, 'Diminuir pontos perdidos')).toBeDisabled();
+  await button(page, 'Aumentar pontos perdidos').click();
+  await expect(page.getByRole('checkbox', { name: 'Vibrar' })).toHaveCount(0);
   await button(page, 'Começar Palavra proibida').click();
 
   // PRO-02: deslizar mostra a palavra e já começa o tempo.

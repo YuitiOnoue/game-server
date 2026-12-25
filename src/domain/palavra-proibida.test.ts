@@ -7,10 +7,12 @@ import {
   DEFAULT_FORBIDDEN_CONFIG,
   DEFAULT_MIME_CONFIG,
   endForbiddenTurn,
+  forbiddenAlert,
   forbiddenMatchConfig,
   forbiddenTurnPoints,
   isFinalForbiddenTurn,
   markForbiddenWord,
+  othersSeeWord,
   pauseForbiddenTurn,
   type ForbiddenConfig,
   type WordOutcome,
@@ -51,10 +53,30 @@ describe('Palavra proibida (PRO)', () => {
     expect(canPlayForbidden([[1, 2]])).toBe(false);
   });
 
-  it('conta acertos e tira ponto por palavra proibida só com a opção (PRO-04.3)', () => {
+  it('conta acertos e tira os pontos escolhidos por palavra proibida (PRO-04.3)', () => {
     const outcomes: WordOutcome[] = ['hit', 'hit', 'skipped', 'foul'];
-    expect(forbiddenTurnPoints(play(start(), outcomes).proibida!)).toBe(1);
-    expect(forbiddenTurnPoints(play(start({ penalty: false }), outcomes).proibida!)).toBe(2);
+    const points = (config?: Partial<ForbiddenConfig>) =>
+      forbiddenTurnPoints(play(start(config), outcomes).proibida!);
+    expect(points()).toBe(2);
+    expect(points({ penalty: 1 })).toBe(1);
+    expect(points({ penalty: 3 })).toBe(-1);
+    // Partidas salvas antes da escolha dos pontos.
+    expect(points({ penalty: true })).toBe(1);
+    expect(points({ penalty: false })).toBe(2);
+  });
+
+  it('o alerta e a palavra escondida valem só na Palavra proibida online (PRO-01.9)', () => {
+    const quiet = { vibrate: false, sound: false };
+    const loud = { vibrate: true, sound: true };
+    const config = { ...DEFAULT_FORBIDDEN_CONFIG, hideFromOthers: true };
+    const game = { config, turn: null };
+    expect(forbiddenAlert(game)).toEqual(quiet);
+    expect(forbiddenAlert({ ...game, config: { ...config, alert: loud } })).toEqual(loud);
+    expect(forbiddenAlert({ ...game, oneDevice: true })).toEqual(loud);
+    expect(forbiddenAlert({ config: DEFAULT_MIME_CONFIG, turn: null })).toEqual(loud);
+    expect(othersSeeWord(game)).toBe(false);
+    expect(othersSeeWord({ ...game, oneDevice: true })).toBe(true);
+    expect(othersSeeWord({ config: DEFAULT_FORBIDDEN_CONFIG, turn: null })).toBe(true);
   });
 
   it('a palavra da tela entra na conferência e pode virar acerto (PRO-04.1, PRO-04.2)', () => {
@@ -69,7 +91,7 @@ describe('Palavra proibida (PRO)', () => {
   });
 
   it('confirma os pontos, alterna os times e roda quem descreve (PRO-02.1, PRO-04.4)', () => {
-    let state = confirmForbiddenTurn(play(start(), ['hit', 'hit']));
+    let state = confirmForbiddenTurn(play(start({ penalty: 1 }), ['hit', 'hit']));
     expect(totals(state.score)).toEqual({ 't:0': 2, 't:1': 0 });
     expect(currentTurn(state.turns)).toEqual({ team: 1, player: 3 });
     expect(state.score.rounds).toHaveLength(1);
