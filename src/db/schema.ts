@@ -8,7 +8,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
-import type { CharacterEntry, RepeatRule } from '../domain/characters';
+import type { CharacterEntry, CharacterResult, RepeatRule } from '../domain/characters';
 import type { PhraseGame, PhrasePearl, PhrasePlayer } from '../domain/adivinhe-a-frase';
 import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup, RollKind } from '../domain/dice';
@@ -583,15 +583,7 @@ export const characterDraws = sqliteTable('character_draws', {
     .default(sql`(unixepoch() * 1000)`),
 });
 
-/** Personagem sorteado para um jogador; guarda o nome para quem sair da sessão. */
-export type CharacterDrawResult = {
-  playerId: number;
-  name: string;
-  character: string;
-  /** Time do último sorteio de times, quando a regra é "Não repete no time". */
-  teamIndex: number | null;
-  repeated: boolean;
-};
+export type CharacterDrawResult = CharacterResult;
 
 /**
  * "Quem sou eu?" em andamento na sessão (QSE-06.1), um por sessão. `previous` guarda o estado

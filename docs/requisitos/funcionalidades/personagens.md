@@ -17,8 +17,11 @@ Sorteia para cada jogador um personagem entre os que ele tem liberados (agentes,
   - Quem participa mas ficou fora do último sorteio de times forma um grupo à parte ("Sem time").
 - RF-16.6 **Resultado na mesma tela:** a lista de jogadores com o personagem de cada um, agrupada por time na regra "Não repete no time". **"Sortear de novo"** refaz o sorteio. O último sorteio fica salvo na sessão; a configuração (lista, repetição, quem participa) também.
 - RF-16.7 **Compartilhar por texto:** "Compartilhar" na lista abre o compartilhamento do celular com o texto no formato do RF-16.2. No outro aparelho, colar o texto numa lista nova recria a lista.
+- RF-16.8 **Personagens no modo online:** com a [sala online](modo-online.md) aberta e um sorteio feito, enquanto o host está em "Sortear personagens", cada convidado vê "Seu personagem: Jett" e, embaixo, os de todos. "Sortear de novo" atualiza os aparelhos. Só o host sorteia.
 
 ## Regras confirmadas
+
+- 2026-12-25 (Yuiti, #394 e #397): os convidados veem o sorteio de personagens no próprio aparelho (RF-16.8).
 
 Decisões de 2026-12-09 (Yuiti):
 - Sorteio de personagens é uma tela própria, separada de "Sortear times"; a lista é informada e configurada nela.

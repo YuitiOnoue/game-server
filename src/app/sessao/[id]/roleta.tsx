@@ -5,20 +5,23 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
+import { SalaAviso } from '@/components/online/sala-aviso';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedView } from '@/components/themed-view';
-import { SPIN_DURATION_MS, Wheel } from '@/components/wheel';
+import { SPIN_DURATION_MS, Wheel, wheelFills } from '@/components/wheel';
 import { ACTION_ICONS } from '@/constants/icons';
-import { PlayerColors, ScreenContent, Spacing } from '@/constants/theme';
+import { ScreenContent, Spacing } from '@/constants/theme';
 import { saveRoll } from '@/db/dice-repository';
 import { players as playersTable, wheelLists, wheelStates } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { getWheelState, saveWheelState, wheelListsQuery } from '@/db/wheel-repository';
+import { telaRoleta, type OpcaoRoleta } from '@/domain/online/ferramentas';
+import { useFerramentaOnline, useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import {
   availableOptions,
@@ -74,17 +77,16 @@ export default function WheelScreen() {
   const available = state.withoutReplacement ? availableOptions(options, state.removed) : options;
 
   const byName = new Map(players.map((p) => [p.name, p.id]));
-  type Option = { name: string; id?: number };
-  const entries: Option[] = available.map((name) => ({
+  const entries: OpcaoRoleta[] = available.map((name) => ({
     name,
     id: source === 'players' ? byName.get(name) : undefined,
   }));
 
   // Opções do último giro: o disco continua com elas até o próximo giro.
-  const [shown, setShown] = useState<Option[] | null>(null);
+  const [shown, setShown] = useState<OpcaoRoleta[] | null>(null);
   const [spin, setSpin] = useState<{ key: number; index: number } | null>(null);
   const [spinning, setSpinning] = useState(false);
-  const [result, setResult] = useState<Option | null>(null);
+  const [result, setResult] = useState<OpcaoRoleta | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -151,13 +153,22 @@ export default function WheelScreen() {
   ];
 
   const display = shown ?? entries;
-  const fills = display.map(({ id }) => {
-    if (id === undefined) return undefined;
-    const slot = slots[id];
-    return slot === undefined
-      ? PlayerColors.neutralFill
-      : PlayerColors.fill[slot % PlayerColors.fill.length];
-  });
+  const fills = wheelFills(display, slots);
+
+  // RF-06.16: o disco gira também nos aparelhos dos convidados.
+  const { sala, jogadores } = useSalaFerramenta(sessionId);
+  useFerramentaOnline(sessionId, sala, jogadores, () =>
+    telaRoleta(
+      {
+        opcoes: display,
+        giro: shown && spin ? { numero: spin.key, index: spin.index, girando: spinning } : null,
+        restam: state.withoutReplacement
+          ? { faltam: available.length, total: options.length }
+          : null,
+      },
+      jogadores,
+    ),
+  );
   const pickedSlot = result?.id === undefined ? undefined : slots[result.id];
 
   return (
@@ -182,6 +193,7 @@ export default function WheelScreen() {
       />
       <ScrollView contentContainerStyle={styles.content}>
         <>
+          <SalaAviso sala={sala} />
           {sourceOptions.length > 1 && (
             <SegmentedControl
               options={sourceOptions}
