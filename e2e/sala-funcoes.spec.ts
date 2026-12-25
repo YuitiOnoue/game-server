@@ -153,9 +153,11 @@ test('RF-14.9: a função vista com o host fora chega quando ele volta', async (
   await expect(visibleText(page, 'Todos já viram')).toBeVisible();
   await expect(bia.getByText('Todos já viram. Podem jogar!')).toBeVisible();
 
-  // RF-19.5: com a distribuição na sala, a Campainha online não abre.
-  await page.goto(endereco.replace(/funcoes.*/, 'campainha-online'));
-  await expect(visibleText(page, /^Funções secretas está em andamento na sala\./)).toBeVisible();
+  // RF-19.5: com a distribuição na sala, a Campainha fica só neste celular.
+  await page.goto(endereco.replace(/funcoes.*/, 'campainha'));
+  await expect(
+    page.getByRole('radio', { name: 'Cada um no seu celular. Na sala agora: Funções secretas' }),
+  ).toBeDisabled();
 
   // RF-14.16: pela Partida offline, a distribuição fica só no celular do host.
   await page.goto(endereco.replace(/funcoes.*/, 'funcoes'));
