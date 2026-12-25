@@ -68,7 +68,7 @@ export type LinhaProibida = { pontos: number; posicao?: number } & (
 
 export type PessoaProibida = { id: PlayerId; nome: string; cor?: number };
 
-/** PRO-07: só no jogo sem times. */
+/** PRO-07, MIM-06: só no jogo sem times. */
 export type SemTimes = {
   /** Quem pode ter acertado; vazio para quem não descreve. */
   adivinhas: PessoaProibida[];

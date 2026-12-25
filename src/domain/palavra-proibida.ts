@@ -16,7 +16,14 @@ import {
 import type { GroupWord } from './group-words';
 import type { OneDevice } from './online/one-device';
 import type { Random } from './random';
-import { addPoints, currentRoundNumber, playerKey, totals } from './scoring';
+import {
+  addPoints,
+  currentRoundNumber,
+  playerKey,
+  totals,
+  type ScoreKey,
+  type ScoreSheet,
+} from './scoring';
 import type { PlayerId, Teams } from './teams';
 import type { TimerAlert } from './timer';
 import { currentTurn } from './turns';
@@ -67,7 +74,7 @@ export type ForbiddenConfig = {
    * opção tem `true` (1 ponto) ou `false`; leia com `penaltyPoints`.
    */
   penalty: number | boolean;
-  /** PRO-07: "Sem times", cada um por si. Só vale na Partida online; leia com `isSolo`. */
+  /** PRO-07, MIM-06: "Sem times", cada um por si. Só vale na Partida online; leia com `isSolo`. */
   solo?: boolean;
   /** PRO-01.9: na Partida online, só quem descreve vê a palavra. Ausente = os outros times também. */
   hideFromOthers?: boolean;
@@ -98,7 +105,7 @@ export const penaltyPoints = ({ penalty }: ForbiddenConfig) => Number(penalty);
 const LOUD: TimerAlert = { vibrate: true, sound: true };
 export const DEFAULT_ONLINE_ALERT: TimerAlert = { vibrate: false, sound: false };
 
-/** PRO-07: cada um joga por si, e todos adivinham a palavra de quem descreve? */
+/** PRO-07, MIM-06: cada um joga por si, e todos adivinham a palavra de quem está na vez? */
 export function isSolo({
   config,
   oneDevice,
@@ -106,7 +113,7 @@ export function isSolo({
   config: ForbiddenConfig;
   oneDevice?: boolean;
 }): boolean {
-  return !oneDevice && !config.mime && config.solo === true;
+  return !oneDevice && config.solo === true;
 }
 
 /** PRO-03.5: a escolha do alerta é da Palavra proibida online; os outros sempre tocam e vibram. */
@@ -390,18 +397,26 @@ export function isLastForbiddenTurn({ turns }: MatchState): boolean {
   return turns.current >= turns.order.length - 1;
 }
 
+/** Placar com os pontos da vez: os de quem descreveu (ou do time) e, sem times, 1 a quem acertou (PRO-07.3). */
+function withTurnPoints(state: MatchState, game: ForbiddenGame, own: ScoreKey): ScoreSheet {
+  const { scoring } = state.config;
+  let score = addPoints(state.score, scoring, own, forbiddenTurnPoints(game));
+  for (const { by } of game.turn?.results ?? []) {
+    if (by !== undefined) score = addPoints(score, scoring, playerKey(by), 1);
+  }
+  return score;
+}
+
 /** A vez atual é a última da partida? */
 export function isFinalForbiddenTurn(state: MatchState): boolean {
   const game = state.proibida;
   if (!game || !isLastForbiddenTurn(state)) return false;
   const target = game.config.mime?.target ?? null;
   if (target === null) return currentRoundNumber(state.score) >= game.config.rounds;
-  // MIM-01.5: conta a vez que está na conferência; todos os times jogam o mesmo número de vezes.
-  const sums = totals(state.score);
+  // MIM-01.5: conta a vez que está na conferência; todos jogam o mesmo número de vezes.
   const own = hitScoreKey(state);
-  return state.score.competitors.some(
-    (key) => (sums[key] ?? 0) + (key === own ? forbiddenTurnPoints(game) : 0) >= target,
-  );
+  const sums = totals(own === null ? state.score : withTurnPoints(state, game, own));
+  return state.score.competitors.some((key) => (sums[key] ?? 0) >= target);
 }
 
 /**
@@ -416,13 +431,7 @@ export function confirmForbiddenTurn(state: MatchState): MatchState {
   }
   const { undo: _undo, ...previous } = state;
   const final = isFinalForbiddenTurn(state);
-  const { scoring } = state.config;
-  let score = addPoints(state.score, scoring, own, forbiddenTurnPoints(game));
-  // PRO-07.3: sem times, quem acertou também ganha 1 ponto.
-  for (const { by } of game.turn.results) {
-    if (by !== undefined) score = addPoints(score, scoring, playerKey(by), 1);
-  }
-  const scored: MatchState = { ...state, score };
+  const scored: MatchState = { ...state, score: withTurnPoints(state, game, own) };
   const passed = applyAction(scored, { type: 'pass', closeRound: isLastForbiddenTurn(state) });
   const next = final ? applyAction(passed, { type: 'finish' }) : passed;
   return { ...withTurn(next, null), undo: { action: final ? 'finish' : 'pass', previous } };

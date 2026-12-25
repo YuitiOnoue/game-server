@@ -308,6 +308,28 @@ describe('Palavra proibida sem times (PRO-07)', () => {
   }
   const state = beginForbiddenTurn(novaSolo(), palavra('mar'));
 
+  it('na Mímica, só quem está na vez recebe a palavra e diz quem acertou (MIM-06.2)', () => {
+    const mime = { oneWord: false, target: null };
+    const mimica = beginForbiddenTurn(novaSolo({ mime }), palavra('mar'));
+    expect(tela(mimica, ANA)).toMatchObject({
+      papel: 'descreve',
+      mimica: { alvo: null },
+      semTimes: { adivinhas: [{ id: BIA }, { id: CAIO }] },
+      fase: { palavra: palavra('mar') },
+    });
+    for (const id of [BIA, CAIO]) {
+      expect(tela(mimica, id)).toMatchObject({ papel: 'adivinha', fase: { palavra: null } });
+    }
+    const acertou = (quem?: number) =>
+      podeJogarProibida(mimica, ANA, {
+        vez: 0,
+        jogada: { tipo: 'palavra', indice: 0, resultado: 'hit', ...(quem && { quem }) },
+      });
+    expect(acertou(BIA)).toBe(true);
+    expect(acertou(ANA)).toBe(false);
+    expect(acertou()).toBe(false);
+  });
+
   it('só quem descreve recebe a palavra e os nomes de quem pode acertar', () => {
     const cores = { [BIA]: 1 };
     const descreve = telaProibida(7, state, ANA, nomes, 5000, 1000, cores)!;

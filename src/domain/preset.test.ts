@@ -8,6 +8,7 @@ import {
   QUEM_SOU_EU,
   STOP,
   FORBIDDEN_WORD,
+  MIME_GAME,
   SECRET_ROLES,
   FODINHA_PRESET_QR_PREFIX,
   DEFAULT_FODINHA_PRESET,
@@ -314,13 +315,15 @@ describe('Partida offline e online (RF-10.14)', () => {
     expect(labels('offline', 4, [IMPOSTOR])).not.toContain('Impostor');
     expect(labels('online', 4, [IMPOSTOR])).not.toContain('Impostor');
   });
-  it('a Palavra proibida pede 3 na online, por causa do "Sem times", e 4 na offline (PRO-07.1)', () => {
-    const reason = (mode: 'offline' | 'online', players: number) =>
-      gameOptions(mode, [], new Set(), players, false).find((o) => o.value === FORBIDDEN_WORD)
+  it('a Palavra proibida e a Mímica pedem 3 na online, por causa do "Sem times" (PRO-07.1, MIM-06.1)', () => {
+    const reason = (mode: 'offline' | 'online', players: number, game: number = FORBIDDEN_WORD) =>
+      gameOptions(mode, [], new Set(), players, false).find((o) => o.value === game)
         ?.disabledReason;
     expect(reason('online', 2)).toBe('Precisa de 3 jogadores. Falta 1.');
     expect(reason('online', 3)).toBeUndefined();
     expect(reason('offline', 3)).toBe('Precisa de 4 jogadores. Falta 1.');
+    expect(reason('online', 2, MIME_GAME)).toBe('Precisa de 3 jogadores. Falta 1.');
+    expect(reason('online', 3, MIME_GAME)).toBeUndefined();
   });
   it('com um jogador só, não há jogo online para começar (RF-10.13)', () => {
     const options = gameOptions('online', presets, new Set(), 1, false);

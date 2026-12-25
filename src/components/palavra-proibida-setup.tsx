@@ -57,7 +57,7 @@ const TURN_LABELS: Record<ForbiddenTurnSeconds, string> = {
   120: '2 min',
 };
 
-/** PRO-07.1: sem times, todos descrevem em cada rodada, e uma só já é longa. */
+/** PRO-07.1, MIM-06.1: sem times, todos jogam uma vez em cada rodada, e uma só já é longa. */
 const SOLO_ROUNDS = 1;
 
 /** Meta que "Por pontos" traz ao ser escolhida, como no preset Mímica. */
@@ -73,7 +73,7 @@ const startErrors = (
 });
 
 /**
- * PRO-01, PRO-07.1 e, com `mime`, MIM-01: times do último sorteio, origem das palavras, tempo, fim da partida
+ * PRO-01, PRO-07.1 e, com `mime`, MIM-01 e MIM-06.1: times do último sorteio, origem das palavras, tempo, fim da partida
  * e as regras de cada jogo.
  */
 export function ForbiddenSetup({
@@ -99,14 +99,13 @@ export function ForbiddenSetup({
     sessionId,
   );
   const categories = useWordCategories({ requireForbidden: !mime });
+  const defaults = mime ? DEFAULT_MIME_CONFIG : DEFAULT_FORBIDDEN_CONFIG;
   const [config, setConfig] = useState(
     () =>
       lastForbiddenConfig(db, sessionId, mime) ??
-      (mime
-        ? DEFAULT_MIME_CONFIG
-        : !oneDevice && players.length < MIN_FORBIDDEN_PLAYERS
-          ? { ...DEFAULT_FORBIDDEN_CONFIG, solo: true, rounds: SOLO_ROUNDS }
-          : DEFAULT_FORBIDDEN_CONFIG),
+      (!oneDevice && players.length < MIN_FORBIDDEN_PLAYERS
+        ? { ...defaults, solo: true, rounds: SOLO_ROUNDS }
+        : defaults),
   );
   const [erro, setErro] = useState<string>();
   const [escrevendo, setEscrevendo] = useState(false);
@@ -165,7 +164,7 @@ export function ForbiddenSetup({
       )}
       <ThemedText>{gameSummary(mime ? 'mimica' : 'palavra-proibida', oneDevice)}</ThemedText>
 
-      {!mime && !oneDevice && (
+      {!oneDevice && (
         <SegmentedControl<'teams' | 'solo'>
           label="Times"
           accessibilityLabel="Times"
@@ -173,13 +172,12 @@ export function ForbiddenSetup({
             {
               value: 'teams',
               label: 'Com times',
-              description: 'Só o time de quem descreve adivinha.',
+              description: `Só o time de quem ${mime ? 'faz a mímica' : 'descreve'} adivinha.`,
             },
             {
               value: 'solo',
               label: 'Sem times',
-              description:
-                'Cada um por si: todos adivinham. Ganham 1 ponto quem acertou e quem descreveu.',
+              description: `Cada um por si: todos adivinham. Ganham 1 ponto quem acertou e quem ${mime ? 'fez a mímica' : 'descreveu'}.`,
             },
           ]}
           value={solo ? 'solo' : 'teams'}
@@ -188,7 +186,7 @@ export function ForbiddenSetup({
             setConfig({
               ...config,
               solo: value === 'solo',
-              rounds: value === 'solo' ? SOLO_ROUNDS : DEFAULT_FORBIDDEN_CONFIG.rounds,
+              rounds: value === 'solo' ? SOLO_ROUNDS : defaults.rounds,
             });
           }}
         />
@@ -216,7 +214,7 @@ export function ForbiddenSetup({
               ? 'Cada um escreve palavras em segredo.'
               : 'Cada um escreve em segredo as palavras e as proibidas delas.'}{' '}
             {solo
-              ? 'Ninguém descreve as palavras que escreveu.'
+              ? `Ninguém ${mime ? 'faz a mímica das' : 'descreve as'} palavras que escreveu.`
               : 'Um time nunca recebe as palavras que escreveu.'}
           </ThemedText>
         ) : categories.length === 0 ? (
@@ -257,8 +255,8 @@ export function ForbiddenSetup({
             />
             <ThemedText type="small" themeColor="textSecondary">
               {options.oneWord
-                ? 'Quando o time acerta, a vez acaba.'
-                : 'O time acerta quantas conseguir até o tempo acabar.'}
+                ? `Quando ${solo ? 'alguém' : 'o time'} acerta, a vez acaba.`
+                : `${solo ? 'O grupo' : 'O time'} acerta quantas conseguir até o tempo acabar.`}
             </ThemedText>
             <SegmentedControl<'rounds' | 'points'>
               label="Fim da partida"
@@ -288,8 +286,9 @@ export function ForbiddenSetup({
               onChange={(target) => setConfig({ ...config, mime: { ...options, target } })}
             />
             <ThemedText type="small" themeColor="textSecondary">
-              A partida acaba no fim da rodada em que um time chega a essa pontuação. Em cada
-              rodada, todos os times jogam uma vez.
+              A partida acaba no fim da rodada em que {solo ? 'alguém' : 'um time'} chega a essa
+              pontuação. Em cada rodada,{' '}
+              {solo ? 'todos fazem a mímica uma vez.' : 'todos os times jogam uma vez.'}
             </ThemedText>
           </>
         ) : (
@@ -304,7 +303,7 @@ export function ForbiddenSetup({
             />
             <ThemedText type="small" themeColor="textSecondary">
               {solo
-                ? 'Em cada rodada, todos descrevem uma vez.'
+                ? `Em cada rodada, todos ${mime ? 'fazem a mímica' : 'descrevem'} uma vez.`
                 : 'Em cada rodada, todos os times jogam uma vez.'}
             </ThemedText>
           </>
