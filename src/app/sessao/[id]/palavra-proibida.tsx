@@ -341,7 +341,11 @@ function Passar({
           }
           note={
             game.config.mime
-              ? 'Faça a mímica sem falar. Segure o cartão para ver a palavra. O tempo começa ao deslizar.'
+              ? `Faça a mímica sem falar. Segure o cartão para ver a palavra. ${
+                  isSolo(game) && !own
+                    ? 'Só você pode ver: quem emprestou o celular também adivinha. '
+                    : ''
+                }O tempo começa ao deslizar.`
               : isSolo(game) && !own
                 ? 'Só você pode ver a palavra: quem emprestou o celular também adivinha. O tempo começa ao deslizar.'
                 : othersSeeWord(game) && !isSolo(game)
