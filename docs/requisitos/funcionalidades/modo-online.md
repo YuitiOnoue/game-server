@@ -70,8 +70,8 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 
 ## Regras confirmadas
 
-- 2026-12-25 (Yuiti). O Local secreto aparece para o convidado com o próprio nome e descrição, e não como Impostor (RF-14.17).
 - 2026-12-24 (Yuiti, #320). O convidado vê o jogo que o host marcou na Partida online antes de ele começar, inclusive o que já vem marcado ao abrir a tela, com um resumo que fica recolhido durante o jogo (RF-14.17).
+- 2026-12-25 (Yuiti). O Local secreto aparece para o convidado com o próprio nome e descrição, e não como Impostor (RF-14.17).
 - 2026-12-24 (Yuiti). Nas salas online, o aviso da vez chama a pessoa pelo nome: "Sua vez, <nome>!", em todos os jogos (RF-14.14).
 - 2026-12-24 (Yuiti). O nome do convidado é só um indicador pequeno, no canto superior direito da página, e não no cabeçalho (RF-14.14).
 - 2026-12-24 (Yuiti, #355). A espera do convidado diz o que está acontecendo no jogo (RF-14.14).
