@@ -5,15 +5,18 @@ import { StyleSheet } from 'react-native';
 import { HoldToReveal } from '@/components/hold-to-reveal';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
+import { coveredColors } from '@/hooks/use-secret-seen';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
  * IMP-10.9: rever o próprio papel durante a rodada, no próprio celular. Coberto, é igual para
- * inocente e impostor.
+ * inocente e impostor. Só aparece para quem já viu o papel na distribuição, então fica na cor de
+ * segredo já visto (RNF-11).
  */
 export function RoleReview({ word, hint }: { word: string | null; hint: string | null }) {
   const theme = useTheme();
   const [visible, setVisible] = useState(false);
+  const covered = coveredColors(theme, true);
   const secondLine = word ?? (hint ? `Dica: ${hint}` : 'Sem dica nesta partida');
   return (
     <HoldToReveal
@@ -25,7 +28,7 @@ export function RoleReview({ word, hint }: { word: string | null; hint: string |
         styles.button,
         visible
           ? { backgroundColor: theme.backgroundElement, borderColor: theme.accent }
-          : { backgroundColor: theme.accentSoft, borderColor: theme.accentSoft },
+          : { backgroundColor: covered.backgroundColor, borderColor: covered.backgroundColor },
       ]}
       contentStyle={visible ? styles.open : styles.covered}>
       {visible ? (
@@ -42,11 +45,11 @@ export function RoleReview({ word, hint }: { word: string | null; hint: string |
           <MaterialCommunityIcons
             name="eye-outline"
             size={30}
-            color={theme.onAccentSoft}
+            color={covered.color}
             aria-hidden
             importantForAccessibility="no-hide-descendants"
           />
-          <ThemedText type="subtitle" style={[styles.label, { color: theme.onAccentSoft }]}>
+          <ThemedText type="subtitle" style={[styles.label, { color: covered.color }]}>
             Segure para rever o seu papel
           </ThemedText>
         </>

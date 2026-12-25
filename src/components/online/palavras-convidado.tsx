@@ -26,6 +26,7 @@ export function PalavrasConvidado({ tela, proxima }: { tela: TelaPalavras; proxi
         word={tela.palavra}
         visible={mostrando}
         onChange={setMostrando}
+        slot={`palavras:${tela.numero}`}
         note="Ela some quando você solta. Só você a recebeu."
       />
       {tela.acabou ? (

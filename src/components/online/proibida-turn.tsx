@@ -93,6 +93,7 @@ export function HeldWordCard({ word }: { word: GroupWord }) {
       onChange={setVisible}
       prompt="Segure para ver a palavra"
       note="Quem está adivinhando não pode olhar."
+      slot="palavra-da-vez"
       visibleLabel={[
         `Palavra: ${word.text}`,
         ...(word.forbidden.length > 0 ? [`Não pode falar: ${word.forbidden.join(', ')}`] : []),

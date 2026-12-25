@@ -233,6 +233,7 @@ function VerFuncao({
       <RoleCard
         role={role}
         visible={visible}
+        alreadySeen={onCancel !== undefined}
         onChange={(next) => {
           setVisible(next);
           if (next) setSeen(true);

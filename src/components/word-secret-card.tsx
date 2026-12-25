@@ -24,11 +24,13 @@ export function WordSecretCard({
   visible,
   onChange,
   note = 'Ela some quando você solta. Só quem vai jogar olha.',
+  slot,
 }: {
   word: PalavraSorteada;
   visible: boolean;
   onChange: (visible: boolean) => void;
   note?: string;
+  slot?: string;
 }) {
   const { low } = useShortScreen();
   const { texto, categoria, proibidas } = word;
@@ -38,6 +40,7 @@ export function WordSecretCard({
       onChange={onChange}
       prompt="Segure para ver a palavra"
       note={note}
+      slot={slot}
       visibleLabel={wordAccessibilityLabel(word)}>
       {categoria !== undefined && (
         <ThemedText type="small" themeColor="textSecondary">
