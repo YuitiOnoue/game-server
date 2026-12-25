@@ -54,9 +54,10 @@ export type JogoOnline = {
   aoReceber?: (jogador: number, dados: unknown) => void;
   /**
    * Projeções públicas aparecem depois das ações: a ferramenta aberta no host (que pode estar por
-   * cima da partida), a partida, a vez de Palavras (RF-08.12) e o placar acumulado.
+   * cima da partida), a colocação de um jogo que acabou (QSE-07.1), a partida, a vez de Palavras
+   * (RF-08.12) e o placar acumulado.
    */
-  leitura?: 'ferramenta' | 'partida' | 'vez' | 'placar';
+  leitura?: 'ferramenta' | 'colocacao' | 'partida' | 'vez' | 'placar';
   /** Cede o aparelho a outro jogo e volta depois dele (RF-07.8). */
   cede?: boolean;
   /** Jogos que ocupam o aparelho a partida toda têm precedência sobre avisos de outros jogos. */
@@ -698,6 +699,7 @@ export class SalaHost {
     let primeiraTela: TelaConvidado | null = null;
     let cedida: TelaConvidado | null = null;
     let ferramenta: TelaConvidado | null = null;
+    let colocacao: TelaConvidado | null = null;
     let partida: TelaConvidado | null = null;
     let vez: TelaConvidado | null = null;
     let placar: TelaConvidado | null = null;
@@ -707,13 +709,14 @@ export class SalaHost {
       if (jogo.prioritario) return tela;
       // A última que abriu é a que está na frente no host.
       if (jogo.leitura === 'ferramenta') ferramenta = tela;
+      else if (jogo.leitura === 'colocacao') colocacao ??= tela;
       else if (jogo.leitura === 'partida') partida ??= tela;
       else if (jogo.leitura === 'vez') vez ??= tela;
       else if (jogo.leitura === 'placar') placar ??= tela;
       else if (jogo.cede) cedida ??= tela;
       else primeiraTela ??= tela;
     }
-    return primeiraTela ?? cedida ?? ferramenta ?? partida ?? vez ?? placar;
+    return primeiraTela ?? cedida ?? ferramenta ?? colocacao ?? partida ?? vez ?? placar;
   }
 
   private mandar(mensagem: MensagemParaSala): void {

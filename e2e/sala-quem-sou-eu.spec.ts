@@ -206,6 +206,22 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Acertou').click();
   await expect(row(bia, '3º Ana, Batman')).toBeVisible();
   await expect(bia.getByText(/perdeu!/)).toHaveCount(0);
+
+  // Com o jogo acabado, a sala está livre: a ferramenta passa na frente da colocação, que volta depois.
+  const endereco = page.url();
+  await page.goto(endereco.replace(/\/quem-sou-eu.*/, ''));
+  await openMenuTab(page, 'Ferramentas');
+  await expect(button(page, 'Campainha')).toHaveAccessibleDescription(
+    'Sala aberta: aparece no celular de todos',
+  );
+  await button(page, 'Roleta').click();
+  await expect(bia.getByLabel(/^Roleta com/)).toBeVisible();
+  await page.goBack();
+  await expect(row(bia, '3º Ana, Batman')).toBeVisible();
+  await button(page, 'Campainha').click();
+  await expect(button(bia, 'Apertar a campainha')).toBeEnabled();
+  await page.goto(endereco);
+  await expect(row(bia, '3º Ana, Batman')).toBeVisible();
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
   await expect(button(page, ONLINE)).toBeVisible();

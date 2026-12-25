@@ -327,6 +327,18 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(paraAna().at(-1)).toMatchObject({ tela: 'funcoes-secretas' });
     });
 
+    it('a colocação de um jogo que acabou dá lugar à ferramenta e volta depois (QSE-07.1)', async () => {
+      const { sala, paraAna } = await abrir();
+      const placar = { tela: 'impostor-placar' as const, scores: [], nome: 'Ana' };
+      const ferramenta = { tela: 'espera' as const, nome: 'Ferramenta' };
+      sala.definirJogo(1, { leitura: 'colocacao', telaDe: () => placar }, 'quem-sou-eu');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'impostor-placar' });
+      sala.definirJogo(1, { leitura: 'ferramenta', telaDe: () => ferramenta }, 'roleta');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera' });
+      sala.definirJogo(1, null, 'roleta');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'impostor-placar' });
+    });
+
     it('mostra a vez de Palavras depois da partida aberta e antes do placar (RF-08.12)', async () => {
       const { sala, paraAna } = await abrir();
       const partida = {
