@@ -68,6 +68,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-02.3 | Modo ranqueado | [times.md](funcionalidades/times.md) | 5 | Implementado (em validação) |
 | RF-02.3.5 | Ranqueado por níveis | [times.md](funcionalidades/times.md) | — | Implementado (em validação) |
 | RF-02.10 | Resultado de jogo fora do app | [times.md](funcionalidades/times.md) | 2 | Implementado (em validação) |
+| RF-02.11 | Times no modo online | [times.md](funcionalidades/times.md) | 8 | Implementado (em validação) |
 | RF-03 | Ordem e controle de turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-03.9 | Exibição da ordem dos turnos | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
 | RF-03.10 | Fechar a rodada na última vez | [partida.md](funcionalidades/partida.md) | 2 | Implementado (em validação) |
@@ -88,6 +89,8 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-06.4 | Sorteio com ou sem reposição | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.13 | Sortear número de x a y | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.14 | Sortear letra de A a Z | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
+| RF-06.15 | Dados no modo online | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 8 | Implementado (em validação) |
+| RF-06.16 | Roleta no modo online | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 8 | Implementado (em validação) |
 | RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | — | Implementado (em validação) |
 | RF-08 | Dicionário de palavras | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.8 | Utilitário "Palavras" (dicionário e banco do grupo) | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
@@ -125,6 +128,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-15.13 | Navegador que não deixa salvar | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-15.14 | Gravação no Safari | [versao-web.md](funcionalidades/versao-web.md) | 7 | Implementado (em validação) |
 | RF-16 | Sorteio de personagens | [personagens.md](funcionalidades/personagens.md) | — | Implementado (em validação) |
+| RF-16.8 | Personagens no modo online | [personagens.md](funcionalidades/personagens.md) | 8 | Implementado (em validação) |
 | RF-17 | Campainha offline | [campainha.md](funcionalidades/campainha.md) | 4 | Implementado (em validação) |
 | RF-18 | Perfis de jogador | [perfis.md](funcionalidades/perfis.md) | — | Implementado (em validação) |
 | RF-18.6 | Estatísticas por jogador | [perfis.md](funcionalidades/perfis.md) | — | Implementado (em validação) |

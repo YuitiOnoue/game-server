@@ -230,6 +230,38 @@ describe('reconexão do host (RF-14.9)', () => {
       sala.fechar();
     });
 
+    it('a ferramenta aberta fica na frente da partida e atrás dos jogos (RF-14.12)', async () => {
+      const { sala, paraAna } = await abrir();
+      const roleta = {
+        tela: 'roleta' as const,
+        opcoes: [],
+        giro: null,
+        restam: null,
+        cores: {},
+      };
+      const dados = { tela: 'dados' as const, selecao: '', rolagem: null, cores: {} };
+      const campainha = {
+        tela: 'campainha' as const,
+        nome: 'Ana',
+        rodada: 1,
+        ordem: [],
+        posicao: null,
+      };
+      const naTela = () => paraAna().at(-1);
+      sala.definirJogo(1, { leitura: 'ferramenta', telaDe: () => roleta }, 'a');
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => campainha }, 'placar');
+      expect(naTela()).toMatchObject({ tela: 'roleta' });
+      // A última que abriu é a que está na frente no host.
+      sala.definirJogo(1, { leitura: 'ferramenta', telaDe: () => dados }, 'b');
+      expect(naTela()).toMatchObject({ tela: 'dados' });
+      sala.definirJogo(1, { telaDe: () => campainha }, 'jogo');
+      expect(naTela()).toMatchObject({ tela: 'campainha' });
+      sala.definirJogo(1, null, 'jogo');
+      sala.definirJogo(1, null, 'b');
+      expect(naTela()).toMatchObject({ tela: 'roleta' });
+      sala.fechar();
+    });
+
     it('um aparelho em laço não enche a sessão de jogadores (RF-14.13)', async () => {
       const { de, receber, enviadas } = await abrir();
       const criar = jest.mocked(addOnlineGuest);

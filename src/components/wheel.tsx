@@ -36,6 +36,18 @@ function shortLabel(text: string) {
   return text.length > MAX_LABEL ? `${text.slice(0, MAX_LABEL - 1)}…` : text;
 }
 
+/** Fatias com a cor de cada jogador; as outras opções usam as cores do disco. */
+export function wheelFills(
+  options: readonly { id?: number }[],
+  slots: Readonly<Partial<Record<number, number>>>,
+): (string | undefined)[] {
+  return options.map(({ id }) => {
+    if (id === undefined) return undefined;
+    const slot = slots[id];
+    return slot === undefined ? PlayerColors.neutralFill : COLORS[slot % COLORS.length];
+  });
+}
+
 /**
  * Disco da roleta (RF-06.3). Cada vez que `spin.key` muda, gira algumas voltas e para
  * com a opção `spin.index` sob o ponteiro, em `SPIN_DURATION_MS`.
@@ -47,7 +59,8 @@ export function Wheel({
 }: {
   options: readonly string[];
   fills?: readonly (string | undefined)[];
-  spin: { key: number; index: number } | null;
+  /** `still` já nasce parado na opção, para quem chega depois do giro. */
+  spin: { key: number; index: number; still?: boolean } | null;
 }) {
   const theme = useTheme();
   const rotation = useSharedValue(0);
@@ -55,7 +68,12 @@ export function Wheel({
 
   useEffect(() => {
     if (!spin || count === 0) return;
-    rotation.value = withTiming(targetRotation(rotation.value, spin.index, count), {
+    const target = targetRotation(rotation.value, spin.index, count);
+    if (spin.still) {
+      rotation.value = target;
+      return;
+    }
+    rotation.value = withTiming(target, {
       duration: SPIN_DURATION_MS,
       easing: Easing.out(Easing.cubic),
     });

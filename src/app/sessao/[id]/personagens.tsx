@@ -2,14 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { CharacterResults } from '@/components/character-results';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
-import { FieldLabel } from '@/components/field-label';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
-import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
+import { SalaAviso } from '@/components/online/sala-aviso';
+import { InlinePlayerNames } from '@/components/player-color-mark';
+import { useFerramentaOnline, useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -39,7 +41,7 @@ import {
   type CharacterPlayer,
   type RepeatRule,
 } from '@/domain/characters';
-import { teamName } from '@/domain/teams';
+import { telaPersonagens } from '@/domain/online/ferramentas';
 import { useTheme } from '@/hooks/use-theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -141,20 +143,14 @@ export default function DrawCharactersScreen() {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
-  // Resultado agrupado por time, quando foi sorteado por time.
-  const resultGroups: { title: string | null; rows: CharacterDrawResult[] }[] = [];
-  for (const row of result?.results ?? []) {
-    const title =
-      row.teamIndex == null
-        ? result!.results.some((r) => r.teamIndex != null)
-          ? 'Sem time'
-          : null
-        : teamName(row.teamIndex);
-    const last = resultGroups[resultGroups.length - 1];
-    if (last && last.title === title) last.rows.push(row);
-    else resultGroups.push({ title, rows: [row] });
-  }
-  const repeatedCount = result?.results.filter((r) => r.repeated).length ?? 0;
+  // RF-16.8: cada convidado vê o próprio personagem e os dos outros.
+  const { sala, jogadores } = useSalaFerramenta(sessionId);
+  useFerramentaOnline(
+    sessionId,
+    sala,
+    jogadores,
+    result && ((jogador) => telaPersonagens(result.listName, result.results, jogador, jogadores)),
+  );
 
   return (
     <ThemedView style={styles.container}>
@@ -162,32 +158,9 @@ export default function DrawCharactersScreen() {
         ref={scrollRef}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
+        {(result || sala?.ocupada) && <SalaAviso sala={sala} />}
         {result && (
-          <View
-            style={[styles.card, { backgroundColor: theme.backgroundElement }]}
-            accessibilityLabel="Personagens sorteados">
-            <FieldLabel>{`Sorteio: ${result.listName}`}</FieldLabel>
-            {resultGroups.map((group, index) => (
-              <View key={index} style={styles.group}>
-                {group.title && <ThemedText type="smallBold">{group.title}</ThemedText>}
-                {group.rows.map((row) => (
-                  <ThemedText
-                    key={row.playerId}
-                    style={styles.resultRow}
-                    accessibilityLabel={`${row.name}: ${row.character}${row.repeated ? ', repetido' : ''}`}>
-                    <InlinePlayerName name={row.name} color={colors[row.playerId]} />:{' '}
-                    <ThemedText type="smallBold" style={styles.character}>
-                      {row.character}
-                    </ThemedText>
-                    {row.repeated ? ' (repetido)' : ''}
-                  </ThemedText>
-                ))}
-              </View>
-            ))}
-            {repeatedCount > 0 && (
-              <Notice text="Não deu para evitar a repetição: os jogadores marcados não têm outro personagem livre." />
-            )}
-          </View>
+          <CharacterResults listName={result.listName} results={result.results} colors={colors} />
         )}
 
         {lists.length === 0 || !list ? (
@@ -337,20 +310,6 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: Spacing.two,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: 12,
-    gap: Spacing.three,
-  },
-  group: {
-    gap: Spacing.one,
-  },
-  resultRow: {
-    fontSize: 20,
-  },
-  character: {
-    fontSize: 20,
   },
   row: {
     flexDirection: 'row',

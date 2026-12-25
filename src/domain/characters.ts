@@ -5,6 +5,7 @@
  */
 import { shuffle, type Random } from './random';
 import { nameKey, normalizeName } from './session';
+import { teamName } from './teams';
 
 export type CharacterEntry = {
   /** Nome do jogador, ligado ao jogador da sessão pelo `nameKey`. */
@@ -154,6 +155,31 @@ export function appendMissingPlayers(text: string, missing: readonly string[]): 
 }
 
 /** Regra de repetição do sorteio (RF-16.5). */
+/** Personagem sorteado para um jogador; guarda o nome para quem sair da sessão. */
+export type CharacterResult = {
+  playerId: number;
+  name: string;
+  character: string;
+  /** Time do último sorteio de times, quando a regra é "Não repete no time". */
+  teamIndex: number | null;
+  repeated: boolean;
+};
+
+/** Resultado agrupado por time, quando foi sorteado por time. As linhas já vêm nessa ordem. */
+export function groupCharacterResults(
+  results: readonly CharacterResult[],
+): { title: string | null; rows: CharacterResult[] }[] {
+  const byTeam = results.some((r) => r.teamIndex != null);
+  const groups: { title: string | null; rows: CharacterResult[] }[] = [];
+  for (const row of results) {
+    const title = row.teamIndex == null ? (byTeam ? 'Sem time' : null) : teamName(row.teamIndex);
+    const last = groups[groups.length - 1];
+    if (last && last.title === title) last.rows.push(row);
+    else groups.push({ title, rows: [row] });
+  }
+  return groups;
+}
+
 export type RepeatRule = 'team' | 'all' | 'none';
 
 export type CharacterPlayer = { playerId: number; characters: readonly string[] };

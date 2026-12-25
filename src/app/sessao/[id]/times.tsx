@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
+import { SalaAviso } from '@/components/online/sala-aviso';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TeamList } from '@/components/team-list';
@@ -11,7 +12,9 @@ import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { useLastDraw } from '@/db/use-last-draw';
+import { telaTimes } from '@/domain/online/ferramentas';
 import { rankedSummary } from '@/domain/ranking';
+import { useFerramentaOnline, useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 
 /**
@@ -39,6 +42,19 @@ export default function DrawResultScreen() {
   const lastDraw = useLastDraw(db, sessionId);
   const playerColors = usePlayerColors(sessionId);
 
+  const summary = lastDraw?.ranked
+    ? rankedSummary(lastDraw.ranked.game, lastDraw.ranked.teamStrengths)
+    : null;
+
+  // RF-02.11: cada convidado vê em que time está.
+  const { sala, jogadores } = useSalaFerramenta(sessionId);
+  useFerramentaOnline(
+    sessionId,
+    sala,
+    jogadores,
+    lastDraw && ((jogador) => telaTimes(lastDraw.teams, summary, jogador, jogadores)),
+  );
+
   const backToMenu = () =>
     router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } });
 
@@ -47,10 +63,9 @@ export default function DrawResultScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {lastDraw ? (
           <>
+            <SalaAviso sala={sala} />
             {/* Sorteio ranqueado (RF-02.3.4): força média de cada time e a diferença. */}
-            {lastDraw.ranked && (
-              <Notice text={rankedSummary(lastDraw.ranked.game, lastDraw.ranked.teamStrengths)} />
-            )}
+            {summary && <Notice text={summary} />}
             <TeamList teams={lastDraw.teams} playerColors={playerColors} />
           </>
         ) : (

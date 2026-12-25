@@ -140,6 +140,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      em andamento, as duas partidas e a aba Jogar mostram "Continuar Quem sou eu?"
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► seta do topo ──► [Tela de dados]
+   │  │                       ├─ com a sala online: "Cada um rola o seu" ──► [Resultado], onde cada convidado rola no próprio aparelho
    │  │                       ├─ "Adicionar dado personalizado" ──► [Dado personalizado]
    │  │                       └─ ícone de histórico no topo ──► [Histórico de dados]
    │  ├─ "Roleta" ──► [Roleta] (jogadores, letras ou listas) ──► "Girar" ──► resultado na mesma tela
@@ -185,6 +186,7 @@ Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as tel
 Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o host"
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
 [Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Stop; Palavra proibida; Mímica; Funções secretas; Palavras) ──► "Aguardando o host"
+[Sala do convidado] ──► Dados e moeda, Roleta, times ou personagens sorteados, enquanto o host está na tela deles ──► "Aguardando o host"
 [Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► "Sala encerrada", "Sala não encontrada" ou "Você saiu da sala" ──► "Digitar o código" ──► [Entrar na sala]
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
