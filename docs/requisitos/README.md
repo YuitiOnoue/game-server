@@ -113,6 +113,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-14.15 | Passar o host | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-14.16 | Partida offline e Partida online | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-14.17 | Jogo escolhido e "Como se joga" no convidado | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
+| RF-14.18 | Página do convidado desatualizada | [modo-online.md](funcionalidades/modo-online.md) | 8 | Implementado (em validação) |
 | RF-15 | Versão web | [versao-web.md](funcionalidades/versao-web.md) | 7 | Em desenvolvimento |
 | RF-15.1 | Página publicada | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |
 | RF-15.4 | Instalar na tela inicial (PWA) | [versao-web.md](funcionalidades/versao-web.md) | 7 | Concluído |

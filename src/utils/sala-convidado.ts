@@ -40,6 +40,8 @@ export type FimConvidado =
 export type EstadoConvidado =
   | { fase: 'conectando' }
   | { fase: 'saindo' }
+  /** O host mandou uma tela que esta versão da página não conhece (RF-14.18). */
+  | { fase: 'desatualizado' }
   /**
    * `guardada`: a jogada desta tela ainda não chegou ao host (RF-14.9). `dono`: o jogador deste
    * aparelho, `null` enquanto ele não escolheu o nome (RF-14.14).
@@ -81,6 +83,10 @@ export function chaveDoAparelho(): string {
     // Sem espaço ou permissão, a sala funciona com a chave em memória.
   }
   return chave;
+}
+
+function temTela(dados: unknown): boolean {
+  return typeof (dados as { tela?: unknown } | null)?.tela === 'string';
 }
 
 const FINS: Partial<Record<number, FimConvidado>> = {
@@ -340,6 +346,11 @@ export class SalaConvidado {
         }
         const tela = lerTelaConvidado(m.dados);
         if (tela) this.receberTela(tela, lerDono(m.dados));
+        else if (temTela(m.dados)) {
+          // A tela anterior já não vale. A jogada guardada fica para a versão nova da página.
+          this.tela = null;
+          this.definir({ fase: 'desatualizado' });
+        }
       }
     };
     ws.onclose = (evento) => {

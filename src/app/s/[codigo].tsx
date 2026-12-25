@@ -58,6 +58,7 @@ import { mensagemEscritas, mensagemProxima } from '@/domain/online/palavras';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
+import { applyWebUpdate, checkWebUpdate, useGuestWebUpdate } from '@/hooks/use-web-app';
 import type { EstadoConvidado, SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
 
 const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
@@ -106,6 +107,7 @@ export default function ConvidadoScreen() {
 function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const { estado, sala, entrarDeNovo } = useSalaConvidado(codigo);
   useEntrarComo(nome, estado, sala);
+  const versaoNova = useGuestWebUpdate(podeRecarregar(estado), estado);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
   const [alerta, setAlerta] = useState<TimerAlert>({ sound: false, vibrate: true });
@@ -200,6 +202,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         {estado.fase === 'sem-conexao' && !jogo && (
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
         )}
+        {estado.fase === 'desatualizado' && <Desatualizado versaoNova={versaoNova} />}
         {estado.fase === 'saindo' && (
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
@@ -233,6 +236,34 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         fechar={() => setVendoPlacar(false)}
       />
     </ThemedView>
+  );
+}
+
+/**
+ * RF-15.8: telas em que a página pode recarregar sozinha na versão nova. Num jogo, a pessoa perderia
+ * o que está fazendo; depois do fim ou da saída, recarregar entraria na sala de novo.
+ */
+function podeRecarregar(estado: EstadoConvidado): boolean {
+  if (estado.fase === 'fim' || estado.fase === 'saindo') return false;
+  if (!('tela' in estado) || !estado.tela) return true;
+  return ['nome', 'espera', 'impostor-placar'].includes(estado.tela.tela);
+}
+
+/** RF-14.18: o host abriu um jogo ou ferramenta que esta versão da página não conhece. */
+function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
+  useEffect(checkWebUpdate, []);
+  return (
+    <View accessibilityRole="alert" style={styles.desatualizado}>
+      <ThemedText type="subtitle">Esta página está desatualizada</ThemedText>
+      <ThemedText>
+        {versaoNova
+          ? 'Atualize para ver o que o host abriu.'
+          : 'Ela se atualiza sozinha quando a versão nova chegar. Se demorar, feche todas as abas do app neste navegador e abra o link da sala de novo.'}
+      </ThemedText>
+      {versaoNova && (
+        <PrimaryButton label="Atualizar" icon={ACTION_ICONS.atualizar} onPress={applyWebUpdate} />
+      )}
+    </View>
   );
 }
 
@@ -592,6 +623,9 @@ const styles = StyleSheet.create({
   aviso: {
     ...ScreenContent,
     paddingBottom: 0,
+  },
+  desatualizado: {
+    gap: Spacing.three,
   },
   center: {
     textAlign: 'center',

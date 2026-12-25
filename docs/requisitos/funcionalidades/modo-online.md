@@ -67,9 +67,11 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - **Só o jogo:** as configurações, como a categoria e o número de impostores, não vão para os aparelhos (RF-14.8). Um preset do Impostor aparece como "Impostor", porque o nome do preset pode dar pistas. A exceção é o Local secreto ([LOC-09](../jogos/local-secreto.md#loc-09--preset-local-secreto)): com a categoria "Lugares" e as palavras possíveis à mostra, os aparelhos dizem "Local secreto" e a descrição dele, antes e durante o jogo.
   - **Com o jogo começado**, o nome dele fica no topo, à esquerda, e o resumo fica recolhido em **"Como se joga"**, que abre e fecha com um toque. Partida livre, presets de placar, Campainha online, Palavras e as outras ferramentas não têm resumo.
   - O texto é o mesmo que o host lê ao escolher o jogo na Partida online.
+- RF-14.18 **Página desatualizada:** se o host abre um jogo ou uma ferramenta que a versão da página do convidado não conhece, o convidado vê **"Esta página está desatualizada"** em vez de continuar em "Aguardando o host". A página procura a versão nova na hora e troca sozinha (RF-15.8), voltando ao jogo como o mesmo jogador (RF-14.9). Se o app está aberto em outra aba do navegador, aparece o botão **"Atualizar"**.
 
 ## Regras confirmadas
 
+- 2026-12-25 (Yuiti). A página do convidado se atualiza sozinha ao abrir o link da sala e avisa quando recebe um jogo que não conhece (RF-14.18, RF-15.8).
 - 2026-12-24 (Yuiti, #320). O convidado vê o jogo que o host marcou na Partida online antes de ele começar, inclusive o que já vem marcado ao abrir a tela, com um resumo que fica recolhido durante o jogo (RF-14.17).
 - 2026-12-25 (Yuiti). O Local secreto aparece para o convidado com o próprio nome e descrição, e não como Impostor (RF-14.17).
 - 2026-12-24 (Yuiti). Nas salas online, o aviso da vez chama a pessoa pelo nome: "Sua vez, <nome>!", em todos os jogos (RF-14.14).

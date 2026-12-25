@@ -22,6 +22,7 @@ type LockManagerLike = {
     options: { ifAvailable?: boolean; signal?: AbortSignal },
     callback: (lock: unknown) => Promise<void> | void,
   ) => Promise<void>;
+  query?: () => Promise<{ held?: { name?: string }[] }>;
 };
 
 function lockManager(): LockManagerLike | null {
@@ -91,6 +92,20 @@ function requestLock(locks: LockManagerLike, waitMs: number | undefined): Promis
         else reject(error);
       });
   });
+}
+
+/**
+ * Outra aba está usando o app? Sem como saber, responde que sim, para quem pergunta não recarregar
+ * a outra aba à toa.
+ */
+export async function isAppOpenInOtherTab(): Promise<boolean> {
+  if (holding) return false;
+  try {
+    const { held = [] } = await lockManager()!.query!();
+    return held.some((lock) => lock.name === LOCK_NAME);
+  } catch {
+    return true;
+  }
 }
 
 /** Pede à aba que está com o app que solte o banco ("Usar aqui"). */
