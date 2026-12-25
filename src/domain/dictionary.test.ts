@@ -134,7 +134,8 @@ describe('dicionário (RF-08)', () => {
     const category = (name: string) =>
       exportText(DICTIONARY_SEED.filter((e) => e.category === name));
     for (const { category: name } of categoriesOf(DICTIONARY_SEED)) {
-      expect([name, fitsInQr(category(name))]).toEqual([name, true]);
+      // As ações para mímica passam do limite: a categoria só vai em texto.
+      expect([name, fitsInQr(category(name))]).toEqual([name, name !== 'Ações para mímica']);
     }
     expect(fitsInQr(exportText(DICTIONARY_SEED))).toBe(false);
   });

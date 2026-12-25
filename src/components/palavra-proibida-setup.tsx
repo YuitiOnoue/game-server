@@ -32,8 +32,12 @@ import { gameSummary } from '@/domain/game-guides';
 import {
   canPlayForbidden,
   DEFAULT_FORBIDDEN_CONFIG,
+  DEFAULT_MIME_CONFIG,
+  FORBIDDEN_GAME_NAME,
   FORBIDDEN_TURN_OPTIONS,
   MAX_FORBIDDEN_ROUNDS,
+  MAX_MIME_TARGET,
+  MIME_GAME_NAME,
   type ForbiddenTurnSeconds,
 } from '@/domain/palavra-proibida';
 import { usePlayerColors } from '@/hooks/use-player-colors';
@@ -47,21 +51,30 @@ const TURN_LABELS: Record<ForbiddenTurnSeconds, string> = {
   120: '2 min',
 };
 
-const NO_WORDS = 'Não há palavras com proibidas no dicionário.';
+/** Meta que "Por pontos" traz ao ser escolhida, como no preset Mímica. */
+const DEFAULT_TARGET = 10;
 
-const START_ERRORS: Record<Extract<StartForbiddenResult, { ok: false }>['error'], string> = {
+const startErrors = (
+  mime: boolean,
+): Record<Extract<StartForbiddenResult, { ok: false }>['error'], string> => ({
   teams: 'O jogo precisa de 2 ou mais times, cada um com pelo menos 2 jogadores.',
-  words: NO_WORDS,
-  alreadyPlaying: 'Já há uma partida de Palavra proibida em andamento. Continue pelo menu.',
-};
+  words: mime ? 'Não há palavras no dicionário.' : 'Não há palavras com proibidas no dicionário.',
+  alreadyPlaying: `Já há uma partida de ${mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME} em andamento. Continue pelo menu.`,
+});
 
-/** PRO-01: times do último sorteio, origem das palavras, tempo, rodadas e penalidade. */
+/**
+ * PRO-01 e, com `mime`, MIM-01: times do último sorteio, origem das palavras, tempo, fim da partida
+ * e as regras de cada jogo.
+ */
 export function ForbiddenSetup({
   sessionId,
+  mime = false,
   oneDevice,
   onStarted,
 }: {
   sessionId: number;
+  /** Configura a Mímica, sem palavras proibidas. */
+  mime?: boolean;
   /** Partida offline: o jogo fica só neste celular, mesmo com a sala aberta (RF-14.16). */
   oneDevice: boolean;
   onStarted: (matchId: number) => void;
@@ -75,9 +88,11 @@ export function ForbiddenSetup({
     [playersTable],
     sessionId,
   );
-  const categories = useWordCategories({ requireForbidden: true });
+  const categories = useWordCategories({ requireForbidden: !mime });
   const [config, setConfig] = useState(
-    () => lastForbiddenConfig(db, sessionId) ?? DEFAULT_FORBIDDEN_CONFIG,
+    () =>
+      lastForbiddenConfig(db, sessionId, mime) ??
+      (mime ? DEFAULT_MIME_CONFIG : DEFAULT_FORBIDDEN_CONFIG),
   );
   const [erro, setErro] = useState<string>();
   const [escrevendo, setEscrevendo] = useState(false);
@@ -89,6 +104,8 @@ export function ForbiddenSetup({
   const teamsOk = canPlayForbidden(teams);
 
   const { groupWords } = config;
+  const errors = startErrors(mime);
+  const options = config.mime;
   const comecar = (words?: AuthoredWord[]) => {
     const result = startForbidden(db, sessionId, {
       players: players.map((p) => p.id),
@@ -98,12 +115,12 @@ export function ForbiddenSetup({
       oneDevice,
     });
     if (result.ok) onStarted(result.matchId);
-    else setErro(START_ERRORS[result.error]);
+    else setErro(errors[result.error]);
   };
   const sortear = () =>
     router.push({
       pathname: '/sessao/[id]/sortear',
-      params: { id: String(sessionId), voltar: 'proibida' },
+      params: { id: String(sessionId), voltar: mime ? 'mimica' : 'proibida' },
     });
 
   return (
@@ -114,6 +131,7 @@ export function ForbiddenSetup({
           <ProibidaPalavras
             sessionId={sessionId}
             usarSala={sala !== null}
+            mime={mime}
             participants={(lastDraw?.teams ?? [])
               .flat()
               .map((p) => ({ id: p.playerId, name: p.name }))}
@@ -127,10 +145,10 @@ export function ForbiddenSetup({
           />
         </SetupCover>
       )}
-      <ThemedText>{gameSummary('palavra-proibida', oneDevice)}</ThemedText>
+      <ThemedText>{gameSummary(mime ? 'mimica' : 'palavra-proibida', oneDevice)}</ThemedText>
 
       {lastDraw && <TeamList teams={lastDraw.teams} playerColors={playerColors} />}
-      {!teamsOk && <Notice text={START_ERRORS.teams} />}
+      {!teamsOk && <Notice text={errors.teams} />}
       <PrimaryButton
         label={lastDraw ? 'Sortear outros times' : 'Sortear times'}
         icon="shuffle-variant"
@@ -146,12 +164,14 @@ export function ForbiddenSetup({
         />
         {groupWords !== undefined ? (
           <ThemedText type="small" themeColor="textSecondary">
-            Cada um escreve em segredo as palavras e as proibidas delas. Um time nunca recebe as
-            palavras que escreveu.
+            {mime
+              ? 'Cada um escreve palavras em segredo.'
+              : 'Cada um escreve em segredo as palavras e as proibidas delas.'}{' '}
+            Um time nunca recebe as palavras que escreveu.
           </ThemedText>
         ) : categories.length === 0 ? (
           <Notice
-            text={`${NO_WORDS} Restaure a lista inicial ou adicione palavras em Dicionário, no fim da aba Ferramentas.`}
+            text={`${errors.words} Restaure a lista inicial ou adicione palavras em Dicionário, no fim da aba Ferramentas.`}
           />
         ) : (
           <CategoryPicker
@@ -171,22 +191,79 @@ export function ForbiddenSetup({
           value={config.turnSeconds}
           onChange={(turnSeconds) => setConfig({ ...config, turnSeconds })}
         />
-        <FieldLabel>Rodadas</FieldLabel>
-        <Stepper
-          label="rodadas"
-          value={config.rounds}
-          min={1}
-          max={MAX_FORBIDDEN_ROUNDS}
-          onChange={(rounds) => setConfig({ ...config, rounds })}
-        />
-        <ThemedText type="small" themeColor="textSecondary">
-          Em cada rodada, todos os times jogam uma vez.
-        </ThemedText>
-        <CheckboxRow
-          label="Falar palavra proibida tira 1 ponto"
-          checked={config.penalty}
-          onChange={(penalty) => setConfig({ ...config, penalty })}
-        />
+        {options && (
+          <>
+            <SegmentedControl<'many' | 'one'>
+              label="Palavras por vez"
+              accessibilityLabel="Palavras por vez"
+              options={[
+                { value: 'many', label: 'Várias' },
+                { value: 'one', label: 'Uma só' },
+              ]}
+              value={options.oneWord ? 'one' : 'many'}
+              onChange={(words) =>
+                setConfig({ ...config, mime: { ...options, oneWord: words === 'one' } })
+              }
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              {options.oneWord
+                ? 'Quando o time acerta, a vez acaba.'
+                : 'O time acerta quantas conseguir até o tempo acabar.'}
+            </ThemedText>
+            <SegmentedControl<'rounds' | 'points'>
+              label="Fim da partida"
+              accessibilityLabel="Fim da partida"
+              options={[
+                { value: 'rounds', label: 'Por rodadas' },
+                { value: 'points', label: 'Por pontos' },
+              ]}
+              value={options.target === null ? 'rounds' : 'points'}
+              onChange={(end) =>
+                setConfig({
+                  ...config,
+                  mime: { ...options, target: end === 'points' ? DEFAULT_TARGET : null },
+                })
+              }
+            />
+          </>
+        )}
+        {options && options.target !== null ? (
+          <>
+            <FieldLabel>Pontos</FieldLabel>
+            <Stepper
+              label="pontos"
+              value={options.target}
+              min={1}
+              max={MAX_MIME_TARGET}
+              onChange={(target) => setConfig({ ...config, mime: { ...options, target } })}
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              A partida acaba no fim da rodada em que um time chega a essa pontuação. Em cada
+              rodada, todos os times jogam uma vez.
+            </ThemedText>
+          </>
+        ) : (
+          <>
+            <FieldLabel>Rodadas</FieldLabel>
+            <Stepper
+              label="rodadas"
+              value={config.rounds}
+              min={1}
+              max={MAX_FORBIDDEN_ROUNDS}
+              onChange={(rounds) => setConfig({ ...config, rounds })}
+            />
+            <ThemedText type="small" themeColor="textSecondary">
+              Em cada rodada, todos os times jogam uma vez.
+            </ThemedText>
+          </>
+        )}
+        {!mime && (
+          <CheckboxRow
+            label="Falar palavra proibida tira 1 ponto"
+            checked={config.penalty}
+            onChange={(penalty) => setConfig({ ...config, penalty })}
+          />
+        )}
       </View>
 
       {erro && (
@@ -206,7 +283,7 @@ export function ForbiddenSetup({
             />
           ) : (
             <PrimaryButton
-              label="Começar Palavra proibida"
+              label={`Começar ${mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME}`}
               icon={ACTION_ICONS.comecar}
               disabled={!teamsOk || categories.length === 0}
               onPress={() => comecar()}

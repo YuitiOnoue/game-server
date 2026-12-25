@@ -44,9 +44,14 @@ export type FaseProibida =
       tipo: 'conferir';
       pontos: number;
       semPalavras: boolean;
+      /** MIM-01.4: a vez parou no acerto, e não por falta de palavras. */
+      acertou?: true;
       palavras: { texto: string; resultado: WordOutcome }[];
     }
   | { tipo: 'fim'; vencedores: number[]; empate: boolean; interrompida: boolean };
+
+/** `alvo`: pontos que encerram a partida, ou `null` se ela é por rodadas (MIM-01.5). */
+export type Mimica = { alvo: number | null };
 
 export type TelaProibida = {
   tela: 'palavra-proibida';
@@ -62,6 +67,8 @@ export type TelaProibida = {
   timeDaVez: number | null;
   rodada: number;
   rodadas: number;
+  /** Só na Mímica (docs/requisitos/jogos/mimica.md). */
+  mimica?: Mimica;
   /** `posicao` só na colocação final. */
   placar: { time: number; pontos: number; posicao?: number }[];
   fase: FaseProibida;
@@ -75,6 +82,8 @@ export type TelaProibidaEscrever = {
   /** Pedido de palavras a que a tela pertence: palavra atrasada não vale para outro. */
   momento?: string;
   quantas: number;
+  /** Ausente na Palavra proibida: na Mímica, as palavras não têm proibidas (MIM-01.3). */
+  mimica?: true;
   enviadas: boolean;
   /** Uma recusa do host é uma decisão nova: as palavras recusadas não voltam a ser enviadas. */
   tentativa: number;
@@ -152,6 +161,7 @@ function montar(
     timeDaVez: vez.team,
     rodada: currentRoundNumber(state.score),
     rodadas: game.config.rounds,
+    ...(game.config.mime && { mimica: { alvo: game.config.mime.target } }),
     placar,
     fase: faseDe(state, papel, acabaEm, agora),
   };
@@ -181,6 +191,7 @@ function faseDe(
       tipo: 'conferir',
       pontos: forbiddenTurnPoints(game),
       semPalavras: turn.leftMs > 0,
+      ...(turn.endedByHit && { acertou: true as const }),
       palavras: turn.results
         .slice(-MAX_PALAVRAS_DA_VEZ)
         .map(({ text, outcome }) => ({ texto: text, resultado: outcome })),
@@ -215,7 +226,7 @@ export function mensagemProibida(tela: TelaProibida, jogada: JogadaProibida): Me
 /**
  * RF-14.13: a jogada é desta partida e desta vez, e o jogador pode fazê-la? Quem descreve começa,
  * pausa, continua, acerta e pula; quem é de outro time marca a proibida. Se duas pessoas tocam
- * juntas, a segunda chega com a palavra anterior e não conta.
+ * juntas, a segunda chega com a palavra anterior e não conta. Na Mímica não há proibida (MIM-02.4).
  */
 export function podeJogarProibida(
   state: MatchState,
@@ -232,7 +243,8 @@ export function podeJogarProibida(
   if (!turn || turn.over) return false;
   if (jogada.tipo !== 'palavra') return papel === 'descreve';
   if (jogada.indice !== turn.results.length) return false;
-  return papel === (jogada.resultado === 'foul' ? 'fiscal' : 'descreve');
+  if (jogada.resultado === 'foul') return papel === 'fiscal' && !game.config.mime;
+  return papel === 'descreve';
 }
 
 type MensagemPalavras = {
@@ -324,7 +336,13 @@ function lerFase(fase: Record<string, unknown>): FaseProibida | null {
         if (!resultado(palavra.resultado)) return null;
         lidas.push({ texto: palavra.texto, resultado: palavra.resultado });
       }
-      return { tipo: 'conferir', pontos, semPalavras, palavras: lidas };
+      return {
+        tipo: 'conferir',
+        pontos,
+        semPalavras,
+        ...(fase.acertou === true && { acertou: true as const }),
+        palavras: lidas,
+      };
     }
     case 'fim': {
       const { vencedores, empate, interrompida } = fase;
@@ -355,6 +373,11 @@ function lerPlacar(valor: unknown): TelaProibida['placar'] | null {
     });
   }
   return linhas;
+}
+
+function lerMimica(valor: unknown): { mimica?: Mimica } {
+  if (!objeto(valor)) return {};
+  return { mimica: { alvo: natural(valor.alvo) ? valor.alvo : null } };
 }
 
 /** Lê a tela no aparelho do convidado. `null` se estiver fora do formato. */
@@ -391,6 +414,7 @@ export function lerTelaProibida(dados: Record<string, unknown>): TelaProibida | 
       timeDaVez,
       rodada,
       rodadas,
+      ...lerMimica(dados.mimica),
       placar,
       fase: lida,
     }
@@ -419,6 +443,7 @@ export function lerTelaProibidaEscrever(
     ...corDoLobby(dados.cor),
     ...(typeof momento === 'string' && { momento }),
     quantas,
+    ...(dados.mimica === true && { mimica: true as const }),
     enviadas,
     tentativa,
     erro,

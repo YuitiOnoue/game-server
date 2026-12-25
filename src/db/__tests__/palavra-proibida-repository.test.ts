@@ -2,14 +2,19 @@
  * @jest-environment node
  */
 import { createBackup, parseBackup, restoreBackup } from '../backup';
-import { DEFAULT_FORBIDDEN_CONFIG, needsGroupForbidden } from '../../domain/palavra-proibida';
+import {
+  DEFAULT_FORBIDDEN_CONFIG,
+  DEFAULT_MIME_CONFIG,
+  needsGroupForbidden,
+} from '../../domain/palavra-proibida';
 import { parseBulkText } from '../../domain/dictionary';
+import { DEFAULT_MATCH_CONFIG } from '../../domain/preset';
 import { seededRandom } from '../../domain/random';
 import { totals } from '../../domain/scoring';
 import { isValidBackupJson } from '../backup-json';
 import { addDictionaryWords, deleteDictionaryCategory } from '../dictionary-repository';
 import { loadHistory } from '../history-repository';
-import { applyMatchAction, matchByIdQuery } from '../matches-repository';
+import { applyMatchAction, matchByIdQuery, startMatch } from '../matches-repository';
 import {
   addGroupWords,
   beginTurn,
@@ -22,6 +27,7 @@ import {
   pauseTurn,
   startForbidden,
 } from '../palavra-proibida-repository';
+import { dictionaryDraws } from '../schema';
 import { createSession, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -189,5 +195,47 @@ describe('Palavra proibida no banco (PRO)', () => {
     expect(needsGroupForbidden(state(matchId))).toBe(false);
     play(['B1 nova', 'B2 nova']);
     expect(lastForbiddenConfig(db, sessionId)).toMatchObject({ groupWords: 1 });
+  });
+});
+
+describe('Mímica no banco (MIM)', () => {
+  const mime = { ...DEFAULT_MIME_CONFIG, category: 'Teste' };
+
+  it('sorteia também palavras sem proibidas e não leva as proibidas (MIM-01.2)', () => {
+    const matchId = started(mime);
+    beginTurn(db, matchId);
+    markWord(db, matchId, 'hit', 1000);
+    markWord(db, matchId, 'hit', 1000);
+    const { results, word } = state(matchId).proibida!.turn!;
+    expect([...results.map((r) => r.text), word.text]).toContain('Mar');
+    expect(word.forbidden).toEqual([]);
+    expect(isValidBackupJson('matches', 'state', state(matchId))).toBe(true);
+  });
+
+  it('com uma palavra por vez, o acerto não gasta a palavra seguinte (MIM-01.4)', () => {
+    const matchId = started({ ...mime, mime: { oneWord: true, target: 3 } });
+    beginTurn(db, matchId);
+    markWord(db, matchId, 'hit', 1000);
+    expect(state(matchId).proibida!.turn).toMatchObject({ over: true, endedByHit: true });
+    expect(db.select().from(dictionaryDraws).all()).toHaveLength(1);
+    expect(isValidBackupJson('matches', 'state', state(matchId))).toBe(true);
+  });
+
+  it('cada jogo guarda a própria configuração, e os dois podem andar juntos (MIM-01.6)', () => {
+    started({ turnSeconds: 90 });
+    const matchId = started({ ...mime, turnSeconds: 30 });
+    expect(matchByIdQuery(db, matchId).get()!.gameName).toBe('Mímica');
+    expect(lastForbiddenConfig(db, sessionId)).toMatchObject({ turnSeconds: 90 });
+    expect(lastForbiddenConfig(db, sessionId, true)).toMatchObject({ turnSeconds: 30 });
+  });
+
+  it('não começa com uma partida do preset Mímica em andamento (MIM-04.2)', () => {
+    startMatch(
+      db,
+      sessionId,
+      { config: DEFAULT_MATCH_CONFIG, players: ids, teams: [] },
+      { gameName: 'mimica' },
+    );
+    expect(start(mime)).toEqual({ ok: false, error: 'alreadyPlaying' });
   });
 });

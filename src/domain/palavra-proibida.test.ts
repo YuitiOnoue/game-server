@@ -5,6 +5,7 @@ import {
   confirmForbiddenTurn,
   correctForbiddenWord,
   DEFAULT_FORBIDDEN_CONFIG,
+  DEFAULT_MIME_CONFIG,
   endForbiddenTurn,
   forbiddenMatchConfig,
   forbiddenTurnPoints,
@@ -153,5 +154,53 @@ describe('Palavra proibida (PRO)', () => {
       leftMs: 5000,
       results: [{ text: 'p0', outcome: 'hit' }],
     });
+  });
+});
+
+describe('Mímica (MIM)', () => {
+  const mime = (options: Partial<(typeof DEFAULT_MIME_CONFIG)['mime']> = {}, rounds = 1) =>
+    start({ ...DEFAULT_MIME_CONFIG, rounds, mime: { ...DEFAULT_MIME_CONFIG.mime, ...options } });
+
+  it('com várias palavras, o acerto traz a próxima (MIM-01.4)', () => {
+    const state = markForbiddenWord(
+      beginForbiddenTurn(mime(), word('p0')),
+      'hit',
+      word('p1'),
+      9000,
+    );
+    expect(state.proibida!.turn).toMatchObject({ over: false, word: word('p1') });
+  });
+
+  it('com uma palavra só, o acerto encerra a vez e pular não (MIM-01.4)', () => {
+    let state = beginForbiddenTurn(mime({ oneWord: true }), word('p0'));
+    state = markForbiddenWord(state, 'skipped', word('p1'), 9000);
+    expect(state.proibida!.turn!.over).toBe(false);
+    state = markForbiddenWord(state, 'hit', null, 8000);
+    expect(state.proibida!.turn).toMatchObject({ over: true, endedByHit: true, leftMs: 8000 });
+    expect(forbiddenTurnPoints(state.proibida!)).toBe(1);
+    // A conferência continua podendo tirar o acerto (MIM-03).
+    expect(forbiddenTurnPoints(correctForbiddenWord(state, 1, 'skipped').proibida!)).toBe(0);
+  });
+
+  it('por pontos, acaba no fim da rodada em que um time chega à meta (MIM-01.5)', () => {
+    let state = play(mime({ target: 2 }), ['hit', 'hit']);
+    // O time 1 chegou à meta, mas o time 2 ainda joga nesta rodada.
+    expect(isFinalForbiddenTurn(state)).toBe(false);
+    state = play(confirmForbiddenTurn(state), ['hit', 'hit', 'hit']);
+    expect(isFinalForbiddenTurn(state)).toBe(true);
+    const end = confirmForbiddenTurn(state);
+    expect(end).toMatchObject({ status: 'finished', result: { winners: ['t:1'], draw: false } });
+  });
+
+  it('por pontos, segue para outra rodada enquanto ninguém chega à meta (MIM-01.5)', () => {
+    let state = confirmForbiddenTurn(play(mime({ target: 2 }), ['hit']));
+    state = play(state, ['hit']);
+    expect(isFinalForbiddenTurn(state)).toBe(false);
+    state = confirmForbiddenTurn(state);
+    expect(state.status).toBe('playing');
+    // A correção na conferência também conta para a meta.
+    state = play(confirmForbiddenTurn(play(state, ['skipped'])), ['skipped']);
+    expect(isFinalForbiddenTurn(state)).toBe(false);
+    expect(isFinalForbiddenTurn(correctForbiddenWord(state, 0, 'hit'))).toBe(true);
   });
 });

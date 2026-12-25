@@ -9,7 +9,8 @@ import {
   correctForbiddenWord,
   drawGroupForbidden,
   endForbiddenTurn,
-  FORBIDDEN_GAME_NAME,
+  endsForbiddenTurn,
+  forbiddenGameName,
   forbiddenMatchConfig,
   groupForbiddenBank,
   markForbiddenWord,
@@ -54,8 +55,10 @@ export function startForbidden(
     config.groupWords === undefined ? undefined : groupForbiddenBank(setup.words ?? [], used);
   const total = bank
     ? bank.length
-    : dictionaryWordCount(db, sessionId, { category: config.category, requireForbidden: true })
-        .total;
+    : dictionaryWordCount(db, sessionId, {
+        category: config.category,
+        requireForbidden: !config.mime,
+      }).total;
   if (total === 0) return { ok: false, error: 'words' };
   try {
     const matchId = startMatch(
@@ -72,7 +75,7 @@ export function startForbidden(
           ...(setup.oneDevice ? { oneDevice: true } : {}),
         },
       },
-      { gameName: FORBIDDEN_GAME_NAME },
+      { gameName: forbiddenGameName(config) },
     );
     return { ok: true, matchId };
   } catch (error) {
@@ -83,7 +86,7 @@ export function startForbidden(
   }
 }
 
-function lastForbidden(db: Database, sessionId: number): ForbiddenGame | null {
+function lastForbidden(db: Database, sessionId: number, mime: boolean): ForbiddenGame | null {
   const row = db
     .select({ state: matches.state })
     .from(matches)
@@ -91,6 +94,7 @@ function lastForbidden(db: Database, sessionId: number): ForbiddenGame | null {
       and(
         eq(matches.sessionId, sessionId),
         sql`json_type(${matches.state}, '$.proibida') = 'object'`,
+        sql`(json_type(${matches.state}, '$.proibida.config.mime') IS NOT NULL) = ${mime ? 1 : 0}`,
       ),
     )
     .orderBy(desc(matches.id))
@@ -100,13 +104,17 @@ function lastForbidden(db: Database, sessionId: number): ForbiddenGame | null {
 }
 
 /** PRO-01.6: configuração da última partida da sessão, para jogar de novo. */
-export function lastForbiddenConfig(db: Database, sessionId: number): ForbiddenConfig | null {
-  return lastForbidden(db, sessionId)?.config ?? null;
+export function lastForbiddenConfig(
+  db: Database,
+  sessionId: number,
+  mime = false,
+): ForbiddenConfig | null {
+  return lastForbidden(db, sessionId, mime)?.config ?? null;
 }
 
 /** PRO-05.1: a última partida começou pela Partida offline? "Jogar de novo" mantém o modo. */
 export function lastForbiddenOneDevice(db: Database, sessionId: number): boolean {
-  const last = lastForbidden(db, sessionId);
+  const last = lastForbidden(db, sessionId, false);
   return !last || !!last.oneDevice;
 }
 
@@ -139,11 +147,17 @@ function drawWord(
   random: Random,
 ): { state: MatchState; word: ForbiddenWord } | null {
   if (state.proibida?.bank) return drawGroupForbidden(state, random);
-  const category = state.proibida?.config.category ?? null;
+  const config = state.proibida?.config;
+  const requireForbidden = !config?.mime;
   const drawn =
-    drawDictionaryWord(db, sessionId, { category, requireForbidden: true }, random) ??
-    drawDictionaryWord(db, sessionId, { category: null, requireForbidden: true }, random);
-  return drawn && { state, word: { text: drawn.word.text, forbidden: drawn.word.forbidden } };
+    drawDictionaryWord(
+      db,
+      sessionId,
+      { category: config?.category ?? null, requireForbidden },
+      random,
+    ) ?? drawDictionaryWord(db, sessionId, { category: null, requireForbidden }, random);
+  const forbidden = drawn && requireForbidden ? drawn.word.forbidden : [];
+  return drawn && { state, word: { text: drawn.word.text, forbidden } };
 }
 
 /** PRO-01.8: o grupo escreveu palavras novas no meio da partida. */
@@ -176,7 +190,8 @@ export function markWord(
   update(db, matchId, (state, tx, sessionId) => {
     const game = state.proibida;
     if (state.status !== 'playing' || !game?.turn || game.turn.over) return state;
-    const drawn = drawWord(tx, sessionId, state, random);
+    // Sem sortear à toa: a palavra não sairia de novo na sessão (RF-08.3).
+    const drawn = endsForbiddenTurn(game, outcome) ? null : drawWord(tx, sessionId, state, random);
     return markForbiddenWord(drawn?.state ?? state, outcome, drawn?.word ?? null, leftMs);
   });
 }

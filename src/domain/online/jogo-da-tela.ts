@@ -9,8 +9,10 @@ export function jogoDaTela(tela: TelaConvidado): GuidedGame | null {
     case 'impostor-placar':
       // Só a distribuição do Impostor manda esse andamento (IMP-10.5).
       return tela.andamento?.tipo === 'papel' ? 'impostor' : null;
+    case 'palavra-proibida':
     case 'palavra-proibida-escrever':
-      return 'palavra-proibida';
+      // A Mímica usa as mesmas telas (MIM-02).
+      return tela.mimica ? 'mimica' : 'palavra-proibida';
     case 'adivinhe-a-frase-perolas':
       return 'adivinhe-a-frase';
     default:
