@@ -2,6 +2,16 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.39.0
+
+- Sala online: "Escolher o jogo" leva direto à Partida online.
+- Sala online: quem saiu ou errou a sala digita o código ali mesmo.
+- Stop, Palavra proibida e Meu top 5 usam a mesma tela de fim de partida.
+- Tela sem salvar: tudo abre sem internet, mesmo após atualizar em outra aba.
+- Botão Enviar feedback na tela inicial, com contato opcional.
+- Partida livre: regras resumidas em uma linha, e a próxima repete as da última.
+- Sala online: o convidado vê o jogo que o host escolheu e como se joga.
+
 ## 0.38.0
 
 - Partida offline e Partida online abrem já no último jogo da sessão.
