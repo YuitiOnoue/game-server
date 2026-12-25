@@ -58,6 +58,7 @@ import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
 import { ADIVINHE_A_FRASE, MIN_PHRASE_PLAYERS } from '@/domain/adivinhe-a-frase';
 import { gameSummary, guidedGameOf } from '@/domain/game-guides';
+import { MIME_GAME_NAME } from '@/domain/palavra-proibida';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
 import {
   configFromForm,
@@ -75,6 +76,7 @@ import {
   FODINHA,
   QUEM_SOU_EU,
   FORBIDDEN_WORD,
+  MIME_GAME,
   MY_TOP_5,
   PHRASE_GAME,
   SECRET_ROLES,
@@ -111,6 +113,7 @@ const OWN_INTRO: ReadonlySet<number> = new Set([
   FORBIDDEN_WORD,
   SECRET_ROLES,
   MY_TOP_5,
+  MIME_GAME,
 ]);
 
 /**
@@ -179,7 +182,9 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const activeTop5 = activeMatches.find((match) => match.state.top5);
+  // Palavra proibida ou Mímica: as duas usam a sala do mesmo jeito.
   const activeForbidden = activeMatches.find((match) => inRoom(match.state.proibida));
+  const forbiddenOption = activeForbidden?.state.proibida?.config.mime ? MIME_GAME : FORBIDDEN_WORD;
   const activeStop = activeMatches.find((match) => inRoom(match.state.stop));
   const activeOnlineImpostor =
     activeImpostor && inRoom(activeImpostor.state.config) ? activeImpostor : null;
@@ -425,12 +430,18 @@ export default function NewMatchScreen() {
         ? { name: ADIVINHE_A_FRASE, open: openPhraseGame }
         : activeTop5 && presetId !== MY_TOP_5
           ? { name: 'Meu top 5', open: () => continueExisting(activeTop5.id) }
-          : activeForbidden && presetId !== FORBIDDEN_WORD
-            ? { name: 'Palavra proibida', open: () => continueExisting(activeForbidden.id) }
+          : activeForbidden && presetId !== forbiddenOption
+            ? {
+                name: activeMatchLabel(activeForbidden.gameName),
+                open: () => continueExisting(activeForbidden.id),
+              }
             : activeStop && presetId !== STOP
               ? { name: 'Stop', open: () => continueExisting(activeStop.id) }
-              : // RF-07.8, PRO-06.8, STP-05.8: estes jogos cedem a sala ao Quem sou eu?.
-                (presetId === SECRET_ROLES || presetId === FORBIDDEN_WORD || presetId === STOP) &&
+              : // RF-07.8, PRO-06.8, MIM-05, STP-05.8: estes jogos cedem a sala ao Quem sou eu?.
+                (presetId === SECRET_ROLES ||
+                    presetId === FORBIDDEN_WORD ||
+                    presetId === MIME_GAME ||
+                    presetId === STOP) &&
                   inRoom(activeQse?.state) &&
                   activeQse?.state.phase !== 'fim'
                 ? { name: 'Quem sou eu?', open: openQse }
@@ -442,12 +453,20 @@ export default function NewMatchScreen() {
     presetId === STOP
       ? activeMatches.find((m) => m.state.stop)
       : presetId === FORBIDDEN_WORD
-        ? activeMatches.find((m) => m.state.proibida)
-        : presetId === MY_TOP_5
-          ? activeTop5
-          : undefined;
+        ? activeMatches.find((m) => m.state.proibida && !m.state.proibida.config.mime)
+        : presetId === MIME_GAME
+          ? findSameGame(activeMatches, MIME_GAME_NAME)
+          : presetId === MY_TOP_5
+            ? activeTop5
+            : undefined;
   const openMatch =
-    (pathname: '/sessao/[id]/stop' | '/sessao/[id]/palavra-proibida' | '/sessao/[id]/meu-top-5') =>
+    (
+      pathname:
+        | '/sessao/[id]/stop'
+        | '/sessao/[id]/palavra-proibida'
+        | '/sessao/[id]/mimica'
+        | '/sessao/[id]/meu-top-5',
+    ) =>
     (matchId: number) => {
       rememberGame();
       router.replace({ pathname, params: { id: String(sessionId), matchId: String(matchId) } });
@@ -464,8 +483,12 @@ export default function NewMatchScreen() {
         ? { name: 'Impostor', open: () => openImpostorGame(sessionId, activeImpostor.id) }
         : presetId === SECRET_ROLES && rolesActive && inRoom(rolesActive) !== online
           ? { name: 'Funções secretas', open: openRoles }
-          : running && runningGame && inRoom(runningGame) !== online
-            ? { name: running.gameName, open: () => continueExisting(running.id) }
+          : running &&
+              // MIM-04.2: a do preset Mímica, que é da Partida offline.
+              (presetId === MIME_GAME
+                ? !runningGame
+                : runningGame && inRoom(runningGame) !== online)
+            ? { name: activeMatchLabel(running.gameName), open: () => continueExisting(running.id) }
             : null;
   const roomAction = useRoomAction(sessionId, online);
   /** O botão é de continuar uma partida, que não depende de quem está na sala agora. */
@@ -607,6 +630,13 @@ export default function NewMatchScreen() {
             sessionId={sessionId}
             oneDevice={!online}
             onStarted={openMatch('/sessao/[id]/palavra-proibida')}
+          />
+        ) : presetId === MIME_GAME ? (
+          <ForbiddenSetup
+            mime
+            sessionId={sessionId}
+            oneDevice={false}
+            onStarted={openMatch('/sessao/[id]/mimica')}
           />
         ) : presetId === MY_TOP_5 ? (
           <Top5Setup sessionId={sessionId} onStarted={openMatch('/sessao/[id]/meu-top-5')} />

@@ -40,6 +40,7 @@ import m0035 from './0035_mimica_palavras.sql';
 import m0036 from './0036_qse_results.sql';
 import m0037 from './0037_smooth_mandrill.sql';
 import m0038 from './0038_skinny_metal_master.sql';
+import m0039 from './0039_mimica_words.sql';
 
   export default {
     journal,
@@ -82,7 +83,8 @@ m0034,
 m0035,
 m0036,
 m0037,
-m0038
+m0038,
+m0039
     }
   }
   

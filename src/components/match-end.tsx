@@ -14,7 +14,7 @@ import { MatchReopenConflict } from '@/db/matches-repository';
 import { competitorLabel, resultText, undoLabel, type MatchState } from '@/domain/match';
 
 /**
- * Fim de um jogo próprio que usa a partida da sessão (Stop, Palavra proibida, Meu top 5): quem
+ * Fim de um jogo próprio que usa a partida da sessão (Stop, Palavra proibida, Mímica, Meu top 5): quem
  * venceu, a colocação final (RF-05.9) em `children`, o Desfazer no cabeçalho e as ações do template T5.
  */
 export function MatchEnd({
@@ -30,7 +30,11 @@ export function MatchEnd({
   sessionId: number;
   matchId: number;
   /** Tela do jogo, aberta de novo em "Jogar de novo" ou na partida em andamento. */
-  pathname: '/sessao/[id]/stop' | '/sessao/[id]/palavra-proibida' | '/sessao/[id]/meu-top-5';
+  pathname:
+    | '/sessao/[id]/stop'
+    | '/sessao/[id]/palavra-proibida'
+    | '/sessao/[id]/mimica'
+    | '/sessao/[id]/meu-top-5';
   state: MatchState;
   names: Record<number, string>;
   /** Reabre a partida. O `MatchReopenConflict` é tratado aqui. */

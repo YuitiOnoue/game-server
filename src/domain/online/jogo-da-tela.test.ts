@@ -7,6 +7,9 @@ describe('jogo da tela do convidado (RF-14.17)', () => {
   it('reconhece as telas de cada jogo', () => {
     expect(jogoDe({ tela: 'impostor-votar' })).toBe('impostor');
     expect(jogoDe({ tela: 'palavra-proibida-escrever' })).toBe('palavra-proibida');
+    expect(jogoDe({ tela: 'palavra-proibida' })).toBe('palavra-proibida');
+    expect(jogoDe({ tela: 'palavra-proibida', mimica: { alvo: null } })).toBe('mimica');
+    expect(jogoDe({ tela: 'palavra-proibida-escrever', mimica: true })).toBe('mimica');
     expect(jogoDe({ tela: 'adivinhe-a-frase-perolas' })).toBe('adivinhe-a-frase');
     for (const tela of ['stop', 'quem-sou-eu', 'funcoes-secretas', 'meu-top-5']) {
       expect(jogoDe({ tela })).toBe(tela);

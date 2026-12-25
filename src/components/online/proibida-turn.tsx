@@ -67,9 +67,11 @@ function WordAndForbidden({ word }: { word: GroupWord }) {
       <ThemedText type="title" style={styles.center} accessibilityRole="header">
         {word.text}
       </ThemedText>
-      <ThemedText type="smallBold" themeColor="danger">
-        Não pode falar:
-      </ThemedText>
+      {word.forbidden.length > 0 && (
+        <ThemedText type="smallBold" themeColor="danger">
+          Não pode falar:
+        </ThemedText>
+      )}
       {word.forbidden.map((forbidden) => (
         <ThemedText key={forbidden} style={[styles.center, styles.proibida]}>
           {forbidden}
@@ -81,9 +83,9 @@ function WordAndForbidden({ word }: { word: GroupWord }) {
 
 /**
  * PRO-06.2: os outros times só veem a palavra enquanto seguram, para quem adivinha não ler no
- * celular do lado. Segurando, a próxima palavra aparece no lugar da anterior.
+ * celular do lado. Na Mímica, também quem gesticula (MIM-02.1). Segurando, a próxima palavra aparece no lugar da anterior.
  */
-function HeldWordCard({ word }: { word: GroupWord }) {
+export function HeldWordCard({ word }: { word: GroupWord }) {
   const [visible, setVisible] = useState(false);
   return (
     <SecretCard
@@ -91,13 +93,24 @@ function HeldWordCard({ word }: { word: GroupWord }) {
       onChange={setVisible}
       prompt="Segure para ver a palavra"
       note="Quem está adivinhando não pode olhar."
-      visibleLabel={`Palavra: ${word.text}. Não pode falar: ${word.forbidden.join(', ')}`}>
+      visibleLabel={[
+        `Palavra: ${word.text}`,
+        ...(word.forbidden.length > 0 ? [`Não pode falar: ${word.forbidden.join(', ')}`] : []),
+      ].join('. ')}>
       <View style={styles.segurando}>
         <WordAndForbidden word={word} />
       </View>
     </SecretCard>
   );
 }
+
+/** "Rodada 2 de 3" ou, na Mímica por pontos, "Rodada 2 · até 10 pontos" (MIM-01.5). */
+export const roundText = (round: number, rounds: number, target: number | null | undefined) =>
+  target == null ? `Rodada ${round} de ${rounds}` : `Rodada ${round} · até ${pointsText(target)}`;
+
+/** Por que a vez acabou (PRO-04.1, MIM-01.4). */
+export const turnOverText = (byHit: boolean | undefined, noWords: boolean) =>
+  byHit ? 'Acertou!' : noWords ? 'Acabaram as palavras!' : 'Tempo esgotado!';
 
 /** Pontos dos times; com `position`, é a colocação final (RF-05.9). */
 export function ForbiddenScore({
@@ -160,7 +173,7 @@ export function ProibidaTurn({
       <ForbiddenScore
         title={
           fase.tipo !== 'fim'
-            ? `Placar · Rodada ${tela.rodada} de ${tela.rodadas}`
+            ? `Placar · ${roundText(tela.rodada, tela.rodadas, tela.mimica?.alvo)}`
             : fase.interrompida
               ? 'Placar ao encerrar'
               : 'Colocação final'
@@ -207,9 +220,11 @@ function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibi
           Vez de {tela.quem}
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.center}>
-          {tela.papel === 'fiscal'
-            ? 'Você vai ver a palavra. Se falarem uma proibida, avise tocando no botão.'
-            : 'Prepare-se para adivinhar. O tempo ainda não começou.'}
+          {tela.papel === 'fiscal' && tela.mimica
+            ? 'Você vai poder ver a palavra. Não conte para quem adivinha.'
+            : tela.papel === 'fiscal'
+              ? 'Você vai ver a palavra. Se falarem uma proibida, avise tocando no botão.'
+              : 'Prepare-se para adivinhar. O tempo ainda não começou.'}
         </ThemedText>
       </>
     );
@@ -217,10 +232,12 @@ function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibi
   return (
     <>
       <ThemedText type="title" style={styles.center} accessibilityRole="header">
-        Sua vez de descrever, {tela.nome}!
+        {tela.mimica ? `Sua vez, ${tela.nome}!` : `Sua vez de descrever, ${tela.nome}!`}
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.center}>
-        Seu time não pode ver esta tela. O tempo começa quando a palavra aparecer.
+        {tela.mimica
+          ? 'Faça a mímica sem falar. A palavra só aparece enquanto você segura, e o tempo começa ao tocar em Começar.'
+          : 'Seu time não pode ver esta tela. O tempo começa quando a palavra aparecer.'}
       </ThemedText>
       <PrimaryButton
         label="Começar"
@@ -261,18 +278,22 @@ function Vez({
       ) : (
         <TimerReadout text={formatRemaining(restanteMs)} label="Tempo restante" />
       )}
-      {palavra && papel === 'fiscal' ? (
+      {palavra && (papel === 'fiscal' || tela.mimica) ? (
         <HeldWordCard word={palavra} />
       ) : palavra ? (
         <ForbiddenWordCard word={palavra} />
       ) : correndo ? (
         <ThemedText type="subtitle" style={styles.center}>
-          {tela.time === null ? 'O grupo está jogando' : 'Adivinhe a palavra!'}
+          {tela.time === null
+            ? 'O grupo está jogando'
+            : tela.mimica
+              ? 'Adivinhe a mímica!'
+              : 'Adivinhe a palavra!'}
         </ThemedText>
       ) : (
         <Notice text="Vez pausada. A palavra volta quando a vez continuar." />
       )}
-      {papel === 'fiscal' && correndo && (
+      {papel === 'fiscal' && correndo && !tela.mimica && (
         <PrimaryButton
           label="Falou proibida"
           icon="message-off-outline"
@@ -339,7 +360,7 @@ function Conferir({
   return (
     <>
       <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
-        {fase.semPalavras ? 'Acabaram as palavras!' : 'Tempo esgotado!'}
+        {turnOverText(fase.acertou, fase.semPalavras)}
       </ThemedText>
       <Notice
         tone="success"
@@ -380,7 +401,7 @@ export function ProibidaEscrever({
   tela: TelaProibidaEscrever;
   enviar: (palavras: GroupWord[]) => void;
 }) {
-  const draft = useGroupWordDraft({ count: tela.quantas, withForbidden: true });
+  const draft = useGroupWordDraft({ count: tela.quantas, withForbidden: !tela.mimica });
   const guardar = () => {
     const palavras = draft.check();
     if (palavras) enviar(palavras);

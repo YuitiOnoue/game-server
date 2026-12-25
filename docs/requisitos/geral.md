@@ -112,7 +112,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Partida offline"
-   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Stop, Palavra proibida, Funções secretas, Adivinhe a frase ou Meu top 5)
+   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Stop, Palavra proibida, Funções secretas, Adivinhe a frase, Meu top 5 ou Mímica)
    │  │   sala fechada ou sem convidado conectado: "Abrir sala online" / "Ver sala online" ──► [Sala online]
    │  │   "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
@@ -122,6 +122,8 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
    │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
+   │  ├─ Partida online com "Mímica" (sala aberta e 4+ jogadores; em andamento, "Continuar Mímica") ──► [Mímica] (times, palavras, tempo e fim da partida, vez, conferência, colocação final) ──► [Menu principal]
+   │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Mímica"
    │  ├─ Partida offline ou online com "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
    │  └─ Partida offline ou online com "Impostor" (3+ jogadores), configurado ali ──► "Começar Impostor" ──► [Palavra do mestre, rodada de palavras ou sorteio do dicionário] ──► [Distribuição secreta com confirmação de entrega no passa e repassa]
@@ -183,7 +185,7 @@ Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as tel
 ```
 Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o host"
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
-[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Stop; Palavra proibida; Funções secretas; Palavras) ──► "Aguardando o host"
+[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Stop; Palavra proibida; Mímica; Funções secretas; Palavras) ──► "Aguardando o host"
 [Sala do convidado] ──► Dados e moeda, Roleta, times ou personagens sorteados, enquanto o host está na tela deles ──► "Aguardando o host"
 [Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► "Sala encerrada", "Sala não encontrada" ou "Você saiu da sala" ──► "Digitar o código" ──► [Entrar na sala]

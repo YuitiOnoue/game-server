@@ -1,5 +1,6 @@
 /**
- * Jogo Palavra proibida (docs/requisitos/jogos/palavra-proibida.md, PRO-01 a PRO-05).
+ * Jogo Palavra proibida (docs/requisitos/jogos/palavra-proibida.md, PRO-01 a PRO-05) e a variante
+ * Mímica (docs/requisitos/jogos/mimica.md), com as mesmas vezes e a mesma conferência.
  * TypeScript puro: sem dependência de React Native ou do banco.
  *
  * É uma partida por time com rodízio interno (RF-03.5) e placar por time (RF-05). Este
@@ -9,11 +10,15 @@ import { applyAction, type MatchConfig, type MatchState } from './match';
 import type { GroupWord } from './group-words';
 import type { OneDevice } from './online/one-device';
 import type { Random } from './random';
-import { addPoints, currentRoundNumber, teamKey } from './scoring';
+import { addPoints, currentRoundNumber, teamKey, totals } from './scoring';
 import type { PlayerId, Teams } from './teams';
 import { currentTurn } from './turns';
 
 export const FORBIDDEN_GAME_NAME = 'Palavra proibida';
+/** MIM-04.2: o mesmo nome do preset de exemplo, para os dois contarem juntos no ranking. */
+export const MIME_GAME_NAME = 'Mímica';
+/** Categoria da lista inicial que a Mímica já traz escolhida (MIM-01.2). */
+export const MIME_CATEGORY = 'Ações para mímica';
 
 /** PRO-01.1: quem descreve precisa de alguém do time para adivinhar. */
 export const MIN_FORBIDDEN_TEAM_SIZE = 2;
@@ -25,7 +30,19 @@ export type ForbiddenTurnSeconds = (typeof FORBIDDEN_TURN_OPTIONS)[number];
 
 export const MAX_FORBIDDEN_ROUNDS = 20;
 
+export const MAX_MIME_TARGET = 50;
+
+/** O que só a Mímica tem (MIM-01). */
+export type MimeOptions = {
+  /** MIM-01.4: acertar encerra a vez, em vez de trazer outra palavra. */
+  oneWord: boolean;
+  /** MIM-01.5: pontos que encerram a partida, no fim da rodada; null = por número de rodadas. */
+  target: number | null;
+};
+
 export type ForbiddenConfig = {
+  /** Presente quando o jogo é a Mímica: sem palavras proibidas. */
+  mime?: MimeOptions;
   /** PRO-01.7: palavras que cada jogador escreve; ausente = dicionário. */
   groupWords?: number;
   /** Categoria do dicionário; null = todas (RF-08.7). */
@@ -44,6 +61,17 @@ export const DEFAULT_FORBIDDEN_CONFIG: ForbiddenConfig = {
   penalty: true,
 };
 
+export const DEFAULT_MIME_CONFIG: ForbiddenConfig & { mime: MimeOptions } = {
+  category: MIME_CATEGORY,
+  turnSeconds: 60,
+  rounds: 3,
+  penalty: false,
+  mime: { oneWord: false, target: null },
+};
+
+export const forbiddenGameName = ({ mime }: ForbiddenConfig) =>
+  mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME;
+
 /** O que aconteceu com uma palavra da vez. */
 export const WORD_OUTCOMES = ['hit', 'skipped', 'foul'] as const;
 export type WordOutcome = (typeof WORD_OUTCOMES)[number];
@@ -60,6 +88,8 @@ export type ForbiddenTurn = {
   leftMs: number;
   /** `false` = descrevendo; `true` = a vez acabou, conferindo as palavras (PRO-04). */
   over: boolean;
+  /** MIM-01.4: o acerto encerrou a vez, mesmo que a conferência o corrija depois. */
+  endedByHit?: true;
 };
 
 /** Parte do jogo dentro do estado da partida. Sem `turn`, o celular está passando de mão. */
@@ -77,13 +107,17 @@ export function canPlayForbidden(teams: Teams): boolean {
 }
 
 export function forbiddenMatchConfig(config: ForbiddenConfig): MatchConfig {
+  const target = config.mime?.target ?? null;
   return {
     turnUnit: 'teamRotation',
     rules: { reverse: false, skip: false, eliminate: false },
     scoring: {
       by: 'team',
       allowNegative: config.penalty,
-      win: { winner: 'highest', end: { type: 'rounds', count: config.rounds } },
+      win: {
+        winner: 'highest',
+        end: target === null ? { type: 'rounds', count: config.rounds } : { type: 'score', target },
+      },
       tie: 'draw',
     },
   };
@@ -171,9 +205,14 @@ export function beginForbiddenTurn(state: MatchState, word: ForbiddenWord): Matc
   return { ...withTurn(state, { word, results: [], leftMs, over: false }), undo: null };
 }
 
+/** MIM-01.4: com uma palavra por vez, o acerto encerra a vez e não precisa de outra palavra. */
+export function endsForbiddenTurn(game: ForbiddenGame, outcome: WordOutcome): boolean {
+  return outcome === 'hit' && game.config.mime?.oneWord === true;
+}
+
 /**
  * PRO-03: registra a palavra atual e mostra a próxima. Sem próxima (acabaram as palavras no
- * meio da vez), a vez acaba e vai para a conferência.
+ * meio da vez, ou o acerto encerra a vez), ela acaba e vai para a conferência.
  */
 export function markForbiddenWord(
   state: MatchState,
@@ -181,9 +220,13 @@ export function markForbiddenWord(
   next: ForbiddenWord | null,
   leftMs: number,
 ): MatchState {
-  const turn = state.proibida?.turn;
+  const game = state.proibida;
+  const turn = game?.turn;
   if (state.status !== 'playing' || !turn || turn.over) return state;
   const results = [...turn.results, { text: turn.word.text, outcome }];
+  if (endsForbiddenTurn(game, outcome)) {
+    return withTurn(state, { ...turn, results, leftMs, over: true, endedByHit: true });
+  }
   if (!next) return withTurn(state, { ...turn, results, leftMs, over: true });
   return withTurn(state, { ...turn, word: next, results, leftMs });
 }
@@ -235,8 +278,17 @@ export function isLastForbiddenTurn({ turns }: MatchState): boolean {
 
 /** A vez atual é a última da partida? */
 export function isFinalForbiddenTurn(state: MatchState): boolean {
-  const rounds = state.proibida?.config.rounds ?? 0;
-  return isLastForbiddenTurn(state) && currentRoundNumber(state.score) >= rounds;
+  const game = state.proibida;
+  if (!game || !isLastForbiddenTurn(state)) return false;
+  const target = game.config.mime?.target ?? null;
+  if (target === null) return currentRoundNumber(state.score) >= game.config.rounds;
+  // MIM-01.5: conta a vez que está na conferência; todos os times jogam o mesmo número de vezes.
+  const { team } = currentTurn(state.turns);
+  const sums = totals(state.score);
+  const own = team === null ? null : teamKey(team);
+  return state.score.competitors.some(
+    (key) => (sums[key] ?? 0) + (key === own ? forbiddenTurnPoints(game) : 0) >= target,
+  );
 }
 
 /**

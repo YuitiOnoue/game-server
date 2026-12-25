@@ -1,11 +1,11 @@
-import { and, countDistinct, eq, inArray, ne } from 'drizzle-orm';
+import { and, countDistinct, eq, inArray, ne, sql } from 'drizzle-orm';
 
 import { findProfile, sortProfiles, validateProfileName, type Profile } from '../domain/profiles';
 import { nameKey, normalizeName, type PlayerNameError } from '../domain/session';
 import { playerProfiles, players, profiles, sessions } from './schema';
 import type { AppDatabase as Database } from './types';
 
-/** Perfis salvos com a quantidade de sessões, quem joga mais primeiro (RF-18.3, RF-18.4). */
+/** Perfis salvos com a quantidade de sessões, quem joga mais primeiro (RF-18.4). */
 export function listProfiles(db: Database): Profile[] {
   return sortProfiles(
     db
@@ -13,9 +13,13 @@ export function listProfiles(db: Database): Profile[] {
         id: profiles.id,
         name: profiles.name,
         sessionCount: countDistinct(playerProfiles.sessionId),
+        lastSessionAt: sql<
+          number | null
+        >`max(coalesce(${sessions.lastOpenedAt}, ${sessions.createdAt}))`,
       })
       .from(profiles)
       .leftJoin(playerProfiles, eq(playerProfiles.profileId, profiles.id))
+      .leftJoin(sessions, eq(sessions.id, playerProfiles.sessionId))
       .groupBy(profiles.id)
       .all(),
   );

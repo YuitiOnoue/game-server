@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -13,10 +13,13 @@ import { ProibidaPalavras } from '@/components/online/proibida-palavras';
 import {
   ForbiddenScore,
   ForbiddenWordCard,
+  HeldWordCard,
   hitsText,
   OUTCOME_LABELS,
   pointsText,
   ProibidaTurn,
+  roundText,
+  turnOverText,
   useTurnAlert,
 } from '@/components/online/proibida-turn';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
@@ -43,8 +46,10 @@ import { useDbQuery } from '@/db/use-db-query';
 import { matchTurn, turnLabel, type MatchState } from '@/domain/match';
 import { telaProibidaHost } from '@/domain/online/palavra-proibida';
 import {
+  FORBIDDEN_GAME_NAME,
   forbiddenTurnPoints,
   isFinalForbiddenTurn,
+  MIME_GAME_NAME,
   needsGroupForbidden,
   type ForbiddenGame,
   type ForbiddenTurn,
@@ -73,31 +78,43 @@ import {
   pausarVez,
 } from '@/utils/vez-proibida';
 
-const NO_WORDS = 'Não há palavras com proibidas no dicionário.';
+const noWords = ({ config }: ForbiddenGame) =>
+  config.mime ? 'Não há palavras no dicionário.' : 'Não há palavras com proibidas no dicionário.';
 
 /** Palavra proibida (docs/requisitos/jogos/palavra-proibida.md): configurar, descrever e conferir. */
 export default function PalavraProibidaScreen() {
+  return <Jogo mime={false} />;
+}
+
+/** Mímica (docs/requisitos/jogos/mimica.md): as mesmas telas, sem palavras proibidas. */
+export function MimicaScreen() {
+  return <Jogo mime />;
+}
+
+function Jogo({ mime }: { mime: boolean }) {
   const { id, matchId } = useLocalSearchParams<{ id: string; matchId?: string }>();
   const sessionId = Number(id);
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: 'Palavra proibida' }} />
+      <Stack.Screen options={{ title: mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME }} />
       {matchId ? (
         <Partida key={matchId} sessionId={sessionId} matchId={Number(matchId)} />
       ) : (
-        <Configurar sessionId={sessionId} />
+        <Configurar sessionId={sessionId} mime={mime} />
       )}
     </ThemedView>
   );
 }
 
 /** "Jogar de novo" mantém a Partida offline ou online (RF-14.16). */
-function Configurar({ sessionId }: { sessionId: number }) {
+function Configurar({ sessionId, mime }: { sessionId: number; mime: boolean }) {
   const db = useDatabase();
-  const oneDevice = lastForbiddenOneDevice(db, sessionId);
+  // MIM-01.1: a Mímica só começa pela Partida online.
+  const oneDevice = !mime && lastForbiddenOneDevice(db, sessionId);
   return (
     <SetupScreen footer={useRoomAction(sessionId, !oneDevice)}>
       <ForbiddenSetup
+        mime={mime}
         oneDevice={oneDevice}
         sessionId={sessionId}
         onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}
@@ -121,7 +138,18 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   useTurnAlert(!!turno && !turno.over, !!turno?.over && turno.leftMs === 0);
 
   const game = state?.proibida;
-  if (!state || !game) return <NotFound message="Partida não encontrada." />;
+  if (!state) return <NotFound message="Partida não encontrada." />;
+  // MIM-04.2: o preset Mímica tem o mesmo nome, e a partida em andamento pode ser a dele.
+  if (!game) {
+    return (
+      <Redirect
+        href={{
+          pathname: '/sessao/[id]/partida',
+          params: { id: String(sessionId), matchId: String(matchId) },
+        }}
+      />
+    );
+  }
 
   if (state.status === 'finished') {
     return <Fim sessionId={sessionId} matchId={matchId} state={state} names={names} />;
@@ -140,6 +168,7 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
         <ProibidaPalavras
           sessionId={sessionId}
           usarSala={sala !== null}
+          mime={!!game.config.mime}
           participants={state.turns.members
             .flat()
             .map((playerId) => ({ id: playerId, name: names[playerId] ?? '' }))}
@@ -215,7 +244,11 @@ function Placar({ state }: { state: MatchState }) {
           ? 'Colocação final'
           : finished
             ? 'Placar ao encerrar'
-            : `Placar · Rodada ${currentRoundNumber(state.score)} de ${state.proibida?.config.rounds}`
+            : `Placar · ${roundText(
+                currentRoundNumber(state.score),
+                state.proibida?.config.rounds ?? 0,
+                state.proibida?.config.mime?.target,
+              )}`
       }
       rows={rows.map(({ key, position }) => ({
         team: Number(key.slice(2)),
@@ -254,6 +287,7 @@ function Passar({
   sessionId,
   matchId,
   state,
+  game,
   names,
   semPalavras,
   own,
@@ -280,12 +314,16 @@ function Passar({
           fallback={fallback}
           name={turnLabel(holder, names)}
           color={holder.team === null ? undefined : teamColor(holder.team)}
-          note="Só você e os outros times podem ver a palavra. O tempo começa ao deslizar."
+          note={
+            game.config.mime
+              ? 'Faça a mímica sem falar. Segure o cartão para ver a palavra. O tempo começa ao deslizar.'
+              : 'Só você e os outros times podem ver a palavra. O tempo começa ao deslizar.'
+          }
           onReveal={onReveal}
         />
         {semPalavras && (
           <ThemedText accessibilityRole="alert" themeColor="danger">
-            {NO_WORDS}
+            {noWords(game)}
           </ThemedText>
         )}
         <Placar state={state} />
@@ -401,6 +439,7 @@ function VezRemota({
 function Descrever({
   matchId,
   state,
+  game,
   names,
   turn,
   fallback,
@@ -420,6 +459,7 @@ function Descrever({
   useHideSecret(pausar);
 
   const marcar = (outcome: WordOutcome) => marcarPalavra(db, matchId, outcome);
+  const { mime } = game.config;
   const hits = turn.results.filter((r) => r.outcome === 'hit').length;
 
   return (
@@ -431,7 +471,9 @@ function Descrever({
           Vez de {turnLabel(matchTurn(state), names)} · {hitsText(hits)}
         </ThemedText>
         <TimerReadout text={formatRemaining(left)} label="Tempo restante" />
-        {running ? (
+        {running && mime ? (
+          <HeldWordCard word={turn.word} />
+        ) : running ? (
           <ForbiddenWordCard word={turn.word} />
         ) : (
           <Notice
@@ -464,14 +506,16 @@ function Descrever({
                 style={styles.flex}
                 onPress={() => marcar('skipped')}
               />
-              <PrimaryButton
-                label="Falou proibida"
-                icon="message-off-outline"
-                variant="danger"
-                size="medium"
-                style={styles.flex}
-                onPress={() => marcar('foul')}
-              />
+              {!mime && (
+                <PrimaryButton
+                  label="Falou proibida"
+                  icon="message-off-outline"
+                  variant="danger"
+                  size="medium"
+                  style={styles.flex}
+                  onPress={() => marcar('foul')}
+                />
+              )}
             </View>
             <PrimaryButton
               label="Acertou"
@@ -508,7 +552,7 @@ function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn:
       <Topo matchId={matchId} state={state} consult={scoreTimeline(sessionId, matchId)} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="subtitle" accessibilityRole="header">
-          {turn.leftMs > 0 ? 'Acabaram as palavras!' : 'Tempo esgotado!'}
+          {turnOverText(turn.endedByHit, turn.leftMs > 0)}
         </ThemedText>
         <Notice
           tone="success"
@@ -525,7 +569,9 @@ function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn:
               options={[
                 { value: 'hit', label: OUTCOME_LABELS.hit },
                 { value: 'skipped', label: OUTCOME_LABELS.skipped },
-                { value: 'foul', label: OUTCOME_LABELS.foul },
+                ...(game.config.mime
+                  ? []
+                  : [{ value: 'foul' as const, label: OUTCOME_LABELS.foul }]),
               ]}
               value={result.outcome}
               onChange={(outcome) => correctWord(db, matchId, index, outcome)}
@@ -565,7 +611,9 @@ function Fim({
     <MatchEnd
       sessionId={sessionId}
       matchId={matchId}
-      pathname="/sessao/[id]/palavra-proibida"
+      pathname={
+        state.proibida?.config.mime ? '/sessao/[id]/mimica' : '/sessao/[id]/palavra-proibida'
+      }
       state={state}
       names={names}
       onUndo={() => applyMatchAction(db, matchId, { type: 'undo' })}

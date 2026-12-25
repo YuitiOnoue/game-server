@@ -6,6 +6,7 @@
 import {
   FORBIDDEN_WORD,
   IMPOSTOR,
+  MIME_GAME,
   MY_TOP_5,
   PHRASE_GAME,
   QUEM_SOU_EU,
@@ -20,7 +21,8 @@ export type GuidedGame =
   | 'palavra-proibida'
   | 'funcoes-secretas'
   | 'adivinhe-a-frase'
-  | 'meu-top-5';
+  | 'meu-top-5'
+  | 'mimica';
 
 type Guide = {
   name: string;
@@ -75,6 +77,11 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
     summary:
       'Cada um escreve 5 itens sobre o tema e recebe os de outro jogador. Na sua vez, ponha os itens em ordem, em segredo. Os outros tentam adivinhar: cada posição certa vale ponto, e ganha quem tiver mais.',
   },
+  mimica: {
+    name: 'Mímica',
+    summary:
+      'Quem está na vez segura para ver a palavra no próprio celular e faz a mímica para o seu time, sem falar. Os outros times também veem a palavra, mas não contam. Cada acerto vale 1 ponto, e ganha o time com mais pontos.',
+  },
 };
 
 /** Resumo do jogo na Partida online ou, com `oneDevice`, na offline. */
@@ -91,6 +98,7 @@ const BY_OPTION: Partial<Record<number, GuidedGame>> = {
   [SECRET_ROLES]: 'funcoes-secretas',
   [PHRASE_GAME]: 'adivinhe-a-frase',
   [MY_TOP_5]: 'meu-top-5',
+  [MIME_GAME]: 'mimica',
 };
 
 /** Jogo pronto de uma opção do seletor. Presets ficam de fora. */
