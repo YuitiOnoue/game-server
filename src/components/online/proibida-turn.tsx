@@ -48,6 +48,10 @@ export const OUTCOME_LABELS: Record<WordOutcome, string> = {
   foul: 'Proibida',
 };
 
+/** "Acertou" ou, sem times, "Bia acertou" (PRO-07.4). */
+const outcomeText = (outcome: WordOutcome, by?: string) =>
+  by === undefined ? OUTCOME_LABELS[outcome] : `${by} acertou`;
+
 export const pointsText = (points: number) =>
   `${points} ${Math.abs(points) === 1 ? 'ponto' : 'pontos'}`;
 
@@ -115,28 +119,66 @@ export const roundText = (round: number, rounds: number, target: number | null |
 export const turnOverText = (byHit: boolean | undefined, noWords: boolean) =>
   byHit ? 'Acertou!' : noWords ? 'Acabaram as palavras!' : 'Tempo esgotado!';
 
-/** Pontos dos times; com `position`, é a colocação final (RF-05.9). */
+/** Vencedor na tela: "Time N" ou, sem times, o nome do jogador. */
+const winnerName = (winner: number | string) =>
+  typeof winner === 'number' ? teamName(winner) : winner;
+
+/** PRO-07.3: um toque no nome dá o ponto. O tempo continua correndo. */
+export function WhoGuessed({
+  people,
+  onPick,
+  onBack,
+}: {
+  people: readonly { id: number; name: string; color?: string }[];
+  onPick: (id: number) => void;
+  onBack: () => void;
+}) {
+  return (
+    <>
+      <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
+        Quem acertou?
+      </ThemedText>
+      {people.map(({ id, name, color }) => (
+        <PrimaryButton
+          key={id}
+          label={name}
+          markerColor={color}
+          variant="secondary"
+          onPress={() => onPick(id)}
+        />
+      ))}
+      <PrimaryButton
+        label="Voltar à palavra"
+        icon={ACTION_ICONS.cancelar}
+        variant="secondary"
+        size="medium"
+        onPress={onBack}
+      />
+    </>
+  );
+}
+
+/** Pontos dos times ou, sem times, dos jogadores; com `position`, é a colocação final (RF-05.9). */
 export function ForbiddenScore({
   title,
   rows,
 }: {
   title: string;
-  rows: readonly { team: number; points: number; position?: number }[];
+  rows: readonly { name: string; color?: string; points: number; position?: number }[];
 }) {
   const theme = useTheme();
-  const teamColor = usePlayerPalette();
   return (
     <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
       <ThemedText type="smallBold">{title}</ThemedText>
-      {rows.map(({ team, points, position }) => {
-        const name = `${position === undefined ? '' : `${ordinal(position)} `}${teamName(team)}`;
+      {rows.map(({ name: who, color, points, position }, i) => {
+        const name = `${position === undefined ? '' : `${ordinal(position)} `}${who}`;
         return (
           <View
-            key={team}
+            key={i}
             accessible
             accessibilityLabel={`${name}: ${pointsText(points)}`}
             style={styles.linha}>
-            <PlayerColorMark color={teamColor(team)} />
+            <PlayerColorMark color={color} />
             <ThemedText style={styles.flex}>{name}</ThemedText>
             <ThemedText type="subtitle">{points}</ThemedText>
           </View>
@@ -160,6 +202,7 @@ export function ProibidaTurn({
   acabaEm?: number | null;
 }) {
   const { fase, placar } = tela;
+  const colorAt = usePlayerPalette();
   // No aparelho de quem descreve, junto com o do host. No do host, é a tela da partida que toca.
   useTurnAlert(
     fase.tipo === 'vez' && tela.papel === 'descreve',
@@ -182,10 +225,15 @@ export function ProibidaTurn({
               ? 'Placar ao encerrar'
               : 'Colocação final'
         }
-        rows={placar.map(({ time, pontos, posicao }) => ({
-          team: time,
-          points: pontos,
-          position: posicao,
+        rows={placar.map((linha) => ({
+          ...('time' in linha
+            ? { name: teamName(linha.time), color: colorAt(linha.time) }
+            : {
+                name: linha.jogador,
+                color: linha.cor === undefined ? undefined : colorAt(linha.cor),
+              }),
+          points: linha.pontos,
+          position: linha.posicao,
         }))}
       />
     </View>
@@ -201,17 +249,21 @@ function Fase({ tela, jogar, acabaEm }: Parameters<typeof ProibidaTurn>[0]) {
       return (
         <Notice
           text={`Acabaram as palavras${
-            tela.timeDaVez === null ? '' : ` para o ${teamName(tela.timeDaVez)}`
+            tela.semTimes
+              ? ` para ${tela.quem}`
+              : tela.timeDaVez === null
+                ? ''
+                : ` para o ${teamName(tela.timeDaVez)}`
           }. O host vai pedir palavras novas.`}
         />
       );
     case 'vez':
       return <Vez tela={tela} fase={fase} jogar={jogar} acabaEm={acabaEm} />;
     case 'conferir':
-      return <Conferir fase={fase} timeDaVez={tela.timeDaVez} />;
+      return <Conferir tela={tela} fase={fase} />;
     case 'fim':
       return (
-        <Notice tone="success" text={resultText(fase.vencedores.map(teamName), fase.empate)} />
+        <Notice tone="success" text={resultText(fase.vencedores.map(winnerName), fase.empate)} />
       );
   }
 }
@@ -244,7 +296,9 @@ function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibi
       <ThemedText themeColor="textSecondary" style={styles.center}>
         {tela.mimica
           ? 'Faça a mímica sem falar. A palavra só aparece enquanto você segura, e o tempo começa ao tocar em Começar.'
-          : 'Seu time não pode ver esta tela. O tempo começa quando a palavra aparecer.'}
+          : tela.semTimes
+            ? 'Ninguém mais pode ver esta tela. O tempo começa quando a palavra aparecer.'
+            : 'Seu time não pode ver esta tela. O tempo começa quando a palavra aparecer.'}
       </ThemedText>
       <PrimaryButton
         label="Começar"
@@ -269,12 +323,20 @@ function Vez({
 }) {
   const { papel } = tela;
   const { correndo, palavra, indice, restanteMs } = fase;
-  const marcar = (resultado: WordOutcome) => jogar({ tipo: 'palavra', indice, resultado });
+  const colorAt = usePlayerPalette();
+  const marcar = (resultado: WordOutcome, quem?: number) =>
+    jogar({ tipo: 'palavra', indice, resultado, ...(quem !== undefined && { quem }) });
   const marcaProibida =
-    correndo && !tela.mimica && papel === (tela.outrosVeem ? 'fiscal' : 'descreve');
+    correndo &&
+    !tela.mimica &&
+    !tela.semTimes &&
+    papel === (tela.outrosVeem ? 'fiscal' : 'descreve');
   /** PRO-06.2: palavra que a pessoa está confirmando; se ela muda, a pergunta some. */
   const [confirmando, setConfirmando] = useState<number | null>(null);
   if (confirmando !== null && (!marcaProibida || confirmando !== indice)) setConfirmando(null);
+  /** PRO-07.3: palavra acertada, à espera de quem acertou. Some se a palavra muda ou a vez para. */
+  const [escolhendo, setEscolhendo] = useState<number | null>(null);
+  if (escolhendo !== null && (!correndo || escolhendo !== indice)) setEscolhendo(null);
   return (
     <>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
@@ -295,13 +357,26 @@ function Vez({
       ) : (
         <TimerReadout text={formatRemaining(restanteMs)} label="Tempo restante" />
       )}
-      {palavra && (papel === 'fiscal' || tela.mimica) ? (
+      {escolhendo !== null && tela.semTimes ? (
+        <WhoGuessed
+          people={tela.semTimes.adivinhas.map(({ id, nome, cor }) => ({
+            id,
+            name: nome,
+            color: cor === undefined ? undefined : colorAt(cor),
+          }))}
+          onPick={(id) => {
+            setEscolhendo(null);
+            marcar('hit', id);
+          }}
+          onBack={() => setEscolhendo(null)}
+        />
+      ) : palavra && (papel === 'fiscal' || tela.mimica) ? (
         <HeldWordCard word={palavra} />
       ) : palavra ? (
         <ForbiddenWordCard word={palavra} />
       ) : correndo ? (
         <ThemedText type="subtitle" style={styles.center}>
-          {tela.time === null || papel === 'fiscal'
+          {(tela.time === null && !tela.semTimes) || papel === 'fiscal'
             ? 'O grupo está jogando'
             : tela.mimica
               ? 'Adivinhe a mímica!'
@@ -309,6 +384,9 @@ function Vez({
         </ThemedText>
       ) : (
         <Notice text="Vez pausada. A palavra volta quando a vez continuar." />
+      )}
+      {correndo && papel === 'adivinha' && tela.semTimes?.doGrupo && (
+        <Notice text="Se a palavra é sua, não responda." />
       )}
       {marcaProibida && papel === 'fiscal' && (
         <PrimaryButton
@@ -331,12 +409,13 @@ function Vez({
         onCancel={() => setConfirmando(null)}
       />
       {papel === 'descreve' &&
+        escolhendo === null &&
         (correndo ? (
           <>
             <PrimaryButton
               label="Acertou"
               icon={ACTION_ICONS.confirmar}
-              onPress={() => marcar('hit')}
+              onPress={() => (tela.semTimes ? setEscolhendo(indice) : marcar('hit'))}
             />
             <View style={styles.row}>
               <PrimaryButton
@@ -388,11 +467,11 @@ function Contagem({ restanteMs, acabaEm }: { restanteMs: number; acabaEm?: numbe
 
 /** PRO-06.4: a conferência é do host; os aparelhos acompanham. */
 function Conferir({
+  tela: { timeDaVez, semTimes, quem },
   fase,
-  timeDaVez,
 }: {
+  tela: TelaProibida;
   fase: Extract<FaseProibida, { tipo: 'conferir' }>;
-  timeDaVez: number | null;
 }) {
   const theme = useTheme();
   return (
@@ -402,7 +481,7 @@ function Conferir({
       </ThemedText>
       <Notice
         tone="success"
-        text={`${timeDaVez === null ? '' : `${teamName(timeDaVez)}: `}${pointsText(
+        text={`${semTimes ? `${quem}: ` : timeDaVez === null ? '' : `${teamName(timeDaVez)}: `}${pointsText(
           fase.pontos,
         )} nesta vez`}
       />
@@ -410,11 +489,11 @@ function Conferir({
         Confiram as palavras. O host corrige o que for preciso e passa a vez.
       </ThemedText>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        {fase.palavras.map(({ texto, resultado }, i) => (
+        {fase.palavras.map(({ texto, resultado, quem: acertou }, i) => (
           <View
             key={i}
             accessible
-            accessibilityLabel={`${texto}: ${OUTCOME_LABELS[resultado]}`}
+            accessibilityLabel={`${texto}: ${outcomeText(resultado, acertou)}`}
             style={styles.linha}>
             <ThemedText style={styles.flex}>{texto}</ThemedText>
             <ThemedText
@@ -422,7 +501,7 @@ function Conferir({
               themeColor={
                 resultado === 'hit' ? undefined : resultado === 'foul' ? 'danger' : 'textSecondary'
               }>
-              {OUTCOME_LABELS[resultado]}
+              {outcomeText(resultado, acertou)}
             </ThemedText>
           </View>
         ))}

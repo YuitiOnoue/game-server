@@ -66,7 +66,7 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
   'palavra-proibida': {
     name: 'Palavra proibida',
     summary:
-      'Quem está na vez vê a palavra no próprio celular e a descreve para o seu time, sem falar nenhuma das proibidas. Os outros times conferem. Cada acerto vale 1 ponto, e ganha o time com mais pontos.',
+      'Quem está na vez vê a palavra no próprio celular e a descreve sem falar nenhuma das proibidas. Com times, só o time dele adivinha, e cada acerto vale 1 ponto. Sem times, todos adivinham, e ganham 1 ponto quem acertou e quem descreveu.',
     oneDevice:
       'Quem está na vez descreve a palavra para o próprio time, sem falar nenhuma das proibidas. Cada acerto vale 1 ponto, até o tempo acabar.',
   },
