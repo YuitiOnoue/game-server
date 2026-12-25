@@ -70,7 +70,7 @@ export default function CampainhaOnlineScreen() {
     () =>
       activeMatchesQuery(db, sessionId)
         .all()
-        .some((row) => inRoom(row.state.proibida)),
+        .find((row) => inRoom(row.state.proibida))?.gameName,
     [matches],
     sessionId,
   );
@@ -99,7 +99,7 @@ export default function CampainhaOnlineScreen() {
         : top5
           ? 'Meu top 5'
           : proibida
-            ? 'Palavra proibida'
+            ? proibida
             : stop
               ? 'Stop'
               : funcoes

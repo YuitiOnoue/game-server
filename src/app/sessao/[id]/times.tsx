@@ -32,7 +32,9 @@ export default function DrawResultScreen() {
           ? 'Voltar para o Timer'
           : voltar === 'proibida' // Palavra proibida (PRO-01.1).
             ? 'Voltar para Palavra proibida'
-            : null;
+            : voltar === 'mimica' // Mímica (MIM-01.1).
+              ? 'Voltar para Mímica'
+              : null;
   const sessionId = Number(id);
   const lastDraw = useLastDraw(db, sessionId);
   const playerColors = usePlayerColors(sessionId);

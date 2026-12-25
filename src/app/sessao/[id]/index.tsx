@@ -249,7 +249,9 @@ export default function SessionMenuScreen() {
                   onPress={() =>
                     router.push({
                       pathname: match.state.proibida
-                        ? '/sessao/[id]/palavra-proibida'
+                        ? match.state.proibida.config.mime
+                          ? '/sessao/[id]/mimica'
+                          : '/sessao/[id]/palavra-proibida'
                         : match.state.top5
                           ? '/sessao/[id]/meu-top-5'
                           : '/sessao/[id]/partida',

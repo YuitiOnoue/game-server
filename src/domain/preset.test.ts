@@ -268,6 +268,7 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     expect(enabled(3)).toEqual(['Partida livre', 'Impostor', 'Fodinha', 'Quem sou eu?']);
     expect(enabled(4)).toContain('Local secreto');
     expect(presetLabel('quem sou eu?')).toBe('quem sou eu? (preset)');
+    expect(presetLabel('Mímica')).toBe('Mímica');
   });
 });
 describe('Partida offline e online (RF-10.14)', () => {
@@ -295,13 +296,17 @@ describe('Partida offline e online (RF-10.14)', () => {
       'Funções secretas',
       'Adivinhe a frase',
       'Meu top 5',
+      'Mímica',
     ]);
   });
   it('marca na offline os jogos que também estão na online', () => {
     const online = labels('online');
     const offline = gameOptions('offline', presets, new Set(), 4, false);
     const marked = offline.filter((o) => o.online).map((o) => o.label);
-    expect(marked).toEqual(offline.map((o) => o.label).filter((label) => online.includes(label)));
+    // Na offline, "Mímica" é o preset de placar; o jogo só existe na online (MIM-01.1).
+    expect(marked).toEqual(
+      offline.map((o) => o.label).filter((l) => online.includes(l) && l !== 'Mímica'),
+    );
     expect(marked).toEqual(expect.arrayContaining(['Local secreto', 'Impostor']));
     expect(gameOptions('online', presets, new Set(), 4, false).some((o) => o.online)).toBe(false);
   });

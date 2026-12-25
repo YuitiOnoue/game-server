@@ -274,6 +274,13 @@
       "when": 1798154211011,
       "tag": "0038_skinny_metal_master",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "6",
+      "when": 1798157142735,
+      "tag": "0039_mimica_words",
+      "breakpoints": true
     }
   ]
 }

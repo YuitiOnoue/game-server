@@ -168,6 +168,7 @@ const forbiddenGame = shape({
     turnSeconds: oneOf(...FORBIDDEN_TURN_OPTIONS),
     rounds: int,
     penalty: bool,
+    mime: optional(shape({ oneWord: bool, target: nullable(int) })),
   }),
   turn: nullable(
     shape({
@@ -175,6 +176,7 @@ const forbiddenGame = shape({
       results: array(shape({ text: str, outcome: oneOf(...WORD_OUTCOMES) })),
       leftMs: num,
       over: bool,
+      endedByHit: optional(bool),
     }),
   ),
   bank: optional(array(shape({ text: str, forbidden: strings, team: int, used: bool }))),

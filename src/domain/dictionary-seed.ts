@@ -1,5 +1,5 @@
 /**
- * Lista inicial do dicionário (RF-08.4). As migrações 0015, 0027 e 0034 deixam o
+ * Lista inicial do dicionário (RF-08.4). As migrações 0015, 0027, 0034 e 0039 deixam o
  * banco com estas mesmas palavras; "Restaurar lista inicial" devolve as que faltam.
  * Formato de cada linha: `palavra ; dica ; proibida1, proibida2` (RF-08.2).
  */
@@ -156,6 +156,62 @@ Malhar ; Academia ; peso, músculo, exercício
 Ler jornal ; Notícia ; papel, revista, letra
 Trocar pneu ; Estrada ; carro, furado, macaco
 Fazer bolo ; Forno ; massa, farinha, aniversário
+Abrir guarda-chuva ; Chuva ; molhar, sombrinha, vento
+Andar a cavalo ; Rédea ; galopar, montar, sela
+Andar de patins ; Rodinhas ; deslizar, cair, pista
+Andar de skate ; Rampa ; manobra, prancha, roda
+Andar na corda bamba ; Equilíbrio ; circo, altura, cair
+Aplaudir ; Plateia ; palma, bater, show
+Arrumar a cama ; Lençol ; dormir, quarto, cobertor
+Assistir a um filme de terror ; Susto ; medo, cinema, grito
+Assoprar velas ; Aniversário ; bolo, apagar, parabéns
+Atender o telefone ; Alô ; celular, ligar, falar
+Boxear ; Luva ; soco, luta, ringue
+Bocejar ; Sono ; boca, cansado, abrir
+Brincar de cabo de guerra ; Times ; corda, puxar, força
+Brincar de estátua ; Parado ; congelar, música, mexer
+Caçar uma mosca ; Zumbido ; inseto, matar, voar
+Calçar meias ; Pé ; sapato, vestir, frio
+Carregar uma caixa pesada ; Mudança ; peso, força, costas
+Chorar ; Tristeza ; lágrima, olho, lenço
+Colocar lente de contato ; Olho ; óculos, enxergar, dedo
+Comer macarrão ; Garfo ; massa, molho, enrolar
+Comer pimenta ; Ardido ; boca, água, picante
+Cortar cebola ; Lágrima ; chorar, faca, cozinha
+Cortar o cabelo ; Tesoura ; salão, barbeiro, pente
+Costurar ; Linha ; agulha, roupa, botão
+Desarmar uma bomba ; Fio ; explodir, tempo, cortar
+Dar banho no cachorro ; Shampoo ; água, molhado, animal
+Descascar banana ; Fruta ; casca, macaco, comer
+Empurrar um carro ; Enguiçado ; força, motor, rua
+Encher um balão ; Fôlego ; soprar, festa, estourar
+Escalar uma montanha ; Corda ; subir, pedra, altura
+Esquiar ; Neve ; gelo, frio, descer
+Fazer a barba ; Espelho ; rosto, lâmina, espuma
+Fazer flexão ; Chão ; braço, exercício, academia
+Fazer ioga ; Calma ; respirar, alongar, posição
+Fazer mágica ; Cartola ; coelho, truque, varinha
+Fazer uma selfie ; Sorriso ; foto, celular, câmera
+Fugir de abelhas ; Enxame ; correr, picada, mel
+Jogar basquete ; Cesta ; bola, quadra, arremesso
+Jogar tênis ; Raquete ; bola, quadra, rede
+Jogar videogame ; Controle ; console, botão, tela
+Lutar com espada ; Duelo ; pirata, cavaleiro, esgrima
+Maquiar-se ; Batom ; rosto, espelho, sombra
+Martelar um prego ; Parede ; martelo, dedo, madeira
+Mergulhar ; Fundo ; mar, água, nadar
+Pedir carona ; Polegar ; estrada, carro, viagem
+Pegar um ônibus lotado ; Aperto ; transporte, passageiro, ponto
+Pentear o cabelo ; Escova ; pente, cabeça, espelho
+Procurar as chaves ; Bolso ; porta, perder, achar
+Regar as plantas ; Regador ; água, flor, jardim
+Soltar pipa ; Vento ; linha, céu, papagaio
+Subir uma escada ; Degrau ; andar, descer, altura
+Tirar leite da vaca ; Balde ; ordenhar, fazenda, teta
+Tocar bateria ; Baqueta ; música, tambor, barulho
+Tocar piano ; Teclas ; música, dedo, instrumento
+Trocar uma fralda ; Bebê ; cocô, limpar, talco
+Varrer a casa ; Vassoura ; chão, pó, limpar
 
 # Lugares
 Padaria ; Manhã ; pão, café, padeiro

@@ -155,12 +155,14 @@ export default function MatchScreen() {
   if (!row || row.sessionId !== sessionId || !state) {
     return <NotFound message="Partida não encontrada." />;
   }
-  // PRO-01.5: a partida de Palavra proibida continua na tela do jogo.
+  // PRO-01.5, MIM-01.6: a partida de Palavra proibida ou de Mímica continua na tela do jogo.
   if (state.proibida) {
     return (
       <Redirect
         href={{
-          pathname: '/sessao/[id]/palavra-proibida',
+          pathname: state.proibida.config.mime
+            ? '/sessao/[id]/mimica'
+            : '/sessao/[id]/palavra-proibida',
           params: { id: String(sessionId), matchId: String(matchId) },
         }}
       />

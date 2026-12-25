@@ -16,7 +16,7 @@ import type { PlayerColorMap } from '@/hooks/use-player-colors';
 const NENHUMA: readonly string[] = [];
 
 /**
- * PRO-01.7: cada um dos times escreve em segredo palavras e proibidas. Com a sala online, quem tem
+ * PRO-01.7: cada um dos times escreve em segredo palavras e proibidas (na Mímica, só palavras). Com a sala online, quem tem
  * aparelho escreve nele, todos ao mesmo tempo, e este celular só passa por quem não tem (PRO-06.7).
  * Só entrega as palavras quando o último guarda.
  */
@@ -27,6 +27,7 @@ export function ProibidaPalavras({
   perPlayer,
   previous = NENHUMA,
   usarSala,
+  mime = false,
   onDone,
   onCancel,
 }: {
@@ -37,6 +38,8 @@ export function ProibidaPalavras({
   /** Palavras de rodadas anteriores, que não podem voltar (PRO-01.8). */
   previous?: readonly string[];
   usarSala: boolean;
+  /** Mímica (MIM-01.3): palavras sem proibidas. */
+  mime?: boolean;
   onDone: (words: AuthoredWord[]) => void;
   onCancel: () => void;
 }) {
@@ -68,6 +71,7 @@ export function ProibidaPalavras({
           tela: 'palavra-proibida-escrever',
           nome: writer.name,
           quantas: perPlayer,
+          ...(mime && { mimica: true as const }),
           enviadas: wrote(jogador),
           tentativa: recusas[jogador] ?? 0,
           erro: recusas[jogador] ? GROUP_WORD_ERRORS.repeated : null,
@@ -83,10 +87,10 @@ export function ProibidaPalavras({
       const before = [...previous, ...all.map((word) => word.text)];
       const texts = written.map((word) => word.text);
       if (
-        written.every((word) => word.forbidden.length > 0) &&
+        (mime || written.every((word) => word.forbidden.length > 0)) &&
         prepareGroupWords(before, texts, perPlayer)
       ) {
-        store(jogador, written);
+        store(jogador, mime ? written.map(({ text }) => ({ text, forbidden: [] })) : written);
       } else {
         setRecusas((atual) => ({ ...atual, [jogador]: (atual[jogador] ?? 0) + 1 }));
       }
@@ -121,7 +125,7 @@ export function ProibidaPalavras({
   return (
     <GroupWordEntry
       key={writer.id}
-      withForbidden
+      withForbidden={!mime}
       own={writer.id === hostId}
       fallback={vinculados.includes(writer.id)}
       name={writer.name}

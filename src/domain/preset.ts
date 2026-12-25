@@ -25,7 +25,7 @@ import {
 } from './impostor';
 import type { MatchConfig } from './match';
 import { MIN_TOP5_PLAYERS } from './meu-top-5';
-import { MIN_FORBIDDEN_PLAYERS } from './palavra-proibida';
+import { MIME_GAME_NAME, MIN_FORBIDDEN_PLAYERS } from './palavra-proibida';
 import { missingPlayers } from './player-count';
 import { MIN_QSE_PLAYERS } from './quem-sou-eu';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
@@ -87,6 +87,7 @@ export const STOP = -5;
 export const FORBIDDEN_WORD = -6;
 export const SECRET_ROLES = -7;
 export const MY_TOP_5 = -8;
+export const MIME_GAME = -9;
 const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
 export const BUILT_IN_GAMES = [
   { value: IMPOSTOR, label: 'Impostor' },
@@ -120,11 +121,13 @@ const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([
 const ONLINE_ONLY_GAMES = [
   { value: PHRASE_GAME, label: ADIVINHE_A_FRASE, min: MIN_PHRASE_PLAYERS },
   { value: MY_TOP_5, label: 'Meu top 5', min: MIN_TOP5_PLAYERS },
+  { value: MIME_GAME, label: MIME_GAME_NAME, min: MIN_FORBIDDEN_PLAYERS },
 ] as const;
 
 export function presetLabel(name: string): string {
   return [FREE_GAME, ...BUILT_IN_GAMES, ...ONLINE_ONLY_GAMES].some(
-    (game) => gameKey(game.label) === gameKey(name),
+    // O preset de exemplo se chama Mímica e só existe na offline, onde o jogo não aparece.
+    (game) => game.value !== MIME_GAME && gameKey(game.label) === gameKey(name),
   )
     ? name + ' (preset)'
     : name;

@@ -3,9 +3,11 @@ import {
   beginForbiddenTurn,
   confirmForbiddenTurn,
   DEFAULT_FORBIDDEN_CONFIG,
+  DEFAULT_MIME_CONFIG,
   endForbiddenTurn,
   forbiddenMatchConfig,
   markForbiddenWord,
+  type ForbiddenConfig,
 } from '../palavra-proibida';
 import { aoReceberTela, momentoDaTela, podeJogarSemHost } from './jogada';
 import { lerTelaConvidado, type TelaConvidado } from './lobby';
@@ -25,8 +27,8 @@ const [ANA, BIA, CAIO, DUDA, EVA] = [1, 2, 3, 4, 5];
 const nomes = { [ANA]: 'Ana', [BIA]: 'Bia', [CAIO]: 'Caio', [DUDA]: 'Duda', [EVA]: 'Eva' };
 const palavra = (text: string) => ({ text, forbidden: ['praia', 'areia'] });
 
-function nova(rounds = 1): MatchState {
-  const config = { ...DEFAULT_FORBIDDEN_CONFIG, rounds };
+function nova(rounds = 1, base: ForbiddenConfig = DEFAULT_FORBIDDEN_CONFIG): MatchState {
+  const config = { ...base, rounds };
   const criada = createMatch({
     config: forbiddenMatchConfig(config),
     players: [ANA, BIA, CAIO, DUDA],
@@ -204,5 +206,51 @@ describe('palavras escritas no aparelho (PRO-06.7)', () => {
     expect(momentoDaTela({ ...escrever, tentativa: 1 })).not.toBe(momentoDaTela(escrever));
     expect(momentoDaTela({ ...escrever, enviadas: true })).toBeNull();
     expect(lerTelaConvidado({ ...escrever, quantas: 0 })).toBeNull();
+  });
+});
+
+describe('Mímica online (MIM-02)', () => {
+  const nadar = { text: 'Nadar', forbidden: [] };
+  const config = { ...DEFAULT_MIME_CONFIG, mime: { oneWord: true, target: 5 } };
+  const state = beginForbiddenTurn(nova(1, config), nadar);
+
+  it('manda a palavra a quem faz a mímica e aos outros times, nunca aos colegas', () => {
+    for (const id of [ANA, CAIO]) {
+      const enviada = tela(state, id);
+      expect(enviada).toMatchObject({ mimica: { alvo: 5 }, fase: { palavra: nadar } });
+      expect(recebida(enviada)).toEqual(enviada);
+    }
+    expect(JSON.stringify(tela(state, BIA))).not.toContain('Nadar');
+  });
+
+  it('ninguém marca palavra proibida, e só quem faz a mímica acerta ou pula (MIM-02.4)', () => {
+    const marca = (jogador: number, resultado: 'hit' | 'skipped' | 'foul') =>
+      podeJogarProibida(state, jogador, {
+        vez: state.turns.turnNumber,
+        jogada: { tipo: 'palavra', indice: 0, resultado },
+      });
+    expect(marca(ANA, 'hit')).toBe(true);
+    expect(marca(ANA, 'skipped')).toBe(true);
+    for (const id of [ANA, BIA, CAIO]) expect(marca(id, 'foul')).toBe(false);
+    for (const id of [BIA, CAIO]) expect(marca(id, 'hit')).toBe(false);
+  });
+
+  it('a conferência diz que a vez parou no acerto (MIM-01.4)', () => {
+    const conferindo = tela(markForbiddenWord(state, 'hit', null, 3000), BIA, null);
+    expect(conferindo?.fase).toMatchObject({ tipo: 'conferir', pontos: 1, acertou: true });
+    expect(recebida(conferindo)).toEqual(conferindo);
+  });
+
+  it('a tela de escrever diz que as palavras não têm proibidas (MIM-01.3)', () => {
+    const escrever: TelaConvidado = {
+      tela: 'palavra-proibida-escrever',
+      nome: 'Ana',
+      quantas: 3,
+      mimica: true,
+      enviadas: false,
+      tentativa: 0,
+      erro: null,
+    };
+    expect(recebida(escrever)).toEqual(escrever);
   });
 });
