@@ -56,14 +56,19 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await openMenuTab(page, 'Ferramentas');
     const tool = 'Também funciona online, com a sala aberta';
     await expect(visibleText(page, tool)).toBeVisible();
-    for (const name of ['Campainha', 'Palavras']) {
+    for (const name of ['Dados e moeda', 'Roleta', 'Campainha', 'Palavras']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
         tool,
       );
     }
-    await expect(page.getByRole('button', { name: 'Roleta' })).toHaveAccessibleDescription('');
+    await expect(page.getByRole('button', { name: 'Timer' })).toHaveAccessibleDescription('');
 
     await openMenuTab(page, 'Jogar');
+    for (const name of ['Sortear times', 'Sortear personagens']) {
+      await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
+        tool,
+      );
+    }
     await page.getByRole('button', { name: OFFLINE }).click();
     const game = 'Também tem na Partida online';
     await expect(visibleText(page, game)).toBeVisible();

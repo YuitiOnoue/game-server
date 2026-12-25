@@ -8,6 +8,7 @@
 import type { GuidedGame } from '../game-guides';
 import { idPublicoValido } from './protocolo';
 import { lerTelaCampainha, type TelaCampainha } from './campainha';
+import { lerTelaFerramenta, type TelaFerramenta } from './ferramentas';
 import { readSharedScore, type SharedScoreView } from './shared-score';
 import { lerAndamento, type Andamento } from './espera';
 import { lerJogoEscolhido } from './jogo-da-tela';
@@ -83,7 +84,8 @@ export type TelaConvidado =
   | TelaProibidaEscrever
   | TelaStop
   | TelaQse
-  | TelaFuncoes;
+  | TelaFuncoes
+  | TelaFerramenta;
 
 /**
  * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
@@ -327,6 +329,9 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (d.tela === 'stop') return lerTelaStop(d);
   if (d.tela === 'funcoes-secretas') return lerTelaFuncoes(d);
   if (typeof d.tela === 'string' && d.tela.startsWith('palavras')) return lerTelaPalavras(d);
+  if (d.tela === 'dados' || d.tela === 'roleta' || d.tela === 'times' || d.tela === 'personagens') {
+    return lerTelaFerramenta(d);
+  }
   if (d.tela === 'nome' || d.tela === 'escolher') {
     const jogadores = lerJogadores(d.jogadores);
     if (!jogadores || (d.erro !== undefined && typeof d.erro !== 'string')) return null;

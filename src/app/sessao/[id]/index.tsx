@@ -310,9 +310,12 @@ export default function SessionMenuScreen() {
                 icon={ACTION_ICONS.salaOnline}
                 onPress={() => newMatch('online')}
               />
+              <OnlineLegend id={onlineLegendId} text={ONLINE_TOOL} />
               {/* RF-02.6, RF-10.13: com poucos jogadores, aparece desabilitado, com o motivo. */}
               <GameButton
                 label="Sortear times"
+                online
+                {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
                 icon="shuffle-variant"
                 minPlayers={MIN_TEAMS}
                 playerCount={players.length}
@@ -321,6 +324,8 @@ export default function SessionMenuScreen() {
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
               <PrimaryButton
                 label="Sortear personagens"
+                online
+                {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
                 icon="drama-masks"
                 onPress={() => goTo('/sessao/[id]/personagens')}
               />
@@ -334,11 +339,15 @@ export default function SessionMenuScreen() {
             <OnlineLegend id={onlineLegendId} text={ONLINE_TOOL} />
             <PrimaryButton
               label="Dados e moeda"
+              online
+              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
               icon={UTILITY_ICONS.dados}
               onPress={() => goTo('/sessao/[id]/dados')}
             />
             <PrimaryButton
               label="Roleta"
+              online
+              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
               icon={UTILITY_ICONS.roleta}
               onPress={() => goTo('/sessao/[id]/roleta')}
             />

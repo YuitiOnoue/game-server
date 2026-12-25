@@ -19,7 +19,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - cada giro entra no **histórico da roleta** (RF-06.11) como "Roleta (lista): opção".
   - Na roleta de jogadores, a cor acompanha a pessoa na fatia e no resultado, inclusive sem reposição (RF-01.15). O dado de jogadores também mostra essa cor ao lado de cada nome sorteado.
 - RF-06.4 Sorteio **com ou sem reposição**, na caixa "Sem reposição" da roleta (e nos presets, quando existirem, RF-10). Sem reposição, a opção sorteada sai da roleta até tocar em "Reiniciar roleta"; a tela mostra quantas opções restam.
-- RF-06.5 A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de dados** da sessão (RF-06.11).
+- RF-06.5 A tela de resultado exibe **apenas a jogada atual**, menos com a sala online aberta (RF-06.15). As jogadas anteriores ficam no **histórico de dados** da sessão (RF-06.11).
 - RF-06.6 Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 - RF-06.7 **Cara ou coroa.**
 - RF-06.8 **Dados personalizados ficam salvos apenas na sessão** em que foram criados.
@@ -57,8 +57,18 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - RF-06.14 **Sortear letra de A a Z:**
   - dado **"Letra"** na tela de dados: as **26 letras**, sem Ç, fora da soma; com quantidade maior que 1, a mesma letra pode sair de novo;
   - fonte **"Letras"** na roleta (RF-06.3), para sortear **sem repetir** com a caixa "Sem reposição" (RF-06.4), como no Stop/Adedonha. O giro entra no histórico como "Roleta (Letras): X".
+- RF-06.15 **Dados no modo online:** com a [sala online](modo-online.md) aberta, os convidados acompanham os dados enquanto o host está nessas telas.
+  - **Escolha:** na tela de dados, eles veem o que o host já escolheu (ex.: "2×d6 + 1×Moeda").
+  - **Resultado:** todos veem quem rolou, os valores, a soma e, embaixo, as **jogadas anteriores** desde que a tela abriu (até 8), para comparar quem tirou o quê.
+  - **Rolar no próprio celular:** com a tela de resultado aberta, cada convidado rola os mesmos dados quantas vezes quiser. Para ninguém precisar rolar antes, o host abre essa tela por **"Cada um rola o seu"**, que aparece com um convidado conectado.
+  - O sorteio é sempre do host, e toda jogada entra no histórico de dados, sem o nome de quem rolou.
+  - **Quem não tem aparelho** rola no celular do host, que escolhe o nome em "Quem rola neste celular" (RF-14.5).
+  - Uma jogada com dados personalizados demais para uma mensagem da sala mostra só a soma nos convidados.
+- RF-06.16 **Roleta no modo online:** com a sala aberta, o disco aparece nos aparelhos dos convidados enquanto o host está na roleta, gira junto e para na mesma opção. Só o host gira. Quem entra depois do giro vê o disco já parado e o resultado.
 
 ## Regras confirmadas
+
+- 2026-12-25 (Yuiti, #394 e #396): Dados e moeda e Roleta ganham versão online (RF-06.15, RF-06.16).
 
 - 2026-12-05: os dados padrão incluem d8 e d12, e o dado "Jogadores" é a primeira opção da tela de dados, antes da moeda (RF-06.2, RF-06.9).
 - 2026-12-05 (Yuiti): a roleta é um item próprio no menu, com os jogadores ou listas salvas na sessão, caixa "Sem reposição", resultado no histórico e animação curta (RF-06.3, RF-06.4).
@@ -71,3 +81,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 Decisões da implementação da roleta (2026-12-05), a validar:
 - Trocar de lista, ligar ou desligar "Sem reposição" e editar a lista em uso devolvem todas as opções à roleta.
 - Excluir a lista em uso faz a roleta voltar para os jogadores.
+
+## Itens em aberto
+
+1. Confirmar com o Yuiti as escolhas do modo online (RF-06.15, RF-06.16): só o host gira a roleta; o histórico não guarda quem rolou; e não há rolagem secreta.
