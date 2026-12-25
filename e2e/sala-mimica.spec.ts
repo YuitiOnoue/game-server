@@ -71,6 +71,8 @@ test('MIM-02: quem faz a mímica e os outros times seguram para ver, e o colega 
   await page.clock.install();
   const { bia, caio, duda } = await openRoom(page, newContext, baseURL);
   await chooseMime(page);
+  // RF-14.17: o convidado vê o jogo escolhido e, depois, o resumo recolhido.
+  await expect(bia.getByRole('heading', { name: 'Mímica', exact: true })).toBeVisible();
   await expect(option(page, 'Ações para mímica')).toBeChecked();
   await expect(option(page, 'Várias')).toBeChecked();
   await expect(option(page, 'Por rodadas')).toBeChecked();
@@ -81,6 +83,9 @@ test('MIM-02: quem faz a mímica e os outros times seguram para ver, e o colega 
 
   // Ana, a host, faz a mímica no dela: a palavra também fica coberta.
   await expect(bia.getByText('Placar · Rodada 1 de 1')).toBeVisible();
+  await button(bia, 'Mímica. Como se joga').click();
+  await expect(bia.getByText(/faz a mímica para o seu time/)).toBeVisible();
+  await button(bia, 'Mímica. Como se joga').click();
   await swipe(page);
   const first = await peek(page);
   expect(await peek(caio)).toBe(first);

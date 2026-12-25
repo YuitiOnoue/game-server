@@ -12,7 +12,7 @@ import { Notice } from '@/components/notice';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
-import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
+import { QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import {
   PERSONAGEM_OCULTO,
   QseHoldRow,
@@ -47,6 +47,7 @@ import {
 } from '@/db/qse-repository';
 import { qseGames } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
+import { gameSummary } from '@/domain/game-guides';
 import { ordinal } from '@/domain/placement';
 import {
   currentQsePlayer,
@@ -160,7 +161,7 @@ function Configurar({ sessionId, last }: { sessionId: number; last: LastOptions 
   const setup = useQseSetup(sessionId, last);
   return (
     <SetupScreen footer={useRoomAction(sessionId, !last.oneDevice)}>
-      <ThemedText>{QSE_RULES}</ThemedText>
+      <ThemedText>{gameSummary('quem-sou-eu', !!last.oneDevice)}</ThemedText>
       <QseSetupFields setup={setup} />
       <SetupFooter>
         <QseStartButton setup={setup} />

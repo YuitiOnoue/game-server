@@ -30,9 +30,6 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 
 /** Explicação curta do jogo. */
-export const QSE_RULES =
-  'Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda. Fica na frente quem acerta em uma rodada anterior e, na mesma rodada, quem usou menos tempo.';
-
 /**
  * QSE-01: de onde vêm os personagens, o timer da vez e quando o jogo termina. Usado na
  * Partida offline, na online e no "Jogar de novo" do jogo, que mantém o `lastSource`,

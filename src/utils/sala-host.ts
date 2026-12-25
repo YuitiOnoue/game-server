@@ -26,6 +26,7 @@ import {
   type RespostaHost,
   type TelaConvidado,
 } from '@/domain/online/lobby';
+import type { GuidedGame } from '@/domain/game-guides';
 import type { Andamento } from '@/domain/online/espera';
 import { comCores, ehTelaImpostor } from '@/domain/online/impostor';
 import { dividir } from '@/domain/online/passar-host';
@@ -176,6 +177,8 @@ export class SalaHost {
   private jogos = new Map<string, JogoOnline>();
   /** Jogo em andamento para quem espera (RF-14.14). */
   private andamentoDe: ((jogador: number) => Andamento | null) | null = null;
+  /** Jogo escolhido na Partida online, ainda sem começar (RF-14.17). */
+  private escolhido: GuidedGame | null = null;
 
   subscribe = (ouvinte: () => void) => {
     this.ouvintes.add(ouvinte);
@@ -405,6 +408,14 @@ export class SalaHost {
   definirAndamento(sessionId: number, andamentoDe: (jogador: number) => Andamento | null): void {
     if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
     this.andamentoDe = andamentoDe;
+    this.mandarTelas(this.estado.lobby);
+  }
+
+  /** RF-14.17: mostra a quem espera o jogo escolhido na Partida online. `null` volta à espera comum. */
+  definirEscolhido(sessionId: number, jogo: GuidedGame | null): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    if (jogo === this.escolhido) return;
+    this.escolhido = jogo;
     this.mandarTelas(this.estado.lobby);
   }
 
@@ -654,7 +665,9 @@ export class SalaHost {
   private comAndamento(tela: TelaConvidado, jogador: number | undefined): TelaConvidado {
     if (tela.tela !== 'espera' && tela.tela !== 'impostor-placar') return tela;
     const andamento = jogador === undefined ? null : this.andamentoDe?.(jogador);
-    return andamento ? { ...tela, andamento } : tela;
+    // Uma partida em andamento vale mais que a escolha da próxima.
+    if (andamento) return { ...tela, andamento };
+    return this.escolhido ? { ...tela, jogo: this.escolhido } : tela;
   }
 
   private telaPassarHost(aparelho: string): TelaConvidado | null {
@@ -705,6 +718,7 @@ export class SalaHost {
     this.prazoPassagem = null;
     this.jogos.clear();
     this.andamentoDe = null;
+    this.escolhido = null;
     this.db = null;
     ws?.close();
     this.definir(estado);

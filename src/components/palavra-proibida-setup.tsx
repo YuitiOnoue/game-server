@@ -28,6 +28,7 @@ import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { availableCategory } from '@/domain/dictionary';
+import { gameSummary } from '@/domain/game-guides';
 import {
   canPlayForbidden,
   DEFAULT_FORBIDDEN_CONFIG,
@@ -144,11 +145,7 @@ export function ForbiddenSetup({
           />
         </SetupCover>
       )}
-      <ThemedText>
-        {mime
-          ? 'Quem está na vez vê a palavra no próprio celular e faz a mímica para o seu time, sem falar. Cada acerto vale 1 ponto.'
-          : 'Quem está na vez descreve a palavra para o próprio time, sem falar nenhuma das proibidas. Cada acerto vale 1 ponto, até o tempo acabar.'}
-      </ThemedText>
+      <ThemedText>{gameSummary(mime ? 'mimica' : 'palavra-proibida', oneDevice)}</ThemedText>
 
       {lastDraw && <TeamList teams={lastDraw.teams} playerColors={playerColors} />}
       {!teamsOk && <Notice text={errors.teams} />}

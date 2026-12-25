@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -12,7 +12,7 @@ import { ImpostorSetup } from '@/components/impostor/setup';
 import { Top5Setup } from '@/components/meu-top-5-setup';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
-import { QSE_RULES, QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
+import { QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
 import { useRoomAction } from '@/components/room-action';
 import { RoomStatus } from '@/components/room-status';
 import { RulesCard } from '@/components/rules-card';
@@ -57,6 +57,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
 import { ADIVINHE_A_FRASE, MIN_PHRASE_PLAYERS } from '@/domain/adivinhe-a-frase';
+import { gameSummary, guidedGameOf } from '@/domain/game-guides';
 import { MIME_GAME_NAME } from '@/domain/palavra-proibida';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
 import {
@@ -498,6 +499,15 @@ export default function NewMatchScreen() {
     startedElsewhere ||
     (isPhraseGame && continuePhrase);
 
+  // RF-14.17: os convidados veem o jogo escolhido enquanto esta tela estiver aberta, mesmo com a da
+  // sala por cima. Do preset do Impostor vai só o jogo: o nome dele pode dar pistas (RF-14.8).
+  const chosen = !online || continuing ? null : isImpostor ? 'impostor' : guidedGameOf(presetId);
+  const roomCode = phraseRoom?.codigo;
+  useEffect(() => {
+    if (roomCode) salaHost.definirEscolhido(sessionId, chosen);
+  }, [chosen, roomCode, sessionId]);
+  useEffect(() => () => salaHost.definirEscolhido(sessionId, null), [sessionId]);
+
   return (
     <ThemedView style={styles.container}>
       <SetupScreen
@@ -517,14 +527,13 @@ export default function NewMatchScreen() {
               />
               {OWN_INTRO.has(presetId) ? null : isPhraseGame ? (
                 <ThemedText type="small" themeColor="textSecondary">
-                  O grupo escreve e escolhe uma frase para o jogador da vez adivinhar com dicas
-                  faladas.
+                  {gameSummary('adivinhe-a-frase')}
                 </ThemedText>
               ) : isQse ? (
                 <ThemedText type="small" themeColor="textSecondary">
                   {activeQse
                     ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
-                    : `${QSE_RULES} O 1º lugar conta como vitória no ranking.`}
+                    : `${gameSummary('quem-sou-eu', !online)} O 1º lugar conta como vitória no ranking.`}
                 </ThemedText>
               ) : isFodinha ? (
                 <>
@@ -550,9 +559,7 @@ export default function NewMatchScreen() {
                 </ThemedText>
               ) : presetId === IMPOSTOR ? (
                 <ThemedText type="small" themeColor="textSecondary">
-                  Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em
-                  voz alta, o grupo discute e vota em quem acha que é o impostor. O Impostor tem
-                  pontos próprios e não entra no ranking.
+                  {`${gameSummary('impostor', !online)} O Impostor tem pontos próprios e não entra no ranking.`}
                 </ThemedText>
               ) : (
                 <>
