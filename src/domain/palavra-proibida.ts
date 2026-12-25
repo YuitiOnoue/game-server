@@ -12,6 +12,7 @@ import type { OneDevice } from './online/one-device';
 import type { Random } from './random';
 import { addPoints, currentRoundNumber, teamKey, totals } from './scoring';
 import type { PlayerId, Teams } from './teams';
+import type { TimerAlert } from './timer';
 import { currentTurn } from './turns';
 
 export const FORBIDDEN_GAME_NAME = 'Palavra proibida';
@@ -29,6 +30,9 @@ export const FORBIDDEN_TURN_OPTIONS = [30, 60, 90, 120] as const;
 export type ForbiddenTurnSeconds = (typeof FORBIDDEN_TURN_OPTIONS)[number];
 
 export const MAX_FORBIDDEN_ROUNDS = 20;
+
+/** PRO-01.4: maior perda por palavra proibida. */
+export const MAX_FORBIDDEN_PENALTY = 10;
 
 export const MAX_MIME_TARGET = 50;
 
@@ -50,27 +54,49 @@ export type ForbiddenConfig = {
   turnSeconds: ForbiddenTurnSeconds;
   /** Rodadas da partida: em cada uma, todos os times jogam uma vez. */
   rounds: number;
-  /** PRO-03.4: falar uma palavra proibida tira 1 ponto. */
-  penalty: boolean;
+  /**
+   * PRO-01.4: pontos que o time perde ao falar uma palavra proibida. Partida salva antes desta
+   * opção tem `true` (1 ponto) ou `false`; leia com `penaltyPoints`.
+   */
+  penalty: number | boolean;
+  /** PRO-01.9: na Partida online, só quem descreve vê a palavra. Ausente = os outros times também. */
+  hideFromOthers?: boolean;
+  /** PRO-01.9: alerta do fim do tempo na Partida online. Ausente = sem som e sem vibrar. */
+  alert?: TimerAlert;
 };
 
 export const DEFAULT_FORBIDDEN_CONFIG: ForbiddenConfig = {
   category: null,
   turnSeconds: 60,
   rounds: 3,
-  penalty: true,
+  penalty: 0,
 };
 
 export const DEFAULT_MIME_CONFIG: ForbiddenConfig & { mime: MimeOptions } = {
   category: MIME_CATEGORY,
   turnSeconds: 60,
   rounds: 3,
-  penalty: false,
+  penalty: 0,
   mime: { oneWord: false, target: null },
 };
 
 export const forbiddenGameName = ({ mime }: ForbiddenConfig) =>
   mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME;
+
+export const penaltyPoints = ({ penalty }: ForbiddenConfig) => Number(penalty);
+
+const LOUD: TimerAlert = { vibrate: true, sound: true };
+export const DEFAULT_ONLINE_ALERT: TimerAlert = { vibrate: false, sound: false };
+
+/** PRO-03.5: a escolha do alerta é da Palavra proibida online; os outros sempre tocam e vibram. */
+export function forbiddenAlert({ config, oneDevice }: ForbiddenGame): TimerAlert {
+  return oneDevice || config.mime ? LOUD : (config.alert ?? DEFAULT_ONLINE_ALERT);
+}
+
+/** PRO-06.2: os outros times recebem a palavra? */
+export function othersSeeWord({ config, oneDevice }: ForbiddenGame): boolean {
+  return !!oneDevice || !!config.mime || !config.hideFromOthers;
+}
 
 /** O que aconteceu com uma palavra da vez. */
 export const WORD_OUTCOMES = ['hit', 'skipped', 'foul'] as const;
@@ -113,7 +139,7 @@ export function forbiddenMatchConfig(config: ForbiddenConfig): MatchConfig {
     rules: { reverse: false, skip: false, eliminate: false },
     scoring: {
       by: 'team',
-      allowNegative: config.penalty,
+      allowNegative: penaltyPoints(config) > 0,
       win: {
         winner: 'highest',
         end: target === null ? { type: 'rounds', count: config.rounds } : { type: 'score', target },
@@ -261,11 +287,11 @@ export function correctForbiddenWord(
   return withTurn(state, { ...turn, results });
 }
 
-/** PRO-04.3: pontos da vez, 1 por acerto e, com a opção ligada, −1 por palavra proibida. */
+/** PRO-04.3: pontos da vez, 1 por acerto, menos os que cada palavra proibida tira. */
 export function forbiddenTurnPoints(game: ForbiddenGame): number {
   const results = game.turn?.results ?? [];
   const count = (outcome: WordOutcome) => results.filter((r) => r.outcome === outcome).length;
-  return count('hit') - (game.config.penalty ? count('foul') : 0);
+  return count('hit') - count('foul') * penaltyPoints(game.config);
 }
 
 /**

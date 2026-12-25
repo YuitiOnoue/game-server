@@ -14,6 +14,7 @@ import { lerMensagemProibida, telaProibida } from '@/domain/online/palavra-proib
 import { needsGroupForbidden } from '@/domain/palavra-proibida';
 import { currentTurn } from '@/domain/turns';
 import { useAppBackground } from '@/hooks/use-app-lifecycle';
+import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
@@ -89,6 +90,7 @@ export function useProibidaOnline(db: AppDatabase) {
     sessionId,
   );
   const nomes = useNomesProibida(db, sessionId, ativa?.state);
+  const cores = usePlayerColorSlots(sessionId);
   const relogio = useRelogioProibida();
   useTempoDaVez(db);
 
@@ -118,7 +120,7 @@ export function useProibidaOnline(db: AppDatabase) {
       {
         // Enquanto o host pede palavras novas, os aparelhos mostram os campos (PRO-06.7).
         prioritario: !needsGroupForbidden(state),
-        telaDe: (jogador) => telaProibida(id, state, jogador, nomes, acabaEm, Date.now()),
+        telaDe: (jogador) => telaProibida(id, state, jogador, nomes, acabaEm, Date.now(), cores),
         aoReceber: (jogador, dados) => {
           const mensagem = lerMensagemProibida(dados);
           if (mensagem?.partida === id) {
@@ -128,7 +130,7 @@ export function useProibidaOnline(db: AppDatabase) {
       },
       CHAVE,
     );
-  }, [ativa, db, nomes, ocupada, relogio, sessionId]);
+  }, [ativa, cores, db, nomes, ocupada, relogio, sessionId]);
 }
 
 function useTempoDaVez(db: AppDatabase) {
@@ -164,6 +166,7 @@ export function useProibidaFimOnline(
   state: MatchState,
   nomes: Record<number, string>,
 ) {
+  const cores = usePlayerColorSlots(sessionId);
   const aberta = useProibidaSala(sessionId, !!state.proibida?.oneDevice) !== null;
   useEffect(() => {
     if (!aberta) return;
@@ -171,12 +174,12 @@ export function useProibidaFimOnline(
       sessionId,
       {
         prioritario: true,
-        telaDe: (jogador) => telaProibida(matchId, state, jogador, nomes, null, 0),
+        telaDe: (jogador) => telaProibida(matchId, state, jogador, nomes, null, 0, cores),
       },
       CHAVE_FIM,
     );
     return () => salaHost.definirJogo(sessionId, null, CHAVE_FIM);
-  }, [aberta, matchId, nomes, sessionId, state]);
+  }, [aberta, cores, matchId, nomes, sessionId, state]);
 }
 
 /**

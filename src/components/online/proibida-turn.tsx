@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { GroupWordFields, useGroupWordDraft } from '@/components/group-word-entry';
 import { Notice } from '@/components/notice';
+import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { SecretCard } from '@/components/secret-card';
@@ -162,12 +164,13 @@ export function ProibidaTurn({
   useTurnAlert(
     fase.tipo === 'vez' && tela.papel === 'descreve',
     fase.tipo === 'conferir' && !fase.semPalavras,
+    tela.alerta,
   );
   return (
     <View style={styles.container}>
       {tela.time !== null && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          {tela.nome}, você é do {teamName(tela.time)}
+          <NomeConvidado nome={tela.nome} slot={tela.cor} />, você é do {teamName(tela.time)}
         </ThemedText>
       )}
       <Fase tela={tela} jogar={jogar} acabaEm={acabaEm} />
@@ -218,13 +221,15 @@ function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibi
     return (
       <>
         <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
-          Vez de {tela.quem}
+          Vez de <NomeConvidado nome={tela.quem} slot={tela.corDeQuem} />
         </ThemedText>
         <ThemedText themeColor="textSecondary" style={styles.center}>
           {tela.papel === 'fiscal' && tela.mimica
             ? 'Você vai poder ver a palavra. Não conte para quem adivinha.'
             : tela.papel === 'fiscal'
-              ? 'Você vai ver a palavra. Se falarem uma proibida, avise tocando no botão.'
+              ? !tela.outrosVeem
+                ? 'Nesta partida, só quem descreve vê a palavra.'
+                : 'Você vai ver a palavra. Se falarem uma proibida, avise tocando no botão.'
               : 'Prepare-se para adivinhar. O tempo ainda não começou.'}
         </ThemedText>
       </>
@@ -233,7 +238,8 @@ function Preparar({ tela, jogar }: { tela: TelaProibida; jogar: (j: JogadaProibi
   return (
     <>
       <ThemedText type="title" style={styles.center} accessibilityRole="header">
-        {tela.mimica ? `Sua vez, ${tela.nome}!` : `Sua vez de descrever, ${tela.nome}!`}
+        {tela.mimica ? 'Sua vez, ' : 'Sua vez de descrever, '}
+        <NomeConvidado nome={tela.nome} slot={tela.cor} />!
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.center}>
         {tela.mimica
@@ -264,11 +270,21 @@ function Vez({
   const { papel } = tela;
   const { correndo, palavra, indice, restanteMs } = fase;
   const marcar = (resultado: WordOutcome) => jogar({ tipo: 'palavra', indice, resultado });
+  const marcaProibida =
+    correndo && !tela.mimica && papel === (tela.outrosVeem ? 'fiscal' : 'descreve');
+  /** PRO-06.2: palavra que a pessoa está confirmando; se ela muda, a pergunta some. */
+  const [confirmando, setConfirmando] = useState<number | null>(null);
+  if (confirmando !== null && (!marcaProibida || confirmando !== indice)) setConfirmando(null);
   return (
     <>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-        {papel === 'descreve' ? `Sua vez, ${tela.nome}` : `Vez de ${tela.quem}`} ·{' '}
-        {hitsText(fase.acertos)}
+        {papel === 'descreve' ? 'Sua vez, ' : 'Vez de '}
+        {papel === 'descreve' ? (
+          <NomeConvidado nome={tela.nome} slot={tela.cor} />
+        ) : (
+          <NomeConvidado nome={tela.quem} slot={tela.corDeQuem} />
+        )}{' '}
+        · {hitsText(fase.acertos)}
       </ThemedText>
       {correndo ? (
         <Contagem
@@ -285,7 +301,7 @@ function Vez({
         <ForbiddenWordCard word={palavra} />
       ) : correndo ? (
         <ThemedText type="subtitle" style={styles.center}>
-          {tela.time === null
+          {tela.time === null || papel === 'fiscal'
             ? 'O grupo está jogando'
             : tela.mimica
               ? 'Adivinhe a mímica!'
@@ -294,14 +310,26 @@ function Vez({
       ) : (
         <Notice text="Vez pausada. A palavra volta quando a vez continuar." />
       )}
-      {papel === 'fiscal' && correndo && !tela.mimica && (
+      {marcaProibida && papel === 'fiscal' && (
         <PrimaryButton
           label="Falou proibida"
           icon="message-off-outline"
           variant="danger"
-          onPress={() => marcar('foul')}
+          onPress={() => setConfirmando(indice)}
         />
       )}
+      <ConfirmDialog
+        visible={confirmando !== null}
+        title="Falou palavra proibida?"
+        message="O tempo continua correndo, e o jogo passa para a próxima palavra."
+        confirmLabel="Confirmar"
+        tone="danger"
+        onConfirm={() => {
+          setConfirmando(null);
+          marcar('foul');
+        }}
+        onCancel={() => setConfirmando(null)}
+      />
       {papel === 'descreve' &&
         (correndo ? (
           <>
@@ -328,6 +356,15 @@ function Vez({
                 onPress={() => jogar({ tipo: 'pausar' })}
               />
             </View>
+            {marcaProibida && (
+              <PrimaryButton
+                label="Falou proibida"
+                icon="message-off-outline"
+                variant="danger"
+                size="medium"
+                onPress={() => setConfirmando(indice)}
+              />
+            )}
           </>
         ) : (
           <PrimaryButton

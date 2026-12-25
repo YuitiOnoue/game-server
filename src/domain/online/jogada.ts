@@ -54,6 +54,7 @@ export function momentoDaTela(tela: TelaConvidado | null): string | null {
     case 'palavra-proibida': {
       // Na pausa a palavra é a mesma: o toque guardado antes dela ainda vale (PRO-06.5).
       if (tela.fase.tipo !== 'vez' || tela.papel === 'adivinha') return null;
+      if (tela.papel === 'fiscal' && !tela.outrosVeem) return null;
       return [tela.tela, tela.partida, tela.vez, tela.fase.indice].join(':');
     }
     case 'palavra-proibida-escrever':

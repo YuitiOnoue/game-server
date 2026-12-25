@@ -42,7 +42,9 @@ function nova(rounds = 1, base: ForbiddenConfig = DEFAULT_FORBIDDEN_CONFIG): Mat
   return criada.match;
 }
 /** Ana (Time 1) descreve "mar". */
-const jogando = (rounds?: number) => beginForbiddenTurn(nova(rounds), palavra('mar'));
+const jogando = (rounds?: number, base?: ForbiddenConfig) =>
+  beginForbiddenTurn(nova(rounds, base), palavra('mar'));
+const SO_QUEM_DESCREVE = { ...DEFAULT_FORBIDDEN_CONFIG, hideFromOthers: true };
 const tela = (state: MatchState, jogador: number, acabaEm: number | null = 5000) =>
   telaProibida(7, state, jogador, nomes, acabaEm, 1000);
 /** O que chega ao aparelho depois de passar pela sala. */
@@ -70,8 +72,39 @@ describe('tela de cada um na Palavra proibida online (PRO-06)', () => {
     expect(host).toMatchObject({ papel: 'adivinha', time: null, fase: { palavra: null } });
   });
 
+  it('com a palavra só para quem descreve, os outros times nunca a recebem (PRO-06.2)', () => {
+    const state = jogando(1, SO_QUEM_DESCREVE);
+    expect(tela(state, ANA)?.fase).toMatchObject({ palavra: palavra('mar') });
+    for (const id of [BIA, CAIO, DUDA]) {
+      expect(JSON.stringify(tela(state, id))).not.toMatch(/mar|praia/);
+    }
+    const fiscal = tela(state, CAIO)!;
+    expect(recebida(fiscal)).toEqual(fiscal);
+    expect(momentoDaTela(fiscal)).toBeNull();
+  });
+
+  it('leva a cor do dono e a de quem descreve (RF-01.15) e o alerta (PRO-03.5)', () => {
+    const cores = { [ANA]: 0, [CAIO]: 2 };
+    const enviada = telaProibida(7, jogando(), CAIO, nomes, 5000, 1000, cores);
+    expect(enviada).toMatchObject({
+      cor: 2,
+      corDeQuem: 0,
+      alerta: { sound: false, vibrate: false },
+    });
+    expect(recebida(enviada)).toEqual(enviada);
+    // Host com o app anterior: a palavra e o alerta continuam como eram.
+    const { alerta: _alerta, outrosVeem: _outrosVeem, ...antiga } = enviada!;
+    expect(lerTelaConvidado(antiga)).toMatchObject({
+      outrosVeem: true,
+      alerta: { sound: true, vibrate: true },
+    });
+  });
+
   it('chega inteira ao aparelho em cada fase', () => {
-    const conferindo = endForbiddenTurn(markForbiddenWord(jogando(), 'foul', palavra('sol'), 900));
+    const perde = { ...DEFAULT_FORBIDDEN_CONFIG, penalty: 1 };
+    const conferindo = endForbiddenTurn(
+      markForbiddenWord(jogando(1, perde), 'foul', palavra('sol'), 900),
+    );
     const segunda = confirmForbiddenTurn(conferindo);
     const fim = confirmForbiddenTurn(endForbiddenTurn(beginForbiddenTurn(segunda, palavra('lua'))));
     const parada = applyAction(jogando(), { type: 'finish', stopped: true });
@@ -131,6 +164,12 @@ describe('jogadas pelo aparelho (RF-14.13)', () => {
     expect(pode(state, CAIO, marcar('foul'))).toBe(true);
     expect(pode(state, ANA, marcar('foul'))).toBe(false);
     expect(pode(state, BIA, marcar('foul'))).toBe(false);
+  });
+
+  it('quem descreve marca a proibida se só ele vê a palavra (PRO-06.1)', () => {
+    const state = jogando(1, SO_QUEM_DESCREVE);
+    expect(pode(state, ANA, marcar('foul'))).toBe(true);
+    for (const id of [BIA, CAIO]) expect(pode(state, id, marcar('foul'))).toBe(false);
   });
 
   it('descarta o toque numa palavra ou numa vez que já passou', () => {

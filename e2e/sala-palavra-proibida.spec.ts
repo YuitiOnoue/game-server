@@ -57,6 +57,7 @@ async function openGame(
   return { code, bia, caio, duda };
 }
 
+const option = (page: Page, name: string) => page.getByRole('checkbox', { name, exact: true });
 const word = (page: Page) => visibleText(page, 'Não pode falar:');
 const covered = (page: Page) => button(page, 'Segure para ver a palavra');
 
@@ -71,6 +72,15 @@ async function peek(page: Page) {
   await expect(word(page)).toHaveCount(0);
   return /^Palavra: (.+?)\. Não pode falar: /.exec(label!)![1];
 }
+/** PRO-06.2: a proibida só vale depois de confirmar. */
+async function foul(page: Page) {
+  await button(page, 'Falou proibida').click();
+  await page
+    .getByRole('alert', { name: 'Falou palavra proibida?' })
+    .getByRole('button', { name: 'Confirmar', exact: true })
+    .click();
+}
+const dots = (page: Page) => page.getByTestId('inline-player-color-mark').filter({ visible: true });
 const score = (page: Page, team: string, points: string) =>
   expect(
     page.getByLabel(`${team}: ${points}`, { exact: true }).filter({ visible: true }),
@@ -86,10 +96,17 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   const { bia, caio, duda } = await openGame(page, newContext, baseURL);
   await page.getByRole('radio', { name: '30 s' }).click();
   await button(page, 'Diminuir rodadas').click();
+  await button(page, 'Aumentar pontos perdidos').click();
+  await button(page, 'Aumentar pontos perdidos').click();
+  await expect(option(page, 'Outro time pode ver a palavra')).toBeChecked();
+  await expect(option(page, 'Som')).not.toBeChecked();
+  await expect(option(page, 'Vibrar')).not.toBeChecked();
   await button(page, 'Começar Palavra proibida').click();
 
   // PRO-06.2 e PRO-06.3: Ana, a host, descreve no dela. O outro time fiscaliza; Bia adivinha.
   await expect(bia.getByText('Bia, você é do Time 1')).toBeVisible();
+  // RF-01.15: a cor de Bia no topo e na linha do time, e a de Ana na vez.
+  await expect(dots(bia)).toHaveCount(3);
   await swipe(page);
   await expect(word(page)).toBeVisible();
   await expect(page.getByRole('heading', { name: await peek(caio) })).toBeVisible();
@@ -101,13 +118,21 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await expect(bia.getByText(/· 1 acerto$/)).toBeVisible();
   const before = await peek(caio);
   await button(caio, 'Falou proibida').click();
+  await button(caio, 'Cancelar').click();
+  await expect(caio.getByRole('alert', { name: 'Falou palavra proibida?' })).toHaveCount(0);
+  expect(await peek(caio)).toBe(before);
+  // Duda pergunta, mas Caio confirma antes: a palavra muda, e a pergunta de Duda some.
+  await button(duda, 'Falou proibida').click();
+  await expect(duda.getByRole('alert', { name: 'Falou palavra proibida?' })).toBeVisible();
+  await foul(caio);
+  await expect(duda.getByRole('alert', { name: 'Falou palavra proibida?' })).toHaveCount(0);
   // Quem já está segurando vê a palavra seguinte no lugar da anterior.
   await hold(duda);
   await expect(word(duda)).toBeVisible();
   await expect(duda.getByLabel(`Palavra: ${before}.`)).toHaveCount(0);
   await duda.mouse.up();
   await page.clock.fastForward(31_000);
-  await expect(visibleText(page, 'Time 1: 0 pontos nesta vez')).toBeVisible();
+  await expect(visibleText(page, 'Time 1: -1 ponto nesta vez')).toBeVisible();
 
   // PRO-06.4: a correção do host aparece nos aparelhos.
   await page.getByRole('radio', { name: 'Acertou' }).nth(1).click();
@@ -125,7 +150,7 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await expect(word(duda)).toHaveCount(0);
   await button(caio, 'Acertou').click();
   await expect(duda.getByText(/· 1 acerto$/)).toBeVisible();
-  await button(page, 'Falou proibida').click();
+  await foul(page);
 
   // PRO-03.6: a pausa esconde a palavra em todos, e quem descreve continua.
   await button(caio, 'Pausar').click();
@@ -175,6 +200,50 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await score(duda, '1º Time 1', '2 pontos');
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
+});
+
+test('PRO-01.9: sem a palavra nos outros times, quem descreve marca a proibida', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  await page.clock.install();
+  const { bia, caio, duda } = await openGame(page, newContext, baseURL);
+  await option(page, 'Outro time pode ver a palavra').click();
+  await button(page, 'Começar Palavra proibida').click();
+  await swipe(page);
+  await expect(caio.getByText('O grupo está jogando')).toBeVisible();
+  await button(page, 'Pausar').click();
+  await button(page, 'Encerrar').click();
+  await button(page, 'Encerrar sem vencedor').click();
+  // PRO-01.6: a escolha volta na próxima partida.
+  await button(page, 'Jogar de novo').click();
+  await expect(option(page, 'Outro time pode ver a palavra')).not.toBeChecked();
+  await button(page, 'Começar Palavra proibida').click();
+  await swipe(page);
+  await button(page, 'Pular').click();
+  await button(page, 'Pausar').click();
+  await expect(caio.getByText(/^Vez pausada/)).toBeVisible();
+  await button(page, 'Continuar').click();
+  for (const device of [bia, caio, duda]) {
+    await expect(device.getByText(/^(Adivinhe a palavra!|O grupo está jogando)$/)).toBeVisible();
+    await expect(covered(device)).toHaveCount(0);
+    await expect(word(device)).toHaveCount(0);
+    await expect(button(device, 'Falou proibida')).toHaveCount(0);
+  }
+  await page.clock.fastForward(61_000);
+  await button(page, 'Confirmar e passar a vez').click();
+
+  // PRO-06.1: no próprio aparelho, Caio marca e confirma. Ninguém mais tem o botão.
+  await button(caio, 'Começar').click();
+  await expect(word(caio)).toBeVisible();
+  for (const device of [page, bia, duda]) {
+    await expect(button(device, 'Falou proibida')).toHaveCount(0);
+  }
+  await foul(caio);
+  await page.clock.fastForward(61_000);
+  await expect(page.getByRole('radio', { name: 'Proibida', exact: true }).first()).toBeChecked();
 });
 
 test('PRO-06.7: cada um escreve as palavras do grupo no próprio celular', async ({

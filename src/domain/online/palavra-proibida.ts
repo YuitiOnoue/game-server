@@ -8,14 +8,17 @@ import { cleanEntry, MAX_FORBIDDEN } from '../dictionary';
 import { MAX_GROUP_WORDS, type GroupWord } from '../group-words';
 import { turnLabel, type MatchState } from '../match';
 import {
+  forbiddenAlert,
   forbiddenTurnPoints,
   needsGroupForbidden,
+  othersSeeWord,
   WORD_OUTCOMES,
   type WordOutcome,
 } from '../palavra-proibida';
 import { matchPlacement } from '../placement';
 import { currentRoundNumber, totals } from '../scoring';
 import type { PlayerId } from '../teams';
+import type { TimerAlert } from '../timer';
 import { currentTurn } from '../turns';
 import { corDoLobby } from './impostor';
 
@@ -64,7 +67,13 @@ export type TelaProibida = {
   papel: PapelProibida;
   /** Quem descreve, com o time. */
   quem: string;
+  /** RF-01.15: cor de quem descreve. À parte de `cor`, que é a de quem recebe a tela. */
+  corDeQuem?: number;
   timeDaVez: number | null;
+  /** PRO-01.9: `false` = só quem descreve vê a palavra, e ele mesmo marca a proibida. */
+  outrosVeem: boolean;
+  /** PRO-03.5: alerta do fim do tempo. */
+  alerta: TimerAlert;
   rodada: number;
   rodadas: number;
   /** Só na Mímica (docs/requisitos/jogos/mimica.md). */
@@ -98,6 +107,9 @@ export function papelProibida(state: MatchState, jogador: PlayerId): PapelProibi
   return vez.team === time ? 'adivinha' : 'fiscal';
 }
 
+/** Posição da cor de cada jogador na sessão (RF-01.15). */
+type CoresProibida = Readonly<Partial<Record<number, number>>>;
+
 /**
  * Tela de um jogador. `null` se ele não está nos times. `acabaEm` é o fim do tempo no relógio do
  * host, ou `null` com a vez parada.
@@ -109,9 +121,10 @@ export function telaProibida(
   nomes: Readonly<Record<number, string>>,
   acabaEm: number | null,
   agora: number,
+  cores: CoresProibida = {},
 ): TelaProibida | null {
   const papel = papelProibida(state, jogador);
-  return papel && montar(partida, state, jogador, papel, nomes, acabaEm, agora);
+  return papel && montar(partida, state, jogador, papel, nomes, acabaEm, agora, cores);
 }
 
 /** Tela do host. Fora dos times, ele acompanha sem ver a palavra. */
@@ -122,9 +135,10 @@ export function telaProibidaHost(
   nomes: Readonly<Record<number, string>>,
   acabaEm: number | null,
   agora: number,
+  cores: CoresProibida = {},
 ): TelaProibida | null {
   const papel = papelProibida(state, hostId) ?? 'adivinha';
-  return montar(partida, state, hostId, papel, nomes, acabaEm, agora);
+  return montar(partida, state, hostId, papel, nomes, acabaEm, agora, cores);
 }
 
 function montar(
@@ -135,6 +149,7 @@ function montar(
   nomes: Readonly<Record<number, string>>,
   acabaEm: number | null,
   agora: number,
+  cores: CoresProibida = {},
 ): TelaProibida | null {
   const game = state.proibida;
   if (!game) return null;
@@ -153,18 +168,27 @@ function montar(
   return {
     tela: 'palavra-proibida',
     nome: nomes[jogador] ?? '',
+    ...corDoLobby(cores[jogador]),
     partida,
     vez: state.turns.turnNumber,
     time: time < 0 ? null : time,
     papel,
     quem: turnLabel(vez, nomes),
+    ...corDeQuem(vez.player === null ? undefined : cores[vez.player]),
     timeDaVez: vez.team,
+    outrosVeem: othersSeeWord(game),
+    alerta: forbiddenAlert(game),
     rodada: currentRoundNumber(state.score),
     rodadas: game.config.rounds,
     ...(game.config.mime && { mimica: { alvo: game.config.mime.target } }),
     placar,
     fase: faseDe(state, papel, acabaEm, agora),
   };
+}
+
+function corDeQuem(valor: unknown): { corDeQuem?: number } {
+  const { cor } = corDoLobby(valor);
+  return cor === undefined ? {} : { corDeQuem: cor };
 }
 
 const numeroDoTime = (key: string) => Number(key.slice(2));
@@ -204,7 +228,10 @@ function faseDe(
     correndo,
     acertos: turn.results.filter((r) => r.outcome === 'hit').length,
     indice: turn.results.length,
-    palavra: correndo && papel !== 'adivinha' ? turn.word : null,
+    palavra:
+      correndo && (papel === 'descreve' || (papel === 'fiscal' && othersSeeWord(game)))
+        ? turn.word
+        : null,
   };
 }
 
@@ -225,8 +252,8 @@ export function mensagemProibida(tela: TelaProibida, jogada: JogadaProibida): Me
 
 /**
  * RF-14.13: a jogada é desta partida e desta vez, e o jogador pode fazê-la? Quem descreve começa,
- * pausa, continua, acerta e pula; quem é de outro time marca a proibida. Se duas pessoas tocam
- * juntas, a segunda chega com a palavra anterior e não conta. Na Mímica não há proibida (MIM-02.4).
+ * pausa, continua, acerta e pula; quem é de outro time marca a proibida ou, se só quem descreve vê a
+ * palavra, ele mesmo (PRO-06.1). Se duas pessoas tocam juntas, a segunda chega com a palavra anterior e não conta. Na Mímica não há proibida (MIM-02.4).
  */
 export function podeJogarProibida(
   state: MatchState,
@@ -243,7 +270,9 @@ export function podeJogarProibida(
   if (!turn || turn.over) return false;
   if (jogada.tipo !== 'palavra') return papel === 'descreve';
   if (jogada.indice !== turn.results.length) return false;
-  if (jogada.resultado === 'foul') return papel === 'fiscal' && !game.config.mime;
+  if (jogada.resultado === 'foul') {
+    return !game.config.mime && papel === (othersSeeWord(game) ? 'fiscal' : 'descreve');
+  }
   return papel === 'descreve';
 }
 
@@ -380,6 +409,12 @@ function lerMimica(valor: unknown): { mimica?: Mimica } {
   return { mimica: { alvo: natural(valor.alvo) ? valor.alvo : null } };
 }
 
+/** Host com app anterior não manda a escolha, e nele o alerta sempre toca e vibra. */
+function lerAlerta(valor: unknown): TimerAlert {
+  if (!objeto(valor)) return { sound: true, vibrate: true };
+  return { sound: valor.sound === true, vibrate: valor.vibrate === true };
+}
+
 /** Lê a tela no aparelho do convidado. `null` se estiver fora do formato. */
 export function lerTelaProibida(dados: Record<string, unknown>): TelaProibida | null {
   const { nome, partida, vez, time, papel, quem, timeDaVez, rodada, rodadas, fase } = dados;
@@ -411,7 +446,10 @@ export function lerTelaProibida(dados: Record<string, unknown>): TelaProibida | 
       time,
       papel,
       quem,
+      ...corDeQuem(dados.corDeQuem),
       timeDaVez,
+      outrosVeem: dados.outrosVeem !== false,
+      alerta: lerAlerta(dados.alerta),
       rodada,
       rodadas,
       ...lerMimica(dados.mimica),

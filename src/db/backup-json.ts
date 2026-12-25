@@ -169,7 +169,10 @@ const forbiddenGame = shape({
     category: nullable(str),
     turnSeconds: oneOf(...FORBIDDEN_TURN_OPTIONS),
     rounds: int,
-    penalty: bool,
+    // `true` e `false` vêm de partidas anteriores à escolha dos pontos (PRO-01.4).
+    penalty: (value) => int(value) || bool(value),
+    hideFromOthers: optional(bool),
+    alert: optional(alert),
     mime: optional(shape({ oneWord: bool, target: nullable(int) })),
   }),
   turn: nullable(

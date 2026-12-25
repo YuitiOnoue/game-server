@@ -15,6 +15,7 @@ import {
   groupForbiddenBank,
   markForbiddenWord,
   pauseForbiddenTurn,
+  penaltyPoints,
   type ForbiddenConfig,
   type ForbiddenGame,
   type ForbiddenWord,
@@ -109,7 +110,8 @@ export function lastForbiddenConfig(
   sessionId: number,
   mime = false,
 ): ForbiddenConfig | null {
-  return lastForbidden(db, sessionId, mime)?.config ?? null;
+  const config = lastForbidden(db, sessionId, mime)?.config;
+  return config ? { ...config, penalty: penaltyPoints(config) } : null;
 }
 
 /** PRO-05.1: a última partida começou pela Partida offline? "Jogar de novo" mantém o modo. */
