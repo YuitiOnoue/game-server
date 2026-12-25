@@ -188,6 +188,7 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 [Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Aparelho desligado" ──► "Entrar de novo"
 [Sala do convidado] ──► "Sala encerrada", "Sala não encontrada" ou "Você saiu da sala" ──► "Digitar o código" ──► [Entrar na sala]
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
+[Sala do convidado] ──► "Esta página está desatualizada" ──► atualiza sozinha, ou "Atualizar" ──► [Sala do convidado]
 [Sala do convidado] ──► "Quer ser o host?" ──► "Aceitar" ──► [Menu principal], agora como host
 [Sala do convidado] ──► "Aguardando o host" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
 [Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"

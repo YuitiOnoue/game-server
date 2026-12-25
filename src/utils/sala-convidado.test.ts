@@ -222,6 +222,29 @@ describe('reconexão do convidado (RF-14.9)', () => {
     guest.parar();
   });
 
+  it('avisa quando o host manda uma tela que a página não conhece (RF-14.18)', () => {
+    const guest = new SalaConvidado('ABCDE', 'a'.repeat(32));
+    guest.iniciar();
+    const socket = Socket.created[0];
+    const receber = (m: unknown) => socket.onmessage?.({ data: JSON.stringify(m) });
+    socket.open();
+    socket.confirm();
+    receber({ t: 'dados', dados: { tela: 'espera', nome: 'Bia' } });
+    receber({ t: 'dados', dados: { outro: 1 } });
+    expect(guest.getSnapshot().fase).toBe('tela');
+    receber({ t: 'dados', dados: { tela: 'jogo-do-futuro', nome: 'Bia' } });
+    expect(guest.getSnapshot()).toEqual({ fase: 'desatualizado' });
+
+    // A espera de antes não volta com o host: ele manda a tela de novo.
+    receber({ t: 'host', conectado: false });
+    expect(guest.getSnapshot()).toMatchObject({ fase: 'aguardando-host', tela: null });
+    receber({ t: 'host', conectado: true });
+    expect(guest.getSnapshot().fase).toBe('conectando');
+    receber({ t: 'dados', dados: { tela: 'espera', nome: 'Bia' } });
+    expect(guest.getSnapshot().fase).toBe('tela');
+    guest.parar();
+  });
+
   it('encerra definitivamente com o motivo da sala', () => {
     const guest = new SalaConvidado('ABCDE', 'a'.repeat(32));
     guest.iniciar();

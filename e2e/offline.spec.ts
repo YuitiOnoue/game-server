@@ -204,4 +204,88 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       writeFileSync(SW, original);
     }
   });
+
+  /** Convidado numa sala simulada: esta porta não tem o Worker. `tela` manda uma tela do host. */
+  async function openGuest(page: Page) {
+    let connections = 0;
+    let screen: Record<string, unknown> = { tela: 'espera', nome: 'Bia' };
+    let send = () => {};
+    await page.routeWebSocket(/\/api\/sala\//, (ws) => {
+      connections++;
+      send = () => ws.send(JSON.stringify({ t: 'dados', dados: screen }));
+      ws.onMessage((message) => {
+        if (!String(message).includes('ola-convidado')) return;
+        ws.send(JSON.stringify({ t: 'pronto-convidado', aparelho: 'a'.repeat(12), host: true }));
+        send();
+      });
+    });
+    await page.goto(`${WEB}s/ABCDE`);
+    await expect(page.getByText('Aguardando o host')).toBeVisible({ timeout: 60_000 });
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+    // Só a página que abre do cache conta como versão anterior.
+    await page.reload();
+    await expect(page.getByText('Aguardando o host')).toBeVisible();
+    return {
+      connections: () => connections,
+      tela: (next: Record<string, unknown>) => {
+        screen = next;
+        send();
+      },
+    };
+  }
+
+  const waitingWorker = (page: Page) =>
+    page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
+  const FUTURE = { tela: 'jogo-do-futuro', nome: 'Bia' };
+  const OUTDATED = 'Esta página está desatualizada';
+
+  test('o convidado troca de versão sozinho na espera, nunca no meio do jogo (RF-15.8)', async ({
+    page,
+  }) => {
+    const sala = await openGuest(page);
+    const original = readFileSync(SW, 'utf8');
+    try {
+      // Com um nome sendo digitado ou um jogo na tela, a versão nova espera.
+      sala.tela({ tela: 'nome', jogadores: [] });
+      await page.getByLabel('Seu nome').fill('Bi');
+      const before = sala.connections();
+      await publish(page, original, 'convidado');
+      await expect.poll(() => waitingWorker(page), { timeout: 30_000 }).toBe(true);
+      await expect(page.getByLabel('Seu nome')).toHaveValue('Bi');
+      sala.tela({ tela: 'campainha', nome: 'Bia', rodada: 1, ordem: [], posicao: null });
+      await expect(page.getByLabel('Seu nome')).toHaveCount(0);
+      await page.waitForTimeout(1_000);
+      expect(sala.connections()).toBe(before);
+
+      sala.tela({ tela: 'espera', nome: 'Bia' });
+      await expect.poll(sala.connections, { timeout: 30_000 }).toBeGreaterThan(before);
+      await expect
+        .poll(() => cacheNames(page).catch(() => []))
+        .toEqual([expect.stringMatching(/-convidado$/)]);
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('com o app aberto em outra aba, o convidado escolhe quando atualizar (RF-14.18)', async ({
+    page,
+    context,
+  }) => {
+    const host = await context.newPage();
+    await openWeb(host);
+    const sala = await openGuest(page);
+    const original = readFileSync(SW, 'utf8');
+    try {
+      await publish(page, original, 'outra');
+      await expect.poll(() => waitingWorker(page), { timeout: 30_000 }).toBe(true);
+      sala.tela(FUTURE);
+      await expect(page.getByText(OUTDATED)).toBeVisible();
+      await page.getByRole('button', { name: 'Atualizar' }).click();
+      await expect
+        .poll(() => cacheNames(page).catch(() => []))
+        .toEqual([expect.stringMatching(/-outra$/)]);
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
 });
