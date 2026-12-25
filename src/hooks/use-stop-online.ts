@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
 import { activeMatchesQuery } from '@/db/matches-repository';
-import { qseGameQuery } from '@/db/qse-repository';
-import { matches, qseGames } from '@/db/schema';
+import { matches } from '@/db/schema';
 import { expireLetter, saveAnswers, stopFromDevice } from '@/db/stop-repository';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
@@ -13,8 +12,8 @@ import { inRoom } from '@/domain/online/one-device';
 import { lerMensagemStop, telaStop } from '@/domain/online/stop';
 import { stopMoment } from '@/domain/stop';
 import type { PlayerId } from '@/domain/teams';
-import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
-import { useSalaHost } from '@/hooks/use-sala-host';
+import { useSalaDoJogo, useSalaOcupadaOuQse, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
+import { useCodigoDaSala, useSalaHost } from '@/hooks/use-sala-host';
 import { useTop5PersonOf } from '@/hooks/use-top5-online';
 import { salaHost } from '@/utils/sala-host';
 
@@ -25,15 +24,7 @@ const SEM_SESSAO = -1;
 
 /** FRA-01.4: a sala tem um jogo online por vez; o Stop cede a todos os outros em andamento. */
 function useOutroJogo(db: AppDatabase, sessionId: number | null, codigo: string | null): boolean {
-  const ocupada = useSalaOcupada(db, sessionId, codigo);
-  const quemSouEu = useDbQuery(
-    () => {
-      const qse = sessionId === null ? undefined : qseGameQuery(db, sessionId).get();
-      return !!qse && inRoom(qse.state) && qse.state.phase !== 'fim';
-    },
-    [qseGames],
-    sessionId ?? '',
-  );
+  const ocupada = useSalaOcupadaOuQse(db, sessionId, codigo);
   const proibida = useDbQuery(
     () =>
       sessionId !== null &&
@@ -43,7 +34,7 @@ function useOutroJogo(db: AppDatabase, sessionId: number | null, codigo: string 
     [matches],
     sessionId ?? '',
   );
-  return ocupada || quemSouEu || proibida;
+  return ocupada || proibida;
 }
 
 /** Jogadores que escrevem num aparelho da sala, com o host. Vazio sem sala. */
@@ -140,7 +131,6 @@ export function useStopFimOnline(sessionId: number, matchId: number, state: Matc
  */
 export function useStopSala(sessionId: number, oneDevice: boolean): SalaDoJogo | null {
   const db = useDatabase();
-  const sala = useSalaHost();
-  const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
+  const codigo = useCodigoDaSala(sessionId);
   return useSalaDoJogo(sessionId, useOutroJogo(db, sessionId, codigo) || oneDevice);
 }
