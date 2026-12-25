@@ -1,3 +1,25 @@
+diff --git a/node_modules/expo-router/build/global-state/browserHistoryAdapter.js b/node_modules/expo-router/build/global-state/browserHistoryAdapter.js
+index c470c09..73584bb 100644
+--- a/node_modules/expo-router/build/global-state/browserHistoryAdapter.js
++++ b/node_modules/expo-router/build/global-state/browserHistoryAdapter.js
+@@ -65,12 +65,11 @@ function createBrowserHistoryAdapter() {
+                 resolve();
+             };
+             pending.push(done);
+-            // If navigation didn't happen within 100ms, assume that it won't happen
+-            // This may not be accurate, but hopefully it won't take so much time
+-            // In Chrome, navigation seems to happen instantly in next microtask
+-            // But on Firefox, it seems to take much longer, around 50ms from our testing
+-            // We're using a hacky timeout since there doesn't seem to be way to know for sure
+-            const timer = setTimeout(done, 100);
++            // Patched (auxiliar-de-jogos): 3 s instead of 100 ms. The router only goes to entries it
++            // tracks, so the navigation does happen, but a busy phone may take longer than 100 ms.
++            // Giving up early runs the next push or replace on the wrong browser entry, and a few
++            // quick Back taps then leave the app for the page before it.
++            const timer = setTimeout(done, 3000);
+             const onPopState = ()=>done();
+             window.addEventListener('popstate', onPopState);
+             window.history.go(n);
 diff --git a/node_modules/expo-router/build/react-navigation/native-stack/views/NativeStackView.js b/node_modules/expo-router/build/react-navigation/native-stack/views/NativeStackView.js
 index c4a35a5..ddd2b1a 100644
 --- a/node_modules/expo-router/build/react-navigation/native-stack/views/NativeStackView.js
