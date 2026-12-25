@@ -2,6 +2,7 @@
  * @jest-environment node
  */
 import Database from 'better-sqlite3';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -60,6 +61,24 @@ describe('ligação automática pelo nome (RF-18.2)', () => {
     removePlayer(db, id, playerId(id, 'Ana'));
     addPlayer(db, id, 'Ana');
     expect(summary()).toEqual(['Ana: 1', 'Bia: 1']);
+  });
+
+  it('traz a data da sessão mais recente de cada um, reaberta ou nova (RF-18.3)', () => {
+    const at = (name: string) => listProfiles(db).find((p) => p.name === name)!.lastSessionAt;
+    const open = (id: number, ms: number | null) =>
+      db
+        .update(schema.sessions)
+        .set({ createdAt: new Date(1000), lastOpenedAt: ms === null ? null : new Date(ms) })
+        .where(eq(schema.sessions.id, id))
+        .run();
+    const one = createSession(db, 'Uma', ['Ana', 'Bia']);
+    const two = createSession(db, 'Duas', ['Ana', 'Caio']);
+    open(one, 5000);
+    open(two, null);
+    expect([at('Ana'), at('Bia'), at('Caio')]).toEqual([5000, 5000, 1000]);
+    archiveSession(db, one);
+    deleteArchivedSession(db, one);
+    expect([at('Ana'), at('Bia'), at('Caio')]).toEqual([1000, null, 1000]);
   });
 
   it('excluir a sessão mantém o perfil', () => {
