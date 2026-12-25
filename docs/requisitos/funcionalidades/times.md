@@ -43,10 +43,11 @@ Sorteio de times nos modos aleatório e ranqueado, com restrições de formaçã
   - Logo após registrar o resultado, o app mostra o atalho **"Sortear novos times?"**. Ele abre a tela de sorteio com a configuração e as restrições salvas (RF-02.5).
   - O resultado entra no **resumo da sessão** (RF-01.8) como uma partida, com a vitória contada para cada jogador do time vencedor. Ele também alimenta o **modo ranqueado** (RF-02.3), agrupado pelo nome do jogo.
   - Não é possível registrar resultado enquanto houver alguma partida de placar em andamento na sessão: nesse caso, o vencedor sai do placar da partida (RF-05.7).
-- RF-02.11 **Times no modo online:** com a [sala online](modo-online.md) aberta, enquanto o host está na tela dos times sorteados, cada convidado vê "Você está no Time 1" e, embaixo, todos os times. Só o host sorteia.
+- RF-02.11 **Times no modo online:** com a [sala online](modo-online.md) aberta, enquanto o host está na tela dos times sorteados, cada convidado vê "Você está no Time 1" e, embaixo, todos os times. Fora dela, a espera do convidado (RF-14.14) mostra o **"Último sorteio"**, como o menu do host (RF-02.9), com o time dele em destaque, até começar um jogo na sala. Quem entra ou recarrega depois também vê. Só o host sorteia.
 
 ## Regras confirmadas
 
+- 2026-12-25 (Yuiti): os times sorteados também aparecem na espera do convidado (RF-02.11).
 - 2026-12-25 (Yuiti, #394 e #397): os convidados veem o sorteio de times no próprio aparelho (RF-02.11).
 
 Decisões do sorteio ranqueado (2026-12-15, Yuiti): busca completa quando há poucas divisões, sorteio entre as divisões até 3 pontos da melhor (margem fixa), não repetir o último sorteio, freio de 2 partidas na média do grupo só para os resultados da sessão, desempate pela soma das diferenças entre pares e diferença entre os times no resultado (RF-02.3.1, RF-02.3.4, RF-02.3.5).

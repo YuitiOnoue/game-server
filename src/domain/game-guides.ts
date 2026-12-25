@@ -1,7 +1,7 @@
 /**
  * Nome e resumo de cada jogo da Partida online: a mesma explicação aparece ao escolher o jogo, no
  * celular do host, e nos aparelhos dos convidados (RF-14.17). O resumo não pode citar a configuração
- * escolhida, que às vezes dá pistas (RF-14.8). TypeScript puro.
+ * escolhida, que às vezes dá pistas (RF-14.8), fora a do Local secreto. TypeScript puro.
  */
 import {
   FORBIDDEN_WORD,
@@ -16,6 +16,8 @@ import {
 
 export type GuidedGame =
   | 'impostor'
+  /** Preset do Impostor com descrição própria (LOC-09). */
+  | 'local-secreto'
   | 'quem-sou-eu'
   | 'stop'
   | 'palavra-proibida'
@@ -39,6 +41,13 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
       'Todos recebem no próprio celular a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz alta, e o grupo vota em quem acha que é o impostor. O grupo vence se eliminar os impostores.',
     oneDevice:
       'Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz alta, o grupo discute e vota em quem acha que é o impostor.',
+  },
+  'local-secreto': {
+    name: 'Local secreto',
+    summary:
+      'Todos recebem no próprio celular o mesmo lugar secreto, menos o impostor. Façam perguntas uns aos outros sobre o lugar, em voz alta, e votem em quem acham que é o impostor. Ele vence se descobrir o lugar ou se não for pego.',
+    oneDevice:
+      'Todos recebem o mesmo lugar secreto, menos o impostor. Façam perguntas uns aos outros sobre o lugar, em voz alta, e votem em quem acham que é o impostor. Ele vence se descobrir o lugar ou se não for pego.',
   },
   'quem-sou-eu': {
     name: 'Quem sou eu?',

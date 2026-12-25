@@ -9,7 +9,12 @@ describe('resumo dos jogos (RF-14.17)', () => {
       return game && GAME_GUIDES[game].name;
     });
     expect(names).toEqual(options.map(({ label }) => label));
-    expect(new Set(names).size).toBe(Object.keys(GAME_GUIDES).length);
+    // O Local secreto é um preset do Impostor (LOC-09).
+    expect([...names, 'Local secreto'].sort()).toEqual(
+      Object.values(GAME_GUIDES)
+        .map(({ name }) => name)
+        .sort(),
+    );
   });
 
   it('presets, Partida livre e jogos sem versão online ficam de fora', () => {

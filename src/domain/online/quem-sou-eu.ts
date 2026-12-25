@@ -23,7 +23,7 @@ import type { JogadorLobby } from './lobby';
 
 /** `personagem` é `null` só para o dono do aparelho, enquanto ele não acertou. */
 export type NaRoda = { jogador: JogadorLobby; personagem: string | null };
-type Colocado = {
+export type Colocado = {
   /** `null`: não acertou (QSE-05.3). */
   posicao: number | null;
   jogador: JogadorLobby;
@@ -93,6 +93,28 @@ export function timerDaVez(
   return { restanteMs: estado?.leftMs ?? state.turnSeconds * 1000, rodando: false };
 }
 
+const pintor =
+  (cores: Cores) =>
+  ({ id, name }: QsePlayer): JogadorLobby => ({ id, name, ...corDoLobby(cores[id]) });
+
+/** Quem está na roda, sem o personagem dos `escondidos`. */
+function naRodaDe(state: QseState, escondidos: readonly number[], cores: Cores): NaRoda[] {
+  return playersInPlay(state).map((p) => ({
+    jogador: pintor(cores)(p),
+    personagem: escondidos.includes(p.id) ? null : (state.characters[p.id] ?? ''),
+  }));
+}
+
+function colocadosDe(state: QseState, cores: Cores): Colocado[] {
+  return qsePlacement(state).map((r) => ({
+    posicao: r.position,
+    jogador: pintor(cores)(r.player),
+    personagem: r.character,
+    perdeu: r.lost,
+    ...(r.round !== undefined && { rodada: r.round, segundos: r.seconds }),
+  }));
+}
+
 /** Tela de um jogador. `null` se ele não está neste jogo (entrou depois de começar). */
 export function telaQse(
   state: QseState,
@@ -102,11 +124,7 @@ export function telaQse(
 ): TelaQse | null {
   const dono = state.players.find(({ id }) => id === jogador);
   if (!dono) return null;
-  const pintar = ({ id, name }: QsePlayer): JogadorLobby => ({
-    id,
-    name,
-    ...corDoLobby(cores[id]),
-  });
+  const pintar = pintor(cores);
   const base = {
     tela: 'quem-sou-eu' as const,
     nome: dono.name,
@@ -133,13 +151,7 @@ export function telaQse(
     };
   }
 
-  const colocacao = qsePlacement(state).map((r) => ({
-    posicao: r.position,
-    jogador: pintar(r.player),
-    personagem: r.character,
-    perdeu: r.lost,
-    ...(r.round !== undefined && { rodada: r.round, segundos: r.seconds }),
-  }));
+  const colocacao = colocadosDe(state, cores);
   if (state.phase === 'fim') return { ...base, fase: { tipo: 'fim', colocacao } };
 
   const vez = currentQsePlayer(state);
@@ -151,10 +163,7 @@ export function telaQse(
       vez: vez && pintar(vez),
       minhaVez: vez?.id === jogador,
       ...(proximo && { proximo: pintar(proximo) }),
-      naRoda: playersInPlay(state).map((p) => ({
-        jogador: pintar(p),
-        personagem: p.id === jogador ? null : (state.characters[p.id] ?? ''),
-      })),
+      naRoda: naRodaDe(state, [jogador], cores),
       acertaram: colocacao,
       ...(vez && { rodada: qseRound(state), ultimaRodada: isLastQseRound(state) }),
       ...(vez && timer && { timer }),
@@ -174,6 +183,19 @@ export function escondidosNoHost(
 ): number[] {
   const vez = currentQsePlayer(state)?.id;
   return vez === undefined || vez === hostId || conectados.includes(vez) ? [hostId] : [hostId, vez];
+}
+
+/** QSE-07.8: a lista do convidado (QSE-07.12) no celular do host, sem os personagens escondidos. */
+export function listaNoHost(
+  state: QseState,
+  hostId: number,
+  conectados: readonly number[],
+  cores: Cores = {},
+): { naRoda: NaRoda[]; acertaram: Colocado[] } {
+  return {
+    naRoda: naRodaDe(state, escondidosNoHost(state, hostId, conectados), cores),
+    acertaram: colocadosDe(state, cores),
+  };
 }
 
 /**

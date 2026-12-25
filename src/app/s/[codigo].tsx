@@ -33,6 +33,7 @@ import {
   PersonagensConvidado,
   RoletaConvidado,
   TimesConvidado,
+  UltimoSorteio,
 } from '@/components/online/ferramentas-convidado';
 import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
 import { ProibidaEscrever, ProibidaTurn } from '@/components/online/proibida-turn';
@@ -386,6 +387,7 @@ function Tela({
     return (
       <>
         <Espera andamento={tela.andamento} jogo={tela.jogo} />
+        {tela.sorteio && <UltimoSorteio sorteio={tela.sorteio} />}
         {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
     );
@@ -403,6 +405,7 @@ function Tela({
   return (
     <>
       <Espera andamento={tela.andamento} jogo={tela.jogo} />
+      {tela.sorteio && <UltimoSorteio sorteio={tela.sorteio} />}
       {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
     </>
   );

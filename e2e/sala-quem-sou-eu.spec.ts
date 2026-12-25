@@ -127,28 +127,24 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Não, passar a vez').click();
   await expect(bia.getByText('Sua vez, Bia!')).toBeVisible();
 
-  // QSE-07.7: no host, a caixa mostra só o personagem de quem está na vez, enquanto ele segura.
-  const caixa = 'Aperte e segure para exibir o personagem';
-  await expect(page.getByText('Shrek')).toHaveCount(0);
-  await button(page, caixa).hover();
-  await page.mouse.down();
-  await expect(button(page, 'Personagem de Bia: Shrek')).toBeVisible();
-  await page.mouse.up();
-  await expect(button(page, caixa)).toBeVisible();
-  await expect(page.getByText('Shrek')).toHaveCount(0);
-
-  // QSE-07.8: no host, os outros jogadores ficam recolhidos, sem repetir quem está na vez.
-  await expect(row(page, 'Caio: personagem oculto')).toHaveCount(0);
-  await button(page, 'Exibir outros jogadores').click();
-  await expect(page.getByLabel(/^Bia: /).filter({ visible: true })).toHaveCount(0);
+  // QSE-07.8: no host, a mesma lista do convidado, sempre à vista e com um personagem por vez.
+  await expect(button(page, 'Exibir outros jogadores')).toHaveCount(0);
+  await expect(visibleText(page, 'Segure um nome para ver o personagem.')).toBeVisible();
+  await expect(visibleText(page, 'Na vez')).toBeVisible();
   await expect(row(page, 'Ana: escondido')).toBeVisible();
-  await expect(row(page, 'Caio: personagem oculto')).toBeVisible();
-  await button(page, 'Segure para ver os personagens').hover();
-  await page.mouse.down();
-  await expect(row(page, 'Caio: Saci')).toBeVisible();
-  await expect(row(page, 'Ana: escondido')).toBeVisible();
-  await page.mouse.up();
-  await expect(row(page, 'Caio: Saci')).toHaveCount(0);
+  for (const [other, character, outro] of [
+    ['Bia', 'Shrek', 'Saci'],
+    ['Caio', 'Saci', 'Shrek'],
+  ]) {
+    await expect(page.getByText(character)).toHaveCount(0);
+    await button(page, segurar(other)).hover();
+    await page.mouse.down();
+    await expect(button(page, `${other}: ${character}`)).toBeVisible();
+    await expect(page.getByText(outro)).toHaveCount(0);
+    await expect(row(page, 'Ana: escondido')).toBeVisible();
+    await page.mouse.up();
+    await expect(button(page, segurar(other))).toBeVisible();
+  }
 
   // QSE-07.12: no convidado, todos ficam na mesma lista e cada linha mostra só o próprio personagem.
   for (const [guest, own, others] of [
@@ -156,7 +152,6 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
     [caio, 'Caio', { Ana: 'Batman', Bia: 'Shrek' }],
   ] as const) {
     await expect(button(guest, 'Exibir outros jogadores')).toHaveCount(0);
-    await expect(button(guest, caixa)).toHaveCount(0);
     await expect(row(guest, `${own}: escondido`)).toBeVisible();
     for (const [other, character] of Object.entries(others)) {
       await expect(guest.getByText(character, { exact: true })).toHaveCount(0);
@@ -184,6 +179,9 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   // Quem acertou continua na lista, com o personagem à vista e sem precisar segurar.
   await expect(caio.getByText(/^Acertou · Rodada 2 · /)).toBeVisible();
   await expect(button(caio, segurar('Bia'))).toHaveCount(0);
+  await expect(
+    page.getByLabel(/^1º Bia, Shrek, Rodada 2 · /).filter({ visible: true }),
+  ).toBeVisible();
   await expect(caio.getByText('Sua vez, Caio!')).toBeVisible();
   await expect(visibleText(page, 'Você é o próximo')).toBeVisible();
 
@@ -191,13 +189,13 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await bia.reload();
   await expect(bia.getByLabel(/^1º Bia, Shrek, Rodada 2 · /)).toBeVisible();
   await page.reload();
-  await expect(button(page, caixa)).toBeVisible();
+  await expect(button(page, segurar('Caio'))).toBeVisible();
   await expect(caio.getByText('Sua vez, Caio!')).toBeVisible();
 
   // Sem aparelho, Caio joga pelo celular do host, que esconde também o dele.
   await caio.context().close();
-  await expect(button(page, caixa)).toHaveCount(0);
-  await button(page, 'Exibir outros jogadores').click();
+  await expect(button(page, segurar('Caio'))).toHaveCount(0);
+  await expect(row(page, 'Caio: escondido')).toBeVisible();
   await expect(row(page, 'Ana: escondido')).toBeVisible();
   await expect(page.getByText('Saci')).toHaveCount(0);
 

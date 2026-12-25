@@ -57,6 +57,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
 import { ADIVINHE_A_FRASE, MIN_PHRASE_PLAYERS } from '@/domain/adivinhe-a-frase';
+import { isSecretPlace } from '@/domain/impostor';
 import { gameSummary, guidedGameOf } from '@/domain/game-guides';
 import { MIME_GAME_NAME } from '@/domain/palavra-proibida';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
@@ -500,8 +501,12 @@ export default function NewMatchScreen() {
     (isPhraseGame && continuePhrase);
 
   // RF-14.17: os convidados veem o jogo escolhido enquanto esta tela estiver aberta, mesmo com a da
-  // sala por cima. Do preset do Impostor vai só o jogo: o nome dele pode dar pistas (RF-14.8).
-  const chosen = !online || continuing ? null : isImpostor ? 'impostor' : guidedGameOf(presetId);
+  // sala por cima. Dos presets do Impostor vai só o jogo, porque o nome pode dar pistas (RF-14.8),
+  // menos no Local secreto, que tem descrição própria (LOC-09).
+  const secretPlace =
+    !!impostorPreset?.config.impostor && isSecretPlace(impostorPreset.config.impostor);
+  const impostorGuide = secretPlace ? 'local-secreto' : 'impostor';
+  const chosen = !online || continuing ? null : isImpostor ? impostorGuide : guidedGameOf(presetId);
   const roomCode = phraseRoom?.codigo;
   useEffect(() => {
     if (roomCode) salaHost.definirEscolhido(sessionId, chosen);
@@ -553,6 +558,7 @@ export default function NewMatchScreen() {
                 </>
               ) : impostorPreset ? (
                 <ThemedText type="small" themeColor="textSecondary">
+                  {secretPlace && `${gameSummary('local-secreto', !online)} `}
                   Preset do Impostor: a configuração abaixo vem do preset. O que mudar aqui vale só
                   para esta partida, a não ser que você toque em &quot;Salvar no preset&quot;. Os
                   pontos são os do Impostor.

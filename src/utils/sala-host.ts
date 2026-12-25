@@ -28,6 +28,7 @@ import {
 } from '@/domain/online/lobby';
 import type { GuidedGame } from '@/domain/game-guides';
 import type { Andamento } from '@/domain/online/espera';
+import { cabeNaSala, telaTimes, type TelaTimes } from '@/domain/online/ferramentas';
 import { comCores, ehTelaImpostor } from '@/domain/online/impostor';
 import { dividir } from '@/domain/online/passar-host';
 import {
@@ -179,6 +180,8 @@ export class SalaHost {
   private andamentoDe: ((jogador: number) => Andamento | null) | null = null;
   /** Jogo escolhido na Partida online, ainda sem começar (RF-14.17). */
   private escolhido: GuidedGame | null = null;
+  /** Times do último sorteio da sessão (RF-02.11). */
+  private sorteio: TelaTimes['times'] | null = null;
 
   subscribe = (ouvinte: () => void) => {
     this.ouvintes.add(ouvinte);
@@ -416,6 +419,14 @@ export class SalaHost {
     if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
     if (jogo === this.escolhido) return;
     this.escolhido = jogo;
+    this.mandarTelas(this.estado.lobby);
+  }
+
+  /** RF-02.11: times do último sorteio, para quem espera. `null` sem sorteio. */
+  definirSorteio(sessionId: number, times: TelaTimes['times'] | null): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    if (times === this.sorteio) return;
+    this.sorteio = times;
     this.mandarTelas(this.estado.lobby);
   }
 
@@ -667,7 +678,13 @@ export class SalaHost {
     const andamento = jogador === undefined ? null : this.andamentoDe?.(jogador);
     // Uma partida em andamento vale mais que a escolha da próxima.
     if (andamento) return { ...tela, andamento };
-    return this.escolhido ? { ...tela, jogo: this.escolhido } : tela;
+    const espera = this.escolhido ? { ...tela, jogo: this.escolhido } : tela;
+    if (jogador === undefined || !this.sorteio) return espera;
+    const comSorteio = {
+      ...espera,
+      sorteio: telaTimes(this.sorteio, null, jogador, this.jogadores),
+    };
+    return cabeNaSala(comSorteio) ? comSorteio : espera;
   }
 
   private telaPassarHost(aparelho: string): TelaConvidado | null {
@@ -722,6 +739,7 @@ export class SalaHost {
     this.jogos.clear();
     this.andamentoDe = null;
     this.escolhido = null;
+    this.sorteio = null;
     this.db = null;
     ws?.close();
     this.definir(estado);

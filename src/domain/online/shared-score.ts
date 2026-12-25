@@ -5,6 +5,7 @@ import type { PlayerId } from '../teams';
 import type { CountdownState } from '../timer';
 import { DEFAULT_ORDER_VIEW, upcomingTurns, type TurnHolder } from '../turns';
 import { lerAndamento, type Andamento } from './espera';
+import { lerSorteio, type TelaTimes } from './ferramentas';
 import { corDoLobby } from './impostor';
 import { lerJogoEscolhido } from './jogo-da-tela';
 
@@ -37,6 +38,8 @@ export type SharedScoreView =
       andamento?: Andamento;
       /** Jogo escolhido pelo host, como na tela `espera` (RF-14.17). */
       jogo?: GuidedGame;
+      /** Último sorteio de times, como na tela `espera` (RF-02.11). */
+      sorteio?: TelaTimes;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     };
@@ -132,6 +135,7 @@ export function readSharedScore(d: Record<string, unknown>): SharedScoreView | n
       ...corDoLobby(d.cor),
       ...lerAndamento(d.andamento),
       ...lerJogoEscolhido(d.jogo),
+      ...lerSorteio(d.sorteio),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   }

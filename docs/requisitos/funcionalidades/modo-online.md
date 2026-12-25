@@ -47,7 +47,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - No [Stop](../jogos/stop.md#stp-05--modo-online), o convidado escreve as respostas, toca em "Stop!" e acompanha a conferência, o placar e a colocação final.
   - Em [Funções secretas](funcoes-secretas.md), o convidado segura para ver a própria função quantas vezes quiser e, quando o host mostra todas, vê a de cada um (RF-07.8).
   - Em [Palavras](palavras.md), o convidado da vez segura para ver a palavra e desliza para sortear a próxima. Ele também escreve as palavras do grupo (RF-08.12).
-  - Em [Dados e moeda](dados-e-sorteios.md), o convidado vê cada jogada e rola os mesmos dados no próprio aparelho (RF-06.15). Na Roleta, vê o disco girar (RF-06.16). Nos sorteios de [times](times.md) e de [personagens](personagens.md), vê o próprio resultado em destaque e o de todos (RF-02.11, RF-16.8).
+  - Em [Dados e moeda](dados-e-sorteios.md), o convidado vê cada jogada e rola os mesmos dados no próprio aparelho (RF-06.15). Na Roleta, vê o disco girar (RF-06.16). Nos sorteios de [times](times.md) e de [personagens](personagens.md), vê o próprio resultado em destaque e o de todos (RF-02.11, RF-16.8). O último sorteio de times continua na espera.
   - Na [Campainha online](campainha.md#rf-19--campainha-online), o convidado aperta o botão grande e vê a ordem de quem apertou (RF-19.2).
   - “Sala encerrada”, “Sala não encontrada” e “Você saiu da sala” têm o botão **"Digitar o código"**, que abre a tela de entrar na sala.
 - RF-14.15 **Passar o host:** com a sala aberta, o host toca em **"Passar o host"** e escolhe um convidado conectado e já com nome. O celular do convidado pergunta “Quer ser o host?”, com **"Aceitar"** e **"Recusar"**. Ao aceitar, o navegador dele abre o menu da sessão e vira o host da mesma sala, com o mesmo código, e os outros convidados continuam ligados aos seus jogadores.
@@ -64,12 +64,13 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.17 **Jogo escolhido e "Como se joga":** com a Partida online aberta no host (RF-10.14), quem está na espera vê **"Próximo jogo"**, o nome do jogo marcado e um resumo de como se joga. O jogo que já vem marcado ao abrir a tela conta (RF-10.15).
   - **Muda junto:** se o host marca outro jogo, a espera troca. Se ele sai da Partida online sem começar, ela volta ao texto do RF-14.14. Quem entra ou recarrega depois da escolha também vê o jogo. Abrir a Sala online por cima da Partida online não desfaz a escolha.
   - **Partida em andamento vale mais:** com um jogo na tela ou o aviso de partida em andamento (RF-14.14), a escolha não aparece. Se a tela do host só oferece continuar uma partida, também não.
-  - **Só o jogo:** as configurações, como a categoria e o número de impostores, não vão para os aparelhos (RF-14.8). Um preset do Impostor, inclusive o Local secreto, aparece como "Impostor", porque o nome do preset pode dar pistas.
+  - **Só o jogo:** as configurações, como a categoria e o número de impostores, não vão para os aparelhos (RF-14.8). Um preset do Impostor aparece como "Impostor", porque o nome do preset pode dar pistas. A exceção é o Local secreto ([LOC-09](../jogos/local-secreto.md#loc-09--preset-local-secreto)): com a categoria "Lugares" e as palavras possíveis à mostra, os aparelhos dizem "Local secreto" e a descrição dele, antes e durante o jogo.
   - **Com o jogo começado**, o nome dele fica no topo, à esquerda, e o resumo fica recolhido em **"Como se joga"**, que abre e fecha com um toque. Partida livre, presets de placar, Campainha online, Palavras e as outras ferramentas não têm resumo.
   - O texto é o mesmo que o host lê ao escolher o jogo na Partida online.
 
 ## Regras confirmadas
 
+- 2026-12-25 (Yuiti). O Local secreto aparece para o convidado com o próprio nome e descrição, e não como Impostor (RF-14.17).
 - 2026-12-24 (Yuiti, #320). O convidado vê o jogo que o host marcou na Partida online antes de ele começar, inclusive o que já vem marcado ao abrir a tela, com um resumo que fica recolhido durante o jogo (RF-14.17).
 - 2026-12-24 (Yuiti). Nas salas online, o aviso da vez chama a pessoa pelo nome: "Sua vez, <nome>!", em todos os jogos (RF-14.14).
 - 2026-12-24 (Yuiti). O nome do convidado é só um indicador pequeno, no canto superior direito da página, e não no cabeçalho (RF-14.14).

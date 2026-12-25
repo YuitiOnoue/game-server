@@ -279,6 +279,12 @@ const ehPersonagem = (v: unknown): v is CharacterResult =>
   ((v as Record<string, unknown>).teamIndex === null ||
     natural((v as Record<string, unknown>).teamIndex));
 
+/** RF-02.11: o último sorteio, que vai junto da tela de espera. Fora do formato, fica de fora. */
+export function lerSorteio(v: unknown): { sorteio?: TelaTimes } {
+  const tela = objeto(v) ? lerTelaFerramenta(v) : null;
+  return tela?.tela === 'times' ? { sorteio: tela } : {};
+}
+
 /** Lê a tela no aparelho do convidado. `null` se não for de uma ferramenta ou estiver fora do formato. */
 export function lerTelaFerramenta(d: Record<string, unknown>): TelaFerramenta | null {
   const cores = lerCores(d.cores);
