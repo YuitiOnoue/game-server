@@ -151,8 +151,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
    │  │                   "Por time" sem sorteio ──► "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para o contador"
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
-   │  ├─ "Campainha" ──► [Campainha]
-   │  ├─ "Campainha online" (só com a sala online aberta) ──► [Campainha online]; se a sala fechar, "Sala online" ──► [Sala online]
+   │  ├─ "Campainha" ──► [Campainha]; com a sala online aberta, "Cada um no seu celular" ou "Só neste celular" no topo
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Deslize para a próxima palavra"
    │  │     com a sala online: "De quem é a vez" ──► "Sortear palavra" ──► a palavra abre no aparelho da pessoa ──► "Passar a vez" ("Mostrar neste celular" traz para o host)
    │  │   "Escritas pelo grupo" ──► "Escrever palavras" ──► passar o celular e guardar as palavras de cada jogador ──► "Sortear palavra" ──► "Nova rodada de palavras" quando o banco esgotar

@@ -50,6 +50,7 @@ import { continueLabel } from '@/domain/active-matches';
 import { MIN_TEAMS } from '@/domain/teams';
 import type { MatchMode } from '@/domain/preset';
 import { rolesDealt } from '@/domain/secret-roles';
+import { useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useTheme } from '@/hooks/use-theme';
@@ -59,6 +60,7 @@ type Dialog = 'archive' | 'leave' | null;
 
 /** Legenda do ícone das ferramentas que também funcionam online (RF-01.13). */
 const ONLINE_TOOL = 'Também funciona online, com a sala aberta';
+const ONLINE_TOOL_NOW = 'Sala aberta: aparece no celular de todos';
 
 /** Menu principal da sessão (docs/requisitos/geral.md §8). */
 export default function SessionMenuScreen() {
@@ -119,6 +121,9 @@ export default function SessionMenuScreen() {
       ),
     [sessionId, players, slots, salaAberta?.sessionId],
   );
+  // Com um jogo na sala, as ferramentas ficam só neste celular (FRA-01.4).
+  const { sala: salaFerramenta } = useSalaFerramenta(sessionId);
+  const onlineTool = salaFerramenta && !salaFerramenta.ocupada ? ONLINE_TOOL_NOW : ONLINE_TOOL;
   const lastDraw = useLastDraw(db, sessionId);
 
   // RF-01.14: o menu não tem seta no topo; o voltar do Android (ou do navegador) pergunta
@@ -187,7 +192,6 @@ export default function SessionMenuScreen() {
       | '/sessao/[id]/roleta'
       | '/sessao/[id]/timer'
       | '/sessao/[id]/contadores'
-      | '/sessao/[id]/campainha-online'
       | '/sessao/[id]/dedos'
       | '/sessao/[id]/campainha'
       | '/sessao/[id]/palavras'
@@ -310,12 +314,12 @@ export default function SessionMenuScreen() {
                 icon={ACTION_ICONS.salaOnline}
                 onPress={() => newMatch('online')}
               />
-              <OnlineLegend id={onlineLegendId} text={ONLINE_TOOL} />
+              <OnlineLegend id={onlineLegendId} text={onlineTool} />
               {/* RF-02.6, RF-10.13: com poucos jogadores, aparece desabilitado, com o motivo. */}
               <GameButton
                 label="Sortear times"
                 online
-                {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
+                {...onlineMarkProps(onlineLegendId, onlineTool)}
                 icon="shuffle-variant"
                 minPlayers={MIN_TEAMS}
                 playerCount={players.length}
@@ -325,7 +329,7 @@ export default function SessionMenuScreen() {
               <PrimaryButton
                 label="Sortear personagens"
                 online
-                {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
+                {...onlineMarkProps(onlineLegendId, onlineTool)}
                 icon="drama-masks"
                 onPress={() => goTo('/sessao/[id]/personagens')}
               />
@@ -336,18 +340,18 @@ export default function SessionMenuScreen() {
         {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1, RF-08.8) e histórico (RF-06.11). */}
         {tab === 'ferramentas' && (
           <View style={styles.menu}>
-            <OnlineLegend id={onlineLegendId} text={ONLINE_TOOL} />
+            <OnlineLegend id={onlineLegendId} text={onlineTool} />
             <PrimaryButton
               label="Dados e moeda"
               online
-              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
+              {...onlineMarkProps(onlineLegendId, onlineTool)}
               icon={UTILITY_ICONS.dados}
               onPress={() => goTo('/sessao/[id]/dados')}
             />
             <PrimaryButton
               label="Roleta"
               online
-              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
+              {...onlineMarkProps(onlineLegendId, onlineTool)}
               icon={UTILITY_ICONS.roleta}
               onPress={() => goTo('/sessao/[id]/roleta')}
             />
@@ -370,22 +374,14 @@ export default function SessionMenuScreen() {
               label="Campainha"
               icon={UTILITY_ICONS.campainha}
               online
-              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
+              {...onlineMarkProps(onlineLegendId, onlineTool)}
               onPress={() => goTo('/sessao/[id]/campainha')}
             />
-            {/* RF-19.1: cada jogador no próprio aparelho, só com a sala aberta. */}
-            {salaAberta && (
-              <PrimaryButton
-                label="Campainha online"
-                icon={ACTION_ICONS.salaOnline}
-                onPress={() => goTo('/sessao/[id]/campainha-online')}
-              />
-            )}
             <PrimaryButton
               label="Palavras"
               icon={UTILITY_ICONS.palavras}
               online
-              {...onlineMarkProps(onlineLegendId, ONLINE_TOOL)}
+              {...onlineMarkProps(onlineLegendId, onlineTool)}
               onPress={() => goTo('/sessao/[id]/palavras')}
             />
             {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
