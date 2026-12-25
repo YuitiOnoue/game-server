@@ -132,8 +132,14 @@ test('RF-02.11, RF-16.8: cada um vê o próprio time e o próprio personagem', a
       page.getByLabel(new RegExp(`^${time}: .*${name}`)).filter({ visible: true }),
     ).toBeVisible();
   }
+  // Fora da tela do sorteio, os times continuam na espera, também para quem recarrega.
+  const time = await bia.getByRole('heading', { name: /^Você está no Time/ }).textContent();
   await button(page, 'Voltar ao menu').click();
   await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Último sorteio')).toBeVisible();
+  await bia.reload();
+  await expect(bia.getByRole('heading', { name: time!, exact: true })).toBeVisible();
+  await expect(bia.getByText('Último sorteio')).toBeVisible();
 
   await button(page, 'Sortear personagens').click();
   await button(page, 'Nova lista').click();

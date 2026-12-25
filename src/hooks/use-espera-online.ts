@@ -5,6 +5,7 @@ import { activeMatchesQuery } from '@/db/matches-repository';
 import { qseGameQuery } from '@/db/qse-repository';
 import { impostorGames, matches, qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
+import { useLastDraw } from '@/db/use-last-draw';
 import { useDbQuery } from '@/db/use-db-query';
 import { competitorPlayers } from '@/domain/match';
 import { andamentoDe } from '@/domain/online/espera';
@@ -45,4 +46,11 @@ export function useEsperaOnline(db: AppDatabase) {
     const { impostor, outras } = partidas;
     salaHost.definirAndamento(sessionId, (jogador) => andamentoDe(jogador, impostor, outras));
   }, [partidas, sessionId]);
+
+  // RF-02.11: os times do último sorteio, que no host ficam no menu (RF-02.9).
+  const times = useLastDraw(db, sessionId ?? 0)?.teams;
+  useEffect(() => {
+    if (sessionId === null) return;
+    salaHost.definirSorteio(sessionId, times?.some((time) => time.length > 0) ? times : null);
+  }, [sessionId, times]);
 }

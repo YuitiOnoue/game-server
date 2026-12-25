@@ -76,6 +76,17 @@ export type ImpostorPresetConfig = Omit<ImpostorConfig, 'masterId' | 'oneDevice'
 /** Categoria do dicionário com os lugares do preset de exemplo "Local secreto" (LOC-09). */
 export const SECRET_PLACE_CATEGORY = 'Lugares';
 
+/** LOC-09: a configuração é a do Local secreto: um lugar do dicionário, com a lista à vista de todos. */
+export function isSecretPlace(
+  config: Pick<ImpostorConfig, 'wordSource' | 'dictionaryCategory' | 'wordList'>,
+): boolean {
+  return (
+    config.wordSource === 'dictionary' &&
+    config.wordList &&
+    config.dictionaryCategory === SECRET_PLACE_CATEGORY
+  );
+}
+
 /**
  * RF-10.9: um preset do Impostor com a lista de palavras possíveis (IMP-01.12), como o
  * Local secreto (LOC-09), pede pelo menos 4 jogadores; os outros, 3 (IMP-01.8).

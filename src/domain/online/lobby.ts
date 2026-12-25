@@ -8,7 +8,7 @@
 import type { GuidedGame } from '../game-guides';
 import { idPublicoValido } from './protocolo';
 import { lerTelaCampainha, type TelaCampainha } from './campainha';
-import { lerTelaFerramenta, type TelaFerramenta } from './ferramentas';
+import { lerSorteio, lerTelaFerramenta, type TelaFerramenta, type TelaTimes } from './ferramentas';
 import { readSharedScore, type SharedScoreView } from './shared-score';
 import { lerAndamento, type Andamento } from './espera';
 import { lerJogoEscolhido } from './jogo-da-tela';
@@ -66,6 +66,8 @@ export type TelaConvidado =
       andamento?: Andamento;
       /** RF-14.17: jogo que o host escolheu na Partida online e ainda não começou. */
       jogo?: GuidedGame;
+      /** RF-02.11: último sorteio de times. Ausente sem sorteio, com um jogo ou em host com app anterior. */
+      sorteio?: TelaTimes;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     }
@@ -313,6 +315,7 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
       ...(d.editarNome === true ? { editarNome: true } : {}),
       ...lerAndamento(d.andamento),
       ...lerJogoEscolhido(d.jogo),
+      ...lerSorteio(d.sorteio),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   if (d.tela === 'passar-host' && typeof d.nome === 'string')

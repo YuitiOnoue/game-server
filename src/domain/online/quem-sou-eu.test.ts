@@ -12,6 +12,7 @@ import {
   escondidosNoHost,
   lerMensagemPassarQse,
   lerMensagemQse,
+  listaNoHost,
   mensagemPassarQse,
   mensagemQse,
   podeEscrever,
@@ -153,6 +154,16 @@ describe('celular do host (QSE-07.2, QSE-07.4)', () => {
     expect(escondidosNoHost(vezDaBia, ANA, [BIA])).toEqual([ANA]);
     expect(escondidosNoHost(vezDaBia, ANA, [CAIO])).toEqual([ANA, BIA]);
     expect(escondidosNoHost(startQseTurns(novo()), ANA, [])).toEqual([ANA]);
+  });
+
+  it('tem a lista do convidado, sem o do host e o de quem joga por este celular (QSE-07.8)', () => {
+    const vezDaBia = markQseGuessed(startQseTurns(novo()));
+    const personagens = (conectados: number[]) =>
+      listaNoHost(vezDaBia, CAIO, conectados).naRoda.map((r) => r.personagem);
+    expect(personagens([BIA])).toEqual(['Shrek', null]);
+    expect(personagens([])).toEqual([null, null]);
+    const noConvidado = telaQse(vezDaBia, CAIO, { [ANA]: 4 })?.fase;
+    expect(noConvidado).toMatchObject(listaNoHost(vezDaBia, CAIO, [BIA], { [ANA]: 4 }));
   });
 
   it('sabe quando todos acompanham no próprio aparelho', () => {

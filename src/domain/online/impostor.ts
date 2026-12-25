@@ -16,6 +16,7 @@ import {
   MAX_WORD_LENGTH,
   guesserOf,
   hasManyRounds,
+  isSecretPlace,
   riskGuess,
   submitGuess,
   savedTimerMs,
@@ -130,6 +131,8 @@ export type TelaImpostor =
     cor?: number;
     /** Partida e rodada desta tela. Volta com a jogada, para uma atrasada não valer em outra. */
     momento?: string;
+    /** LOC-09: para o "Como se joga" (RF-14.17). Ausente no Impostor e em host com app anterior. */
+    localSecreto?: true;
   };
 
 /** Palavra e dica mandadas pelo aparelho (IMP-10.2, IMP-10.3). O host ainda valida. */
@@ -193,6 +196,17 @@ export function telaImpostor(
   timer: TimerOnline | null = null,
   /** O host está na tela da votação aberta, que não fica salva na partida. */
   votandoEmVozAlta = false,
+): TelaImpostor | null {
+  const tela = telaDaFase(game, jogador, nomeDe, timer, votandoEmVozAlta);
+  return tela && isSecretPlace(game.config) ? { ...tela, localSecreto: true } : tela;
+}
+
+function telaDaFase(
+  game: ImpostorGame,
+  jogador: PlayerId,
+  nomeDe: (id: PlayerId) => string,
+  timer: TimerOnline | null,
+  votandoEmVozAlta: boolean,
 ): TelaImpostor | null {
   const nome = nomeDe(jogador);
   if (pendingReveals(game).includes(jogador)) {
@@ -453,7 +467,13 @@ function lerTelaDaPartida(d: Record<string, unknown>, nome: string): TelaImposto
 /** Lê uma tela do Impostor mandada pelo host (no aparelho do convidado). */
 export function lerTelaImpostor(d: Record<string, unknown>): TelaImpostor | null {
   const tela = lerTela(d);
-  return tela && ehTexto(d.momento) ? { ...tela, momento: d.momento } : tela;
+  return (
+    tela && {
+      ...tela,
+      ...(ehTexto(d.momento) && { momento: d.momento }),
+      ...(d.localSecreto === true && { localSecreto: true }),
+    }
+  );
 }
 
 function lerTela(d: Record<string, unknown>): TelaImpostor | null {

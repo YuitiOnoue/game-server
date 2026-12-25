@@ -26,6 +26,18 @@ describe('jogo da tela do convidado (RF-14.17)', () => {
     }
   });
 
+  it('o Local secreto tem a própria descrição, do papel ao resultado (LOC-09)', () => {
+    const papel = { tipo: 'papel', viu: true, vistos: 1, total: 4, localSecreto: true };
+    const espera = lerTelaConvidado({ tela: 'espera', nome: 'Bia', andamento: papel });
+    const votou = lerTelaConvidado({ tela: 'impostor-votou', nome: 'Bia', localSecreto: true });
+    expect([espera, votou].map((tela) => jogoDaTela(tela!))).toEqual([
+      'local-secreto',
+      'local-secreto',
+    ]);
+    const escolhido = { tela: 'espera', nome: 'Bia', jogo: 'local-secreto' };
+    expect(lerTelaConvidado(escolhido)).toEqual(escolhido);
+  });
+
   it('lê o jogo escolhido na espera e no placar e ignora um desconhecido', () => {
     const espera = { tela: 'espera', nome: 'Bia' };
     expect(lerTelaConvidado({ ...espera, jogo: 'stop' })).toEqual({ ...espera, jogo: 'stop' });

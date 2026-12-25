@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { AppState } from 'react-native';
 
+import { lerTelaConvidado } from '../domain/online/lobby';
 import { FECHAMENTO, PING, PONG } from '../domain/online/protocolo';
 import { addOnlineGuest, PlayerValidationError, renamePlayer } from '../db/sessions-repository';
 import { hasRunningGame } from '../db/session-transfer';
@@ -227,6 +228,24 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(paraAna().at(-1)).toMatchObject({ jogo: 'stop' });
       sala.definirEscolhido(1, null);
       expect(paraAna().at(-1)).not.toHaveProperty('jogo');
+      sala.fechar();
+    });
+
+    it('quem espera vê os times do último sorteio, e um jogo começado os esconde (RF-02.11)', async () => {
+      const { sala, paraAna } = await abrir();
+      const times = [[{ playerId: 1, name: 'Ana' }], [{ playerId: 2, name: 'Bia' }]];
+      sala.definirSorteio(2, times);
+      expect(paraAna().at(-1)).not.toHaveProperty('sorteio');
+      sala.definirSorteio(1, times);
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera', sorteio: { tela: 'times', times } });
+      expect(lerTelaConvidado(paraAna().at(-1))).toEqual(paraAna().at(-1));
+      sala.definirAndamento(1, () => ({ tipo: 'partida', participa: true }));
+      expect(paraAna().at(-1)).not.toHaveProperty('sorteio');
+      sala.definirAndamento(1, () => null);
+      // Um sorteio que não cabe na mensagem fica só no celular do host.
+      sala.definirSorteio(1, [[{ playerId: 1, name: 'A'.repeat(40_000) }]]);
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera' });
+      expect(paraAna().at(-1)).not.toHaveProperty('sorteio');
       sala.fechar();
     });
 

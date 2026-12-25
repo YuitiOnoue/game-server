@@ -87,8 +87,6 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await page.mouse.up();
   await expect(visibleText(page, 'Shrek')).toHaveCount(0);
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
-  // Quem está na vez também olha este celular: não há caixa com o personagem dele (QSE-07.7).
-  await expect(button(page, 'Aperte e segure para exibir o personagem')).toHaveCount(0);
   // QSE-04.10: a primeira vez espera "Começar"; passar a vez já começa o tempo da seguinte.
   await expect(button(page, 'Começar')).toBeVisible();
   await button(page, 'Não, passar a vez').click();
