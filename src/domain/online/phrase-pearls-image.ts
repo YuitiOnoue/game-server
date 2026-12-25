@@ -5,6 +5,8 @@
 import { formatSeconds } from '../timer';
 import { topPearls, type PearlsView, type PearlView } from './adivinhe-a-frase';
 
+export const NO_CORRECT_GUESSES = 'Ninguém acertou. Pelo menos sobraram pérolas!';
+
 export const pearlTime = (elapsedMs: number) => formatSeconds(Math.floor(elapsedMs / 1000));
 
 export const votesText = (votes: number) =>
@@ -36,7 +38,7 @@ export function pearlsText(view: PearlsView): string {
     '',
     fastest
       ? `Acerto mais rápido: ${fastest.player.name}, ${pearlTime(fastest.elapsedMs)}`
-      : 'Ninguém acertou nesta partida.',
+      : NO_CORRECT_GUESSES,
     ...(slowest
       ? [`Acerto mais demorado: ${slowest.player.name}, ${pearlTime(slowest.elapsedMs)}`]
       : []),

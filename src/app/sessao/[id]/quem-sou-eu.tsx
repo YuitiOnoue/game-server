@@ -331,7 +331,7 @@ function EscreverAqui({
         fallback: temAparelho,
         name: pair.writer.name,
         color: colors[pair.writer.id],
-        note: `Escolha quem ${pair.target.name} vai ser. ${pair.target.name}, não olhe!`,
+        note: `Escolha em segredo. ${pair.target.name}, nada de espiar!`,
       }}
       footer={
         <PrimaryButton

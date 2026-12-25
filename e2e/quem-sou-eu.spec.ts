@@ -33,9 +33,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
     ['Bia', 'Caio', 'Saci', null],
     ['Caio', 'Ana', 'Batman', 'Bia: Shrek'],
   ] as const) {
-    await expect(
-      visibleText(page, `Escolha quem ${target} vai ser. ${target}, não olhe!`),
-    ).toBeVisible();
+    await expect(visibleText(page, `Escolha em segredo. ${target}, nada de espiar!`)).toBeVisible();
     await expect(page.getByRole('heading', { name: writer, exact: true })).toBeVisible();
     await expect(button(page, 'Encerrar')).toBeVisible();
     await swipe(page);
@@ -204,7 +202,7 @@ test('Quem sou eu? esconde o que está sendo escrito ao minimizar o app (QSE-02.
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await expect(page.getByLabel('Quem Bia vai ser?')).toHaveCount(0);
-  await expect(visibleText(page, 'Escolha quem Bia vai ser. Bia, não olhe!')).toBeVisible();
+  await expect(visibleText(page, 'Escolha em segredo. Bia, nada de espiar!')).toBeVisible();
 
   // Deslizar de novo volta com o texto.
   await swipe(page);

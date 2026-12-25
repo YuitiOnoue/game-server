@@ -7,8 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 /** Textos da escrita (QSE-02.2), iguais no passa e repassa e no aparelho do convidado. */
 export const qseFieldLabel = (target: string) => `Quem ${target} vai ser?`;
-export const QSE_FIELD_HELP =
-  'Pode ser um personagem, uma pessoa que todos conhecem ou alguém famoso.';
+export const QSE_FIELD_HELP = 'Escolha alguém que todo mundo conheça.';
 
 /** QSE-02.3: personagens já escolhidos, para quem escreve não repetir. */
 export function QseWrittenList({
