@@ -95,7 +95,7 @@ test('RF-06.16: a roleta gira e para igual em todos', async ({ page, newContext,
   await button(page, 'Roleta').click();
   await expect(bia.getByLabel('Roleta com 4 opções')).toBeVisible();
   await expect(bia.getByText('O host vai girar a roleta.')).toBeVisible();
-  await page.getByRole('checkbox', { name: /^Sem reposição/ }).click();
+  await page.getByRole('checkbox', { name: /^Retirar da roleta a opção sorteada/ }).click();
   await button(page, 'Girar').click();
   await expect(bia.getByText('Girando…')).toBeVisible();
   const resultado = (tela: Page) =>

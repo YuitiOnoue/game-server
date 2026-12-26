@@ -103,7 +103,7 @@ test('RF-19: cada um aperta no próprio aparelho, todos veem a mesma ordem e o h
   await expect(bia.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
   await button(page, 'Jogador 1').click();
   await expect(page.getByText('Jogador 1 venceu!')).toBeVisible();
-  await button(page, 'Jogar novamente').click();
+  await button(page, 'Jogar de novo').click();
   await onde(page, 'Cada um no seu celular').click();
   await expect(button(bia, 'Apertar a campainha')).toBeEnabled();
 
