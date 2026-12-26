@@ -40,16 +40,13 @@ import type { EstadoConvidado, SalaConvidado, FimConvidado } from '@/utils/sala-
 const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
   encerrada: {
     titulo: 'Sala encerrada',
-    texto: 'O anfitrião fechou a sala. Para jogar de novo, peça o código da sala nova.',
+    texto: 'O host fechou a sala. Para jogar de novo, peça o código da sala nova.',
   },
   'nao-existe': {
     titulo: 'Sala não encontrada',
-    texto: 'Confira o código com o anfitrião. A sala pode ter sido fechada.',
+    texto: 'Confira o código com o host. A sala pode ter sido fechada.',
   },
-  desligado: {
-    titulo: 'Aparelho desconectado',
-    texto: 'O anfitrião desconectou este aparelho da sala.',
-  },
+  desligado: { titulo: 'Aparelho desligado', texto: 'O host desligou este aparelho da sala.' },
   'outra-aba': {
     titulo: 'Sala aberta em outra aba',
     texto: 'Este navegador entrou na sala em outra aba ou janela.',
@@ -72,7 +69,7 @@ export default function ConvidadoScreen() {
     return (
       <Fim
         titulo="Código inválido"
-        texto="O código tem 5 caracteres. Confira as letras e os números com o anfitrião."
+        texto="O código da sala tem 5 letras e números. Confira com o host."
         acao={{ label: 'Digitar o código', onPress: () => router.replace('/s') }}
       />
     );
@@ -160,7 +157,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
             {estado.tela?.tela === 'espera' && (
               <Nome nome={estado.tela.nome} slot={estado.tela.cor} />
             )}
-            <Carregando texto="Aguardando o anfitrião" alerta />
+            <Carregando texto="Aguardando o host" alerta />
           </>
         )}
         {tela && <Tela tela={tela} sala={sala} codigo={codigo} alerta={alerta} />}
@@ -191,15 +188,15 @@ function textoDoAviso(estado: EstadoConvidado, jogo: TelaConvidado | null): stri
   const { fase, guardada } = estado;
   if (fase === 'tela') {
     return guardada
-      ? 'Sua jogada está guardada. Mantenha a página aberta até o anfitrião receber.'
+      ? 'O host ainda não recebeu sua jogada. Ela está guardada e vai assim que der.'
       : null;
   }
   const motivo =
-    fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o anfitrião voltar.';
+    fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o host voltar.';
   if (guardada) return `${motivo} Sua jogada está guardada. Mantenha esta página aberta.`;
   return momentoDaTela(jogo) === null
     ? motivo
-    : `${motivo} Pode jogar. A jogada fica guardada até o reenvio.`;
+    : `${motivo} Você pode jogar: sua jogada fica guardada até lá.`;
 }
 
 /** RF-14.15: quem acabou de passar o host entra uma vez com o próprio nome, sem escolher. */
@@ -265,7 +262,7 @@ function Tela({
     return (
       <>
         <SharedScore view={tela} />
-        <Carregando texto="Aguardando o anfitrião" />
+        <Carregando texto="Aguardando o host" />
         {tela.nome !== undefined && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
       </>
     );
@@ -277,8 +274,8 @@ function Tela({
   return (
     <>
       <Nome nome={tela.nome} slot={tela.cor} />
-      <Carregando texto="Aguardando o anfitrião" />
-      <ThemedText style={styles.center}>O anfitrião vai começar o próximo jogo.</ThemedText>
+      <Carregando texto="Aguardando o host" />
+      <ThemedText style={styles.center}>O host vai começar o próximo jogo.</ThemedText>
       {tela.editarNome && <EditarNome nome={tela.nome} tela={tela} sala={sala} />}
     </>
   );
@@ -315,7 +312,7 @@ function Entrada({
       {soLista ? (
         jogadores.length === 0 && (
           <ThemedText themeColor="textSecondary">
-            Todos os nomes estão em uso. Peça ao anfitrião para desconectar o aparelho que usa seu
+            Todos os nomes já estão em uso. Peça ao host para desligar o aparelho que pegou o seu
             nome.
           </ThemedText>
         )
@@ -352,6 +349,7 @@ function NomeNovo({
       </ThemedText>
       <TextField
         accessibilityLabel="Seu nome"
+        placeholder="Digite seu nome"
         value={nome}
         onChangeText={setNome}
         autoCapitalize="words"
@@ -372,7 +370,7 @@ function NomeNovo({
         onPress={entrar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Se entrar com um nome novo durante a partida, você joga na próxima.
+        Nome novo: se a partida já começou, você joga a partir da próxima.
       </ThemedText>
     </>
   );

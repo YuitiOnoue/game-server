@@ -67,7 +67,7 @@ export default function RollScreen() {
       <ScreenFooter>
         <PrimaryButton
           icon={ACTION_ICONS.repetir}
-          label="Rolar de novo"
+          label="Rolar novamente"
           disabled={!canReroll}
           onPress={reroll}
         />

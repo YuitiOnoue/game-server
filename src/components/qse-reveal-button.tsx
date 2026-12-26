@@ -53,7 +53,7 @@ export function QseTurnCharacter({ name, character }: { name: string; character:
     <HoldToReveal
       visible={visible}
       onChange={setVisible}
-      hiddenLabel="Segure para ver o personagem"
+      hiddenLabel="Aperte e segure para exibir o personagem"
       visibleLabel={`Personagem de ${name}: ${character}`}
       style={[
         styles.button,
@@ -82,7 +82,7 @@ export function QseTurnCharacter({ name, character }: { name: string; character:
             importantForAccessibility="no-hide-descendants"
           />
           <ThemedText type="subtitle" style={[styles.label, { color: theme.onAccentSoft }]}>
-            Segure para ver o personagem
+            Aperte e segure para exibir o personagem
           </ThemedText>
         </>
       )}

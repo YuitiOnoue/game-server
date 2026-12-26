@@ -50,9 +50,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-07.3: Bia escreve no próprio aparelho antes de Ana, no do host. Caio está sem aparelho.
-  const campo = bia.getByRole('textbox', { name: 'Quem Caio vai ser?' });
-  await expect(campo).toHaveAttribute('placeholder', 'Pessoa real ou personagem');
-  await campo.fill('Saci');
+  await bia.getByRole('textbox', { name: 'Quem Caio vai ser?' }).fill('Saci');
   await button(bia, 'Salvar personagem').click();
   await expect(bia.getByText('Personagem enviado')).toBeVisible();
   await expect(bia.getByLabel('Faltam: Ana, Caio')).toBeVisible();
@@ -72,7 +70,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Começar o jogo').click();
 
   // QSE-07.1 e QSE-07.2: na vez de Bia, o host vê o dela, mas nunca o próprio.
-  await button(page, 'Passar a vez após “não”').click();
+  await button(page, 'Não, passar a vez').click();
   await expect(bia.getByText('Sua vez!')).toBeVisible();
   // QSE-04.8: quem vem depois.
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
@@ -80,7 +78,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(caio.getByText('Você é o próximo')).toBeVisible();
 
   // QSE-07.7: a caixa mostra só o personagem de quem está na vez, e só enquanto a pessoa segura.
-  const caixa = 'Segure para ver o personagem';
+  const caixa = 'Aperte e segure para exibir o personagem';
   await expect(button(bia, caixa)).toHaveCount(0);
   for (const device of [page, caio]) {
     await expect(device.getByText('Shrek')).toHaveCount(0);
@@ -147,7 +145,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Acertou').click();
   await expect(bia.getByText('Ana perdeu! Era Batman.')).toBeVisible();
   await button(page, 'Voltar ao menu').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
   await expect(button(page, 'Nova partida')).toBeVisible();
 });
 

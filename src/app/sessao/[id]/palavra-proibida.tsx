@@ -82,7 +82,7 @@ const TURN_LABELS: Record<ForbiddenTurnSeconds, string> = {
 const NO_WORDS = 'Não há palavras com proibidas no dicionário.';
 
 const START_ERRORS: Record<Extract<StartForbiddenResult, { ok: false }>['error'], string> = {
-  teams: 'Forme pelo menos 2 times com 2 ou mais jogadores cada.',
+  teams: 'O jogo precisa de 2 ou mais times, cada um com pelo menos 2 jogadores.',
   words: NO_WORDS,
   alreadyPlaying: 'Já há uma partida de Palavra proibida em andamento. Continue pelo menu.',
 };
@@ -166,8 +166,8 @@ function Configurar({ sessionId }: { sessionId: number }) {
     <>
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText>
-          Descreva a palavra para seu time sem dizer as proibidas. Cada acerto vale 1 ponto até o
-          tempo acabar.
+          Quem está na vez descreve a palavra para o próprio time, sem falar nenhuma das proibidas.
+          Cada acerto vale 1 ponto, até o tempo acabar.
         </ThemedText>
 
         {lastDraw && <TeamList teams={lastDraw.teams} playerColors={playerColors} />}
@@ -187,8 +187,8 @@ function Configurar({ sessionId }: { sessionId: number }) {
           />
           {groupWords !== undefined ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Cada um escreve em segredo as palavras e os termos proibidos. Seu time só recebe
-              palavras de outros times.
+              Cada um escreve em segredo as palavras e as proibidas delas. Um time nunca recebe as
+              palavras que escreveu.
             </ThemedText>
           ) : categories.length === 0 ? (
             <Notice
@@ -413,7 +413,7 @@ function Topo({
         tone="danger"
         message={
           state.proibida?.turn
-            ? 'Vale o placar atual. Os pontos desta vez ficam de fora.'
+            ? 'O resultado é calculado pelo placar atual, sem os pontos desta vez.'
             : 'O resultado é calculado pelo placar atual.'
         }
         confirmLabel="Encerrar"
@@ -451,7 +451,7 @@ function Passar({
           key={state.turns.turnNumber}
           name={turnLabel(holder, names)}
           color={holder.team === null ? undefined : teamColor(holder.team)}
-          note="Só você e os outros times podem ver. Deslize para iniciar o tempo."
+          note="Só você e os outros times podem ver a palavra. O tempo começa ao deslizar."
           onReveal={onReveal}
         />
         {semPalavras && (
@@ -562,7 +562,7 @@ function Descrever({
             ))}
           </View>
         ) : (
-          <Notice text="Pausa. Toque em “Continuar” para ver a palavra." />
+          <Notice text="Vez pausada. A palavra volta quando você continuar." />
         )}
         {running && (
           <PrimaryButton
@@ -587,7 +587,7 @@ function Descrever({
                 onPress={() => marcar('skipped')}
               />
               <PrimaryButton
-                label="Disse uma proibida"
+                label="Falou proibida"
                 icon="message-off-outline"
                 variant="danger"
                 size="medium"
@@ -740,7 +740,7 @@ function Fim({
       <ConfirmDialog
         visible={conflito !== null}
         title="Já há uma partida em andamento"
-        message="Seu resultado foi mantido. Você pode continuar a outra partida."
+        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
         confirmLabel="Abrir partida em andamento"
         cancelLabel="Voltar ao resultado"
         onConfirm={() => {

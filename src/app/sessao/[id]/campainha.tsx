@@ -137,7 +137,7 @@ function WinnerDialog({
     <ConfirmDialog
       visible
       title={'Jogador ' + winner + ' venceu!'}
-      confirmLabel="Jogar de novo"
+      confirmLabel="Jogar novamente"
       cancelLabel="Sair"
       backdropCancels={false}
       locked={locked}

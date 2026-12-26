@@ -25,7 +25,7 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
   const link = `/s/${await code.textContent()}`;
   await guest.goto(link);
   await button(guest, 'Bia').click();
-  await expect(guest.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(guest.getByText('Aguardando o host')).toBeVisible();
 
   await page.goBack();
   await openMenuTab(page, 'Jogar');
@@ -66,5 +66,5 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
 
   await button(page, 'Encerrar partida').click();
   await button(page, 'Encerrar').click();
-  await expect(back.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(back.getByText('Aguardando o host')).toBeVisible();
 });

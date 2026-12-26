@@ -18,7 +18,7 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - "Girar", fixo no rodapé da tela, faz o disco girar por alguns segundos e mostra a opção sorteada; "Nova lista" e "Editar lista" ficam no corpo da tela;
   - cada giro entra no **histórico da roleta** (RF-06.11) como "Roleta (lista): opção".
   - Na roleta de jogadores, a cor acompanha a pessoa na fatia e no resultado, inclusive sem reposição (RF-01.15). O dado de jogadores também mostra essa cor ao lado de cada nome sorteado.
-- RF-06.4 Sorteio **com ou sem reposição**, na caixa "Retirar da roleta a opção sorteada" da roleta (e nos presets, quando existirem, RF-10). Sem reposição, a opção sorteada sai da roleta até tocar em "Reiniciar roleta"; a tela mostra quantas opções restam.
+- RF-06.4 Sorteio **com ou sem reposição**, na caixa "Sem reposição" da roleta (e nos presets, quando existirem, RF-10). Sem reposição, a opção sorteada sai da roleta até tocar em "Reiniciar roleta"; a tela mostra quantas opções restam.
 - RF-06.5 A tela de resultado exibe **apenas a jogada atual**. As jogadas anteriores ficam no **histórico de dados** da sessão (RF-06.11).
 - RF-06.6 Animação e som nos sorteios **não são requisito**. Basta exibir o resultado com clareza.
 - RF-06.7 **Cara ou coroa.**
@@ -56,12 +56,12 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
   - **entra na soma** e funciona com "Rolar novamente" e com o histórico, como os outros dados.
 - RF-06.14 **Sortear letra de A a Z:**
   - dado **"Letra"** na tela de dados: as **26 letras**, sem Ç, fora da soma; com quantidade maior que 1, a mesma letra pode sair de novo;
-  - fonte **"Letras"** na roleta (RF-06.3), para sortear **sem repetir** com a caixa "Retirar da roleta a opção sorteada" (RF-06.4), como no Stop/Adedonha. O giro entra no histórico como "Roleta (Letras): X".
+  - fonte **"Letras"** na roleta (RF-06.3), para sortear **sem repetir** com a caixa "Sem reposição" (RF-06.4), como no Stop/Adedonha. O giro entra no histórico como "Roleta (Letras): X".
 
 ## Regras confirmadas
 
 - 2026-12-05: os dados padrão incluem d8 e d12, e o dado "Jogadores" é a primeira opção da tela de dados, antes da moeda (RF-06.2, RF-06.9).
-- 2026-12-05 (Yuiti): a roleta é um item próprio no menu, com os jogadores ou listas salvas na sessão, caixa "Retirar da roleta a opção sorteada", resultado no histórico e animação curta (RF-06.3, RF-06.4).
+- 2026-12-05 (Yuiti): a roleta é um item próprio no menu, com os jogadores ou listas salvas na sessão, caixa "Sem reposição", resultado no histórico e animação curta (RF-06.3, RF-06.4).
 - 2026-12-05 (Yuiti): o sorteio de quem começa (RF-06.1) fica atendido pelo dado "Jogadores", pelo "Sortear" da partida e pelo Dedos na tela, sem tela nova.
 - 2026-12-05: com mais de um dado do mesmo tipo, o resultado mostra a soma do tipo, a contagem das moedas e destaca o maior valor em verde e o menor em vermelho, mantendo a soma total (RF-06.10).
 - 2026-12-06 (Yuiti): "Número" e "Letra" ficam na tela de dados, e a roleta ganha a fonte "Letras" para sortear letra sem repetir (RF-06.13, RF-06.14). Sortear jogador continua atendido pelo dado "Jogadores", pela roleta e pelo Dedos na tela, sem tela nova.
@@ -69,5 +69,5 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - 2026-12-15 (Yuiti): dados e roleta têm históricos separados, cada um só pelo ícone da sua tela, e a aba Ferramentas perde o botão "Histórico de jogadas" (RF-06.11, RF-01.13).
 
 Decisões da implementação da roleta (2026-12-05), a validar:
-- Trocar de lista, ligar ou desligar "Retirar da roleta a opção sorteada" e editar a lista em uso devolvem todas as opções à roleta.
+- Trocar de lista, ligar ou desligar "Sem reposição" e editar a lista em uso devolvem todas as opções à roleta.
 - Excluir a lista em uso faz a roleta voltar para os jogadores.

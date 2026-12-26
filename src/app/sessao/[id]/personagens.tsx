@@ -185,7 +185,7 @@ export default function DrawCharactersScreen() {
               </View>
             ))}
             {repeatedCount > 0 && (
-              <Notice text="Alguns personagens se repetiram. Faltaram opções livres para os jogadores marcados." />
+              <Notice text="Não deu para evitar a repetição: os jogadores marcados não têm outro personagem livre." />
             )}
           </View>
         )}
@@ -252,7 +252,7 @@ export default function DrawCharactersScreen() {
                 accessibilityLabel="Repetição"
                 wrap
               />
-              {rule === 'team' && <Notice text="Usa os times do último sorteio." />}
+              {rule === 'team' && <Notice text="Usa os times do último sorteio de times." />}
             </View>
 
             <View style={styles.section}>

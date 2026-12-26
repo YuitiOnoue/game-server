@@ -338,8 +338,7 @@ export default function NewMatchScreen() {
           />
           {isPhraseGame ? (
             <ThemedText type="small" themeColor="textSecondary">
-              O grupo escreve e vota nas frases. Quem está na vez tenta adivinhar a escolhida com
-              dicas em voz alta.
+              O grupo escreve e escolhe uma frase para o jogador da vez adivinhar com dicas faladas.
             </ThemedText>
           ) : isQse ? (
             <ThemedText type="small" themeColor="textSecondary">
@@ -350,8 +349,9 @@ export default function NewMatchScreen() {
           ) : isFodinha ? (
             <>
               <ThemedText type="small" themeColor="textSecondary">
-                Anote vidas e apostas. O app soma as apostas, registra as rodadas e pode descontar
-                vidas ao fechar cada uma. A mesa decide as outras regras. Sem placar nem ranking.
+                O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
+                rodadas fechadas. As vidas podem ser descontadas automaticamente ao fechar a rodada.
+                As demais regras ficam com a mesa, e a Fodinha não entra no placar nem no ranking.
               </ThemedText>
               {activeFodinha ? (
                 <ThemedText type="small" themeColor="textSecondary">
@@ -363,28 +363,29 @@ export default function NewMatchScreen() {
             </>
           ) : impostorPreset ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Este preset usa os pontos do Impostor. Os ajustes só valem nesta partida, a menos que
-              você toque em “Salvar no preset”.
+              Preset do Impostor: a configuração abaixo vem do preset. O que mudar aqui vale só para
+              esta partida, a não ser que você toque em &quot;Salvar no preset&quot;. Os pontos são
+              os do Impostor.
             </ThemedText>
           ) : presetId === IMPOSTOR ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Os inocentes recebem a mesma palavra secreta. Cada um dá uma dica em voz alta. O grupo
-              debate e vota em quem acha que é impostor. Placar próprio, sem ranking.
+              Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz
+              alta, o grupo discute e vota em quem acha que é o impostor. O Impostor tem pontos
+              próprios e não entra no ranking.
             </ThemedText>
           ) : (
             <>
-              <FieldLabel>Nome do jogo (opcional)</FieldLabel>
+              <FieldLabel>Nome da partida</FieldLabel>
               <TextField
                 value={gameName}
                 onChangeText={setGameName}
                 maxLength={MAX_PRESET_NAME}
-                accessibilityLabel="Nome do jogo (opcional)"
+                placeholder="Nome do jogo (opcional)"
+                accessibilityLabel="Nome do jogo"
               />
               <ThemedText type="small" themeColor="textSecondary">
-                Cada nome tem seu próprio ranking na sessão.
-                {presetId === CUSTOM
-                  ? ' Para reutilizar os ajustes, toque em “Salvar como preset”.'
-                  : ' Os ajustes só valem nesta partida, a menos que você toque em “Salvar no preset”.'}
+                Cada nome tem seu próprio ranking na sessão. Ajustes feitos aqui valem só para esta
+                partida, a não ser que você toque em &quot;Salvar no preset&quot;.
               </ThemedText>
             </>
           )}

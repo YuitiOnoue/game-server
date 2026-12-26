@@ -40,7 +40,6 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
     await expect(button(page, 'Encerrar')).toBeVisible();
     await swipe(page);
     const campo = page.getByLabel(`Quem ${target} vai ser?`);
-    await expect(campo).toHaveAttribute('placeholder', 'Pessoa real ou personagem');
     // QSE-02.3: vê os já escolhidos sem segurar nada, com o próprio escondido.
     await expect(page.getByLabel(`${writer}: escondido`)).toBeVisible();
     if (escolhido) await expect(page.getByLabel(escolhido)).toBeVisible();
@@ -77,8 +76,8 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
   // Sem sala, a lista fica aberta e não há caixa do personagem (QSE-07.7, QSE-07.8).
   await expect(button(page, 'Exibir outros jogadores')).toHaveCount(0);
-  await expect(button(page, 'Segure para ver o personagem')).toHaveCount(0);
-  await button(page, 'Passar a vez após “não”').click();
+  await expect(button(page, 'Aperte e segure para exibir o personagem')).toHaveCount(0);
+  await button(page, 'Não, passar a vez').click();
   await vezDe(page, 'Bia');
   await button(page, 'Errou').click();
   await vezDe(page, 'Caio');

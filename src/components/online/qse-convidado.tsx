@@ -11,12 +11,7 @@ import {
   QseRevealButton,
   QseTurnCharacter,
 } from '@/components/qse-reveal-button';
-import {
-  QSE_FIELD_HELP,
-  QSE_FIELD_PLACEHOLDER,
-  qseFieldLabel,
-  QseWrittenList,
-} from '@/components/qse-writing';
+import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -116,7 +111,7 @@ function Escrever({
       </ThemedText>
       <TextField
         accessibilityLabel={qseFieldLabel(alvo.name)}
-        placeholder={QSE_FIELD_PLACEHOLDER}
+        placeholder="Ex.: Batman"
         value={texto}
         onChangeText={setTexto}
         autoCapitalize="words"
@@ -125,7 +120,7 @@ function Escrever({
         onSubmitEditing={salvar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        {QSE_FIELD_HELP} Não mostre a {alvo.name}.
+        {QSE_FIELD_HELP} {alvo.name} não pode ver.
       </ThemedText>
       <PrimaryButton
         label="Salvar personagem"
@@ -182,7 +177,7 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
           {daVez !== null && <QseTurnCharacter key={vez.id} name={vez.name} character={daVez} />}
           <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
             {minhaVez
-              ? 'Faça perguntas de sim ou não. Ouviu “não”? A vez passa.'
+              ? 'Faça uma pergunta de sim ou não para descobrir quem você é.'
               : 'Responda às perguntas com sim ou não.'}
           </ThemedText>
         </>

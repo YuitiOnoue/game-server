@@ -1,5 +1,5 @@
 /**
- * Lista inicial do dicionário (RF-08.4). As migrações 0015, 0027, 0034 e 0036 deixam o
+ * Lista inicial do dicionário (RF-08.4). As migrações 0015, 0027 e 0034 deixam o
  * banco com estas mesmas palavras; "Restaurar lista inicial" devolve as que faltam.
  * Formato de cada linha: `palavra ; dica ; proibida1, proibida2` (RF-08.2).
  */
@@ -10,7 +10,7 @@ const SEED_TEXT = `
 # Animais
 Cachorro ; Estimação ; latir, osso, coleira
 Gato ; Bigode ; miar, rato, felino
-Cavalo ; Fazenda ; sela, galopar, crina
+Cavalo ; Fazenda ; cela, galopar, crina
 Vaca ; Pasto ; leite, mugir, boi
 Galinha ; Quintal ; ovo, pena, cacarejar
 Porco ; Lama ; chiqueiro, bacon, focinho
