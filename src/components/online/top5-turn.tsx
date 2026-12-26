@@ -108,7 +108,7 @@ function Phase({ view, send, endsAt }: Props) {
         <>
           <ThemedText>
             {view.mine
-              ? 'Ordem enviada. Não dê dicas: o grupo está adivinhando.'
+              ? 'Ordem enviada. Agora, mantenha o suspense! Nada de dicas.'
               : 'Palpite enviado. Aguarde os outros.'}
           </ThemedText>
           <Remaining

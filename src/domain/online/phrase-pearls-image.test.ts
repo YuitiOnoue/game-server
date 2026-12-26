@@ -78,6 +78,8 @@ describe('imagem das pérolas (FRA-05.4)', () => {
         'e mais 1 frase',
       ].join('\n'),
     );
-    expect(pearlsText(view([pearl('Já vou', 2, false)]))).toContain('Ninguém acertou');
+    expect(pearlsText(view([pearl('Já vou', 2, false)]))).toContain(
+      'Ninguém acertou. Pelo menos sobraram pérolas!',
+    );
   });
 });

@@ -35,7 +35,7 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
     const seen = new Set<string>();
     for (let i = 0; i < 3; i++) seen.add(await spin(page));
     expect(seen.size).toBe(3);
-    await expect(visibleText(page, /Todas as opções já saíram/)).toBeVisible();
+    await expect(visibleText(page, /Acabaram as opções/)).toBeVisible();
     await expect(button(page, 'Girar')).toBeDisabled();
     await button(page, 'Reiniciar roleta').click();
     await expect(visibleText(page, 'Restam 3 de 3 opções.')).toBeVisible();

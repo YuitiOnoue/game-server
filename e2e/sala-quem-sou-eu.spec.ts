@@ -54,6 +54,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   // QSE-07.3: Bia escreve no próprio aparelho antes de Ana, no do host. Caio está sem aparelho.
   const campo = bia.getByRole('textbox', { name: 'Quem Caio vai ser?' });
   await expect(campo).toHaveAttribute('placeholder', 'Pessoa real ou personagem');
+  await expect(bia.getByText(/E nada de mostrar pra Caio!/)).toBeVisible();
   await campo.fill('Saci');
   await button(bia, 'Salvar personagem').click();
   await expect(bia.getByText('Personagem enviado')).toBeVisible();
@@ -295,6 +296,7 @@ test('QSE-02.3: esconde na espera o personagem de quem escreveu no celular do ho
 
   const campoCaio = bia.getByRole('textbox', { name: 'Quem Caio vai ser?' });
   await expect(campoCaio).toHaveAttribute('placeholder', 'Pessoa real ou personagem');
+  await expect(bia.getByText(/E nada de mostrar pra Caio!/)).toBeVisible();
   await campoCaio.fill('Saci');
   await button(bia, 'Salvar personagem').click();
   await swipe(page);

@@ -23,7 +23,7 @@ export function RoleCard({
       visible={visible}
       onChange={onChange}
       prompt="Segure para ver a sua função"
-      note="Ela some quando você solta. Só você olha."
+      note="Só você olha. Soltou, sumiu."
       visibleLabel={`Sua função: ${role}`}
       alreadySeen={alreadySeen}>
       <ThemedText themeColor="textSecondary">Sua função é</ThemedText>

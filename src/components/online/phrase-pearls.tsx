@@ -10,6 +10,7 @@ import type { PearlsView, PearlView } from '@/domain/online/adivinhe-a-frase';
 import {
   imagePearls,
   morePearlsText,
+  NO_CORRECT_GUESSES,
   outcomeText,
   pearlsText,
   pearlTime,
@@ -26,7 +27,7 @@ export function PhrasePearls({ view }: { view: PearlsView }) {
       {fastest ? (
         <Highlight label="Acerto mais rápido" highlight={fastest} />
       ) : (
-        <Notice text="Ninguém acertou nesta partida." />
+        <Notice text={NO_CORRECT_GUESSES} />
       )}
       {slowest && <Highlight label="Acerto mais demorado" highlight={slowest} />}
       <SharePearls view={view} />
@@ -61,7 +62,7 @@ function SharePearls({ view }: { view: PearlsView }) {
         game: 'Adivinhe a frase',
         title: 'Pérolas da partida',
         highlights,
-        noHighlights: 'Ninguém acertou nesta partida.',
+        noHighlights: NO_CORRECT_GUESSES,
         items: pearls.map((pearl) => ({
           text: pearl.text,
           from: pearl.author,

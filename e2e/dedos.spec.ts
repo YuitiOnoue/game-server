@@ -56,7 +56,7 @@ test.describe('Dedos na tela (RF-13)', () => {
     await expect(page.getByLabel(/^Dedo número/)).toHaveCount(0);
 
     await page.clock.runFor(1500);
-    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible();
+    await expect(visibleText(page, 'Sorteio feito! Dedos liberados.')).toBeVisible();
     for (const n of [1, 2, 3]) await expect(page.getByLabel(`Dedo número ${n}`)).toHaveCount(1);
 
     // Os números ficam travados mesmo depois que todos saem (RF-13.7).
@@ -91,7 +91,7 @@ test.describe('Dedos na tela (RF-13)', () => {
 
     await touch(cdp, 'touchStart', [a, b]);
     await page.clock.runFor(3500);
-    await expect(visibleText(page, 'Resultado travado. Podem tirar os dedos.')).toBeVisible();
+    await expect(visibleText(page, 'Sorteio feito! Dedos liberados.')).toBeVisible();
 
     // RF-13.9: a área dos dedos fica no mesmo lugar e abaixo do botão "Jogar de novo".
     const after = (await page.getByTestId('fingers-area').filter({ visible: true }).boundingBox())!;
