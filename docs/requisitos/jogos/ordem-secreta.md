@@ -21,8 +21,8 @@ Cada pessoa recebe um número secreto e dá uma dica falada na escala escolhida 
 
 ### ORD-03 — Ordenar e revelar
 
-- ORD-03.1 O grupo monta a ordem proposta do menor para o maior, arrastando pela alça ou usando as setas do teclado ou as ações do leitor de tela. Confirmar a ordem abre a revelação.
-- ORD-03.2 O grupo revela um número por vez. Depois da primeira revelação, pode escolher dois nomes ainda ocultos e trocar suas posições uma vez. A revelação continua na lista atual e vai até o último número.
+- ORD-03.1 O grupo monta a ordem proposta do menor para o maior, arrastando pela alça ou usando as setas do teclado ou as ações do leitor de tela. A lista rola ao manter a alça perto de uma borda. Confirmar a ordem abre a revelação.
+- ORD-03.2 O grupo revela um número por vez, e a lista rola se for preciso mostrar o número revelado. Depois da primeira revelação, o grupo pode escolher dois nomes ainda ocultos e trocar suas posições uma vez. O último número também aparece no início da tela de resultado.
 
 ### ORD-04 — Resultado, retomada e encerramento
 

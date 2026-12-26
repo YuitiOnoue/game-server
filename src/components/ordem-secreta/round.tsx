@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native';
 
 import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -35,22 +35,27 @@ export function SecretOrderSort({
   const [order, setOrder] = useState(round.order);
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content}>
-        <ThemedText type="subtitle" accessibilityRole="header">
-          Ordenem os nomes
-        </ThemedText>
-        <ThemedText type="smallBold">{round.theme}</ThemedText>
-        <ThemedText>
-          Digam suas dicas em voz alta e arrastem os nomes do menor número para o maior.
-        </ThemedText>
-        <ReorderableList
-          items={round.players.map(({ name }) => name)}
-          colors={round.players.map(({ id }) => colors[id])}
-          order={order}
-          onChange={setOrder}
-          onCommit={onOrder}
-        />
-      </ScrollView>
+      <ReorderableList
+        items={round.players.map(({ name }) => name)}
+        colors={round.players.map(({ id }) => colors[id])}
+        order={order}
+        onChange={setOrder}
+        onCommit={onOrder}
+        scroll={{
+          contentStyle: styles.content,
+          header: (
+            <>
+              <ThemedText type="subtitle" accessibilityRole="header">
+                Ordenem os nomes
+              </ThemedText>
+              <ThemedText type="smallBold">{round.theme}</ThemedText>
+              <ThemedText>
+                Digam suas dicas em voz alta e arrastem os nomes do menor número para o maior.
+              </ThemedText>
+            </>
+          ),
+        }}
+      />
       <ScreenFooter>
         <PrimaryButton
           label="Confirmar ordem"
@@ -62,7 +67,15 @@ export function SecretOrderSort({
   );
 }
 
-function NumberList({ round, colors }: { round: SecretOrderRound; colors: PlayerColorMap }) {
+function NumberList({
+  round,
+  colors,
+  onRowLayout,
+}: {
+  round: SecretOrderRound;
+  colors: PlayerColorMap;
+  onRowLayout?: (position: number, layout: LayoutRectangle) => void;
+}) {
   return round.order.map((index, position) => {
     const { id, name, number } = round.players[index];
     const value = position < round.revealed ? String(number) : 'Oculto';
@@ -72,6 +85,7 @@ function NumberList({ round, colors }: { round: SecretOrderRound; colors: Player
         key={id}
         style={styles.row}
         accessible
+        onLayout={onRowLayout && (({ nativeEvent }) => onRowLayout(position, nativeEvent.layout))}
         accessibilityLabel={`${place} ${name}: ${value}`}>
         <ThemedText type="smallBold">{place}</ThemedText>
         <PlayerColorMark color={colors[id]} />
@@ -96,15 +110,50 @@ export function SecretOrderReveal({
 }) {
   const [choosing, setChoosing] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const metrics = useRef({ height: 0, offset: 0 });
+  const rows = useRef<LayoutRectangle[]>([]);
+
+  // ORD-03.2: acompanha a última linha revelada sem exigir que o grupo role entre toques.
+  const showRevealedRow = useCallback(() => {
+    const row = rows.current[round.revealed - 1];
+    const { height, offset } = metrics.current;
+    if (!row || !height) return;
+    const bottom = row.y + row.height;
+    const target = row.y < offset ? row.y : Math.max(offset, bottom - height);
+    if (target !== offset) {
+      metrics.current.offset = target;
+      scroll.current?.scrollTo({ y: target, animated: false });
+    }
+  }, [round.revealed]);
+
+  useLayoutEffect(showRevealedRow, [showRevealedRow]);
 
   return (
     <>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={styles.content}
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent }) => {
+          metrics.current.offset = nativeEvent.contentOffset.y;
+        }}
+        onLayout={({ nativeEvent }) => {
+          metrics.current.height = nativeEvent.layout.height;
+          showRevealedRow();
+        }}>
         <ThemedText type="subtitle" accessibilityRole="header">
           Revelem os números
         </ThemedText>
         <ThemedText type="smallBold">{round.theme}</ThemedText>
-        <NumberList round={round} colors={colors} />
+        <NumberList
+          round={round}
+          colors={colors}
+          onRowLayout={(position, layout) => {
+            rows.current[position] = layout;
+            if (position === round.revealed - 1) showRevealedRow();
+          }}
+        />
       </ScrollView>
       <ScreenFooter>
         {canSwapSecretOrder(round) && (
@@ -171,6 +220,7 @@ export function SecretOrderResult({
   onMenu: () => void;
 }) {
   const won = secretOrderWon(round);
+  const last = round.players[round.order[round.order.length - 1]];
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
@@ -181,6 +231,9 @@ export function SecretOrderResult({
           tone="success"
           text={won ? 'A ordem ficou toda crescente.' : 'Houve números fora da ordem crescente.'}
         />
+        <ThemedText type="smallBold">
+          Último número: {last.name}, {last.number}
+        </ThemedText>
         <ThemedText type="smallBold">{round.theme}</ThemedText>
         <NumberList round={round} colors={colors} />
       </ScrollView>
