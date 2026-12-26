@@ -174,7 +174,9 @@ test('STP-05.3: o tempo acaba para todos, mesmo com o host em outra tela', async
 
   // As respostas da host, guardadas ao sair da tela, valem quando ela volta.
   await button(page, 'Continuar Stop').click();
-  await expect(visibleText(page, `${letter}na`)).toBeVisible();
+  await expect(
+    page.getByText(`${letter}na`, { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   await label(bia, `Ana: ${letter}na, 10 pontos`);
 });
 
