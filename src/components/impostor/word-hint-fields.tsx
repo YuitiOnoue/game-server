@@ -29,7 +29,7 @@ export function WordHintFields({
         autoFocus={autoFocus}
         autoCorrect={false}
         accessibilityLabel="Palavra secreta"
-        placeholder="Ex.: Praia"
+        placeholder="Palavra secreta"
       />
       <ThemedText type="smallBold">
         {hintRequired ? 'Dica para o impostor' : 'Dica (opcional)'}
@@ -41,7 +41,7 @@ export function WordHintFields({
         autoCorrect={false}
         onSubmitEditing={onSubmit}
         accessibilityLabel="Dica"
-        placeholder="Ex.: Verão"
+        placeholder={hintRequired ? 'Uma pista sem entregar a palavra' : undefined}
       />
     </>
   );

@@ -383,14 +383,14 @@ function Vez({
               : 'Adivinhe a palavra!'}
         </ThemedText>
       ) : (
-        <Notice text="Vez pausada. A palavra volta quando a vez continuar." />
+        <Notice text="Pausa. A palavra volta quando a vez continuar." />
       )}
       {correndo && papel === 'adivinha' && tela.semTimes?.doGrupo && (
         <Notice text="Se a palavra é sua, não responda." />
       )}
       {marcaProibida && papel === 'fiscal' && (
         <PrimaryButton
-          label="Falou proibida"
+          label="Disse uma proibida"
           icon="message-off-outline"
           variant="danger"
           onPress={() => setConfirmando(indice)}
@@ -437,7 +437,7 @@ function Vez({
             </View>
             {marcaProibida && (
               <PrimaryButton
-                label="Falou proibida"
+                label="Disse uma proibida"
                 icon="message-off-outline"
                 variant="danger"
                 size="medium"

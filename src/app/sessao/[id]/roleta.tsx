@@ -245,7 +245,7 @@ export default function WheelScreen() {
             />
           )}
           <CheckboxRow
-            label="Sem reposição (a opção sorteada sai da roleta)"
+            label="Retirar da roleta a opção sorteada"
             checked={state.withoutReplacement}
             onChange={(withoutReplacement) => {
               resetView();

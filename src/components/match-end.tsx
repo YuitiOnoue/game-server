@@ -84,7 +84,7 @@ export function MatchEnd({
       <ConfirmDialog
         visible={conflito !== null}
         title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
+        message="Seu resultado foi mantido. Você pode continuar a outra partida."
         confirmLabel="Abrir partida em andamento"
         cancelLabel="Voltar ao resultado"
         onConfirm={() => {

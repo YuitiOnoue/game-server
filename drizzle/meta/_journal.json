@@ -281,6 +281,13 @@
       "when": 1798157142735,
       "tag": "0039_mimica_words",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1798217118237,
+      "tag": "0040_corrigir-sela",
+      "breakpoints": true
     }
   ]
 }

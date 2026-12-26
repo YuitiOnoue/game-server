@@ -108,7 +108,7 @@ export function impostorErrorMessage(code: ImpostorErrorCode): string {
     return 'Já existe uma partida de Impostor em andamento nesta sessão.';
   if (code === 'noDictionaryWords') return 'Não há palavras nessa categoria do dicionário.';
   if (code === 'noWords')
-    return 'Não há palavras no banco da sessão. Façam uma nova rodada de palavras.';
+    return 'Acabaram as palavras da sessão. Comecem uma nova rodada de palavras.';
   return configErrorMessage[code];
 }
 

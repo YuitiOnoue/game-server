@@ -96,7 +96,11 @@ export default function DictionaryCategoryScreen() {
       <ConfirmDialog
         visible={confirmDelete}
         title="Excluir categoria?"
-        message={`As ${words.length} palavras de "${label}" serão apagadas.`}
+        message={
+          words.length === 1
+            ? `A única palavra de “${label}” será apagada.`
+            : `As ${words.length} palavras de “${label}” serão apagadas.`
+        }
         confirmLabel="Excluir"
         tone="danger"
         onConfirm={() => {

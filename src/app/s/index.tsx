@@ -27,7 +27,7 @@ export default function EntrarNaSalaScreen() {
           <ThemedText>Digite o código que aparece no celular de quem abriu a sala.</ThemedText>
           <TextField
             accessibilityLabel="Código da sala"
-            placeholder="Ex.: K7QM2"
+            placeholder="Código de 5 caracteres"
             value={texto}
             onChangeText={setTexto}
             autoCapitalize="characters"

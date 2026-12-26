@@ -10,7 +10,7 @@ const button = (page: Page, name: string) =>
 
 async function openBackup(page: Page) {
   await button(page, 'Cópia de segurança').click();
-  await expect(visibleText(page, /Importar troca todos os dados/)).toBeVisible();
+  await expect(visibleText(page, /^Importar substitui todos os dados do app/)).toBeVisible();
 }
 
 test.describe('Cópia de segurança (RF-15.9)', () => {

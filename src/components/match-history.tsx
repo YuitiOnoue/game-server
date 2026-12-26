@@ -81,7 +81,7 @@ export function MatchHistory({ sessionId }: { sessionId: number }) {
               Nenhuma partida ainda
             </ThemedText>
             <ThemedText themeColor="textSecondary" style={styles.center}>
-              Partidas encerradas nesta sessão aparecem aqui, com o jogo, quem jogou e o resultado.
+              Aqui você vê quem jogou e o resultado de cada partida encerrada nesta sessão.
             </ThemedText>
           </View>
         }

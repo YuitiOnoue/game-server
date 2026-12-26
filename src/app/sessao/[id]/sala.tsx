@@ -42,7 +42,7 @@ import {
 
 const MOTIVOS: Record<MotivoFechada, string> = {
   indisponivel:
-    'Não deu para abrir a sala. Confira a internet e tente de novo; se continuar, a sala online pode estar indisponível hoje.',
+    'Não deu para abrir a sala. Confira a conexão e tente de novo. Se persistir, tente mais tarde.',
   encerrada: 'A sala foi encerrada. Abra uma sala nova para jogar online.',
   'em-outro-lugar': 'A sala foi aberta em outro aparelho e fechou aqui.',
 };
@@ -55,7 +55,7 @@ const CONEXOES: Record<ConexaoSala, string> = {
 
 const SITUACOES: Record<SituacaoJogador, string> = {
   conectado: 'Conectado',
-  caiu: 'Caiu',
+  caiu: 'Sem conexão',
   'sem-aparelho': 'Sem aparelho',
 };
 
@@ -132,7 +132,7 @@ export default function SalaOnlineScreen() {
 
         {passado && (
           <>
-            <Notice tone="success" text={`${passado.novoHost} agora é o host da sala.`} />
+            <Notice tone="success" text={`${passado.novoHost} agora é o anfitrião da sala.`} />
             <PrimaryButton
               size="medium"
               variant="secondary"
@@ -145,13 +145,11 @@ export default function SalaOnlineScreen() {
         {!aberta && !outraSessao && (
           <>
             <ThemedText>
-              Cada jogador pode usar o próprio celular para ver os segredos e votar. Os convidados
-              entram pelo navegador com o QR code ou o código, escolhem o próprio nome na lista ou
-              digitam um nome novo.
+              Cada um pode ver segredos e votar pelo celular. No navegador, entre com o QR code ou o
+              código da sala. Escolha ou digite seu nome.
             </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Precisa de internet em todos os aparelhos. Quem ficar sem aparelho continua jogando
-              neste celular.
+              Todos os aparelhos precisam de internet. Quem estiver sem celular joga neste aqui.
             </ThemedText>
             <SegmentedControl<number>
               label="Quem é você?"
@@ -207,7 +205,8 @@ export default function SalaOnlineScreen() {
             <ThemedText type="smallBold">Jogadores</ThemedText>
             {jogadores.map((jogador) => {
               const estado = situacao(aberta.lobby, jogador.id);
-              const descricao = aberta.hostId === jogador.id ? 'Você (host)' : SITUACOES[estado];
+              const descricao =
+                aberta.hostId === jogador.id ? 'Você (anfitrião)' : SITUACOES[estado];
               const aparelho = aparelhoDe(aberta.lobby, jogador.id);
               return (
                 <View
@@ -239,8 +238,8 @@ export default function SalaOnlineScreen() {
                       size="medium"
                       variant="secondary"
                       icon="link-variant-off"
-                      label="Desligar"
-                      accessibilityLabel={`Desligar o aparelho de ${jogador.name}`}
+                      label="Desconectar"
+                      accessibilityLabel={`Desconectar o aparelho de ${jogador.name} da sala`}
                       onPress={() => salaHost.desligar(aparelho)}
                     />
                   )}
@@ -302,7 +301,7 @@ export default function SalaOnlineScreen() {
         visible={confirmar}
         title="Fechar a sala?"
         tone="danger"
-        message="Os convidados veem “Sala encerrada”. Para jogar online de novo, abra uma sala nova, com outro código."
+        message="A sala fecha para todos. Para jogar online de novo, abra outra sala com um novo código."
         confirmLabel="Fechar"
         onConfirm={() => {
           setConfirmar(false);

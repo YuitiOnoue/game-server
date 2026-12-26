@@ -52,7 +52,9 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-07.3: Bia escreve no próprio aparelho antes de Ana, no do host. Caio está sem aparelho.
-  await bia.getByRole('textbox', { name: 'Quem Caio vai ser?' }).fill('Saci');
+  const campo = bia.getByRole('textbox', { name: 'Quem Caio vai ser?' });
+  await expect(campo).toHaveAttribute('placeholder', 'Pessoa real ou personagem');
+  await campo.fill('Saci');
   await button(bia, 'Salvar personagem').click();
   await expect(bia.getByText('Personagem enviado')).toBeVisible();
   await expect(bia.getByLabel('Faltam: Ana, Caio')).toBeVisible();
@@ -102,7 +104,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByText('Timer parado')).toBeVisible();
 
   // QSE-07.1 e QSE-07.2: na vez de Bia, o host vê o dela, mas nunca o próprio.
-  await button(page, 'Não, passar a vez').click();
+  await button(page, 'Passar a vez após “não”').click();
   await expect(bia.getByText('Sua vez, Bia!')).toBeVisible();
   // QSE-04.10: passar a vez já deixa o timer da seguinte correndo, no host e nos convidados.
   await expect(button(page, 'Pausar')).toBeVisible();
@@ -128,7 +130,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(bia.getByText('Vez de')).toBeVisible();
   await expect(bia.getByText('Timer parado')).toBeVisible();
   await button(page, 'Continuar Quem sou eu?').click();
-  await button(page, 'Não, passar a vez').click();
+  await button(page, 'Passar a vez após “não”').click();
   await expect(bia.getByText('Sua vez, Bia!')).toBeVisible();
 
   // QSE-07.8: no host, a mesma lista do convidado, sempre à vista e com um personagem por vez.
@@ -207,7 +209,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await expect(row(bia, '3º Ana, Batman')).toBeVisible();
   await expect(bia.getByText(/perdeu!/)).toHaveCount(0);
   await button(page, 'Voltar ao menu').click();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
   await expect(button(page, ONLINE)).toBeVisible();
 });
 
@@ -291,7 +293,9 @@ test('QSE-02.3: esconde na espera o personagem de quem escreveu no celular do ho
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
-  await bia.getByRole('textbox', { name: 'Quem Caio vai ser?' }).fill('Saci');
+  const campoCaio = bia.getByRole('textbox', { name: 'Quem Caio vai ser?' });
+  await expect(campoCaio).toHaveAttribute('placeholder', 'Pessoa real ou personagem');
+  await campoCaio.fill('Saci');
   await button(bia, 'Salvar personagem').click();
   await swipe(page);
   await page.getByLabel('Quem Bia vai ser?').fill('Shrek');

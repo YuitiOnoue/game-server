@@ -38,9 +38,7 @@ export default function FodinhaRoundsScreen() {
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: 'Rodadas' }} />
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-        {rounds.length === 0 && (
-          <Notice text='Nenhuma rodada fechada ainda. Use "Fechar rodada" ao fim de cada mão.' />
-        )}
+        {rounds.length === 0 && <Notice text="No fim de cada mão, toque em “Fechar rodada”." />}
         {rounds.map((round) => (
           <View
             key={round.number}

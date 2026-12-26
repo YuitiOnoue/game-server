@@ -345,8 +345,8 @@ function Passar({
               : isSolo(game) && !own
                 ? 'Só você pode ver a palavra: quem emprestou o celular também adivinha. O tempo começa ao deslizar.'
                 : othersSeeWord(game) && !isSolo(game)
-                  ? 'Só você e os outros times podem ver a palavra. O tempo começa ao deslizar.'
-                  : 'Só você pode ver a palavra. O tempo começa ao deslizar.'
+                  ? 'Só você e os outros times podem ver. Deslize para iniciar o tempo.'
+                  : 'Só você pode ver a palavra. Deslize para iniciar o tempo.'
           }
           onReveal={onReveal}
         />
@@ -542,8 +542,8 @@ function Descrever({
           <Notice
             text={
               fallback
-                ? 'Vez pausada. Vire o celular para quem descreve antes de continuar.'
-                : 'Vez pausada. A palavra volta quando você continuar.'
+                ? 'Pausa. Vire o celular para quem descreve antes de continuar.'
+                : 'Pausa. Toque em “Continuar” para ver a palavra.'
             }
           />
         )}
@@ -572,7 +572,7 @@ function Descrever({
                 />
                 {!mime && !solo && (
                   <PrimaryButton
-                    label="Falou proibida"
+                    label="Disse uma proibida"
                     icon="message-off-outline"
                     variant="danger"
                     size="medium"

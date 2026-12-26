@@ -45,6 +45,6 @@ describe('o que a espera do convidado diz (RF-14.14, IMP-10.5)', () => {
     expect(lerAndamento({ ...papel, vistos: '1' })).toEqual({});
     expect(lerAndamento({ tipo: 'outro' })).toEqual({});
     expect(lerAndamento(undefined)).toEqual({});
-    expect(textosDaEspera(undefined)).toEqual(['O host vai começar o próximo jogo.']);
+    expect(textosDaEspera(undefined)).toEqual(['O anfitrião vai começar o próximo jogo.']);
   });
 });

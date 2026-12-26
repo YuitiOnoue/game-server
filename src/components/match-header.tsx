@@ -60,7 +60,7 @@ export function MatchHeader({
         visible={confirmar === 'encerrar'}
         title="Encerrar partida?"
         tone="danger"
-        message={`O resultado é calculado pelo placar atual${lost ? `, sem ${lost}` : ''}.`}
+        message={`Vale o placar atual.${lost ? ` Ficam de fora ${lost}.` : ''}`}
         confirmLabel="Encerrar"
         onConfirm={() => encerrar(false)}
         secondaryAction={{

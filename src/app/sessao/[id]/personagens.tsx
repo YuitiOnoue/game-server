@@ -225,7 +225,7 @@ export default function DrawCharactersScreen() {
                 accessibilityLabel="Repetição"
                 wrap
               />
-              {rule === 'team' && <Notice text="Usa os times do último sorteio de times." />}
+              {rule === 'team' && <Notice text="Usa os times do último sorteio." />}
             </View>
 
             <View style={styles.section}>
