@@ -144,7 +144,7 @@ function Escrever({
         onSubmitEditing={salvar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        {QSE_FIELD_HELP} Não mostre a {alvo.name}.
+        {QSE_FIELD_HELP} E nada de mostrar pra {alvo.name}!
       </ThemedText>
       <PrimaryButton
         label="Salvar personagem"

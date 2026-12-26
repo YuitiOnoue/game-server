@@ -23,7 +23,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-02 — Personagens escritos pelos jogadores
 - QSE-02.1 Cada jogador escreve, em segredo, quem o **seguinte** na roda vai ser: um personagem, uma pessoa que todos conhecem ou alguém famoso; o último escreve o do primeiro.
-- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "Escolha quem <seguinte> vai ser. <seguinte>, não olhe!", depois o campo **"Quem <seguinte> vai ser?"**, com **"Pessoa real ou personagem"** no campo e a dica "Escolha alguém que todo mundo conheça.", e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
+- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "Escolha em segredo. <seguinte>, nada de espiar!", depois o campo **"Quem <seguinte> vai ser?"**, com **"Pessoa real ou personagem"** no campo e a dica "Escolha alguém que todo mundo conheça.", e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
 - QSE-02.3 Com a opção do QSE-01.6 ligada, a lista **"Já escolhidos"** fica abaixo do campo, sempre à vista, sem segurar: cada personagem já salvo com o nome de quem o recebeu, como "Bia: Batman". A linha de quem escreve aparece sempre como "???". No passa e repassa, a lista só aparece depois de deslizar e some junto com o campo. O app não bloqueia nem avisa nomes repetidos. Jogos salvos sem a opção continuam com ela desligada.
 
 ### QSE-03 — Distribuição
