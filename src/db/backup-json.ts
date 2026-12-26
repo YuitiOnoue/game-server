@@ -6,6 +6,7 @@ import { canOfferQse, isQseTurnSeconds } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
 import { isTop5Order, isTop5Seconds, TOP5_BONUSES, TOP5_RECIPIENTS } from '../domain/meu-top-5';
 import { ORDER_VIEWS } from '../domain/turns';
+import { isSecretOrderRound } from '../domain/ordem-secreta';
 
 type Check = (value: unknown) => boolean;
 type Row = Record<string, unknown>;
@@ -491,6 +492,7 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
   phrase_results: { players: phrasePlayers, pearls: phrasePearls },
   role_lists: { config: rolesConfig },
   role_games: { state: rolesState },
+  secret_order_rounds: { state: isSecretOrderRound },
 };
 
 export function hasBackupJsonValidator(table: string, key: string): boolean {

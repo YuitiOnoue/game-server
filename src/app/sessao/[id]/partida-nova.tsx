@@ -10,6 +10,7 @@ import { RolesSetup } from '@/components/funcoes-setup';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { Top5Setup } from '@/components/meu-top-5-setup';
+import { SECRET_ORDER_RULES, SecretOrderTheme } from '@/components/ordem-secreta/setup';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
 import { QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
@@ -33,6 +34,7 @@ import {
   startMatch,
 } from '@/db/matches-repository';
 import { phraseGameQuery, startPhraseGame } from '@/db/phrase-game-repository';
+import { activeSecretOrderQuery, startSecretOrderRound } from '@/db/ordem-secreta-repository';
 import { createPreset, listPresets, updatePreset, hiddenGames } from '@/db/presets-repository';
 import { qseGameQuery } from '@/db/qse-repository';
 import {
@@ -45,6 +47,7 @@ import {
   presets as presetsTable,
   qseGames,
   roleGames,
+  secretOrderRounds,
 } from '@/db/schema';
 import { roleGameQuery } from '@/db/secret-roles-repository';
 import {
@@ -71,6 +74,7 @@ import {
 } from '@/domain/match-form';
 import { situacao } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
+import { cleanSecretOrderTheme } from '@/domain/ordem-secreta';
 import {
   CUSTOM,
   IMPOSTOR,
@@ -80,6 +84,7 @@ import {
   MIME_GAME,
   MY_TOP_5,
   PHRASE_GAME,
+  SECRET_ORDER_GAME,
   SECRET_ROLES,
   STOP,
   gameOptions,
@@ -157,6 +162,12 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const qseSetup = useQseSetup(sessionId, { oneDevice: !online });
+  const activeSecretOrder = useDbQuery(
+    () => activeSecretOrderQuery(db, sessionId).get(),
+    [secretOrderRounds],
+    sessionId,
+  );
+  const [secretOrderTheme, setSecretOrderTheme] = useState('');
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const rolesActive = useDbQuery(
     () => {
@@ -209,7 +220,8 @@ export default function NewMatchScreen() {
     !!activeFodinha,
   ).map((option) =>
     // Com a partida em andamento, dá para continuar mesmo que alguém tenha saído da sessão.
-    option.value === PHRASE_GAME && continuePhrase
+    (option.value === PHRASE_GAME && continuePhrase) ||
+    (option.value === SECRET_ORDER_GAME && activeSecretOrder)
       ? { value: option.value, label: option.label }
       : option,
   );
@@ -256,6 +268,7 @@ export default function NewMatchScreen() {
   const impostorPreset = presetList.find((p) => p.id === presetId && p.config.impostor);
   const fodinhaPreset = presetList.find((p) => p.id === presetId && p.config.fodinha);
   const isQse = presetId === QUEM_SOU_EU;
+  const isSecretOrder = presetId === SECRET_ORDER_GAME;
   const isFodinha = presetId === FODINHA || !!fodinhaPreset;
   const savedFodinha = fodinhaPreset?.config.fodinha;
   const fodinhaChanged =
@@ -369,6 +382,16 @@ export default function NewMatchScreen() {
       pathname: '/sessao/[id]/quem-sou-eu',
       params: { id: String(sessionId) },
     });
+
+  const openSecretOrder = () => {
+    const roundId = activeSecretOrder?.id ?? startSecretOrderRound(db, sessionId, secretOrderTheme);
+    if (roundId === null) return;
+    rememberGame();
+    router.replace({
+      pathname: '/sessao/[id]/ordem-secreta',
+      params: { id, rodada: String(roundId) },
+    });
+  };
 
   const openPhraseGame = () => {
     const current = salaHost.getSnapshot();
@@ -540,6 +563,12 @@ export default function NewMatchScreen() {
                     ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
                     : `${gameSummary('quem-sou-eu', !online)} O 1º lugar conta como vitória no ranking.`}
                 </ThemedText>
+              ) : isSecretOrder ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {activeSecretOrder
+                    ? 'Já tem uma rodada de Ordem Secreta em andamento nesta sessão.'
+                    : SECRET_ORDER_RULES}
+                </ThemedText>
               ) : isFodinha ? (
                 <>
                   <ThemedText type="small" themeColor="textSecondary">
@@ -705,6 +734,24 @@ export default function NewMatchScreen() {
               </SetupFooter>
             </>
           )
+        ) : isSecretOrder ? (
+          <>
+            {!activeSecretOrder && (
+              <SecretOrderTheme value={secretOrderTheme} onChange={setSecretOrderTheme} />
+            )}
+            <SetupFooter>
+              <PrimaryButton
+                label={activeSecretOrder ? 'Continuar Ordem Secreta' : 'Começar Ordem Secreta'}
+                icon={ACTION_ICONS.comecar}
+                disabled={
+                  !activeSecretOrder &&
+                  (!cleanSecretOrderTheme(secretOrderTheme) ||
+                    !!options.find((option) => option.value === SECRET_ORDER_GAME)?.disabledReason)
+                }
+                onPress={openSecretOrder}
+              />
+            </SetupFooter>
+          </>
         ) : isFodinha ? (
           <>
             {presetNotice && <ThemedText accessibilityRole="alert">{presetNotice}</ThemedText>}

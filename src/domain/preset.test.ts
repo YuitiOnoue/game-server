@@ -9,6 +9,7 @@ import {
   STOP,
   FORBIDDEN_WORD,
   SECRET_ROLES,
+  SECRET_ORDER_GAME,
   FODINHA_PRESET_QR_PREFIX,
   DEFAULT_FODINHA_PRESET,
   decodePresetShare,
@@ -27,7 +28,7 @@ import {
 import { DEFAULT_WEIGHTS, gameKey } from './ranking';
 
 /** Jogos prontos que estes testes não olham. */
-const OTHERS = [STOP, FORBIDDEN_WORD, SECRET_ROLES] as const;
+const OTHERS = [STOP, FORBIDDEN_WORD, SECRET_ROLES, SECRET_ORDER_GAME] as const;
 
 describe('presets (RF-10)', () => {
   const existing = [
@@ -286,6 +287,7 @@ describe('Partida offline e online (RF-10.14)', () => {
       'Stop',
       'Palavra proibida',
       'Funções secretas',
+      'Ordem Secreta',
     ]);
     expect(labels('online')).toEqual([
       'Local secreto',
@@ -309,6 +311,15 @@ describe('Partida offline e online (RF-10.14)', () => {
     );
     expect(marked).toEqual(expect.arrayContaining(['Local secreto', 'Impostor']));
     expect(gameOptions('online', presets, new Set(), 4, false).some((o) => o.online)).toBe(false);
+  });
+  it('ORD-01.1: oferece Ordem Secreta para grupos que cabem no sorteio', () => {
+    const order = (players: number) =>
+      gameOptions('offline', [], new Set(), players, false).find(
+        ({ value }) => value === SECRET_ORDER_GAME,
+      );
+    expect(order(2)?.disabledReason).toBe('Precisa de 3 jogadores. Falta 1.');
+    expect(order(3)?.disabledReason).toBeUndefined();
+    expect(order(101)?.disabledReason).toBe('Até 100 jogadores.');
   });
   it('vale a escolha de Presets nos dois modos', () => {
     expect(labels('offline', 4, [IMPOSTOR])).not.toContain('Impostor');

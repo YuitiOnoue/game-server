@@ -16,6 +16,7 @@ Registro das partidas jogadas na sessão.
 - RF-09.4 **Fodinha:** ao encerrar (FOD-06.2), as vidas finais de quem está na tela vão para o histórico. Quem ficou com mais vidas vence (empatados dividem a posição), e a linha mostra a colocação por vidas e quantas rodadas foram fechadas. Uma Fodinha encerrada sem nenhuma rodada fechada e sem nenhum − ou + não entra, a não ser por "Encerrar sem vencedor" (RF-05.11).
 - RF-09.5 **Adivinhe a frase:** a linha mostra quantas frases foram adivinhadas, o acerto mais rápido e quem jogou. Tocar nela abre **"Pérolas da partida"** (FRA-05). Não conta para o ranking nem para o resumo da sessão.
 - RF-09.6 **Quem sou eu?:** o jogo que chega ao fim entra com o vencedor, a colocação e o personagem de cada um, como "1º Ana (Batman)"; quem não acertou aparece no fim, sem posição (QSE-05.4). Encerrado no meio, não entra (QSE-06.3).
+- As rodadas concluídas de [Ordem Secreta](../jogos/ordem-secreta.md#ord-04--resultado-retomada-e-encerramento) também entram no histórico (ORD-04.1).
 
 ## Fluxo de telas
 

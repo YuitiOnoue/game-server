@@ -28,6 +28,7 @@ import { MIN_TOP5_PLAYERS } from './meu-top-5';
 import { MIME_GAME_NAME, MIN_FORBIDDEN_PLAYERS, MIN_SOLO_PLAYERS } from './palavra-proibida';
 import { missingPlayers } from './player-count';
 import { MIN_QSE_PLAYERS } from './quem-sou-eu';
+import { MAX_SECRET_ORDER_PLAYERS, MIN_SECRET_ORDER_PLAYERS, SECRET_ORDER } from './ordem-secreta';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
 import { MIN_ROLES_PLAYERS } from './secret-roles';
@@ -88,6 +89,7 @@ export const FORBIDDEN_WORD = -6;
 export const SECRET_ROLES = -7;
 export const MY_TOP_5 = -8;
 export const MIME_GAME = -9;
+export const SECRET_ORDER_GAME = -10;
 const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
 export const BUILT_IN_GAMES = [
   { value: IMPOSTOR, label: 'Impostor' },
@@ -96,6 +98,7 @@ export const BUILT_IN_GAMES = [
   { value: STOP, label: 'Stop' },
   { value: FORBIDDEN_WORD, label: 'Palavra proibida' },
   { value: SECRET_ROLES, label: 'Funções secretas' },
+  { value: SECRET_ORDER_GAME, label: SECRET_ORDER },
 ] as const;
 const BUILT_IN_MIN_PLAYERS: Record<BuiltInGame, number> = {
   [IMPOSTOR]: MIN_PARTICIPANTS,
@@ -104,6 +107,7 @@ const BUILT_IN_MIN_PLAYERS: Record<BuiltInGame, number> = {
   [STOP]: MIN_STOP_PLAYERS,
   [FORBIDDEN_WORD]: MIN_FORBIDDEN_PLAYERS,
   [SECRET_ROLES]: MIN_ROLES_PLAYERS,
+  [SECRET_ORDER_GAME]: MIN_SECRET_ORDER_PLAYERS,
 };
 export type BuiltInGame = (typeof BUILT_IN_GAMES)[number]['value'];
 
@@ -156,7 +160,10 @@ export function gameOptions(
   activeFodinha: boolean,
 ): GameOption[] {
   const option = (value: number, label: string, min: number): GameOption => {
-    const disabledReason = missingPlayers(min, players);
+    const disabledReason =
+      value === SECRET_ORDER_GAME && players > MAX_SECRET_ORDER_PLAYERS
+        ? `Até ${MAX_SECRET_ORDER_PLAYERS} jogadores.`
+        : missingPlayers(min, players);
     return { value, label, ...(disabledReason ? { disabledReason } : {}) };
   };
   const builtIns = BUILT_IN_GAMES.filter(({ value }) => !hidden.has(value));
