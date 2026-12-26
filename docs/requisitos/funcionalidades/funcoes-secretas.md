@@ -6,7 +6,7 @@
 Distribuição aleatória de funções que cada jogador vê em segredo, no modo passa e repassa ou, com a [sala online](modo-online.md) aberta, no próprio celular. Serve para jogos como Lobisomem, em que o app só entrega os papéis e o grupo conduz o jogo.
 
 ## RF-07 — Funções secretas
-- RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão"). A **"Função do resto"** vai para quem não recebeu nenhuma das outras, e a tela mostra quantos são. O app não distribui com função sem nome, nomes repetidos, mais funções que jogadores ou resto sem função.
+- RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão"). A **"Função dos demais jogadores"** vai para quem não recebeu nenhuma das outras, e a tela mostra quantos são. O app não distribui com função sem nome, nomes repetidos, mais funções que jogadores ou resto sem função.
 - RF-07.2 Começa pela Partida offline ou pela online (RF-10.14). O app distribui as funções aleatoriamente entre os jogadores da sessão, a partir de 2.
 - RF-07.3 Revelação no **modo passa e repassa**: tela de "passe para X", o jogador **segura para ver a função** e **desliza para passar**, sem que os outros vejam. Soltar o cartão, minimizar o app ou sair da tela esconde a função, e deslizar só funciona depois de ver. Depois que a pessoa segura o cartão, o topo mostra **"Só você olha"** no lugar de "Passe o celular para" *(2026-12-24)*.
 - RF-07.4 **Listas salvas:** "Salvar lista" guarda as funções e quantidades com um nome, para usar em qualquer sessão. Um nome que já existe atualiza a lista dele. Tocar numa lista preenche a tela, e "Excluir lista" apaga a que está marcada.

@@ -65,7 +65,7 @@ export function SecretRoleCard({ word, hint, onSeen }: Role & { onSeen: () => vo
 export function SecretRoleConfirm({
   seen,
   swipeLabel,
-  warning = 'Memorize: depois de deslizar, não dá para ver de novo.',
+  warning = 'Guarde na memória. Depois de deslizar, não dá para rever.',
   onConfirm,
 }: {
   seen: boolean;

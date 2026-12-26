@@ -66,7 +66,7 @@ const DEFAULT_TARGET = 10;
 const startErrors = (
   mime: boolean,
 ): Record<Extract<StartForbiddenResult, { ok: false }>['error'], string> => ({
-  teams: 'O jogo precisa de 2 ou mais times, cada um com pelo menos 2 jogadores.',
+  teams: 'Forme pelo menos 2 times com 2 ou mais jogadores cada.',
   players: `O jogo sem times precisa de ${MIN_SOLO_PLAYERS} ou mais jogadores.`,
   words: mime ? 'Não há palavras no dicionário.' : 'Não há palavras com proibidas no dicionário.',
   alreadyPlaying: `Já há uma partida de ${mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME} em andamento. Continue pelo menu.`,
@@ -214,10 +214,10 @@ export function ForbiddenSetup({
           <ThemedText type="small" themeColor="textSecondary">
             {mime
               ? 'Cada um escreve palavras em segredo.'
-              : 'Cada um escreve em segredo as palavras e as proibidas delas.'}{' '}
+              : 'Cada um escreve em segredo as palavras e os termos proibidos.'}{' '}
             {solo
               ? 'Ninguém descreve as palavras que escreveu.'
-              : 'Um time nunca recebe as palavras que escreveu.'}
+              : 'Seu time só recebe palavras de outros times.'}
           </ThemedText>
         ) : categories.length === 0 ? (
           <Notice

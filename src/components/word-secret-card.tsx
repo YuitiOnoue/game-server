@@ -13,7 +13,7 @@ const wordAccessibilityLabel = ({ texto, categoria, proibidas }: PalavraSorteada
     `Palavra sorteada: ${texto}.`,
     categoria !== undefined && `Categoria: ${categoryLabel(categoria)}.`,
     !!proibidas?.length && `Não pode falar: ${proibidas.join(', ')}.`,
-    proibidas?.length === 0 && 'Esta palavra não tem palavras proibidas.',
+    proibidas?.length === 0 && 'Sem termos proibidos.',
   ]
     .filter(Boolean)
     .join(' ');
@@ -61,7 +61,7 @@ export function WordSecretCard({
       )}
       {proibidas?.length === 0 && (
         <ThemedText type="small" themeColor="textSecondary">
-          Esta palavra não tem palavras proibidas.
+          Sem termos proibidos.
         </ThemedText>
       )}
     </SecretCard>

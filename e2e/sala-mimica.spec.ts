@@ -98,7 +98,7 @@ test('MIM-02: quem faz a mímica e os outros times seguram para ver, e o colega 
   await expect(bia.getByText('Adivinhe a mímica!')).toBeVisible();
   await expect(covered(bia)).toHaveCount(0);
   for (const device of [page, bia, caio, duda]) {
-    await expect(button(device, 'Falou proibida')).toHaveCount(0);
+    await expect(button(device, 'Disse uma proibida')).toHaveCount(0);
   }
   await expect(button(caio, 'Acertou')).toHaveCount(0);
   // MIM-01.4: com várias palavras, o acerto traz a próxima.

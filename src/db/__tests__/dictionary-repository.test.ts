@@ -46,7 +46,7 @@ describe('dicionário (RF-08)', () => {
       .where(sql`${dictionaryWords.text} = 'Cavalo'`)
       .run();
 
-    const file = resolve(__dirname, '../../../drizzle/0036_corrigir-sela.sql');
+    const file = resolve(__dirname, '../../../drizzle/0040_corrigir-sela.sql');
     db.run(sql.raw(readFileSync(file, 'utf8')));
 
     const horse = dictionaryWordsQuery(db)

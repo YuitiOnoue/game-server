@@ -23,7 +23,7 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-02 — Personagens escritos pelos jogadores
 - QSE-02.1 Cada jogador escreve, em segredo, quem o **seguinte** na roda vai ser: um personagem, uma pessoa que todos conhecem ou alguém famoso; o último escreve o do primeiro.
-- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "Escolha quem <seguinte> vai ser. <seguinte>, não olhe!", depois o campo **"Quem <seguinte> vai ser?"**, com o apoio "Pode ser um personagem, uma pessoa que todos conhecem ou alguém famoso.", e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
+- QSE-02.2 Para cada um, o app mostra "Passe o celular" (deslizar para revelar) com o aviso "Escolha quem <seguinte> vai ser. <seguinte>, não olhe!", depois o campo **"Quem <seguinte> vai ser?"**, com **"Pessoa real ou personagem"** no campo e a dica "Escolha alguém que todo mundo conheça.", e **"Salvar personagem"**. Minimizar o app ou sair da tela esconde o campo e volta para "Passe o celular", sem perder o texto se a tela continuar aberta. Depois do último, começa a distribuição.
 - QSE-02.3 Com a opção do QSE-01.6 ligada, a lista **"Já escolhidos"** fica abaixo do campo, sempre à vista, sem segurar: cada personagem já salvo com o nome de quem o recebeu, como "Bia: Batman". A linha de quem escreve aparece sempre como "???". No passa e repassa, a lista só aparece depois de deslizar e some junto com o campo. O app não bloqueia nem avisa nomes repetidos. Jogos salvos sem a opção continuam com ela desligada.
 
 ### QSE-03 — Distribuição
@@ -32,15 +32,15 @@ Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz
 
 ### QSE-04 — A vez
 - QSE-04.1 No topo, **"Vez de <nome>"** em letra grande. Abaixo, os outros jogadores da roda, recolhidos (QSE-04.9), e **"Já acertaram"**, na colocação do momento (QSE-05.1), que ainda pode mudar até a rodada acabar.
-- QSE-04.2 Sem limite de perguntas. Resposta "não" passa a vez: **"Não, passar a vez"**, no rodapé.
+- QSE-04.2 Sem limite de perguntas. Resposta "não" passa a vez: **"Passar a vez após “não”"**, no rodapé.
 - QSE-04.3 O palpite é confirmado pelo grupo: **"Errou"** passa a vez.
 - QSE-04.4 **"Acertou"** tira o jogador da roda e passa a vez ao seguinte que ainda não acertou.
 - QSE-04.5 O alerta do timer da vez só vibra, como na rodada de dicas do Impostor.
 - QSE-04.6 Uma **rodada** é uma volta completa da roda: todos os que ainda não acertaram têm uma vez. A tela mostra **"Rodada N"** acima da vez.
-- QSE-04.7 O app soma o **tempo de cada jogador** em todas as suas vezes, mesmo sem o timer: de quando a vez começa até "Acertou", "Errou" ou "Não, passar a vez". A contagem para com o app minimizado ou fora da tela.
+- QSE-04.7 O app soma o **tempo de cada jogador** em todas as suas vezes, mesmo sem o timer: de quando a vez começa até "Acertou", "Errou" ou "Passar a vez após “não”". A contagem para com o app minimizado ou fora da tela.
 - QSE-04.8 Abaixo de "Vez de <nome>", **"Próximo: <nome>"** mostra, com a cor do jogador (RF-01.15), quem joga em seguida, já pulando quem acertou. A linha some na última vez do jogo (QSE-05.3).
 - QSE-04.9 **Personagens ocultos no passa e repassa:** **"Exibir outros jogadores"** abre e fecha a lista, com as regras do QSE-07.8. Cada linha mostra o nome e "•••", e o personagem aparece só enquanto alguém segura **aquela linha**, com as mesmas regras de esconder do QSE-07.6. É um por vez porque o celular é de todos: um botão para a lista inteira mostraria também o personagem de quem segura. O de quem está na vez não aparece, como no celular do host quando essa pessoa joga por ele (QSE-07.2).
-- QSE-04.10 **Começo do timer:** na primeira vez, ele espera "Começar" (RF-04.15). Depois, **"Não, passar a vez"**, "Errou" e "Acertou" já deixam o timer da vez seguinte correndo, no passa e repassa e na sala online. Desfazer ou voltar para a tela deixa o timer parado no tempo cheio, à espera de "Começar".
+- QSE-04.10 **Começo do timer:** na primeira vez, ele espera "Começar" (RF-04.15). Depois, **"Passar a vez após “não”"**, "Errou" e "Acertou" já deixam o timer da vez seguinte correndo, no passa e repassa e na sala online. Desfazer ou voltar para a tela deixa o timer parado no tempo cheio, à espera de "Começar".
 
 ### QSE-05 — Fim
 - QSE-05.1 Quando sobra um só jogador, o jogo acaba: quem sobrou fica em último e **perde** (no celular do host, faixa verde "<nome> perdeu! Era <personagem>."; os convidados veem só a colocação final), mesmo que ainda fosse jogar na rodada. Na **colocação final**, fica na frente quem acertou em uma rodada anterior; na mesma rodada, quem usou menos tempo no total, em segundos inteiros; no empate, quem acertou antes. Cada um que acertou aparece com a rodada e o tempo, como "Rodada 3 · 1:42".
@@ -66,7 +66,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - QSE-07.8 **Lista no host:** durante o jogo, o celular do host mostra a mesma lista do convidado (QSE-07.12), sempre à vista, com quem já acertou, quem está na vez e o próprio host, como "Você". No passa e repassa sem sala, **"Exibir outros jogadores"** abre a lista dos demais jogadores da roda, sem repetir quem está na vez; aberta, o botão vira **"Esconder outros jogadores"**. Ela começa fechada, continua como a pessoa deixar quando a vez muda, e cada personagem é visto separado (QSE-04.9). Sem outros jogadores na roda, o botão não aparece.
 - QSE-07.9 No aparelho de quem joga em seguida, inclusive no do host, a linha do QSE-04.8 vira **"Você é o próximo"**.
 - QSE-07.10 **Timer nos convidados:** com o timer ligado (QSE-01.4), todos os convidados veem, só para ler, o tempo da vez que está no celular do host, abaixo do nome de quem joga. Ele acompanha começar, pausar, retomar e reiniciar; parado, mostra **"Timer parado"** e, ao zerar, "Tempo esgotado!", sem vibrar.
-- QSE-07.11 **Passar a vez no próprio aparelho:** o convidado que está na vez tem **"Passar a vez"** no rodapé, para quando não sabe mais o que perguntar. Vale como "Não, passar a vez" do host (QSE-04.2): conta o tempo, começa o timer da vez seguinte (QSE-04.10) e pode ser desfeito no host. Se o host estiver em outra tela do app, a vez passa e o timer espera "Começar". O toque repetido ou atrasado, de outra vez, não conta.
+- QSE-07.11 **Passar a vez no próprio aparelho:** o convidado que está na vez tem **"Passar a vez"** no rodapé, para quando não sabe mais o que perguntar. Vale como "Passar a vez após “não”" do host (QSE-04.2): conta o tempo, começa o timer da vez seguinte (QSE-04.10) e pode ser desfeito no host. Se o host estiver em outra tela do app, a vez passa e o timer espera "Começar". O toque repetido ou atrasado, de outra vez, não conta.
 - QSE-07.12 **Lista de jogadores do convidado:** todos ficam juntos numa lista só, sempre à vista, com a frase **"Segure um nome para ver o personagem."** Primeiro vem quem já acertou, em verde, com a colocação, a rodada, o tempo e o personagem; depois, quem está na roda, com "•••". Segurar a linha de um jogador mostra só o personagem dele, com as regras de esconder do QSE-07.6. A linha de quem está na vez tem borda e **"Na vez"**; a do dono do aparelho diz **"Você"** e continua "???".
 
 ## Fluxo de telas
@@ -79,7 +79,7 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
       (sala online com todos conectados: "Personagens prontos" ──► "Começar o jogo")
 [Quem sou eu?] vez: próximo, "Exibir outros jogadores" (segurar para ver), timer opcional
    ├─ sala online: no host e no convidado, a lista com "Segure um nome para ver o personagem."; no celular de quem está na vez, "Passar a vez"
-   ├─ "Acertou" / "Errou" / "Não, passar a vez"
+   ├─ "Acertou" / "Errou" / "Passar a vez após “não”"
    ├─ "Desfazer" e "Encerrar" (ícones no topo, com confirmação)
    └─ sobra um, ou acaba a rodada com 3 acertos ──► colocação final (vai para o histórico) ──► "Jogar de novo" / "Voltar ao menu"
 ```

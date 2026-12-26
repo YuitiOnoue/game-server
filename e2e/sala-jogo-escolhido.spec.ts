@@ -32,7 +32,7 @@ test('RF-14.17: o convidado vê o jogo escolhido e, durante o jogo, "Como se jog
   baseURL,
 }) => {
   const bia = await openRoom(page, newContext, baseURL);
-  const semJogo = bia.getByText('O host vai começar o próximo jogo.');
+  const semJogo = bia.getByText('O anfitrião vai começar o próximo jogo.');
   await expect(semJogo).toBeVisible();
 
   // O jogo que já vem marcado aparece na hora. LOC-09: o Local secreto tem a própria

@@ -1,6 +1,6 @@
 /**
  * O que está acontecendo enquanto o convidado espera (RF-14.14, IMP-10.5): a segunda linha de
- * "Aguardando o host". Vai junto da tela de espera; um aparelho com a página anterior a ignora.
+ * "Aguardando o anfitrião". Vai junto da tela de espera; um aparelho com a página anterior a ignora.
  */
 import { isSecretPlace, pendingReveals, seenOf, type ImpostorGame } from '../impostor';
 import type { PlayerId } from '../teams';
@@ -47,7 +47,7 @@ export function andamentoDe(
 
 /** Linhas da espera. Sem andamento, ou com um host de app anterior, vale o texto de sem jogo. */
 export function textosDaEspera(andamento: Andamento | undefined): string[] {
-  if (!andamento) return ['O host vai começar o próximo jogo.'];
+  if (!andamento) return ['O anfitrião vai começar o próximo jogo.'];
   if (andamento.tipo === 'papel') {
     const { viu, vistos, total } = andamento;
     return [

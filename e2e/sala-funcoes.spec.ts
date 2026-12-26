@@ -170,12 +170,12 @@ test('RF-14.9: a função vista com o host fora chega quando ele volta', async (
   await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
   await button(page, 'Distribuir').click();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
   for (const name of ['Ana', 'Bia']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     await verFuncao(page);
     await swipe(page);
   }
   await expect(button(page, 'Bia. Ver de novo')).toBeEnabled();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
 });
