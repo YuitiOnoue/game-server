@@ -144,7 +144,7 @@ Na distribuição, na escrita de palavras (inclusive pelo mestre) e na votação
   - Quando o host sai do resultado, o aparelho volta para "Aguardando o anfitrião".
 - IMP-10.8 **Palpite do impostor:** o impostor conectado tenta a palavra no próprio aparelho, digitando (ou escolhendo na lista, com IMP-01.12).
   - **Eliminado** com IMP-01.4 ligada (IMP-05.4): o aparelho mostra "Tente adivinhar a palavra", com "Confirmar palpite" e "Não vou tentar", que conta como erro.
-  - **Durante a rodada** (IMP-04.5): o impostor ainda no jogo tem o botão **"Arriscar a palavra"**, com a confirmação "Você vai se revelar como impostor. Se errar, sai do jogo." Os outros aparelhos mostram "<nome> é impostor", e o jogo espera o palpite.
+  - **Durante a rodada** (IMP-04.5): o impostor ainda no jogo tem o botão **"Arriscar a palavra"**, com a confirmação "Você vai revelar que é o impostor. Se errar, sai do jogo." Os outros aparelhos mostram "<nome> é impostor", e o jogo espera o palpite.
   - O host confere sem diferenciar maiúsculas e acentos. Um palpite digitado que não bate pode ser erro de digitação: o celular do host mostra "<nome> chutou “<palpite>”. Acertou?", e o grupo decide. Um palpite escolhido na lista o app confere sozinho.
   - Enquanto espera, o host mostra "Esperando o palpite de <nome>", com "Responder neste celular" para quem caiu. Desfazer a resposta (IMP-06.4) volta para essa pergunta.
   - Se o impostor é o host ou não tem aparelho, o palpite continua falado, no celular do host.
