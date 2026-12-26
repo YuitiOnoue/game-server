@@ -45,7 +45,7 @@ export function CampainhaHost({
     [rows, slots],
   );
 
-  const { tela, apertar, zerar } = useCampainhaOnline(sessionId, sala.hostId, jogadores, true);
+  const { tela, apertar, zerar } = useCampainhaOnline(sessionId, sala.hostId, jogadores);
 
   // RF-19.7: escolha salva neste aparelho; só a vibração é a mesma da Campainha offline.
   const [alerta, setAlerta] = useState(() => getOnlineBuzzerAlert(db));
