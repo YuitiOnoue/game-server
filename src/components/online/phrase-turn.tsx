@@ -77,9 +77,9 @@ function PhrasePhaseView({
     case 'writing':
       return <WritePhrase name={view.turnName} slot={view.turnColor} send={send} />;
     case 'wrote':
-      return <ThemedText>Frase enviada. Aguarde o grupo terminar de escrever.</ThemedText>;
+      return <ThemedText>Frase enviada. Aguarde as outras.</ThemedText>;
     case 'voted':
-      return <ThemedText>Voto enviado. Aguarde o grupo terminar de votar.</ThemedText>;
+      return <ThemedText>Voto enviado. Aguarde os outros votos.</ThemedText>;
     case 'voting':
       return (
         <>

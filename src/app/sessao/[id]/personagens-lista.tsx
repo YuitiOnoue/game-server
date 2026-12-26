@@ -37,7 +37,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-const PLACEHOLDER = 'Yuiti; brimstone, clove, jett\nVitor; 7; jett, sage, omen';
+const PLACEHOLDER = 'Nome; personagem 1, personagem 2\nNome; 7; personagem 1, personagem 2';
 
 /**
  * Criar ou editar uma lista de personagens (RF-16.1, RF-16.2): uma linha por jogador,
@@ -122,7 +122,7 @@ export default function CharacterListScreen() {
                 setError(null);
                 setName(value);
               }}
-              placeholder="Ex.: Valorant"
+
               maxLength={MAX_LIST_NAME_LENGTH}
               accessibilityLabel="Nome da lista"
             />
@@ -130,7 +130,7 @@ export default function CharacterListScreen() {
 
           <View style={styles.section}>
             <ThemedText type="smallBold">Personagens de cada jogador</ThemedText>
-            <Notice text='Uma linha por jogador: "Nome; personagem1, personagem2". Nível opcional de 1 a 10 para o sorteio de times ranqueado: "Nome; 7; personagem1, …".' />
+            <Notice text="Um jogador por linha. O nível é opcional e vai de 1 a 10. Ele vale para o sorteio ranqueado." />
             <TextField
               value={text}
               onChangeText={(value) => {

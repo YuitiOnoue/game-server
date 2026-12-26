@@ -64,7 +64,7 @@ test.describe('Dicionário (RF-08)', () => {
     await expect(page.getByRole('radio', { name: 'Todas (aleatório)' })).toBeChecked();
     await page.getByRole('radio', { name: 'Teste' }).click();
     // Só a palavra com dica conta.
-    await expect(visibleText(page, '1 de 1 palavra ainda não saiu nesta sessão.')).toBeVisible();
+    await expect(visibleText(page, 'Resta 1 de 1 nesta sessão.')).toBeVisible();
     await button(page, 'Começar Impostor').click();
 
     // Todos jogam: a distribuição começa sem mestre, pela primeira da sessão.

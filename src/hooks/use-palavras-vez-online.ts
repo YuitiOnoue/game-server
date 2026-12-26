@@ -14,7 +14,7 @@ import {
   type VezPalavras,
 } from '@/domain/online/palavras';
 import { useSalaComJogo, useSalaDoJogo, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
-import { useSalaHost } from '@/hooks/use-sala-host';
+import { useCodigoDaSala, useSalaHost } from '@/hooks/use-sala-host';
 import { palavrasVez } from '@/utils/palavras-vez';
 import { salaHost } from '@/utils/sala-host';
 
@@ -93,8 +93,7 @@ export type SalaPalavras = SalaDoJogo & { codigo: string; vez: VezPalavras | nul
 /** Sala na tela Palavras do host. `null` no passa e repassa. */
 export function usePalavrasSala(sessionId: number): SalaPalavras | null {
   const db = useDatabase();
-  const sala = useSalaHost();
-  const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
+  const codigo = useCodigoDaSala(sessionId);
   const aberta = useSalaDoJogo(sessionId, useSalaComJogo(db, sessionId, codigo));
   const vez = useVez(sessionId, codigo);
   return aberta && codigo !== null ? { ...aberta, codigo, vez } : null;

@@ -6,7 +6,12 @@ import { NomeConvidado } from '@/components/online/nome-convidado';
 import { InlinePlayerNames } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { QsePlayerList, QseResultRow } from '@/components/qse-player-list';
-import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
+import {
+  QSE_FIELD_HELP,
+  QSE_FIELD_PLACEHOLDER,
+  qseFieldLabel,
+  QseWrittenList,
+} from '@/components/qse-writing';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -130,7 +135,7 @@ function Escrever({
       </ThemedText>
       <TextField
         accessibilityLabel={qseFieldLabel(alvo.name)}
-        placeholder="Ex.: Batman"
+        placeholder={QSE_FIELD_PLACEHOLDER}
         value={texto}
         onChangeText={setTexto}
         autoCapitalize="words"
@@ -139,7 +144,7 @@ function Escrever({
         onSubmitEditing={salvar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        {QSE_FIELD_HELP} {alvo.name} não pode ver.
+        {QSE_FIELD_HELP} Não mostre a {alvo.name}.
       </ThemedText>
       <PrimaryButton
         label="Salvar personagem"
@@ -197,7 +202,7 @@ function Jogo({ nome, fase }: { nome: string; fase: Fase<'jogo'> }) {
           {timer && <TimerConvidado timer={timer} />}
           {minhaVez && (
             <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
-              Faça uma pergunta de sim ou não para descobrir quem você é.
+              Faça perguntas de sim ou não. Ouviu “não”? A vez passa.
             </ThemedText>
           )}
         </>

@@ -171,6 +171,7 @@ const forbiddenGame = shape({
     rounds: int,
     // `true` e `false` vêm de partidas anteriores à escolha dos pontos (PRO-01.4).
     penalty: (value) => int(value) || bool(value),
+    solo: optional(bool),
     hideFromOthers: optional(bool),
     alert: optional(alert),
     mime: optional(shape({ oneWord: bool, target: nullable(int) })),
@@ -178,13 +179,23 @@ const forbiddenGame = shape({
   turn: nullable(
     shape({
       word: shape({ text: str, forbidden: strings }),
-      results: array(shape({ text: str, outcome: oneOf(...WORD_OUTCOMES) })),
+      results: array(shape({ text: str, outcome: oneOf(...WORD_OUTCOMES), by: optional(int) })),
       leftMs: num,
       over: bool,
       endedByHit: optional(bool),
     }),
   ),
-  bank: optional(array(shape({ text: str, forbidden: strings, team: int, used: bool }))),
+  bank: optional(
+    array(
+      shape({
+        text: str,
+        forbidden: strings,
+        team: optional(int),
+        author: optional(int),
+        used: bool,
+      }),
+    ),
+  ),
   oneDevice: optional(bool),
 });
 

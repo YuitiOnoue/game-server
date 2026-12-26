@@ -102,7 +102,7 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
       {block === null && open && (
         <View style={styles.form}>
           <ThemedText type="small" themeColor="textSecondary">
-            Quem venceu o jogo jogado fora do app?
+            Quem venceu a partida fora do app?
           </ThemedText>
           <TextField
             value={gameName}

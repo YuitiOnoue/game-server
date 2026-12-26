@@ -120,7 +120,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ Partida online com "Meu top 5" (sala aberta e 2+ jogadores; em andamento, "Continuar Meu top 5") ──► [Meu top 5] (tema, destinatário e tempo, escrita, vez, revelação, colocação final) ──► [Menu principal]
    │  ├─ "Sortear personagens" ──► [Sortear personagens] (lista, repetição, quem participa; resultado na mesma tela, "Sortear de novo")
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
-   │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores, ou 3+ na online, sem times; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
    │  ├─ Partida online com "Mímica" (sala aberta e 4+ jogadores; em andamento, "Continuar Mímica") ──► [Mímica] (times, palavras, tempo e fim da partida, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Mímica"
@@ -151,8 +151,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Contadores" ──► [Contadores] ──► "Novo contador" / editar ──► [Contador]
    │  │                   "Por time" sem sorteio ──► "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para o contador"
    │  ├─ "Dedos na tela" ──► [Dedos na tela]
-   │  ├─ "Campainha" ──► [Campainha]
-   │  ├─ "Campainha online" (só com a sala online aberta) ──► [Campainha online]; se a sala fechar, "Sala online" ──► [Sala online]
+   │  ├─ "Campainha" ──► [Campainha]; com a sala online aberta, "Cada um no seu celular" ou "Só neste celular" no topo
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Deslize para a próxima palavra"
    │  │     com a sala online: "De quem é a vez" ──► "Sortear palavra" ──► a palavra abre no aparelho da pessoa ──► "Passar a vez" ("Mostrar neste celular" traz para o host)
    │  │   "Escritas pelo grupo" ──► "Escrever palavras" ──► passar o celular e guardar as palavras de cada jogador ──► "Sortear palavra" ──► "Nova rodada de palavras" quando o banco esgotar
@@ -171,9 +170,9 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
       ├─ "Jogadores" (adicionar/editar/remover/reordenar; "Ordenar": por colocação, alfabética, aleatória ou por cadastro)
       ├─ "Perfis" ──► [Lista de perfis] ──► tocar num perfil ──► [Perfil] (nome, estatísticas, "Excluir perfil")
       │                                                              └─ "Juntar com outro perfil" ──► [Juntar perfis] ──► "Juntar" ──► [Perfil]
-      ├─ "Sala online" ──► [Sala online] ──► "Quem é você?" ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desligar") ──► "Escolher o jogo" (com alguém conectado) ──► [Partida online]
+      ├─ "Sala online" ──► [Sala online] ──► "Quem é você?" ──► "Abrir sala" ──► código, QR code e jogadores conectados ("Desconectar") ──► "Escolher o jogo" (com alguém conectado) ──► [Partida online]
       │                    "Fechar sala" ──► [Sala online], para abrir outra
-      │                    "Passar o host" ──► convidado aceita ──► [Sala do convidado] (o host anterior, já com o próprio nome)
+      │                    "Trocar anfitrião" ──► "Convidar" ──► convidado aceita ──► [Sala do convidado] (o host anterior, já com o próprio nome)
       ├─ "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo"; com Impostor, "Placar do Impostor"; tocar numa partida de Adivinhe a frase ──► [Pérolas da partida])
       ├─ "Trocar sessão" ──► [Lista de sessões abertas]
       ├─ "Sair da sessão" ──► [Tela inicial] (a sessão continua aberta)
@@ -183,16 +182,16 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 Convidado do modo online, pelo navegador de outro aparelho (RF-14.3), sem as telas acima:
 
 ```
-Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o host"
+Link do QR code (/s/<código>) ──► [Sala do convidado]: "Quem é você?" ──► nome da lista, ou "Seu nome" + "Entrar" ──► "Aguardando o anfitrião"
 Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [Sala do convidado]
-[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Stop; Palavra proibida; Mímica; Funções secretas; Palavras) ──► "Aguardando o host"
-[Sala do convidado] ──► Dados e moeda, Roleta, times ou personagens sorteados, enquanto o host está na tela deles ──► "Aguardando o host"
-[Sala do convidado] ──► "Aguardando o host" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Aparelho desligado" ──► "Entrar de novo"
+[Sala do convidado] ──► telas do jogo em andamento (Impostor: papel, rodada, votação, palpite do impostor, eliminação e resultado; Adivinhe a frase; Meu top 5; Stop; Palavra proibida; Mímica; Funções secretas; Palavras) ──► "Aguardando o anfitrião"
+[Sala do convidado] ──► Dados e moeda, Roleta, times ou personagens sorteados, enquanto o host está na tela deles ──► "Aguardando o anfitrião"
+[Sala do convidado] ──► "Aguardando o anfitrião" (host caiu fora de um jogo; no jogo, a tela continua com um aviso) · "Aparelho desconectado" ──► "Entrar de novo"
 [Sala do convidado] ──► "Sala encerrada", "Sala não encontrada" ou "Você saiu da sala" ──► "Digitar o código" ──► [Entrar na sala]
 [Sala do convidado] ──► vez, cronômetro e placar da Partida livre aberta pelo host, ou pontos do Impostor
 [Sala do convidado] ──► "Esta página está desatualizada" ──► atualiza sozinha, ou "Atualizar" ──► [Sala do convidado]
 [Sala do convidado] ──► "Quer ser o host?" ──► "Aceitar" ──► [Menu principal], agora como host
-[Sala do convidado] ──► "Aguardando o host" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
+[Sala do convidado] ──► "Aguardando o anfitrião" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
 [Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
 ```
 

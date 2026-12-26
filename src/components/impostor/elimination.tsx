@@ -89,7 +89,7 @@ export function Elimination({
         onAnswer={onAnswerGuess}
         header={header}
         listPrompt="Antes de sair, o impostor tenta adivinhar a palavra. Qual é a palavra?"
-        spokenPrompt="Antes de sair, o impostor tenta adivinhar a palavra em voz alta. O impostor acertou a palavra?"
+        spokenPrompt="Antes de sair, o impostor dá o palpite em voz alta. Acertou?"
         canSkip
       />
     );

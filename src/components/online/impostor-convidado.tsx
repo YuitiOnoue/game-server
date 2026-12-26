@@ -180,7 +180,7 @@ function Escrever({
       />
       {tela.quem === 'jogador' && (
         <ThemedText type="small" themeColor="textSecondary">
-          Se a sua palavra for sorteada, você nunca vai ser o impostor nessa partida.
+          Se a sua palavra sair, você não será o impostor nesta partida.
         </ThemedText>
       )}
       {erro && <ThemedText themeColor="danger">{erro}</ThemedText>}

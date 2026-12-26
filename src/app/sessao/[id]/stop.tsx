@@ -396,7 +396,7 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
           {categories[index]} com {round.letter}
         </ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          10 para resposta única, 5 para repetida e 0 para vazia ou errada.
+          10 pontos se for única, 5 se for repetida e 0 se estiver em branco ou errada.
           {round.answers &&
             ' O app sugere os pontos do que foi escrito nos celulares; corrija aqui.'}
         </ThemedText>

@@ -83,8 +83,8 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
 
   // Desligar mantém a jogadora na sessão; o nome não pode ser digitado de novo, mas volta
   // para a lista (RF-14.4).
-  await page.getByLabel('Desligar o aparelho de Ana').click();
-  await expect(convidado.getByText('Aparelho desligado')).toBeVisible();
+  await page.getByLabel('Desconectar o aparelho de Ana da sala').click();
+  await expect(convidado.getByText('Aparelho desconectado')).toBeVisible();
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
   await convidado.getByRole('button', { name: 'Entrar de novo' }).click();
   await nome.fill('ana');
@@ -138,8 +138,8 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   await cancelar.click();
   await bia.click();
   await expect(convidado.getByRole('heading', { name: 'Bia' })).toBeVisible();
-  await expect(convidado.getByText('Aguardando o host', { exact: true })).toBeVisible();
-  await expect(convidado.getByText('O host vai começar o próximo jogo.')).toBeVisible();
+  await expect(convidado.getByText('Aguardando o anfitrião', { exact: true })).toBeVisible();
+  await expect(convidado.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
 
   await sair.click();
   await cancelar.click();
@@ -169,7 +169,9 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   // A saída continua valendo se o convidado fechar a página antes de o host voltar.
   const enderecoHost = page.url();
   await page.goto('about:blank');
-  await expect(convidado.getByRole('alert').filter({ hasText: 'Aguardando o host' })).toBeVisible();
+  await expect(
+    convidado.getByRole('alert').filter({ hasText: 'Aguardando o anfitrião' }),
+  ).toBeVisible();
   await sair.click();
   await convidado.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(convidado.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();

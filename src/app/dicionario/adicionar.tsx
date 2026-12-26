@@ -99,8 +99,7 @@ export default function DictionaryAddScreen() {
             </ThemedText>
             <ThemedText type="smallBold">palavra ; dica ; proibida1, proibida2</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Uma linha que começa com # muda a categoria das linhas de baixo. É assim que vem o
-              texto compartilhado de outro celular.
+              Comece uma linha com # e o nome da categoria. Ela vale para as palavras seguintes.
             </ThemedText>
             <TextField
               value={text}
@@ -108,7 +107,7 @@ export default function DictionaryAddScreen() {
               multiline
               textAlignVertical="top"
               autoCapitalize="sentences"
-              placeholder={'Cachorro ; Estimação ; latir, osso\nGato'}
+              placeholder={'Digite ou cole uma palavra por linha'}
               accessibilityLabel="Palavras, uma por linha"
               style={styles.textArea}
             />
@@ -124,7 +123,7 @@ export default function DictionaryAddScreen() {
         </ScrollView>
         <ScreenFooter>
           {saveError && (
-            <Notice text="Não deu para salvar as palavras. Seu texto está aqui para tentar de novo." />
+            <Notice text="Não deu para salvar. Seu texto continua aqui. Tente de novo." />
           )}
           <ThemedText accessibilityLabel="Prévia">
             {plural(plan.added.length, 'nova', 'novas')}

@@ -88,7 +88,7 @@ export function CampainhaOnline({
       ) : (
         <ThemedText style={styles.centro}>Quem apertar primeiro vence!</ThemedText>
       )}
-      <Notice text="Vale a ordem de chegada na sala. Com internet mais lenta, o toque pode chegar depois mesmo tendo sido antes." />
+      <Notice text="Vale o toque que chega primeiro à sala. A conexão pode mudar a ordem." />
     </View>
   );
 }

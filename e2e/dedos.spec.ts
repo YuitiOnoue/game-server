@@ -46,7 +46,7 @@ test.describe('Dedos na tela (RF-13)', () => {
     const d = { x: c.x, y: c.y + 150, id: 3 };
 
     await touch(cdp, 'touchStart', [a]);
-    await expect(visibleText(page, 'Falta pelo menos mais um dedo.')).toBeVisible();
+    await expect(visibleText(page, 'Mais um dedo e já dá para sortear.')).toBeVisible();
     await touch(cdp, 'touchStart', [a, b]);
     await expect(visibleText(page, /Segurem…/)).toBeVisible();
     // Um dedo novo recomeça a contagem (RF-13.4).

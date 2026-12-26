@@ -314,6 +314,14 @@ describe('Partida offline e online (RF-10.14)', () => {
     expect(labels('offline', 4, [IMPOSTOR])).not.toContain('Impostor');
     expect(labels('online', 4, [IMPOSTOR])).not.toContain('Impostor');
   });
+  it('a Palavra proibida pede 3 na online, por causa do "Sem times", e 4 na offline (PRO-07.1)', () => {
+    const reason = (mode: 'offline' | 'online', players: number) =>
+      gameOptions(mode, [], new Set(), players, false).find((o) => o.value === FORBIDDEN_WORD)
+        ?.disabledReason;
+    expect(reason('online', 2)).toBe('Precisa de 3 jogadores. Falta 1.');
+    expect(reason('online', 3)).toBeUndefined();
+    expect(reason('offline', 3)).toBe('Precisa de 4 jogadores. Falta 1.');
+  });
   it('com um jogador só, não há jogo online para começar (RF-10.13)', () => {
     const options = gameOptions('online', presets, new Set(), 1, false);
     expect(options.every((o) => o.disabledReason)).toBe(true);

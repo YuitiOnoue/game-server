@@ -21,6 +21,7 @@ import {
   roundText,
   turnOverText,
   useTurnAlert,
+  WhoGuessed,
 } from '@/components/online/proibida-turn';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { InlinePlayerName } from '@/components/player-color-mark';
@@ -44,14 +45,17 @@ import {
 } from '@/db/palavra-proibida-repository';
 import { matches } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
-import { matchTurn, turnLabel, type MatchState } from '@/domain/match';
+import { competitorLabel, matchTurn, turnLabel, type MatchState } from '@/domain/match';
 import { telaProibidaHost } from '@/domain/online/palavra-proibida';
 import {
   FORBIDDEN_GAME_NAME,
   forbiddenAlert,
+  forbiddenGuessers,
   forbiddenTurnPoints,
   isFinalForbiddenTurn,
+  isSolo,
   MIME_GAME_NAME,
+  missingGuesser,
   needsGroupForbidden,
   othersSeeWord,
   type ForbiddenGame,
@@ -62,6 +66,7 @@ import { matchPlacement } from '@/domain/placement';
 import { currentRoundNumber, totals } from '@/domain/scoring';
 import { teamName } from '@/domain/teams';
 import { formatRemaining } from '@/domain/timer';
+import { turnPlayers } from '@/domain/turns';
 import { useTicker } from '@/hooks/use-app-lifecycle';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
@@ -176,9 +181,10 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
           sessionId={sessionId}
           usarSala={sala !== null}
           mime={!!game.config.mime}
-          participants={state.turns.members
-            .flat()
-            .map((playerId) => ({ id: playerId, name: names[playerId] ?? '' }))}
+          participants={turnPlayers(state.turns).map((playerId) => ({
+            id: playerId,
+            name: names[playerId] ?? '',
+          }))}
           colors={colors}
           perPlayer={game.config.groupWords}
           previous={game.bank?.map((word) => word.text)}
@@ -237,7 +243,9 @@ type FaseProps = {
   names: Record<number, string>;
 };
 
-function Placar({ state }: { state: MatchState }) {
+function Placar({ sessionId, state, names }: Pick<FaseProps, 'sessionId' | 'state' | 'names'>) {
+  const teamColor = usePlayerPalette();
+  const colors = usePlayerColors(sessionId);
   const finished = state.status === 'finished';
   const showPosition = finished && !state.result?.stopped;
   const sums = totals(state.score);
@@ -258,7 +266,10 @@ function Placar({ state }: { state: MatchState }) {
               )}`
       }
       rows={rows.map(({ key, position }) => ({
-        team: Number(key.slice(2)),
+        name: competitorLabel(key, names),
+        color: key.startsWith('p:')
+          ? colors[Number(key.slice(2))]
+          : teamColor(Number(key.slice(2))),
         points: sums[key],
         ...(showPosition && { position }),
       }))}
@@ -309,6 +320,7 @@ function Passar({
 }) {
   const bottomInset = useBottomInsetPadding();
   const teamColor = usePlayerPalette();
+  const colors = usePlayerColors(sessionId);
   const holder = matchTurn(state);
   return (
     <>
@@ -320,13 +332,21 @@ function Passar({
           own={own}
           fallback={fallback}
           name={turnLabel(holder, names)}
-          color={holder.team === null ? undefined : teamColor(holder.team)}
+          color={
+            holder.team !== null
+              ? teamColor(holder.team)
+              : holder.player === null
+                ? undefined
+                : colors[holder.player]
+          }
           note={
             game.config.mime
               ? 'Faça a mímica sem falar. Segure o cartão para ver a palavra. O tempo começa ao deslizar.'
-              : othersSeeWord(game)
-                ? 'Só você e os outros times podem ver a palavra. O tempo começa ao deslizar.'
-                : 'Só você pode ver a palavra. O tempo começa ao deslizar.'
+              : isSolo(game) && !own
+                ? 'Só você pode ver a palavra: quem emprestou o celular também adivinha. O tempo começa ao deslizar.'
+                : othersSeeWord(game) && !isSolo(game)
+                  ? 'Só você e os outros times podem ver. Deslize para iniciar o tempo.'
+                  : 'Só você pode ver a palavra. Deslize para iniciar o tempo.'
           }
           onReveal={onReveal}
         />
@@ -335,7 +355,7 @@ function Passar({
             {noWords(game)}
           </ThemedText>
         )}
-        <Placar state={state} />
+        <Placar sessionId={sessionId} state={state} names={names} />
       </ScrollView>
     </>
   );
@@ -346,17 +366,25 @@ function PedirPalavras({
   sessionId,
   matchId,
   state,
+  game,
+  names,
   online,
   onWrite,
 }: FaseProps & { online: boolean; onWrite: () => void }) {
-  const { team } = matchTurn(state);
+  const holder = matchTurn(state);
+  const { team } = holder;
   return (
     <>
       <KeepAwake />
       <Topo matchId={matchId} state={state} consult={scoreTimeline(sessionId, matchId)} />
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText type="subtitle" accessibilityRole="header">
-          Acabaram as palavras{team === null ? '' : ` para o ${teamName(team)}`}
+          Acabaram as palavras
+          {isSolo(game)
+            ? ` para ${turnLabel(holder, names)}`
+            : team === null
+              ? ''
+              : ` para o ${teamName(team)}`}
         </ThemedText>
         <ThemedText>
           {online
@@ -364,7 +392,7 @@ function PedirPalavras({
             : 'Passe o celular para que cada um escreva palavras novas.'}{' '}
           As que já saíram não voltam.
         </ThemedText>
-        <Placar state={state} />
+        <Placar sessionId={sessionId} state={state} names={names} />
       </ScrollView>
       <ScreenFooter>
         <PrimaryButton
@@ -469,8 +497,12 @@ function Descrever({
   // PRO-03.6: minimizar o app ou sair da tela pausa e esconde a palavra.
   useHideSecret(pausar);
 
-  const marcar = (outcome: WordOutcome) => marcarPalavra(db, matchId, outcome);
+  const marcar = (outcome: WordOutcome, quem?: number) => marcarPalavra(db, matchId, outcome, quem);
   const { mime } = game.config;
+  const solo = isSolo(game);
+  /** PRO-07.3: posição da palavra acertada, à espera de quem acertou. */
+  const [escolhendo, setEscolhendo] = useState<number | null>(null);
+  if (escolhendo !== null && (!running || escolhendo !== turn.results.length)) setEscolhendo(null);
   const colors = usePlayerColors(sessionId);
   const holder = matchTurn(state);
   const hits = turn.results.filter((r) => r.outcome === 'hit').length;
@@ -489,7 +521,20 @@ function Descrever({
           · {hitsText(hits)}
         </ThemedText>
         <TimerReadout text={formatRemaining(left)} label="Tempo restante" />
-        {running && mime ? (
+        {escolhendo !== null ? (
+          <WhoGuessed
+            people={forbiddenGuessers(state).map((id) => ({
+              id,
+              name: names[id] ?? '',
+              color: colors[id],
+            }))}
+            onPick={(id) => {
+              setEscolhendo(null);
+              marcar('hit', id);
+            }}
+            onBack={() => setEscolhendo(null)}
+          />
+        ) : running && mime ? (
           <HeldWordCard word={turn.word} />
         ) : running ? (
           <ForbiddenWordCard word={turn.word} />
@@ -497,12 +542,12 @@ function Descrever({
           <Notice
             text={
               fallback
-                ? 'Vez pausada. Vire o celular para quem descreve antes de continuar.'
-                : 'Vez pausada. A palavra volta quando você continuar.'
+                ? 'Pausa. Vire o celular para quem descreve antes de continuar.'
+                : 'Pausa. Toque em “Continuar” para ver a palavra.'
             }
           />
         )}
-        {running && (
+        {running && escolhendo === null && (
           <PrimaryButton
             label="Pausar"
             icon="pause"
@@ -512,58 +557,78 @@ function Descrever({
           />
         )}
       </ScrollView>
-      <ScreenFooter>
-        {running ? (
-          <>
-            <View style={styles.row}>
-              <PrimaryButton
-                label="Pular"
-                icon="skip-next"
-                variant="secondary"
-                size="medium"
-                style={styles.flex}
-                onPress={() => marcar('skipped')}
-              />
-              {!mime && (
+      {escolhendo === null && (
+        <ScreenFooter>
+          {running ? (
+            <>
+              <View style={styles.row}>
                 <PrimaryButton
-                  label="Falou proibida"
-                  icon="message-off-outline"
-                  variant="danger"
+                  label="Pular"
+                  icon="skip-next"
+                  variant="secondary"
                   size="medium"
                   style={styles.flex}
-                  onPress={() => marcar('foul')}
+                  onPress={() => marcar('skipped')}
                 />
-              )}
-            </View>
-            <PrimaryButton
-              label="Acertou"
-              icon={ACTION_ICONS.confirmar}
-              onPress={() => marcar('hit')}
-            />
-          </>
-        ) : (
-          <>
-            <PrimaryButton
-              label="Continuar"
-              icon={ACTION_ICONS.comecar}
-              onPress={() => {
-                onContinuar();
-                continuarVez(db, matchId, false);
-              }}
-            />
-          </>
-        )}
-      </ScreenFooter>
+                {!mime && !solo && (
+                  <PrimaryButton
+                    label="Disse uma proibida"
+                    icon="message-off-outline"
+                    variant="danger"
+                    size="medium"
+                    style={styles.flex}
+                    onPress={() => marcar('foul')}
+                  />
+                )}
+              </View>
+              <PrimaryButton
+                label="Acertou"
+                icon={ACTION_ICONS.confirmar}
+                onPress={() => (solo ? setEscolhendo(turn.results.length) : marcar('hit'))}
+              />
+            </>
+          ) : (
+            <>
+              <PrimaryButton
+                label="Continuar"
+                icon={ACTION_ICONS.comecar}
+                onPress={() => {
+                  onContinuar();
+                  continuarVez(db, matchId, false);
+                }}
+              />
+            </>
+          )}
+        </ScreenFooter>
+      )}
     </>
   );
 }
 
 /** PRO-04: o grupo confere as palavras da vez antes de os pontos entrarem. */
-function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn: ForbiddenTurn }) {
+function Conferir({
+  sessionId,
+  matchId,
+  state,
+  game,
+  names,
+  turn,
+}: FaseProps & { turn: ForbiddenTurn }) {
   const db = useDatabase();
   const theme = useTheme();
-  const { team } = matchTurn(state);
+  const holder = matchTurn(state);
+  const { team } = holder;
+  const solo = isSolo(game);
+  const pending = missingGuesser(game);
   const points = forbiddenTurnPoints(game);
+  const colors = usePlayerColors(sessionId);
+  // Quem acertou e saiu da sessão continua marcado (RF-01.7).
+  const scored = turn.results.flatMap(({ by }) => (by === undefined ? [] : [by]));
+  const guessers = [...new Set([...forbiddenGuessers(state), ...scored])].map((id) => ({
+    value: id,
+    label: names[id] ?? '',
+    markerColor: colors[id],
+  }));
   return (
     <>
       <KeepAwake />
@@ -574,7 +639,7 @@ function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn:
         </ThemedText>
         <Notice
           tone="success"
-          text={`${team === null ? '' : `${teamName(team)}: `}${pointsText(points)} nesta vez`}
+          text={`${solo ? `${turnLabel(holder, names)}: ` : team === null ? '' : `${teamName(team)}: `}${pointsText(points)} nesta vez`}
         />
         <ThemedText type="small" themeColor="textSecondary">
           Confira as palavras e corrija o que for preciso.
@@ -594,12 +659,28 @@ function Conferir({ sessionId, matchId, state, game, turn }: FaseProps & { turn:
               value={result.outcome}
               onChange={(outcome) => correctWord(db, matchId, index, outcome)}
             />
+            {solo && result.outcome === 'hit' && (
+              <SegmentedControl<number>
+                wrap
+                label="Quem acertou?"
+                accessibilityLabel={`Quem acertou ${result.text}?`}
+                options={guessers}
+                value={result.by}
+                onChange={(by) => correctWord(db, matchId, index, 'hit', by)}
+              />
+            )}
           </View>
         ))}
-        <Placar state={state} />
+        <Placar sessionId={sessionId} state={state} names={names} />
       </ScrollView>
       <ScreenFooter>
+        {pending && (
+          <ThemedText type="small" themeColor="danger">
+            Escolha quem acertou cada palavra.
+          </ThemedText>
+        )}
         <PrimaryButton
+          disabled={pending}
           label={
             isFinalForbiddenTurn(state) ? 'Confirmar e ver o resultado' : 'Confirmar e passar a vez'
           }
@@ -638,7 +719,7 @@ function Fim({
       onMenu={() =>
         router.dismissTo({ pathname: '/sessao/[id]', params: { id: String(sessionId) } })
       }>
-      <Placar state={state} />
+      <Placar sessionId={sessionId} state={state} names={names} />
     </MatchEnd>
   );
 }

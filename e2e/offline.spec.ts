@@ -220,11 +220,11 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       });
     });
     await page.goto(`${WEB}s/ABCDE`);
-    await expect(page.getByText('Aguardando o host')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByText('Aguardando o anfitrião')).toBeVisible({ timeout: 60_000 });
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
     // Só a página que abre do cache conta como versão anterior.
     await page.reload();
-    await expect(page.getByText('Aguardando o host')).toBeVisible();
+    await expect(page.getByText('Aguardando o anfitrião')).toBeVisible();
     return {
       connections: () => connections,
       tela: (next: Record<string, unknown>) => {

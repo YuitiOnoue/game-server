@@ -26,6 +26,27 @@ export function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo
 }
 
 /**
+ * FRA-01.4: a sala está ocupada ou tem um Quem sou eu? em andamento? Para o Stop e a Palavra
+ * proibida, que cedem também a ele.
+ */
+export function useSalaOcupadaOuQse(
+  db: AppDatabase,
+  sessionId: number | null,
+  codigo: string | null,
+): boolean {
+  const ocupada = useSalaOcupada(db, sessionId, codigo);
+  const quemSouEu = useDbQuery(
+    () => {
+      const qse = sessionId === null ? undefined : qseGameQuery(db, sessionId).get();
+      return !!qse && inRoom(qse.state) && qse.state.phase !== 'fim';
+    },
+    [qseGames],
+    sessionId ?? '',
+  );
+  return ocupada || quemSouEu;
+}
+
+/**
  * FRA-01.4: há algum jogo na sala? Para o que cede a todos eles: Funções secretas (RF-07.8) e a
  * ferramenta Palavras (RF-08.12).
  */

@@ -93,7 +93,7 @@ export default function CustomDieScreen() {
                 setError(null);
                 setName(text);
               }}
-              placeholder="Ex.: Cores, Direção, Bônus"
+
               maxLength={MAX_DIE_NAME_LENGTH}
               accessibilityLabel="Nome do dado"
               autoFocus={!existing}
@@ -117,7 +117,7 @@ export default function CustomDieScreen() {
           <View style={styles.section}>
             <ThemedText type="smallBold">Valor de cada face</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              Texto livre. Faces com números inteiros (ex.: 3, -1) entram na soma.
+              Use texto ou números. Só inteiros entram na soma, inclusive negativos.
             </ThemedText>
             {faces.map((face, index) => (
               <View key={index} style={styles.faceRow}>

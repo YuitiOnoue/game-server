@@ -71,10 +71,10 @@ export default function MatchTimelineScreen() {
           <Notice
             text={
               state.proibida // PRO-04.4: a rodada fecha sozinha.
-                ? 'A evolução é por rodada. Ela aparece quando todos os times jogarem a primeira.'
+                ? 'A evolução é por rodada. Ela aparece quando todos jogarem a primeira.'
                 : state.top5 // TOP-03.5: cada vez é uma rodada.
                   ? 'A evolução é por rodada. Ela aparece depois da primeira vez.'
-                  : 'A evolução é por rodada. Toque em "Fechar rodada" na partida a cada rodada para ver o placar evoluir.'
+                  : 'Na partida, toque em “Fechar rodada” para atualizar o gráfico.'
             }
           />
         )}

@@ -163,8 +163,8 @@ function Distribuir({ sessionId, state, colors }: FaseProps) {
         title="Mostrar todas as funções?"
         message={
           sala?.conectados.length
-            ? 'As funções de todos aparecem aqui e nos celulares da sala. Use no fim do jogo.'
-            : 'As funções de todos aparecem na tela. Use no fim do jogo.'
+            ? 'Todos vão ver as funções aqui e nos celulares da sala. Só confirme no fim do jogo.'
+            : 'Todos vão ver as funções. Só confirme no fim do jogo.'
         }
         confirmLabel="Mostrar"
         tone="warning"

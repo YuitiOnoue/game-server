@@ -117,7 +117,7 @@ export default function FingersScreen() {
       : state.phase === 'counting'
         ? `Segurem… ${secondsLeft}`
         : ids.length === 1
-          ? 'Falta pelo menos mais um dedo.'
+          ? 'Mais um dedo e já dá para sortear.'
           : 'Cada um apoia um dedo na tela.';
 
   return (

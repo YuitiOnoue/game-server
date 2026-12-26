@@ -25,7 +25,7 @@ import {
 } from './impostor';
 import type { MatchConfig } from './match';
 import { MIN_TOP5_PLAYERS } from './meu-top-5';
-import { MIME_GAME_NAME, MIN_FORBIDDEN_PLAYERS } from './palavra-proibida';
+import { MIME_GAME_NAME, MIN_FORBIDDEN_PLAYERS, MIN_SOLO_PLAYERS } from './palavra-proibida';
 import { missingPlayers } from './player-count';
 import { MIN_QSE_PLAYERS } from './quem-sou-eu';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
@@ -170,7 +170,14 @@ export function gameOptions(
         .map((p) => option(p.id, presetLabel(p.name), presetMinPlayers(p.config))),
       ...builtIns
         .filter((g) => ONLINE_BUILT_INS.has(g.value))
-        .map((g) => option(g.value, g.label, BUILT_IN_MIN_PLAYERS[g.value])),
+        .map((g) =>
+          option(
+            g.value,
+            g.label,
+            // PRO-07.1: só a online tem a opção "Sem times".
+            g.value === FORBIDDEN_WORD ? MIN_SOLO_PLAYERS : BUILT_IN_MIN_PLAYERS[g.value],
+          ),
+        ),
       ...ONLINE_ONLY_GAMES.map((g) => option(g.value, g.label, g.min)),
     ];
   }

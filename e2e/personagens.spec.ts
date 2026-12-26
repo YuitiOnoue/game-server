@@ -62,7 +62,7 @@ test.describe('Sortear personagens (RF-16)', () => {
       new Set(labels.map((label) => label!.split(': ')[1].replace(', repetido', ''))).size,
     ).toBe(3);
     // Quatro jogadores e três personagens: alguém tem que repetir.
-    await expect(visibleText(page, /Não deu para evitar a repetição/)).toBeVisible();
+    await expect(visibleText(page, /^Alguns personagens se repetiram/)).toBeVisible();
 
     await page.getByRole('button', { name: 'Sortear de novo' }).click();
     await expect(page.getByLabel('Bruno: jett')).toBeVisible();
