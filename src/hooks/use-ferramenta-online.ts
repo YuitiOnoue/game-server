@@ -11,11 +11,13 @@ import { inRoom } from '@/domain/online/one-device';
 import { rolesDealt } from '@/domain/secret-roles';
 import type { PlayerId } from '@/domain/teams';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
-import { useSalaComJogo } from '@/hooks/use-sala-do-jogo';
+import { useJogoNaSala } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
 export type SalaFerramenta = {
+  /** Nome do jogo que está com a sala, ou `null`. */
+  jogo: string | null;
   /** Um jogo online está com a sala (FRA-01.4): a ferramenta fica só neste celular. */
   ocupada: boolean;
   hostId: number;
@@ -31,7 +33,7 @@ export function useSalaFerramenta(sessionId: number): {
   const db = useDatabase();
   const estado = useSalaHost();
   const aberta = estado.fase === 'aberta' && estado.sessionId === sessionId ? estado : null;
-  const comJogo = useSalaComJogo(db, sessionId, aberta?.codigo ?? null);
+  const jogoOnline = useJogoNaSala(db, sessionId, aberta?.codigo ?? null);
   const comFuncoes = useDbQuery(
     () => {
       const state = roleGameQuery(db, sessionId).get()?.state;
@@ -50,9 +52,11 @@ export function useSalaFerramenta(sessionId: number): {
     () => rows.map(({ id, name }) => ({ id, name, cor: slots[id] })),
     [rows, slots],
   );
+  const jogo = jogoOnline ?? (comFuncoes ? 'Funções secretas' : null);
   return {
     sala: aberta && {
-      ocupada: comJogo || comFuncoes,
+      jogo,
+      ocupada: jogo !== null,
       hostId: aberta.hostId,
       conectados: Object.values(aberta.lobby.ligacoes).filter(
         (id) => situacao(aberta.lobby, id) === 'conectado',

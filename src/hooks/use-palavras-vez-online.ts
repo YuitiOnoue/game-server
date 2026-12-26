@@ -13,7 +13,7 @@ import {
   telaPalavrasEspera,
   type VezPalavras,
 } from '@/domain/online/palavras';
-import { useSalaComJogo, useSalaDoJogo, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
+import { useJogoNaSala, useSalaDoJogo, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useCodigoDaSala, useSalaHost } from '@/hooks/use-sala-host';
 import { palavrasVez } from '@/utils/palavras-vez';
 import { salaHost } from '@/utils/sala-host';
@@ -36,7 +36,7 @@ export function usePalavrasVezOnline(db: AppDatabase) {
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : null;
   const codigo = sala.fase === 'aberta' ? sala.codigo : null;
   // Palavras é uma ferramenta e cede a sala a qualquer jogo online (FRA-01.4).
-  const outroJogo = useSalaComJogo(db, sessionId, codigo);
+  const outroJogo = useJogoNaSala(db, sessionId, codigo) !== null;
   const vez = useVez(sessionId, codigo);
   const jogadores = useDbQuery<JogadorLobby[]>(
     () => {
@@ -94,7 +94,7 @@ export type SalaPalavras = SalaDoJogo & { codigo: string; vez: VezPalavras | nul
 export function usePalavrasSala(sessionId: number): SalaPalavras | null {
   const db = useDatabase();
   const codigo = useCodigoDaSala(sessionId);
-  const aberta = useSalaDoJogo(sessionId, useSalaComJogo(db, sessionId, codigo));
+  const aberta = useSalaDoJogo(sessionId, useJogoNaSala(db, sessionId, codigo) !== null);
   const vez = useVez(sessionId, codigo);
   return aberta && codigo !== null ? { ...aberta, codigo, vez } : null;
 }

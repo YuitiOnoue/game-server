@@ -10,18 +10,34 @@ import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
+import type { QsePhase } from '@/domain/quem-sou-eu';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
-/** FRA-01.4: a sala tem um jogo online por vez; o Impostor, Adivinhe a frase e Meu top 5 ficam com ela. */
+/** O Impostor, Adivinhe a frase e Meu top 5 ficam com a sala; os outros jogos cedem a eles. */
+function jogoQueOcupa(db: AppDatabase, sessionId: number, codigo: string | null): string | null {
+  if (inRoom(activeImpostorGameQuery(db, sessionId).get()?.state.config)) return 'Impostor';
+  if (phraseGameQuery(db, sessionId).get()?.roomCode === codigo) return 'Adivinhe a frase';
+  return activeTop5(db, sessionId) ? 'Meu top 5' : null;
+}
+
+/** FRA-01.4: a sala tem um jogo online por vez. Está com um dos que não cedem? */
 export function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo: string | null) {
   return useDbQuery(
-    () =>
-      sessionId !== null &&
-      (inRoom(activeImpostorGameQuery(db, sessionId).get()?.state.config) ||
-        phraseGameQuery(db, sessionId).get()?.roomCode === codigo ||
-        !!activeTop5(db, sessionId)),
+    () => sessionId !== null && jogoQueOcupa(db, sessionId, codigo) !== null,
     [impostorGames, matches, phraseGames],
     `${sessionId}:${codigo}`,
+  );
+}
+
+/** Fase do Quem sou eu? que está na sala. Depois de `fim`, só a colocação continua nos aparelhos. */
+function useFaseQse(db: AppDatabase, sessionId: number | null): QsePhase | null {
+  return useDbQuery(
+    () => {
+      const qse = sessionId === null ? undefined : qseGameQuery(db, sessionId).get()?.state;
+      return qse && inRoom(qse) ? qse.phase : null;
+    },
+    [qseGames],
+    sessionId ?? '',
   );
 }
 
@@ -35,42 +51,45 @@ export function useSalaOcupadaOuQse(
   codigo: string | null,
 ): boolean {
   const ocupada = useSalaOcupada(db, sessionId, codigo);
-  const quemSouEu = useDbQuery(
-    () => {
-      const qse = sessionId === null ? undefined : qseGameQuery(db, sessionId).get();
-      return !!qse && inRoom(qse.state) && qse.state.phase !== 'fim';
-    },
-    [qseGames],
-    sessionId ?? '',
-  );
-  return ocupada || quemSouEu;
+  const qse = useFaseQse(db, sessionId);
+  return ocupada || (qse !== null && qse !== 'fim');
 }
 
 /**
- * FRA-01.4: há algum jogo na sala? Para o que cede a todos eles: Funções secretas (RF-07.8) e a
- * ferramenta Palavras (RF-08.12).
+ * FRA-01.4: nome do jogo em andamento na sala, ou `null`. Para o que cede a todos eles: Funções
+ * secretas (RF-07.8) e as ferramentas. Jogo novo com versão online entra aqui.
  */
-export function useSalaComJogo(
+export function useJogoNaSala(
+  db: AppDatabase,
+  sessionId: number | null,
+  codigo: string | null,
+): string | null {
+  const qse = useFaseQse(db, sessionId);
+  const outro = useDbQuery(
+    () => {
+      if (sessionId === null) return null;
+      const jogo = jogoQueOcupa(db, sessionId, codigo);
+      if (jogo) return jogo;
+      const partidas = activeMatchesQuery(db, sessionId).all();
+      const proibida = partidas.find((row) => inRoom(row.state.proibida));
+      if (proibida) return proibida.gameName ?? 'Palavra proibida';
+      return partidas.some((row) => inRoom(row.state.stop)) ? 'Stop' : null;
+    },
+    [impostorGames, matches, phraseGames],
+    `${sessionId}:${codigo}`,
+  );
+  return outro ?? (qse !== null && qse !== 'fim' ? 'Quem sou eu?' : null);
+}
+
+/** Como `useJogoNaSala`, mas a colocação final do Quem sou eu? também conta (RF-07.8). */
+export function useSalaComJogoOuColocacao(
   db: AppDatabase,
   sessionId: number | null,
   codigo: string | null,
 ): boolean {
-  const ocupada = useSalaOcupada(db, sessionId, codigo);
-  const quemSouEu = useDbQuery(
-    () => sessionId !== null && inRoom(qseGameQuery(db, sessionId).get()?.state),
-    [qseGames],
-    sessionId ?? '',
-  );
-  const partida = useDbQuery(
-    () =>
-      sessionId !== null &&
-      activeMatchesQuery(db, sessionId)
-        .all()
-        .some((row) => inRoom(row.state.proibida) || inRoom(row.state.stop)),
-    [matches],
-    sessionId ?? '',
-  );
-  return ocupada || quemSouEu || partida;
+  const jogo = useJogoNaSala(db, sessionId, codigo);
+  const qse = useFaseQse(db, sessionId);
+  return jogo !== null || qse === 'fim';
 }
 
 export type SalaDoJogo = {

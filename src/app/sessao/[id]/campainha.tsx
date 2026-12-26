@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CampainhaLocal } from '@/components/campainha-local';
 import { CampainhaHost } from '@/components/online/campainha-host';
 import { SegmentedControl } from '@/components/segmented-control';
-import { useJogoNaSala } from '@/hooks/use-jogo-na-sala';
+import { useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
 type Onde = 'todos' | 'aqui';
@@ -15,7 +15,7 @@ export default function CampainhaScreen() {
   const sessionId = Number(id);
   const estado = useSalaHost();
   const sala = estado.fase === 'aberta' && estado.sessionId === sessionId ? estado : null;
-  const jogo = useJogoNaSala(sessionId, sala);
+  const jogo = useSalaFerramenta(sessionId).sala?.jogo ?? null;
   const [escolha, setEscolha] = useState<Onde>('todos');
   // RF-19.5: com um jogo na sala, a campainha fica neste celular.
   const onde: Onde = sala && !jogo ? escolha : 'aqui';

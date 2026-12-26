@@ -9,7 +9,11 @@ import { lerMensagemFuncoes, telaFuncoes } from '@/domain/online/funcoes-secreta
 import { inRoom } from '@/domain/online/one-device';
 import { rolesDealt } from '@/domain/secret-roles';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
-import { useSalaComJogo, useSalaDoJogo, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
+import {
+  useSalaComJogoOuColocacao,
+  useSalaDoJogo,
+  type SalaDoJogo,
+} from '@/hooks/use-sala-do-jogo';
 import { useCodigoDaSala, useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
@@ -23,7 +27,11 @@ export function useFuncoesOnline(db: AppDatabase) {
   const sala = useSalaHost();
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : null;
   // A distribuição dura a noite toda, então cede a sala a qualquer outro jogo (FRA-01.4).
-  const outroJogo = useSalaComJogo(db, sessionId, sala.fase === 'aberta' ? sala.codigo : null);
+  const outroJogo = useSalaComJogoOuColocacao(
+    db,
+    sessionId,
+    sala.fase === 'aberta' ? sala.codigo : null,
+  );
   const state = useDbQuery(
     () => (sessionId === null ? null : (roleGameQuery(db, sessionId).get()?.state ?? null)),
     [roleGames],
@@ -54,5 +62,5 @@ export function useFuncoesOnline(db: AppDatabase) {
 export function useFuncoesSala(sessionId: number, oneDevice: boolean): SalaDoJogo | null {
   const db = useDatabase();
   const codigo = useCodigoDaSala(sessionId);
-  return useSalaDoJogo(sessionId, useSalaComJogo(db, sessionId, codigo) || oneDevice);
+  return useSalaDoJogo(sessionId, useSalaComJogoOuColocacao(db, sessionId, codigo) || oneDevice);
 }
