@@ -35,6 +35,7 @@ import {
   TimesConvidado,
   UltimoSorteio,
 } from '@/components/online/ferramentas-convidado';
+import { OrdemSecretaConvidado } from '@/components/online/ordem-secreta-convidado';
 import { FuncoesConvidado } from '@/components/online/funcoes-convidado';
 import { ProibidaEscrever, ProibidaTurn } from '@/components/online/proibida-turn';
 import { QseConvidado, QseRodape } from '@/components/online/qse-convidado';
@@ -372,6 +373,15 @@ function Tela({
           if (jogada === 'rascunho') sala.enviar(mensagem);
           else sala.jogar(mensagem);
         }}
+      />
+    );
+  }
+  if (tela.tela === 'ordem-secreta') {
+    return (
+      <OrdemSecretaConvidado
+        key={`${tela.rodada}:${tela.fase.tipo}`}
+        tela={tela}
+        enviar={(dados) => sala.jogar(dados)}
       />
     );
   }

@@ -335,7 +335,13 @@ export function importSession(
     }));
     insert(schema.secretOrderRounds, (row) => ({
       ...own,
-      state: { ...row.state, players: row.state.players.map((p) => ({ ...p, id: player(p.id) })) },
+      state: {
+        ...row.state,
+        players: row.state.players.map((p) => ({ ...p, id: player(p.id) })),
+        ...(row.state.online && {
+          online: { ...row.state.online, seen: row.state.online.seen.map(player) },
+        }),
+      },
     }));
     insert(schema.phraseResults, (r) => ({
       ...own,

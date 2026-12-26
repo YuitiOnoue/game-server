@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { PassPhoneName } from '@/components/pass-phone';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -7,43 +7,113 @@ import { SecretCard } from '@/components/secret-card';
 import { SwipeToReveal } from '@/components/swipe-to-reveal';
 import { ThemedText } from '@/components/themed-text';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import type { SecretOrderRound } from '@/domain/ordem-secreta';
+import { pendingSecretOrderPlayers, type SecretOrderRound } from '@/domain/ordem-secreta';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
+import type { SalaDoJogo } from '@/hooks/use-sala-do-jogo';
 
-/** ORD-02: a tela é remontada a cada jogador, com o seu número coberto. */
+export function SecretOrderNumber({
+  number,
+  visible,
+  onChange,
+  note,
+  seen,
+}: {
+  number: number;
+  visible: boolean;
+  onChange: (visible: boolean) => void;
+  note: string;
+  seen?: boolean;
+}) {
+  return (
+    <SecretCard
+      visible={visible}
+      onChange={onChange}
+      prompt="Segure para ver seu número"
+      note={note}
+      alreadySeen={seen}
+      visibleLabel={`Seu número é ${number}`}>
+      <ThemedText type="title">{number}</ThemedText>
+    </SecretCard>
+  );
+}
+
+/** ORD-02, ORD-05: o cartão privado só abre no host para quem usa este aparelho. */
 export function SecretOrderDistribution({
   round,
   colors,
+  room,
   onConfirm,
 }: {
   round: SecretOrderRound;
   colors: PlayerColorMap;
+  room: SalaDoJogo | null;
   onConfirm: (playerId: number) => void;
+}) {
+  const pending = pendingSecretOrderPlayers(round);
+  const player =
+    pending.find(({ id }) => id === room?.hostId) ??
+    pending.find(({ id }) => !room?.conectados.includes(id));
+  const progress = room && (
+    <View style={styles.progress} accessibilityLiveRegion="polite">
+      <ThemedText type="smallBold">{`${round.dealt} de ${round.players.length} já viram`}</ThemedText>
+      <ThemedText type="small">{`Faltam: ${pending.map(({ name }) => name).join(', ')}`}</ThemedText>
+    </View>
+  );
+  if (!player) {
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <ThemedText type="subtitle" accessibilityRole="header">
+          Aguardando os números
+        </ThemedText>
+        <ThemedText>Quem está na sala confirma no próprio celular.</ThemedText>
+        {progress}
+      </ScrollView>
+    );
+  }
+  return (
+    <DistributionCard
+      key={player.id}
+      player={player}
+      color={colors[player.id]}
+      progress={progress}
+      step={`${round.dealt + 1} de ${round.players.length}`}
+      last={pending.length === 1}
+      onConfirm={() => onConfirm(player.id)}
+    />
+  );
+}
+
+function DistributionCard({
+  player,
+  color,
+  progress,
+  step,
+  last,
+  onConfirm,
+}: {
+  player: SecretOrderRound['players'][number];
+  color: PlayerColorMap[number];
+  progress: ReactNode;
+  step: string;
+  last: boolean;
+  onConfirm: () => void;
 }) {
   const [visible, setVisible] = useState(false);
   const [seen, setSeen] = useState(false);
-  const player = round.players[round.dealt];
-  const last = round.dealt === round.players.length - 1;
-
   return (
     <>
       <ScrollView contentContainerStyle={styles.content}>
-        <PassPhoneName
-          name={player.name}
-          color={colors[player.id]}
-          note={`${round.dealt + 1} de ${round.players.length}`}
-        />
-        <SecretCard
+        <PassPhoneName name={player.name} color={color} note={progress ? undefined : step} />
+        <SecretOrderNumber
+          number={player.number}
           visible={visible}
           onChange={(next) => {
             setVisible(next);
             if (next) setSeen(true);
           }}
-          prompt="Segure para ver seu número"
           note="Só você olha. Memorize antes de passar."
-          visibleLabel={`Seu número é ${player.number}`}>
-          <ThemedText type="title">{player.number}</ThemedText>
-        </SecretCard>
+        />
+        {progress}
       </ScrollView>
       <ScreenFooter>
         <SwipeToReveal
@@ -53,7 +123,7 @@ export function SecretOrderDistribution({
           disabled={!seen}
           onReveal={() => {
             setVisible(false);
-            onConfirm(player.id);
+            onConfirm();
           }}
         />
       </ScreenFooter>
@@ -69,4 +139,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.three,
   },
+  progress: { width: '100%', gap: Spacing.one },
 });

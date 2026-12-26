@@ -3,9 +3,10 @@ import { useMemo } from 'react';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
 import { activeTop5 } from '@/db/meu-top-5-repository';
+import { activeSecretOrderQuery } from '@/db/ordem-secreta-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
-import { impostorGames, matches, phraseGames, qseGames } from '@/db/schema';
+import { impostorGames, matches, phraseGames, qseGames, secretOrderRounds } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
@@ -19,8 +20,10 @@ export function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo
       sessionId !== null &&
       (inRoom(activeImpostorGameQuery(db, sessionId).get()?.state.config) ||
         phraseGameQuery(db, sessionId).get()?.roomCode === codigo ||
-        !!activeTop5(db, sessionId)),
-    [impostorGames, matches, phraseGames],
+        !!activeTop5(db, sessionId) ||
+        (codigo !== null &&
+          activeSecretOrderQuery(db, sessionId).get()?.state.online?.roomCode === codigo)),
+    [impostorGames, matches, phraseGames, secretOrderRounds],
     `${sessionId}:${codigo}`,
   );
 }

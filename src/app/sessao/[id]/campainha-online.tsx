@@ -17,6 +17,7 @@ import { ScreenContent, Spacing } from '@/constants/theme';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
 import { activeTop5 } from '@/db/meu-top-5-repository';
+import { activeSecretOrderQuery } from '@/db/ordem-secreta-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
 import { roleGameQuery } from '@/db/secret-roles-repository';
@@ -27,11 +28,13 @@ import {
   players as playersTable,
   qseGames,
   roleGames,
+  secretOrderRounds,
 } from '@/db/schema';
 import { getOnlineBuzzerAlert, setOnlineBuzzerAlert } from '@/db/settings-repository';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { inRoom } from '@/domain/online/one-device';
+import { SECRET_ORDER } from '@/domain/ordem-secreta';
 import { rolesDealt } from '@/domain/secret-roles';
 import type { TimerAlert } from '@/domain/timer';
 import { useCampainhaOnline } from '@/hooks/use-campainha-online';
@@ -90,6 +93,11 @@ export default function CampainhaOnlineScreen() {
     [roleGames],
     sessionId,
   );
+  const ordem = useDbQuery(
+    () => activeSecretOrderQuery(db, sessionId).get()?.state.online,
+    [secretOrderRounds],
+    sessionId,
+  );
   const outroJogo = inRoom(impostor?.state.config)
     ? 'Impostor'
     : sala && frase?.roomCode === sala.codigo && frase.state.hostId === sala.hostId
@@ -104,7 +112,9 @@ export default function CampainhaOnlineScreen() {
               ? 'Stop'
               : funcoes
                 ? 'Funções secretas'
-                : null;
+                : sala && ordem?.roomCode === sala.codigo
+                  ? SECRET_ORDER
+                  : null;
 
   const { tela, apertar, zerar } = useCampainhaOnline(
     sessionId,

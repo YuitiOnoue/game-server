@@ -1,0 +1,157 @@
+import type { Page } from '@playwright/test';
+
+import { expect, test } from './fixtures';
+import { createSession, openHome, openMenuTab, ONLINE, visibleText } from './helpers';
+import { hold, swipe } from './swipe';
+
+const tema = 'Sons, do mais baixo ao mais alto';
+const button = (page: Page, name: string | RegExp) =>
+  page.getByRole('button', { name, exact: true }).filter({ visible: true });
+const segredo = (page: Page) => button(page, /^Seu número é \d+$/);
+const posicao = (page: Page, name: string) => page.getByLabel(new RegExp(`^${name}, \\d+º lugar$`));
+
+async function verNumero(page: Page) {
+  await expect(segredo(page)).toHaveCount(0);
+  await hold(page);
+  await expect(segredo(page)).toBeVisible();
+  const label = await segredo(page).getAttribute('aria-label');
+  await page.mouse.up();
+  await expect(segredo(page)).toHaveCount(0);
+  return Number(label?.split(' ').at(-1));
+}
+
+async function abrirSala(page: Page) {
+  await openHome(page);
+  await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const codigo = await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent();
+  return codigo!;
+}
+
+async function entrar(page: Page, codigo: string, nome: string) {
+  await page.goto(`/s/${codigo}`);
+  await button(page, nome).click();
+  await expect(visibleText(page, 'Aguardando o host')).toBeVisible();
+}
+
+async function comecar(page: Page) {
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Ordem Secreta', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Tema' }).fill(tema);
+  await button(page, 'Começar Ordem Secreta').click();
+}
+
+test('ORD-05: distribuição mista, reconexão, troca e resultado aparecem nos aparelhos', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const codigo = await abrirSala(page);
+  const bia = await (await newContext({ baseURL })).newPage();
+  await entrar(bia, codigo, 'Bia');
+  await comecar(page);
+
+  // Bia vê seu número e recarrega antes de confirmar. Caio ainda está sem aparelho.
+  const biaNumero = await verNumero(bia);
+  await bia.reload();
+  await expect(button(bia, 'Já vi meu número')).toBeDisabled();
+  expect(await verNumero(bia)).toBe(biaNumero);
+  const anaNumero = await verNumero(page);
+  await swipe(page);
+  await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
+
+  const endereco = page.url();
+  await page.goto('about:blank');
+  await expect(visibleText(bia, /^Aguardando o host voltar\./)).toBeVisible();
+  await button(bia, 'Já vi meu número').click();
+  await expect(visibleText(bia, /Sua jogada está guardada/)).toBeVisible();
+  await page.goto(endereco);
+  await expect(visibleText(page, '2 de 3 já viram')).toBeVisible();
+
+  const duda = await (await newContext({ baseURL })).newPage();
+  await duda.goto(`/s/${codigo}`);
+  await duda.getByRole('textbox', { name: 'Seu nome' }).fill('Duda');
+  await button(duda, 'Entrar').click();
+  await expect(
+    visibleText(duda, 'Tem uma partida em andamento. Você entra na próxima.'),
+  ).toBeVisible();
+  await expect(button(duda, 'Segure para ver seu número')).toHaveCount(0);
+
+  const caioNumero = await verNumero(page);
+  await swipe(page);
+  await expect(visibleText(bia, 'Ordem proposta')).toBeVisible();
+  await expect(bia.getByLabel('1º Ana: Oculto')).toBeVisible();
+
+  const [first, second, third] = [
+    { player: 'Ana', number: anaNumero },
+    { player: 'Bia', number: biaNumero },
+    { player: 'Caio', number: caioNumero },
+  ].sort((a, b) => a.number - b.number);
+  await posicao(page, first.player).focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await posicao(page, third.player).focus();
+  if ((await posicao(page, third.player).getAttribute('aria-label'))?.endsWith('3º lugar')) {
+    await page.keyboard.press('ArrowUp');
+  }
+  await expect(bia.getByLabel(`2º ${third.player}: Oculto`)).toBeVisible();
+  await button(page, 'Confirmar ordem').click();
+  const revelar = button(page, 'Revelar próximo número');
+  await revelar.click();
+  await expect(bia.getByLabel(`1º ${first.player}: ${first.number}`)).toBeVisible();
+  await expect(bia.getByLabel(`2º ${third.player}: Oculto`)).toBeVisible();
+  await button(page, 'Trocar dois nomes').click();
+  await page.getByRole('checkbox', { name: `2º ${third.player}` }).click();
+  await page.getByRole('checkbox', { name: `3º ${second.player}` }).click();
+  await button(page, 'Trocar posições').click();
+  await expect(bia.getByLabel(`2º ${second.player}: Oculto`)).toBeVisible();
+  await revelar.click();
+  await revelar.click();
+  await expect(bia.getByRole('heading', { name: 'O grupo venceu' })).toBeVisible();
+  await expect(bia.getByLabel(`3º ${third.player}: ${third.number}`)).toBeVisible();
+  await button(page, 'Voltar ao menu').click();
+  await expect(visibleText(bia, 'Aguardando o host')).toBeVisible();
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Histórico de partidas').click();
+  await expect(page.getByLabel(/^Ordem Secreta, .*O grupo venceu\.$/)).toHaveCount(1);
+});
+
+test('ORD-05: sala fechada mantém sorteio e confirmações no passa e repassa', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const codigo = await abrirSala(page);
+  const bia = await (await newContext({ baseURL })).newPage();
+  const caio = await (await newContext({ baseURL })).newPage();
+  await entrar(bia, codigo, 'Bia');
+  await entrar(caio, codigo, 'Caio');
+  await comecar(page);
+
+  const biaNumero = await verNumero(bia);
+  const caioNumero = await verNumero(caio);
+  expect(caioNumero).not.toBe(biaNumero);
+  await button(bia, 'Já vi meu número').click();
+  await verNumero(page);
+  await swipe(page);
+  await expect(visibleText(page, 'Faltam: Caio')).toBeVisible();
+  await expect(button(page, 'Segure para ver seu número')).toHaveCount(0);
+
+  const endereco = page.url();
+  await page.goto(endereco.replace(/ordem-secreta.*/, 'sala'));
+  await button(page, 'Fechar sala').click();
+  await page.getByRole('alert').getByRole('button', { name: 'Fechar', exact: true }).click();
+  await expect(visibleText(caio, 'Sala encerrada')).toBeVisible();
+  await page.goto(endereco);
+  await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
+  expect(await verNumero(page)).toBe(caioNumero);
+  await swipe(page);
+  await expect(button(page, 'Confirmar ordem')).toBeVisible();
+});

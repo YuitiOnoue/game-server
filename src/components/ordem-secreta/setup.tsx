@@ -7,9 +7,6 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { MAX_SECRET_ORDER_THEME_LENGTH, SECRET_ORDER_THEMES } from '@/domain/ordem-secreta';
 
-export const SECRET_ORDER_RULES =
-  'Cada jogador recebe um número secreto e dá uma dica em voz alta. O grupo tenta pôr os nomes em ordem do menor número para o maior.';
-
 /** ORD-01.2: tema escrito pelo grupo ou escolhido entre os exemplos. */
 export function SecretOrderTheme({
   value,

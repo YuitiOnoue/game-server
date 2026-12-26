@@ -296,6 +296,7 @@ describe('Partida offline e online (RF-10.14)', () => {
       'Stop',
       'Palavra proibida',
       'Funções secretas',
+      'Ordem Secreta',
       'Adivinhe a frase',
       'Meu top 5',
       'Mímica',
