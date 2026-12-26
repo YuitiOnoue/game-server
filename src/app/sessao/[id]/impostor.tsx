@@ -18,7 +18,7 @@ import { useTheme } from '@/hooks/use-theme';
 
 /**
  * Placar do Impostor na sessão (IMP-07.2) e banco de palavras dos jogadores (IMP-03.6).
- * A partida começa e é configurada na Nova partida (IMP-01.8).
+ * A partida começa e é configurada na Partida offline ou online (IMP-01.8).
  */
 export default function ImpostorScoreScreen() {
   const bottomInset = useBottomInsetPadding();

@@ -46,3 +46,18 @@ export async function seeRole(page: Page, expected: { hint?: string | null } = {
   await swipe(page);
   return word;
 }
+
+/** IMP-02.2: quem recebeu o celular confirma antes de poder ver seu papel. */
+export async function seeSharedRole(page: Page, expected?: { hint?: string | null }) {
+  await expect(page.getByLabel('Deslize para confirmar', { exact: true })).toBeVisible();
+  await swipe(page);
+  return seeRole(page, expected);
+}
+
+/** RNF-11: confere a cor do segredo coberto, azul se ainda não foi visto e cinza depois. */
+export async function expectCovered(page: Page, name: string, state: 'novo' | 'visto') {
+  await expect(page.getByRole('button', { name, exact: true }).filter({ visible: true })).toHaveCSS(
+    'background-color',
+    state === 'novo' ? 'rgb(26, 115, 217)' : 'rgb(224, 225, 230)',
+  );
+}

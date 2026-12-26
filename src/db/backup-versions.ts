@@ -36,10 +36,11 @@ export const tableVersion: Readonly<Record<string, number>> = {
   group_words: 33,
   role_lists: 34,
   role_games: 34,
+  qse_results: 37,
 };
 
 export const columnVersion: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-  sessions: { lastOpenedAt: 2 },
+  sessions: { lastOpenedAt: 2, lastGame: 38, freeMatch: 39 },
   matches: { gameName: 12, presetId: 12 },
   team_draw_settings: { rankedGame: 12, rankedSource: 20, rankedListId: 20 },
   team_draws: { rankedGame: 12, teamStrengths: 12 },

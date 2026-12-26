@@ -1,38 +1,34 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Notice } from '@/components/notice';
+import { TimerConvidado } from '@/components/online/impostor-partida-convidado';
 import { NomeConvidado } from '@/components/online/nome-convidado';
-import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-mark';
+import { InlinePlayerNames } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
-import {
-  PERSONAGEM_OCULTO,
-  QseOthersToggle,
-  QseRevealButton,
-  QseTurnCharacter,
-} from '@/components/qse-reveal-button';
+import { QsePlayerList, QseResultRow } from '@/components/qse-player-list';
 import { QSE_FIELD_HELP, qseFieldLabel, QseWrittenList } from '@/components/qse-writing';
+import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import {
+  mensagemPassarQse,
   mensagemQse,
+  type MensagemPassarQse,
   type MensagemQse,
   type NaRoda,
   type TelaQse,
 } from '@/domain/online/quem-sou-eu';
-import { ordinal } from '@/domain/placement';
-import { MAX_QSE_CHARACTER_LENGTH, qseGuessDetail } from '@/domain/quem-sou-eu';
+import { MAX_QSE_CHARACTER_LENGTH } from '@/domain/quem-sou-eu';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 type Fase<T extends TelaQse['fase']['tipo']> = Extract<TelaQse['fase'], { tipo: T }>;
 
 /** "Quem sou eu?" no aparelho do convidado (QSE-07): escreve um personagem e acompanha. */
 export function QseConvidado({
-  tela: { nome, cor, fase },
+  tela: { nome, fase },
   enviar,
 }: {
   tela: TelaQse;
@@ -40,15 +36,38 @@ export function QseConvidado({
 }) {
   return (
     <>
-      <NomeConvidado nome={nome} slot={cor} />
       {fase.tipo === 'escrever' && fase.alvo && (
         <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
       )}
       {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
       {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
-      {fase.tipo === 'jogo' && <Jogo fase={fase} />}
+      {fase.tipo === 'jogo' && (
+        // Ao começar o jogo, ninguém continua segurando (QSE-07.6).
+        <Jogo key={fase.vez === null ? 'espera' : 'jogo'} nome={nome} fase={fase} />
+      )}
       {fase.tipo === 'fim' && <Fim fase={fase} />}
     </>
+  );
+}
+
+/** QSE-07.11: na própria vez, o convidado que não sabe o que perguntar passa a vez. */
+export function QseRodape({
+  tela: { fase },
+  enviar,
+}: {
+  tela: TelaQse;
+  enviar: (mensagem: MensagemPassarQse) => void;
+}) {
+  const jogada = fase.tipo === 'jogo' ? fase.jogada : undefined;
+  if (jogada === undefined) return null;
+  return (
+    <ScreenFooter>
+      <PrimaryButton
+        label="Passar a vez"
+        icon="arrow-right-circle-outline"
+        onPress={() => enviar(mensagemPassarQse(jogada))}
+      />
+    </ScreenFooter>
   );
 }
 
@@ -107,7 +126,7 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        Quem <NomeConvidado inline nome={alvo.name} slot={alvo.cor} /> vai ser?
+        Quem <NomeConvidado nome={alvo.name} slot={alvo.cor} /> vai ser?
       </ThemedText>
       <TextField
         accessibilityLabel={qseFieldLabel(alvo.name)}
@@ -132,18 +151,19 @@ function Escrever({
   );
 }
 
-function Jogo({ fase }: { fase: Fase<'jogo'> }) {
-  const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada } = fase;
-  const [abertos, setAbertos] = useState(false);
-  const [mostrando, setMostrando] = useState(false);
-  const daVez = naRoda.find(({ jogador }) => jogador.id === vez?.id)?.personagem ?? null;
-  const outros = naRoda.filter(({ jogador }) => jogador.id !== vez?.id);
+function Jogo({ nome, fase }: { nome: string; fase: Fase<'jogo'> }) {
+  const { vez, minhaVez, proximo, naRoda, acertaram, rodada, ultimaRodada, timer } = fase;
   // O próprio personagem é o único que vem vazio (RF-14.8).
-  const souProximo = outros.some((r) => r.personagem === null && r.jogador.id === proximo?.id);
+  const souProximo = naRoda.some((r) => r.personagem === null && r.jogador.id === proximo?.id);
   return (
     <>
       {vez === null ? (
-        <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
+        <View style={styles.vez}>
+          <ThemedText style={styles.centro}>O jogo vai começar.</ThemedText>
+          <ThemedText themeColor="textSecondary" style={styles.centro}>
+            Veja quem são os outros. O seu fica escondido.
+          </ThemedText>
+        </View>
       ) : (
         <>
           <View style={styles.vez}>
@@ -155,10 +175,10 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
             )}
             <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
               {minhaVez ? (
-                'Sua vez!'
+                `Sua vez, ${nome}!`
               ) : (
                 <>
-                  Vez de <NomeConvidado inline nome={vez.name} slot={vez.cor} />
+                  Vez de <NomeConvidado nome={vez.name} slot={vez.cor} />
                 </>
               )}
             </ThemedText>
@@ -168,128 +188,43 @@ function Jogo({ fase }: { fase: Fase<'jogo'> }) {
                   'Você é o próximo'
                 ) : (
                   <>
-                    Próximo: <NomeConvidado inline nome={proximo.name} slot={proximo.cor} />
+                    Próximo: <NomeConvidado nome={proximo.name} slot={proximo.cor} />
                   </>
                 )}
               </ThemedText>
             )}
           </View>
-          {daVez !== null && <QseTurnCharacter key={vez.id} name={vez.name} character={daVez} />}
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
-            {minhaVez
-              ? 'Faça uma pergunta de sim ou não para descobrir quem você é.'
-              : 'Responda às perguntas com sim ou não.'}
-          </ThemedText>
+          {timer && <TimerConvidado timer={timer} />}
+          {minhaVez && (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.centro}>
+              Faça uma pergunta de sim ou não para descobrir quem você é.
+            </ThemedText>
+          )}
         </>
       )}
-      {outros.length > 0 && <QseOthersToggle open={abertos} onChange={setAbertos} />}
-      {abertos && outros.length > 0 && (
-        <>
-          {outros.map(({ jogador, personagem }) => (
-            <Linha
-              key={jogador.id}
-              jogador={jogador}
-              personagem={personagem}
-              oculto={personagem !== null && !mostrando}
-            />
-          ))}
-          <QseRevealButton visible={mostrando} onChange={setMostrando} />
-        </>
-      )}
-      {acertaram.length > 0 && (
-        <>
-          <ThemedText type="smallBold">Já acertaram</ThemedText>
-          {acertaram.map((r) => (
-            <Linha key={r.jogador.id} {...r} />
-          ))}
-        </>
-      )}
+      <QsePlayerList
+        naRoda={naRoda}
+        acertaram={acertaram}
+        // O próprio personagem é o único que vem vazio (RF-14.8).
+        eu={naRoda.find((r) => r.personagem === null)?.jogador.id}
+        vez={vez?.id}
+      />
     </>
   );
 }
 
 function Fim({ fase: { colocacao } }: { fase: Fase<'fim'> }) {
-  const perdeu = colocacao.find((r) => r.perdeu);
   return (
     <>
-      {perdeu && (
-        <Notice tone="success" text={`${perdeu.jogador.name} perdeu! Era ${perdeu.personagem}.`} />
-      )}
       <ThemedText type="smallBold">Colocação final</ThemedText>
       {colocacao.map((r) => (
-        <Linha key={r.jogador.id} {...r} />
+        <QseResultRow key={r.jogador.id} {...r} />
       ))}
     </>
-  );
-}
-
-function Linha({
-  posicao,
-  jogador,
-  personagem,
-  oculto = false,
-  perdeu = false,
-  rodada,
-  segundos,
-}: {
-  /** `null`: não acertou (QSE-05.3). Sem posição, ainda está na roda. */
-  posicao?: number | null;
-  jogador: JogadorLobby;
-  /** `null`: o do próprio dono do aparelho. */
-  personagem: string | null;
-  /** QSE-07.6: o de outro jogador, enquanto ninguém segura o botão. */
-  oculto?: boolean;
-  perdeu?: boolean;
-  rodada?: number;
-  segundos?: number;
-}) {
-  const detalhe = posicao === null ? 'Não acertou' : qseGuessDetail(rodada, segundos);
-  const theme = useTheme();
-  const colorAt = usePlayerPalette();
-  return (
-    <View
-      style={[styles.linha, { borderBottomColor: theme.border }]}
-      accessibilityLabel={
-        posicao === undefined
-          ? `${jogador.name}: ${oculto ? 'personagem oculto' : (personagem ?? 'escondido')}`
-          : [
-              `${posicao === null ? '' : `${ordinal(posicao)} `}${jogador.name}`,
-              personagem,
-              detalhe,
-            ]
-              .filter(Boolean)
-              .join(', ')
-      }>
-      {posicao != null && <ThemedText type="smallBold">{ordinal(posicao)}</ThemedText>}
-      <PlayerColorMark color={jogador.cor === undefined ? undefined : colorAt(jogador.cor)} />
-      <View style={styles.nome}>
-        <ThemedText>{jogador.name}</ThemedText>
-        {detalhe && (
-          <ThemedText type="small" themeColor="textSecondary">
-            {detalhe}
-          </ThemedText>
-        )}
-      </View>
-      <ThemedText
-        type="smallBold"
-        themeColor={personagem === null || oculto ? 'textSecondary' : perdeu ? 'danger' : undefined}
-        style={styles.personagem}>
-        {oculto ? PERSONAGEM_OCULTO : (personagem ?? '???')}
-      </ThemedText>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   centro: { textAlign: 'center' },
   vez: { gap: Spacing.one },
-  linha: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  nome: { flexShrink: 1 },
-  personagem: { flex: 1, textAlign: 'right' },
 });

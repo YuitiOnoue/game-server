@@ -35,7 +35,7 @@ export function startTop5(
 ): number | null {
   const active = activeTop5(db, sessionId);
   if (active) return active.id;
-  const top5 = createTop5(config);
+  const top5 = createTop5(config, players);
   if (!top5 || players.length < MIN_TOP5_PLAYERS) return null;
   return startMatch(
     db,
@@ -45,7 +45,7 @@ export function startTop5(
   );
 }
 
-/** TOP-01.3: tempo e pontuação da última partida da sessão. */
+/** TOP-01.3: tempo, pontuação e destinatário da última partida da sessão. */
 export function lastTop5Config(db: Database, sessionId: number): Top5Config | null {
   const row = db
     .select({ state: matches.state })
@@ -92,8 +92,8 @@ export function expireTop5Turn(
 }
 
 /** TOP-03.5: próxima vez, ou o fim da partida. */
-export function advanceTop5(db: Database, matchId: number, turn: number): void {
-  update(db, matchId, (state) => nextTop5Turn(state, turn));
+export function advanceTop5(db: Database, matchId: number, turn: number, now = Date.now()): void {
+  update(db, matchId, (state) => nextTop5Turn(state, turn, now));
 }
 
 /** TOP-05.2: reabre a partida. Lança `MatchReopenConflict` se já houver outra em andamento. */

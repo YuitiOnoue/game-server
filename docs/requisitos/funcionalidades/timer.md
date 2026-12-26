@@ -20,7 +20,7 @@ Tempo por turno, tempo total por jogador ou por time, ou relógio de xadrez de d
 - RF-04.12 Ritmo do relógio de xadrez: **tempo de cada lado** (1 a 180 min) e **incremento** por lance (0 a 60 s, somado a quem acabou de jogar, estilo Fischer). Atalhos com os ritmos mais jogados: 1 \| 0, 2 \| 1, 3 \| 0, 3 \| 2, 5 \| 0, 5 \| 3, 10 \| 0, 10 \| 5, 15 \| 10 e 30 \| 0 (minutos \| segundos de incremento).
 - RF-04.13 No relógio de xadrez, quando o tempo de um lado acaba, o relógio **para**, o lado fica vermelho com "Tempo esgotado" e toca o alerta (RF-04.3). Abaixo de 10 s o tempo aparece com décimos.
 - RF-04.14 **Voltar do relógio de xadrez** leva para a configuração do timer: pelo botão "Voltar" entre os dois lados, pela seta do topo ou pelo voltar do Android. Antes do primeiro toque volta direto; depois, pede confirmação, porque o tempo dos dois lados é descartado. Um toque e a confirmação bastam.
-- RF-04.15 **Timer por turno espera "Começar":** na partida (RF-04.9), no Timer da sessão e na rodada do Impostor (IMP-04.2), a contagem começa parada, com o botão "Começar". Depois de começar, os botões são "Reiniciar" e "Pausar"/"Retomar". Na partida, a cada vez nova o timer volta parado no tempo cheio. Abrir outra tela por cima da partida (Ajustes, um atalho) **pausa** o timer, que não passa a vez fora da partida; ao voltar, ele continua pausado de onde parou, com "Retomar". Se a duração mudou em Ajustes, volta parado no tempo cheio novo.
+- RF-04.15 **Timer por turno espera "Começar":** na partida (RF-04.9), no Timer da sessão e na rodada do Impostor (IMP-04.2), a contagem começa parada, com o botão "Começar". O mesmo botão, o principal do timer, vira "Pausar" com o tempo correndo e "Retomar" com o tempo pausado. "Reiniciar", menor e em âmbar (RNF-11), só aparece com o tempo pausado ou esgotado; esgotado, é o único botão. Vale para todo jogo que usa este timer. No Quem sou eu?, só a primeira vez espera; as seguintes já começam ao passar a vez (QSE-04.10). Na partida, a cada vez nova o timer volta parado no tempo cheio. Abrir outra tela por cima da partida (Ajustes, um atalho) **pausa** o timer, que não passa a vez fora da partida; ao voltar, ele continua pausado de onde parou, com "Retomar". Se a duração mudou em Ajustes, volta parado no tempo cheio novo.
 - RF-04.16 Modo **por time**: tempo total para cada time do **último sorteio da sessão** (RF-02.9), na mesma tela do modo por jogador; "Próximo" passa para o próximo time. Tem as mesmas opções do RF-04.11 (ordem: "Ordem dos times" ou "Sortear"; "Resetar o tempo ao passar a vez") e o mesmo alerta, pausa ao sair, retomada e salvamento do modo por jogador; quando o tempo de um time acaba, o app só avisa (como no RF-04.7). O card mostra o nome do time, com a cor dele (RF-05.14), e os jogadores. Sem sorteio, a tela mostra "Sortear times", que leva ao sorteio e volta para o Timer (como o RF-03.7). Os times ficam fixos no relógio: um sorteio novo só vale num relógio novo ("Voltar" e "Começar relógio").
 
 ## Regras confirmadas
@@ -35,6 +35,7 @@ Tempo por turno, tempo total por jogador ou por time, ou relógio de xadrez de d
 - 2026-12-15 (Yuiti): modo "Por time" no Timer, com tempo total por time e os times do último sorteio; sem sorteio, atalho "Sortear times" que volta para o Timer. Mostrar o jogador da vez dentro do time e a tela dividida do relógio de xadrez ficam de fora (RF-04.16).
 - 2026-12-17 (Yuiti): os times ficam fixos no relógio por time depois que ele começa; um sorteio novo só vale num relógio novo (RF-04.16).
 - 2026-12-23 (Yuiti): na partida, abrir outra tela pausa o timer por turno, e ele volta de onde parou (RF-04.15).
+- 2026-12-24 (Yuiti): "Pausar" é o botão principal com o tempo correndo, e "Reiniciar" só aparece com o tempo parado, para um toque sem querer não perder a contagem (RF-04.15).
 
 Decisões da implementação (2026-12-05), a validar:
 - Duração de 10 s a 60 min. O + e o − andam de 10 s até 1 min, de 30 s até 10 min e de 1 min depois disso (RF-04.5).
@@ -48,7 +49,7 @@ Decisões da implementação (2026-12-05), a validar:
 
 ```
 [Menu da sessão] ──► "Timer" ──► [Timer]
-   ├─ Por turno: duração, vibrar, bipe ──► "Começar" ──► contagem (Pausar / Retomar / Reiniciar)
+   ├─ Por turno: duração, vibrar, bipe ──► "Começar" ──► contagem (Pausar; parada, Retomar / Reiniciar)
    ├─ Por jogador: duração, ordem (lista / sortear), resetar ao passar, vibrar, bipe ──► "Começar relógio" ──► [Relógio]
    │    (vez de quem, tempo grande, "Começar"/"Próximo", lista com o tempo de cada um, Pausar, "Voltar" com confirmação ──► [Timer])
    ├─ Por time: duração, ordem (times / sortear), resetar ao passar, vibrar, bipe, times do último sorteio ──► "Começar relógio" ──► [Relógio] com um tempo por time

@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  ONLINE,
+  addPlayers,
+  createSession,
+  openHome,
+  openMenuTab,
+  visibleText,
+} from './helpers';
 
 test.describe('Menu da sessão em abas (RF-01.13)', () => {
   test('separa Jogar, Ferramentas e Sessão, sem histórico de jogadas no menu', async ({ page }) => {
@@ -9,7 +17,7 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     // Começa na aba Jogar, com jogadores e jogos.
     await expect(page.getByRole('tab', { name: 'Jogar', selected: true })).toBeVisible();
     await expect(visibleText(page, 'Jogadores (3)')).toBeVisible();
-    await expect(visibleText(page, 'Nova partida')).toBeVisible();
+    await expect(visibleText(page, 'Partida offline')).toBeVisible();
     await expect(visibleText(page, 'Sortear times')).toBeVisible();
     // O Impostor fica dentro da Nova partida (IMP-01.8).
     await expect(visibleText(page, 'Impostor')).toHaveCount(0);
@@ -25,7 +33,7 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     for (const label of ['Presets', 'Dicionário']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
-    await expect(visibleText(page, 'Nova partida')).toHaveCount(0);
+    await expect(visibleText(page, 'Partida offline')).toHaveCount(0);
 
     // O histórico fica só no topo de Dados e moeda e da Roleta (RF-06.11).
     await expect(visibleText(page, 'Histórico de jogadas')).toHaveCount(0);
@@ -40,6 +48,49 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     for (const label of ['Jogadores', 'Trocar sessão', 'Sair da sessão', 'Encerrar sessão']) {
       await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
+  });
+
+  test('marca o que também tem versão online (RF-01.13, RF-10.14)', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno', 'Carla', 'Duda']);
+    await openMenuTab(page, 'Ferramentas');
+    const tool = 'Também funciona online, com a sala aberta';
+    await expect(visibleText(page, tool)).toBeVisible();
+    for (const name of ['Dados e moeda', 'Roleta', 'Campainha', 'Palavras']) {
+      await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
+        tool,
+      );
+    }
+    await expect(page.getByRole('button', { name: 'Timer' })).toHaveAccessibleDescription('');
+
+    await openMenuTab(page, 'Jogar');
+    for (const name of ['Sortear times', 'Sortear personagens']) {
+      await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
+        tool,
+      );
+    }
+    await page.getByRole('button', { name: OFFLINE }).click();
+    const game = 'Também tem na Partida online';
+    await expect(visibleText(page, game)).toBeVisible();
+    for (const name of [
+      'Local secreto',
+      'Impostor',
+      'Quem sou eu?',
+      'Stop',
+      'Palavra proibida',
+      'Funções secretas',
+    ]) {
+      await expect(page.getByRole('radio', { name, exact: true })).toHaveAccessibleDescription(
+        game,
+      );
+    }
+    await expect(page.getByRole('radio', { name: 'Fodinha' })).toHaveAccessibleDescription('');
+
+    // Na Partida online não há o que marcar.
+    await page.goBack();
+    await page.getByRole('button', { name: ONLINE }).click();
+    await expect(page.getByRole('radio', { name: 'Impostor', exact: true })).toBeVisible();
+    await expect(visibleText(page, game)).toHaveCount(0);
   });
 
   test('sem seta no topo: sai pelo "Sair da sessão" e o voltar pergunta (RF-01.14)', async ({
@@ -102,6 +153,40 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await expect(page).toHaveURL(/\/sessao\/\d+$/);
     await expect(visibleText(page, 'Nova sessão')).toHaveCount(0);
   });
+
+  test('entrar e voltar depressa com o navegador lento não tira o app da tela (RF-01.14)', async ({
+    page,
+  }) => {
+    // Num celular ocupado, o navegador demora para voltar depois que o app pede.
+    await page.addInitScript(() => {
+      const go = History.prototype.go;
+      History.prototype.go = function (delta) {
+        setTimeout(() => go.call(this, delta), 200);
+      };
+    });
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno']);
+    const online = page.getByRole('button', { name: ONLINE }).filter({ visible: true });
+    const arrow = page.getByLabel(/back$/i).filter({ visible: true });
+    const openAndBack = async () => {
+      await online.click();
+      await arrow.click();
+      await expect(online).toBeVisible();
+    };
+    const settledLength = async () => {
+      await page.waitForTimeout(1500);
+      return page.evaluate(() => history.length);
+    };
+    await openAndBack();
+    const length = await settledLength();
+    for (let i = 0; i < 4; i++) await openAndBack();
+
+    // O histórico do navegador segue o do app: nem cresce, nem fica uma tela atrás.
+    expect(await settledLength()).toBe(length);
+    await expect(page).toHaveURL(/\/sessao\/\d+$/);
+    await page.evaluate(() => history.back());
+    await expect(visibleText(page, 'Sair da sessão?')).toBeVisible();
+  });
 });
 
 test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam (RF-10.13)', async ({
@@ -113,29 +198,22 @@ test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam 
     page.getByRole('radio', { name, exact: true }).filter({ visible: true });
   await openHome(page);
   await createSession(page, 'Dupla', ['Ana', 'Bruno']);
-  await expect(button('Stop')).toBeEnabled();
-  await expect(button('Palavra proibida. Precisa de 4 jogadores. Faltam 2.')).toBeDisabled();
-  await expect(visibleText(page, 'Precisa de 4 jogadores. Faltam 2.')).toHaveCount(1);
-
-  await button('Nova partida').click();
+  await button(OFFLINE).click();
   await expect(radio('Fodinha')).toBeEnabled();
+  await expect(radio('Stop')).toBeEnabled();
+  await expect(radio('Palavra proibida. Precisa de 4 jogadores. Faltam 2.')).toBeDisabled();
   await expect(radio('Impostor. Precisa de 3 jogadores. Falta 1.')).toBeDisabled();
   await page.goBack();
 
   // Com jogadores suficientes, o jogo fica liberado.
   await openMenuTab(page, 'Sessão');
   await button('Jogadores').click();
-  const input = page.getByLabel('Nome do novo jogador');
-  for (const name of ['Carla', 'Davi']) {
-    await input.fill(name);
-    await input.press('Enter');
-    await expect(input).toHaveValue('');
-  }
+  await addPlayers(page, ['Carla', 'Davi']);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await expect(button('Palavra proibida')).toBeEnabled();
   await expect(visibleText(page, /^Precisa de/)).toHaveCount(0);
-  await button('Nova partida').click();
+  await button(OFFLINE).click();
+  await expect(radio('Palavra proibida')).toBeEnabled();
   await radio('Impostor').click();
   await expect(radio('Impostor')).toBeChecked();
 });

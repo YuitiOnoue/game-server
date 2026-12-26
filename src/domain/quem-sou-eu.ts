@@ -4,8 +4,9 @@
  * da roda; a colocação sai da rodada do acerto e do tempo usado.
  */
 import { MAX_WORD_LENGTH } from './dictionary';
+import type { OneDevice } from './online/one-device';
 import { shuffle, type Random } from './random';
-import { formatSeconds } from './timer';
+import { formatSeconds, MAX_TIMER_SECONDS, MIN_TIMER_SECONDS } from './timer';
 
 /** QSE-01.1: precisa de pelo menos 2 jogadores. */
 export const MIN_QSE_PLAYERS = 2;
@@ -13,8 +14,18 @@ export const MAX_QSE_CHARACTER_LENGTH = MAX_WORD_LENGTH;
 /** QSE-01.3: categoria do dicionário sugerida (RF-08.4). */
 export const QSE_DEFAULT_CATEGORY = 'Personagens';
 /** QSE-01.4: tempo de cada vez, em segundos; `null` = sem timer. */
-export const QSE_TURN_OPTIONS = [null, 30, 60, 120] as const;
-export type QseTurnSeconds = (typeof QSE_TURN_OPTIONS)[number];
+export type QseTurnSeconds = number | null;
+export const QSE_DEFAULT_TURN_SECONDS = 60;
+
+/** Valor aceito num jogo salvo ou importado (RF-15.9.3). */
+export function isQseTurnSeconds(value: unknown): value is QseTurnSeconds {
+  return (
+    value === null ||
+    (Number.isSafeInteger(value) &&
+      (value as number) >= MIN_TIMER_SECONDS &&
+      (value as number) <= MAX_TIMER_SECONDS)
+  );
+}
 
 /** De onde vêm os personagens (QSE-01.2). */
 export type QseSource = 'dicionario' | 'jogadores';
@@ -62,7 +73,7 @@ export type QseState = {
   guessedRounds?: Record<number, number>;
   /** QSE-02.3: quem escreve vê os já escolhidos. Ausente nos jogos salvos antes dela: desligada. */
   showWritten?: boolean;
-};
+} & OneDevice;
 
 export function canOfferQse(playerCount: number): boolean {
   return playerCount >= MIN_QSE_PLAYERS;
@@ -89,6 +100,8 @@ export function createQse(options: {
   showWritten?: boolean;
   /** Obrigatório com `dicionario`: um personagem por jogador, na ordem da roda. */
   characters?: readonly string[];
+  /** Partida offline: só no celular do host (RF-14.16). */
+  oneDevice?: boolean;
 }): QseState {
   const { players, source, turnSeconds } = options;
   if (players.length < MIN_QSE_PLAYERS) throw new Error('Poucos jogadores para o Quem sou eu?');
@@ -109,6 +122,7 @@ export function createQse(options: {
     guessed: [],
     moves: 0,
     finish: options.finish === 'podio' && canOfferPodium(players.length) ? 'podio' : 'ultimo',
+    ...(options.oneDevice ? { oneDevice: true } : {}),
     ...(source === 'jogadores' && options.showWritten && { showWritten: true }),
   };
 }

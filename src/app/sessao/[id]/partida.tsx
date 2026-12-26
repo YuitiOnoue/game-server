@@ -1,6 +1,6 @@
 import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
@@ -82,6 +82,7 @@ export default function MatchScreen() {
   const db = useDatabase();
   const focused = useIsFocused();
   const navigation = useNavigation();
+  const { width } = useWindowDimensions();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
   const sessionId = Number(id);
   const matchId = Number(rawMatchId);
@@ -154,12 +155,14 @@ export default function MatchScreen() {
   if (!row || row.sessionId !== sessionId || !state) {
     return <NotFound message="Partida não encontrada." />;
   }
-  // PRO-01.5: a partida de Palavra proibida continua na tela do jogo.
+  // PRO-01.5, MIM-01.6: a partida de Palavra proibida ou de Mímica continua na tela do jogo.
   if (state.proibida) {
     return (
       <Redirect
         href={{
-          pathname: '/sessao/[id]/palavra-proibida',
+          pathname: state.proibida.config.mime
+            ? '/sessao/[id]/mimica'
+            : '/sessao/[id]/palavra-proibida',
           params: { id: String(sessionId), matchId: String(matchId) },
         }}
       />
@@ -208,6 +211,8 @@ export default function MatchScreen() {
   }
   const holderText = turnLabel(holder, names);
   const holderColor = turnColor(holder);
+  // Em tela estreita, uma palavra comprida em letra de título passaria da borda do cartão.
+  const smallTurnName = width < 400 && holderText.split(' ').some((word) => word.length > 8);
   const label = (key: ScoreKey) => competitorLabel(key, names);
   const sums = totals(score);
   const currentRound = score.rounds[score.rounds.length - 1];
@@ -313,7 +318,7 @@ export default function MatchScreen() {
             <View style={styles.markedTurn}>
               {!!holderText && <PlayerColorMark color={holderColor} />}
               <ThemedText
-                type="title"
+                type={smallTurnName ? 'subtitle' : 'title'}
                 style={styles.turnName}
                 accessibilityLabel={`Vez de ${holderText}`}>
                 {holderText || 'Ninguém'}
@@ -468,45 +473,50 @@ export default function MatchScreen() {
             const frozen = score.frozen.includes(key);
             const name = label(key);
             const roundPoints = currentRound[key] ?? 0;
+            const signedRoundPoints = roundPoints > 0 ? `+${roundPoints}` : `${roundPoints}`;
             return (
               <View key={key} style={styles.scoreRow}>
                 <View style={[styles.scoreName, { borderLeftColor: scoreColors[key] }]}>
-                  <ThemedText type="smallBold">
+                  <ThemedText style={styles.playerName}>
                     {position !== null ? `${ordinal(position)} ` : ''}
                     {name}
                     {frozen ? ' (saiu)' : ''}
                   </ThemedText>
-                  {playing && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Nesta rodada: {roundPoints > 0 ? `+${roundPoints}` : roundPoints}
+                  {playing && roundPoints !== 0 && (
+                    <ThemedText
+                      themeColor="textSecondary"
+                      accessibilityLabel={`Nesta rodada: ${signedRoundPoints}`}>
+                      {signedRoundPoints}
                     </ThemedText>
                   )}
                 </View>
-                {playing && !frozen && (
-                  <IconButton
-                    icon="−"
-                    accessibilityLabel={`Tirar 1 ponto de ${name}`}
-                    onPress={() => act({ type: 'addPoints', key, delta: -1 })}
-                  />
-                )}
-                <Pressable
-                  disabled={!playing || frozen}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Pontos de ${name}: ${sums[key]}. Toque para digitar os pontos da rodada`}
-                  onPress={() => {
-                    setEditValue(String(roundPoints));
-                    setEditing(key);
-                  }}
-                  style={styles.total}>
-                  <ThemedText type="subtitle">{sums[key]}</ThemedText>
-                </Pressable>
-                {playing && !frozen && (
-                  <IconButton
-                    icon="+"
-                    accessibilityLabel={`Dar 1 ponto a ${name}`}
-                    onPress={() => act({ type: 'addPoints', key, delta: 1 })}
-                  />
-                )}
+                <View style={styles.scoreControls}>
+                  {playing && !frozen && (
+                    <IconButton
+                      icon="−"
+                      accessibilityLabel={`Tirar 1 ponto de ${name}`}
+                      onPress={() => act({ type: 'addPoints', key, delta: -1 })}
+                    />
+                  )}
+                  <Pressable
+                    disabled={!playing || frozen}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Pontos de ${name}: ${sums[key]}. Toque para digitar os pontos da rodada`}
+                    onPress={() => {
+                      setEditValue(String(roundPoints));
+                      setEditing(key);
+                    }}
+                    style={styles.total}>
+                    <ThemedText type="subtitle">{sums[key]}</ThemedText>
+                  </Pressable>
+                  {playing && !frozen && (
+                    <IconButton
+                      icon="+"
+                      accessibilityLabel={`Dar 1 ponto a ${name}`}
+                      onPress={() => act({ type: 'addPoints', key, delta: 1 })}
+                    />
+                  )}
+                </View>
               </View>
             );
           })}
@@ -547,6 +557,10 @@ export default function MatchScreen() {
                       id: String(sessionId),
                       ...(shortcut === 'palavras' && config.groupWords !== undefined
                         ? { grupo: String(config.groupWords) }
+                        : {}),
+                      // RF-08.12: com a sala online, a palavra é de quem está na vez.
+                      ...(shortcut === 'palavras' && holder.player != null
+                        ? { vez: String(holder.player) }
                         : {}),
                     },
                   })
@@ -891,14 +905,30 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexBasis: '45%',
   },
+  // Nome que não cabe ao lado dos botões fica numa linha só dele, em vez de quebrar no meio.
   scoreRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: Spacing.two,
+    columnGap: Spacing.two,
     minHeight: 56,
+    paddingVertical: Spacing.one,
+  },
+  scoreControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+    marginLeft: 'auto',
+  },
+  playerName: {
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: 700,
   },
   scoreName: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    maxWidth: '100%',
     borderLeftWidth: Spacing.one,
     paddingLeft: Spacing.two,
   },

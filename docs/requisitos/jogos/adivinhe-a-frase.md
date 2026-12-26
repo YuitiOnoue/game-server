@@ -7,21 +7,21 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 ## FRA-01 — Começar ou continuar
 
-- FRA-01.1 **Nova partida** oferece o jogo somente enquanto a sala da sessão estiver aberta.
+- FRA-01.1 O jogo fica na **Partida online** (RF-10.14) e só começa com a sala da sessão aberta.
 - FRA-01.2 São necessários pelo menos três jogadores, todos conectados, incluindo o host. A vez segue a ordem dos jogadores na sessão. Quem entra depois só joga na próxima partida.
 - FRA-01.3 A partida é salva no host a cada jogada. Se o host recarregar ou um convidado cair, a mesma sala recupera a vez e a fase que estiverem em andamento (RF-14.9). Se um jogador cair ou sair da sala, a escrita e a votação esperam ele voltar com o mesmo nome. Se ele não voltar, o host encerra pelo ícone **Encerrar**, no topo.
-- FRA-01.4 **Um jogo online por vez:** com Adivinhe a frase em andamento na sala, a Nova partida não começa o Impostor nem um preset dele e oferece **Continuar Adivinhe a frase**. Com um Impostor em andamento, Adivinhe a frase não começa. O mesmo vale para o [Meu top 5](meu-top-5.md) (TOP-01.4). Assim cada convidado vê só um jogo.
+- FRA-01.4 **Um jogo online por vez:** com Adivinhe a frase, um Impostor online, o [Meu top 5](meu-top-5.md), um [Stop](stop.md) online, uma [Palavra proibida](palavra-proibida.md) online ou uma [Mímica](mimica.md) em andamento, a Partida online não começa outro jogo e oferece continuar o que está na sala. Um jogo começado pela Partida offline não conta (RF-14.16). Assim cada convidado vê só um jogo.
 
 ## FRA-02 — Escrever e votar
 
-- FRA-02.1 Todos, exceto o jogador da vez, escrevem uma frase curta que tenha a cara dele. O jogador da vez aguarda.
+- FRA-02.1 Todos, exceto o jogador da vez, escrevem uma frase curta que tenha a cara dele. O jogador da vez aguarda. O nome dele aparece com a cor de identificação (RF-01.15) em todos os aparelhos.
 - FRA-02.2 Depois que todos enviam, eles veem as frases em ordem sorteada, sem o nome dos autores. Cada um vota em uma frase que não escreveu. A mais votada vence. Em caso de empate, o app sorteia entre as empatadas.
 - FRA-02.3 O host confere a identidade e a fase de cada ação (RF-14.13). O anfitrião também segue as regras de escrita, voto e acesso à frase quando joga (RF-14.8, RF-14.14).
 
 ## FRA-03 — Adivinhar
 
-- FRA-03.1 A frase aparece em todos os aparelhos, exceto no do jogador da vez. Ele recebe **Sua vez! Ouça as dicas**. O cronômetro conta para cima e aparece em todos os aparelhos.
-- FRA-03.2 Qualquer outro jogador pode tocar **Acertou** ou **Desistir**. O cronômetro para e a frase é revelada para todos. Se a resposta esperou o host voltar (RF-14.9), a espera não conta no tempo. Após cinco segundos de revelação, o jogo avança de vez ou chega ao fim da rodada.
+- FRA-03.1 A frase aparece em todos os aparelhos, exceto no do jogador da vez. Ele recebe **"Sua vez, <nome>! Ouça as dicas"**. O cronômetro conta para cima e aparece em todos os aparelhos.
+- FRA-03.2 Só o jogador da vez tem o botão **Desistir**. Os outros têm só o **Acertou**, e qualquer um deles pode tocar. O **Acertou** pede confirmação (**"<nome> acertou?"**), e o cronômetro segue até alguém confirmar. Com o acerto confirmado ou a desistência, o cronômetro para e a frase é revelada para todos. Se a resposta esperou o host voltar (RF-14.9), a espera não conta no tempo. Após cinco segundos de revelação, o jogo avança de vez ou chega ao fim da rodada.
 
 ## FRA-04 — Rodadas
 
@@ -37,11 +37,13 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 ## Fluxo de telas
 
-No host, **Nova partida → Adivinhe a frase → Começar Adivinhe a frase** abre o jogo (template T4 do [guia de interface](../../interface.md)). Os convidados acompanham pelo link da sala. Voltar à sessão preserva a partida, que pode ser retomada pela Nova partida enquanto a sala estiver aberta. **Encerrar** leva a **Pérolas da partida** (template T5), e **Voltar ao menu** volta ao menu da sessão. Pelo histórico, a mesma tela abre só para consulta (template T6).
+No host, **Partida online → Adivinhe a frase → Começar Adivinhe a frase** abre o jogo (template T4 do [guia de interface](../../interface.md)). Os convidados acompanham pelo link da sala. Voltar à sessão preserva a partida, que pode ser retomada pela Partida online enquanto a sala estiver aberta. **Encerrar** leva a **Pérolas da partida** (template T5), e **Voltar ao menu** volta ao menu da sessão. Pelo histórico, a mesma tela abre só para consulta (template T6).
 
 ## Regras confirmadas
 
 - 2026-12-15 (Yuiti). Jogo apenas online, com ao menos três jogadores conectados. As frases são livres e o grupo dá as dicas em voz alta. A vez tem cronômetro crescente, votação sem voto na própria frase, desempate por sorteio e opção de desistir.
 - 2026-12-15 (Yuiti). Ao encerrar, todos veem as Pérolas da partida, com o acerto mais rápido e o mais demorado no topo. A partida vai para o histórico, e as frases que perderam a votação não aparecem (FRA-05).
 - 2026-12-21 (Yuiti). Quem sai da sala no meio da partida trava a escrita e a votação até voltar, e o host pode encerrar (FRA-01.3).
+- 2026-12-24 (Yuiti). **Desistir** aparece só para o jogador que está tentando adivinhar (FRA-03.2).
 - 2026-12-24 (Yuiti). As pérolas são compartilhadas como imagem pronta, no desenho da prévia aprovada por ele. No futuro, a mesma moldura pode servir para os resultados de outros jogos online (FRA-05.4).
+- 2026-12-25 (Yuiti). Marcar que o jogador da vez acertou pede confirmação (FRA-03.2).

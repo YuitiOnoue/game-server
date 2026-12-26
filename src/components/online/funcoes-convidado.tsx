@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { NomeConvidado } from '@/components/online/nome-convidado';
 import { RoleCard, RoleRow } from '@/components/role-card';
 import { ThemedText } from '@/components/themed-text';
 import {
@@ -53,8 +52,7 @@ export function FuncoesConvidado({
   };
   return (
     <>
-      <NomeConvidado nome={nome} slot={cor} />
-      <RoleCard role={fase.funcao} visible={mostrando} onChange={mudar} />
+      <RoleCard role={fase.funcao} visible={mostrando} onChange={mudar} alreadySeen={fase.visto} />
       <ThemedText style={styles.centro} accessibilityLiveRegion="polite">
         {!fase.visto
           ? 'Veja a sua função para o jogo começar.'

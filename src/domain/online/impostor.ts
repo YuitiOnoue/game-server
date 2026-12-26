@@ -16,6 +16,7 @@ import {
   MAX_WORD_LENGTH,
   guesserOf,
   hasManyRounds,
+  isSecretPlace,
   riskGuess,
   submitGuess,
   savedTimerMs,
@@ -83,6 +84,8 @@ export type TelaImpostor =
         saiu: boolean;
         /** Os outros estão na votação fechada. */
         votacao: boolean;
+        /** Votação aberta: o grupo decide em voz alta. Um aparelho com a página anterior a ignora. */
+        votacaoAberta?: true;
         timer: TimerOnline | null;
         palavras: PalavrasPossiveis | null;
         /** IMP-10.8: só no aparelho do impostor, que pode arriscar a palavra. */
@@ -128,6 +131,8 @@ export type TelaImpostor =
     cor?: number;
     /** Partida e rodada desta tela. Volta com a jogada, para uma atrasada não valer em outra. */
     momento?: string;
+    /** LOC-09: para o "Como se joga" (RF-14.17). Ausente no Impostor e em host com app anterior. */
+    localSecreto?: true;
   };
 
 /** Palavra e dica mandadas pelo aparelho (IMP-10.2, IMP-10.3). O host ainda valida. */
@@ -189,6 +194,19 @@ export function telaImpostor(
   jogador: PlayerId,
   nomeDe: (id: PlayerId) => string,
   timer: TimerOnline | null = null,
+  /** O host está na tela da votação aberta, que não fica salva na partida. */
+  votandoEmVozAlta = false,
+): TelaImpostor | null {
+  const tela = telaDaFase(game, jogador, nomeDe, timer, votandoEmVozAlta);
+  return tela && isSecretPlace(game.config) ? { ...tela, localSecreto: true } : tela;
+}
+
+function telaDaFase(
+  game: ImpostorGame,
+  jogador: PlayerId,
+  nomeDe: (id: PlayerId) => string,
+  timer: TimerOnline | null,
+  votandoEmVozAlta: boolean,
 ): TelaImpostor | null {
   const nome = nomeDe(jogador);
   if (pendingReveals(game).includes(jogador)) {
@@ -248,7 +266,8 @@ export function telaImpostor(
       venceu: mestre ? null : winnersOf(game).includes(jogador),
     };
   }
-  const votacao = game.phase === 'voting';
+  const votacaoAberta = game.phase === 'round' && votandoEmVozAlta;
+  const votacao = game.phase === 'voting' || votacaoAberta;
   return {
     tela: 'impostor-rodada',
     nome,
@@ -257,6 +276,7 @@ export function telaImpostor(
     sairam: game.eliminated.map(pessoa),
     saiu: game.eliminated.includes(jogador),
     votacao,
+    ...(votacaoAberta ? { votacaoAberta } : {}),
     timer: votacao ? null : timer,
     palavras: palavrasPossiveis(game),
     podeArriscar: canRiskGuess(game, jogador),
@@ -341,7 +361,7 @@ function lerJogadores(v: unknown): JogadorLobby[] | null {
   return lidos.every((j) => j !== null) ? lidos : null;
 }
 
-function lerTimer(v: unknown): TimerOnline | null {
+export function lerTimer(v: unknown): TimerOnline | null {
   if (typeof v !== 'object' || v === null) return null;
   const { restanteMs, rodando } = v as Record<string, unknown>;
   if (typeof restanteMs !== 'number' || !(restanteMs >= 0) || !ehBooleano(rodando)) return null;
@@ -383,6 +403,7 @@ function lerTelaDaPartida(d: Record<string, unknown>, nome: string): TelaImposto
       sairam,
       saiu: d.saiu,
       votacao: d.votacao,
+      ...(d.votacaoAberta === true ? { votacaoAberta: true } : {}),
       timer,
       palavras,
       podeArriscar: d.podeArriscar,
@@ -446,7 +467,13 @@ function lerTelaDaPartida(d: Record<string, unknown>, nome: string): TelaImposto
 /** Lê uma tela do Impostor mandada pelo host (no aparelho do convidado). */
 export function lerTelaImpostor(d: Record<string, unknown>): TelaImpostor | null {
   const tela = lerTela(d);
-  return tela && ehTexto(d.momento) ? { ...tela, momento: d.momento } : tela;
+  return (
+    tela && {
+      ...tela,
+      ...(ehTexto(d.momento) && { momento: d.momento }),
+      ...(d.localSecreto === true && { localSecreto: true }),
+    }
+  );
 }
 
 function lerTela(d: Record<string, unknown>): TelaImpostor | null {

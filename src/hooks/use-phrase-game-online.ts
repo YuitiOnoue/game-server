@@ -6,10 +6,13 @@ import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { PHRASE_REVEAL_MS } from '@/domain/adivinhe-a-frase';
 import { phraseView, readPhraseMessage } from '@/domain/online/adivinhe-a-frase';
+import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
 const GAME_KEY = 'adivinhe-a-frase';
+/** Nenhuma sessão com sala aberta. */
+const NO_SESSION = -1;
 
 /** FRA-01.3 e RF-14.9: liga a partida salva à sala assim que o aparelho do host volta. */
 export function usePhraseGameOnline(db: AppDatabase) {
@@ -20,6 +23,7 @@ export function usePhraseGameOnline(db: AppDatabase) {
     [phraseGames],
     sessionId ?? '',
   );
+  const slots = usePlayerColorSlots(sessionId ?? NO_SESSION);
   const game =
     sala.fase === 'aberta' && saved?.roomCode === sala.codigo && saved.state.hostId === sala.hostId
       ? saved
@@ -32,7 +36,7 @@ export function usePhraseGameOnline(db: AppDatabase) {
       game
         ? {
             prioritario: true,
-            telaDe: (playerId) => phraseView(game.id, game.state, playerId, Date.now()),
+            telaDe: (playerId) => phraseView(game.id, game.state, playerId, Date.now(), slots),
             aoReceber: (playerId, data) => {
               const message = readPhraseMessage(data);
               if (message?.gameId === game.id) {
@@ -43,7 +47,7 @@ export function usePhraseGameOnline(db: AppDatabase) {
         : null,
       GAME_KEY,
     );
-  }, [db, game, sessionId]);
+  }, [db, game, sessionId, slots]);
 
   useEffect(() => {
     if (sessionId === null) return;

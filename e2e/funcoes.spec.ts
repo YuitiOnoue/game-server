@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, visibleText } from './helpers';
 import { hold, swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
@@ -11,7 +11,8 @@ test('RF-07: cria, salva, distribui em segredo, vê de novo e mostra todas', asy
   const names = ['Ana', 'Bia', 'Caio'];
   await openHome(page);
   await createSession(page, 'Noite', names);
-  await button(page, 'Funções secretas').click();
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
 
   // RF-07.1: a configuração é conferida antes de distribuir.
   await button(page, 'Distribuir').click();
@@ -70,7 +71,8 @@ test('RF-07: cria, salva, distribui em segredo, vê de novo e mostra todas', asy
     await expect(page.getByLabel(`${name}: ${roles[i]}`, { exact: true })).toBeVisible();
   }
   await button(page, 'Voltar ao menu').click();
-  await button(page, 'Funções secretas').click();
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
   await expect(page.getByRole('radio', { name: 'Vila' })).toBeChecked();
 
   // Encerrar no meio também guarda a configuração.

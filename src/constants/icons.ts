@@ -31,6 +31,8 @@ export const ACTION_ICONS = {
   desfazer: 'undo',
   encerrar: 'flag-checkered',
   repetir: 'replay',
+  /** Voltar às regras padrão (RF-10.16). */
+  restaurar: 'restore',
   tentarDeNovo: 'refresh',
   usarAqui: 'open-in-app',
   vitoria: 'trophy-outline',
@@ -45,7 +47,10 @@ export const ACTION_ICONS = {
   atualizar: 'update',
   exportar: 'download',
   importar: 'upload',
+  enviar: 'send',
   salaOnline: 'access-point',
+  /** Partida offline: tudo neste celular (RF-10.14). */
+  partidaOffline: 'cellphone',
   /** Passar o host da sala online para outro aparelho (RF-14.15). */
   passarHost: 'account-switch',
   /** Copiar o link de convite da sala online (RF-14.2). */

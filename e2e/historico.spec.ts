@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -14,7 +14,7 @@ test.describe('Histórico de partidas (RF-09)', () => {
     await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
 
     // Partida livre: Bruno faz 2 pontos e o grupo encerra.
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
@@ -24,7 +24,7 @@ test.describe('Histórico de partidas (RF-09)', () => {
     await button(page, 'Voltar ao menu').click();
 
     // Fodinha: Ana perde uma vida, rodada fechada, encerrada (RF-09.4).
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();
     await button(page, 'Começar Fodinha').click();
     await button(page, 'Diminuir vidas de Ana').click();
@@ -71,7 +71,7 @@ test.describe('Encerrar sem vencedor (RF-05.11)', () => {
     await createSession(page, 'Noite', ['Ana', 'Bruno', 'Carla']);
 
     // Partida: Bruno na frente, mas alguém foi embora.
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
     await button(page, 'Encerrar partida').click();
@@ -81,7 +81,7 @@ test.describe('Encerrar sem vencedor (RF-05.11)', () => {
     await button(page, 'Voltar ao menu').click();
 
     // Fodinha encerrada sem nenhuma jogada também fica registrada.
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await page.getByRole('radio', { name: 'Fodinha', exact: true }).click();
     await button(page, 'Começar Fodinha').click();
     await button(page, 'Encerrar Fodinha').click();

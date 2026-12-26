@@ -1,9 +1,17 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openAppList, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  createSession,
+  openAppList,
+  openHome,
+  openMenuTab,
+  openRules,
+  visibleText,
+} from './helpers';
 
-import { swipe } from './swipe';
+import { expectCovered, swipe } from './swipe';
 
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: typeof name === 'string' }).filter({ visible: true });
@@ -49,6 +57,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
 
     // A palavra fica escondida e só aparece enquanto alguém segura o cartão.
     await expect(visibleText(page, /Titanic|Up/)).toHaveCount(0);
+    await expectCovered(page, 'Segure para ver a palavra', 'novo');
     await button(page, 'Segure para ver a palavra').hover();
     await page.mouse.down();
     const word = page
@@ -63,7 +72,8 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     // Soltou: a palavra some de novo.
     await page.mouse.up();
     await expect(word).toHaveCount(0);
-    await expect(button(page, 'Segure para ver a palavra')).toBeVisible();
+    // RNF-11: já vista, muda de cor; a próxima palavra volta ao azul.
+    await expectCovered(page, 'Segure para ver a palavra', 'visto');
 
     // RF-08.8: um toque no controle de deslizar não troca a palavra.
     await page.getByTestId('swipe-handle').filter({ visible: true }).click();
@@ -75,6 +85,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
 
     // RF-08.3: a próxima é a outra palavra; depois a lista recomeça com aviso.
     await swipeNext(page);
+    await expectCovered(page, 'Segure para ver a palavra', 'novo');
     await button(page, 'Segure para ver a palavra').hover();
     await page.mouse.down();
     await expect(word).toHaveText(first === 'Titanic' ? 'Up' : 'Titanic');
@@ -90,7 +101,8 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
 
   test('vira atalho da partida pelo preset (RF-10.1)', async ({ page }) => {
     await createSession(page, 'Noite', ['Ana', 'Bruno']);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Palavras' }).click();
     await button(page, 'Começar partida').click();
     await button(page, 'Palavras').click();
@@ -226,7 +238,8 @@ test('guarda a origem no preset e esgota uma rodada de palavras do grupo (RF-08.
 }) => {
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bruno']);
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
+  await openRules(page);
   await page.getByRole('checkbox', { name: 'Palavras' }).click();
   await page.getByRole('radio', { name: 'Escritas pelo grupo' }).click();
   await button(page, 'Diminuir Palavras por jogador').click();

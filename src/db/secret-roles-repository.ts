@@ -32,6 +32,8 @@ export function startRoles(
   db: Database,
   sessionId: number,
   config: RolesConfig,
+  /** Partida offline: só no celular do host (RF-14.16). */
+  oneDevice = false,
   random: Random = Math.random,
 ): RolesConfigError | null {
   return db.transaction((tx) => {
@@ -41,7 +43,10 @@ export function startRoles(
     const players = sessionPlayersQuery(tx, sessionId).all();
     const error = validateRoles(config, players.length);
     if (error) return error;
-    const state = dealRoles(config, players, random, (previous?.deal ?? 0) + 1);
+    const state: RolesState = {
+      ...dealRoles(config, players, random, (previous?.deal ?? 0) + 1),
+      ...(oneDevice ? { oneDevice } : {}),
+    };
     tx.insert(roleGames)
       .values({ sessionId, state })
       .onConflictDoUpdate({ target: roleGames.sessionId, set: { state } })

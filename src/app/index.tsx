@@ -6,6 +6,8 @@ import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
+import { CheckboxRow } from '@/components/checkbox-row';
+import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
@@ -26,7 +28,9 @@ import {
 } from '@/db/settings-repository';
 import type { ThemePreference } from '@/domain/theme-preference';
 import { useThemePreference } from '@/hooks/use-color-scheme';
+import { useErrorReportingEnabled } from '@/hooks/use-error-reporting';
 import { useTheme } from '@/hooks/use-theme';
+import { setErrorReportingEnabled } from '@/utils/error-reporter';
 
 const FOOTNOTES = [
   'amigos não inclusos',
@@ -70,6 +74,7 @@ export default function HomeScreen() {
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
   const theme = useTheme();
+  const sendErrors = useErrorReportingEnabled();
   const { preference, setPreference } = useThemePreference();
 
   // Novidades (RNF-10): abre sozinha uma vez depois de cada atualização.
@@ -141,6 +146,13 @@ export default function HomeScreen() {
                 onPress={() => router.push('/copia-de-seguranca')}
               />
             )}
+            {/* Feedback para quem faz o app (RF-20). */}
+            <PrimaryButton
+              label="Enviar feedback"
+              icon="message-text-outline"
+              variant="secondary"
+              onPress={() => router.push('/feedback')}
+            />
           </ThemedView>
 
           {/* Tema do app (RNF-11). */}
@@ -152,6 +164,16 @@ export default function HomeScreen() {
               value={preference}
               onChange={setPreference}
             />
+          </ThemedView>
+
+          {/* Registro de erros (RNF-13): o aviso e a opção de desligar. */}
+          <ThemedView style={styles.errorChoice}>
+            <CheckboxRow
+              label="Enviar erros do app"
+              checked={sendErrors}
+              onChange={setErrorReportingEnabled}
+            />
+            <Notice text="Ajuda a corrigir falhas. Só detalhes técnicos, sem nomes nem palavras do jogo." />
           </ThemedView>
 
           {/* Tocar na versão abre as Novidades (RNF-10). */}
@@ -219,6 +241,10 @@ const styles = StyleSheet.create({
   },
   themeChoice: {
     marginTop: Spacing.four,
+  },
+  errorChoice: {
+    marginTop: Spacing.three,
+    gap: Spacing.one,
   },
   version: {
     marginTop: Spacing.four,

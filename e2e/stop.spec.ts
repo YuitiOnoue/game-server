@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import {
+  OFFLINE,
+  countAlerts,
+  createSession,
+  openHome,
+  openMenuTab,
+  visibleText,
+  undoMove,
+} from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -15,7 +23,8 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await page.clock.install();
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia']);
-  await button(page, 'Stop').click();
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Stop', exact: true }).click();
 
   // STP-01.2: fica só com Nome e Time, categoria do grupo.
   for (const category of ['Animal', 'Comida', 'Objeto', 'Cor', 'Lugar']) {
@@ -27,7 +36,10 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await page.getByLabel('Nova categoria').fill('Time');
   await button(page, 'Adicionar categoria').click();
   await expect(page.getByRole('checkbox', { name: 'Time', exact: true })).toBeChecked();
-  await page.getByRole('radio', { name: '1 min' }).click();
+  // STP-01.3: o tempo é editável, e as rodadas começam sem limite.
+  for (let i = 0; i < 2; i++) await button(page, 'Diminuir tempo da rodada').click();
+  await expect(page.getByLabel('tempo da rodada: 1:00')).toBeVisible();
+  await page.getByRole('radio', { name: 'Número fixo' }).click();
   for (let i = 0; i < 3; i++) await button(page, 'Diminuir rodadas').click();
   await button(page, 'Começar Stop').click();
 
@@ -54,7 +66,7 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await button(page, 'Encerrar sem vencedor').click();
   await expect(button(page, 'Encerrar')).toHaveCount(0);
   await expect(button(page, 'Ver evolução do placar')).toBeVisible();
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer fim da partida');
   await expect(letter(page)).toBeVisible();
   await expect(button(page, 'Começar')).toBeVisible();
   await expect(button(page, 'Pausar')).toHaveCount(0);
@@ -96,4 +108,90 @@ test('Stop: joga duas rodadas, confere, desfaz e entra no histórico', async ({ 
   await openMenuTab(page, 'Sessão');
   await button(page, 'Histórico de partidas').click();
   await expect(visibleText(page, 'Stop')).toBeVisible();
+});
+
+test('Stop sem número de rodadas: pergunta no fim de cada uma se continua ou encerra', async ({
+  page,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia']);
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Stop', exact: true }).click();
+  for (const category of ['Animal', 'Comida', 'Objeto', 'Cor', 'Lugar']) {
+    await page.getByRole('checkbox', { name: category, exact: true }).click();
+  }
+  await expect(page.getByRole('radio', { name: 'Sem limite' })).toBeChecked();
+  await expect(button(page, 'Diminuir rodadas')).toHaveCount(0);
+  await button(page, 'Começar Stop').click();
+
+  // STP-01.7: a primeira rodada começa sem pergunta e sem "de N".
+  await expect(visibleText(page, 'Rodada 1')).toBeVisible();
+  await button(page, 'Sortear letra').click();
+  await button(page, 'Stop!').click();
+  await page.getByRole('radio', { name: 'Bia: 5 pontos' }).click();
+  await button(page, 'Fechar rodada').click();
+  await expect(page.getByRole('heading', { name: 'Mais uma rodada?' })).toBeVisible();
+  await score(page, 'Ana: 10 pontos');
+
+  // Continuar já sorteia a letra.
+  await button(page, 'Mais uma rodada').click();
+  await expect(letter(page)).toBeVisible();
+  await button(page, 'Stop!').click();
+  await button(page, 'Fechar rodada').click();
+  await button(page, 'Encerrar e ver o resultado').click();
+  await expect(visibleText(page, 'Ana venceu!')).toBeVisible();
+  await score(page, '1º Ana: 20 pontos');
+
+  // Desfazer o fim volta para a pergunta.
+  await undoMove(page, 'Desfazer fim da partida');
+  await expect(page.getByRole('heading', { name: 'Mais uma rodada?' })).toBeVisible();
+  await button(page, 'Encerrar e ver o resultado').click();
+
+  // STP-01.5: a próxima já vem sem limite.
+  await button(page, 'Jogar de novo').click();
+  await expect(page.getByRole('radio', { name: 'Sem limite' })).toBeChecked();
+});
+
+test('Stop: o tempo da rodada toca ou só vibra, e a escolha volta na próxima (STP-01.8)', async ({
+  page,
+}) => {
+  const alerts = await countAlerts(page);
+  await page.clock.install();
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia']);
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Stop', exact: true }).click();
+  const timer = page.getByRole('checkbox', { name: 'Usar timer na rodada' });
+  const sound = page.getByRole('checkbox', { name: 'Som no fim da rodada' });
+
+  // STP-01.3: sem timer não há tempo nem som para escolher; ao ligar de novo, o tempo volta.
+  await button(page, 'Diminuir tempo da rodada').click();
+  await timer.click();
+  await expect(button(page, 'Diminuir tempo da rodada')).toHaveCount(0);
+  await expect(sound).toHaveCount(0);
+  await timer.click();
+  await expect(page.getByLabel('tempo da rodada: 1:30')).toBeVisible();
+  await expect(sound).toBeChecked();
+  await button(page, 'Começar Stop').click();
+  await button(page, 'Sortear letra').click();
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await page.clock.fastForward(91_000);
+  await expect(visibleText(page, 'Tempo esgotado!')).toBeVisible();
+  await expect.poll(alerts).toEqual({ sound: 1, vibrate: 1 });
+
+  await button(page, 'Encerrar').click();
+  await button(page, 'Encerrar sem vencedor').click();
+  await button(page, 'Jogar de novo').click();
+  await sound.click();
+  await button(page, 'Começar Stop').click();
+  await button(page, 'Sortear letra').click();
+  await expect(button(page, 'Pausar')).toBeVisible();
+  await page.clock.fastForward(91_000);
+  await expect(visibleText(page, 'Tempo esgotado!')).toBeVisible();
+  await expect.poll(alerts).toEqual({ sound: 1, vibrate: 2 });
+
+  await button(page, 'Encerrar').click();
+  await button(page, 'Encerrar sem vencedor').click();
+  await button(page, 'Jogar de novo').click();
+  await expect(sound).not.toBeChecked();
 });

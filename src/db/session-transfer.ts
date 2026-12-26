@@ -89,6 +89,7 @@ export const TRANSFER_TABLES: readonly SQLiteTable[] = [
   schema.characterDrawSettings,
   schema.characterDraws,
   schema.phraseResults,
+  schema.qseResults,
   schema.roleGames,
 ];
 
@@ -228,7 +229,12 @@ export function importSession(
     // Sem id: o banco daqui numera a linha, que ninguém referencia.
     const own = { id: undefined, sessionId };
 
-    insert(schema.sessions, () => ({ id: sessionId, lastOpenedAt: now }));
+    insert(schema.sessions, (r) => ({
+      id: sessionId,
+      lastOpenedAt: now,
+      // Os presets são do outro aparelho; os jogos sem preset têm o mesmo valor em todos.
+      lastGame: r.lastGame !== null && r.lastGame > 0 ? null : r.lastGame,
+    }));
     // As cores vão antes dos jogadores: sem elas, o gatilho do banco daria cores novas.
     insert(playerColors, (r) => ({ sessionId, playerId: player(r.playerId) }));
     insert(schema.players, (r) => ({ sessionId, id: player(r.id) }));
@@ -307,6 +313,10 @@ export function importSession(
       pearls: remap.mapPearls(r.pearls, player),
     }));
 
+    insert(schema.qseResults, (r) => ({
+      ...own,
+      placement: remap.mapPlayerRows(r.placement, player),
+    }));
     insert(schema.roleGames, () => ({ sessionId }));
 
     for (const { id, name } of of(schema.players)) {

@@ -37,6 +37,10 @@ import m0032 from './0032_group_words.sql';
 import m0033 from './0033_secret_roles.sql';
 import m0034 from './0034_forbidden_words.sql';
 import m0035 from './0035_mimica_palavras.sql';
+import m0036 from './0036_qse_results.sql';
+import m0037 from './0037_smooth_mandrill.sql';
+import m0038 from './0038_skinny_metal_master.sql';
+import m0039 from './0039_mimica_words.sql';
 
   export default {
     journal,
@@ -76,7 +80,11 @@ m0031,
 m0032,
 m0033,
 m0034,
-m0035
+m0035,
+m0036,
+m0037,
+m0038,
+m0039
     }
   }
   

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 
 import { expect, test, type NewContext } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
 
@@ -41,6 +41,11 @@ async function submit(page: Page, text: string) {
   await button(page, 'Enviar frase').click();
 }
 
+async function confirmGuess(page: Page) {
+  await button(page, 'Acertou').click();
+  await button(page, 'Sim, acertou').click();
+}
+
 async function vote(first: Page, second: Page, firstPhrase: string, secondPhrase: string) {
   await expect(button(first, `${firstPhrase} (sua frase)`)).toBeDisabled();
   await expect(button(second, `${secondPhrase} (sua frase)`)).toBeDisabled();
@@ -54,11 +59,23 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
   baseURL,
 }) => {
   test.setTimeout(130_000);
+  await page.clock.install();
+  /** A frase fica 5 s na tela antes da próxima vez (FRA-03); adianta o relógio do host. */
+  const nextTurn = async (result: string) => {
+    await expect(page.getByText(result)).toBeVisible();
+    await page.clock.fastForward(5_000);
+  };
   await openHome(page);
   await createSession(page, 'Frases', ['Ana']);
-  await button(page, 'Nova partida').click();
-  await expect(page).toHaveURL(/\/partida-nova$/);
-  await expect(page.getByRole('radio', { name: 'Adivinhe a frase' })).toHaveCount(0);
+  await button(page, OFFLINE).click();
+  await expect(page.getByRole('radio', { name: 'Partida livre' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /^Adivinhe a frase/ })).toHaveCount(0);
+  await page.goBack();
+  // Com um jogador só, nenhum jogo online pode ser escolhido (RF-10.13).
+  await button(page, ONLINE).click();
+  await expect(
+    page.getByRole('radio', { name: 'Adivinhe a frase. Precisa de 3 jogadores. Faltam 2.' }),
+  ).toBeDisabled();
   await page.goBack();
   await openMenuTab(page, 'Sessão');
   await button(page, 'Sala online').click();
@@ -70,67 +87,98 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
   try {
     await page.goBack();
     await openMenuTab(page, 'Jogar');
-    await button(page, 'Nova partida').click();
-    await page.getByRole('radio', { name: 'Adivinhe a frase', exact: true }).click();
-    await expect(button(page, 'Começar Adivinhe a frase')).toBeDisabled();
+    await button(page, ONLINE).click();
+    const phrase = page.getByRole('radio', { name: /^Adivinhe a frase/ });
+    await expect(phrase).toBeDisabled();
 
     const carla = await join(newContext, baseURL!, code!, 'Carla');
     try {
+      await phrase.click();
       await button(page, 'Começar Adivinhe a frase').click();
       await expect(page.getByText('O grupo está escolhendo a sua frase')).toBeVisible();
+      // RF-01.15: o nome da vez tem a mesma cor em todos os aparelhos.
+      const turnMark = (device: Page) =>
+        device
+          .getByText(/^Vez de/)
+          .filter({ visible: true })
+          .getByTestId('inline-player-color-mark');
+      await expect(turnMark(bruno)).toHaveCount(1);
+      const color = await turnMark(bruno).evaluate((mark) => getComputedStyle(mark).color);
+      await expect(turnMark(carla)).toHaveCSS('color', color);
       await submit(bruno, `Bora lá${LONG}`);
       await submit(carla, `Fechou${LONG}`);
       await vote(bruno, carla, `Bora lá${LONG}`, `Fechou${LONG}`);
-      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(page.getByText('Sua vez, Ana! Ouça as dicas')).toBeVisible();
       await expect(page.getByText(/^(Bora lá|Fechou)/)).toHaveCount(0);
       await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
       await expect(bruno.getByLabel(/^Tempo decorrido:/)).toBeVisible();
 
       await page.reload();
-      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(page.getByText('Sua vez, Ana! Ouça as dicas')).toBeVisible();
       await expect(page.getByText(/^(Bora lá|Fechou)/)).toHaveCount(0);
       await bruno.reload();
       await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
       await button(bruno, 'Sair da sala').click();
       await button(bruno, 'Sair').click();
       await expect(bruno.getByText('Você saiu da sala')).toBeVisible();
-      await expect(page.getByText('Aguardando reconexão: Bruno.')).toBeVisible();
+      await expect(page.getByLabel('Aguardando reconexão: Bruno.')).toBeVisible();
       await bruno.goto(`/s/${code}`);
       await button(bruno, 'Bruno').click();
       await expect(bruno.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
+      // FRA-03.2: cancelar mantém a vez; só a confirmação revela a frase.
       await button(bruno, 'Acertou').click();
+      await expect(bruno.getByRole('alert', { name: 'Ana acertou?' })).toBeVisible();
+      await button(bruno, 'Cancelar').click();
+      await expect(bruno.getByRole('alert', { name: 'Ana acertou?' })).toHaveCount(0);
+      await expect(page.getByText('Sua vez, Ana! Ouça as dicas')).toBeVisible();
+      await confirmGuess(bruno);
       await expect(page.getByText('Acertou!')).toBeVisible();
       await expect(page.getByText(/^(Bora lá|Fechou)/)).toBeVisible();
+      await nextTurn('Acertou!');
 
+      // A cor acompanha o jogador: na vez do Bruno, é outra.
+      await expect(turnMark(page)).toHaveCount(1);
+      await expect(turnMark(page)).not.toHaveCSS('color', color);
       await submit(page, 'Só mais uma');
       await submit(carla, 'Tô chegando');
       await vote(page, carla, 'Só mais uma', 'Tô chegando');
-      await expect(bruno.getByText('Sua vez! Ouça as dicas')).toBeVisible();
+      await expect(bruno.getByText('Sua vez, Bruno! Ouça as dicas')).toBeVisible();
       await expect(bruno.getByText(/^(Só mais uma|Tô chegando)$/)).toHaveCount(0);
-      await button(page, 'Desistir').click();
+      // FRA-03.2: só quem adivinha pode desistir; os outros só marcam o acerto.
+      await expect(button(bruno, 'Acertou')).toHaveCount(0);
+      for (const device of [page, carla]) {
+        await expect(button(device, 'Acertou')).toBeVisible();
+        await expect(button(device, 'Desistir')).toHaveCount(0);
+      }
+      await button(bruno, 'Desistir').click();
       await expect(bruno.getByText('Não acertou')).toBeVisible();
+      await nextTurn('Não acertou');
 
       await submit(page, `Vai dar bom${LONG}`);
       await submit(bruno, `Confia${LONG}`);
       await vote(page, bruno, `Vai dar bom${LONG}`, `Confia${LONG}`);
-      await button(page, 'Acertou').click();
+      await confirmGuess(page);
       await expect(carla.getByText('Acertou!')).toBeVisible();
+      await nextTurn('Acertou!');
       await button(page, 'Usar as outras frases').click();
 
       await expect(page.getByText('Rodada 2')).toBeVisible();
-      await expect(page.getByText('Sua vez! Ouça as dicas')).toBeVisible();
-      await button(bruno, 'Acertou').click();
-      await expect(bruno.getByText('Sua vez! Ouça as dicas')).toBeVisible();
-      await button(page, 'Acertou').click();
-      await expect(carla.getByText('Sua vez! Ouça as dicas')).toBeVisible();
-      await button(page, 'Acertou').click();
+      await expect(page.getByText('Sua vez, Ana! Ouça as dicas')).toBeVisible();
+      await confirmGuess(bruno);
+      await nextTurn('Acertou!');
+      await expect(bruno.getByText('Sua vez, Bruno! Ouça as dicas')).toBeVisible();
+      await confirmGuess(page);
+      await nextTurn('Acertou!');
+      await expect(carla.getByText('Sua vez, Carla! Ouça as dicas')).toBeVisible();
+      await confirmGuess(page);
+      await nextTurn('Acertou!');
       await button(page, 'Escrever frases novas').click();
       await expect(bruno.getByText('Rodada 3')).toBeVisible();
       await expect(bruno.getByRole('textbox', { name: 'Sua frase' })).toBeVisible();
 
       // FRA-01.4: com a frase em andamento, o Impostor não começa e o convidado segue na frase.
       await page.goBack();
-      await button(page, 'Nova partida').click();
+      await button(page, ONLINE).click();
       await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
       await expect(
         page.getByText('Adivinhe a frase está em andamento na sala.', { exact: false }),
@@ -180,7 +228,7 @@ test('FRA-01 a FRA-04: sala, sigilo em três aparelhos, retomada e as duas opç�
       await expect(page.getByLabel(/^Acerto mais rápido:/)).toBeVisible();
       await expect(bruno.getByLabel(/^Acerto mais rápido:/)).toBeVisible();
       await button(page, 'Voltar ao menu').click();
-      await expect(button(page, 'Nova partida')).toBeVisible();
+      await expect(button(page, ONLINE)).toBeVisible();
       await expect(bruno.getByRole('heading', { name: 'Bruno', exact: true })).toBeVisible();
 
       // RF-09.5: a mesma tela abre pelo histórico, só no celular do host.

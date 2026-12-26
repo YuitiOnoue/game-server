@@ -10,10 +10,15 @@ import { lerTelaConvidado } from './lobby';
 import {
   escondidosNaEspera,
   escondidosNoHost,
+  lerMensagemPassarQse,
   lerMensagemQse,
+  listaNoHost,
+  mensagemPassarQse,
   mensagemQse,
   podeEscrever,
+  podePassar,
   telaQse,
+  timerDaVez,
   todosNoProprioAparelho,
 } from './quem-sou-eu';
 
@@ -72,6 +77,7 @@ describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
         ],
         rodada: 1,
         ultimaRodada: false,
+        jogada: 2,
       },
     });
   });
@@ -119,12 +125,45 @@ describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
   });
 });
 
+describe('passar a vez no próprio aparelho (QSE-07.11)', () => {
+  it('só quem está na vez recebe a jogada e pode passá-la, uma vez', () => {
+    const jogo = startQseTurns(novo());
+    const { moves } = jogo;
+    expect(telaQse(jogo, ANA)?.fase).toMatchObject({ jogada: moves });
+    expect(telaQse(jogo, BIA)?.fase).not.toHaveProperty('jogada');
+    expect(podePassar(jogo, ANA, moves)).toBe(true);
+    expect(podePassar(jogo, BIA, moves)).toBe(false);
+    expect(podePassar(passQseTurn(jogo), ANA, moves)).toBe(false);
+    expect(podePassar(passQseTurn(jogo), BIA, moves)).toBe(false);
+    expect(podePassar(novo(), ANA, 0)).toBe(false);
+  });
+
+  it('confere a mensagem e ignora a jogada de quem não está na vez', () => {
+    expect(lerMensagemPassarQse(mensagemPassarQse(3))).toEqual(mensagemPassarQse(3));
+    for (const ruim of [null, mensagemPassarQse(-1), { acao: 'quem-sou-eu', jogada: 1 }]) {
+      expect(lerMensagemPassarQse(ruim)).toBeNull();
+    }
+    const deBia = telaQse(startQseTurns(novo()), BIA)!;
+    expect(lerTelaConvidado({ ...deBia, fase: { ...deBia.fase, jogada: 1 } })).toEqual(deBia);
+  });
+});
+
 describe('celular do host (QSE-07.2, QSE-07.4)', () => {
   it('esconde sempre o do host, e o da vez só de quem está sem aparelho', () => {
     const vezDaBia = passQseTurn(startQseTurns(novo()));
     expect(escondidosNoHost(vezDaBia, ANA, [BIA])).toEqual([ANA]);
     expect(escondidosNoHost(vezDaBia, ANA, [CAIO])).toEqual([ANA, BIA]);
     expect(escondidosNoHost(startQseTurns(novo()), ANA, [])).toEqual([ANA]);
+  });
+
+  it('tem a lista do convidado, sem o do host e o de quem joga por este celular (QSE-07.8)', () => {
+    const vezDaBia = markQseGuessed(startQseTurns(novo()));
+    const personagens = (conectados: number[]) =>
+      listaNoHost(vezDaBia, CAIO, conectados).naRoda.map((r) => r.personagem);
+    expect(personagens([BIA])).toEqual(['Shrek', null]);
+    expect(personagens([])).toEqual([null, null]);
+    const noConvidado = telaQse(vezDaBia, CAIO, { [ANA]: 4 })?.fase;
+    expect(noConvidado).toMatchObject(listaNoHost(vezDaBia, CAIO, [BIA], { [ANA]: 4 }));
   });
 
   it('sabe quando todos acompanham no próprio aparelho', () => {
@@ -176,6 +215,32 @@ describe('escrever no próprio aparelho (QSE-07.3)', () => {
       expect(texto.includes('Shrek')).toBe(id !== BIA);
       expect(lerTelaConvidado(JSON.parse(texto))).toEqual(enviada);
     }
+  });
+
+  it('manda o timer da vez, parado ou correndo, a todos os aparelhos (QSE-07.10)', () => {
+    const jogo = startQseTurns({ ...novo(), turnSeconds: 60 });
+    expect(timerDaVez(jogo, null, 0)).toEqual({ restanteMs: 60_000, rodando: false });
+    expect(timerDaVez(jogo, { leftMs: 5_000 }, 0)).toEqual({ restanteMs: 5_000, rodando: false });
+    expect(timerDaVez(jogo, { endsAt: 9_000 }, 2_000)).toEqual({
+      restanteMs: 7_000,
+      rodando: true,
+    });
+    expect(timerDaVez(jogo, { endsAt: 9_000 }, 10_000)?.restanteMs).toBe(0);
+    // Sem timer ou antes da primeira vez, não há o que mostrar.
+    expect(timerDaVez({ ...jogo, turnSeconds: null }, null, 0)).toBeNull();
+    expect(timerDaVez({ ...novo(), turnSeconds: 60 }, null, 0)).toBeNull();
+
+    const timer = { restanteMs: 7_000, rodando: true };
+    for (const { id } of players) {
+      const tela = telaQse(jogo, id, {}, timer);
+      expect(tela?.fase).toMatchObject({ timer });
+      expect(lerTelaConvidado(JSON.parse(JSON.stringify(tela)))).toEqual(tela);
+    }
+    // Host com app anterior ou timer fora do formato: a tela continua valendo, sem o timer.
+    const semTimer = telaQse(jogo, BIA)!;
+    expect(semTimer.fase).not.toHaveProperty('timer');
+    const ruim = { ...semTimer, fase: { ...semTimer.fase, timer: { restanteMs: -1 } } };
+    expect(lerTelaConvidado(ruim)).toEqual(semTimer);
   });
 
   it('na espera, o host esconde o dele e o de quem não tem aparelho', () => {

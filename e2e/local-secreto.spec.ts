@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, visibleText, undoMove } from './helpers';
 
-import { seeRole } from './swipe';
+import { seeSharedRole } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 
@@ -22,7 +22,7 @@ async function distribute(page: Page): Promise<{ spy: string; place: string }> {
       page.getByRole('heading', { name, exact: true }).filter({ visible: true }),
     ).toBeVisible();
     // LOC-09.2: sem dica.
-    const word = await seeRole(page, { hint: null });
+    const word = await seeSharedRole(page, { hint: null });
     if (word === null) spy = name;
     else place = word;
   }
@@ -33,7 +33,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
   test('fica desabilitado com menos de 4 jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Trio', ['Ana', 'Bruno', 'Carla']);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await expect(radio(page, 'Impostor')).toBeVisible();
     await expect(radio(page, 'Local secreto. Precisa de 4 jogadores. Falta 1.')).toBeDisabled();
   });
@@ -43,7 +43,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
   }) => {
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await radio(page, 'Local secreto').click();
 
     // LOC-09.2: configuração do Impostor já preenchida.
@@ -80,17 +80,23 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     await expect(page.getByLabel(`Palavra: ${place}`).filter({ visible: true })).toBeVisible();
 
     // Desfazer e acertar o lugar.
-    await button(page, 'Desfazer última marcação').click();
+    await undoMove(page, 'Desfazer resposta do palpite');
     await radio(page, place).click();
     await button(page, 'Confirmar palpite').click();
     await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
     await expect(visibleText(page, `${spy} (impostor) acertou a palavra`)).toBeVisible();
+
+    // IMP-01.13: repete a configuração do preset.
+    await button(page, 'Jogar de novo').click();
+    await expect(radio(page, 'Lugares')).toBeChecked();
+    await button(page, 'Começar Impostor').click();
+    await expect(visibleText(page, 'Deslize para confirmar')).toBeVisible();
   });
 
   test('"Impostor vai adivinhar" na rodada usa a lista', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await button(page, 'Nova partida').click();
+    await button(page, OFFLINE).click();
     await radio(page, 'Local secreto').click();
     await button(page, 'Começar Local secreto').click();
     const { spy, place } = await distribute(page);

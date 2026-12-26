@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, undoMove } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -12,14 +12,14 @@ test('preserva o resultado se outra partida livre já estiver ativa (RF-01.3, RF
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bia']);
   const menu = page.url();
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await button(page, 'Começar partida').click();
   await page.getByLabel('Dar 1 ponto a Ana').click();
   const previous = page.url();
   await button(page, 'Encerrar partida').click();
   await button(page, 'Encerrar').click();
   await button(page, 'Voltar ao menu').click();
-  await button(page, 'Nova partida').click();
+  await button(page, OFFLINE).click();
   await button(page, 'Começar partida').click();
   await page.getByLabel('Dar 1 ponto a Bia').click();
 

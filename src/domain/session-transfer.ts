@@ -10,6 +10,7 @@ import type { ImpostorConfig, ImpostorGame } from './impostor';
 import type { MatchState } from './match';
 import type { Top5Game, Top5Phase } from './meu-top-5';
 import { playerKey, type ScoreKey } from './scoring';
+import type { StopRound } from './stop';
 import type { TeamConstraints } from './teams';
 import type { WheelSource } from './wheel';
 
@@ -46,12 +47,24 @@ function mapTop5Phase(phase: Top5Phase, to: MapId): Top5Phase {
 function mapTop5(game: Top5Game, to: MapId): Top5Game {
   return {
     ...game,
+    ...(game.circle && { circle: game.circle.map(to) }),
     deals: game.deals.map((deal) => ({
       ...deal,
       playerId: to(deal.playerId),
       authorId: to(deal.authorId),
     })),
     phase: mapTop5Phase(game.phase, to),
+  };
+}
+
+function mapStopRound(round: StopRound, to: MapId): StopRound {
+  const { answers, pending, stoppedBy } = round;
+  return {
+    ...round,
+    marks: round.marks.map((m) => mapKeys(m, to)),
+    ...(answers && { answers: mapKeys(answers, to) }),
+    ...(pending && { pending: pending.map(to) }),
+    ...(stoppedBy !== undefined && { stoppedBy: orNull(stoppedBy, to) }),
   };
 }
 
@@ -85,7 +98,7 @@ function mapMatchCore<T extends MatchCore>(state: T, to: MapId): T {
     ...(state.stop?.round && {
       stop: {
         ...state.stop,
-        round: { ...state.stop.round, marks: state.stop.round.marks.map((m) => mapKeys(m, to)) },
+        round: mapStopRound(state.stop.round, to),
       },
     }),
   };

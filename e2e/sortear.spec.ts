@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { createSession, openHome, openMenuTab, openRules, visibleText } from './helpers';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Duda'];
 
@@ -223,8 +223,9 @@ test.describe('Sortear times (RF-02)', () => {
     await page.getByText('Voltar ao menu').click();
 
     // Partida "Truco" por jogador: Ana 10, Bruno 9, Carla 1, Duda 0.
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await page.getByLabel('Nome do jogo').fill('Truco');
+    await openRules(page);
     await page.getByRole('radio', { name: 'Manual' }).click();
     await page.getByRole('button', { name: 'Começar partida' }).click();
     for (const [name, points] of [

@@ -9,15 +9,19 @@ import {
   type PlayerNameError,
 } from '../domain/session';
 import { placementByPlayer, sortPlayers, type PlayerSort } from '../domain/player-order';
+import type { FreeMatchRules } from '../domain/preset';
 import type { Random } from '../domain/random';
 import {
+  departedPlayerByName,
   lastMatchWithPlacementQuery,
   onPlayerAdded,
   onPlayerRemoved,
+  onPlayerReturned,
   type NewcomerOptions,
 } from './matches-repository';
 import { playerColorsQuery } from './player-colors-repository';
-import { linkPlayer, relinkPlayer } from './profiles-repository';
+import { linkPlayer, relinkPlayer, relinkReturningPlayer } from './profiles-repository';
+import type { DepartedPlayer } from '../domain/player-departure';
 import { deferFodinhaGuest } from '../domain/fodinha';
 import { fodinhaGames, playerColors, players, sessions } from './schema';
 import { assertSessionOpen } from './open-session';
@@ -58,6 +62,22 @@ export function markSessionOpened(db: Database, sessionId: number): void {
     .set({ lastOpenedAt: new Date() })
     .where(and(eq(sessions.id, sessionId), eq(sessions.status, 'open')))
     .run();
+}
+
+/** Guarda o último jogo começado, em que a Partida offline e a online abrem (RF-10.15). */
+export function saveLastGame(db: Database, sessionId: number, game: number): void {
+  db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
+    tx.update(sessions).set({ lastGame: game }).where(eq(sessions.id, sessionId)).run();
+  });
+}
+
+/** Guarda as regras da Partida livre, em que a próxima da sessão abre (RF-10.16). */
+export function saveFreeMatch(db: Database, sessionId: number, rules: FreeMatchRules): void {
+  db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
+    tx.update(sessions).set({ freeMatch: rules }).where(eq(sessions.id, sessionId)).run();
+  });
 }
 
 export function sessionByIdQuery(db: Database, id: number) {
@@ -129,6 +149,47 @@ export function addPlayer(
     assertSessionOpen(tx, sessionId);
     const added = insertPlayer(tx, sessionId, rawName);
     onPlayerAdded(tx, sessionId, added.id, matchOptions);
+  });
+}
+
+/** Quem saiu de uma partida em andamento com este nome e pode voltar com os pontos (RF-01.7). */
+export function findDepartedPlayer(
+  db: Database,
+  sessionId: number,
+  name: string,
+): DepartedPlayer | null {
+  const current = sessionPlayersQuery(db, sessionId).all();
+  if (
+    validatePlayerName(
+      name,
+      current.map((p) => p.name),
+    )
+  )
+    return null;
+  return departedPlayerByName(
+    db,
+    sessionId,
+    name,
+    current.map((p) => p.id),
+  );
+}
+
+/**
+ * Traz de volta, com os pontos que tinha, quem saiu de uma partida em andamento (RF-01.7). O id é
+ * o mesmo de antes, então a linha do placar e a cor (RF-01.15) também são. Entra no fim da lista.
+ */
+export function returnPlayer(db: Database, sessionId: number, name: string): void {
+  db.transaction((tx) => {
+    assertSessionOpen(tx, sessionId);
+    const departed = findDepartedPlayer(tx, sessionId, name);
+    if (!departed) throw new PlayerValidationError('Não há mais pontos para devolver.');
+    const last = sessionPlayersQuery(tx, sessionId).all().at(-1);
+    const player = { id: departed.id, name: departed.name };
+    tx.insert(players)
+      .values({ ...player, sessionId, position: last ? last.position + 1 : 0 })
+      .run();
+    relinkReturningPlayer(tx, sessionId, player);
+    onPlayerReturned(tx, sessionId, player.id);
   });
 }
 

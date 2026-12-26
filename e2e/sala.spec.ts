@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { FECHAMENTO, VERSAO_PROTOCOLO } from '../src/domain/online/protocolo';
+import { FECHAMENTO, MAX_NOVAS, VERSAO_PROTOCOLO } from '../src/domain/online/protocolo';
+import { RAJADA_CONVIDADO } from '../src/domain/online/ritmo';
 import { Conexao, SALA, type Mensagem } from './sala-helpers';
 
 /**
@@ -109,6 +110,83 @@ test('só quem tem a chave entra como host (RF-14.13)', async () => {
   const semSala = new Conexao('ZZZZZ');
   await semSala.enviar({ t: 'ola-convidado', v: VERSAO_PROTOCOLO, aparelho: CHAVE_A });
   expect(await semSala.fechou).toBe(FECHAMENTO.naoExiste);
+});
+
+test('conexões que não se apresentam não trancam a sala (RF-14.13)', async () => {
+  const { codigo, chaveHost } = await abrirSala();
+  const [h1] = await host(codigo, chaveHost);
+  const mudas: Conexao[] = [];
+  for (let i = 0; i < MAX_NOVAS + 2; i++) {
+    const muda = new Conexao(codigo);
+    await muda.aberta();
+    mudas.push(muda);
+  }
+  expect(await mudas[0].fechou).toBe(FECHAMENTO.semApresentacao);
+
+  // Convidado entra, e o host cai e volta, mesmo com as mudas abertas.
+  const [, pronto] = await convidado(codigo, CHAVE_A);
+  expect(pronto).toMatchObject({ t: 'pronto-convidado', host: true });
+  h1.fechar();
+  await h1.fechou;
+  const [h2, prontoHost] = await host(codigo, chaveHost);
+  expect(prontoHost).toEqual({ t: 'pronto-host', aparelhos: [pronto.aparelho] });
+  await h2.enviar({ t: 'fechar' });
+  expect(await h2.fechou).toBe(FECHAMENTO.encerrada);
+});
+
+test('convidado que manda mensagens demais é desconectado (RF-14.13)', async () => {
+  const { codigo, chaveHost } = await abrirSala();
+  const [h] = await host(codigo, chaveHost);
+  const [a, pronto] = await convidado(codigo, CHAVE_A);
+  const aparelho = pronto.aparelho;
+  expect(await h.proxima()).toEqual({ t: 'entrou', aparelho });
+  for (let i = 0; i < 500; i++) await a.enviar({ t: 'enviar', dados: i });
+  expect(await a.fechou).toBe(FECHAMENTO.excesso);
+  let recebidas = 0;
+  while ((await h.proxima()).t === 'de') recebidas++;
+  expect(recebidas).toBeGreaterThanOrEqual(RAJADA_CONVIDADO);
+  expect(recebidas).toBeLessThan(200);
+  await h.enviar({ t: 'fechar' });
+  expect(await h.fechou).toBe(FECHAMENTO.encerrada);
+});
+
+test('a chave provisória só serve para assumir, e some se a passagem falha (RF-14.15)', async () => {
+  const { codigo, chaveHost } = await abrirSala();
+  const [h] = await host(codigo, chaveHost);
+  const nova = 'c'.repeat(32);
+  const tentar = async (chaves: { chave: string; nova?: string }) => {
+    const c = new Conexao(codigo);
+    await c.enviar({ t: 'ola-host', v: VERSAO_PROTOCOLO, ...chaves });
+    return c;
+  };
+  const pedir = async (c: Conexao) => {
+    await c.enviar({ t: 'convite-host' });
+    return (await c.proxima()).chave as string;
+  };
+
+  const cancelada = await pedir(h);
+  await h.enviar({ t: 'cancelar-convite' });
+  await h.enviar({ t: 'eco', dados: 1 });
+  expect(await h.proxima()).toEqual({ t: 'eco', dados: 1 });
+  expect(await (await tentar({ chave: cancelada, nova })).fechou).toBe(FECHAMENTO.chaveInvalida);
+
+  // Host que caiu e voltou também cancela a passagem.
+  const perdida = await pedir(h);
+  const [h2] = await host(codigo, chaveHost);
+  expect(await (await tentar({ chave: perdida, nova })).fechou).toBe(FECHAMENTO.chaveInvalida);
+
+  const valida = await pedir(h2);
+  expect(await (await tentar({ chave: valida })).fechou).toBe(FECHAMENTO.chaveInvalida);
+  const novoHost = await tentar({ chave: valida, nova });
+  expect(await novoHost.proxima()).toEqual({ t: 'pronto-host', aparelhos: [] });
+  expect(await h2.fechou).toBe(FECHAMENTO.substituida);
+  // Nem a chave antiga nem a provisória valem mais.
+  for (const chave of [chaveHost, valida]) {
+    const c = await tentar({ chave, nova: 'e'.repeat(32) });
+    expect(await c.fechou).toBe(FECHAMENTO.chaveInvalida);
+  }
+  await novoHost.enviar({ t: 'fechar' });
+  expect(await novoHost.fechou).toBe(FECHAMENTO.encerrada);
 });
 
 test('convidado volta como o mesmo aparelho e o host pode desligá-lo (RF-14.4, RF-14.9)', async () => {

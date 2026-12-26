@@ -126,9 +126,36 @@ O Dependabot verifica npm e GitHub Actions toda semana. Para npm, atualiza só o
 
 As Actions externas ficam fixadas pelo SHA, com a versão em comentário. Ao atualizar, confira a correspondência com a tag oficial. Ferramentas executadas com `npx` em passos `run`, como o EAS CLI do APK, exigem revisão manual.
 
-O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome e no Safari/WebKit em dois jobs paralelos, em todo pull request. No push na `main`, roda só o primeiro job: o Playwright já rodou no PR e volta a rodar no PR de release e no merge dele, antes de publicar. Dois PRs que só quebram juntos aparecem no PR de release. Cada PR e o branch de release cancelam sua execução anterior quando chega um novo commit. Na `main`, os pushes ficam em fila na **CI da main** (`.github/workflows/ci-main.yml`), que chama a mesma CI (`.github/workflows/ci.yml`) sem substituir execuções pendentes. PR que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias. Quanto tempo a etapa do Playwright leva e por que o Chrome não é dividido em mais jobs: [tempo do Playwright](docs/tempo-playwright.md).
+O GitHub Actions roda lint, formatação, typecheck, checagem dos docs e Jest num job, e o Playwright no Chrome e no Safari/WebKit em dois jobs paralelos, em todo pull request. No push na `main`, roda só o primeiro job: o Playwright já rodou no PR e volta a rodar no PR de release e no merge dele, antes de publicar. Dois PRs que só quebram juntos aparecem no PR de release. Cada PR e o branch de release cancelam sua execução anterior quando chega um novo commit. Na `main`, os pushes ficam em fila na **CI da main** (`.github/workflows/ci-main.yml`), que chama a mesma CI (`.github/workflows/ci.yml`) sem substituir execuções pendentes. PR que só muda arquivos `.md` (fora o `CHANGELOG.md`) pula o Playwright. A instalação das bibliotecas do navegador tem limite de 3 minutos e, se não terminar, tenta de novo por outro servidor do Ubuntu (`scripts/playwright-deps.sh`). Se o Playwright falhar, o relatório fica disponível como artefato da execução por 7 dias. Quanto tempo a etapa do Playwright leva e por que o Chrome não é dividido em mais jobs: [tempo do Playwright](docs/tempo-playwright.md).
 
-**Versão web:** só o merge do PR de release publica (a versão do `app.json` muda). O job `deploy-web` aguarda as checagens e o Playwright antes de publicar. Os outros merges na `main` rodam só as checagens rápidas e chegam à web no próximo release. Se a publicação falhar, use **Re-run failed jobs** na execução **CI da main** daquele merge. O job gera a web estática com `npm run web:export` (pasta `dist/`, como aplicativo de página única: ver `app.config.js`; o script também liga o manifesto e gera o service worker `dist/sw.js` a partir de `scripts/web/sw.js`, para instalar na tela inicial e abrir sem internet; a fonte de ícones vai só com os que aparecem em `src/`) e publica na Cloudflare (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). O mesmo Worker tem a sala do modo online (RF-14): os arquivos são servidos direto, e só as rotas `/api/*` passam pelo script `worker/index.ts`, com um Durable Object por sala (`worker/sala.ts`). O job precisa dos segredos `CLOUDFLARE_API_TOKEN` ([permissões do token](docs/token-cloudflare.md)) e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `npm run web:export` e `npm run web:serve` (abre em `localhost:8082` com os mesmos cabeçalhos) ou `npm run sala` (página e sala juntas em `localhost:8787`).
+### Revisão do Claude
+
+Todo PR pronto para revisão passa pelo Claude (`.github/workflows/revisao.yml`), que segue as "Review guidelines" do [AGENTS.md](AGENTS.md#review-guidelines) e só comenta: não corrige nem faz push. A checagem **Revisão do Claude** fica verde ("pode mergear") ou vermelha, quando há problema que bloqueia ou a revisão não terminou. Sugestões não travam o merge.
+
+**Por enquanto, a checagem só avisa:** vermelha, ela não impede o merge. Para voltar a travar, marque "Revisão do Claude" em "Require status checks to pass" na regra da `main`.
+
+Um problema só bloqueia depois de duas conferências: o trecho citado precisa existir no arquivo, e uma segunda análise, que só roda nesse caso, precisa confirmar o erro. O que cai aparece contado no comentário.
+
+- **Uma revisão por PR**, quando ele fica pronto, para poupar o limite da assinatura. Commit novo não gera outra: vale o último veredito, verde ou vermelho.
+- **Passam sem revisão:** rascunhos (até ficarem prontos), o PR de release e os PRs só de `.md` (fora o `CHANGELOG.md`).
+- **Rótulo `revisar`:** pede outra revisão, por exemplo depois de ajustar um problema que bloqueia ou de mudar muito o PR. É o caminho nos PRs do Dependabot, que não recebem os segredos das Actions.
+- **Rótulo `revisao-dispensada`:** libera o merge sem a revisão enquanto estiver no PR. Serve para um achado de que o Yuiti discorda ou para quando o limite da assinatura acabar. Só o Yuiti usa.
+
+A revisão gasta o limite da assinatura do Claude. Ela precisa do segredo `CLAUDE_CODE_OAUTH_TOKEN` (gere com `claude setup-token`). O modelo fica em `--model`, no workflow.
+
+### Publicação
+
+**Versão web:** só o merge do PR de release publica (a versão do `app.json` muda). O job `deploy-web` aguarda as checagens e o Playwright antes de publicar. Os outros merges na `main` rodam só as checagens rápidas e chegam à web no próximo release. Se a publicação falhar, use **Re-run failed jobs** na execução **CI da main** daquele merge. O job gera a web estática com `npm run web:export` (pasta `dist/`, como aplicativo de página única: ver `app.config.js`; o script também liga o manifesto e gera o service worker `dist/sw.js` a partir de `scripts/web/sw.js`, para instalar na tela inicial e abrir sem internet; a fonte de ícones vai só com os que aparecem em `src/`) e publica na Cloudflare (`wrangler.jsonc`), em `auxiliar-jogos.<subdomínio>.workers.dev` (RF-15). O mesmo Worker tem a sala do modo online (RF-14): os arquivos são servidos direto, e só as rotas `/api/*` passam pelo script `worker/index.ts`, com um Durable Object por sala (`worker/sala.ts`) e um para o [registro de erros](#erros-do-app) e o feedback (`worker/erros.ts`). O job precisa dos segredos `CLOUDFLARE_API_TOKEN` ([permissões do token](docs/token-cloudflare.md)) e `CLOUDFLARE_ACCOUNT_ID`. Os cabeçalhos que o banco precisa no navegador ficam em `public/_headers`. Para conferir a página publicada antes do merge: `npm run web:export` e `npm run web:serve` (abre em `localhost:8082` com os mesmos cabeçalhos) ou `npm run sala` (página e sala juntas em `localhost:8787`).
+
+### Erros do app
+
+Os erros que o app envia (RNF-13) ficam em `https://auxiliar-jogos.yuiti-onoue.workers.dev/api/erros`, e o feedback de quem usa (RF-20), em `/api/feedback`, com a mesma senha. O navegador pede uma senha; o nome de usuário pode ser qualquer um.
+
+A senha é o segredo `CHAVE_ERROS` do Worker, com pelo menos 16 caracteres. Para criar ou trocar, depois da primeira publicação com o registro de erros: painel da Cloudflare → **Workers & Pages** → `auxiliar-jogos` → **Settings** → **Variables and Secrets** → **Add**, tipo **Secret**. Ou, no terminal, `npx wrangler secret put CHAVE_ERROS`. Sem o segredo, o Worker recebe os erros e o feedback, mas as listas não abrem. Para testar no computador: `npm run sala -- --var CHAVE_ERROS:<senha>`.
+
+Ao abrir um erro da web, a lista troca a posição no código publicado pelo arquivo e a linha originais. Os mapas ficam em `/mapas/`: o `npm run web:export` grava o da versão atual, e o job `deploy-web` traz da página no ar os das anteriores (`scripts/keep-web-maps.mjs`).
+
+No servidor de desenvolvimento do Expo, o app mostra o código e não envia nada.
 
 ## Scripts
 
@@ -202,8 +229,8 @@ Para testar na nuvem da Expo, use `npx eas-cli@latest build --profile preview --
 ├── assets/                  # ícones, splash screen e sons (alerta do timer)
 ├── .changes/                # fragmentos de novidades dos PRs, juntados pelo PR de release
 ├── CHANGELOG.md             # novidades de cada versão, mostradas no app (RNF-10)
-├── worker/                  # sala do modo online na Cloudflare: Worker + Durable Object (RF-14)
-├── wrangler.jsonc           # publicação da versão web e da sala na Cloudflare (RF-15, RF-14)
+├── worker/                  # Worker da Cloudflare: sala do modo online (RF-14), registro de erros (RNF-13) e feedback (RF-20)
+├── wrangler.jsonc           # publicação da versão web e do Worker na Cloudflare (RF-15, RF-14, RNF-13)
 └── src/
     ├── app/                 # telas: cada arquivo é uma rota (Expo Router)
     ├── components/          # componentes de UI reutilizáveis

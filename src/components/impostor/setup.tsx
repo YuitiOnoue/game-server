@@ -6,6 +6,7 @@ import { useWordCategories } from '@/components/category-picker';
 import { useDatabase } from '@/components/database-provider';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
+import { SetupFooter } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import {
@@ -43,25 +44,39 @@ import {
 import { ImpostorConfigFields } from './config-fields';
 import { openImpostorGame } from './navigation';
 
+/** Mesma configuração, sem contar o mestre nem o modo (offline ou online). */
+const sameSettings = (a: ImpostorConfig, b: ImpostorConfig) =>
+  JSON.stringify(normalizePresetImpostorConfig(a)) ===
+  JSON.stringify(normalizePresetImpostorConfig(b));
+
 /**
- * Configuração do Impostor (IMP-01) dentro da Nova partida (IMP-01.8), com o botão que começa
+ * Configuração do Impostor (IMP-01) dentro da Partida offline ou online (IMP-01.8), com o botão que começa
  * a partida. Vem preenchida com a última usada (IMP-01.9), ou com a de um preset do Impostor
  * (RF-10.9), que vale só para esta partida e não troca a última usada.
  */
 export function ImpostorSetup({
   sessionId,
   preset,
+  repeat,
   startLabel = 'Começar Impostor',
   onSaveToPreset,
   notice,
+  oneDevice,
+  onStart,
 }: {
   sessionId: number;
+  /** Partida offline: fica só neste celular, mesmo com a sala aberta (RF-14.16). */
+  oneDevice: boolean;
   preset?: ImpostorPresetConfig;
+  /** IMP-01.13: configuração da partida que acabou, no "Jogar de novo". */
+  repeat?: ImpostorConfig;
   startLabel?: string;
   /** RF-10.11: "Salvar no preset", que só aparece se a configuração mudou. */
   onSaveToPreset?: (config: ImpostorPresetConfig) => void;
   /** Aviso depois de salvar no preset. */
   notice?: string | null;
+  /** Ao tocar em começar, com a configuração já salva. */
+  onStart?: () => void;
 }) {
   const db = useDatabase();
   const colors = usePlayerColors(sessionId);
@@ -74,13 +89,14 @@ export function ImpostorSetup({
   const fromPreset = (saved: ImpostorConfig) =>
     preset ? normalizeConfig({ ...saved, ...preset }, playerIds) : saved;
   const [config, setConfig] = useState<ImpostorConfig>(() =>
-    fromPreset(loadImpostorConfig(db, sessionId)),
+    repeat ? normalizeConfig(repeat, playerIds) : fromPreset(loadImpostorConfig(db, sessionId)),
+  );
+  // Repetir uma partida que veio de um preset também não troca a última usada (IMP-01.9).
+  const [repeatsPreset] = useState(
+    () => !!repeat && !sameSettings(repeat, loadImpostorConfig(db, sessionId)),
   );
   // RF-10.11: compara com o preset como ele chega à tela (sem contar o mestre).
-  const presetChanged =
-    !!preset &&
-    JSON.stringify(normalizePresetImpostorConfig(config)) !==
-      JSON.stringify(normalizePresetImpostorConfig(fromPreset(config)));
+  const presetChanged = !!preset && !sameSettings(config, fromPreset(config));
   const update = (patch: Partial<ImpostorConfig>) => setConfig((c) => ({ ...c, ...patch }));
 
   const participants = participantsOf(playerIds, config).length;
@@ -101,10 +117,24 @@ export function ImpostorSetup({
     `${sessionId}|${category ?? ''}|${requireHint}`,
   );
 
+  // IMP-01.8: por que o botão está apagado, ou por que a partida não começou.
+  const blocked = error
+    ? configErrorMessage[error]
+    : config.wordSource === 'dictionary' && categories.length === 0
+      ? 'O dicionário não tem palavras para sortear.'
+      : null;
+  const reason = blocked ?? startError;
+
+  const offline = oneDevice ? { offline: '1' } : {};
   const proceed = () => {
-    const chosen = { ...config, dictionaryCategory: category };
-    if (preset) saveNextImpostorConfig(db, sessionId, chosen);
+    const chosen: ImpostorConfig = {
+      ...config,
+      dictionaryCategory: category,
+      oneDevice: oneDevice || undefined,
+    };
+    if (preset || repeatsPreset) saveNextImpostorConfig(db, sessionId, chosen);
     else saveImpostorConfig(db, sessionId, chosen);
+    onStart?.();
     const params = { id: String(sessionId) };
     const openGame = (gameId: number) => openImpostorGame(sessionId, gameId);
     if (config.wordSource === 'dictionary') {
@@ -127,7 +157,7 @@ export function ImpostorSetup({
     if (remaining === 0) {
       router.push({
         pathname: '/sessao/[id]/impostor-palavras',
-        params: { ...params, iniciar: '1' },
+        params: { ...params, ...offline, iniciar: '1' },
       });
       return;
     }
@@ -194,7 +224,7 @@ export function ImpostorSetup({
                 onPress={() =>
                   router.push({
                     pathname: '/sessao/[id]/impostor-palavras',
-                    params: { id: String(sessionId) },
+                    params: { id: String(sessionId), ...offline },
                   })
                 }
               />
@@ -203,8 +233,6 @@ export function ImpostorSetup({
         }
       />
 
-      {error && <ThemedText themeColor="danger">{configErrorMessage[error]}</ThemedText>}
-      {startError && <ThemedText themeColor="danger">{startError}</ThemedText>}
       {notice && (
         <ThemedText themeColor="textSecondary" accessibilityRole="alert">
           {notice}
@@ -219,12 +247,21 @@ export function ImpostorSetup({
         />
       )}
 
-      <PrimaryButton
-        label={startLabel}
-        icon="incognito"
-        disabled={!!error || (config.wordSource === 'dictionary' && categories.length === 0)}
-        onPress={proceed}
-      />
+      <SetupFooter>
+        <>
+          {reason && (
+            <ThemedText type="small" accessibilityRole="alert" themeColor="danger">
+              {reason}
+            </ThemedText>
+          )}
+          <PrimaryButton
+            label={startLabel}
+            icon="incognito"
+            disabled={!!blocked}
+            onPress={proceed}
+          />
+        </>
+      </SetupFooter>
     </>
   );
 }

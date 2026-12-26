@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { GameHeader } from '@/components/game-header';
@@ -10,6 +10,8 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { RoundGuess } from '@/components/impostor/guess-question';
+import { PhaseLayout } from '@/components/impostor/phase-layout';
+import { RoleReview } from '@/components/impostor/role-review';
 import { RoundTimer } from '@/components/impostor/round-timer';
 import { PossibleWords } from '@/components/impostor/word-list';
 import { UndoDialog } from '@/components/undo-dialog';
@@ -26,7 +28,7 @@ import {
 } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import type { CountdownState } from '@/domain/timer';
-import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
+import { useLatest } from '@/hooks/use-app-lifecycle';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Valor de "Ninguém foi eliminado" na votação aberta. */
@@ -55,6 +57,10 @@ type RoundProps = {
   onSaveTimer: (leftMs: number) => void;
   /** IMP-10.6: estado do timer para os aparelhos conectados. */
   onTimerChange: (state: CountdownState) => void;
+  /** IMP-10.6: entrou na votação aberta ou saiu dela. */
+  onOpenVoteChange: (open: boolean) => void;
+  /** IMP-10.9: papel do host, quando ele pode rever; `null` esconde o botão. */
+  ownRole: { word: string | null; hint: string | null } | null;
   onEndGame: () => void;
 };
 
@@ -67,37 +73,43 @@ export function Round(props: RoundProps) {
   const { game } = props;
   const [stage, setStage] = useState<Stage>({ kind: 'tips' });
   const [confirmUndo, setConfirmUndo] = useState(false);
-  const bottomInset = useBottomInsetPadding();
   // O timer continua montado durante a votação, para "Voltar à rodada" não zerar o tempo.
   const tips = stage.kind === 'tips';
+  const openVote = stage.kind === 'vote';
+  const onOpenVoteChange = useLatest(props.onOpenVoteChange);
+  useEffect(() => {
+    if (!openVote) return;
+    const change = onOpenVoteChange.current;
+    change(true);
+    return () => change(false);
+  }, [onOpenVoteChange, openVote]);
   return (
     <>
-      <ScrollView contentContainerStyle={[styles.content, !tips && bottomInset]}>
+      <ScrollView style={!tips && styles.hidden} contentContainerStyle={styles.content}>
         {tips && <RoundHeader game={game} nameOf={props.nameOf} colors={props.colors} />}
         {game.config.timer.enabled && (
-          <View style={!tips && styles.hidden}>
-            <RoundTimer
-              key={game.round}
-              seconds={game.config.timer.seconds}
-              savedLeftMs={savedTimerMs(game)}
-              onSave={props.onSaveTimer}
-              onChange={props.onTimerChange}
-            />
-          </View>
+          <RoundTimer
+            key={game.round}
+            seconds={game.config.timer.seconds}
+            savedLeftMs={savedTimerMs(game)}
+            onSave={props.onSaveTimer}
+            onChange={props.onTimerChange}
+          />
         )}
-        <RoundStage {...props} stage={stage} setStage={setStage} />
+        {tips && props.ownRole && <RoleReview {...props.ownRole} />}
+        {tips && <RoundTips {...props} setStage={setStage} />}
       </ScrollView>
-      {tips && (
-        <GameHeader
-          undo={{
-            label: undoLabel(game),
-            disabled: !canUndo(game),
-            onPress: () => setConfirmUndo(true),
-          }}
-          endLabel="Encerrar partida"
-          onEnd={props.onEndGame}
-        />
-      )}
+      {!tips && <RoundStage {...props} stage={stage} setStage={setStage} />}
+      {/* Na votação e no palpite, a volta é o "Voltar à rodada": o Desfazer fica apagado. */}
+      <GameHeader
+        undo={{
+          label: undoLabel(game),
+          disabled: !tips || !canUndo(game),
+          onPress: () => setConfirmUndo(true),
+        }}
+        endLabel="Encerrar partida"
+        onEnd={props.onEndGame}
+      />
       <UndoDialog
         visible={tips && confirmUndo}
         label={undoLabel(game)}
@@ -132,40 +144,46 @@ function RoundHeader({ game, nameOf, colors }: Pick<RoundProps, 'game' | 'nameOf
   );
 }
 
+/** Votação aberta e "Impostor vai adivinhar", com as ações no rodapé (T4). */
 function RoundStage({
   game,
   nameOf,
   colors,
   onVote,
   onGuess,
-  onEndGame,
-  onStartClosedVote,
-  onUndo,
   stage,
   setStage,
 }: RoundProps & { stage: Stage; setStage: (stage: Stage) => void }) {
   const theme = useTheme();
-  const alive = aliveOf(game);
-  const aliveOptions = alive.map((id) => ({
+  const aliveOptions = aliveOf(game).map((id) => ({
     value: id,
     label: nameOf(id),
     markerColor: colors[id] ?? theme.textSecondary,
   }));
-  const card = (children: ReactNode) => (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>{children}</View>
-  );
   const back = (
     <PrimaryButton
       icon="arrow-left"
       label="Voltar à rodada"
       variant="secondary"
+      size="medium"
       onPress={() => setStage({ kind: 'tips' })}
     />
   );
 
   if (stage.kind === 'vote') {
     return (
-      <>
+      <PhaseLayout
+        footer={
+          <>
+            {back}
+            <PrimaryButton
+              icon={ACTION_ICONS.confirmar}
+              label="Confirmar votação"
+              disabled={stage.choice == null}
+              onPress={() => onVote(stage.choice === NOBODY ? null : stage.choice)}
+            />
+          </>
+        }>
         <ThemedText type="subtitle">Votação</ThemedText>
         <ThemedText themeColor="textSecondary">
           O grupo vota em voz alta. Marque quem a maioria escolheu.
@@ -177,20 +195,31 @@ function RoundStage({
           accessibilityLabel="Quem foi eliminado"
           wrap
         />
-        <PrimaryButton
-          icon={ACTION_ICONS.confirmar}
-          label="Confirmar votação"
-          disabled={stage.choice == null}
-          onPress={() => onVote(stage.choice === NOBODY ? null : stage.choice)}
-        />
-        {back}
-      </>
+      </PhaseLayout>
     );
   }
 
   if (stage.kind === 'pickGuesser') {
     return (
-      <>
+      <PhaseLayout
+        footer={
+          <>
+            {back}
+            <PrimaryButton
+              icon="eye-outline"
+              label="Conferir"
+              disabled={stage.choice == null}
+              onPress={() => {
+                if (stage.choice == null) return;
+                setStage(
+                  isImpostor(game, stage.choice)
+                    ? { kind: 'askGuess', playerId: stage.choice }
+                    : { kind: 'notImpostor', playerId: stage.choice },
+                );
+              }}
+            />
+          </>
+        }>
         <ThemedText type="subtitle">Impostor vai adivinhar</ThemedText>
         <ThemedText themeColor="textSecondary">
           Quem se revelou como impostor? O app confere antes do palpite.
@@ -202,34 +231,19 @@ function RoundStage({
           accessibilityLabel="Quem vai adivinhar"
           wrap
         />
-        <PrimaryButton
-          icon="eye-outline"
-          label="Conferir"
-          disabled={stage.choice == null}
-          onPress={() => {
-            if (stage.choice == null) return;
-            setStage(
-              isImpostor(game, stage.choice)
-                ? { kind: 'askGuess', playerId: stage.choice }
-                : { kind: 'notImpostor', playerId: stage.choice },
-            );
-          }}
-        />
-        {back}
-      </>
+      </PhaseLayout>
     );
   }
 
   if (stage.kind === 'notImpostor') {
     return (
-      <>
+      <PhaseLayout footer={back}>
         <ThemedText type="subtitle">
           <InlinePlayerName name={nameOf(stage.playerId)} color={colors[stage.playerId]} /> não é
           impostor
         </ThemedText>
         <ThemedText themeColor="textSecondary">Nada muda. A rodada continua.</ThemedText>
-        {back}
-      </>
+      </PhaseLayout>
     );
   }
 
@@ -246,6 +260,18 @@ function RoundStage({
     );
   }
 
+  return null;
+}
+
+/** Corpo da rodada de dicas, abaixo do timer. */
+function RoundTips({
+  game,
+  nameOf,
+  colors,
+  setStage,
+}: RoundProps & { setStage: (stage: Stage) => void }) {
+  const theme = useTheme();
+  const alive = aliveOf(game);
   return (
     <>
       <PossibleWords list={game.wordList} />
@@ -257,13 +283,12 @@ function RoundStage({
           onPress={() => setStage({ kind: 'pickGuesser', choice: null })}
         />
       )}
-      {hasManyRounds(game.config.length) &&
-        card(
-          <>
-            <ThemedText type="smallBold">No jogo ({alive.length})</ThemedText>
-            <PlayerChips names={alive.map(nameOf)} colors={alive.map((id) => colors[id])} />
-          </>,
-        )}
+      {hasManyRounds(game.config.length) && (
+        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <ThemedText type="smallBold">No jogo ({alive.length})</ThemedText>
+          <PlayerChips names={alive.map(nameOf)} colors={alive.map((id) => colors[id])} />
+        </View>
+      )}
     </>
   );
 }

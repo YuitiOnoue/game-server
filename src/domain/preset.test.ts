@@ -6,6 +6,9 @@ import {
   IMPOSTOR,
   FODINHA,
   QUEM_SOU_EU,
+  STOP,
+  FORBIDDEN_WORD,
+  SECRET_ROLES,
   FODINHA_PRESET_QR_PREFIX,
   DEFAULT_FODINHA_PRESET,
   decodePresetShare,
@@ -22,6 +25,9 @@ import {
   type PresetConfig,
 } from './preset';
 import { DEFAULT_WEIGHTS, gameKey } from './ranking';
+
+/** Jogos prontos que estes testes não olham. */
+const OTHERS = [STOP, FORBIDDEN_WORD, SECRET_ROLES] as const;
 
 describe('presets (RF-10)', () => {
   const existing = [
@@ -213,8 +219,9 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
   ] as const)('Impostor %s e Local secreto %s', (impostor, local, expected) => {
     const place = { ...EXAMPLE_PRESETS[4], id: 42, hidden: !local };
     const options = gameOptions(
+      'offline',
       [place],
-      new Set([FODINHA, QUEM_SOU_EU, ...(impostor ? [] : ([IMPOSTOR] as const))]),
+      new Set([FODINHA, QUEM_SOU_EU, ...OTHERS, ...(impostor ? [] : ([IMPOSTOR] as const))]),
       4,
       false,
     );
@@ -228,7 +235,13 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
       config: { ...DEFAULT_PRESET_CONFIG, fodinha: DEFAULT_FODINHA_PRESET },
     };
     const list = (players: number, active = false) =>
-      gameOptions([preset], new Set([IMPOSTOR, QUEM_SOU_EU]), players, active);
+      gameOptions(
+        'offline',
+        [preset],
+        new Set([IMPOSTOR, QUEM_SOU_EU, ...OTHERS]),
+        players,
+        active,
+      );
     const free = { value: CUSTOM, label: 'Partida livre' };
     const disabledReason = 'Precisa de 2 jogadores. Falta 1.';
     expect(list(1)).toEqual([
@@ -246,7 +259,7 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
   it('habilita cada jogo a partir do mínimo dele, se não estiver oculto (QSE-01.1, RF-10.13)', () => {
     const local = { ...EXAMPLE_PRESETS[4], id: 42, hidden: false };
     const enabled = (players: number, hidden: (typeof FODINHA | typeof QUEM_SOU_EU)[] = []) =>
-      gameOptions([local], new Set(hidden), players, false)
+      gameOptions('offline', [local], new Set([...hidden, ...OTHERS]), players, false)
         .filter((o) => !o.disabledReason)
         .map((o) => o.label);
     expect(enabled(1)).toEqual(['Partida livre']);
@@ -255,6 +268,63 @@ describe('jogos disponíveis em Nova partida (RF-10.8)', () => {
     expect(enabled(3)).toEqual(['Partida livre', 'Impostor', 'Fodinha', 'Quem sou eu?']);
     expect(enabled(4)).toContain('Local secreto');
     expect(presetLabel('quem sou eu?')).toBe('quem sou eu? (preset)');
+    expect(presetLabel('Mímica')).toBe('Mímica');
+  });
+});
+describe('Partida offline e online (RF-10.14)', () => {
+  const presets = EXAMPLE_PRESETS.map((p, i) => ({ ...p, id: i + 1, hidden: false }));
+  const labels = (mode: 'offline' | 'online', players = 4, hidden: (typeof IMPOSTOR)[] = []) =>
+    gameOptions(mode, presets, new Set(hidden), players, false).map((o) => o.label);
+
+  it('põe cada jogo no modo em que ele existe', () => {
+    expect(labels('offline')).toEqual([
+      'Partida livre',
+      ...EXAMPLE_PRESETS.map((p) => p.name),
+      'Impostor',
+      'Fodinha',
+      'Quem sou eu?',
+      'Stop',
+      'Palavra proibida',
+      'Funções secretas',
+    ]);
+    expect(labels('online')).toEqual([
+      'Local secreto',
+      'Impostor',
+      'Quem sou eu?',
+      'Stop',
+      'Palavra proibida',
+      'Funções secretas',
+      'Adivinhe a frase',
+      'Meu top 5',
+      'Mímica',
+    ]);
+  });
+  it('marca na offline os jogos que também estão na online', () => {
+    const online = labels('online');
+    const offline = gameOptions('offline', presets, new Set(), 4, false);
+    const marked = offline.filter((o) => o.online).map((o) => o.label);
+    // Na offline, "Mímica" é o preset de placar; o jogo só existe na online (MIM-01.1).
+    expect(marked).toEqual(
+      offline.map((o) => o.label).filter((l) => online.includes(l) && l !== 'Mímica'),
+    );
+    expect(marked).toEqual(expect.arrayContaining(['Local secreto', 'Impostor']));
+    expect(gameOptions('online', presets, new Set(), 4, false).some((o) => o.online)).toBe(false);
+  });
+  it('vale a escolha de Presets nos dois modos', () => {
+    expect(labels('offline', 4, [IMPOSTOR])).not.toContain('Impostor');
+    expect(labels('online', 4, [IMPOSTOR])).not.toContain('Impostor');
+  });
+  it('a Palavra proibida pede 3 na online, por causa do "Sem times", e 4 na offline (PRO-07.1)', () => {
+    const reason = (mode: 'offline' | 'online', players: number) =>
+      gameOptions(mode, [], new Set(), players, false).find((o) => o.value === FORBIDDEN_WORD)
+        ?.disabledReason;
+    expect(reason('online', 2)).toBe('Precisa de 3 jogadores. Falta 1.');
+    expect(reason('online', 3)).toBeUndefined();
+    expect(reason('offline', 3)).toBe('Precisa de 4 jogadores. Falta 1.');
+  });
+  it('com um jogador só, não há jogo online para começar (RF-10.13)', () => {
+    const options = gameOptions('online', presets, new Set(), 1, false);
+    expect(options.every((o) => o.disabledReason)).toBe(true);
   });
 });
 describe('preset da Fodinha (RF-10.12)', () => {

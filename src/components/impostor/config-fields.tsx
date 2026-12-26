@@ -52,7 +52,7 @@ type Props = {
 };
 
 /**
- * Campos da configuração do Impostor (IMP-01), usados na Nova partida (IMP-01.8) e no
+ * Campos da configuração do Impostor (IMP-01), usados na Partida offline ou online (IMP-01.8) e no
  * editor de presets do Impostor (RF-10.9).
  */
 export function ImpostorConfigFields({
@@ -138,8 +138,8 @@ export function ImpostorConfigFields({
               </ThemedText>
               {categories.length === 0 ? (
                 <ThemedText themeColor="danger">
-                  O dicionário não tem palavras{requireHint ? ' com dica' : ''}. Adicione na tela
-                  inicial, em Dicionário.
+                  O dicionário não tem palavras{requireHint ? ' com dica' : ''}. Adicione em
+                  Dicionário, no fim da aba Ferramentas.
                 </ThemedText>
               ) : (
                 <>

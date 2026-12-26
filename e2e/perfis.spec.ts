@@ -1,7 +1,14 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, leaveSession, openHome, openMenuTab, visibleText } from './helpers';
+import {
+  OFFLINE,
+  createSession,
+  leaveSession,
+  openHome,
+  openMenuTab,
+  visibleText,
+} from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -88,7 +95,7 @@ test.describe('Perfis de jogador (RF-18)', () => {
     page,
   }) => {
     const winWith = async (name: string) => {
-      await button(page, 'Nova partida').click();
+      await button(page, OFFLINE).click();
       await button(page, 'Começar partida').click();
       await page.getByLabel(`Dar 1 ponto a ${name}`).click();
       await button(page, 'Encerrar partida').click();

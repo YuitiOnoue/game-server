@@ -1,7 +1,6 @@
 import { useCallback, useEffect } from 'react';
 
-import { activeMatchesQuery } from '@/db/matches-repository';
-import { applyTop5Action, expireTop5Turn } from '@/db/meu-top-5-repository';
+import { activeTop5, applyTop5Action, expireTop5Turn } from '@/db/meu-top-5-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
@@ -43,7 +42,8 @@ export function useTop5PersonOf(
 /** TOP-03.4: revela a ordem quando o tempo da vez acaba. */
 export function useTop5Expiry(db: AppDatabase, matchId: number, state: MatchState | undefined) {
   const game = state?.status === 'playing' ? state.top5 : undefined;
-  const endsAt = game?.phase.kind === 'guessing' ? game.phase.endsAt : null;
+  // Sem a ordem de quem tem a vez, o fim do tempo não revela nada: espera-se por ela.
+  const endsAt = game?.phase.kind === 'guessing' && game.phase.ranking ? game.phase.endsAt : null;
   const turn = game?.turn ?? 0;
   const sala = useSalaHost();
   // Sem conexão, os palpites não têm como chegar: a contagem recomeça quando ela volta.
@@ -69,14 +69,7 @@ export function useTop5Expiry(db: AppDatabase, matchId: number, state: MatchStat
 export function useTop5Online(db: AppDatabase) {
   const sala = useSalaHost();
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : NO_SESSION;
-  const active = useDbQuery(
-    () =>
-      activeMatchesQuery(db, sessionId)
-        .all()
-        .find((row) => row.state.top5) ?? null,
-    [matches],
-    sessionId,
-  );
+  const active = useDbQuery(() => activeTop5(db, sessionId) ?? null, [matches], sessionId);
   const personOf = useTop5PersonOf(db, sessionId, active?.state);
   useTop5Expiry(db, active?.id ?? 0, active?.state);
 

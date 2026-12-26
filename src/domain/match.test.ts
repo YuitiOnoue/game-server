@@ -10,6 +10,8 @@ import {
   pendingVictory,
   rememberDepartedName,
   removePlayerFromMatch,
+  resultText,
+  returnPlayerToMatch,
   updateMatchSettings,
   type MatchAction,
   type MatchConfig,
@@ -196,6 +198,33 @@ describe('entrada e saída no meio (RF-01.7)', () => {
     s = addPlayerToMatch(s, 4, { points: 1 });
     expect(totals(s.score)['p:4']).toBe(1);
     expect(s.turns.order).toContain(4);
+  });
+
+  it('quem volta recupera a linha e os pontos, e joga no fim da volta', () => {
+    const before = run(start(), { type: 'addPoints', key: 'p:2', delta: 2 });
+    const back = returnPlayerToMatch(removePlayerFromMatch(before, 2, 'Bruno'), 2);
+    expect(back.score.competitors).toEqual(before.score.competitors);
+    expect(back.score.frozen).toEqual([]);
+    expect(totals(back.score)['p:2']).toBe(2);
+    expect(matchTurn(back).player).toBe(1);
+    expect(back.turns.order).toHaveLength(3);
+    expect(back.turns.order).toContain(2);
+    expect(back.undo).toBeNull();
+  });
+
+  it('quem já estava eliminado volta só ao placar', () => {
+    const rules = { reverse: false, skip: false, eliminate: true };
+    const out = run(start({ rules }), { type: 'eliminate', seat: 2 });
+    const back = returnPlayerToMatch(removePlayerFromMatch(out, 2, 'Bruno'), 2);
+    expect(back.score.frozen).toEqual([]);
+    expect(back.turns.order).not.toContain(2);
+  });
+
+  it('por time, volta para o time de antes, mesmo que outro seja menor', () => {
+    const s = start({ turnUnit: 'teamRotation' }, [[1, 2, 4], [3]]);
+    const back = returnPlayerToMatch(removePlayerFromMatch(s, 2, 'Bruno'), 2);
+    expect(back.turns.members).toEqual([[1, 4, 2], [3]]);
+    expect(back.teams).toEqual(s.teams);
   });
 
   it('o estado é serializável em JSON', () => {
@@ -412,5 +441,13 @@ describe('ajustes ao fechar rodada (RF-05.13)', () => {
     const undone = run(after, { type: 'undo' });
     expect(undone.score).toEqual(before.score);
     expect(undone.turns).toEqual(before.turns);
+  });
+});
+
+describe('resultText', () => {
+  it('diz quem venceu, o empate ou que não houve vencedor (RF-05.9)', () => {
+    expect(resultText(['Ana'], false)).toBe('Ana venceu!');
+    expect(resultText(['Ana', 'Bruno'], true)).toBe('Empate: Ana e Bruno');
+    expect(resultText([], false)).toBe('Sem vencedor');
   });
 });

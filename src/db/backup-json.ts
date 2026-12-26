@@ -1,9 +1,10 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
-import { STOP_MARKS, STOP_ROUND_OPTIONS } from '../domain/stop';
+import { STOP_MARKS } from '../domain/stop';
+import { isTimerSeconds } from '../domain/timer';
 import { groupWordsPerPlayer } from '../domain/group-words';
-import { canOfferQse, QSE_TURN_OPTIONS } from '../domain/quem-sou-eu';
+import { canOfferQse, isQseTurnSeconds } from '../domain/quem-sou-eu';
 import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibida';
-import { isTop5Order, TOP5_BONUSES, TOP5_SECONDS_OPTIONS } from '../domain/meu-top-5';
+import { isTop5Order, isTop5Seconds, TOP5_BONUSES, TOP5_RECIPIENTS } from '../domain/meu-top-5';
 import { ORDER_VIEWS } from '../domain/turns';
 
 type Check = (value: unknown) => boolean;
@@ -67,9 +68,10 @@ const winEnd: Check = (value) => {
 const stopGame = shape({
   config: shape({
     categories: strings,
-    seconds: oneOf(...STOP_ROUND_OPTIONS),
-    rounds: int,
+    seconds: nullable(isTimerSeconds),
+    rounds: nullable(int),
     hardLetters: bool,
+    sound: optional(bool),
   }),
   used: strings,
   round: nullable(
@@ -79,8 +81,13 @@ const stopGame = shape({
       leftMs: nullable(num),
       category: int,
       marks: array(record(oneOf(...STOP_MARKS))),
+      answers: optional(record(strings)),
+      pending: optional(array(int)),
+      stoppedBy: optional(nullable(int)),
+      endsAt: optional(nullable(num)),
     }),
   ),
+  oneDevice: optional(bool),
 });
 
 const top5Order: Check = (value) => Array.isArray(value) && isTop5Order(value);
@@ -108,9 +115,11 @@ const top5Phase: Check = (value) => {
 const top5Game = shape({
   config: shape({
     theme: str,
-    seconds: oneOf(...TOP5_SECONDS_OPTIONS),
+    seconds: isTop5Seconds,
     bonus: oneOf(...TOP5_BONUSES),
+    recipient: optional(oneOf(...TOP5_RECIPIENTS)),
   }),
+  circle: optional(ints),
   deals: array(shape({ playerId: int, authorId: int, items: strings })),
   turn: int,
   phase: top5Phase,
@@ -132,6 +141,7 @@ const rolesState: Check = (value) =>
         (ids as number[]).length === (value as Row).seen,
     ),
     deal: optional(int),
+    oneDevice: optional(bool),
     revealed: bool,
   })(value);
 
@@ -159,17 +169,34 @@ const forbiddenGame = shape({
     category: nullable(str),
     turnSeconds: oneOf(...FORBIDDEN_TURN_OPTIONS),
     rounds: int,
-    penalty: bool,
+    // `true` e `false` vêm de partidas anteriores à escolha dos pontos (PRO-01.4).
+    penalty: (value) => int(value) || bool(value),
+    solo: optional(bool),
+    hideFromOthers: optional(bool),
+    alert: optional(alert),
+    mime: optional(shape({ oneWord: bool, target: nullable(int) })),
   }),
   turn: nullable(
     shape({
       word: shape({ text: str, forbidden: strings }),
-      results: array(shape({ text: str, outcome: oneOf(...WORD_OUTCOMES) })),
+      results: array(shape({ text: str, outcome: oneOf(...WORD_OUTCOMES), by: optional(int) })),
       leftMs: num,
       over: bool,
+      endedByHit: optional(bool),
     }),
   ),
-  bank: optional(array(shape({ text: str, forbidden: strings, team: int, used: bool }))),
+  bank: optional(
+    array(
+      shape({
+        text: str,
+        forbidden: strings,
+        team: optional(int),
+        author: optional(int),
+        used: bool,
+      }),
+    ),
+  ),
+  oneDevice: optional(bool),
 });
 
 const matchCore = shape({
@@ -233,6 +260,7 @@ const impostorConfig = shape({
   timer: shape({ enabled: bool, seconds: int }),
   points: shape({ innocents: num, impostors: num }),
   wordList: optional(bool),
+  oneDevice: optional(bool),
 });
 
 const impostorState: Check = (value) =>
@@ -282,12 +310,13 @@ const fodinhaState = shape({
 const qseShape = shape({
   players: array(shape({ id: int, name: str })),
   source: oneOf('dicionario', 'jogadores'),
-  turnSeconds: oneOf(...QSE_TURN_OPTIONS),
+  turnSeconds: isQseTurnSeconds,
   phase: oneOf('escrever', 'distribuir', 'jogo', 'fim'),
   characters: record(str),
   guessed: ints,
   moves: int,
   finish: optional(oneOf('ultimo', 'podio')),
+  oneDevice: optional(bool),
   round: optional(int),
   times: optional(record(num)),
   guessedRounds: optional(record(int)),
@@ -380,6 +409,7 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
       shape({ label: str, values: strings, summable: bool, playerIds: optional(ints) }),
     ),
   },
+  sessions: { freeMatch: shape({ match: matchConfig, order }) },
   presets: {
     config: presetConfig,
   },
@@ -445,6 +475,9 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
     ),
   },
   qse_games: { state: qseState, previous: qseState },
+  qse_results: {
+    placement: array(shape({ playerId: int, name: str, character: str, position: nullable(int) })),
+  },
   phrase_games: {
     state: shape({
       players: phrasePlayers,

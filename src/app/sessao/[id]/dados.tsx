@@ -33,8 +33,11 @@ import {
   type DiceSelection,
   type DieType,
 } from '@/domain/dice';
+import { SalaAviso } from '@/components/online/sala-aviso';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerColors } from '@/hooks/use-player-colors';
+import { telaEscolhaDados } from '@/domain/online/ferramentas';
+import { useFerramentaOnline, useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { useSessionDice } from '@/hooks/use-session-dice';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -124,11 +127,17 @@ export default function DiceScreen() {
   const setCount = (key: string, value: number) =>
     changeSelection(sanitizeSelection({ ...selection, [key]: value }, dice));
 
+  // RF-06.15: os convidados veem os dados escolhidos e, no resultado, podem rolar também.
+  const { sala, jogadores } = useSalaFerramenta(sessionId);
+  const online = sala !== null && !sala.ocupada;
+  const chosen = describeSelection(selection, dice);
+  useFerramentaOnline(sessionId, sala, jogadores, () => telaEscolhaDados(chosen));
+
   const play = () => {
     const rollId = saveRoll(db, sessionId, rollDice(selection, dice));
     router.push({
       pathname: '/sessao/[id]/jogada',
-      params: { ...params, rollId },
+      params: { ...params, rollId, ...(online && { quem: String(sala.hostId) }) },
     });
   };
 
@@ -152,6 +161,7 @@ export default function DiceScreen() {
         }}
       />
       <ScrollView contentContainerStyle={styles.content}>
+        <SalaAviso sala={sala} />
         {dice.map((die) => {
           const isCustom = die.key.startsWith('custom:');
           return (
@@ -224,7 +234,7 @@ export default function DiceScreen() {
       <ScreenFooter>
         <View style={styles.summaryRow}>
           <ThemedText themeColor="textSecondary" style={styles.summary} numberOfLines={2}>
-            {count === 0 ? 'Escolha os dados com + e −.' : describeSelection(selection, dice)}
+            {count === 0 ? 'Escolha os dados com + e −.' : chosen}
           </ThemedText>
           {count > 0 && (
             <PrimaryButton
@@ -236,6 +246,16 @@ export default function DiceScreen() {
             />
           )}
         </View>
+        {online && sala.conectados.length > 0 && (
+          <PrimaryButton
+            label="Cada um rola o seu"
+            icon={ACTION_ICONS.salaOnline}
+            variant="secondary"
+            size="medium"
+            disabled={count === 0}
+            onPress={() => router.push({ pathname: '/sessao/[id]/jogada', params })}
+          />
+        )}
         <PrimaryButton label="Jogar" icon="dice-multiple" disabled={count === 0} onPress={play} />
       </ScreenFooter>
     </ThemedView>

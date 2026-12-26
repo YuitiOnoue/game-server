@@ -71,6 +71,50 @@ describe('jogada guardada no convidado (RF-14.9)', () => {
     expect(continuaSemHost(tela(true))).toBe(true);
   });
 
+  it('Quem sou eu?: o "Passar a vez" vale só para a vez que a pessoa via (QSE-07.11)', () => {
+    const tela = (jogada?: number) =>
+      ler({
+        tela: 'quem-sou-eu',
+        nome: 'Bia',
+        fase: {
+          tipo: 'jogo',
+          vez: { id: 2, name: 'Bia' },
+          minhaVez: true,
+          naRoda: [],
+          acertaram: [],
+          jogada,
+        },
+      });
+    expect(momentoDaTela(tela(3))).toBe('quem-sou-eu:vez:3');
+    expect(momentoDaTela(tela())).toBeNull();
+    const jogada = { momento: 'quem-sou-eu:vez:3', dados: {}, em: 0 };
+    expect(aoReceberTela(jogada, tela(3))).toBe('reenviar');
+    expect(aoReceberTela(jogada, tela(6))).toBe('largar');
+  });
+
+  it('Stop: guarda o "Stop!" e as respostas finais da rodada (STP-05)', () => {
+    const tela = (fase: Record<string, unknown>) =>
+      ler({
+        tela: 'stop',
+        nome: 'Bia',
+        momento: '7:2:A',
+        rodada: 2,
+        rodadas: null,
+        letra: 'A',
+        categorias: ['Nome'],
+        placar: [],
+        fase,
+      });
+    const escrever = tela({ tipo: 'escrever', restanteMs: null, respostas: [''] });
+    expect(momentoDaTela(escrever)).toBe('stop:7:2:A:escrever');
+    expect(momentoDaTela(tela({ tipo: 'entregar', respostas: ['Ana'] }))).toBe(
+      'stop:7:2:A:entregar',
+    );
+    const esperar = tela({ tipo: 'esperar', pergunta: true });
+    expect(momentoDaTela(esperar)).toBeNull();
+    expect(continuaSemHost(esperar)).toBe(true);
+  });
+
   it('reenvia na mesma decisão, larga quando o jogo segue e mantém na espera', () => {
     const jogada = { momento: 'meu-top-5:4:1:guess', dados: {}, em: 0 };
     expect(aoReceberTela(jogada, top5(1, palpite))).toBe('reenviar');

@@ -26,6 +26,9 @@ import {
   type RespostaHost,
   type TelaConvidado,
 } from '@/domain/online/lobby';
+import type { GuidedGame } from '@/domain/game-guides';
+import type { Andamento } from '@/domain/online/espera';
+import { cabeNaSala, telaTimes, type TelaTimes } from '@/domain/online/ferramentas';
 import { comCores, ehTelaImpostor } from '@/domain/online/impostor';
 import { dividir } from '@/domain/online/passar-host';
 import {
@@ -49,8 +52,11 @@ import { SalaTimers } from './sala-timers';
 export type JogoOnline = {
   telaDe: (jogador: number) => TelaConvidado | null;
   aoReceber?: (jogador: number, dados: unknown) => void;
-  /** Projeções públicas aparecem depois das ações, com a partida aberta antes do placar acumulado. */
-  leitura?: 'partida' | 'placar';
+  /**
+   * Projeções públicas aparecem depois das ações: a ferramenta aberta no host (que pode estar por
+   * cima da partida), a partida, a vez de Palavras (RF-08.12) e o placar acumulado.
+   */
+  leitura?: 'ferramenta' | 'partida' | 'vez' | 'placar';
   /** Cede o aparelho a outro jogo e volta depois dele (RF-07.8). */
   cede?: boolean;
   /** Jogos que ocupam o aparelho a partida toda têm precedência sobre avisos de outros jogos. */
@@ -85,6 +91,10 @@ export type EstadoSalaHost =
       passagem?: Passagem;
       avisoPassagem?: AvisoPassagem;
     };
+
+/** Nomes novos que os convidados podem criar, por aparelho e na sala toda (RF-14.13). */
+const MAX_NOMES_APARELHO = 5;
+const MAX_NOMES_SALA = 50;
 
 /** Tempo para o novo host gravar a sessão e assumir a sala (RF-14.15). */
 const MS_ASSUMIR = 45_000;
@@ -160,10 +170,18 @@ export class SalaHost {
   private prazoPassagem: ReturnType<typeof setTimeout> | null = null;
   private db: AppDatabase | null = null;
   private jogadores: JogadorLobby[] = [];
+  /** Quantos nomes cada aparelho já criou nesta sala. */
+  private nomesCriados = new Map<string, number>();
   private readonly timers = new SalaTimers();
   private pararDeOuvirVolta: (() => void) | null = null;
   /** Jogos ligados à sala, por tela que os ligou (ex.: 'partida', 'palavras'). */
   private jogos = new Map<string, JogoOnline>();
+  /** Jogo em andamento para quem espera (RF-14.14). */
+  private andamentoDe: ((jogador: number) => Andamento | null) | null = null;
+  /** Jogo escolhido na Partida online, ainda sem começar (RF-14.17). */
+  private escolhido: GuidedGame | null = null;
+  /** Times do último sorteio da sessão (RF-02.11). */
+  private sorteio: TelaTimes['times'] | null = null;
 
   subscribe = (ouvinte: () => void) => {
     this.ouvintes.add(ouvinte);
@@ -235,6 +253,7 @@ export class SalaHost {
   ) {
     this.db = db;
     this.jogadores = jogadores;
+    this.nomesCriados.clear();
     this.timers.reiniciar();
     this.definir({ fase: 'aberta', sessionId, hostId, codigo, conexao: 'conectando', lobby });
     this.guardar();
@@ -284,6 +303,8 @@ export class SalaHost {
     if (this.prazoPassagem) clearTimeout(this.prazoPassagem);
     this.prazoPassagem = null;
     if (this.estado.fase !== 'aberta') return;
+    // Quem aceitou e falhou não pode assumir a sala depois.
+    if (this.estado.passagem?.fase === 'enviando') this.mandar({ t: 'cancelar-convite' });
     this.definir({ ...this.estado, passagem: undefined, avisoPassagem: aviso });
     this.mandarTelas(this.estado.lobby);
   }
@@ -294,31 +315,40 @@ export class SalaHost {
     else if (resposta === 'falhou') {
       this.passado = null;
       this.cancelarPassagem('falhou');
-    } else if (this.estado.passagem.fase === 'convite') this.enviarSessao(aparelho);
+    } else if (this.estado.passagem.fase === 'convite') this.pedirChaveProvisoria();
+  }
+
+  /** O novo host assume com uma chave provisória: a deste aparelho nunca sai daqui. */
+  private pedirChaveProvisoria(): void {
+    if (this.estado.fase !== 'aberta' || !this.estado.passagem || !this.db) return;
+    if (hasRunningGame(this.db, this.estado.sessionId)) return this.cancelarPassagem('partida');
+    this.definir({ ...this.estado, passagem: { ...this.estado.passagem, fase: 'enviando' } });
+    this.prazoPassagem = setTimeout(() => this.cancelarPassagem('falhou'), MS_ASSUMIR);
+    this.mandar({ t: 'convite-host' });
   }
 
   /**
-   * Manda a sessão e a chave da sala. Este aparelho continua sendo o host até o outro assumir:
-   * se algo falhar no caminho, a sala e a sessão seguem aqui.
+   * Manda a sessão e a chave provisória da sala. Este aparelho continua sendo o host até o outro
+   * assumir: se algo falhar no caminho, a sala e a sessão seguem aqui.
    */
-  private enviarSessao(aparelho: string): void {
-    if (this.estado.fase !== 'aberta' || !this.estado.passagem || !this.db) return;
+  private enviarSessao(chave: string): void {
+    if (this.estado.fase !== 'aberta' || !this.db) return;
     const { sessionId, codigo, hostId, lobby, passagem } = this.estado;
+    if (passagem?.fase !== 'enviando') return;
+    const { aparelho } = passagem;
     if (hasRunningGame(this.db, sessionId)) return this.cancelarPassagem('partida');
     const ligacoes = { ...lobby.ligacoes };
     delete ligacoes[aparelho];
     let partes: ReturnType<typeof dividir>;
     try {
       const sessao = exportSession(this.db, sessionId);
-      partes = dividir({ chave: this.chave, hostId: passagem.jogador, ligacoes, sessao });
+      partes = dividir({ chave, hostId: passagem.jogador, ligacoes, sessao });
     } catch {
       return this.cancelarPassagem('falhou');
     }
     if (!partes) return this.cancelarPassagem('grande');
     const nomeDe = (id: number) => this.jogadores.find((j) => j.id === id)?.name ?? '';
     this.passado = { codigo, novoHost: nomeDe(passagem.jogador), nome: nomeDe(hostId) };
-    this.definir({ ...this.estado, passagem: { ...passagem, fase: 'enviando' } });
-    this.prazoPassagem = setTimeout(() => this.cancelarPassagem('falhou'), MS_ASSUMIR);
     for (const parteSessao of partes) this.mandar({ t: 'para', aparelho, dados: { parteSessao } });
   }
 
@@ -374,6 +404,29 @@ export class SalaHost {
     if (!jogo && !this.jogos.has(chave)) return;
     if (jogo) this.jogos.set(chave, jogo);
     else this.jogos.delete(chave);
+    this.mandarTelas(this.estado.lobby);
+  }
+
+  /** RF-14.14: o que quem está na espera lê. Chamado a cada mudança das partidas da sessão. */
+  definirAndamento(sessionId: number, andamentoDe: (jogador: number) => Andamento | null): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    this.andamentoDe = andamentoDe;
+    this.mandarTelas(this.estado.lobby);
+  }
+
+  /** RF-14.17: mostra a quem espera o jogo escolhido na Partida online. `null` volta à espera comum. */
+  definirEscolhido(sessionId: number, jogo: GuidedGame | null): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    if (jogo === this.escolhido) return;
+    this.escolhido = jogo;
+    this.mandarTelas(this.estado.lobby);
+  }
+
+  /** RF-02.11: times do último sorteio, para quem espera. `null` sem sorteio. */
+  definirSorteio(sessionId: number, times: TelaTimes['times'] | null): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    if (times === this.sorteio) return;
+    this.sorteio = times;
     this.mandarTelas(this.estado.lobby);
   }
 
@@ -484,6 +537,8 @@ export class SalaHost {
         }
         this.mudarLobby(saiu(lobby, mensagem.aparelho));
         return;
+      case 'convite-host':
+        return this.enviarSessao(mensagem.chave);
       case 'eco':
         this.entregar(this.estado.hostId, mensagem.dados);
         return;
@@ -511,6 +566,7 @@ export class SalaHost {
           if (!this.db) return;
           let novo: JogadorLobby;
           try {
+            this.conferirNomesCriados(aparelho);
             novo = addOnlineGuest(this.db, this.estado.sessionId, acao.nome);
           } catch (e) {
             this.mandar({
@@ -520,6 +576,7 @@ export class SalaHost {
             });
             return;
           }
+          this.nomesCriados.set(aparelho, (this.nomesCriados.get(aparelho) ?? 0) + 1);
           this.jogadores = [...this.jogadores, novo];
           this.mudarLobby(vincular(lobby, aparelho, novo.id, this.convidados()));
           return;
@@ -531,6 +588,17 @@ export class SalaHost {
         return;
       }
     }
+  }
+
+  /** RF-14.13: um aparelho em laço não enche a sessão de jogadores. */
+  private conferirNomesCriados(aparelho: string): void {
+    const daSala = [...this.nomesCriados.values()].reduce((soma, n) => soma + n, 0);
+    if ((this.nomesCriados.get(aparelho) ?? 0) < MAX_NOMES_APARELHO && daSala < MAX_NOMES_SALA) {
+      return;
+    }
+    throw new PlayerValidationError(
+      'Muitos nomes novos nesta sala. Escolha um da lista ou peça ao host para cadastrar.',
+    );
   }
 
   /**
@@ -588,7 +656,7 @@ export class SalaHost {
     }
   }
 
-  /** O que o aparelho mostra agora, com as cores dos jogadores. */
+  /** O que o aparelho mostra agora, com as cores dos jogadores e o dono do aparelho (RF-14.14). */
   private telaDe(lobby: Lobby, aparelho: string): TelaConvidado {
     const jogador = lobby.ligacoes[aparelho];
     const tela =
@@ -596,9 +664,27 @@ export class SalaHost {
       (jogador !== undefined && this.telaDoJogo(jogador)) ||
       telaDoLobby(lobby, aparelho, this.convidados());
     const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
-    const pintada = ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela;
-    if (!('nome' in pintada)) return pintada;
-    return { ...pintada, cor: corDoJogador(jogador) } as TelaConvidado;
+    const pintada = this.comAndamento(
+      ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela,
+      jogador,
+    );
+    const dono = this.jogadores.find((j) => j.id === jogador);
+    if (!dono) return pintada;
+    return { nome: dono.name, ...pintada, cor: dono.cor } as TelaConvidado;
+  }
+
+  private comAndamento(tela: TelaConvidado, jogador: number | undefined): TelaConvidado {
+    if (tela.tela !== 'espera' && tela.tela !== 'impostor-placar') return tela;
+    const andamento = jogador === undefined ? null : this.andamentoDe?.(jogador);
+    // Uma partida em andamento vale mais que a escolha da próxima.
+    if (andamento) return { ...tela, andamento };
+    const espera = this.escolhido ? { ...tela, jogo: this.escolhido } : tela;
+    if (jogador === undefined || !this.sorteio) return espera;
+    const comSorteio = {
+      ...espera,
+      sorteio: telaTimes(this.sorteio, null, jogador, this.jogadores),
+    };
+    return cabeNaSala(comSorteio) ? comSorteio : espera;
   }
 
   private telaPassarHost(aparelho: string): TelaConvidado | null {
@@ -611,18 +697,23 @@ export class SalaHost {
   private telaDoJogo(jogador: number): TelaConvidado | null {
     let primeiraTela: TelaConvidado | null = null;
     let cedida: TelaConvidado | null = null;
+    let ferramenta: TelaConvidado | null = null;
     let partida: TelaConvidado | null = null;
+    let vez: TelaConvidado | null = null;
     let placar: TelaConvidado | null = null;
     for (const jogo of this.jogos.values()) {
       const tela = jogo.telaDe(jogador);
       if (!tela) continue;
       if (jogo.prioritario) return tela;
-      if (jogo.leitura === 'partida') partida ??= tela;
+      // A última que abriu é a que está na frente no host.
+      if (jogo.leitura === 'ferramenta') ferramenta = tela;
+      else if (jogo.leitura === 'partida') partida ??= tela;
+      else if (jogo.leitura === 'vez') vez ??= tela;
       else if (jogo.leitura === 'placar') placar ??= tela;
       else if (jogo.cede) cedida ??= tela;
       else primeiraTela ??= tela;
     }
-    return primeiraTela ?? cedida ?? partida ?? placar;
+    return primeiraTela ?? cedida ?? ferramenta ?? partida ?? vez ?? placar;
   }
 
   private mandar(mensagem: MensagemParaSala): void {
@@ -646,6 +737,9 @@ export class SalaHost {
     if (this.prazoPassagem) clearTimeout(this.prazoPassagem);
     this.prazoPassagem = null;
     this.jogos.clear();
+    this.andamentoDe = null;
+    this.escolhido = null;
+    this.sorteio = null;
     this.db = null;
     ws?.close();
     this.definir(estado);

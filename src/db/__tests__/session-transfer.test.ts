@@ -3,7 +3,7 @@
  */
 import { getTableName } from 'drizzle-orm';
 
-import { DEFAULT_MATCH_CONFIG } from '../../domain/preset';
+import { DEFAULT_MATCH_CONFIG, FREE_MATCH_CONFIG, IMPOSTOR } from '../../domain/preset';
 import type { RolesState } from '../../domain/secret-roles';
 import { BACKUP_TABLES, BackupError, createBackup, DATABASE_VERSION } from '../backup';
 import { loadHistory } from '../history-repository';
@@ -23,6 +23,9 @@ import {
   createSession,
   lobbyPlayers,
   removePlayer,
+  saveFreeMatch,
+  saveLastGame,
+  sessionByIdQuery,
   sessionPlayersQuery,
 } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
@@ -170,6 +173,15 @@ function seed(db: AppDatabase): number {
       ],
     })
     .run();
+  db.insert(schema.qseResults)
+    .values({
+      sessionId,
+      placement: [
+        { playerId: ana, name: 'Ana', character: 'Saci', position: 1 },
+        { playerId: bia, name: 'Bia', character: 'Shrek', position: 2 },
+      ],
+    })
+    .run();
   return sessionId;
 }
 
@@ -215,7 +227,7 @@ describe('sessão que muda de aparelho (RF-14.15)', () => {
       JSON.parse(JSON.stringify(loadHistory(db, id)), (key, value) =>
         ['id', 'sessionId', 'pearlsId', 'key', 'participantIds'].includes(key) ? undefined : value,
       );
-    expect(history(target, sessionId)).toHaveLength(4);
+    expect(history(target, sessionId)).toHaveLength(5);
     expect(history(target, sessionId)).toEqual(history(source, oldId));
     const ana = playerId(oldPlayers[0].id);
     expect(loadHistory(target, sessionId).every((e) => e.participantIds?.includes(ana))).toBe(true);
@@ -246,6 +258,31 @@ describe('sessão que muda de aparelho (RF-14.15)', () => {
     addPlayer(target, sessionId, 'Nova');
     const nova = lobbyPlayers(target, sessionId).at(-1)!;
     expect(nova).toMatchObject({ name: 'Nova', cor: 4 });
+  });
+
+  it('leva o último jogo, menos quando é um preset do outro aparelho (RF-10.15)', () => {
+    const source = createTestDatabase();
+    const id = seed(source);
+    const moved = () => {
+      const target = createTestDatabase();
+      const { sessionId } = importSession(target, received(source, id));
+      return sessionByIdQuery(target, sessionId).get()?.lastGame;
+    };
+    expect(moved()).toBeNull();
+    saveLastGame(source, id, IMPOSTOR);
+    expect(moved()).toBe(IMPOSTOR);
+    saveLastGame(source, id, 1);
+    expect(moved()).toBeNull();
+  });
+
+  it('leva as regras da última Partida livre (RF-10.16)', () => {
+    const source = createTestDatabase();
+    const id = seed(source);
+    const rules = { match: FREE_MATCH_CONFIG, order: 'shuffle' as const };
+    saveFreeMatch(source, id, rules);
+    const target = createTestDatabase();
+    const { sessionId } = importSession(target, received(source, id));
+    expect(sessionByIdQuery(target, sessionId).get()?.freeMatch).toEqual(rules);
   });
 
   it('volta para o aparelho de origem como outra sessão', () => {

@@ -37,7 +37,12 @@ import { usePalavrasOnline } from '@/hooks/use-palavras-online';
  */
 export default function ImpostorWordsRoundScreen() {
   const db = useDatabase();
-  const { id, iniciar } = useLocalSearchParams<{ id: string; iniciar?: string }>();
+  // `offline`: veio da Partida offline, então todos escrevem neste celular (RF-14.16).
+  const { id, iniciar, offline } = useLocalSearchParams<{
+    id: string;
+    iniciar?: string;
+    offline?: string;
+  }>();
   const sessionId = Number(id);
   const colors = usePlayerColors(sessionId);
   const players = useDbQuery(
@@ -94,6 +99,7 @@ export default function ImpostorWordsRoundScreen() {
         }));
       }
     },
+    { usarSala: offline !== '1' },
   );
   const remote = aqui ? [] : vinculados;
   const pending = players.filter((p) => !done.includes(p.id));

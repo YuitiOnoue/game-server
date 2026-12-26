@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { PlayerColorMark } from '@/components/player-color-mark';
-import { SecretCard } from '@/components/secret-card';
+import { SecretCard, SecretText } from '@/components/secret-card';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -11,10 +11,12 @@ export function RoleCard({
   role,
   visible,
   onChange,
+  alreadySeen,
 }: {
   role: string;
   visible: boolean;
   onChange: (visible: boolean) => void;
+  alreadySeen?: boolean;
 }) {
   return (
     <SecretCard
@@ -22,11 +24,10 @@ export function RoleCard({
       onChange={onChange}
       prompt="Segure para ver a sua função"
       note="Ela some quando você solta. Só você olha."
-      visibleLabel={`Sua função: ${role}`}>
+      visibleLabel={`Sua função: ${role}`}
+      alreadySeen={alreadySeen}>
       <ThemedText themeColor="textSecondary">Sua função é</ThemedText>
-      <ThemedText type="title" style={styles.center}>
-        {role}
-      </ThemedText>
+      <SecretText>{role}</SecretText>
     </SecretCard>
   );
 }
@@ -48,7 +49,6 @@ export function RoleRow({ name, role, color }: { name: string; role: string; col
 }
 
 const styles = StyleSheet.create({
-  center: { textAlign: 'center' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

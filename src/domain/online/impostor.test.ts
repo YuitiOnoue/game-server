@@ -27,7 +27,7 @@ const nomeDe = (id: number) => nomes[id];
 
 function partida(voting: 'open' | 'closed' = 'closed'): ImpostorGame {
   const created = createGame({
-    config: { ...DEFAULT_IMPOSTOR_CONFIG, masterId: 1, voting },
+    config: { ...DEFAULT_IMPOSTOR_CONFIG, wordSource: 'master', masterId: 1, voting },
     players: [1, 2, 3, 4],
     word: { text: 'Praia', hint: 'Verão', authorId: null },
     random: rnd,
@@ -137,6 +137,15 @@ describe('rodada, eliminação e resultado no aparelho (IMP-10.6, IMP-10.7)', ()
     return { ...game, starterId: 4 };
   };
   const idaEVolta = (tela: unknown) => lerTelaImpostor(JSON.parse(JSON.stringify(tela)));
+
+  it('na votação aberta, avisa e tira o timer', () => {
+    const timer = { restanteMs: 5000, rodando: true };
+    const tela = telaImpostor(naRodada(), 2, nomeDe, timer, true);
+    // `votacao` também vai: a página anterior mostra "Votação em andamento."
+    expect(tela).toMatchObject({ votacao: true, votacaoAberta: true, timer: null });
+    expect(idaEVolta(tela)).toEqual(tela);
+    expect(telaImpostor(naRodada(), 2, nomeDe, timer)).not.toHaveProperty('votacaoAberta');
+  });
 
   it('mostra a rodada a quem joga e ao mestre, não a quem chegou depois', () => {
     const game = naRodada();

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 
 import {
   addQseTime,
@@ -15,10 +15,11 @@ import {
   type QseState,
   type QseTurnSeconds,
 } from '../domain/quem-sou-eu';
-import { podeEscrever } from '../domain/online/quem-sou-eu';
+import { podeEscrever, podePassar } from '../domain/online/quem-sou-eu';
+import { qseResultRows } from '../domain/qse-result';
 import type { Random } from '../domain/random';
 import { drawnIds, resetDictionaryCycle } from './dictionary-repository';
-import { dictionaryDraws, dictionaryWords, qseGames } from './schema';
+import { dictionaryDraws, dictionaryWords, qseGames, qseResults } from './schema';
 import { assertSessionOpen, isSessionOpen } from './open-session';
 import type { AppDatabase as Database } from './types';
 
@@ -29,6 +30,15 @@ export function qseGameQuery(db: Database, sessionId: number) {
     .from(qseGames)
     .where(eq(qseGames.sessionId, sessionId))
     .limit(1);
+}
+
+/** Colocações finais da sessão (QSE-05.4), na ordem em que os jogos acabaram. */
+export function sessionQseResultsQuery(db: Database, sessionId: number) {
+  return db
+    .select()
+    .from(qseResults)
+    .where(eq(qseResults.sessionId, sessionId))
+    .orderBy(qseResults.id);
 }
 
 /** Palavras de uma categoria do dicionário (QSE-01.3). */
@@ -56,6 +66,7 @@ export function startQse(
     category: string;
     turnSeconds: QseTurnSeconds;
     finish?: QseFinish;
+    oneDevice?: boolean;
     showWritten?: boolean;
   },
   random: Random = Math.random,
@@ -91,7 +102,8 @@ export function startQse(
 
 /**
  * Aplica uma jogada e guarda o estado anterior para o desfazer (QSE-06.2). `elapsedMs`, o tempo
- * da vez que acaba, entra nos dois: desfeita a jogada, o tempo continua de onde estava.
+ * da vez que acaba, entra nos dois: desfeita a jogada, o tempo continua de onde estava. A jogada
+ * que acaba o jogo guarda a colocação (QSE-05.4).
  */
 function update(
   db: Database,
@@ -107,6 +119,8 @@ function update(
     const state = change(previous);
     if (state === previous) return;
     tx.update(qseGames).set({ state, previous }).where(eq(qseGames.sessionId, sessionId)).run();
+    const placement = previous.phase === 'fim' ? null : qseResultRows(state);
+    if (placement) tx.insert(qseResults).values({ sessionId, placement }).run();
   });
 }
 
@@ -149,6 +163,19 @@ export function passQse(db: Database, sessionId: number, elapsedMs: number): voi
   update(db, sessionId, passQseTurn, elapsedMs);
 }
 
+/** QSE-07.11: o convidado da vez passou a vez no próprio aparelho. */
+export function passQseOnline(
+  db: Database,
+  sessionId: number,
+  playerId: number,
+  move: number,
+  elapsedMs: number,
+): void {
+  if (!isSessionOpen(db, sessionId)) return;
+  const state = qseGameQuery(db, sessionId).get()?.state;
+  if (state && podePassar(state, playerId, move)) passQse(db, sessionId, elapsedMs);
+}
+
 /** QSE-04.4: "Acertou". */
 export function guessedQse(db: Database, sessionId: number, elapsedMs: number): void {
   update(db, sessionId, markQseGuessed, elapsedMs);
@@ -169,12 +196,25 @@ export function saveQseTime(db: Database, sessionId: number, moves: number, ms: 
   });
 }
 
-/** QSE-06.2: desfaz a última jogada (um nível só). */
+/**
+ * QSE-06.2: desfaz a última jogada (um nível só). Se ela acabou o jogo, a colocação sai do
+ * histórico: é a última da sessão, que só tem um jogo por vez.
+ */
 export function undoQse(db: Database, sessionId: number): void {
   db.transaction((tx) => {
     assertSessionOpen(tx, sessionId);
     const row = qseGameQuery(tx, sessionId).get();
     if (!row?.previous) return;
+    if (row.state.phase === 'fim') {
+      const last = tx
+        .select({ id: qseResults.id })
+        .from(qseResults)
+        .where(eq(qseResults.sessionId, sessionId))
+        .orderBy(desc(qseResults.id))
+        .limit(1)
+        .get();
+      if (last) tx.delete(qseResults).where(eq(qseResults.id, last.id)).run();
+    }
     tx.update(qseGames)
       .set({ state: row.previous, previous: null })
       .where(eq(qseGames.sessionId, sessionId))
@@ -182,7 +222,7 @@ export function undoQse(db: Database, sessionId: number): void {
   });
 }
 
-/** QSE-06.3: encerra e tira o jogo da sessão. */
+/** QSE-06.3: tira o jogo da sessão. A colocação de um jogo que acabou já está guardada. */
 export function endQse(db: Database, sessionId: number): void {
   assertSessionOpen(db, sessionId);
   db.delete(qseGames).where(eq(qseGames.sessionId, sessionId)).run();

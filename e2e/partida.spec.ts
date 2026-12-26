@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import { createSession, openHome, openMenuTab, openRules, visibleText, undoMove } from './helpers';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla'];
 
@@ -22,7 +22,8 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   });
 
   test('vez, placar, desfazer e vitória', async ({ page }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await page.getByRole('radio', { name: 'Ao atingir pontos' }).click();
     await page.getByLabel('Pontos para acabar').fill('3');
     await page.getByRole('checkbox', { name: 'Pular a vez' }).click();
@@ -77,11 +78,11 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
 
     // A partida encerrada some do menu: volta a oferecer "Nova partida".
     await button(page, 'Voltar ao menu').click();
-    await expect(visibleText(page, 'Nova partida')).toBeVisible();
+    await expect(visibleText(page, 'Partida offline')).toBeVisible();
   });
 
   test('a partida em andamento é retomada pelo menu (RF-01.6)', async ({ page }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Carla').click();
     await page.reload();
@@ -98,14 +99,14 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     page,
   }) => {
     // Partida livre sem nome.
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await expect(page.getByRole('radio', { name: 'Partida livre' })).toBeChecked();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Ana').click();
     await page.goBack();
 
     // Com ela aberta, a Nova partida continua no menu e começa outro jogo.
-    await visibleText(page, 'Nova partida').click();
+    await visibleText(page, 'Partida offline').click();
     await page.getByLabel('Nome do jogo').fill('Uno');
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
@@ -115,7 +116,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await expect(button(page, 'Continuar Uno')).toBeVisible();
 
     // O mesmo jogo não abre uma segunda partida: oferece continuar a que existe.
-    await visibleText(page, 'Nova partida').click();
+    await visibleText(page, 'Partida offline').click();
     await page.getByLabel('Nome do jogo').fill('uno');
     await expect(button(page, 'Começar partida')).toHaveCount(0);
     await button(page, 'Continuar Uno').click();
@@ -130,8 +131,9 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   test('por time exige sorteio de times, com atalho que volta para Nova partida (RF-03.7)', async ({
     page,
   }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await page.getByLabel('Nome do jogo').filter({ visible: true }).fill('Truco');
+    await openRules(page);
     await page.getByRole('radio', { name: 'Time', exact: true }).click();
     await expect(visibleText(page, 'Sorteie os times antes de jogar por time.')).toBeVisible();
     await expect(button(page, 'Começar partida')).toBeDisabled();
@@ -140,7 +142,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Sortear').click();
     // 3 jogadores em 2 times: confirma a divisão desigual (RF-02.7).
     await button(page, 'Continuar').click();
-    await button(page, 'Voltar para Nova partida').click();
+    await button(page, 'Voltar para Partida offline').click();
 
     // A configuração continua a mesma e agora dá para começar.
     await expect(visibleText(page, 'Sorteie os times antes de jogar por time.')).toHaveCount(0);
@@ -155,7 +157,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   test('quem chega no meio entra com pontos; o resumo aparece ao encerrar a sessão', async ({
     page,
   }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Ana').click();
     await page.goBack();
@@ -187,7 +189,8 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   });
 
   test('cada grupo de escolha tem nome e explica a opção marcada (RNF-06)', async ({ page }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await expect(visibleText(page, 'Quem joga')).toBeVisible();
     await expect(visibleText(page, 'Quem começa')).toBeVisible();
     await expect(visibleText(page, 'Nome da partida')).toBeVisible();
@@ -206,9 +209,10 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   test('partida livre sem turno mostra só o placar, com atalho de dados (RF-03.8, RF-10.4)', async ({
     page,
   }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     // A partida livre começa com fim manual e atalho de dados e moeda.
     await expect(page.getByRole('radio', { name: 'Partida livre' })).toBeChecked();
+    await openRules(page);
     await expect(page.getByRole('radio', { name: 'Manual' })).toBeChecked();
     await expect(page.getByRole('checkbox', { name: 'Dados e moeda' })).toBeChecked();
 
@@ -237,7 +241,8 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   });
 
   test('ajustes no fechamento preservam os pontos já lançados (RF-05.13)', async ({ page }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Alterar pontuação ao fechar rodada' }).click();
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Ana').click();
@@ -265,7 +270,8 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   test('ajustes no fechamento pela última vez incluem o acerto uma vez (RF-05.13)', async ({
     page,
   }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     for (const name of [
       'Alterar pontuação ao fechar rodada',
       'Perguntar se acertou',
@@ -300,7 +306,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   test('mostra a colocação final e a evolução do placar por rodada (RF-05.9, RF-05.10)', async ({
     page,
   }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
     await button(page, 'Começar partida').click();
     await expect(page.getByLabel('Vez de Ana')).toBeVisible();
 
@@ -334,7 +340,8 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     ]);
   });
   test('mostra o próximo, a ordem toda ou nada além da vez (RF-03.9)', async ({ page }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await expect(page.getByRole('radio', { name: 'Próximo' })).toBeChecked();
     await button(page, 'Começar partida').click();
 
@@ -362,7 +369,8 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
   test('com "Grupo decide", o empate pode ser mantido ou ficar sem vencedor (RF-05.8)', async ({
     page,
   }) => {
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await page.getByRole('radio', { name: 'Grupo decide' }).click();
     await button(page, 'Começar partida').click();
 
@@ -400,7 +408,8 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await page.clock.install();
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
     await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
     await button(page, 'Começar partida').click();
@@ -424,7 +433,8 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await page.clock.install();
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     for (const name of [
       'Usar timer por turno',
       'Perguntar se acertou',
@@ -458,7 +468,8 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await page.clock.install();
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
     await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
     await button(page, 'Começar partida').click();
@@ -480,7 +491,8 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await page.clock.install();
     await openHome(page);
     await createSession(page, 'Noite', PLAYERS);
-    await page.getByText('Nova partida').click();
+    await page.getByText('Partida offline').click();
+    await openRules(page);
     await page.getByRole('checkbox', { name: 'Usar timer por turno' }).click();
     await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
     await page.getByRole('checkbox', { name: 'Perguntar se acertou' }).click();
@@ -529,5 +541,28 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await expect(page.getByLabel('Vez de Carla')).toBeVisible();
     await expect(visibleText(page, 'Placar · Rodada 1')).toBeVisible();
     await expect(page.getByLabel(/^Pontos de Carla: 0/)).toBeVisible();
+  });
+
+  test('em 320 px, o placar mantém nomes inteiros e só mostra a rodada com pontos (RF-05.15)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openHome(page);
+    await createSession(page, 'Noite', PLAYERS);
+    await page.getByText('Partida offline').click();
+    await button(page, 'Começar partida').click();
+
+    await expect(page.getByLabel(/^Nesta rodada:/)).toHaveCount(0);
+    await page.getByLabel('Dar 1 ponto a Bruno').click();
+    await expect(page.getByLabel('Nesta rodada: +1')).toHaveText('+1');
+    await expect(page.getByLabel(/^Nesta rodada:/)).toHaveCount(1);
+
+    const name = visibleText(page, /^Bruno$/).last();
+    await expect(name).toHaveCSS('font-size', '20px');
+    expect((await name.boundingBox())!.height).toBeLessThan(40);
+
+    // O último ícone do topo não encosta na borda da tela.
+    const chart = (await button(page, 'Ver evolução do placar').boundingBox())!;
+    expect(320 - (chart.x + chart.width)).toBeGreaterThanOrEqual(8);
   });
 });

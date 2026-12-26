@@ -101,7 +101,7 @@ type MatchConfigFormProps = {
 
 /**
  * Configuração da partida (RF-03, RF-04.6, RF-05) e atalhos de utilitários (RF-10.1).
- * Usado em "Nova partida" e no editor de presets.
+ * Usado ao começar uma partida e no editor de presets.
  */
 export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps) {
   const theme = useTheme();

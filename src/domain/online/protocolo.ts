@@ -1,10 +1,10 @@
 /**
  * Protocolo da sala do modo online (RF-14, docs/requisitos/funcionalidades/modo-online.md).
  *
- * A sala (Durable Object da Cloudflare, pasta `worker/`) só repassa mensagens entre o host e os
- * aparelhos dos convidados (RF-14.7). Ela não conhece jogadores nem jogos: o host liga cada
- * aparelho a um jogador e decide o que cada um vê (RF-14.8). TypeScript puro, usado pelo app
- * (host e convidado) e pelo Worker.
+ * A sala (Durable Object da Cloudflare, pasta `worker/`) repassa mensagens entre o host e os
+ * aparelhos dos convidados e guarda por um tempo os avisos de saída pendentes (RF-14.7). Ela não
+ * conhece jogadores nem jogos: o host liga cada aparelho a um jogador e decide o que cada um vê
+ * (RF-14.8). TypeScript puro, usado pelo app (host e convidado) e pelo Worker.
  */
 
 /** Versão do protocolo. Sobe quando uma mensagem muda de formato. */
@@ -19,8 +19,11 @@ export const BYTES_CHAVE = 16;
 
 /** Limites da sala (RF-14.13). */
 export const MAX_CONVIDADOS = 24;
+/** Conexões abertas que ainda não se apresentaram: não ocupam lugar de host nem de convidado. */
+export const MAX_NOVAS = 16;
 export const MAX_BYTES_HOST = 16 * 1024;
-export const MAX_BYTES_CONVIDADO = 2 * 1024;
+/** Cabem 10 palavras com 5 proibidas cada, com acentos (PRO-06.7). */
+export const MAX_BYTES_CONVIDADO = 8 * 1024;
 
 /** Sem o host conectado por esse tempo, a sala fecha sozinha (RF-14.10). */
 export const MINUTOS_SEM_HOST = 30;
@@ -47,6 +50,10 @@ export const FECHAMENTO = {
   mensagemInvalida: 4006,
   /** A sala recebeu e confirmou a saída deste convidado (RF-14.4). */
   saiu: 4007,
+  /** Conexão que não se apresentou e deu lugar a outra. O app tenta de novo. */
+  semApresentacao: 4008,
+  /** Mensagens demais em pouco tempo (RF-14.13). O app tenta de novo. */
+  excesso: 4009,
 } as const;
 
 export type CodigoFechamento = (typeof FECHAMENTO)[keyof typeof FECHAMENTO];
@@ -59,6 +66,10 @@ export type MensagemParaSala =
   | { t: 'para'; aparelho: string; dados: unknown }
   | { t: 'desligar'; aparelho: string }
   | { t: 'fechar' }
+  /** Pede uma chave provisória para o novo host assumir a sala (RF-14.15). */
+  | { t: 'convite-host' }
+  /** Cancela a chave provisória: a passagem não deu certo. */
+  | { t: 'cancelar-convite' }
   /** Jogada do próprio host: volta para ele na ordem em que a sala a recebeu (RF-19.3). */
   | { t: 'eco'; dados: unknown }
   | { t: 'sair' }
@@ -72,6 +83,8 @@ export type MensagemDaSala =
   | { t: 'saiu'; aparelho: string }
   | { t: 'de'; aparelho: string; dados: unknown }
   | { t: 'eco'; dados: unknown }
+  /** Chave provisória, que só serve para assumir a sala trocando a chave (RF-14.15). */
+  | { t: 'convite-host'; chave: string }
   | { t: 'dados'; dados: unknown }
   | { t: 'host'; conectado: boolean };
 
@@ -81,7 +94,7 @@ export type Papel = 'novo' | 'host' | 'convidado';
 /** Mensagens que cada papel pode mandar. */
 const PERMITIDAS: Record<Papel, readonly MensagemParaSala['t'][]> = {
   novo: ['ola-host', 'ola-convidado'],
-  host: ['para', 'desligar', 'fechar', 'eco'],
+  host: ['para', 'desligar', 'fechar', 'eco', 'convite-host', 'cancelar-convite'],
   convidado: ['enviar', 'sair'],
 };
 
@@ -170,6 +183,8 @@ export function lerMensagemParaSala(texto: string, papel: Papel): MensagemParaSa
       return idPublicoValido(m.aparelho) ? { t: tipo, aparelho: m.aparelho } : null;
     case 'fechar':
     case 'sair':
+    case 'convite-host':
+    case 'cancelar-convite':
       return { t: tipo };
     case 'enviar':
     case 'eco':
@@ -208,6 +223,8 @@ export function lerMensagemDaSala(texto: string): MensagemDaSala | null {
     case 'dados':
     case 'eco':
       return 'dados' in m ? { t: m.t, dados: m.dados } : null;
+    case 'convite-host':
+      return chaveValida(m.chave) ? { t: m.t, chave: m.chave } : null;
     case 'host':
       return typeof m.conectado === 'boolean' ? { t: m.t, conectado: m.conectado } : null;
     default:

@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
+/** Botões da aba Jogar que começam uma partida (RF-10.14), com a linha que o leitor de tela lê. */
+export const OFFLINE = 'Partida offline. Um celular para todos';
+export const ONLINE = 'Partida online. Cada um no próprio celular';
+
 /** Abre a tela inicial e espera o banco local ficar pronto. */
 export async function openHome(page: Page) {
   await page.goto('/');
@@ -25,18 +29,27 @@ export async function refusePersistentStorage(page: Page) {
   });
 }
 
+/** Digita os nomes e espera cada um entrar na lista, na nova sessão e na tela Jogadores. */
+export async function addPlayers(page: Page, players: string[]) {
+  const input = page.getByLabel('Nome do novo jogador');
+  for (const player of players) {
+    await input.fill(player);
+    // O campo limpa quando o nome entra. Com a máquina ocupada, o Enter às vezes chega antes de o
+    // campo guardar o nome: aí aperta de novo.
+    await expect(async () => {
+      if ((await input.inputValue()) !== '') await input.press('Enter');
+      await expect(input).toHaveValue('', { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
+  }
+}
+
 /** Cria uma sessão pela interface e espera o menu principal. */
 export async function createSession(page: Page, name: string, players: string[]) {
   await page.getByText('Nova sessão').click();
   const input = page.getByLabel('Nome do novo jogador');
   await expect(input).toBeVisible();
   if (name) await page.getByLabel('Nome da sessão').fill(name);
-  for (const player of players) {
-    await input.fill(player);
-    await input.press('Enter');
-    // Espera o campo limpar antes do próximo nome, senão um nome pode se perder.
-    await expect(input).toHaveValue('');
-  }
+  await addPlayers(page, players);
   await page.getByRole('button', { name: 'Começar sessão' }).click();
   await expect(page.getByRole('tab', { name: 'Jogar' }).filter({ visible: true })).toBeVisible();
 }
@@ -52,6 +65,14 @@ export function visibleText(page: Page, text: string | RegExp) {
 /** Abre uma aba do menu da sessão: Jogar, Ferramentas ou Sessão (RF-01.13). */
 export async function openMenuTab(page: Page, name: 'Jogar' | 'Ferramentas' | 'Sessão') {
   await page.getByRole('tab', { name, exact: true }).filter({ visible: true }).click();
+}
+
+/** Abre os ajustes da partida, recolhidos embaixo do resumo das regras (RF-10.16). */
+export async function openRules(page: Page) {
+  await page
+    .getByRole('button', { name: 'Ajustar regras', exact: true })
+    .filter({ visible: true })
+    .click();
 }
 
 /** Sai do menu da sessão para a tela inicial pelo botão "Sair da sessão" (RF-01.14). */
@@ -76,4 +97,30 @@ export async function undoMove(page: Page, label: string) {
   const dialog = page.getByRole('alert', { name: `${label}?` });
   await dialog.getByRole('button', { name: 'Desfazer', exact: true }).click();
   await expect(dialog).toHaveCount(0);
+}
+
+/**
+ * Conta os alertas da página: a versão web vibra com `navigator.vibrate` e toca com um elemento de
+ * áudio. Chame antes de abrir a página; a contagem recomeça se ela recarregar.
+ */
+export async function countAlerts(page: Page) {
+  await page.addInitScript(() => {
+    const alerts = { sound: 0, vibrate: 0 };
+    Object.assign(window, { alerts });
+    Object.defineProperty(navigator, 'vibrate', {
+      configurable: true,
+      value: () => {
+        alerts.vibrate += 1;
+        return true;
+      },
+    });
+    HTMLMediaElement.prototype.play = () => {
+      alerts.sound += 1;
+      return Promise.resolve();
+    };
+  });
+  return () =>
+    page.evaluate(
+      () => (window as unknown as { alerts: { sound: number; vibrate: number } }).alerts,
+    );
 }

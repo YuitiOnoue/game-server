@@ -8,7 +8,7 @@ import {
   uniqueIndex,
 } from 'drizzle-orm/sqlite-core';
 
-import type { CharacterEntry, RepeatRule } from '../domain/characters';
+import type { CharacterEntry, CharacterResult, RepeatRule } from '../domain/characters';
 import type { PhraseGame, PhrasePearl, PhrasePlayer } from '../domain/adivinhe-a-frase';
 import type { CounterEntry } from '../domain/counters';
 import type { DiceSelection, RollGroup, RollKind } from '../domain/dice';
@@ -16,8 +16,9 @@ import type { ResultMember } from '../domain/external-result';
 import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
-import type { PresetConfig } from '../domain/preset';
+import type { FreeMatchRules, PresetConfig } from '../domain/preset';
 import type { RolesConfig, RolesState } from '../domain/secret-roles';
+import type { QseResultRow } from '../domain/qse-result';
 import type { QseState } from '../domain/quem-sou-eu';
 import type { ChessClock } from '../domain/chess-clock';
 import type { PlayerClock, TimerSettings } from '../domain/timer';
@@ -40,6 +41,13 @@ export const sessions = sqliteTable('sessions', {
    * Nulo em sessões que nunca foram abertas depois de criadas.
    */
   lastOpenedAt: integer('last_opened_at', { mode: 'timestamp_ms' }),
+  /**
+   * Último jogo começado pela Partida offline ou online (RF-10.15): id do preset, ou o valor
+   * próprio dos jogos sem preset (`CUSTOM`, `IMPOSTOR`, …). Nulo antes do primeiro jogo.
+   */
+  lastGame: integer('last_game'),
+  /** Regras com que a última Partida livre começou (RF-10.16). Nulo antes da primeira. */
+  freeMatch: text('free_match', { mode: 'json' }).$type<FreeMatchRules>(),
 });
 
 export const players = sqliteTable(
@@ -242,7 +250,7 @@ export const presets = sqliteTable('presets', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
   config: text('config', { mode: 'json' }).$type<PresetConfig>().notNull(),
-  /** Escondido da escolha em "Nova partida" (RF-10.8). Continua na lista de presets. */
+  /** Escondido da escolha ao começar uma partida (RF-10.8). Continua na lista de presets. */
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp_ms' })
     .notNull()
@@ -575,15 +583,7 @@ export const characterDraws = sqliteTable('character_draws', {
     .default(sql`(unixepoch() * 1000)`),
 });
 
-/** Personagem sorteado para um jogador; guarda o nome para quem sair da sessão. */
-export type CharacterDrawResult = {
-  playerId: number;
-  name: string;
-  character: string;
-  /** Time do último sorteio de times, quando a regra é "Não repete no time". */
-  teamIndex: number | null;
-  repeated: boolean;
-};
+export type CharacterDrawResult = CharacterResult;
 
 /**
  * "Quem sou eu?" em andamento na sessão (QSE-06.1), um por sessão. `previous` guarda o estado
@@ -596,6 +596,22 @@ export const qseGames = sqliteTable('qse_games', {
   state: text('state', { mode: 'json' }).$type<QseState>().notNull(),
   previous: text('previous', { mode: 'json' }).$type<QseState>(),
 });
+
+/** QSE-05.4: colocação final de cada "Quem sou eu?" que chegou ao fim. */
+export const qseResults = sqliteTable(
+  'qse_results',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    placement: text('placement', { mode: 'json' }).$type<QseResultRow[]>().notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (table) => [index('qse_results_session_idx').on(table.sessionId)],
+);
 
 /** FRA-01.3: partida de Adivinhe a frase em andamento, vinculada à sala que a iniciou. */
 export const phraseGames = sqliteTable('phrase_games', {

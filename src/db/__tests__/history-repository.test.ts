@@ -98,7 +98,11 @@ it('quem saiu da sessão continua com o nome guardado na partida', () => {
 });
 
 it('inclui Impostor encerrado e o encerrado no meio como sem vencedor (RF-05.11)', () => {
-  saveImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, masterId: ids[0] });
+  saveImpostorConfig(db, sessionId, {
+    ...DEFAULT_IMPOSTOR_CONFIG,
+    wordSource: 'master',
+    masterId: ids[0],
+  });
   const word = { text: 'Praia', hint: 'Lugar', authorId: null };
   const id = startImpostorGame(db, sessionId, word, seededRandom(3));
   for (let i = 0; i < 3; i++) confirmImpostorReveal(db, id);

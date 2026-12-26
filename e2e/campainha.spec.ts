@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab } from './helpers';
+import { countAlerts, createSession, openHome, openMenuTab } from './helpers';
 
 test('RF-17: vale o primeiro toque, antes de soltar, e o resultado abre numa janela', async ({
   page,
@@ -52,26 +52,7 @@ test('RF-17: vale o primeiro toque, antes de soltar, e o resultado abre numa jan
 test('RF-17.1: som e vibração desligam separados, ficam salvos e só tocam numa vitória', async ({
   page,
 }) => {
-  // Conta os alertas: a versão web vibra com navigator.vibrate e toca com um elemento de áudio.
-  await page.addInitScript(() => {
-    const alerts = { sound: 0, vibrate: 0 };
-    Object.assign(window, { alerts });
-    Object.defineProperty(navigator, 'vibrate', {
-      configurable: true,
-      value: () => {
-        alerts.vibrate += 1;
-        return true;
-      },
-    });
-    HTMLMediaElement.prototype.play = () => {
-      alerts.sound += 1;
-      return Promise.resolve();
-    };
-  });
-  const alerts = () =>
-    page.evaluate(
-      () => (window as unknown as { alerts: { sound: number; vibrate: number } }).alerts,
-    );
+  const alerts = await countAlerts(page);
   const option = (name: string) => page.getByRole('checkbox', { name, exact: true });
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true }).filter({ visible: true });

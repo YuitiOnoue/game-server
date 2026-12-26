@@ -1,219 +1,60 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
-import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
-import { FieldLabel } from '@/components/field-label';
-import { GameHeader, scoreTimeline } from '@/components/game-header';
+import { scoreTimeline } from '@/components/game-header';
 import { RemoteWait } from '@/components/impostor/remote-wait';
 import { KeepAwake } from '@/components/keep-awake';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
+import { MatchEnd } from '@/components/match-end';
+import { MatchHeader } from '@/components/match-header';
+import { Top5Setup } from '@/components/meu-top-5-setup';
 import { NotFound } from '@/components/not-found';
-import { Notice } from '@/components/notice';
 import { Top5Clock, Top5Turn } from '@/components/online/top5-turn';
 import { PassPhone } from '@/components/pass-phone';
 import { PrimaryButton } from '@/components/primary-button';
+import { useRoomAction } from '@/components/room-action';
 import { ScreenFooter } from '@/components/screen-footer';
-import { SegmentedControl } from '@/components/segmented-control';
-import { TextField } from '@/components/text-field';
+import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { activeImpostorGameQuery } from '@/db/impostor-repository';
-import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
-import {
-  advanceTop5,
-  applyTop5Action,
-  lastTop5Config,
-  startTop5,
-  undoTop5End,
-} from '@/db/meu-top-5-repository';
-import { phraseGameQuery } from '@/db/phrase-game-repository';
-import { impostorGames, matches, phraseGames, players as playersTable } from '@/db/schema';
-import { sessionPlayersQuery } from '@/db/sessions-repository';
+import { matchByIdQuery } from '@/db/matches-repository';
+import { advanceTop5, applyTop5Action, undoTop5End } from '@/db/meu-top-5-repository';
+import { matches } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
-import { competitorLabel, joinNames, type MatchState } from '@/domain/match';
-import {
-  cleanTop5Theme,
-  DEFAULT_TOP5_CONFIG,
-  isLastTop5Turn,
-  MAX_TOP5_THEME_LENGTH,
-  MIN_TOP5_PLAYERS,
-  pendingTop5Players,
-  TOP5_SECONDS_OPTIONS,
-  TOP5_THEMES,
-  top5Players,
-  type Top5Bonus,
-  type Top5Game,
-} from '@/domain/meu-top-5';
+import type { MatchState } from '@/domain/match';
+import { isLastTop5Turn, pendingTop5Players, top5Players, type Top5Game } from '@/domain/meu-top-5';
 import { jogadoresVinculados } from '@/domain/online/lobby';
 import { top5View, type Top5PersonOf } from '@/domain/online/meu-top-5';
 import type { PlayerId } from '@/domain/teams';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useHideSecret } from '@/hooks/use-hide-secret';
 import { usePlayerColors } from '@/hooks/use-player-colors';
-import { useSalaHost } from '@/hooks/use-sala-host';
-import { useTheme } from '@/hooks/use-theme';
+import { useSessionRoom } from '@/hooks/use-session-room';
 import { useTop5EndOnline, useTop5Expiry, useTop5PersonOf } from '@/hooks/use-top5-online';
-
-const SECONDS_LABELS: Record<number, string> = {
-  30: '30 s',
-  60: '1 min',
-  120: '2 min',
-  180: '3 min',
-};
 
 /** Meu top 5 (docs/requisitos/jogos/meu-top-5.md): configurar, jogar e ver a colocação final. */
 export default function MeuTop5Screen() {
   const { id, matchId } = useLocalSearchParams<{ id: string; matchId?: string }>();
   const sessionId = Number(id);
+  const roomAction = useRoomAction(sessionId, true);
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: 'Meu top 5' }} />
       {matchId ? (
         <Partida key={matchId} sessionId={sessionId} matchId={Number(matchId)} />
       ) : (
-        <Configurar sessionId={sessionId} />
+        <SetupScreen footer={roomAction}>
+          <Top5Setup
+            sessionId={sessionId}
+            onStarted={(matchId) => router.setParams({ matchId: String(matchId) })}
+          />
+        </SetupScreen>
       )}
     </ThemedView>
-  );
-}
-
-function useRoom(sessionId: number) {
-  const sala = useSalaHost();
-  return sala.fase === 'aberta' && sala.sessionId === sessionId ? sala : null;
-}
-
-/** TOP-01: tema, tempo e pontuação de quem tem a vez. */
-function Configurar({ sessionId }: { sessionId: number }) {
-  const db = useDatabase();
-  const theme = useTheme();
-  const room = useRoom(sessionId);
-  const players = useDbQuery(
-    () => sessionPlayersQuery(db, sessionId).all(),
-    [playersTable],
-    sessionId,
-  );
-  const impostor = useDbQuery(
-    () => activeImpostorGameQuery(db, sessionId).get() ?? null,
-    [impostorGames],
-    sessionId,
-  );
-  const phrase = useDbQuery(
-    () => phraseGameQuery(db, sessionId).get() ?? null,
-    [phraseGames],
-    sessionId,
-  );
-  // O tema é novo a cada partida; o resto volta como estava (TOP-01.3).
-  const [config, setConfig] = useState(() => ({
-    ...(lastTop5Config(db, sessionId) ?? DEFAULT_TOP5_CONFIG),
-    theme: '',
-  }));
-
-  // FRA-01.4: um jogo online por vez na sala.
-  const other = impostor
-    ? 'Impostor'
-    : room && phrase?.roomCode === room.codigo
-      ? 'Adivinhe a frase'
-      : null;
-  const blocked = !room
-    ? 'Este jogo só existe com a sala online aberta.'
-    : room.conexao !== 'conectada'
-      ? 'Reconectando à sala…'
-      : players.length < MIN_TOP5_PLAYERS
-        ? `São necessários pelo menos ${MIN_TOP5_PLAYERS} jogadores.`
-        : other && `${other} está em andamento. Encerre a partida para começar o Meu top 5.`;
-
-  const start = () => {
-    const matchId = startTop5(
-      db,
-      sessionId,
-      players.map((p) => p.id),
-      config,
-    );
-    if (matchId !== null) router.setParams({ matchId: String(matchId) });
-  };
-
-  return (
-    <KeyboardAvoidingScreen>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <ThemedText>
-          Cada um escreve 5 itens sobre o tema e recebe os de outro jogador. Na sua vez, ponha os
-          itens em ordem, em segredo. Os outros tentam adivinhar.
-        </ThemedText>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <FieldLabel>Tema</FieldLabel>
-          <TextField
-            accessibilityLabel="Tema"
-            placeholder="Ex.: atividades no fim de semana"
-            value={config.theme}
-            onChangeText={(text) => setConfig({ ...config, theme: text })}
-            maxLength={MAX_TOP5_THEME_LENGTH}
-          />
-          <SegmentedControl<string>
-            label="Exemplos"
-            accessibilityLabel="Exemplos de tema"
-            wrap
-            options={TOP5_THEMES.map((value) => ({ value, label: value }))}
-            value={config.theme}
-            onChange={(value) => setConfig({ ...config, theme: value })}
-          />
-        </View>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <SegmentedControl
-            label="Tempo para adivinhar"
-            accessibilityLabel="Tempo para adivinhar"
-            wrap
-            options={TOP5_SECONDS_OPTIONS.map((value) => ({
-              value,
-              label: SECONDS_LABELS[value],
-            }))}
-            value={config.seconds}
-            onChange={(seconds) => setConfig({ ...config, seconds })}
-          />
-          <SegmentedControl<Top5Bonus>
-            label="Pontos de quem ordena"
-            accessibilityLabel="Pontos de quem ordena"
-            options={[
-              {
-                value: 'each',
-                label: 'Cada acerto',
-                description: 'Quem tem a vez ganha 1 ponto por acerto de cada jogador.',
-              },
-              {
-                value: 'all',
-                label: 'Só se todos acertarem',
-                description: 'Quem tem a vez ganha 1 ponto por posição que todos acertaram.',
-              },
-            ]}
-            value={config.bonus}
-            onChange={(bonus) => setConfig({ ...config, bonus })}
-          />
-        </View>
-      </ScrollView>
-      <ScreenFooter>
-        {blocked && <Notice text={blocked} />}
-        {!room && (
-          <PrimaryButton
-            label="Sala online"
-            icon={ACTION_ICONS.salaOnline}
-            variant="secondary"
-            size="medium"
-            onPress={() =>
-              router.push({ pathname: '/sessao/[id]/sala', params: { id: String(sessionId) } })
-            }
-          />
-        )}
-        <PrimaryButton
-          label="Começar Meu top 5"
-          icon={ACTION_ICONS.comecar}
-          disabled={!!blocked || !cleanTop5Theme(config.theme)}
-          onPress={start}
-        />
-      </ScreenFooter>
-    </KeyboardAvoidingScreen>
   );
 }
 
@@ -228,14 +69,16 @@ function Partida({ sessionId, matchId }: { sessionId: number; matchId: number })
   return (
     <>
       {state.status === 'finished' ? (
-        <>
-          <GameHeader consult={scoreTimeline(sessionId, matchId)} />
-          <Fim {...props} />
-        </>
+        <Fim {...props} />
       ) : (
         <>
           <KeepAwake />
-          <Cabecalho sessionId={sessionId} matchId={matchId} />
+          {/* Só Encerrar (TOP-05.2) e evolução: as jogadas deste jogo não se desfazem. */}
+          <MatchHeader
+            matchId={matchId}
+            state={state}
+            consult={scoreTimeline(sessionId, matchId)}
+          />
           <Jogo {...props} />
         </>
       )}
@@ -255,7 +98,7 @@ type FaseProps = {
 function Jogo({ sessionId, matchId, state, game, personOf }: FaseProps) {
   const db = useDatabase();
   const colors = usePlayerColors(sessionId);
-  const room = useRoom(sessionId);
+  const room = useSessionRoom(sessionId);
   const bottomInset = useBottomInsetPadding();
   const { phase, turn } = game;
   const step = `${turn}:${phase.kind}`;
@@ -370,40 +213,9 @@ function forGroup(view: NonNullable<ReturnType<typeof top5View>>) {
   };
 }
 
-/** Ícones do jogo em andamento: Encerrar antes da última vez (TOP-05.2) e evolução do placar. */
-function Cabecalho({ sessionId, matchId }: { sessionId: number; matchId: number }) {
-  const db = useDatabase();
-  const [confirm, setConfirm] = useState(false);
-  const end = (stopped: boolean) => {
-    setConfirm(false);
-    applyMatchAction(db, matchId, { type: 'finish', stopped });
-  };
-  return (
-    <>
-      <GameHeader onEnd={() => setConfirm(true)} consult={scoreTimeline(sessionId, matchId)} />
-      <ConfirmDialog
-        visible={confirm}
-        title="Encerrar partida?"
-        tone="danger"
-        message="O resultado é calculado pelo placar atual."
-        confirmLabel="Encerrar"
-        onConfirm={() => end(false)}
-        secondaryAction={{
-          label: 'Encerrar sem vencedor',
-          icon: ACTION_ICONS.semVencedor,
-          variant: 'warning',
-          onPress: () => end(true),
-        }}
-        onCancel={() => setConfirm(false)}
-      />
-    </>
-  );
-}
-
 /** TOP-05.1: colocação final (RF-05.9), também nos aparelhos dos convidados. */
 function Fim({ sessionId, matchId, state, personOf }: FaseProps) {
   const db = useDatabase();
-  const [conflict, setConflict] = useState<number | null>(null);
   useTop5EndOnline(sessionId, matchId, state, personOf);
   const names = Object.fromEntries(
     state.score.competitors.map((key) => {
@@ -411,72 +223,18 @@ function Fim({ sessionId, matchId, state, personOf }: FaseProps) {
       return [id, personOf(id).nome];
     }),
   );
-  const winners = (state.result?.winners ?? []).map((key) => competitorLabel(key, names));
   const [first] = state.score.competitors;
   const view = top5View(matchId, state, Number(first.slice(2)), personOf, 0);
-  const open = (params: { matchId?: string }) =>
-    router.replace({
-      pathname: '/sessao/[id]/meu-top-5',
-      params: { id: String(sessionId), ...params },
-    });
-  const undo = () => {
-    try {
-      undoTop5End(db, matchId);
-    } catch (error) {
-      if (!(error instanceof MatchReopenConflict)) throw error;
-      setConflict(error.activeMatchId);
-    }
-  };
   return (
-    <>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Notice
-          tone="success"
-          text={
-            winners.length === 0
-              ? 'Sem vencedor'
-              : state.result?.draw
-                ? `Empate: ${joinNames(winners)}`
-                : `${winners[0]} venceu!`
-          }
-        />
-        {view && <Top5Turn view={view} send={() => {}} />}
-      </ScrollView>
-      <ScreenFooter>
-        <View style={styles.row}>
-          <PrimaryButton
-            label="Desfazer"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.desfazer}
-            style={styles.flex}
-            disabled={!state.undo}
-            onPress={undo}
-          />
-          <PrimaryButton
-            label="Voltar ao menu"
-            variant="secondary"
-            size="medium"
-            icon={ACTION_ICONS.voltarAoMenu}
-            style={styles.flex}
-            onPress={() => router.back()}
-          />
-        </View>
-        <PrimaryButton label="Jogar de novo" icon={ACTION_ICONS.repetir} onPress={() => open({})} />
-      </ScreenFooter>
-      <ConfirmDialog
-        visible={conflict !== null}
-        title="Já há uma partida em andamento"
-        message="O resultado desta partida foi mantido. Você pode continuar a partida em andamento."
-        confirmLabel="Abrir partida em andamento"
-        cancelLabel="Voltar ao resultado"
-        onConfirm={() => {
-          setConflict(null);
-          open({ matchId: String(conflict) });
-        }}
-        onCancel={() => setConflict(null)}
-      />
-    </>
+    <MatchEnd
+      sessionId={sessionId}
+      matchId={matchId}
+      pathname="/sessao/[id]/meu-top-5"
+      state={state}
+      names={names}
+      onUndo={() => undoTop5End(db, matchId)}>
+      {view && <Top5Turn view={view} send={() => {}} />}
+    </MatchEnd>
   );
 }
 
@@ -490,17 +248,5 @@ const styles = StyleSheet.create({
   },
   grow: {
     flexGrow: 1,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: Spacing.two,
-  },
-  flex: {
-    flex: 1,
   },
 });

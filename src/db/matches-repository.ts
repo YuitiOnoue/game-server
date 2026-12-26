@@ -5,7 +5,7 @@ import {
   applyAction,
   createMatch,
   rememberDepartedName,
-  removePlayerFromMatch,
+  returnPlayerToMatch,
   updateMatchSettings,
   type MatchAction,
   type MatchSettingsChange,
@@ -13,7 +13,9 @@ import {
   type MatchState,
   type NewMatch,
 } from '../domain/match';
+import { findDeparted, type DepartedPlayer } from '../domain/player-departure';
 import { removeTop5Player } from '../domain/meu-top-5';
+import { removeForbiddenPlayer } from '../domain/palavra-proibida';
 import { normalizeGameName } from '../domain/external-result';
 import { sameGame } from '../domain/active-matches';
 import { applySettingsToPreset } from './presets-repository';
@@ -170,8 +172,8 @@ export function onPlayerRemoved(
     }
   }
   for (const row of activeMatchesQuery(db, sessionId).all()) {
-    const removed = removePlayerFromMatch(row.state, playerId, name);
-    const next = removed === row.state ? removed : removeTop5Player(removed, playerId);
+    const removed = removeForbiddenPlayer(row.state, playerId, name);
+    const next = removed === row.state ? removed : removeTop5Player(removed, playerId, Date.now());
     if (next !== row.state) saveState(db, row.id, next);
   }
 }
@@ -200,6 +202,29 @@ export function onPlayerAdded(
     if ((turnUnit === 'team' || turnUnit === 'teamRotation') && own.team == null) continue;
     const next = addPlayerToMatch(row.state, playerId, own);
     if (next !== row.state) saveState(db, row.id, next);
+  }
+}
+
+/**
+ * Quem saiu de uma partida de placar em andamento com este nome e pode voltar com os pontos
+ * (RF-01.7). `presentIds` são os jogadores que estão na sessão agora.
+ */
+export function departedPlayerByName(
+  db: Database,
+  sessionId: number,
+  name: string,
+  presentIds: readonly number[],
+): DepartedPlayer | null {
+  return findDeparted(activeMatchesQuery(db, sessionId).all(), name, presentIds);
+}
+
+/** Devolve às partidas em andamento quem tinha saído (RF-01.7), com o mesmo id. */
+export function onPlayerReturned(db: Database, sessionId: number, playerId: number): void {
+  assertSessionOpen(db, sessionId);
+  for (const row of activeMatchesQuery(db, sessionId).all()) {
+    // TOP-01.5: no Meu top 5, só a partir da próxima partida.
+    if (row.state.top5) continue;
+    saveState(db, row.id, returnPlayerToMatch(row.state, playerId));
   }
 }
 

@@ -3,12 +3,10 @@ import { StyleSheet, View } from 'react-native';
 
 import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
-import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
-import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { categoryLabel } from '@/domain/dictionary';
-import { isCorrectGuess, type ImpostorGame } from '@/domain/impostor';
+import type { ImpostorGame } from '@/domain/impostor';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -35,38 +33,6 @@ export function PossibleWords({ list }: { list: ImpostorGame['wordList'] }) {
           <PlayerChips names={list.words} />
         </View>
       )}
-    </>
-  );
-}
-
-/**
- * IMP-01.12: o palpite do impostor é escolhido na lista e o app confere.
- * `onAnswer` recebe se acertou.
- */
-export function GuessFromList({
-  game,
-  onAnswer,
-}: {
-  game: ImpostorGame;
-  onAnswer: (correct: boolean) => void;
-}) {
-  const [choice, setChoice] = useState<string | null>(null);
-  if (!game.wordList) return null;
-  return (
-    <>
-      <SegmentedControl
-        options={game.wordList.words.map((w) => ({ value: w, label: w }))}
-        value={choice ?? undefined}
-        onChange={setChoice}
-        accessibilityLabel="Palpite"
-        wrap
-      />
-      <PrimaryButton
-        icon={ACTION_ICONS.confirmar}
-        label="Confirmar palpite"
-        disabled={choice == null}
-        onPress={() => choice != null && onAnswer(isCorrectGuess(game, choice))}
-      />
     </>
   );
 }

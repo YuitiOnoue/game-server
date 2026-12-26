@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 import { entrarComoConvidado } from './sala-helpers';
 
 /** Passar o host para o navegador de um convidado (RF-14.15). */
@@ -112,7 +112,7 @@ test('com partida em andamento, o host não passa (RF-14.15)', async ({
 
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await botao(page, 'Nova partida').click();
+  await botao(page, OFFLINE).click();
   await botao(page, 'Começar partida').click();
   await expect(botao(page, 'Passar a vez')).toBeVisible();
   await page.goBack();

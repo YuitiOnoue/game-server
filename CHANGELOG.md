@@ -2,6 +2,68 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.39.0
+
+- Sala online: "Escolher o jogo" leva direto à Partida online.
+- Sala online: quem saiu ou errou a sala digita o código ali mesmo.
+- Stop, Palavra proibida e Meu top 5 usam a mesma tela de fim de partida.
+- Tela sem salvar: tudo abre sem internet, mesmo após atualizar em outra aba.
+- Botão Enviar feedback na tela inicial, com contato opcional.
+- Partida livre: regras resumidas em uma linha, e a próxima repete as da última.
+- Sala online: o convidado vê o jogo que o host escolheu e como se joga.
+
+## 0.38.0
+
+- Partida offline e Partida online abrem já no último jogo da sessão.
+- Quem sou eu? já vem com "Escritos pelo grupo" e 1 min por vez.
+- Quem sou eu?: os convidados da sala também veem o tempo da vez.
+- Quem sou eu?: o tempo começa sozinho quando a vez passa.
+- Impostor online: na espera, o placar abre por um ícone no topo.
+- Meu top 5: o tempo corre desde o início da vez e pode ser editado.
+- Meu top 5: escolha se cada um vê para quem está escrevendo os itens.
+- Adivinhe a frase: só quem está tentando adivinhar pode desistir.
+- Adivinhe a frase: a cor do jogador da vez aparece ao lado do nome.
+- Impostor online: segure para rever o seu papel durante a rodada.
+- Sala online: a espera diz o que está acontecendo no jogo.
+- Stop online: cada um escreve no próprio celular, e o app sugere os pontos.
+- Quem sou eu? online: passe a vez no próprio celular.
+- Celular do convidado: nome pequeno no canto e telas mais enxutas.
+- Sala online: o aviso da vez chama a pessoa pelo nome.
+- Quem sou eu? online: todos numa lista só; segure um nome para ver o personagem.
+
+## 0.37.0
+
+- Palavra proibida online: cada um joga no próprio celular.
+- QR code de preset com defeito é recusado e não atrapalha mais a cópia.
+- Erros no iPhone chegam com os detalhes que faltavam para corrigir.
+- Conexões e mensagens em excesso não travam mais a sala online.
+- Timer: "Pausar" é o botão principal, e "Reiniciar" só aparece com ele parado.
+- Quem sou eu? num celular só: segure o nome para ver o personagem.
+- Quem sou eu?: "Desfazer" fica no topo também no resultado.
+- Quem sou eu?: tempo editável, com 2 min e "3 acertarem" já marcados.
+- Palavras online: a palavra vai só para o celular de quem está na vez.
+- Um ícone mostra quais jogos e ferramentas também têm versão online.
+- Impostor: "Jogar de novo" no resultado, com a mesma configuração.
+- "Desfazer" fica no topo também no resultado de todos os jogos.
+- Impostor: botões no rodapé, "Encerrar" em vermelho e resultado em verde.
+- Impostor: o papel e o "Deslize para passar" cabem em celular pequeno e deitado.
+- Quem sou eu? online: veja quem são os outros antes de o jogo começar.
+- Impostor: "Encerrar" fica sempre no topo, em vermelho.
+- Impostor: o placar abre por um ícone no topo do resultado.
+- Impostor: "Errou" fica em vermelho no palpite.
+- Remover jogador na partida pede confirmação, e quem volta recupera os pontos.
+- Stop sem limite de rodadas: no fim de cada uma, continue ou encerre.
+- Placar com letra maior e aviso "Sua vez!" no celular do convidado.
+- A Partida online só começa com a sala aberta e alguém conectado.
+- Palavras: a palavra e as proibidas cabem na tela com o celular deitado.
+
+## 0.36.0
+
+- Quem sou eu?: a colocação final fica no histórico e conta no ranking.
+- Impostor: confirme que recebeu o celular antes de ver seu papel.
+- Partida offline e Partida online: escolha entre um celular ou cada um no seu.
+- Quando algo falha, a tela mostra um código e o erro é enviado para correção.
+
 ## 0.35.0
 
 - Sala online reconecta logo quando você volta para o app ou para a página.

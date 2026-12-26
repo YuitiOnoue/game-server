@@ -5,12 +5,14 @@ import {
   BUILT_IN_GAMES,
   type BuiltInGame,
   copyName,
+  decodePresetShare,
   MAX_PRESET_NAME,
   normalizePresetConfig,
   validatePresetName,
   type PresetConfig,
   type PresetNameError,
 } from '../domain/preset';
+import { isRestorableJson } from './backup';
 import { getSetting, setSetting } from './settings-repository';
 import { matches, presets } from './schema';
 import type { AppDatabase as Database } from './types';
@@ -19,7 +21,7 @@ export type Preset = {
   id: number;
   name: string;
   config: PresetConfig;
-  /** Escondido da escolha em "Nova partida" (RF-10.8). */
+  /** Escondido da escolha ao começar uma partida (RF-10.8). */
   hidden: boolean;
 };
 
@@ -100,7 +102,7 @@ export function setGameHidden(db: Database, game: BuiltInGame, hidden: boolean) 
   setSetting(db, 'hidden_game_' + game, hidden ? '1' : '0');
 }
 
-/** Mostra ou esconde o preset na escolha de "Nova partida" (RF-10.8). */
+/** Mostra ou esconde o preset na escolha da Partida offline (RF-10.8). */
 export function setPresetHidden(db: Database, id: number, hidden: boolean): void {
   db.update(presets).set({ hidden }).where(eq(presets.id, id)).run();
 }
@@ -119,6 +121,15 @@ export function duplicatePreset(db: Database, id: number): number | null {
       .returning({ id: presets.id })
       .get().id;
   });
+}
+
+/**
+ * Lê o QR code de um preset (RF-10.7). `null` se não for um preset ou se a configuração estiver
+ * fora do formato: gravada, ela quebraria o editor e a cópia de segurança (RF-15.9).
+ */
+export function readPresetShare(text: string): { name: string; config: PresetConfig } | null {
+  const preset = decodePresetShare(text);
+  return preset && isRestorableJson('presets', 'config', preset.config) ? preset : null;
 }
 
 /**

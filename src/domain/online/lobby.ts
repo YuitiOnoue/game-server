@@ -5,9 +5,13 @@
  * A sala na nuvem só conhece aparelhos (id público). Quem liga aparelho a jogador é o host.
  */
 
+import type { GuidedGame } from '../game-guides';
 import { idPublicoValido } from './protocolo';
 import { lerTelaCampainha, type TelaCampainha } from './campainha';
+import { lerSorteio, lerTelaFerramenta, type TelaFerramenta, type TelaTimes } from './ferramentas';
 import { readSharedScore, type SharedScoreView } from './shared-score';
+import { lerAndamento, type Andamento } from './espera';
+import { lerJogoEscolhido } from './jogo-da-tela';
 import { corDoLobby, lerTelaImpostor, type TelaImpostor } from './impostor';
 import { readTop5View, type Top5View } from './meu-top-5';
 import {
@@ -16,7 +20,20 @@ import {
   type PearlsView,
   type PhraseView,
 } from './adivinhe-a-frase';
+import {
+  lerTelaProibida,
+  lerTelaProibidaEscrever,
+  type TelaProibida,
+  type TelaProibidaEscrever,
+} from './palavra-proibida';
+import {
+  lerTelaPalavras,
+  type TelaPalavras,
+  type TelaPalavrasEscrever,
+  type TelaPalavrasEspera,
+} from './palavras';
 import { lerTelaQse, type TelaQse } from './quem-sou-eu';
+import { lerTelaStop, type TelaStop } from './stop';
 import { lerTelaFuncoes, type TelaFuncoes } from './funcoes-secretas';
 
 /** Jogador da sessão, como o host conhece. */
@@ -45,6 +62,12 @@ export type TelaConvidado =
       cor?: number;
       /** O host aceita `renomear`. Sem a marca (host com app anterior), o botão não aparece. */
       editarNome?: true;
+      /** Jogo em andamento enquanto a pessoa espera. Ausente: sem jogo, ou host com app anterior. */
+      andamento?: Andamento;
+      /** RF-14.17: jogo que o host escolheu na Partida online e ainda não começou. */
+      jogo?: GuidedGame;
+      /** RF-02.11: último sorteio de times. Ausente sem sorteio, com um jogo ou em host com app anterior. */
+      sorteio?: TelaTimes;
       /** Por que o nome novo foi recusado. */
       erro?: string;
     }
@@ -56,8 +79,15 @@ export type TelaConvidado =
   | SharedScoreView
   | PhraseView
   | PearlsView
+  | TelaPalavras
+  | TelaPalavrasEspera
+  | TelaPalavrasEscrever
+  | TelaProibida
+  | TelaProibidaEscrever
+  | TelaStop
   | TelaQse
-  | TelaFuncoes;
+  | TelaFuncoes
+  | TelaFerramenta;
 
 /**
  * O que o convidado pode pedir ao host (RF-14.4): ser um jogador livre da sessão, entrar com
@@ -213,6 +243,22 @@ export function todosConectados(
   );
 }
 
+/**
+ * RF-14.16: o que falta para começar uma partida online: a sala aberta, a conexão com ela ou um
+ * convidado conectado. `null` quando dá para começar.
+ */
+export function faltaNaSala(
+  sala: { conexao: string; hostId: number; lobby: Lobby } | null,
+  jogadores: readonly number[],
+): 'sala' | 'conexao' | 'convidado' | null {
+  if (!sala) return 'sala';
+  if (sala.conexao !== 'conectada') return 'conexao';
+  const convidado = jogadores.some(
+    (id) => id !== sala.hostId && situacao(sala.lobby, id) === 'conectado',
+  );
+  return convidado ? null : 'convidado';
+}
+
 /** IMP-10: quem caiu ainda pode voltar ou usar o aparelho do host por escolha explícita. */
 export function jogadoresVinculados(lobby: Lobby): number[] {
   return Object.values(lobby.ligacoes);
@@ -244,6 +290,19 @@ export function lerAcaoConvidado(dados: unknown): AcaoConvidado | null {
   return null;
 }
 
+/** Jogador ligado ao aparelho. O host manda o nome e a cor dele junto de qualquer tela. */
+export type DonoDaTela = { nome: string; cor?: number };
+
+/**
+ * RF-14.14: de quem é o aparelho que recebeu a tela. `null` antes de escolher o nome, ou em telas
+ * que um host com app anterior manda sem o nome.
+ */
+export function lerDono(dados: unknown): DonoDaTela | null {
+  if (typeof dados !== 'object' || dados === null) return null;
+  const { nome, cor } = dados as Record<string, unknown>;
+  return typeof nome === 'string' ? { nome, ...corDoLobby(cor) } : null;
+}
+
 /** Lê a tela mandada pelo host (no aparelho do convidado). `null` se não for conhecida. */
 export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (typeof dados !== 'object' || dados === null) return null;
@@ -254,6 +313,9 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
       nome: d.nome,
       ...corDoLobby(d.cor),
       ...(d.editarNome === true ? { editarNome: true } : {}),
+      ...lerAndamento(d.andamento),
+      ...lerJogoEscolhido(d.jogo),
+      ...lerSorteio(d.sorteio),
       ...(typeof d.erro === 'string' ? { erro: d.erro } : {}),
     };
   if (d.tela === 'passar-host' && typeof d.nome === 'string')
@@ -265,7 +327,14 @@ export function lerTelaConvidado(dados: unknown): TelaConvidado | null {
   if (d.tela === 'meu-top-5') return readTop5View(d);
   if (d.tela === 'adivinhe-a-frase-perolas') return readPearlsView(d);
   if (d.tela === 'quem-sou-eu') return lerTelaQse(d);
+  if (d.tela === 'palavra-proibida') return lerTelaProibida(d);
+  if (d.tela === 'palavra-proibida-escrever') return lerTelaProibidaEscrever(d);
+  if (d.tela === 'stop') return lerTelaStop(d);
   if (d.tela === 'funcoes-secretas') return lerTelaFuncoes(d);
+  if (typeof d.tela === 'string' && d.tela.startsWith('palavras')) return lerTelaPalavras(d);
+  if (d.tela === 'dados' || d.tela === 'roleta' || d.tela === 'times' || d.tela === 'personagens') {
+    return lerTelaFerramenta(d);
+  }
   if (d.tela === 'nome' || d.tela === 'escolher') {
     const jogadores = lerJogadores(d.jogadores);
     if (!jogadores || (d.erro !== undefined && typeof d.erro !== 'string')) return null;

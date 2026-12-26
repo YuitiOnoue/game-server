@@ -82,6 +82,27 @@ describe('dicionário (RF-08)', () => {
     ]);
   });
 
+  it('a migração das ações respeita o que o usuário mudou ou apagou (RF-08.4)', () => {
+    const file = resolve(__dirname, '../../../drizzle/0039_mimica_words.sql');
+    const migrate = () => db.run(sql.raw(readFileSync(file, 'utf8')));
+    const actions = () =>
+      strip(dictionaryWordsQuery(db).all()).filter((w) => w.category === 'Ações para mímica');
+    const before = actions().length;
+    db.update(dictionaryWords)
+      .set({ text: 'bocejar', hint: 'Aula' })
+      .where(sql`${dictionaryWords.text} = 'Bocejar'`)
+      .run();
+    migrate();
+    expect(actions()).toHaveLength(before);
+    expect(actions().find((w) => w.text === 'bocejar')?.hint).toBe('Aula');
+
+    db.delete(dictionaryWords)
+      .where(sql`${dictionaryWords.category} = 'Ações para mímica'`)
+      .run();
+    migrate();
+    expect(actions()).toEqual([]);
+  });
+
   it('adiciona várias, ignora repetidas e restaura a lista inicial', () => {
     expect(
       addDictionaryWords(db, parseBulkText('Gato\nzebra ; Listras\nZebra', 'animais')),

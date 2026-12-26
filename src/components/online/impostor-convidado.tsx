@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { SecretRole } from '@/components/impostor/secret-role';
+import { SecretRoleCard, SecretRoleConfirm } from '@/components/impostor/secret-role';
 import { WordHintFields } from '@/components/impostor/word-hint-fields';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -12,35 +12,34 @@ import {
   ResultadoConvidado,
   RodadaConvidado,
 } from '@/components/online/impostor-partida-convidado';
-import { NomeConvidado as Nome } from '@/components/online/nome-convidado';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import type { TelaImpostor } from '@/domain/online/impostor';
+import type { PapelVisto } from '@/domain/online/papel-visto';
 import { useTheme } from '@/hooks/use-theme';
 
 type Props = {
   tela: TelaImpostor;
+  /** Papel que este aparelho pode mostrar de novo (IMP-10.9). */
+  papel: PapelVisto | null;
   enviar: (dados: Record<string, unknown>) => void;
 };
 
 /** Telas do Impostor no aparelho do convidado (IMP-10). */
-export function ImpostorConvidado({ tela, enviar }: Props) {
+export function ImpostorConvidado({ tela, papel, enviar }: Props) {
   if (tela.tela === 'impostor-revelar') return <Revelar tela={tela} enviar={enviar} />;
   if (tela.tela === 'impostor-escrever') {
     // `key`: cada recusa do host é uma resposta nova; o texto digitado fica.
     return <Escrever key={`${tela.nome}:${tela.momento}`} tela={tela} enviar={enviar} />;
   }
   if (tela.tela === 'impostor-escreveu') {
-    return (
-      <>
-        <Nome nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>Palavra guardada. Esperando os outros.</ThemedText>
-      </>
-    );
+    return <ThemedText style={styles.center}>Palavra guardada. Esperando os outros.</ThemedText>;
   }
-  if (tela.tela === 'impostor-rodada') return <RodadaConvidado tela={tela} enviar={enviar} />;
+  if (tela.tela === 'impostor-rodada') {
+    return <RodadaConvidado tela={tela} papel={papel} enviar={enviar} />;
+  }
   if (tela.tela === 'impostor-palpite') return <PalpiteConvidado tela={tela} enviar={enviar} />;
   if (tela.tela === 'impostor-adivinhando') return <AdivinhandoConvidado tela={tela} />;
   if (tela.tela === 'impostor-eliminacao') return <EliminacaoConvidado tela={tela} />;
@@ -51,16 +50,13 @@ export function ImpostorConvidado({ tela, enviar }: Props) {
     return <Votar key={votacao} tela={tela} enviar={enviar} />;
   }
   return (
-    <>
-      <Nome nome={tela.nome} slot={tela.cor} />
-      <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
-    </>
+    <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
   );
 }
 
 /**
  * IMP-10.1 com IMP-09.1: o segredo só aparece enquanto o dedo segura e some ao sair da página
- * ou trocar de app. Depois de deslizar para confirmar, não dá para ver de novo (IMP-02.4).
+ * ou trocar de app. Depois de confirmar, só dá para rever durante a rodada (IMP-10.9).
  */
 function Revelar({
   tela,
@@ -70,22 +66,25 @@ function Revelar({
   enviar: Props['enviar'];
 }) {
   const [confirmado, setConfirmado] = useState(false);
+  const [viu, setViu] = useState(false);
 
   if (confirmado) {
-    return (
-      <>
-        <Nome nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>Aguarde os outros verem o papel.</ThemedText>
-      </>
-    );
+    return <ThemedText style={styles.center}>Papel visto. Esperando os outros.</ThemedText>;
   }
   return (
     <>
-      <Nome nome={tela.nome} slot={tela.cor} />
-      <SecretRole
+      <SecretRoleCard
         word={tela.papel === 'inocente' ? tela.palavra : null}
         hint={tela.papel === 'inocente' ? null : tela.dica}
+        onSeen={() => setViu(true)}
+      />
+      <SecretRoleConfirm
+        seen={viu}
         swipeLabel="Deslize para confirmar"
+        warning={
+          // Host com app anterior não diz a partida, e o aparelho não guarda o papel.
+          tela.momento === undefined ? undefined : 'Na rodada, você pode rever o seu papel aqui.'
+        }
         onConfirm={() => {
           setConfirmado(true);
           enviar({ acao: 'impostor-vi' });
@@ -109,17 +108,12 @@ function Votar({
   const [enviado, setEnviado] = useState(false);
   if (enviado) {
     return (
-      <>
-        <Nome nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
-      </>
+      <ThemedText style={styles.center}>Voto registrado. Esperando os outros votarem.</ThemedText>
     );
   }
   return (
     <>
-      <ThemedText type="subtitle">
-        <Nome nome={tela.nome} slot={tela.cor} inline />, em quem você vota?
-      </ThemedText>
+      <ThemedText type="subtitle">Em quem você vota?</ThemedText>
       <ThemedText themeColor="textSecondary">Ninguém mais vê o seu voto.</ThemedText>
       <SegmentedControl
         options={tela.opcoes.map((o) => ({
@@ -173,8 +167,7 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        <Nome nome={tela.nome} slot={tela.cor} inline />
-        {tela.quem === 'mestre' ? ', a palavra secreta' : ', sua palavra'}
+        {tela.quem === 'mestre' ? 'A palavra secreta' : 'Sua palavra'}
       </ThemedText>
       <ThemedText themeColor="textSecondary">Só você vê o que escrever aqui.</ThemedText>
       <WordHintFields

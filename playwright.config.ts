@@ -9,8 +9,9 @@ const OFFLINE_DIR = 'node_modules/.cache/e2e-offline';
  * O servidor de desenvolvimento do Expo fica de fora: ele acumula memória a cada teste e caía no
  * fim da suíte.
  * Cada teste roda num contexto de navegador novo, com o banco local vazio, então os
- * testes podem rodar em paralelo. Dois workers dividem o tempo pela metade; mais que
- * isso disputa CPU e deixa os testes instáveis.
+ * testes podem rodar em paralelo. No Chrome os testes mais esperam do que usam CPU, e quatro
+ * workers cabem numa máquina de 4 CPUs, como a da CI. O WebKit usa mais CPU: com quatro fica mais
+ * lento que com três. Medidas em docs/tempo-playwright.md.
  * Primeira vez na máquina: `npx playwright install chromium webkit`.
  */
 export default defineConfig({
@@ -18,7 +19,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   fullyParallel: true,
-  workers: 2,
+  workers: 4,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['line'], ['html', { open: 'never' }]] : 'list',
   use: {
@@ -30,7 +31,7 @@ export default defineConfig({
   // Chrome no Android e Safari no iPhone (RF-15.2). Para rodar só um: --project=chromium.
   projects: [
     { name: 'chromium', use: { ...devices['Pixel 7'] } },
-    { name: 'webkit', use: { ...devices['iPhone 15'] } },
+    { name: 'webkit', workers: 3, use: { ...devices['iPhone 15'] } },
   ],
   webServer: [
     // Gera o dist/ que o Wrangler serve; por isso vem primeiro e nunca é reaproveitado, para não
@@ -46,7 +47,7 @@ export default defineConfig({
     // Página e sala do modo online (RF-14) no runtime local da Cloudflare, no mesmo endereço, como na
     // versão publicada. É onde os testes abrem o app.
     {
-      command: `node -e "require('fs').mkdirSync('dist',{recursive:true})" && npx wrangler dev --port ${SALA_PORT} --ip 127.0.0.1 --var SEM_LIMITE:1`,
+      command: `node -e "require('fs').mkdirSync('dist',{recursive:true})" && npx wrangler dev --port ${SALA_PORT} --ip 127.0.0.1 --var SEM_LIMITE:1 --var CHAVE_ERROS:senha-dos-testes-de-tela`,
       url: `http://127.0.0.1:${SALA_PORT}/api/sala`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

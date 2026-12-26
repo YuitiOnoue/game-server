@@ -4,9 +4,11 @@ import {
   endValueOf,
   formFromConfig,
   matchFormSnapshot,
+  matchSummary,
+  sameRules,
   settingsChangeFromForm,
 } from './match-form';
-import { DEFAULT_MATCH_CONFIG, EXAMPLE_PRESETS } from './preset';
+import { DEFAULT_MATCH_CONFIG, EXAMPLE_PRESETS, FREE_MATCH_CONFIG } from './preset';
 
 describe('configuração compartilhada da partida (RF-10.4, RF-10.5, RF-10.11)', () => {
   const form = formFromConfig(DEFAULT_MATCH_CONFIG, 'list');
@@ -64,5 +66,58 @@ describe('configuração compartilhada da partida (RF-10.4, RF-10.5, RF-10.11)',
     const reloaded = formFromConfig(configFromForm(old), order);
     expect(matchFormSnapshot(reloaded)).toEqual(matchFormSnapshot(old));
     expect(matchFormSnapshot({ ...old, adjustOnClose: true })).not.toEqual(matchFormSnapshot(old));
+  });
+});
+
+describe('resumo das regras (RF-10.16)', () => {
+  const form = formFromConfig(FREE_MATCH_CONFIG, 'list');
+
+  it('diz a vez, quem vence e o fim', () => {
+    expect(matchSummary(form)).toBe('Por jogador · maior vence · fim manual');
+    const [truco, , copas] = EXAMPLE_PRESETS.map(({ config }) =>
+      matchSummary(formFromConfig(config.match, config.order)),
+    );
+    expect(truco).toBe('Sem turno · placar por time · maior vence · até 12 pontos');
+    expect(copas).toBe('Por jogador · menor vence · até 100 pontos');
+  });
+
+  it('só mostra o placar quando ele não acompanha a vez', () => {
+    expect(matchSummary({ ...form, turnUnit: 'teamRotation', scoreBy: 'team' })).toBe(
+      'Por time com rodízio · maior vence · fim manual',
+    );
+    expect(matchSummary({ ...form, scoreBy: 'team' })).toMatch(/^Por jogador · placar por time/);
+  });
+
+  it.each([
+    [45, '45 s'],
+    [60, '1 min'],
+    [90, '1 min 30 s'],
+  ])('mostra o timer de %i segundos', (seconds, label) => {
+    const timer = { ...form.timer, seconds };
+    expect(matchSummary({ ...form, timerOn: true, timer })).toMatch(
+      new RegExp(`timer de ${label}$`),
+    );
+    // Sem turno não há timer por turno (RF-03.8).
+    expect(matchSummary({ ...form, turnUnit: 'none', timerOn: true, timer })).not.toMatch(/timer/);
+  });
+
+  it.each([
+    ['score', '1', 'até 1 ponto'],
+    ['score', '', 'até atingir pontos'],
+    ['rounds', '1', '1 rodada'],
+    ['rounds', '5', '5 rodadas'],
+    ['rounds', '', 'por rodadas'],
+  ] as const)('fim por %s com a meta %p', (endType, endValue, label) => {
+    expect(
+      matchSummary({ ...form, endType, endValue })
+        .split(' · ')
+        .at(-1),
+    ).toBe(label);
+  });
+
+  it('compara só o que vale na partida', () => {
+    // A duração de um timer desligado não conta; a ordem conta.
+    expect(sameRules(form, { ...form, timer: { ...form.timer, seconds: 10 } })).toBe(true);
+    expect(sameRules(form, { ...form, order: 'shuffle' })).toBe(false);
   });
 });

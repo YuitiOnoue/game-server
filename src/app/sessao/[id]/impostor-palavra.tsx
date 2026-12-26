@@ -85,6 +85,7 @@ export default function ImpostorWordScreen() {
       const erro = start(palavra.palavra, palavra.dica);
       if (erro) setRemoto((r) => ({ erro, tentativa: r.tentativa + 1 }));
     },
+    { usarSala: !config.oneDevice },
   );
 
   if (!master) {

@@ -195,6 +195,24 @@ describe('cópia de segurança (RF-15.9)', () => {
     expectRejected(file, /danificado/);
   });
 
+  it('restaura a colocação do Quem sou eu? e recusa posição com formato inválido (QSE-05.4)', () => {
+    const source = createTestDatabase();
+    const sessionId = seed(source);
+    const [first, second] = sessionPlayersQuery(source, sessionId).all();
+    const placement = [
+      { playerId: first.id, name: first.name, character: 'Saci', position: 1 },
+      { playerId: second.id, name: second.name, character: 'Shrek', position: null },
+    ];
+    source.insert(schema.qseResults).values({ sessionId, placement }).run();
+    const file = exported(source);
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    expect(exported(target).tabelas.qse_results).toEqual(file.tabelas.qse_results);
+
+    file.tabelas.qse_results[0].placement = [{ ...placement[0], position: 'primeiro' }];
+    expectRejected(file, /danificado/);
+  });
+
   it('continua numerando depois dos dados importados', () => {
     const source = createTestDatabase();
     seed(source);
@@ -232,7 +250,11 @@ describe('cópia de segurança (RF-15.9)', () => {
     file.banco = 1;
     file.tabelas = { sessions: file.tabelas.sessions, players: file.tabelas.players };
     file.tabelas.players.reverse();
-    for (const row of file.tabelas.sessions) delete row.lastOpenedAt;
+    for (const row of file.tabelas.sessions) {
+      delete row.lastOpenedAt;
+      delete row.lastGame;
+      delete row.freeMatch;
+    }
     const parsed = parseBackup(JSON.stringify(file));
     const target = createTestDatabase();
     restoreBackup(target, parsed);
@@ -257,6 +279,10 @@ describe('cópia de segurança (RF-15.9)', () => {
       if (version > file.banco) delete file.tabelas[table];
     }
     for (const row of file.tabelas.dice_rolls) delete row.kind;
+    for (const row of file.tabelas.sessions) {
+      delete row.lastGame;
+      delete row.freeMatch;
+    }
     const target = createTestDatabase();
     restoreBackup(target, parseBackup(JSON.stringify(file)));
     expect(rollHistoryQuery(target, sessionId, 'wheel').all()).toMatchObject([{ groups: [wheel] }]);
@@ -392,8 +418,9 @@ describe('cópia de segurança (RF-15.9)', () => {
     const previous = createQse({
       players: sessionPlayersQuery(db, sessionId).all(),
       source: 'dicionario',
-      turnSeconds: null,
+      turnSeconds: 90,
       characters: ['Astronauta', 'Cientista', 'Pianista'],
+      oneDevice: true,
     });
     const state = {
       ...nextReveal(previous),
@@ -415,6 +442,8 @@ describe('cópia de segurança (RF-15.9)', () => {
       { ...state, step: state.players.length },
       { ...state, phase: 'jogo', turn: state.players.length },
       { ...state, finish: 'outro' },
+      { ...state, turnSeconds: 0 },
+      { ...state, turnSeconds: '90' },
       { ...state, showWritten: 'sim' },
       { ...state, times: { 1: 'x' } },
     ];

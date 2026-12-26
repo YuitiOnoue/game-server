@@ -2,36 +2,37 @@ import { StyleSheet } from 'react-native';
 
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
+import { Spacing } from '@/constants/theme';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 
-/** Nome do jogador no aparelho do convidado, em destaque ou (`inline`) dentro de uma frase. */
-export function NomeConvidado({
-  nome,
-  slot,
-  inline = false,
-}: {
-  nome: string;
-  slot?: number;
-  inline?: boolean;
-}) {
+type Props = { nome: string; slot?: number };
+
+/** Nome de um jogador, com a cor, dentro de uma frase no aparelho do convidado. */
+export function NomeConvidado({ nome, slot }: Props) {
   const colorAt = usePlayerPalette();
-  const marked = (
-    <InlinePlayerName name={nome} color={slot === undefined ? undefined : colorAt(slot)} />
-  );
-  if (inline) return marked;
+  return <InlinePlayerName name={nome} color={slot === undefined ? undefined : colorAt(slot)} />;
+}
+
+/** RF-14.14: de quem é este aparelho, pequeno, no canto superior direito de toda tela. */
+export function DonoDoAparelho({ nome, slot }: Props) {
   return (
     <ThemedText
-      type="title"
-      style={styles.center}
+      type="small"
+      themeColor="textSecondary"
+      numberOfLines={1}
+      style={styles.dono}
       accessibilityRole="header"
       accessibilityLabel={nome}>
-      {marked}
+      <NomeConvidado nome={nome} slot={slot} />
     </ThemedText>
   );
 }
 
 const styles = StyleSheet.create({
-  center: {
-    textAlign: 'center',
+  // Encosta no topo e não afasta o conteúdo: é só um indicador.
+  dono: {
+    textAlign: 'right',
+    marginTop: -Spacing.two,
+    marginBottom: -Spacing.two,
   },
 });

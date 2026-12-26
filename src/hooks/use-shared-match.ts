@@ -27,7 +27,7 @@ export function useSharedMatch(
       sessionId,
       {
         leitura: 'partida',
-        telaDe: () => sharedMatchView(state, title, names, timer, Date.now()),
+        telaDe: (viewer) => sharedMatchView(state, viewer, title, names, timer, Date.now()),
       },
       key,
     );

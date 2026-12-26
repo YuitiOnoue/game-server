@@ -18,6 +18,7 @@ Jogo de perguntas com segredo: todos recebem o mesmo **lugar**, menos o **espiã
   - **mostrar as palavras possíveis** ligado (IMP-01.12): "Ver palavras possíveis" na rodada e palpite escolhido na lista;
   - timer de **8 minutos**; pontos 1 (inocentes) e 2 (impostor).
 - LOC-09.3 O botão **"Começar Local secreto"** começa a partida do Impostor com essa configuração, sem trocar a última configuração do Impostor (IMP-01.9). A partida, o "Continuar Impostor" e o placar são os do Impostor.
+- LOC-09.4 Na Partida online, os convidados veem "Local secreto" e a descrição do jogo de perguntas sobre o lugar, em vez da do Impostor (RF-14.17).
 
 A categoria "Lugares" do dicionário já vem com 30 lugares (RF-08.4): Padaria, Pastelaria, Churrascaria, Sorveteria, Feira livre, Festa junina, Desfile de escola de samba, Casamento, Aniversário infantil, Campinho de futebol, Estádio em dia de clássico, Quiosque na praia, Cachoeira, Fazenda, Acampamento, Zoológico, Aquário, Parque de diversões, Cinema, Museu, Biblioteca, Shopping, Rodoviária, Metrô na hora do rush, Academia, Salão de beleza, Farmácia, Consultório do dentista, Pet shop, Corpo de bombeiros.
 

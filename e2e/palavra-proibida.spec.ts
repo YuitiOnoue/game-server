@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, visibleText, undoMove } from './helpers';
 import { swipe } from './swipe';
 
 const button = (page: Page, name: string) =>
@@ -16,7 +16,8 @@ const score = (page: Page, team: string, points: string) =>
 async function openGame(page: Page) {
   await openHome(page);
   await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Duda']);
-  await button(page, 'Palavra proibida').click();
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Palavra proibida', exact: true }).click();
   await expect(button(page, 'Começar Palavra proibida')).toBeDisabled();
   await button(page, 'Sortear times').click();
   await button(page, 'Sortear').click();
@@ -31,6 +32,10 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await page.getByRole('radio', { name: '30 s' }).click();
   await button(page, 'Diminuir rodadas').click();
   await button(page, 'Diminuir rodadas').click();
+  // PRO-01.4: falar uma proibida não tira ponto até alguém escolher quanto. PRO-01.9 é só da online.
+  await expect(button(page, 'Diminuir pontos perdidos')).toBeDisabled();
+  await button(page, 'Aumentar pontos perdidos').click();
+  await expect(page.getByRole('checkbox', { name: 'Vibrar' })).toHaveCount(0);
   await button(page, 'Começar Palavra proibida').click();
 
   // PRO-02: deslizar mostra a palavra e já começa o tempo.
@@ -76,7 +81,7 @@ test('Palavra proibida: joga uma rodada, confere, desfaz e entra no histórico',
   await score(page, '2º Time 2', '0 pontos');
 
   await button(page, 'Voltar ao menu').click();
-  await expect(button(page, 'Palavra proibida')).toBeVisible();
+  await expect(button(page, OFFLINE)).toBeVisible();
   await openMenuTab(page, 'Sessão');
   await button(page, 'Histórico de partidas').click();
   await expect(visibleText(page, 'Palavra proibida')).toBeVisible();
@@ -100,7 +105,7 @@ test('Palavra proibida: encerrar sem vencedor e jogar de novo', async ({ page })
   await expect(button(page, 'Encerrar')).toHaveCount(0);
   await expect(button(page, 'Ver evolução do placar')).toBeVisible();
   // PRO-05.2: desfazer volta para a vez pausada, sem mostrar a palavra.
-  await button(page, 'Desfazer').click();
+  await undoMove(page, 'Desfazer fim da partida');
   await expect(visibleText(page, /^Vez pausada/)).toBeVisible();
   await expect(visibleText(page, 'Não pode falar:')).toHaveCount(0);
   await button(page, 'Encerrar').click();

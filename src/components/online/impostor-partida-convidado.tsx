@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { RoleReview } from '@/components/impostor/role-review';
 import { PossibleWords } from '@/components/impostor/word-list';
 import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PlayerChips } from '@/components/player-chips';
@@ -14,6 +15,7 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { MAX_WORD_LENGTH } from '@/domain/impostor';
 import type { TelaImpostor, TimerOnline } from '@/domain/online/impostor';
+import type { PapelVisto } from '@/domain/online/papel-visto';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import { formatRemaining } from '@/domain/timer';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
@@ -23,18 +25,25 @@ type Tela<T extends TelaImpostor['tela']> = { tela: Extract<TelaImpostor, { tela
 type Envio = { enviar: (dados: Record<string, unknown>) => void };
 
 /** IMP-10.6: rodada de dicas, com quem começa, quem já saiu e o timer do host. */
-export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envio) {
+export function RodadaConvidado({
+  tela,
+  papel,
+  enviar,
+}: Tela<'impostor-rodada'> & Envio & { papel: PapelVisto | null }) {
   const theme = useTheme();
   const [confirmar, setConfirmar] = useState(false);
   const { comeca, palavras } = tela;
   return (
     <>
-      <NomeConvidado nome={tela.nome} slot={tela.cor} />
       <ThemedText type="subtitle" style={styles.center}>
         {tela.rodada == null ? 'Rodada de dicas' : `Rodada ${tela.rodada}`}
       </ThemedText>
       {tela.saiu && <ThemedText style={styles.center}>Você saiu do jogo</ThemedText>}
-      {tela.votacao ? (
+      {tela.votacaoAberta && !tela.saiu ? (
+        <ThemedText type="subtitle" style={styles.center} accessibilityRole="alert">
+          Hora de votar: combinem em voz alta quem sai.
+        </ThemedText>
+      ) : tela.votacao ? (
         <ThemedText themeColor="textSecondary" style={styles.center}>
           Votação em andamento.
         </ThemedText>
@@ -43,12 +52,13 @@ export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envi
           <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText themeColor="textSecondary">Quem começa</ThemedText>
             <ThemedText type="subtitle" accessibilityLabel={`Quem começa: ${comeca.name}`}>
-              <NomeConvidado nome={comeca.name} slot={comeca.cor} inline />
+              <NomeConvidado nome={comeca.name} slot={comeca.cor} />
             </ThemedText>
           </View>
         )
       )}
       {tela.timer && <TimerConvidado timer={tela.timer} />}
+      {papel && <RoleReview word={papel.palavra} hint={papel.dica} />}
       {palavras && (
         <PossibleWords list={{ category: palavras.categoria, words: palavras.palavras }} />
       )}
@@ -77,10 +87,10 @@ export function RodadaConvidado({ tela, enviar }: Tela<'impostor-rodada'> & Envi
 }
 
 /**
- * IMP-10.6: o tempo do host, só para ler. O aparelho conta sozinho a partir do que faltava quando
+ * IMP-10.6 e QSE-07.10: o tempo do host, só para ler. O aparelho conta sozinho a partir do que faltava quando
  * a mensagem chegou; cada mensagem é um `timer` novo e acerta a contagem. Não vibra ao zerar.
  */
-function TimerConvidado({ timer }: { timer: TimerOnline }) {
+export function TimerConvidado({ timer }: { timer: TimerOnline }) {
   const [contado, setContado] = useState({ timer, restanteMs: timer.restanteMs });
   useEffect(() => {
     if (!timer.rodando) return;
@@ -118,12 +128,9 @@ export function EliminacaoConvidado({ tela }: Tela<'impostor-eliminacao'>) {
   const { eliminado, eraImpostor } = tela;
   if (!eliminado) {
     return (
-      <>
-        <NomeConvidado nome={tela.nome} slot={tela.cor} />
-        <ThemedText type="subtitle" style={styles.center}>
-          Ninguém saiu
-        </ThemedText>
-      </>
+      <ThemedText type="subtitle" style={styles.center}>
+        Ninguém saiu
+      </ThemedText>
     );
   }
   const saiu = tela.errouPalpite ? ' errou a palavra e saiu do jogo' : ' saiu do jogo';
@@ -139,18 +146,18 @@ export function EliminacaoConvidado({ tela }: Tela<'impostor-eliminacao'>) {
           style={styles.center}
           accessibilityRole="header"
           accessibilityLabel={`${eliminado.name}${saiu}`}>
-          <NomeConvidado nome={eliminado.name} slot={eliminado.cor} inline />
+          <NomeConvidado nome={eliminado.name} slot={eliminado.cor} />
           {saiu}
         </ThemedText>
       )}
       <View
         style={[
           styles.card,
-          { backgroundColor: eraImpostor ? theme.danger : theme.backgroundElement },
+          { backgroundColor: eraImpostor ? theme.successSoft : theme.backgroundElement },
         ]}>
         <ThemedText
           type="subtitle"
-          style={[styles.center, eraImpostor && { color: theme.onAccent }]}>
+          style={[styles.center, eraImpostor && { color: theme.onSuccessSoft }]}>
           {eraImpostor ? 'Era impostor!' : 'Não era impostor'}
         </ThemedText>
       </View>
@@ -168,12 +175,9 @@ export function PalpiteConvidado({ tela, enviar }: Tela<'impostor-palpite'> & En
   const [palavra, setPalavra] = useState('');
   if (tela.enviado) {
     return (
-      <>
-        <NomeConvidado nome={tela.nome} slot={tela.cor} />
-        <ThemedText style={styles.center}>
-          Palpite enviado. O grupo decide se você acertou.
-        </ThemedText>
-      </>
+      <ThemedText style={styles.center}>
+        Palpite enviado. O grupo decide se você acertou.
+      </ThemedText>
     );
   }
   const confirmar = () => {
@@ -234,7 +238,7 @@ export function AdivinhandoConvidado({ tela }: Tela<'impostor-adivinhando'>) {
         style={styles.center}
         accessibilityRole="header"
         accessibilityLabel={`${tela.quem.name} é impostor`}>
-        <NomeConvidado nome={tela.quem.name} slot={tela.quem.cor} inline /> é impostor
+        <NomeConvidado nome={tela.quem.name} slot={tela.quem.cor} /> é impostor
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.center}>
         O impostor se revelou e está tentando adivinhar a palavra.
@@ -258,16 +262,19 @@ export function ResultadoConvidado({ tela }: Tela<'impostor-resultado'>) {
       <View
         style={[
           styles.card,
-          { backgroundColor: impostoresVenceram ? theme.danger : theme.accent },
+          styles.result,
+          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
         ]}>
-        <ThemedText type="subtitle" style={[styles.center, { color: theme.onAccent }]}>
+        <ThemedText type="subtitle" style={[styles.center, { color: theme.onSuccessSoft }]}>
           {!impostoresVenceram
             ? 'Os inocentes venceram!'
             : plural
               ? 'Os impostores venceram!'
               : 'O impostor venceu!'}
         </ThemedText>
-        <ThemedText style={[styles.center, { color: theme.onAccent }]}>{tela.motivo}</ThemedText>
+        <ThemedText style={[styles.center, { color: theme.onSuccessSoft }]}>
+          {tela.motivo}
+        </ThemedText>
       </View>
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         <ThemedText type="smallBold">Palavra</ThemedText>
@@ -306,5 +313,8 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.three,
     gap: Spacing.two,
     alignItems: 'center',
+  },
+  result: {
+    borderLeftWidth: 5,
   },
 });

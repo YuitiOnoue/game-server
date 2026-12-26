@@ -4,13 +4,13 @@ import { StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
 import { Spacing } from '@/constants/theme';
-import type { SharedScoreView } from '@/domain/online/shared-score';
+import type { PublicScore, SharedScoreView } from '@/domain/online/shared-score';
 import { formatRemaining } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
+import { useTheme } from '@/hooks/use-theme';
 
-type SharedTimer = NonNullable<
-  Extract<SharedScoreView, { tela: 'partida-compartilhada' }>['timer']
->;
+type MatchView = Extract<SharedScoreView, { tela: 'partida-compartilhada' }>;
+type SharedTimer = NonNullable<MatchView['timer']>;
 
 function GuestClock({ timer }: { timer: SharedTimer }) {
   const [secondsLeft, setSecondsLeft] = useState(timer.remainingMs);
@@ -30,36 +30,108 @@ function GuestClock({ timer }: { timer: SharedTimer }) {
   );
 }
 
-export function SharedScore({ view }: { view: SharedScoreView }) {
+/** De quem é a vez. No aparelho de quem joga, vira um aviso grande e colorido. */
+function Turn({ view: { turn, turnOwner, next }, nome }: { view: MatchView; nome?: string }) {
+  const theme = useTheme();
+  const own = turnOwner === 'you' || turnOwner === 'team';
+  return (
+    <View style={[styles.turn, own && [styles.ownTurn, { backgroundColor: theme.accent }]]}>
+      <ThemedText
+        type={own ? 'title' : 'subtitle'}
+        style={[styles.center, own && { color: theme.onAccent }]}
+        accessibilityLiveRegion="polite">
+        {turnOwner === 'you'
+          ? nome === undefined
+            ? 'Sua vez!'
+            : `Sua vez, ${nome}!`
+          : turnOwner === 'team'
+            ? 'Vez do seu time!'
+            : `Vez de ${turn}`}
+      </ThemedText>
+      {next && (
+        <ThemedText style={[styles.next, own && { color: theme.onAccent }]}>
+          {next.owner === 'you'
+            ? 'Você é o próximo'
+            : next.owner === 'team'
+              ? 'Seu time é o próximo'
+              : `Próximo: ${next.name}`}
+        </ThemedText>
+      )}
+    </View>
+  );
+}
+
+/** Pontos de cada um, em letra grande, com a linha de quem vê marcada. */
+export function ScoreRows({ scores, ownKey }: { scores: PublicScore[]; ownKey?: string }) {
+  const theme = useTheme();
+  return (
+    <View>
+      {scores.map(({ key, name, points }) => {
+        const own = key === ownKey;
+        const ownLabel = key.startsWith('t:') ? 'Seu time' : 'Você';
+        return (
+          <View
+            key={key}
+            style={[styles.row, own && { backgroundColor: theme.accentSoft }]}
+            accessible
+            accessibilityLabel={`Pontos de ${name}${own ? ` (${ownLabel.toLowerCase()})` : ''}: ${points}`}>
+            <View style={styles.name}>
+              <ThemedText style={[styles.nameText, own && { color: theme.onAccentSoft }]}>
+                {name}
+              </ThemedText>
+              {own && (
+                <ThemedText type="smallBold" style={{ color: theme.onAccentSoft }}>
+                  {ownLabel}
+                </ThemedText>
+              )}
+            </View>
+            <ThemedText type="subtitle" style={own && { color: theme.onAccentSoft }}>
+              {points}
+            </ThemedText>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Partida livre aberta no host: vez, cronômetro e pontos. `nome` é o do dono do aparelho; falta com
+ * o host num app mais antigo.
+ */
+export function SharedScore({ view, nome }: { view: MatchView; nome?: string }) {
   return (
     <View style={styles.content}>
-      <ThemedText type="title">
-        {view.tela === 'partida-compartilhada' ? view.title : 'Pontos no Impostor'}
+      <ThemedText
+        type="small"
+        themeColor="textSecondary"
+        style={styles.center}
+        accessibilityRole="header">
+        {view.title}
       </ThemedText>
-      {view.tela === 'partida-compartilhada' && (
-        <>
-          {view.turn && <ThemedText type="subtitle">Vez de {view.turn}</ThemedText>}
-          {view.timer && (
-            <GuestClock key={`${view.timer.endsAt}:${view.timer.remainingMs}`} timer={view.timer} />
-          )}
-        </>
+      {!!view.turn && <Turn view={view} nome={nome} />}
+      {view.timer && (
+        <GuestClock key={`${view.timer.endsAt}:${view.timer.remainingMs}`} timer={view.timer} />
       )}
-      {view.scores.map(({ key, name, points }) => (
-        <View
-          key={key}
-          style={styles.row}
-          accessible
-          accessibilityLabel={`Pontos de ${name}: ${points}`}>
-          <ThemedText style={styles.name}>{name}</ThemedText>
-          <ThemedText type="subtitle">{points}</ThemedText>
-        </View>
-      ))}
+      <ScoreRows scores={view.scores} ownKey={view.ownKey} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   content: { width: '100%', gap: Spacing.three },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  center: { textAlign: 'center' },
+  turn: { gap: Spacing.one },
+  ownTurn: { padding: Spacing.three, borderRadius: Spacing.three },
+  next: { fontSize: 20, lineHeight: 28, textAlign: 'center' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderRadius: Spacing.two,
+  },
   name: { flex: 1 },
+  nameText: { fontSize: 24, lineHeight: 32, fontWeight: 600 },
 });

@@ -4,7 +4,8 @@
  *    (WEB_EXPORT=1, ver app.config.js e metro.config.js);
  * 2. no index.html, o idioma e os links do manifesto e do ícone do iPhone (RF-15.4);
  * 3. `dist/sw.js` a partir de `scripts/web/sw.js`, com a lista de arquivos do export e uma
- *    versão tirada do conteúdo deles: cada build diferente vira uma versão nova (RF-15.5, RF-15.8).
+ *    versão tirada do conteúdo deles: cada build diferente vira uma versão nova (RF-15.5, RF-15.8);
+ * 4. `dist/mapas/`, com o mapa do código desta versão para a lista de erros (RNF-13).
  * Uso: npm run web:export
  */
 import { spawnSync } from 'node:child_process';
@@ -13,10 +14,18 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 import { writeUsedIcons } from './lib/icons.mjs';
+import { MAPS_DIR, writeWebMaps } from './lib/web-maps.mjs';
 
 const DIST = 'dist';
-// Fora do cache: cabeçalhos da Cloudflare, metadados do Expo e o próprio service worker.
-const NOT_CACHED = new Set(['_headers', 'metadata.json', 'sw.js', 'index.html']);
+// Fora do cache: cabeçalhos da Cloudflare, metadados do Expo, o próprio service worker e o que só
+// a lista de erros usa.
+const NOT_CACHED = new Set([
+  '_headers',
+  'metadata.json',
+  'sw.js',
+  'index.html',
+  'pilha-original.js',
+]);
 
 const HEAD = [
   '<link rel="manifest" href="/manifest.webmanifest"/>',
@@ -29,11 +38,14 @@ const HEAD = [
 
 await writeUsedIcons();
 
-const result = spawnSync('npx', ['expo', 'export', '--platform', 'web'], {
+const result = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--source-maps'], {
   stdio: 'inherit',
   env: { ...process.env, WEB_EXPORT: '1' },
 });
 if (result.status !== 0) process.exit(result.status ?? 1);
+
+const { version: appVersion } = JSON.parse(readFileSync('app.json', 'utf8')).expo;
+writeWebMaps(DIST, appVersion);
 
 const indexPath = join(DIST, 'index.html');
 const html = readFileSync(indexPath, 'utf8');
@@ -52,7 +64,7 @@ function listFiles(dir) {
 
 const files = listFiles(DIST)
   .map((path) => relative(DIST, path).split(sep).join('/'))
-  .filter((path) => !NOT_CACHED.has(path))
+  .filter((path) => !NOT_CACHED.has(path) && !path.startsWith(`${MAPS_DIR}/`))
   .sort();
 
 const hash = createHash('sha256');

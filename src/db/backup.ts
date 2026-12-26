@@ -49,6 +49,7 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.characterDrawSettings,
   schema.characterDraws,
   schema.qseGames,
+  schema.qseResults,
   schema.phraseGames,
   schema.phraseResults,
   schema.roleLists,
@@ -157,6 +158,11 @@ function jsonDepth(value: unknown, depth = 0): number {
   return depth;
 }
 
+/** A estrutura de uma coluna JSON é aceita pela cópia de segurança? */
+export function isRestorableJson(table: string, key: string, value: unknown): boolean {
+  return jsonDepth(value) <= MAX_JSON_DEPTH && isValidBackupJson(table, key, value);
+}
+
 /** Confere um campo contra a coluna do schema e devolve o valor como o Drizzle espera. */
 function convertValue(column: Column, value: unknown, where: string): unknown {
   if (value === null) {
@@ -217,7 +223,7 @@ function convertRow(
     if (
       column.columnType === 'SQLiteTextJson' &&
       raw[key] !== null &&
-      (jsonDepth(raw[key]) > MAX_JSON_DEPTH || !isValidBackupJson(name, key, raw[key]))
+      !isRestorableJson(name, key, raw[key])
     ) {
       throw new BackupError(DAMAGED, `${field}: estrutura inválida`);
     }

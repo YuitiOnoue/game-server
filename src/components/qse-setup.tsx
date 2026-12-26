@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
+import { DurationStepper } from '@/components/duration-stepper';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
@@ -21,7 +22,7 @@ import {
   canOfferQse,
   MIN_QSE_PLAYERS,
   QSE_DEFAULT_CATEGORY,
-  QSE_TURN_OPTIONS,
+  QSE_DEFAULT_TURN_SECONDS,
   type QseFinish,
   type QseSource,
   type QseTurnSeconds,
@@ -29,21 +30,25 @@ import {
 import { useTheme } from '@/hooks/use-theme';
 
 /** Explicação curta do jogo. */
-export const QSE_RULES =
-  'Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda. Fica na frente quem acerta em uma rodada anterior e, na mesma rodada, quem usou menos tempo.';
-
-const TURN_LABELS: Record<string, string> = {
-  null: 'Sem timer',
-  30: '30 s',
-  60: '1 min',
-  120: '2 min',
-};
-
 /**
- * QSE-01: de onde vêm os personagens, o timer da vez e quando o jogo termina. Usado na Nova
- * partida e no "Jogar de novo" do jogo, que mantém o `lastFinish` (QSE-05.2).
+ * QSE-01: de onde vêm os personagens, o timer da vez e quando o jogo termina. Usado na
+ * Partida offline, na online e no "Jogar de novo" do jogo, que mantém o `lastSource`,
+ * o `lastFinish`, o `lastTurnSeconds` (QSE-05.2) e o `oneDevice`.
  */
-export function useQseSetup(sessionId: number, lastFinish: QseFinish = 'ultimo') {
+export function useQseSetup(
+  sessionId: number,
+  {
+    oneDevice,
+    lastSource = 'jogadores',
+    lastFinish = 'podio',
+    lastTurnSeconds = QSE_DEFAULT_TURN_SECONDS,
+  }: {
+    oneDevice: boolean;
+    lastSource?: QseSource;
+    lastFinish?: QseFinish;
+    lastTurnSeconds?: QseTurnSeconds;
+  },
+) {
   const db = useDatabase();
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
@@ -51,9 +56,11 @@ export function useQseSetup(sessionId: number, lastFinish: QseFinish = 'ultimo')
     sessionId,
   );
   const categories = useWordCategories();
-  const [source, setSource] = useState<QseSource>('dicionario');
+  const [source, setSource] = useState(lastSource);
   const [chosen, setChosen] = useState<string>();
-  const [turnSeconds, setTurnSeconds] = useState<QseTurnSeconds>(null);
+  const [timerOn, setTimerOn] = useState(lastTurnSeconds !== null);
+  /** Continua guardado com o timer desligado, para voltar igual ao ligar de novo. */
+  const [seconds, setSeconds] = useState(lastTurnSeconds ?? QSE_DEFAULT_TURN_SECONDS);
   const [finish, setFinish] = useState(lastFinish);
   const [showWritten, setShowWritten] = useState(true);
   const [erro, setErro] = useState<string>();
@@ -74,8 +81,9 @@ export function useQseSetup(sessionId: number, lastFinish: QseFinish = 'ultimo')
       players: players.map((p) => ({ id: p.id, name: p.name })),
       source,
       category: category ?? '',
-      turnSeconds,
+      turnSeconds: timerOn ? seconds : null,
       finish,
+      oneDevice,
       showWritten,
     });
     setErro(
@@ -95,12 +103,14 @@ export function useQseSetup(sessionId: number, lastFinish: QseFinish = 'ultimo')
     podium: canOfferPodium(players.length),
     showWritten,
     source,
-    turnSeconds,
+    timerOn,
+    seconds,
     canStart: enough && (source !== 'dicionario' || category !== undefined),
     setSource,
     setFinish,
     setShowWritten,
-    setTurnSeconds,
+    setTimerOn,
+    setSeconds,
     chooseCategory: (value: string) => {
       setChosen(value);
       setErro(undefined);
@@ -113,7 +123,7 @@ type QseSetup = ReturnType<typeof useQseSetup>;
 
 export function QseSetupFields({ setup }: { setup: QseSetup }) {
   const theme = useTheme();
-  const { categories, category, enough, erro, finish, podium, source, turnSeconds } = setup;
+  const { categories, category, enough, erro, finish, podium, source } = setup;
   return (
     <>
       {!enough && (
@@ -160,18 +170,18 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <SegmentedControl<string>
-          label="Timer por vez"
-          accessibilityLabel="Timer por vez"
-          options={QSE_TURN_OPTIONS.map((s) => ({
-            value: String(s),
-            label: TURN_LABELS[String(s)],
-          }))}
-          value={String(turnSeconds)}
-          onChange={(value) =>
-            setup.setTurnSeconds(value === 'null' ? null : (Number(value) as QseTurnSeconds))
-          }
+        <CheckboxRow
+          label="Usar timer por vez"
+          checked={setup.timerOn}
+          onChange={setup.setTimerOn}
         />
+        {setup.timerOn && (
+          <DurationStepper
+            value={setup.seconds}
+            onChange={setup.setSeconds}
+            label="tempo de cada vez"
+          />
+        )}
       </View>
 
       {podium && (

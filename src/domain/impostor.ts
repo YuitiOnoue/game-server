@@ -6,6 +6,7 @@
  * (IMP-08.1). Toda mudança devolve um estado novo.
  */
 
+import type { OneDevice } from './online/one-device';
 import type { Random } from './random';
 import type { PlayerId } from './teams';
 
@@ -49,10 +50,10 @@ export type ImpostorConfig = {
    * (as da categoria da palavra sorteada) e o palpite é escolhido nessa lista.
    */
   wordList: boolean;
-};
+} & OneDevice;
 
 export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
-  wordSource: 'master',
+  wordSource: 'dictionary',
   masterId: null,
   dictionaryCategory: null,
   length: 'dynamic',
@@ -67,12 +68,24 @@ export const DEFAULT_IMPOSTOR_CONFIG: ImpostorConfig = {
 
 /**
  * Configuração do Impostor guardada num preset (RF-10.9): a mesma da partida, sem o
- * mestre, que depende de quem está na sessão e é escolhido ao começar.
+ * mestre, que depende de quem está na sessão, e sem o modo (offline ou online), escolhidos ao
+ * começar.
  */
-export type ImpostorPresetConfig = Omit<ImpostorConfig, 'masterId'>;
+export type ImpostorPresetConfig = Omit<ImpostorConfig, 'masterId' | 'oneDevice'>;
 
 /** Categoria do dicionário com os lugares do preset de exemplo "Local secreto" (LOC-09). */
 export const SECRET_PLACE_CATEGORY = 'Lugares';
+
+/** LOC-09: a configuração é a do Local secreto: um lugar do dicionário, com a lista à vista de todos. */
+export function isSecretPlace(
+  config: Pick<ImpostorConfig, 'wordSource' | 'dictionaryCategory' | 'wordList'>,
+): boolean {
+  return (
+    config.wordSource === 'dictionary' &&
+    config.wordList &&
+    config.dictionaryCategory === SECRET_PLACE_CATEGORY
+  );
+}
 
 /**
  * RF-10.9: um preset do Impostor com a lista de palavras possíveis (IMP-01.12), como o
@@ -150,7 +163,9 @@ function withDefaults(saved: Partial<ImpostorConfig> | null | undefined): Impost
     timer: { ...DEFAULT_IMPOSTOR_CONFIG.timer, ...saved?.timer },
     points: { ...DEFAULT_IMPOSTOR_CONFIG.points, ...saved?.points },
   };
-  if (!WORD_SOURCES.includes(config.wordSource)) config.wordSource = 'master';
+  if (!WORD_SOURCES.includes(config.wordSource)) {
+    config.wordSource = DEFAULT_IMPOSTOR_CONFIG.wordSource;
+  }
   config.length = lengthOf(saved);
   if (config.voting !== 'closed') config.voting = 'open';
   if (typeof config.dictionaryCategory !== 'string') config.dictionaryCategory = null;
@@ -206,8 +221,8 @@ export const MAX_PRESET_IMPOSTORS_MULTI = 5;
 export function normalizePresetImpostorConfig(
   saved: Partial<ImpostorConfig> | null | undefined,
 ): ImpostorPresetConfig {
-  const { masterId, ...withMaster } = withDefaults(saved);
-  const { dynamic, ...config } = withMaster as ImpostorConfig & SharedLength;
+  const { masterId, oneDevice, ...withMaster } = withDefaults(saved);
+  const { dynamic, ...config } = withMaster as ImpostorPresetConfig & SharedLength;
   config.impostorCount = clamp(config.impostorCount, 1, maxPresetImpostors(config.length));
   return config;
 }
@@ -574,10 +589,14 @@ export function canUndo(game: ImpostorGame): boolean {
   return !!game.previous;
 }
 
-/** O que o "Desfazer" da rodada vai desfazer (IMP-06.4), comparando com o estado guardado. */
+/** O que o "Desfazer" vai desfazer (IMP-06.4), comparando com o estado guardado. */
 export function undoLabel(game: ImpostorGame): string {
   if (!game.previous) return 'Desfazer';
-  if (game.previous.phase === 'guess') return 'Desfazer resposta do palpite';
+  if (game.result?.reason === 'groupEnded') return 'Desfazer fim da partida';
+  // O palpite certo pode vir direto da rodada, sem passar pela fase `guess` (IMP-04.5).
+  if (game.previous.phase === 'guess' || game.result?.reason === 'wordGuessed') {
+    return 'Desfazer resposta do palpite';
+  }
   return game.previous.eliminated.length !== game.eliminated.length
     ? 'Desfazer eliminação'
     : 'Desfazer votação';

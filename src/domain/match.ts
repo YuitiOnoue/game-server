@@ -22,6 +22,7 @@ import {
   freezeCompetitor,
   setRoundPoints,
   teamKey,
+  unfreezeCompetitor,
   type ScoreKey,
   type ScoreSheet,
   type ScoringConfig,
@@ -451,6 +452,33 @@ export function addPlayerToMatch(
   return { ...state, turns, score, teams, undo: null };
 }
 
+/** O time com menos jogadores: o padrão para quem chega numa partida por time (RF-01.7). */
+export function smallestTeam(teams: Teams): number {
+  return teams.reduce((best, team, i) => (team.length < teams[best].length ? i : best), 0);
+}
+
+/**
+ * Quem tinha saído voltou, com o mesmo id (RF-01.7). No placar por jogador, a linha dele volta a
+ * valer com os pontos que tinha. Por time, volta para o de antes ou, se não tinha um, para o menor.
+ * Quem já estava eliminado continua fora da ordem. Limpa o desfazer, como a saída.
+ */
+export function returnPlayerToMatch(state: MatchState, playerId: PlayerId): MatchState {
+  let team: number | undefined;
+  if (needsTeams(state.config)) {
+    const teams = state.teams ?? state.turns.members;
+    const previous = teams.findIndex((t) => t.includes(playerId));
+    team = previous >= 0 ? previous : smallestTeam(teams);
+  }
+  const seat = state.turns.unit === 'team' ? team : playerId;
+  const eliminated = seat != null && state.turns.eliminated.includes(seat);
+  const base: MatchState = {
+    ...state,
+    score: unfreezeCompetitor(state.score, playerKey(playerId)),
+  };
+  const next = addPlayerToMatch(base, playerId, { team });
+  return { ...next, turns: eliminated ? state.turns : next.turns, undo: null };
+}
+
 /** O que pode mudar durante a partida (RF-10.5). */
 export type MatchSettingsChange = {
   adjustOnClose?: boolean;
@@ -538,6 +566,12 @@ export function competitorLabel(key: ScoreKey, playerNames: Record<number, strin
 export function joinNames(names: readonly string[]): string {
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
+/** Resultado numa linha: "Ana venceu!", "Empate: Ana e Bruno" ou "Sem vencedor". */
+export function resultText(winners: readonly string[], draw: boolean): string {
+  if (winners.length === 0) return 'Sem vencedor';
+  return draw ? `Empate: ${joinNames(winners)}` : `${winners[0]} venceu!`;
 }
 
 /** Texto de quem tem a vez (RF-03.1), ex.: "Ana", "Time 2", "Ana (Time 1)". */

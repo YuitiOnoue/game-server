@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Notice } from '@/components/notice';
+import { NomeConvidado } from '@/components/online/nome-convidado';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
@@ -37,7 +39,13 @@ export function PhraseTurn({
         <>
           {!(view.guessing && phase.kind === 'guessing') && (
             <ThemedText type="title">
-              {view.guessing ? 'Sua vez' : `Vez de ${view.turnName}`}
+              {view.guessing ? (
+                `Sua vez, ${view.nome}!`
+              ) : (
+                <>
+                  Vez de <NomeConvidado nome={view.turnName} slot={view.turnColor} />
+                </>
+              )}
             </ThemedText>
           )}
           <PhrasePhaseView
@@ -67,7 +75,7 @@ function PhrasePhaseView({
   }
   switch (phase.kind) {
     case 'writing':
-      return <WritePhrase name={view.turnName} send={send} />;
+      return <WritePhrase name={view.turnName} slot={view.turnColor} send={send} />;
     case 'wrote':
       return <ThemedText>Frase enviada. Aguarde as outras.</ThemedText>;
     case 'voted':
@@ -91,25 +99,23 @@ function PhrasePhaseView({
       return (
         <>
           {view.guessing ? (
-            <ThemedText type="subtitle">Sua vez! Ouça as dicas</ThemedText>
+            <ThemedText type="subtitle">Sua vez, {view.nome}! Ouça as dicas</ThemedText>
           ) : (
             <ThemedText type="subtitle">{phase.phrase}</ThemedText>
           )}
           <PhraseClock key={phase.elapsedMs} elapsedMs={phase.elapsedMs} startedAt={startedAt} />
-          {!view.guessing && (
-            <>
-              <PrimaryButton
-                label="Acertou"
-                icon={ACTION_ICONS.confirmar}
-                onPress={() => send({ kind: 'answer', guessed: true })}
-              />
-              <PrimaryButton
-                label="Desistir"
-                icon={ACTION_ICONS.cancelar}
-                variant="secondary"
-                onPress={() => send({ kind: 'answer', guessed: false })}
-              />
-            </>
+          {view.guessing ? (
+            <PrimaryButton
+              label="Desistir"
+              icon={ACTION_ICONS.cancelar}
+              variant="secondary"
+              onPress={() => send({ kind: 'answer', guessed: false })}
+            />
+          ) : (
+            <GuessedButton
+              name={view.turnName}
+              onConfirm={() => send({ kind: 'answer', guessed: true })}
+            />
           )}
         </>
       );
@@ -130,7 +136,40 @@ function PhrasePhaseView({
   }
 }
 
-function WritePhrase({ name, send }: { name: string; send: (action: PhrasePlayerAction) => void }) {
+/** FRA-03.2: o acerto revela a frase para todos, então um toque sem querer precisa de confirmação. */
+function GuessedButton({ name, onConfirm }: { name: string; onConfirm: () => void }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <>
+      <PrimaryButton
+        label="Acertou"
+        icon={ACTION_ICONS.confirmar}
+        onPress={() => setConfirming(true)}
+      />
+      <ConfirmDialog
+        visible={confirming}
+        title={`${name} acertou?`}
+        message="O cronômetro para e a frase aparece para todos."
+        confirmLabel="Sim, acertou"
+        onConfirm={() => {
+          setConfirming(false);
+          onConfirm();
+        }}
+        onCancel={() => setConfirming(false)}
+      />
+    </>
+  );
+}
+
+function WritePhrase({
+  name,
+  slot,
+  send,
+}: {
+  name: string;
+  slot?: number;
+  send: (action: PhrasePlayerAction) => void;
+}) {
   const [draft, setDraft] = useState('');
   const text = cleanPhrase(draft);
   const submit = () => {
@@ -138,7 +177,9 @@ function WritePhrase({ name, send }: { name: string; send: (action: PhrasePlayer
   };
   return (
     <>
-      <ThemedText>Escreva uma frase que tenha a cara de {name}.</ThemedText>
+      <ThemedText>
+        Escreva uma frase que tenha a cara de <NomeConvidado nome={name} slot={slot} />.
+      </ThemedText>
       <TextField
         value={draft}
         onChangeText={setDraft}

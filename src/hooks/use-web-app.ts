@@ -1,7 +1,8 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
-import { hasTemporaryDatabase } from '@/db/temporary-mode';
+import { isAppOpenInOtherTab } from '@/db/single-tab';
+import { hasTemporaryDatabase, releaseOldVersion } from '@/db/temporary-mode';
 import type { BrowserInfo } from '@/domain/web-install';
 
 /**
@@ -84,9 +85,47 @@ export function applyWebUpdate() {
     return;
   }
   if (waiting) {
+    const worker = waiting;
     updateRequested = true;
-    waiting.postMessage('atualizar');
+    void releaseOldVersion().then(() => worker.postMessage('atualizar'));
   }
+}
+
+/** Procura uma versão nova agora, sem esperar a página voltar a aparecer. */
+export function checkWebUpdate() {
+  if (Platform.OS !== 'web' || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker
+    .getRegistration()
+    .then((registration) => registration?.update())
+    .catch(() => {});
+}
+
+/** Recarregar agora apagaria um texto que a pessoa está digitando? */
+function isTyping(): boolean {
+  return [...document.querySelectorAll<HTMLInputElement>('input, textarea')].some(
+    (field) => field.value !== '' || field === document.activeElement,
+  );
+}
+
+/**
+ * Página do convidado (RF-15.8): troca para a versão nova sozinha, porque quem entra pelo link não
+ * passa pelo aviso da tela inicial. Só com `idle` (nada a perder na tela) e sem o app aberto em
+ * outra aba, que recarregaria junto. `screen` muda a cada tela e faz tentar de novo. Devolve se há
+ * versão nova que a pessoa pode aplicar com `applyWebUpdate`.
+ */
+export function useGuestWebUpdate(idle: boolean, screen: unknown): boolean {
+  const available = useWebUpdateAvailable() && !hasTemporaryDatabase();
+  useEffect(() => {
+    if (!available || !idle || isTyping()) return;
+    let cancelled = false;
+    void isAppOpenInOtherTab().then((open) => {
+      if (!open && !cancelled && !isTyping()) applyWebUpdate();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [available, idle, screen]);
+  return available;
 }
 
 /** O que o aviso do iPhone precisa saber do navegador (RF-15.7); `null` fora da web. */

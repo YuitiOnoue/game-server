@@ -7,14 +7,18 @@ import { resolve } from 'node:path';
 import { parseBulkText, wordKey } from '../../domain/dictionary';
 import { currentQsePlayer, QSE_DEFAULT_CATEGORY, qsePlacement } from '../../domain/quem-sou-eu';
 import { seededRandom } from '../../domain/random';
+import { loadHistory } from '../history-repository';
+import { loadProfileStats } from '../player-stats-repository';
 import {
   endQse,
   guessedQse,
   nextQseReveal,
   passQse,
+  passQseOnline,
   qseCategoryWords,
   qseGameQuery,
   saveQseTime,
+  sessionQseResultsQuery,
   startQse,
   startQsePlay,
   undoQse,
@@ -26,6 +30,7 @@ import {
   dictionaryWordCount,
   drawDictionaryWord,
 } from '../dictionary-repository';
+import { sessionRankingEntries } from '../ranking-repository';
 import { createSession, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
@@ -177,6 +182,54 @@ describe('Quem sou eu? no banco (QSE)', () => {
     expect(state().times).toEqual({ [ana.id]: 1000, [bia.id]: 2500, [players()[2].id]: 4000 });
   });
 
+  it('guarda a colocação quando o jogo acaba, uma vez só, e o desfazer a tira (QSE-05.4)', () => {
+    const results = () => sessionQseResultsQuery(db, sessionId).all();
+    const winners = () => results().map((r) => r.placement[0].name);
+    const start = () => {
+      startQse(db, sessionId, {
+        players: players(),
+        source: 'dicionario',
+        category: QSE_DEFAULT_CATEGORY,
+        turnSeconds: null,
+      });
+      startQsePlay(db, sessionId);
+    };
+    start();
+    guessedQse(db, sessionId, 0);
+    expect(results()).toEqual([]);
+    guessedQse(db, sessionId, 0);
+    expect(winners()).toEqual(['Ana']);
+    // Já acabou: nada mais muda.
+    guessedQse(db, sessionId, 0);
+    expect(winners()).toEqual(['Ana']);
+
+    undoQse(db, sessionId);
+    expect(results()).toEqual([]);
+    guessedQse(db, sessionId, 0);
+    endQse(db, sessionId);
+
+    // Jogar de novo soma outra linha, e desfazer tira só a do jogo atual.
+    start();
+    passQse(db, sessionId, 0);
+    guessedQse(db, sessionId, 0);
+    guessedQse(db, sessionId, 0);
+    expect(winners()).toEqual(['Ana', 'Bia']);
+    undoQse(db, sessionId);
+    expect(winners()).toEqual(['Ana']);
+    // Encerrar no meio não guarda nada (QSE-06.3).
+    endQse(db, sessionId);
+
+    expect(loadHistory(db, sessionId)).toMatchObject([
+      { game: 'Quem sou eu?', result: 'Ana venceu', participants: ['Ana', 'Bia', 'Caio'] },
+    ]);
+    expect(sessionRankingEntries(db, sessionId)).toMatchObject([{ kind: 'qse' }]);
+    expect([...loadProfileStats(db).values()].map((s) => [s.played, s.wins])).toEqual([
+      [1, 1],
+      [1, 0],
+      [1, 0],
+    ]);
+  });
+
   it('aceita um personagem por aparelho, em qualquer ordem, e começa direto (QSE-07)', () => {
     startQse(db, sessionId, {
       players: players(),
@@ -200,6 +253,18 @@ describe('Quem sou eu? no banco (QSE)', () => {
     expect(currentQsePlayer(state())?.name).toBe('Ana');
     undoQse(db, sessionId);
     expect(state().phase).toBe('distribuir');
+
+    // QSE-07.11: só quem está na vez a passa no próprio aparelho, e o toque repetido não conta.
+    startQsePlay(db, sessionId);
+    const { moves } = state();
+    passQseOnline(db, sessionId, bia.id, moves, 0);
+    expect(currentQsePlayer(state())?.name).toBe('Ana');
+    passQseOnline(db, sessionId, ana.id, moves, 2_000);
+    passQseOnline(db, sessionId, ana.id, moves, 2_000);
+    expect(currentQsePlayer(state())?.name).toBe('Bia');
+    expect(state().times).toEqual({ [ana.id]: 2_000 });
+    undoQse(db, sessionId);
+    expect(currentQsePlayer(state())?.name).toBe('Ana');
   });
 
   it('não começa se a categoria tem menos personagens que jogadores', () => {

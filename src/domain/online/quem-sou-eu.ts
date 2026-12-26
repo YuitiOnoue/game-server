@@ -17,12 +17,13 @@ import {
   type QsePlayer,
   type QseState,
 } from '../quem-sou-eu';
-import { corDoLobby } from './impostor';
+import type { CountdownState } from '../timer';
+import { corDoLobby, lerTimer, type TimerOnline } from './impostor';
 import type { JogadorLobby } from './lobby';
 
 /** `personagem` é `null` só para o dono do aparelho, enquanto ele não acertou. */
 export type NaRoda = { jogador: JogadorLobby; personagem: string | null };
-type Colocado = {
+export type Colocado = {
   /** `null`: não acertou (QSE-05.3). */
   posicao: number | null;
   jogador: JogadorLobby;
@@ -63,21 +64,67 @@ export type TelaQse = {
         rodada?: number;
         /** QSE-05.3: o jogo acaba no fim desta rodada. */
         ultimaRodada?: boolean;
+        /** QSE-07.10. Ausente sem timer, na distribuição e em host com app anterior. */
+        timer?: TimerOnline;
+        /**
+         * QSE-07.11: só para quem está na vez, que pode passá-la; diz qual é a vez (`moves`).
+         * Ausente em host com app anterior.
+         */
+        jogada?: number;
       }
     | { tipo: 'fim'; colocacao: Colocado[] };
 };
 
 type Cores = Readonly<Partial<Record<number, number>>>;
 
+/**
+ * QSE-07.10: timer da vez para os aparelhos. `estado` é o que está na tela do host; sem ele (tela
+ * fechada), a vez está parada no tempo cheio, como o host a encontra ao voltar.
+ */
+export function timerDaVez(
+  state: QseState,
+  estado: CountdownState | null,
+  agora: number,
+): TimerOnline | null {
+  if (state.turnSeconds === null || !currentQsePlayer(state)) return null;
+  if (estado && 'endsAt' in estado) {
+    return { restanteMs: Math.max(0, estado.endsAt - agora), rodando: true };
+  }
+  return { restanteMs: estado?.leftMs ?? state.turnSeconds * 1000, rodando: false };
+}
+
+const pintor =
+  (cores: Cores) =>
+  ({ id, name }: QsePlayer): JogadorLobby => ({ id, name, ...corDoLobby(cores[id]) });
+
+/** Quem está na roda, sem o personagem dos `escondidos`. */
+function naRodaDe(state: QseState, escondidos: readonly number[], cores: Cores): NaRoda[] {
+  return playersInPlay(state).map((p) => ({
+    jogador: pintor(cores)(p),
+    personagem: escondidos.includes(p.id) ? null : (state.characters[p.id] ?? ''),
+  }));
+}
+
+function colocadosDe(state: QseState, cores: Cores): Colocado[] {
+  return qsePlacement(state).map((r) => ({
+    posicao: r.position,
+    jogador: pintor(cores)(r.player),
+    personagem: r.character,
+    perdeu: r.lost,
+    ...(r.round !== undefined && { rodada: r.round, segundos: r.seconds }),
+  }));
+}
+
 /** Tela de um jogador. `null` se ele não está neste jogo (entrou depois de começar). */
-export function telaQse(state: QseState, jogador: number, cores: Cores = {}): TelaQse | null {
+export function telaQse(
+  state: QseState,
+  jogador: number,
+  cores: Cores = {},
+  timer: TimerOnline | null = null,
+): TelaQse | null {
   const dono = state.players.find(({ id }) => id === jogador);
   if (!dono) return null;
-  const pintar = ({ id, name }: QsePlayer): JogadorLobby => ({
-    id,
-    name,
-    ...corDoLobby(cores[id]),
-  });
+  const pintar = pintor(cores);
   const base = {
     tela: 'quem-sou-eu' as const,
     nome: dono.name,
@@ -104,13 +151,7 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
     };
   }
 
-  const colocacao = qsePlacement(state).map((r) => ({
-    posicao: r.position,
-    jogador: pintar(r.player),
-    personagem: r.character,
-    perdeu: r.lost,
-    ...(r.round !== undefined && { rodada: r.round, segundos: r.seconds }),
-  }));
+  const colocacao = colocadosDe(state, cores);
   if (state.phase === 'fim') return { ...base, fase: { tipo: 'fim', colocacao } };
 
   const vez = currentQsePlayer(state);
@@ -122,12 +163,11 @@ export function telaQse(state: QseState, jogador: number, cores: Cores = {}): Te
       vez: vez && pintar(vez),
       minhaVez: vez?.id === jogador,
       ...(proximo && { proximo: pintar(proximo) }),
-      naRoda: playersInPlay(state).map((p) => ({
-        jogador: pintar(p),
-        personagem: p.id === jogador ? null : (state.characters[p.id] ?? ''),
-      })),
+      naRoda: naRodaDe(state, [jogador], cores),
       acertaram: colocacao,
       ...(vez && { rodada: qseRound(state), ultimaRodada: isLastQseRound(state) }),
+      ...(vez && timer && { timer }),
+      ...(vez?.id === jogador && { jogada: state.moves }),
     },
   };
 }
@@ -143,6 +183,19 @@ export function escondidosNoHost(
 ): number[] {
   const vez = currentQsePlayer(state)?.id;
   return vez === undefined || vez === hostId || conectados.includes(vez) ? [hostId] : [hostId, vez];
+}
+
+/** QSE-07.8: a lista do convidado (QSE-07.12) no celular do host, sem os personagens escondidos. */
+export function listaNoHost(
+  state: QseState,
+  hostId: number,
+  conectados: readonly number[],
+  cores: Cores = {},
+): { naRoda: NaRoda[]; acertaram: Colocado[] } {
+  return {
+    naRoda: naRodaDe(state, escondidosNoHost(state, hostId, conectados), cores),
+    acertaram: colocadosDe(state, cores),
+  };
 }
 
 /**
@@ -188,6 +241,23 @@ export function lerMensagemQse(dados: unknown): MensagemQse | null {
 /** QSE-07.3: cada um escreve uma vez, em qualquer ordem; repetido ou atrasado não conta. */
 export function podeEscrever(state: QseState, jogador: number, passo: number): boolean {
   return state.players[passo]?.id === jogador && writingPair(state, jogador) !== null;
+}
+
+export type MensagemPassarQse = { acao: 'quem-sou-eu-passar'; jogada: number };
+
+export function mensagemPassarQse(jogada: number): MensagemPassarQse {
+  return { acao: 'quem-sou-eu-passar', jogada };
+}
+
+/** RF-14.13: `null` se não for o pedido de passar a vez. */
+export function lerMensagemPassarQse(dados: unknown): MensagemPassarQse | null {
+  if (!objeto(dados) || dados.acao !== 'quem-sou-eu-passar') return null;
+  return natural(dados.jogada) ? mensagemPassarQse(dados.jogada) : null;
+}
+
+/** QSE-07.11: só quem está na vez a passa, e só a vez que ele via ao tocar. */
+export function podePassar(state: QseState, jogador: number, jogada: number): boolean {
+  return state.moves === jogada && currentQsePlayer(state)?.id === jogador;
 }
 
 const objeto = (valor: unknown): valor is Record<string, unknown> =>
@@ -278,7 +348,8 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
     ) {
       return null;
     }
-    const { minhaVez, rodada, ultimaRodada } = fase;
+    const { minhaVez, rodada, ultimaRodada, jogada } = fase;
+    const timer = lerTimer(fase.timer);
     return {
       ...base,
       fase: {
@@ -289,6 +360,8 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
         naRoda,
         acertaram,
         ...(natural(rodada) && { rodada, ultimaRodada: ultimaRodada === true }),
+        ...(timer && { timer }),
+        ...(minhaVez && natural(jogada) && { jogada }),
       },
     };
   }

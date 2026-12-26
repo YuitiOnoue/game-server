@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, openHome, openMenuTab, visibleText } from './helpers';
+import { OFFLINE, ONLINE, createSession, openHome, openMenuTab, visibleText } from './helpers';
 import { hold, swipe } from './swipe';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Mesmo navegador dos testes da sala.');
@@ -45,7 +45,8 @@ test('RF-07.8: cada um vê a própria função no celular, e o host só vê quem
   const bia = await entrar(code, 'Bia');
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Funções secretas').click();
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
   await page.getByLabel('Função 1', { exact: true }).fill('Lobisomem');
   await button(page, 'Adicionar função').click();
   await page.getByLabel('Função 2', { exact: true }).fill('Vidente');
@@ -134,7 +135,8 @@ test('RF-14.9: a função vista com o host fora chega quando ele volta', async (
   await button(bia, 'Bia').click();
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await button(page, 'Funções secretas').click();
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
   await page.getByLabel('Função 1', { exact: true }).fill('Lobisomem');
   await page.getByRole('textbox', { name: 'Função dos demais jogadores' }).fill('Vidente');
   await button(page, 'Distribuir').click();
@@ -151,7 +153,29 @@ test('RF-14.9: a função vista com o host fora chega quando ele volta', async (
   await expect(visibleText(page, 'Todos já viram')).toBeVisible();
   await expect(bia.getByText('Todos já viram. Podem jogar!')).toBeVisible();
 
-  // RF-19.5: com a distribuição na sala, a Campainha online não abre.
-  await page.goto(endereco.replace(/funcoes.*/, 'campainha-online'));
-  await expect(visibleText(page, /^Funções secretas está em andamento na sala\./)).toBeVisible();
+  // RF-19.5: com a distribuição na sala, a Campainha fica só neste celular.
+  await page.goto(endereco.replace(/funcoes.*/, 'campainha'));
+  await expect(
+    page.getByRole('radio', { name: 'Cada um no seu celular. Na sala agora: Funções secretas' }),
+  ).toBeDisabled();
+
+  // RF-14.16: pela Partida offline, a distribuição fica só no celular do host.
+  await page.goto(endereco.replace(/funcoes.*/, 'funcoes'));
+  await button(page, 'Encerrar').click();
+  await page
+    .getByRole('alert', { name: 'Encerrar a distribuição?' })
+    .getByRole('button', { name: 'Encerrar' })
+    .click();
+  await page.goto(endereco.replace(/\/funcoes.*/, ''));
+  await button(page, OFFLINE).click();
+  await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
+  await button(page, 'Distribuir').click();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  for (const name of ['Ana', 'Bia']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await verFuncao(page);
+    await swipe(page);
+  }
+  await expect(button(page, 'Bia. Ver de novo')).toBeEnabled();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 });

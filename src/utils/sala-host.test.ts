@@ -1,8 +1,9 @@
 /** @jest-environment node */
 import { AppState } from 'react-native';
 
+import { lerTelaConvidado } from '../domain/online/lobby';
 import { FECHAMENTO, PING, PONG } from '../domain/online/protocolo';
-import { PlayerValidationError, renamePlayer } from '../db/sessions-repository';
+import { addOnlineGuest, PlayerValidationError, renamePlayer } from '../db/sessions-repository';
 import { hasRunningGame } from '../db/session-transfer';
 import type { AppDatabase } from '../db/types';
 import { registroHost } from './registro-host';
@@ -15,6 +16,7 @@ jest.mock('react-native', () => ({
 jest.mock('../db/sessions-repository', () => ({
   sessionByIdQuery: () => ({ get: () => ({ status: 'open' }) }),
   renamePlayer: jest.fn(),
+  addOnlineGuest: jest.fn(),
   PlayerValidationError: class extends Error {
     code?: string;
     constructor(...args: string[]) {
@@ -132,6 +134,7 @@ describe('reconexão do host (RF-14.9)', () => {
   describe('passar o host (RF-14.15)', () => {
     const ANA = '0123456789ab';
     const BIA = 'ba9876543210';
+    const PROVISORIA = 'd'.repeat(32);
     const db = {} as AppDatabase;
     const jogadores = [
       { id: 1, name: 'Caio' },
@@ -154,12 +157,13 @@ describe('reconexão do host (RF-14.9)', () => {
         receber({ t: 'entrou', aparelho });
         de(aparelho, { acao: 'sou', jogador });
       }
+      const enviadas = () =>
+        socket.send.mock.calls.map(([texto]) => (texto === PING ? {} : JSON.parse(texto)));
       const paraAna = () =>
-        socket.send.mock.calls
-          .map(([texto]) => (texto === PING ? {} : JSON.parse(texto)))
+        enviadas()
           .filter((m) => m.t === 'para' && m.aparelho === ANA)
           .map((m) => m.dados);
-      return { sala, socket, receber, de, paraAna };
+      return { sala, socket, receber, de, paraAna, enviadas };
     }
 
     it('o convidado troca só o próprio nome, e só entre as partidas (RF-14.4)', async () => {
@@ -197,6 +201,114 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(renomear).toHaveBeenCalledTimes(3);
     });
 
+    it('quem espera vê o jogo escolhido, e um jogo começado vale mais (RF-14.17)', async () => {
+      const { sala, receber, paraAna } = await abrir();
+      sala.definirEscolhido(2, 'stop');
+      expect(paraAna().at(-1)).not.toHaveProperty('jogo');
+      sala.definirEscolhido(1, 'stop');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera', jogo: 'stop' });
+      const enviadas = paraAna().length;
+      sala.definirEscolhido(1, 'stop');
+      expect(paraAna()).toHaveLength(enviadas);
+
+      // Quem recarrega recebe a escolha de novo.
+      receber({ t: 'saiu', aparelho: ANA });
+      receber({ t: 'entrou', aparelho: ANA });
+      expect(paraAna()).toHaveLength(enviadas + 1);
+      expect(paraAna().at(-1)).toMatchObject({ jogo: 'stop' });
+
+      // Entre partidas do Impostor, a espera é a tela do placar.
+      const placar = { tela: 'impostor-placar' as const, scores: [] };
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => placar });
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'impostor-placar', jogo: 'stop' });
+
+      sala.definirAndamento(1, () => ({ tipo: 'partida', participa: false }));
+      expect(paraAna().at(-1)).not.toHaveProperty('jogo');
+      sala.definirAndamento(1, () => null);
+      expect(paraAna().at(-1)).toMatchObject({ jogo: 'stop' });
+      sala.definirEscolhido(1, null);
+      expect(paraAna().at(-1)).not.toHaveProperty('jogo');
+      sala.fechar();
+    });
+
+    it('quem espera vê os times do último sorteio, e um jogo começado os esconde (RF-02.11)', async () => {
+      const { sala, paraAna } = await abrir();
+      const times = [[{ playerId: 1, name: 'Ana' }], [{ playerId: 2, name: 'Bia' }]];
+      sala.definirSorteio(2, times);
+      expect(paraAna().at(-1)).not.toHaveProperty('sorteio');
+      sala.definirSorteio(1, times);
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera', sorteio: { tela: 'times', times } });
+      expect(lerTelaConvidado(paraAna().at(-1))).toEqual(paraAna().at(-1));
+      sala.definirAndamento(1, () => ({ tipo: 'partida', participa: true }));
+      expect(paraAna().at(-1)).not.toHaveProperty('sorteio');
+      sala.definirAndamento(1, () => null);
+      // Um sorteio que não cabe na mensagem fica só no celular do host.
+      sala.definirSorteio(1, [[{ playerId: 1, name: 'A'.repeat(40_000) }]]);
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'espera' });
+      expect(paraAna().at(-1)).not.toHaveProperty('sorteio');
+      sala.fechar();
+    });
+
+    it('a ferramenta aberta fica na frente da partida e atrás dos jogos (RF-14.12)', async () => {
+      const { sala, paraAna } = await abrir();
+      const roleta = {
+        tela: 'roleta' as const,
+        opcoes: [],
+        giro: null,
+        restam: null,
+        cores: {},
+      };
+      const dados = { tela: 'dados' as const, selecao: '', rolagem: null, cores: {} };
+      const campainha = {
+        tela: 'campainha' as const,
+        nome: 'Ana',
+        rodada: 1,
+        ordem: [],
+        posicao: null,
+      };
+      const naTela = () => paraAna().at(-1);
+      sala.definirJogo(1, { leitura: 'ferramenta', telaDe: () => roleta }, 'a');
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => campainha }, 'placar');
+      expect(naTela()).toMatchObject({ tela: 'roleta' });
+      // A última que abriu é a que está na frente no host.
+      sala.definirJogo(1, { leitura: 'ferramenta', telaDe: () => dados }, 'b');
+      expect(naTela()).toMatchObject({ tela: 'dados' });
+      sala.definirJogo(1, { telaDe: () => campainha }, 'jogo');
+      expect(naTela()).toMatchObject({ tela: 'campainha' });
+      sala.definirJogo(1, null, 'jogo');
+      sala.definirJogo(1, null, 'b');
+      expect(naTela()).toMatchObject({ tela: 'roleta' });
+      sala.fechar();
+    });
+
+    it('um aparelho em laço não enche a sessão de jogadores (RF-14.13)', async () => {
+      const { de, receber, enviadas } = await abrir();
+      const criar = jest.mocked(addOnlineGuest);
+      criar.mockClear();
+      let id = 10;
+      criar.mockImplementation((_db, _sessao, name) => ({ id: ++id, name, cor: 0 }));
+      const laco = (aparelho: string, vezes: number) => {
+        receber({ t: 'entrou', aparelho });
+        for (let i = 0; i < vezes; i++) {
+          de(aparelho, { acao: 'entrar', nome: `${aparelho}-${i}` });
+          de(aparelho, { acao: 'nao-sou' });
+        }
+      };
+      laco('cccccccccccc', 8);
+      expect(criar).toHaveBeenCalledTimes(5);
+      de('cccccccccccc', { acao: 'entrar', nome: 'Outro' });
+      expect(enviadas().at(-1).dados).toMatchObject({
+        tela: 'nome',
+        erro: expect.stringContaining('Muitos nomes novos'),
+      });
+      // Trocar de aparelho também tem limite, e escolher da lista continua valendo.
+      for (let i = 0; i < 15; i++) laco(i.toString(16).padStart(12, '0'), 5);
+      expect(criar).toHaveBeenCalledTimes(50);
+      de('cccccccccccc', { acao: 'sou', jogador: 11 });
+      const doAparelho = enviadas().filter((m) => m.aparelho === 'cccccccccccc');
+      expect(doAparelho.at(-1).dados).toMatchObject({ tela: 'espera' });
+    });
+
     it('Funções secretas cedem o aparelho a outro jogo e voltam depois dele (RF-07.8)', async () => {
       const { sala, paraAna } = await abrir();
       const funcoes = {
@@ -215,8 +327,31 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(paraAna().at(-1)).toMatchObject({ tela: 'funcoes-secretas' });
     });
 
+    it('mostra a vez de Palavras depois da partida aberta e antes do placar (RF-08.12)', async () => {
+      const { sala, paraAna } = await abrir();
+      const partida = {
+        tela: 'partida-compartilhada' as const,
+        title: 'Mímica',
+        turn: 'Ana',
+        scores: [],
+        timer: null,
+      };
+      const vez = {
+        tela: 'palavras-espera' as const,
+        nome: 'Ana',
+        quem: { id: 9, name: 'Bia' },
+      };
+      const placar = { tela: 'impostor-placar' as const, scores: [], nome: 'Ana' };
+      sala.definirJogo(1, { leitura: 'placar', telaDe: () => placar }, 'placar');
+      sala.definirJogo(1, { leitura: 'vez', telaDe: () => vez }, 'palavras-espera');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'palavras-espera' });
+      sala.definirJogo(1, { leitura: 'partida', telaDe: () => partida });
+      // RF-14.14: o dono do aparelho vai junto de toda tela, até das que não têm nome.
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'partida-compartilhada', nome: 'Ana' });
+    });
+
     it('convida, manda a sessão só depois do aceite e vira convidado quando o outro assume', async () => {
-      const { sala, socket, de, receber, paraAna } = await abrir();
+      const { sala, socket, de, receber, paraAna, enviadas } = await abrir();
       sala.convidarParaHost(ANA);
       expect(paraAna().at(-1)).toMatchObject({ tela: 'passar-host', nome: 'Ana' });
       expect(JSON.stringify(paraAna())).not.toContain('a'.repeat(32));
@@ -227,8 +362,11 @@ describe('reconexão do host (RF-14.9)', () => {
 
       de(ANA, { acao: 'host', resposta: 'aceitar' });
       expect(sala.getSnapshot()).toMatchObject({ passagem: { fase: 'enviando' } });
+      expect(enviadas().at(-1)).toEqual({ t: 'convite-host' });
+      receber({ t: 'convite-host', chave: PROVISORIA });
+      expect(JSON.stringify(enviadas().slice(1))).not.toContain('a'.repeat(32));
       expect(JSON.parse(paraAna().at(-1).parteSessao.texto)).toEqual({
-        chave: 'a'.repeat(32),
+        chave: PROVISORIA,
         hostId: 2,
         ligacoes: { [BIA]: 3 },
         sessao: { banco: 1, tabelas: {} },
@@ -242,9 +380,10 @@ describe('reconexão do host (RF-14.9)', () => {
     });
 
     it('reconhece a passagem mesmo se a rede caiu enquanto o outro assumia', async () => {
-      const { sala, socket, de } = await abrir();
+      const { sala, socket, de, receber } = await abrir();
       sala.convidarParaHost(ANA);
       de(ANA, { acao: 'host', resposta: 'aceitar' });
+      receber({ t: 'convite-host', chave: PROVISORIA });
       socket.onclose?.({ code: 1006 });
       jest.advanceTimersByTime(1000);
       Socket.made.at(-1)!.onclose?.({ code: FECHAMENTO.chaveInvalida });
@@ -252,7 +391,8 @@ describe('reconexão do host (RF-14.9)', () => {
     });
 
     it('continua host se o convidado recusa, cai, falha ou não responde', async () => {
-      const { sala, de, receber, paraAna } = await abrir();
+      const { sala, de, receber, paraAna, enviadas } = await abrir();
+      const cancelados = () => enviadas().filter((m) => m.t === 'cancelar-convite').length;
       const aviso = (avisoPassagem: string) => {
         expect(sala.getSnapshot()).toMatchObject({ fase: 'aberta', avisoPassagem });
         expect(sala.getSnapshot()).not.toHaveProperty('passagem.fase');
@@ -261,10 +401,12 @@ describe('reconexão do host (RF-14.9)', () => {
       const aceitar = () => {
         sala.convidarParaHost(ANA);
         de(ANA, { acao: 'host', resposta: 'aceitar' });
+        receber({ t: 'convite-host', chave: PROVISORIA });
       };
       sala.convidarParaHost(ANA);
       de(ANA, { acao: 'host', resposta: 'recusar' });
       aviso('recusou');
+      expect(cancelados()).toBe(0);
       aceitar();
       de(ANA, { acao: 'host', resposta: 'falhou' });
       aviso('falhou');
@@ -274,6 +416,12 @@ describe('reconexão do host (RF-14.9)', () => {
       aceitar();
       receber({ t: 'entrou', aparelho: ANA });
       aviso('falhou');
+      // A chave provisória deixa de valer a cada tentativa que falha.
+      expect(cancelados()).toBe(3);
+      const partes = () => paraAna().filter((dados) => dados.parteSessao).length;
+      const antes = partes();
+      receber({ t: 'convite-host', chave: PROVISORIA });
+      expect(partes()).toBe(antes);
       sala.convidarParaHost(ANA);
       receber({ t: 'saiu', aparelho: ANA });
       expect(sala.getSnapshot()).toMatchObject({ avisoPassagem: 'caiu' });

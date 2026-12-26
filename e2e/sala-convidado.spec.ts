@@ -63,6 +63,9 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   // RF-14.4: corrige o próprio nome; o repetido é recusado, inclusive o do host.
   await convidado.getByRole('button', { name: 'Editar nome' }).click();
   await expect(nome).toHaveValue('Ana');
+  await expect(
+    convidado.getByText('Escolheu o nome errado? Saia da sala e entre de novo.'),
+  ).toBeVisible();
   await nome.fill('caio');
   await convidado.getByRole('button', { name: 'Salvar' }).click();
   await expect(convidado.getByText('Já tem um jogador com esse nome.')).toBeVisible();
@@ -95,10 +98,16 @@ test('convidado entra pelo link, escolhe ou digita o nome, volta ao recarregar e
   await page.getByRole('button', { name: 'Fechar sala' }).click();
   await page.getByRole('button', { name: 'Fechar', exact: true }).filter({ visible: true }).click();
   await expect(convidado.getByText('Sala encerrada')).toBeVisible();
+  const digitar = convidado.getByRole('button', { name: 'Digitar o código' });
+  const campo = convidado.getByLabel('Código da sala').filter({ visible: true });
+  await digitar.click();
+  await expect(campo).toBeVisible();
 
   // Código de uma sala que não existe mais.
   await convidado.goto(`/s/${codigo}`);
   await expect(convidado.getByText('Sala não encontrada')).toBeVisible();
+  await digitar.click();
+  await expect(campo).toBeVisible();
 });
 
 test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4)', async ({
@@ -150,7 +159,10 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   await expect(sair).toHaveCount(0);
   await expect(page.getByLabel('Bia: Sem aparelho')).toBeVisible();
 
-  await convidado.goto(link);
+  // Volta digitando o código, sem precisar do link.
+  await convidado.getByRole('button', { name: 'Digitar o código' }).click();
+  await convidado.getByLabel('Código da sala').fill(link.slice(3));
+  await convidado.getByRole('button', { name: 'Entrar', exact: true }).click();
   await bia.click();
   await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
 
