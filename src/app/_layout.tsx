@@ -15,6 +15,7 @@ import { useImpostorOnline } from '@/hooks/use-impostor-online';
 import { usePalavrasVezOnline } from '@/hooks/use-palavras-vez-online';
 import { usePhraseGameOnline } from '@/hooks/use-phrase-game-online';
 import { useProibidaOnline } from '@/hooks/use-proibida-online';
+import { useOrdemSecretaOnline } from '@/hooks/use-ordem-secreta-online';
 import { useStopOnline } from '@/hooks/use-stop-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
 import { useFuncoesOnline } from '@/hooks/use-funcoes-online';
@@ -85,6 +86,7 @@ function HostNavigation() {
   useTop5Online(db);
   useProibidaOnline(db);
   useStopOnline(db);
+  useOrdemSecretaOnline(db);
   usePalavrasVezOnline(db);
   return <Navigation />;
 }

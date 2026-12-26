@@ -1,3 +1,4 @@
+import { normalizarCodigo } from './online/protocolo';
 import { shuffle, type Random } from './random';
 
 export const SECRET_ORDER = 'Ordem Secreta';
@@ -22,6 +23,8 @@ export type SecretOrderRound = {
   dealt: number;
   revealed: number;
   swapped: boolean;
+  /** ORD-05: sala da rodada e quem já confirmou o número, em qualquer ordem. */
+  online?: { roomCode: string; seen: number[] };
 };
 
 export function cleanSecretOrderTheme(theme: string): string {
@@ -67,14 +70,35 @@ export function createSecretOrder(
   };
 }
 
-/** ORD-02: avança apenas para a confirmação de quem está com o celular. */
+export function pendingSecretOrderPlayers(round: SecretOrderRound): SecretOrderRound['players'] {
+  if (round.phase !== 'distribuir') return [];
+  const seen = round.online?.seen;
+  return seen
+    ? round.players.filter(({ id }) => !seen.includes(id))
+    : round.players.slice(round.dealt);
+}
+
+/** ORD-02: no passa e repassa, recebe a confirmação de quem está com o celular. */
 export function confirmSecretOrderNumber(
   round: SecretOrderRound,
   playerId: number,
 ): SecretOrderRound {
-  if (round.phase !== 'distribuir' || round.players[round.dealt].id !== playerId) return round;
+  if (round.phase !== 'distribuir') return round;
+  const online = round.online;
+  if (online) {
+    if (online.seen.includes(playerId) || !round.players.some(({ id }) => id === playerId)) {
+      return round;
+    }
+  } else if (round.players[round.dealt].id !== playerId) {
+    return round;
+  }
   const dealt = round.dealt + 1;
-  return { ...round, dealt, phase: dealt === round.players.length ? 'ordenar' : 'distribuir' };
+  return {
+    ...round,
+    dealt,
+    phase: dealt === round.players.length ? 'ordenar' : 'distribuir',
+    ...(online && { online: { ...online, seen: [...online.seen, playerId] } }),
+  };
 }
 
 /** ORD-03: a ordem precisa conter cada jogador exatamente uma vez. */
@@ -148,7 +172,7 @@ export function secretOrderResultLabel(won: boolean): string {
 /** A cópia de segurança precisa guardar uma etapa que a tela consiga retomar. */
 export function isSecretOrderRound(value: unknown): value is SecretOrderRound {
   if (typeof value !== 'object' || value === null) return false;
-  const { theme, players, order, phase, dealt, revealed, swapped } =
+  const { theme, players, order, phase, dealt, revealed, swapped, online } =
     value as Partial<SecretOrderRound>;
   if (
     typeof theme !== 'string' ||
@@ -177,6 +201,17 @@ export function isSecretOrderRound(value: unknown): value is SecretOrderRound {
     typeof swapped !== 'boolean'
   ) {
     return false;
+  }
+  if (online !== undefined) {
+    if (!online || typeof online.roomCode !== 'string' || !Array.isArray(online.seen)) return false;
+    const ids = new Set(players.map(({ id }) => id));
+    if (
+      normalizarCodigo(online.roomCode) !== online.roomCode ||
+      online.seen.length !== dealt ||
+      new Set(online.seen).size !== dealt ||
+      !online.seen.every((id) => ids.has(id))
+    )
+      return false;
   }
   if (phase === 'distribuir') {
     return dealt >= 0 && dealt < players.length && revealed === 0 && !swapped;

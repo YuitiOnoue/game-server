@@ -11,7 +11,7 @@ Cada pessoa recebe um número secreto e dá uma dica falada na escala escolhida 
 
 ### ORD-01 — Preparar a rodada
 
-- ORD-01.1 O jogo começa em **Partida offline** com 3 a 100 jogadores da sessão. Os participantes e seus nomes ficam fixos até o fim da rodada. Uma sessão pode ter uma rodada de Ordem Secreta em andamento (RF-01.3).
+- ORD-01.1 O jogo começa com 3 a 100 jogadores da sessão. Os participantes e seus nomes ficam fixos até o fim da rodada. Uma sessão pode ter uma rodada de Ordem Secreta em andamento (RF-01.3).
 - ORD-01.2 **Tema** é um texto livre de até 80 caracteres que indica o que comparar e a escala. Tocar num exemplo preenche o campo. Cada jogador recebe um número diferente, sorteado de 1 a 100.
 
 ### ORD-02 — Distribuir no passa e repassa
@@ -30,18 +30,24 @@ Cada pessoa recebe um número secreto e dá uma dica falada na escala escolhida 
 - ORD-04.2 **Continuar Ordem Secreta** volta à etapa salva, com os mesmos números e todo segredo ainda coberto (RF-01.6). Encerrar no cabeçalho pede confirmação. Apenas rodadas concluídas entram no histórico.
 - ORD-04.3 **Jogar de novo** mantém o tema, usa os jogadores atuais da sessão e sorteia novos números. **Voltar ao menu** retorna à sessão.
 
+### ORD-05 — Modo online
+
+- ORD-05.1 Na **Partida online**, o host escolhe o tema e começa com a sala aberta e pelo menos um convidado conectado (RF-14.16). Quem entra com um nome novo depois do sorteio joga na rodada seguinte. A rodada em andamento ocupa a sala (FRA-01.4).
+- ORD-05.2 Cada convidado segura o cartão para ver o próprio número, solta para cobrir e toca em **Já vi meu número**. O host vê o progresso e os nomes que faltam. Quem estiver sem aparelho conectado vê em um cartão privado e confirma no celular do host. A ordenação abre quando todos confirmarem.
+- ORD-05.3 O host ordena, revela e pode fazer a troca de ORD-03.2. Para os convidados, aparecem o tema, a ordem proposta, os números já revelados e o resultado enquanto o host está na tela dele. O convidado pode rever o próprio número em um cartão coberto até o resultado.
+- ORD-05.4 Ao reconectar, o convidado retoma com o número coberto. A confirmação guardada durante a queda só vale para o jogador e a rodada que a pediu, uma vez (RF-14.9, RF-14.13). Com a sala fechada, o host continua no passa e repassa com o mesmo sorteio, as confirmações e as revelações salvas (RF-14.10). O resultado coletivo vai para o histórico uma vez (ORD-04.1).
+
 ## Fluxo de telas
 
 ```text
 [Aba Jogar] → [Partida offline · Ordem Secreta · Tema] → [Passe o celular]
   → [Ordenar nomes] → [Revelar números e, se quiser, trocar dois nomes ocultos]
   → [Resultado do grupo] → Jogar de novo / Voltar ao menu
+[Aba Jogar] → [Partida online · Ordem Secreta · Tema] → [Distribuir e acompanhar as confirmações]
+  → [Ordenar nomes] → [Revelar números e, se quiser, trocar dois nomes ocultos] → [Resultado do grupo]
+[Convidado na sala] → [Número próprio e confirmação] → [Ordem proposta] → [Revelação e resultado]
 ```
 
 ## Regras confirmadas
 
 - 2026-12-24 (Yuiti). O nome no app é **Ordem Secreta**. A [issue #298](https://github.com/YuitiOnoue/game-server/issues/298) registra a referência original.
-
-## Itens em aberto
-
-- [Modo online pela sala](https://github.com/YuitiOnoue/game-server/issues/334).

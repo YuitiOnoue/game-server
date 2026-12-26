@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { SecretOrderNumber } from '@/components/ordem-secreta/distribution';
+import { PrimaryButton } from '@/components/primary-button';
+import { ThemedText } from '@/components/themed-text';
+import { ordinal } from '@/domain/placement';
+import { Spacing } from '@/constants/theme';
+import type { MensagemOrdemSecreta, TelaOrdemSecreta } from '@/domain/online/ordem-secreta';
+
+export function OrdemSecretaConvidado({
+  tela: { rodada, tema, fase },
+  enviar,
+}: {
+  tela: TelaOrdemSecreta;
+  enviar: (mensagem: MensagemOrdemSecreta) => void;
+}) {
+  const [visivel, setVisivel] = useState(false);
+  const [olhou, setOlhou] = useState(false);
+  return (
+    <>
+      <ThemedText type="subtitle" accessibilityRole="header">
+        {tema}
+      </ThemedText>
+      {fase.tipo === 'distribuir' ? (
+        <>
+          <SecretOrderNumber
+            number={fase.numero}
+            visible={visivel}
+            seen={fase.visto}
+            note="Só você olha. Memorize seu número."
+            onChange={(mostrar) => {
+              setVisivel(mostrar);
+              if (mostrar) setOlhou(true);
+            }}
+          />
+          {fase.visto ? (
+            <ThemedText accessibilityLiveRegion="polite">
+              {fase.faltam === 1
+                ? 'Falta 1 pessoa confirmar.'
+                : `Faltam ${fase.faltam} pessoas confirmarem.`}
+            </ThemedText>
+          ) : (
+            <PrimaryButton
+              label="Já vi meu número"
+              disabled={!olhou || visivel}
+              onPress={() => enviar({ acao: 'ordem-secreta-vi', rodada })}
+            />
+          )}
+        </>
+      ) : (
+        <>
+          <ThemedText type="subtitle" accessibilityRole="header" accessibilityLiveRegion="polite">
+            {fase.tipo === 'fim'
+              ? fase.venceu
+                ? 'O grupo venceu'
+                : 'O grupo perdeu'
+              : fase.tipo === 'ordenar'
+                ? 'Ordem proposta'
+                : 'Revelação dos números'}
+          </ThemedText>
+          <View style={styles.ordem}>
+            {fase.ordem.map(({ id, nome, numero }, posicao) => (
+              <View
+                key={id}
+                style={styles.linha}
+                accessible
+                accessibilityLabel={`${ordinal(posicao + 1)} ${nome}: ${numero ?? 'Oculto'}`}>
+                <ThemedText style={styles.nome}>{`${ordinal(posicao + 1)} ${nome}`}</ThemedText>
+                {numero !== undefined && (
+                  <ThemedText type="smallBold" accessibilityLiveRegion="polite">
+                    {numero}
+                  </ThemedText>
+                )}
+              </View>
+            ))}
+          </View>
+          {fase.tipo !== 'fim' && (
+            <SecretOrderNumber
+              number={fase.numero}
+              visible={visivel}
+              onChange={setVisivel}
+              note="Use para lembrar sua dica."
+              seen
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  ordem: { gap: Spacing.one },
+  linha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
+  nome: { flex: 1 },
+});

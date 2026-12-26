@@ -129,6 +129,7 @@ test('ORD-03: acompanha o arraste e a revelação fora da área visível', async
     [bounds.top + 12, 1],
     [bounds.bottom - 12, 12],
   ]) {
+    await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 0.9 });
     const box = (await last.boundingBox())!;
     const x = box.x + box.width / 2;

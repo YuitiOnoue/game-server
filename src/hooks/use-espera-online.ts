@@ -2,8 +2,9 @@ import { useEffect } from 'react';
 
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
+import { activeSecretOrderQuery } from '@/db/ordem-secreta-repository';
 import { qseGameQuery } from '@/db/qse-repository';
-import { impostorGames, matches, qseGames } from '@/db/schema';
+import { impostorGames, matches, qseGames, secretOrderRounds } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useLastDraw } from '@/db/use-last-draw';
 import { useDbQuery } from '@/db/use-db-query';
@@ -15,13 +16,15 @@ import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
 /** Quem joga cada partida em andamento, fora o Impostor e as da Partida offline (RF-14.16). */
-function outrasPartidas(db: AppDatabase, sessionId: number): PlayerId[][] {
+function outrasPartidas(db: AppDatabase, sessionId: number, codigo: string): PlayerId[][] {
   const daSala = activeMatchesQuery(db, sessionId)
     .all()
     .filter(({ state }) => !state.proibida || inRoom(state.proibida))
     .map(({ state }) => state.score.competitors.flatMap((key) => competitorPlayers(key, state)));
   const qse = qseGameQuery(db, sessionId).get()?.state;
   if (qse && qse.phase !== 'fim' && inRoom(qse)) daSala.push(qse.players.map((p) => p.id));
+  const ordem = activeSecretOrderQuery(db, sessionId).get()?.state;
+  if (ordem?.online?.roomCode === codigo) daSala.push(ordem.players.map((p) => p.id));
   return daSala;
 }
 
@@ -29,16 +32,17 @@ function outrasPartidas(db: AppDatabase, sessionId: number): PlayerId[][] {
 export function useEsperaOnline(db: AppDatabase) {
   const sala = useSalaHost();
   const sessionId = sala.fase === 'aberta' ? sala.sessionId : null;
+  const codigo = sala.fase === 'aberta' ? sala.codigo : null;
   const partidas = useDbQuery(
     () =>
-      sessionId === null
+      sessionId === null || codigo === null
         ? null
         : {
             impostor: activeImpostorGameQuery(db, sessionId).get()?.state ?? null,
-            outras: outrasPartidas(db, sessionId),
+            outras: outrasPartidas(db, sessionId, codigo),
           },
-    [impostorGames, matches, qseGames],
-    sessionId ?? '',
+    [impostorGames, matches, qseGames, secretOrderRounds],
+    `${sessionId}:${codigo}`,
   );
 
   useEffect(() => {
