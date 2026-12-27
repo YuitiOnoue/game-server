@@ -23,6 +23,7 @@ import {
 import { players, secretOrderRounds } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
+import { faltaNaSala } from '@/domain/online/lobby';
 import {
   confirmSecretOrder,
   confirmSecretOrderNumber,
@@ -38,6 +39,7 @@ import { useOrdemSecretaFim, useOutraPartidaNaSala } from '@/hooks/use-ordem-sec
 import { useSalaDoJogo } from '@/hooks/use-sala-do-jogo';
 import { useSessionRoom } from '@/hooks/use-session-room';
 import { usePlayerColors } from '@/hooks/use-player-colors';
+import { salaHost } from '@/utils/sala-host';
 
 export default function OrdemSecretaScreen() {
   const db = useDatabase();
@@ -53,14 +55,16 @@ export default function OrdemSecretaScreen() {
     [secretOrderRounds],
     `${id}:${rodada ?? ''}`,
   );
-  const count = useDbQuery(
-    () => sessionPlayersQuery(db, sessionId).all().length,
-    [players],
-    sessionId,
-  );
+  const roster = useDbQuery(() => sessionPlayersQuery(db, sessionId).all(), [players], sessionId);
 
   const room = useSessionRoom(sessionId);
   const sameRoom = !!room && room.codigo === game?.state.online?.roomCode;
+  const missing =
+    sameRoom &&
+    faltaNaSala(
+      room,
+      roster.map(({ id }) => id),
+    );
   const devices = useSalaDoJogo(sessionId, !sameRoom);
   const roomBusy = useOutraPartidaNaSala(
     db,
@@ -129,9 +133,28 @@ export default function OrdemSecretaScreen() {
           round={state}
           colors={colors}
           canRepeat={
-            !roomBusy && count >= MIN_SECRET_ORDER_PLAYERS && count <= MAX_SECRET_ORDER_PLAYERS
+            !roomBusy &&
+            !missing &&
+            roster.length >= MIN_SECRET_ORDER_PLAYERS &&
+            roster.length <= MAX_SECRET_ORDER_PLAYERS
           }
           onRepeat={() => {
+            if (sameRoom) {
+              const current = salaHost.getSnapshot();
+              if (
+                current.fase !== 'aberta' ||
+                current.sessionId !== sessionId ||
+                current.codigo !== room.codigo ||
+                faltaNaSala(
+                  current,
+                  sessionPlayersQuery(db, sessionId)
+                    .all()
+                    .map(({ id }) => id),
+                )
+              ) {
+                return;
+              }
+            }
             const next = startSecretOrderRound(db, sessionId, state.theme, {
               roomCode: sameRoom ? room.codigo : undefined,
             });

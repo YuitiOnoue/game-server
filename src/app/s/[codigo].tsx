@@ -213,7 +213,16 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         {estado.fase === 'aguardando-host' && !jogo && (
           <Carregando texto="Aguardando o anfitrião" alerta />
         )}
-        {tela && <Tela tela={tela} dono={dono} sala={sala} codigo={codigo} alerta={alerta} />}
+        {tela && (
+          <Tela
+            tela={tela}
+            dono={dono}
+            sala={sala}
+            codigo={codigo}
+            alerta={alerta}
+            conectado={estado.fase === 'tela'}
+          />
+        )}
       </ScrollView>
       {tela?.tela === 'quem-sou-eu' && (
         <QseRodape tela={tela} enviar={(dados) => sala.jogar(dados)} />
@@ -306,12 +315,14 @@ function Tela({
   sala,
   codigo,
   alerta,
+  conectado,
 }: {
   tela: TelaConvidado;
   dono: DonoDaTela | null;
   sala: SalaConvidado;
   codigo: string;
   alerta: TimerAlert;
+  conectado: boolean;
 }) {
   if (tela.tela === 'nome') return <Entrada tela={tela} sala={sala} />;
   if (tela.tela === 'campainha') {
@@ -384,6 +395,7 @@ function Tela({
       <OrdemSecretaConvidado
         key={`${tela.rodada}:${tela.fase.tipo}`}
         tela={tela}
+        conectado={conectado}
         enviar={(dados) => sala.jogar(dados)}
       />
     );

@@ -10,13 +10,21 @@ import type { MensagemOrdemSecreta, TelaOrdemSecreta } from '@/domain/online/ord
 
 export function OrdemSecretaConvidado({
   tela: { rodada, tema, fase },
+  conectado,
   enviar,
 }: {
   tela: TelaOrdemSecreta;
+  conectado: boolean;
   enviar: (mensagem: MensagemOrdemSecreta) => void;
 }) {
   const [visivel, setVisivel] = useState(false);
   const [olhou, setOlhou] = useState(false);
+  const [conexaoAnterior, setConexaoAnterior] = useState(conectado);
+  if (conexaoAnterior !== conectado) {
+    // ORD-05.4: cubra o cartão sem perder a possibilidade de guardar a confirmação durante a queda.
+    setConexaoAnterior(conectado);
+    setVisivel(false);
+  }
   return (
     <>
       <ThemedText type="subtitle" accessibilityRole="header">
