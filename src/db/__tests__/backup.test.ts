@@ -126,6 +126,20 @@ describe('cópia de segurança (RF-15.9)', () => {
     expect(getSetting(target, THEME_PREFERENCE)).toBe('dark');
   });
 
+  it('restaura uma cópia da versão 41, anterior à tabela de Ordem Secreta', () => {
+    const source = createTestDatabase();
+    seed(source);
+    const file = exported(source);
+    file.banco = 41;
+    delete file.tabelas.secret_order_rounds;
+
+    const target = createTestDatabase();
+    restoreBackup(target, parseBackup(JSON.stringify(file)));
+    const restored = exported(target);
+    expect(restored.tabelas.sessions).toEqual(file.tabelas.sessions);
+    expect(restored.tabelas.secret_order_rounds).toEqual([]);
+  });
+
   it('substitui tudo o que havia no aparelho, inclusive os presets de exemplo', () => {
     const source = createTestDatabase();
     source.delete(schema.presets).run();

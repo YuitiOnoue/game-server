@@ -2,14 +2,18 @@
  * Palavra proibida no modo online (PRO-06, docs/requisitos/jogos/palavra-proibida.md): quem
  * descreve e os outros times veem a palavra no próprio aparelho; os colegas, só o tempo e o placar.
  * O jogo continua no host, com as regras de `src/domain/palavra-proibida.ts`; aqui só se decide a
- * tela de cada um (RF-14.8) e quem pode fazer cada jogada (RF-14.13).
+ * tela de cada um (RF-14.8) e quem pode fazer cada jogada (RF-14.13). No jogo sem times (PRO-07),
+ * todos os que não descrevem adivinham.
  */
 import { cleanEntry, MAX_FORBIDDEN } from '../dictionary';
 import { MAX_GROUP_WORDS, type GroupWord } from '../group-words';
-import { turnLabel, type MatchState } from '../match';
+import { competitorLabel, turnLabel, type MatchState } from '../match';
 import {
+  canScoreHit,
   forbiddenAlert,
+  forbiddenGuessers,
   forbiddenTurnPoints,
+  isSolo,
   needsGroupForbidden,
   othersSeeWord,
   WORD_OUTCOMES,
@@ -22,7 +26,7 @@ import type { TimerAlert } from '../timer';
 import { currentTurn } from '../turns';
 import { corDoLobby } from './impostor';
 
-/** `adivinha`: colega de quem descreve; nunca recebe a palavra (PRO-06.3). */
+/** `adivinha`: colega de quem descreve ou, sem times, todos os outros; nunca recebe a palavra (PRO-06.3). */
 export type PapelProibida = 'descreve' | 'fiscal' | 'adivinha';
 
 /** Últimas palavras da vez mandadas aos aparelhos: a mensagem da sala tem limite de tamanho. */
@@ -49,9 +53,28 @@ export type FaseProibida =
       semPalavras: boolean;
       /** MIM-01.4: a vez parou no acerto, e não por falta de palavras. */
       acertou?: true;
-      palavras: { texto: string; resultado: WordOutcome }[];
+      palavras: PalavraConferida[];
     }
-  | { tipo: 'fim'; vencedores: number[]; empate: boolean; interrompida: boolean };
+  /** Vencedores: índice do time ou, sem times, nome do jogador. */
+  | { tipo: 'fim'; vencedores: (number | string)[]; empate: boolean; interrompida: boolean };
+
+/** `quem` acertou, no jogo sem times (PRO-07.4). */
+type PalavraConferida = { texto: string; resultado: WordOutcome; quem?: string };
+
+/** Pontos de um time ou, sem times, de um jogador. `posicao` só na colocação final. */
+export type LinhaProibida = { pontos: number; posicao?: number } & (
+  { time: number } | { jogador: string; cor?: number }
+);
+
+export type PessoaProibida = { id: PlayerId; nome: string; cor?: number };
+
+/** PRO-07: só no jogo sem times. */
+export type SemTimes = {
+  /** Quem pode ter acertado; vazio para quem não descreve. */
+  adivinhas: PessoaProibida[];
+  /** As palavras são do grupo: quem escreveu a da vez não responde (PRO-07.5). */
+  doGrupo: boolean;
+};
 
 /** `alvo`: pontos que encerram a partida, ou `null` se ela é por rodadas (MIM-01.5). */
 export type Mimica = { alvo: number | null };
@@ -62,7 +85,7 @@ export type TelaProibida = {
   cor?: number;
   partida: number;
   vez: number;
-  /** `null` para o host que não está em nenhum time. */
+  /** `null` sem times e para o host que não está em nenhum. */
   time: number | null;
   papel: PapelProibida;
   /** Quem descreve, com o time. */
@@ -78,8 +101,8 @@ export type TelaProibida = {
   rodadas: number;
   /** Só na Mímica (docs/requisitos/jogos/mimica.md). */
   mimica?: Mimica;
-  /** `posicao` só na colocação final. */
-  placar: { time: number; pontos: number; posicao?: number }[];
+  semTimes?: SemTimes;
+  placar: LinhaProibida[];
   fase: FaseProibida;
 };
 
@@ -100,6 +123,10 @@ export type TelaProibidaEscrever = {
 };
 
 export function papelProibida(state: MatchState, jogador: PlayerId): PapelProibida | null {
+  if (state.proibida && isSolo(state.proibida)) {
+    if (currentTurn(state.turns).player === jogador) return 'descreve';
+    return state.turns.order.includes(jogador) ? 'adivinha' : null;
+  }
   const time = state.turns.members.findIndex((membros) => membros.includes(jogador));
   if (time < 0) return null;
   const vez = currentTurn(state.turns);
@@ -111,7 +138,7 @@ export function papelProibida(state: MatchState, jogador: PlayerId): PapelProibi
 type CoresProibida = Readonly<Partial<Record<number, number>>>;
 
 /**
- * Tela de um jogador. `null` se ele não está nos times. `acabaEm` é o fim do tempo no relógio do
+ * Tela de um jogador. `null` se ele não está na partida. `acabaEm` é o fim do tempo no relógio do
  * host, ou `null` com a vez parada.
  */
 export function telaProibida(
@@ -158,13 +185,17 @@ function montar(
   const somas = totals(state.score);
   const terminou = state.status === 'finished';
   const colocacao = terminou && !state.result?.stopped;
+  const dono = (key: string) =>
+    key.startsWith('p:')
+      ? { jogador: competitorLabel(key, nomes), ...corDoLobby(cores[numeroDaChave(key)]) }
+      : { time: numeroDaChave(key) };
   const placar = terminou
     ? matchPlacement(state).map(({ key, position, total }) => ({
-        time: numeroDoTime(key),
+        ...dono(key),
         pontos: total,
         ...(colocacao && { posicao: position }),
       }))
-    : state.score.competitors.map((key) => ({ time: numeroDoTime(key), pontos: somas[key] ?? 0 }));
+    : state.score.competitors.map((key) => ({ ...dono(key), pontos: somas[key] ?? 0 }));
   return {
     tela: 'palavra-proibida',
     nome: nomes[jogador] ?? '',
@@ -181,8 +212,21 @@ function montar(
     rodada: currentRoundNumber(state.score),
     rodadas: game.config.rounds,
     ...(game.config.mime && { mimica: { alvo: game.config.mime.target } }),
+    ...(isSolo(game) && {
+      semTimes: {
+        adivinhas:
+          papel === 'descreve'
+            ? forbiddenGuessers(state).map((id) => ({
+                id,
+                nome: nomes[id] ?? '',
+                ...corDoLobby(cores[id]),
+              }))
+            : [],
+        doGrupo: !!game.bank,
+      },
+    }),
     placar,
-    fase: faseDe(state, papel, acabaEm, agora),
+    fase: faseDe(state, papel, nomes, acabaEm, agora),
   };
 }
 
@@ -191,18 +235,21 @@ function corDeQuem(valor: unknown): { corDeQuem?: number } {
   return cor === undefined ? {} : { corDeQuem: cor };
 }
 
-const numeroDoTime = (key: string) => Number(key.slice(2));
+const numeroDaChave = (key: string) => Number(key.slice(2));
 
 function faseDe(
   state: MatchState,
   papel: PapelProibida,
+  nomes: Readonly<Record<number, string>>,
   acabaEm: number | null,
   agora: number,
 ): FaseProibida {
   if (state.status === 'finished') {
     return {
       tipo: 'fim',
-      vencedores: (state.result?.winners ?? []).map(numeroDoTime),
+      vencedores: (state.result?.winners ?? []).map((key) =>
+        key.startsWith('p:') ? competitorLabel(key, nomes) : numeroDaChave(key),
+      ),
       empate: state.result?.draw === true,
       interrompida: state.result?.stopped === true,
     };
@@ -216,9 +263,11 @@ function faseDe(
       pontos: forbiddenTurnPoints(game),
       semPalavras: turn.leftMs > 0,
       ...(turn.endedByHit && { acertou: true as const }),
-      palavras: turn.results
-        .slice(-MAX_PALAVRAS_DA_VEZ)
-        .map(({ text, outcome }) => ({ texto: text, resultado: outcome })),
+      palavras: turn.results.slice(-MAX_PALAVRAS_DA_VEZ).map(({ text, outcome, by }) => ({
+        texto: text,
+        resultado: outcome,
+        ...(by !== undefined && { quem: nomes[by] ?? '' }),
+      })),
     };
   }
   const correndo = acabaEm !== null;
@@ -237,7 +286,8 @@ function faseDe(
 
 export type JogadaProibida =
   | { tipo: 'comecar' | 'pausar' | 'continuar' }
-  | { tipo: 'palavra'; indice: number; resultado: WordOutcome };
+  /** `quem` acertou, no jogo sem times (PRO-07.3). */
+  | { tipo: 'palavra'; indice: number; resultado: WordOutcome; quem?: PlayerId };
 
 export type MensagemProibida = {
   acao: 'palavra-proibida';
@@ -253,7 +303,9 @@ export function mensagemProibida(tela: TelaProibida, jogada: JogadaProibida): Me
 /**
  * RF-14.13: a jogada é desta partida e desta vez, e o jogador pode fazê-la? Quem descreve começa,
  * pausa, continua, acerta e pula; quem é de outro time marca a proibida ou, se só quem descreve vê a
- * palavra, ele mesmo (PRO-06.1). Se duas pessoas tocam juntas, a segunda chega com a palavra anterior e não conta. Na Mímica não há proibida (MIM-02.4).
+ * palavra, ele mesmo (PRO-06.1). Se duas pessoas tocam juntas, a segunda chega com a palavra
+ * anterior e não conta. Na Mímica não há proibida (MIM-02.4), e sem times ela só entra na
+ * conferência (PRO-07.4).
  */
 export function podeJogarProibida(
   state: MatchState,
@@ -271,8 +323,10 @@ export function podeJogarProibida(
   if (jogada.tipo !== 'palavra') return papel === 'descreve';
   if (jogada.indice !== turn.results.length) return false;
   if (jogada.resultado === 'foul') {
-    return !game.config.mime && papel === (othersSeeWord(game) ? 'fiscal' : 'descreve');
+    if (game.config.mime || isSolo(game)) return false;
+    return papel === (othersSeeWord(game) ? 'fiscal' : 'descreve');
   }
+  if (jogada.resultado === 'hit' && !canScoreHit(state, jogada.quem)) return false;
   return papel === 'descreve';
 }
 
@@ -302,12 +356,16 @@ export function lerMensagemProibida(dados: unknown): MensagemProibida | null {
   const { partida, vez, jogada } = dados;
   if (!natural(partida) || !natural(vez) || !objeto(jogada)) return null;
   const base = { acao: 'palavra-proibida' as const, partida, vez };
-  const { tipo, indice } = jogada;
+  const { tipo, indice, quem } = jogada;
   if (tipo === 'comecar' || tipo === 'pausar' || tipo === 'continuar') {
     return { ...base, jogada: { tipo } };
   }
   if (tipo === 'palavra' && natural(indice) && resultado(jogada.resultado)) {
-    return { ...base, jogada: { tipo, indice, resultado: jogada.resultado } };
+    if (quem !== undefined && !natural(quem)) return null;
+    return {
+      ...base,
+      jogada: { tipo, indice, resultado: jogada.resultado, ...(quem !== undefined && { quem }) },
+    };
   }
   return null;
 }
@@ -359,11 +417,15 @@ function lerFase(fase: Record<string, unknown>): FaseProibida | null {
       if (!inteiro(pontos) || typeof semPalavras !== 'boolean' || !Array.isArray(palavras)) {
         return null;
       }
-      const lidas: { texto: string; resultado: WordOutcome }[] = [];
+      const lidas: PalavraConferida[] = [];
       for (const palavra of palavras as unknown[]) {
         if (!objeto(palavra) || typeof palavra.texto !== 'string') return null;
         if (!resultado(palavra.resultado)) return null;
-        lidas.push({ texto: palavra.texto, resultado: palavra.resultado });
+        lidas.push({
+          texto: palavra.texto,
+          resultado: palavra.resultado,
+          ...(typeof palavra.quem === 'string' && { quem: palavra.quem }),
+        });
       }
       return {
         tipo: 'conferir',
@@ -377,7 +439,7 @@ function lerFase(fase: Record<string, unknown>): FaseProibida | null {
       const { vencedores, empate, interrompida } = fase;
       if (
         !Array.isArray(vencedores) ||
-        !vencedores.every(natural) ||
+        !vencedores.every((v) => natural(v) || typeof v === 'string') ||
         typeof empate !== 'boolean' ||
         typeof interrompida !== 'boolean'
       ) {
@@ -390,16 +452,19 @@ function lerFase(fase: Record<string, unknown>): FaseProibida | null {
   }
 }
 
-function lerPlacar(valor: unknown): TelaProibida['placar'] | null {
+function lerPlacar(valor: unknown): LinhaProibida[] | null {
   if (!Array.isArray(valor)) return null;
-  const linhas: TelaProibida['placar'] = [];
+  const linhas: LinhaProibida[] = [];
   for (const linha of valor as unknown[]) {
-    if (!objeto(linha) || !natural(linha.time) || !inteiro(linha.pontos)) return null;
-    linhas.push({
-      time: linha.time,
+    if (!objeto(linha) || !inteiro(linha.pontos)) return null;
+    const pontos = {
       pontos: linha.pontos,
       ...(natural(linha.posicao) && { posicao: linha.posicao }),
-    });
+    };
+    if (natural(linha.time)) linhas.push({ time: linha.time, ...pontos });
+    else if (typeof linha.jogador === 'string') {
+      linhas.push({ jogador: linha.jogador, ...corDoLobby(linha.cor), ...pontos });
+    } else return null;
   }
   return linhas;
 }
@@ -407,6 +472,17 @@ function lerPlacar(valor: unknown): TelaProibida['placar'] | null {
 function lerMimica(valor: unknown): { mimica?: Mimica } {
   if (!objeto(valor)) return {};
   return { mimica: { alvo: natural(valor.alvo) ? valor.alvo : null } };
+}
+
+function lerSemTimes(valor: unknown): { semTimes?: SemTimes } | null {
+  if (valor === undefined) return {};
+  if (!objeto(valor) || !Array.isArray(valor.adivinhas)) return null;
+  const adivinhas: PessoaProibida[] = [];
+  for (const pessoa of valor.adivinhas as unknown[]) {
+    if (!objeto(pessoa) || !natural(pessoa.id) || typeof pessoa.nome !== 'string') return null;
+    adivinhas.push({ id: pessoa.id, nome: pessoa.nome, ...corDoLobby(pessoa.cor) });
+  }
+  return { semTimes: { adivinhas, doGrupo: valor.doGrupo === true } };
 }
 
 /** Host com app anterior não manda a escolha, e nele o alerta sempre toca e vibra. */
@@ -419,6 +495,7 @@ function lerAlerta(valor: unknown): TimerAlert {
 export function lerTelaProibida(dados: Record<string, unknown>): TelaProibida | null {
   const { nome, partida, vez, time, papel, quem, timeDaVez, rodada, rodadas, fase } = dados;
   const placar = lerPlacar(dados.placar);
+  const semTimes = lerSemTimes(dados.semTimes);
   if (
     dados.tela !== 'palavra-proibida' ||
     typeof nome !== 'string' ||
@@ -431,6 +508,7 @@ export function lerTelaProibida(dados: Record<string, unknown>): TelaProibida | 
     !natural(rodada) ||
     !natural(rodadas) ||
     !placar ||
+    !semTimes ||
     !objeto(fase)
   ) {
     return null;
@@ -453,6 +531,7 @@ export function lerTelaProibida(dados: Record<string, unknown>): TelaProibida | 
       rodada,
       rodadas,
       ...lerMimica(dados.mimica),
+      ...semTimes,
       placar,
       fase: lida,
     }

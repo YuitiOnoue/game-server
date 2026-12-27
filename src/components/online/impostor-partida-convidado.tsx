@@ -73,7 +73,7 @@ export function RodadaConvidado({
       <ConfirmDialog
         visible={confirmar && tela.podeArriscar}
         title="Arriscar a palavra?"
-        message="Você vai se revelar como impostor. Se errar, sai do jogo."
+        message="Você vai revelar que é o impostor. Se errar, sai do jogo."
         confirmLabel="Arriscar"
         onConfirm={() => {
           setConfirmar(false);

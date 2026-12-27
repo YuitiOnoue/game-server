@@ -113,11 +113,11 @@ export default function FingersScreen() {
   const secondsLeft = Math.ceil((HOLD_MS * (1 - progress)) / 1000);
   const message =
     state.phase === 'done'
-      ? 'Resultado travado. Podem tirar os dedos.'
+      ? 'Sorteio feito! Dedos liberados.'
       : state.phase === 'counting'
         ? `Segurem… ${secondsLeft}`
         : ids.length === 1
-          ? 'Falta pelo menos mais um dedo.'
+          ? 'Mais um dedo e já dá para sortear.'
           : 'Cada um apoia um dedo na tela.';
 
   return (

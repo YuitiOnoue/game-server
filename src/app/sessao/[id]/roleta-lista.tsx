@@ -93,7 +93,7 @@ export default function WheelListScreen() {
                 setError(null);
                 setName(text);
               }}
-              placeholder="Ex.: Comida, Prendas"
+
               maxLength={MAX_WHEEL_NAME_LENGTH}
               accessibilityLabel="Nome da lista"
               autoFocus={!existing}

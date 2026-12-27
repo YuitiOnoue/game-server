@@ -1,9 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
-import { playerColorsQuery } from '@/db/player-colors-repository';
 import { passQseOnline, qseGameQuery, writeQseCharacterOnline } from '@/db/qse-repository';
-import { playerColors, qseGames } from '@/db/schema';
+import { qseGames } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { inRoom } from '@/domain/online/one-device';
@@ -14,8 +13,9 @@ import {
   telaQse,
   timerDaVez,
 } from '@/domain/online/quem-sou-eu';
+import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
-import { useSalaHost } from '@/hooks/use-sala-host';
+import { useCodigoDaSala, useSalaHost } from '@/hooks/use-sala-host';
 import { passarQse } from '@/utils/passar-qse';
 import { salaHost } from '@/utils/sala-host';
 import { timerQse } from '@/utils/timer-qse';
@@ -35,18 +35,7 @@ export function useQseOnline(db: AppDatabase) {
     [qseGames],
     sessionId ?? '',
   );
-  const cores = useDbQuery(
-    () =>
-      sessionId === null
-        ? {}
-        : Object.fromEntries(
-            playerColorsQuery(db, sessionId)
-              .all()
-              .map((row) => [row.playerId, row.slot]),
-          ),
-    [playerColors],
-    sessionId ?? '',
-  );
+  const cores = usePlayerColorSlots(sessionId);
   const timer = useSyncExternalStore(
     timerQse.subscribe,
     timerQse.getSnapshot,
@@ -91,7 +80,6 @@ export type QseSala = SalaDoJogo;
 /** Sala do jogo na tela do host. `null` no passa e repassa e na Partida offline (RF-14.16). */
 export function useQseSala(sessionId: number, oneDevice: boolean): QseSala | null {
   const db = useDatabase();
-  const sala = useSalaHost();
-  const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
+  const codigo = useCodigoDaSala(sessionId);
   return useSalaDoJogo(sessionId, useSalaOcupada(db, sessionId, codigo) || oneDevice);
 }

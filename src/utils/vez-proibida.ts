@@ -79,13 +79,21 @@ export function esgotarVez(db: AppDatabase, matchId: number): void {
   definir(null);
 }
 
-/** PRO-03: registra a palavra da tela. Se as palavras acabaram, a vez termina e o tempo para. */
-export function marcarPalavra(db: AppDatabase, matchId: number, outcome: WordOutcome): void {
+/**
+ * PRO-03: registra a palavra da tela. Se as palavras acabaram, a vez termina e o tempo para. `quem`
+ * acertou só existe no jogo sem times (PRO-07.3).
+ */
+export function marcarPalavra(
+  db: AppDatabase,
+  matchId: number,
+  outcome: WordOutcome,
+  quem?: PlayerId,
+): void {
   const turn = vezAberta(db, matchId);
   if (!turn) return;
   const relogio = correndo(matchId);
   const leftMs = relogio ? Math.max(0, relogio.acabaEm - Date.now()) : turn.leftMs;
-  markWord(db, matchId, outcome, leftMs);
+  markWord(db, matchId, outcome, leftMs, Math.random, quem);
   if (relogio && !vezAberta(db, matchId)) definir(null);
 }
 
@@ -110,6 +118,6 @@ export function jogarProibida(
       pausarVez(db, matchId);
       return;
     case 'palavra':
-      marcarPalavra(db, matchId, jogada.resultado);
+      marcarPalavra(db, matchId, jogada.resultado, jogada.quem);
   }
 }

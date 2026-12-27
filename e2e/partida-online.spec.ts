@@ -63,7 +63,7 @@ test('RF-14.16: a Partida online só começa com a sala aberta e um convidado co
   await button(page, 'Escolher o jogo').click();
   await expect(game(page, 'Funções secretas')).toBeChecked();
   await page.getByLabel('Função 1', { exact: true }).fill('Lobisomem');
-  await page.getByRole('textbox', { name: 'Função do resto' }).fill('Aldeão');
+  await page.getByRole('textbox', { name: 'Função dos demais jogadores' }).fill('Aldeão');
   await button(page, 'Distribuir').click();
   await verFuncao(bia);
   for (const name of ['Ana', 'Caio', 'Duda']) {
@@ -96,7 +96,7 @@ test('RF-14.16: uma partida offline não segue pela Partida online', async ({
   const bia = await (await newContext({ baseURL })).newPage();
   await bia.goto(`/s/${code}`);
   await button(bia, 'Bia').click();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
   // Vindo do menu, "Escolher o jogo" abre a Partida online, e a seta volta ao menu.
   await button(page, 'Escolher o jogo').click();
   await expect(page).toHaveURL(/partida-nova\?modo=online/);

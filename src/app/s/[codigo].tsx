@@ -65,13 +65,16 @@ import type { EstadoConvidado, SalaConvidado, FimConvidado } from '@/utils/sala-
 const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
   encerrada: {
     titulo: 'Sala encerrada',
-    texto: 'O host fechou a sala. Para jogar de novo, peça o código da sala nova.',
+    texto: 'O anfitrião fechou a sala. Para jogar de novo, peça o código da sala nova.',
   },
   'nao-existe': {
     titulo: 'Sala não encontrada',
-    texto: 'Confira o código com o host. A sala pode ter sido fechada.',
+    texto: 'Confira o código com o anfitrião. A sala pode ter sido fechada.',
   },
-  desligado: { titulo: 'Aparelho desligado', texto: 'O host desligou este aparelho da sala.' },
+  desligado: {
+    titulo: 'Aparelho desconectado',
+    texto: 'O anfitrião desconectou este aparelho da sala.',
+  },
   'outra-aba': {
     titulo: 'Sala aberta em outra aba',
     texto: 'Este navegador entrou na sala em outra aba ou janela.',
@@ -97,7 +100,7 @@ export default function ConvidadoScreen() {
     return (
       <Fim
         titulo="Código inválido"
-        texto="O código da sala tem 5 letras e números. Confira com o host."
+        texto="O código tem 5 caracteres. Confira as letras e os números com o anfitrião."
         acao={DIGITAR_CODIGO}
       />
     );
@@ -208,7 +211,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
         {estado.fase === 'aguardando-host' && !jogo && (
-          <Carregando texto="Aguardando o host" alerta />
+          <Carregando texto="Aguardando o anfitrião" alerta />
         )}
         {tela && <Tela tela={tela} dono={dono} sala={sala} codigo={codigo} alerta={alerta} />}
       </ScrollView>
@@ -274,14 +277,14 @@ function textoDoAviso(estado: EstadoConvidado, jogo: TelaConvidado | null): stri
   const { fase, guardada } = estado;
   if (fase === 'tela') {
     return guardada
-      ? 'O host ainda não recebeu sua jogada. Ela está guardada e vai assim que der.'
+      ? 'Sua jogada está guardada. Mantenha a página aberta até o anfitrião receber.'
       : null;
   }
   const motivo =
-    fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o host voltar.';
+    fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o anfitrião voltar.';
   if (guardada) return `${motivo} Sua jogada está guardada. Mantenha esta página aberta.`;
   return podeJogarSemHost(jogo)
-    ? `${motivo} Você pode jogar: sua jogada fica guardada até lá.`
+    ? `${motivo} Pode jogar. A jogada fica guardada até o reenvio.`
     : motivo;
 }
 
@@ -460,14 +463,14 @@ function Espera({ andamento, jogo }: { andamento?: Andamento; jogo?: GuidedGame 
   if (jogo && !andamento) {
     return (
       <>
-        <Carregando texto="Aguardando o host" />
+        <Carregando texto="Aguardando o anfitrião" />
         <JogoEscolhido jogo={jogo} />
       </>
     );
   }
   return (
     <>
-      <Carregando texto="Aguardando o host" />
+      <Carregando texto="Aguardando o anfitrião" />
       {textosDaEspera(andamento).map((texto) => (
         <ThemedText key={texto} style={styles.center}>
           {texto}
@@ -508,7 +511,7 @@ function Entrada({
       {soLista ? (
         jogadores.length === 0 && (
           <ThemedText themeColor="textSecondary">
-            Todos os nomes já estão em uso. Peça ao host para desligar o aparelho que pegou o seu
+            Todos os nomes estão em uso. Peça ao anfitrião para desconectar o aparelho que usa seu
             nome.
           </ThemedText>
         )
@@ -545,7 +548,6 @@ function NomeNovo({
       </ThemedText>
       <TextField
         accessibilityLabel="Seu nome"
-        placeholder="Digite seu nome"
         value={nome}
         onChangeText={setNome}
         autoCapitalize="words"
@@ -566,7 +568,7 @@ function NomeNovo({
         onPress={entrar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        Nome novo: se a partida já começou, você joga a partir da próxima.
+        Se entrar com um nome novo durante a partida, você joga na próxima.
       </ThemedText>
     </>
   );

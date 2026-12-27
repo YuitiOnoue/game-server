@@ -30,12 +30,12 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
     const first = await spin(page);
     expect(['Ana', 'Bia', 'Caio']).toContain(first);
 
-    await page.getByRole('checkbox', { name: /Sem reposição/ }).click();
+    await page.getByRole('checkbox', { name: /Retirar da roleta a opção sorteada/ }).click();
     await expect(visibleText(page, 'Restam 3 de 3 opções.')).toBeVisible();
     const seen = new Set<string>();
     for (let i = 0; i < 3; i++) seen.add(await spin(page));
     expect(seen.size).toBe(3);
-    await expect(visibleText(page, /Todas as opções já saíram/)).toBeVisible();
+    await expect(visibleText(page, /Acabaram as opções/)).toBeVisible();
     await expect(button(page, 'Girar')).toBeDisabled();
     await button(page, 'Reiniciar roleta').click();
     await expect(visibleText(page, 'Restam 3 de 3 opções.')).toBeVisible();
@@ -54,7 +54,7 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     const disc = page.getByLabel(/^Roleta com \d+ opções$/);
     await expect(disc.locator('svg path')).toHaveCount(3);
-    await page.getByRole('checkbox', { name: /Sem reposição/ }).click();
+    await page.getByRole('checkbox', { name: /Retirar da roleta a opção sorteada/ }).click();
     await page.evaluate(() => {
       Math.random = () => 0;
     });
@@ -91,7 +91,7 @@ test.describe('Roleta (RF-06.3, RF-06.4)', () => {
 
   test('gira com as letras de A a Z sem repetir (RF-06.14)', async ({ page }) => {
     await page.getByRole('radio', { name: 'Letras' }).click();
-    await page.getByRole('checkbox', { name: /Sem reposição/ }).click();
+    await page.getByRole('checkbox', { name: /Retirar da roleta a opção sorteada/ }).click();
     await expect(visibleText(page, 'Restam 26 de 26 opções.')).toBeVisible();
     const letter = await spin(page);
     expect(letter).toMatch(/^[A-Z]$/);

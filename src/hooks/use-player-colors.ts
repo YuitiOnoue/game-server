@@ -13,17 +13,20 @@ export function usePlayerPalette() {
 export type PlayerColorMap = Readonly<Partial<Record<number, string>>>;
 export type PlayerColorSlots = Readonly<Partial<Record<number, number>>>;
 
-export function usePlayerColorSlots(sessionId: number): PlayerColorSlots {
+/** Cor de cada jogador da sessão. Vazio com `sessionId` nulo (nenhuma sala aberta). */
+export function usePlayerColorSlots(sessionId: number | null): PlayerColorSlots {
   const db = useDatabase();
   return useDbQuery(
     () =>
-      Object.fromEntries(
-        playerColorsQuery(db, sessionId)
-          .all()
-          .map((row) => [row.playerId, row.slot]),
-      ),
+      sessionId === null
+        ? {}
+        : Object.fromEntries(
+            playerColorsQuery(db, sessionId)
+              .all()
+              .map((row) => [row.playerId, row.slot]),
+          ),
     [playerColors],
-    sessionId,
+    sessionId ?? '',
   );
 }
 

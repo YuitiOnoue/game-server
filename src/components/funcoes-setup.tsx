@@ -95,7 +95,7 @@ export function RolesSetup({
   return (
     <>
       <ThemedText>{gameSummary('funcoes-secretas', oneDevice)}</ThemedText>
-      <ThemedText>Diga quantos jogadores recebem cada função.</ThemedText>
+      <ThemedText>Escolha quantos recebem cada função.</ThemedText>
 
       {lists.length > 0 && (
         <SegmentedControl<number>
@@ -117,7 +117,7 @@ export function RolesSetup({
           <View key={i} style={styles.funcao}>
             <TextField
               accessibilityLabel={`Função ${i + 1}`}
-              placeholder="Ex.: Lobisomem"
+              placeholder="Nome da função"
               value={role.name}
               onChangeText={(name) => mudarFuncao(i, { name })}
               autoCapitalize="words"
@@ -154,10 +154,9 @@ export function RolesSetup({
       </View>
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-        <FieldLabel>Função do resto</FieldLabel>
+        <FieldLabel>Função dos demais jogadores</FieldLabel>
         <TextField
-          accessibilityLabel="Função do resto"
-          placeholder="Ex.: Aldeão"
+          accessibilityLabel="Função dos demais jogadores"
           value={config.rest}
           onChangeText={(rest) => mudar({ ...config, rest })}
           autoCapitalize="words"
@@ -165,7 +164,7 @@ export function RolesSetup({
         />
         <ThemedText type="small" themeColor={sobra < 0 ? 'danger' : 'textSecondary'}>
           {sobra < 0
-            ? `Há ${-sobra} a mais que os ${players.length} jogadores.`
+            ? `Há ${-sobra} ${sobra === -1 ? 'função a mais' : 'funções a mais'} para ${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'}.`
             : sobra === 0
               ? 'Todos os jogadores já têm uma função acima.'
               : sobra === 1
@@ -206,7 +205,7 @@ export function RolesSetup({
       <ConfirmDialog
         visible={nomeLista !== null}
         title="Salvar lista?"
-        message="Ela aparece em todas as sessões. Um nome que já existe atualiza a lista dele."
+        message="A lista vale para todas as sessões. Usar um nome existente substitui a lista anterior."
         confirmLabel="Salvar"
         confirmDisabled={!nomeLista?.trim()}
         onConfirm={() => {
@@ -216,7 +215,7 @@ export function RolesSetup({
         onCancel={() => setNomeLista(null)}>
         <TextField
           accessibilityLabel="Nome da lista"
-          placeholder="Ex.: Lobisomem"
+          placeholder="Nome da lista"
           value={nomeLista ?? ''}
           onChangeText={setNomeLista}
           autoCapitalize="words"

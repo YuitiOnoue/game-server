@@ -6,6 +6,8 @@ import { ONLINE, createSession, openHome, openMenuTab, visibleText } from './hel
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
+const onde = (page: Page, name: string | RegExp) => page.getByRole('radio', { name, exact: true });
+
 /** Bia entra na sala aberta na tela, porque a Partida online pede um convidado (RF-14.16). */
 async function entrarBia(page: Page, newContext: NewContext, baseURL: string) {
   const codigo = await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent();
@@ -27,7 +29,10 @@ test('RF-19: cada um aperta no próprio aparelho, todos veem a mesma ordem e o h
   // RF-19.1: sem sala aberta, só a campainha de um celular.
   await openMenuTab(page, 'Ferramentas');
   await expect(button(page, 'Campainha')).toBeVisible();
-  await expect(button(page, 'Campainha online')).toHaveCount(0);
+  await button(page, 'Campainha').click();
+  await expect(button(page, 'Jogador 1')).toBeVisible();
+  await expect(onde(page, 'Só neste celular')).toHaveCount(0);
+  await page.goBack();
 
   await openMenuTab(page, 'Sessão');
   await button(page, 'Sala online').click();
@@ -47,7 +52,11 @@ test('RF-19: cada um aperta no próprio aparelho, todos veem a mesma ordem e o h
 
   await page.goBack();
   await openMenuTab(page, 'Ferramentas');
-  await button(page, 'Campainha online').click();
+  // RF-01.13: a legenda diz o que acontece agora, e a Campainha é um botão só.
+  await expect(button(page, 'Campainha')).toHaveAccessibleDescription(
+    'Sala aberta: aparece no celular de todos',
+  );
+  await button(page, 'Campainha').click();
   await expect(page.getByText('1 convidado conectado.')).toBeVisible();
   await expect(button(page, 'Zerar')).toBeDisabled();
   await expect(button(bia, 'Apertar a campainha')).toBeEnabled();
@@ -87,10 +96,21 @@ test('RF-19: cada um aperta no próprio aparelho, todos veem a mesma ordem e o h
   }
   await expect(page.getByLabel(/^2º/)).toHaveCount(0);
 
+  // RF-19.1: "Só neste celular" abre as duas áreas, e os convidados voltam para a espera.
+  await expect(onde(page, 'Cada um no seu celular')).toBeChecked();
+  await onde(page, 'Só neste celular').click();
+  await expect(button(page, 'Jogador 2')).toBeVisible();
+  await expect(bia.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
+  await button(page, 'Jogador 1').click();
+  await expect(page.getByText('Jogador 1 venceu!')).toBeVisible();
+  await button(page, 'Jogar de novo').click();
+  await onde(page, 'Cada um no seu celular').click();
+  await expect(button(bia, 'Apertar a campainha')).toBeEnabled();
+
   // Ao sair, os convidados voltam para a espera e a próxima abertura começa vazia.
   await page.goBack();
-  await expect(bia.getByText('O host vai começar o próximo jogo.')).toBeVisible();
-  await button(page, 'Campainha online').click();
+  await expect(bia.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
+  await button(page, 'Campainha').click();
   await expect(button(bia, 'Apertar a campainha')).toBeEnabled();
   await expect(bia.getByLabel('Ana venceu!')).toHaveCount(0);
 });
@@ -141,7 +161,7 @@ test('RF-19.7: todos os aparelhos tocam e vibram, e cada um liga e desliga só o
 
   await page.goBack();
   await openMenuTab(page, 'Ferramentas');
-  await button(page, 'Campainha online').click();
+  await button(page, 'Campainha').click();
   await button(bia, 'Apertar a campainha').click();
   await expect.poll(() => alertas(page)).toEqual({ som: 0, vibrar: 1 });
   await expect.poll(() => alertas(bia)).toEqual({ som: 0, vibrar: 1 });
@@ -182,7 +202,7 @@ test('RF-19.7: todos os aparelhos tocam e vibram, e cada um liga e desliga só o
   await button(page, 'Pronto').click();
   await page.goBack();
   await expect(button(bia, 'Configurar campainha')).toHaveCount(0);
-  await button(page, 'Campainha online').click();
+  await button(page, 'Campainha').click();
   await button(page, 'Configurar campainha').click();
   await expect(opcao(page, 'Som')).toBeChecked();
   await expect(opcao(page, 'Vibrar')).not.toBeChecked();
@@ -191,13 +211,13 @@ test('RF-19.7: todos os aparelhos tocam e vibram, e cada um liga e desliga só o
   // A janela aberta no convidado some com a campainha e não volta sozinha na próxima.
   await button(bia, 'Configurar campainha').click();
   await page.goBack();
-  await expect(bia.getByText('O host vai começar o próximo jogo.')).toBeVisible();
-  await button(page, 'Campainha online').click();
+  await expect(bia.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
+  await button(page, 'Campainha').click();
   await expect(button(bia, 'Apertar a campainha')).toBeVisible();
   await expect(opcao(bia, 'Som')).toHaveCount(0);
 });
 
-test('RF-19.5: com um Impostor em andamento, a campainha online espera a partida acabar', async ({
+test('RF-19.5: com um Impostor em andamento, a campainha fica só neste celular', async ({
   page,
   newContext,
   baseURL,
@@ -218,12 +238,13 @@ test('RF-19.5: com um Impostor em andamento, a campainha online espera a partida
   await expect(page).toHaveURL(/impostor-partida/);
   await page.goBack();
   await openMenuTab(page, 'Ferramentas');
-  await button(page, 'Campainha online').click();
-  await expect(page.getByText(/^Impostor está em andamento na sala\./)).toBeVisible();
+  await button(page, 'Campainha').click();
+  await expect(onde(page, 'Cada um no seu celular. Na sala agora: Impostor')).toBeDisabled();
+  await expect(button(page, 'Jogador 1')).toBeVisible();
   await expect(button(page, 'Apertar a campainha')).toHaveCount(0);
 });
 
-test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo acabar', async ({
+test('RF-19.5: com Quem sou eu? em andamento, a campainha fica só neste celular', async ({
   page,
   newContext,
   baseURL,
@@ -244,12 +265,13 @@ test('RF-19.5: com Quem sou eu? em andamento, a campainha online espera o jogo a
   await expect(button(page, 'Encerrar')).toBeVisible();
   await page.goBack();
   await openMenuTab(page, 'Ferramentas');
-  await button(page, 'Campainha online').click();
-  await expect(page.getByText(/^Quem sou eu\? está em andamento na sala\./)).toBeVisible();
+  await button(page, 'Campainha').click();
+  await expect(onde(page, 'Cada um no seu celular. Na sala agora: Quem sou eu?')).toBeDisabled();
+  await expect(button(page, 'Jogador 1')).toBeVisible();
   await expect(button(page, 'Apertar a campainha')).toHaveCount(0);
 });
 
-test('RF-19.5: com Meu top 5 em andamento, a campainha online espera a partida acabar', async ({
+test('RF-19.5: com Meu top 5 em andamento, a campainha fica só neste celular', async ({
   page,
   newContext,
   baseURL,
@@ -270,7 +292,8 @@ test('RF-19.5: com Meu top 5 em andamento, a campainha online espera a partida a
   await expect(button(page, 'Encerrar')).toBeVisible();
   await page.goBack();
   await openMenuTab(page, 'Ferramentas');
-  await button(page, 'Campainha online').click();
-  await expect(page.getByText(/^Meu top 5 está em andamento na sala\./)).toBeVisible();
+  await button(page, 'Campainha').click();
+  await expect(onde(page, 'Cada um no seu celular. Na sala agora: Meu top 5')).toBeDisabled();
+  await expect(button(page, 'Jogador 1')).toBeVisible();
   await expect(button(page, 'Apertar a campainha')).toHaveCount(0);
 });

@@ -33,13 +33,12 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
     ['Bia', 'Caio', 'Saci', null],
     ['Caio', 'Ana', 'Batman', 'Bia: Shrek'],
   ] as const) {
-    await expect(
-      visibleText(page, `Escolha quem ${target} vai ser. ${target}, não olhe!`),
-    ).toBeVisible();
+    await expect(visibleText(page, `Escolha em segredo. ${target}, nada de espiar!`)).toBeVisible();
     await expect(page.getByRole('heading', { name: writer, exact: true })).toBeVisible();
     await expect(button(page, 'Encerrar')).toBeVisible();
     await swipe(page);
     const campo = page.getByLabel(`Quem ${target} vai ser?`);
+    await expect(campo).toHaveAttribute('placeholder', 'Pessoa real ou personagem');
     // QSE-02.3: vê os já escolhidos sem segurar nada, com o próprio escondido.
     await expect(page.getByLabel(`${writer}: escondido`)).toBeVisible();
     if (escolhido) await expect(page.getByLabel(escolhido)).toBeVisible();
@@ -89,7 +88,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   await expect(visibleText(page, 'Próximo:')).toBeVisible();
   // QSE-04.10: a primeira vez espera "Começar"; passar a vez já começa o tempo da seguinte.
   await expect(button(page, 'Começar')).toBeVisible();
-  await button(page, 'Não, passar a vez').click();
+  await button(page, 'Passar a vez após “não”').click();
   await vezDe(page, 'Bia');
   await expect(button(page, 'Pausar')).toBeVisible();
   // A lista continua aberta, agora sem Bia.
@@ -204,7 +203,7 @@ test('Quem sou eu? esconde o que está sendo escrito ao minimizar o app (QSE-02.
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await expect(page.getByLabel('Quem Bia vai ser?')).toHaveCount(0);
-  await expect(visibleText(page, 'Escolha quem Bia vai ser. Bia, não olhe!')).toBeVisible();
+  await expect(visibleText(page, 'Escolha em segredo. Bia, nada de espiar!')).toBeVisible();
 
   // Deslizar de novo volta com o texto.
   await swipe(page);

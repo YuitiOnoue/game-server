@@ -28,8 +28,8 @@ export default function ProfilesScreen() {
         <Notice
           text={
             profiles.length === 0
-              ? 'Nenhum perfil salvo. Adicione um jogador numa sessão para criar o dele.'
-              : 'Cada jogador ganha um perfil quando entra numa sessão. O mesmo nome usa o mesmo perfil.'
+              ? 'Adicione um jogador a uma sessão para criar o primeiro perfil.'
+              : 'Ao entrar na sessão, cada jogador ganha um perfil. Nomes iguais usam o mesmo perfil.'
           }
         />
         {profiles.map((profile) => (

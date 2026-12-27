@@ -5,6 +5,7 @@ import {
   addGroupForbidden,
   beginForbiddenTurn,
   canPlayForbidden,
+  canScoreHit,
   confirmForbiddenTurn,
   correctForbiddenWord,
   drawGroupForbidden,
@@ -13,9 +14,12 @@ import {
   forbiddenGameName,
   forbiddenMatchConfig,
   groupForbiddenBank,
+  isSolo,
   markForbiddenWord,
+  MIN_SOLO_PLAYERS,
   pauseForbiddenTurn,
   penaltyPoints,
+  soloForbiddenBank,
   type ForbiddenConfig,
   type ForbiddenGame,
   type ForbiddenWord,
@@ -30,10 +34,11 @@ import { matches } from './schema';
 import type { AppDatabase as Database } from './types';
 
 export type StartForbiddenResult =
-  { ok: true; matchId: number } | { ok: false; error: 'teams' | 'words' | 'alreadyPlaying' };
+  | { ok: true; matchId: number }
+  | { ok: false; error: 'teams' | 'players' | 'words' | 'alreadyPlaying' };
 
 /**
- * PRO-01: começa a partida com os times do último sorteio. Com palavras do grupo (PRO-01.7),
+ * PRO-01: começa a partida com os times do último sorteio ou, sem times (PRO-07), com todos. Com palavras do grupo (PRO-01.7),
  * elas ficam no estado da partida.
  */
 export function startForbidden(
@@ -49,11 +54,18 @@ export function startForbidden(
   },
 ): StartForbiddenResult {
   const { players, teams, config } = setup;
-  if (!canPlayForbidden(teams)) return { ok: false, error: 'teams' };
+  const solo = isSolo(setup);
+  if (solo && players.length < MIN_SOLO_PLAYERS) return { ok: false, error: 'players' };
+  if (!solo && !canPlayForbidden(teams)) return { ok: false, error: 'teams' };
   // A partida numera só os times com gente.
-  const used = teams.filter((team) => team.length > 0);
+  const used = solo ? [] : teams.filter((team) => team.length > 0);
+  const words = setup.words ?? [];
   const bank =
-    config.groupWords === undefined ? undefined : groupForbiddenBank(setup.words ?? [], used);
+    config.groupWords === undefined
+      ? undefined
+      : solo
+        ? soloForbiddenBank(words)
+        : groupForbiddenBank(words, used);
   const total = bank
     ? bank.length
     : dictionaryWordCount(db, sessionId, {
@@ -66,9 +78,9 @@ export function startForbidden(
       db,
       sessionId,
       {
-        config: forbiddenMatchConfig(config),
+        config: forbiddenMatchConfig(config, solo),
         players,
-        teams,
+        teams: used,
         proibida: {
           config,
           turn: null,
@@ -188,13 +200,15 @@ export function markWord(
   outcome: WordOutcome,
   leftMs: number,
   random: Random = Math.random,
+  by?: PlayerId,
 ): void {
   update(db, matchId, (state, tx, sessionId) => {
     const game = state.proibida;
     if (state.status !== 'playing' || !game?.turn || game.turn.over) return state;
+    if (outcome === 'hit' && !canScoreHit(state, by)) return state;
     // Sem sortear à toa: a palavra não sairia de novo na sessão (RF-08.3).
     const drawn = endsForbiddenTurn(game, outcome) ? null : drawWord(tx, sessionId, state, random);
-    return markForbiddenWord(drawn?.state ?? state, outcome, drawn?.word ?? null, leftMs);
+    return markForbiddenWord(drawn?.state ?? state, outcome, drawn?.word ?? null, leftMs, by);
   });
 }
 
@@ -214,8 +228,9 @@ export function correctWord(
   matchId: number,
   index: number,
   outcome: WordOutcome,
+  by?: PlayerId,
 ): void {
-  update(db, matchId, (state) => correctForbiddenWord(state, index, outcome));
+  update(db, matchId, (state) => correctForbiddenWord(state, index, outcome, by));
 }
 
 /** PRO-04.4: confirma os pontos e passa a vez. */

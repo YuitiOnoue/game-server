@@ -245,7 +245,7 @@ export default function DrawTeamsScreen() {
           </View>
         ) : (
           // Só há o sorteio aleatório: o seletor de modo não aparece (RF-02.3.3).
-          <Notice text="O modo ranqueado aparece depois da primeira partida encerrada na sessão, ou com uma lista de personagens com níveis." />
+          <Notice text="Para liberar o ranqueado, encerre uma partida na sessão ou crie uma lista de personagens com níveis." />
         )}
 
         {mode === 'ranked' && games.length > 0 && levelLists.length > 0 && (
@@ -327,7 +327,7 @@ export default function DrawTeamsScreen() {
               ? 'Todos entram no sorteio.'
               : allFixed
                 ? 'Todos estão fixos: os times saem como foram escolhidos, sem sorteio.'
-                : 'Jogadores fixos não entram no sorteio. Os demais são sorteados.'}
+                : 'Só os jogadores sem time fixo entram no sorteio.'}
           </ThemedText>
           {showFixed ? (
             <>
@@ -408,7 +408,7 @@ export default function DrawTeamsScreen() {
 
         <ConstraintGroups
           title="Sempre juntos"
-          description="Ficam sempre no mesmo time (ex.: casal)."
+          description="Coloque essas pessoas no mesmo time."
           players={players}
           colors={playerColors}
           groups={constraints.together}
@@ -417,7 +417,7 @@ export default function DrawTeamsScreen() {
 
         <ConstraintGroups
           title="Sempre separados"
-          description="Ficam sempre em times diferentes (ex.: rivais)."
+          description="Cada pessoa fica em um time diferente."
           players={players}
           colors={playerColors}
           groups={constraints.apart}

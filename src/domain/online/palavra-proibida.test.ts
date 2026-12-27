@@ -293,3 +293,108 @@ describe('Mímica online (MIM-02)', () => {
     expect(recebida(escrever)).toEqual(escrever);
   });
 });
+
+describe('Palavra proibida sem times (PRO-07)', () => {
+  function novaSolo(config: Partial<ForbiddenConfig> = {}, players = [ANA, BIA, CAIO]): MatchState {
+    const completa = { ...DEFAULT_FORBIDDEN_CONFIG, rounds: 1, solo: true, ...config };
+    const criada = createMatch({
+      config: forbiddenMatchConfig(completa, true),
+      players,
+      teams: [],
+      proibida: { config: completa, turn: null },
+    });
+    if (!criada.ok) throw new Error(criada.error);
+    return criada.match;
+  }
+  const state = beginForbiddenTurn(novaSolo(), palavra('mar'));
+
+  it('só quem descreve recebe a palavra e os nomes de quem pode acertar', () => {
+    const cores = { [BIA]: 1 };
+    const descreve = telaProibida(7, state, ANA, nomes, 5000, 1000, cores)!;
+    expect(descreve).toMatchObject({
+      papel: 'descreve',
+      time: null,
+      quem: 'Ana',
+      semTimes: {
+        adivinhas: [
+          { id: BIA, nome: 'Bia', cor: 1 },
+          { id: CAIO, nome: 'Caio' },
+        ],
+      },
+      placar: [{ jogador: 'Ana' }, { jogador: 'Bia', cor: 1 }, { jogador: 'Caio' }],
+      fase: { palavra: palavra('mar') },
+    });
+    expect(recebida(descreve)).toEqual(descreve);
+    for (const id of [BIA, CAIO]) {
+      const outra = tela(state, id)!;
+      expect(outra).toMatchObject({ papel: 'adivinha', semTimes: { adivinhas: [] } });
+      expect(JSON.stringify(outra)).not.toMatch(/mar|praia/);
+      expect(recebida(outra)).toEqual(outra);
+    }
+    expect(tela(state, DUDA)).toBeNull();
+    expect(telaProibidaHost(7, state, BIA, nomes, 5000, 1000)?.fase).toMatchObject({
+      palavra: null,
+    });
+  });
+
+  it('a conferência e o fim chegam com os nomes', () => {
+    const conferindo = endForbiddenTurn(markForbiddenWord(state, 'hit', palavra('sol'), 900, CAIO));
+    expect(tela(conferindo, BIA)?.fase).toMatchObject({
+      pontos: 1,
+      palavras: [
+        { texto: 'mar', resultado: 'hit', quem: 'Caio' },
+        { texto: 'sol', resultado: 'skipped' },
+      ],
+    });
+    const fim = applyAction(confirmForbiddenTurn(conferindo), { type: 'finish' });
+    expect(tela(fim, BIA)).toMatchObject({
+      placar: [
+        { jogador: 'Ana', pontos: 1, posicao: 1 },
+        { jogador: 'Caio', pontos: 1, posicao: 1 },
+        { jogador: 'Bia', pontos: 0, posicao: 3 },
+      ],
+      fase: { tipo: 'fim', vencedores: ['Ana', 'Caio'], empate: true },
+    });
+    for (const t of [tela(conferindo, BIA), tela(fim, BIA)]) expect(recebida(t)).toEqual(t);
+  });
+
+  it('o acerto diz quem acertou, e ninguém marca a proibida durante a vez', () => {
+    const pode = (jogador: number, resultado: 'hit' | 'skipped' | 'foul', quem?: number) =>
+      podeJogarProibida(state, jogador, {
+        vez: state.turns.turnNumber,
+        jogada: { tipo: 'palavra', indice: 0, resultado, quem },
+      });
+    expect(pode(ANA, 'hit', BIA)).toBe(true);
+    expect(pode(ANA, 'skipped')).toBe(true);
+    for (const quem of [undefined, ANA, DUDA]) expect(pode(ANA, 'hit', quem)).toBe(false);
+    expect(pode(BIA, 'hit', BIA)).toBe(false);
+    for (const id of [ANA, BIA]) expect(pode(id, 'foul')).toBe(false);
+
+    const jogada = { tipo: 'palavra', indice: 0, resultado: 'hit', quem: BIA } as const;
+    const mensagem = mensagemProibida(tela(state, ANA)!, jogada);
+    expect(lerMensagemProibida(JSON.parse(JSON.stringify(mensagem)))).toEqual(mensagem);
+    const errada = { ...mensagem, jogada: { ...jogada, quem: 'Bia' } };
+    expect(lerMensagemProibida(errada)).toBeNull();
+  });
+
+  it('avisa quem adivinha quando as palavras são do grupo (PRO-07.5)', () => {
+    const { proibida } = state;
+    const doGrupo = { ...state, proibida: { ...proibida!, bank: [] } };
+    expect(tela(doGrupo, BIA)?.semTimes?.doGrupo).toBe(true);
+    expect(tela(state, BIA)?.semTimes?.doGrupo).toBe(false);
+  });
+
+  it('cabe no limite da sala com 25 jogadores de nome longo', () => {
+    const players = Array.from({ length: 25 }, (_, i) => i + 1);
+    const longos = Object.fromEntries(players.map((id) => [id, 'ã'.repeat(30)]));
+    const cores = Object.fromEntries(players.map((id) => [id, id]));
+    let cheia = beginForbiddenTurn(novaSolo({}, players), palavra('ã'.repeat(40)));
+    for (let i = 0; i < 100; i++) {
+      cheia = markForbiddenWord(cheia, 'hit', palavra('ã'.repeat(40)), 1000, 2);
+    }
+    for (const s of [cheia, endForbiddenTurn(cheia)]) {
+      const texto = JSON.stringify(telaProibida(7, s, 1, longos, 5000, 1000, cores));
+      expect(bytesUtf8(texto)).toBeLessThan(MAX_BYTES_HOST - 200);
+    }
+  });
+});

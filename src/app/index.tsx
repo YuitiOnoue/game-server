@@ -105,7 +105,7 @@ export default function HomeScreen() {
             </ThemedText>
             <ThemedView style={styles.intro}>
               <ThemedText themeColor="textSecondary" style={styles.center}>
-                Sorteio de times, rolagem de dados, roleta e mais para sua mesa*
+                Times, dados, roleta e jogos pra sua mesa*
               </ThemedText>
               <ThemedText themeColor="textSecondary" style={styles.footnote}>
                 *{footnote}

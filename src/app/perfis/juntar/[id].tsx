@@ -59,7 +59,7 @@ export default function MergeProfileScreen() {
       <ConfirmDialog
         visible={chosen !== null}
         title="Juntar perfis?"
-        message={`"${chosen?.name}" sai da lista, e as sessões e partidas desse perfil passam para "${profile.name}". Não dá para desfazer.`}
+        message={`“${profile.name}” recebe as sessões e partidas de “${chosen?.name}”. “${chosen?.name}” sai da lista. Não dá para desfazer.`}
         confirmLabel="Juntar"
         tone="danger"
         onConfirm={() => {

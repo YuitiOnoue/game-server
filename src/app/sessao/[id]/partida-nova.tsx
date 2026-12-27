@@ -606,10 +606,9 @@ export default function NewMatchScreen() {
               ) : isFodinha ? (
                 <>
                   <ThemedText type="small" themeColor="textSecondary">
-                    O caderninho do mestre: vidas e apostas de cada jogador, a soma das apostas e as
-                    rodadas fechadas. As vidas podem ser descontadas automaticamente ao fechar a
-                    rodada. As demais regras ficam com a mesa, e a Fodinha não entra no placar nem
-                    no ranking.
+                    Anote vidas e apostas. O app soma as apostas, registra as rodadas e pode
+                    descontar vidas ao fechar cada uma. A mesa decide as outras regras. Sem placar
+                    nem ranking.
                   </ThemedText>
                   {activeFodinha ? (
                     <ThemedText type="small" themeColor="textSecondary">
@@ -622,9 +621,8 @@ export default function NewMatchScreen() {
               ) : impostorPreset ? (
                 <ThemedText type="small" themeColor="textSecondary">
                   {secretPlace && `${gameSummary('local-secreto', !online)} `}
-                  Preset do Impostor: a configuração abaixo vem do preset. O que mudar aqui vale só
-                  para esta partida, a não ser que você toque em &quot;Salvar no preset&quot;. Os
-                  pontos são os do Impostor.
+                  Este preset usa os pontos do Impostor. Os ajustes só valem nesta partida, a menos
+                  que você toque em “Salvar no preset”.
                 </ThemedText>
               ) : presetId === IMPOSTOR ? (
                 <ThemedText type="small" themeColor="textSecondary">
@@ -632,16 +630,15 @@ export default function NewMatchScreen() {
                 </ThemedText>
               ) : (
                 <>
-                  <FieldLabel>Nome da partida</FieldLabel>
+                  <FieldLabel>Nome do jogo (opcional)</FieldLabel>
                   <TextField
                     value={gameName}
                     onChangeText={setGameName}
                     maxLength={MAX_PRESET_NAME}
-                    placeholder="Nome do jogo (opcional)"
-                    accessibilityLabel="Nome do jogo"
+                    accessibilityLabel="Nome do jogo (opcional)"
                   />
                   <ThemedText type="small" themeColor="textSecondary">
-                    Cada nome tem seu próprio ranking.
+                    Cada nome tem seu próprio ranking na sessão.
                   </ThemedText>
                 </>
               )}
@@ -867,7 +864,7 @@ export default function NewMatchScreen() {
                     onReset: customRules ? () => setForm(DEFAULT_RULES) : undefined,
                   }
                 : {
-                    hint: 'O que mudar aqui vale só para esta partida, a não ser que você toque em "Salvar no preset".',
+                    hint: 'Os ajustes só valem nesta partida, a menos que você toque em “Salvar no preset”.',
                   })}
             />
 

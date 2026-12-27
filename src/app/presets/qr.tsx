@@ -38,7 +38,7 @@ export default function PresetQrScreen() {
           size={size}
           accessibilityLabel={`QR code do preset ${preset.name}`}
         />
-        <Notice text="No outro aparelho, abra Presets e toque em Importar por QR code. Não precisa de internet." />
+        <Notice text="No outro aparelho, abra Presets → Importar por QR code. Alguns navegadores precisam de internet para carregar o leitor." />
       </ScrollView>
     </ThemedView>
   );

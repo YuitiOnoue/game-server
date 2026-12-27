@@ -114,7 +114,7 @@ export function formatCharacterText(entries: readonly CharacterEntry[]): string 
 export type CharacterListError = 'emptyName' | 'duplicateName' | 'empty' | 'lines' | 'tooMany';
 
 export const characterListErrorMessage: Record<CharacterListError, string> = {
-  emptyName: 'Dê um nome para a lista (ex.: o nome do jogo).',
+  emptyName: 'Dê um nome à lista.',
   duplicateName: 'Já existe uma lista com esse nome.',
   empty: 'Escreva pelo menos um jogador.',
   lines: 'Corrija as linhas com erro.',
