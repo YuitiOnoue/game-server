@@ -212,10 +212,10 @@ export function ForbiddenSetup({
           <ThemedText type="small" themeColor="textSecondary">
             {mime
               ? 'Cada um escreve palavras em segredo.'
-              : 'Cada um escreve em segredo as palavras e as proibidas delas.'}{' '}
+              : 'Cada um escreve em segredo as palavras e os termos proibidos.'}{' '}
             {solo
-              ? `Ninguém ${mime ? 'faz a mímica das' : 'descreve as'} palavras que escreveu.`
-              : 'Um time nunca recebe as palavras que escreveu.'}
+              ? 'Ninguém descreve as palavras que escreveu.'
+              : 'Seu time só recebe palavras de outros times.'}
           </ThemedText>
         ) : categories.length === 0 ? (
           <Notice
