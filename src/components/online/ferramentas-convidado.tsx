@@ -78,7 +78,7 @@ export function DadosConvidado({
         <Titulo>Ninguém rolou ainda</Titulo>
       )}
       <PrimaryButton
-        label={minhas > 0 ? 'Rolar novamente' : 'Rolar'}
+        label={minhas > 0 ? 'Rolar de novo' : 'Rolar'}
         detail={selecao}
         icon="dice-multiple"
         disabled={pedida === pedido}

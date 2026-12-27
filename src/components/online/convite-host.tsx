@@ -69,10 +69,10 @@ export function ConviteHost({ sala, codigo }: { sala: SalaConvidado; codigo: str
   }
   return (
     <>
-      <ThemedText type="subtitle">Quer ser o host?</ThemedText>
+      <ThemedText type="subtitle">Quer assumir a sala?</ThemedText>
       <ThemedText>
-        A sessão, com os jogadores e o placar, passa para este aparelho, e o jogo continua por aqui.
-        Ela fica salva neste navegador.
+        A sessão, os jogadores e o placar passam para este aparelho. A sessão fica salva neste
+        navegador.
       </ThemedText>
       {erro && (
         <ThemedText themeColor="danger" accessibilityRole="alert">

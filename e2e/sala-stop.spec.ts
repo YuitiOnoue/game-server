@@ -141,7 +141,7 @@ test('STP-05: cada um escreve no próprio celular, e "Stop!" para todos', async 
 
   // RF-14.16: "Jogar de novo" segue online, então precisa de um convidado conectado.
   await button(page, 'Jogar de novo').click();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
   await expect(button(page, 'Começar Stop')).toBeVisible();
   await bia.context().close();
   await caio.context().close();
@@ -174,7 +174,9 @@ test('STP-05.3: o tempo acaba para todos, mesmo com o host em outra tela', async
 
   // As respostas da host, guardadas ao sair da tela, valem quando ela volta.
   await button(page, 'Continuar Stop').click();
-  await expect(visibleText(page, `${letter}na`)).toBeVisible();
+  await expect(
+    page.getByText(`${letter}na`, { exact: true }).filter({ visible: true }),
+  ).toBeVisible();
   await label(bia, `Ana: ${letter}na, 10 pontos`);
 });
 
@@ -189,7 +191,7 @@ test('RF-14.16: pela Partida offline, o Stop fica no papel e no celular do host'
   await button(page, 'Sortear letra').click();
   await expect(heading(page, /^Letra [A-Z]$/)).toBeVisible();
   await expect(field(page, 'Nome')).toHaveCount(0);
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
 
   // A partida offline não segue pela online, que já abre no Stop (RF-10.15).
   await page.goBack();

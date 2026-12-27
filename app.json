@@ -57,7 +57,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "A câmera é usada para ler o QR code de um preset compartilhado por outro aparelho.",
+          "cameraPermission": "O app usa a câmera para ler QR codes de presets e categorias do dicionário.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

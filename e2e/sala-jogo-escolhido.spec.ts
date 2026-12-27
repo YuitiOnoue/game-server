@@ -32,7 +32,7 @@ test('RF-14.17: o convidado vê o jogo escolhido e, durante o jogo, "Como se jog
   baseURL,
 }) => {
   const bia = await openRoom(page, newContext, baseURL);
-  const semJogo = bia.getByText('O host vai começar o próximo jogo.');
+  const semJogo = bia.getByText('O anfitrião vai começar o próximo jogo.');
   await expect(semJogo).toBeVisible();
 
   // O jogo que já vem marcado aparece na hora. LOC-09: o Local secreto tem a própria
@@ -50,7 +50,7 @@ test('RF-14.17: o convidado vê o jogo escolhido e, durante o jogo, "Como se jog
 
   await game(page, 'Quem sou eu?').click();
   await expect(heading(bia, 'Quem sou eu?')).toBeVisible();
-  const resumo = bia.getByText(/^Cada um vê no próprio celular os personagens dos outros/);
+  const resumo = bia.getByText(/^No celular, você vê só os personagens dos outros/);
   await expect(resumo).toBeVisible();
   await expect(heading(bia, 'Impostor')).toHaveCount(0);
   await bia.reload();

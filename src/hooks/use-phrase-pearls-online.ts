@@ -8,7 +8,7 @@ const PEARLS_KEY = 'adivinhe-a-frase-perolas';
 
 /**
  * FRA-05.1: enquanto o host está em "Pérolas da partida" depois de encerrar, os convidados
- * veem a mesma tela. Quando ele sai, voltam para "Aguardando o host". `null` não mostra nada.
+ * veem a mesma tela. Quando ele sai, voltam para "Aguardando o anfitrião". `null` não mostra nada.
  */
 export function usePhrasePearlsOnline(sessionId: number, view: PearlsView | null) {
   const sala = useSalaHost();

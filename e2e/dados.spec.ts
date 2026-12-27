@@ -91,7 +91,7 @@ test.describe('Dados e moeda (RF-06)', () => {
     await expect(visibleText(page, '1×Moeda + 2×d6 + 1×d20')).toBeVisible();
 
     await button(page, 'Jogar').click();
-    await expect(button(page, 'Rolar novamente')).toBeVisible();
+    await expect(button(page, 'Rolar de novo')).toBeVisible();
     const d6 = await groupValues(page, 'd6');
     const d20 = await groupValues(page, 'd20');
     const coin = await groupValues(page, 'Moeda');
@@ -122,11 +122,11 @@ test.describe('Dados e moeda (RF-06)', () => {
     await button(page, 'Jogar').click();
     await expect(visibleText(page, '2ª rolagem')).toHaveCount(0);
 
-    await button(page, 'Rolar novamente').click();
+    await button(page, 'Rolar de novo').click();
     await expect(visibleText(page, '2ª rolagem')).toBeVisible();
     expect(await groupValues(page, 'Moeda')).toHaveLength(1);
     expect(await groupValues(page, 'd6')).toHaveLength(2);
-    await button(page, 'Rolar novamente').click();
+    await button(page, 'Rolar de novo').click();
     await expect(visibleText(page, '3ª rolagem')).toBeVisible();
 
     // Voltar leva direto à tela de dados, com a seleção mantida.
@@ -285,8 +285,8 @@ test.describe('Dado de jogadores', () => {
     // Nomes não entram na soma.
     await expect(page.getByLabel(/^Soma:/).filter({ visible: true })).toHaveCount(0);
 
-    // "Rolar novamente" também sorteia um jogador.
-    await button(page, 'Rolar novamente').click();
+    // "Rolar de novo" também sorteia um jogador.
+    await button(page, 'Rolar de novo').click();
     await expect(visibleText(page, '2ª rolagem')).toBeVisible();
     const [again] = await groupValues(page, 'Jogadores');
     expect(['Ana', 'Bia', 'Caio']).toContain(again);

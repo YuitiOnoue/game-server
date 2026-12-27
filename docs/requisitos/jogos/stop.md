@@ -50,7 +50,7 @@ Também chamado de Adedonha. O app sorteia uma letra, e cada jogador escreve no 
 - STP-05.5 **Pontos sugeridos:** 0 para resposta vazia ou que não começa com a letra, 5 para repetida e 10 para única. Maiúsculas e acentos não contam. O host corrige o que quiser, como no STP-03.2, e a correção vale mais que a sugestão. Quem está no papel começa com 10.
 - STP-05.6 Os convidados acompanham a categoria que o host está conferindo, com as respostas e os pontos de todos. Entre as rodadas veem o placar. No "Mais uma rodada?" (STP-01.7), só o host responde.
 - STP-05.7 No fim, todos veem a colocação final enquanto o host está nela.
-- STP-05.8 **Um jogo online por vez** (FRA-01.4): com outro jogo em andamento na sala, o Stop não começa pela Partida online, e um que já estava em andamento segue só no celular do host. Com o Stop na sala, a Partida online oferece continuá-lo antes de começar outro jogo, as Funções secretas e Palavras esperam no celular do host e a Campainha online não abre (RF-19.5).
+- STP-05.8 **Um jogo online por vez** (FRA-01.4): com outro jogo em andamento na sala, o Stop não começa pela Partida online, e um que já estava em andamento segue só no celular do host. Com o Stop na sala, a Partida online oferece continuá-lo antes de começar outro jogo, as Funções secretas e Palavras esperam no celular do host e a Campainha fica só no celular do host (RF-19.5).
 
 ## Fluxo de telas
 

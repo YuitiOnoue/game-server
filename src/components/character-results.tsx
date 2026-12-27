@@ -43,7 +43,7 @@ export function CharacterResults({
         </View>
       ))}
       {results.some((r) => r.repeated) && (
-        <Notice text="Não deu para evitar a repetição: os jogadores marcados não têm outro personagem livre." />
+        <Notice text="Alguns personagens se repetiram. Faltaram opções livres para os jogadores marcados." />
       )}
     </View>
   );

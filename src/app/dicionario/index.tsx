@@ -29,7 +29,7 @@ export default function DictionaryScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Notice text="Palavras para os jogos, com categoria, dica e palavras proibidas. O Impostor sorteia daqui." />
+        <Notice text="Organize as palavras dos jogos por categoria. Inclua dicas e termos proibidos se quiser." />
         {categories.length === 0 && <Notice text="O dicionário está vazio." />}
         {categories.map(({ category, count }) => (
           <ListRow
@@ -78,7 +78,7 @@ export default function DictionaryScreen() {
       <ConfirmDialog
         visible={confirmRestore}
         title="Restaurar lista inicial?"
-        message="As palavras da lista que vem com o app e que foram apagadas voltam. As suas continuam."
+        message="As palavras apagadas da lista inicial voltam. Suas palavras ficam como estão."
         confirmLabel="Restaurar"
         onConfirm={() => {
           setConfirmRestore(false);

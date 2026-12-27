@@ -47,11 +47,11 @@ export default function DictionaryQrScreen() {
             <ThemedText themeColor="textSecondary" style={styles.center}>
               {words.length} {words.length === 1 ? 'palavra' : 'palavras'}
             </ThemedText>
-            <Notice text="No outro celular, abra Dicionário, toque em Adicionar palavras e depois em Ler QR code. Não precisa de internet." />
+            <Notice text="No outro celular, abra Dicionário → Adicionar palavras → Ler QR code. Alguns navegadores precisam de internet para carregar o leitor." />
           </>
         ) : (
           <Notice
-            text={`"${label}" tem palavras demais para um QR code. Use Compartilhar, que manda o texto, ou divida a categoria em partes menores.`}
+            text={`“${label}” não cabe em um QR code. Divida a categoria ou toque em “Compartilhar” para enviar o texto.`}
           />
         )}
       </ScrollView>
