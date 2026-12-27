@@ -458,7 +458,7 @@ export default function SessionMenuScreen() {
         visible={dialog === 'archive'}
         title="Encerrar sessão?"
         tone="danger"
-        message="A sessão será arquivada e ficará disponível apenas para consulta. Não será possível reabri-la."
+        message="A sessão ficará arquivada só para consulta. Não dá para reabrir."
         confirmLabel="Encerrar"
         onConfirm={archive}
         onCancel={() => setDialog(null)}
@@ -466,7 +466,7 @@ export default function SessionMenuScreen() {
       <ConfirmDialog
         visible={dialog === 'leave'}
         title="Sair da sessão?"
-        message="A sessão continua salva e você pode retomar depois."
+        message="A sessão fica salva para você retomar depois."
         confirmLabel="Sair"
         onConfirm={() => {
           setDialog(null);

@@ -198,6 +198,6 @@ test.describe('Ordenar jogadores (RF-01.12)', () => {
     await page.getByText('Jogadores', { exact: true }).click();
     await button(page, 'Ordenar').click();
     await expect(button(page, 'Por colocação')).toBeDisabled();
-    await expect(visibleText(page, /depois que uma partida tiver colocação/)).toBeVisible();
+    await expect(visibleText(page, /^Termine uma partida com classificação/)).toBeVisible();
   });
 });

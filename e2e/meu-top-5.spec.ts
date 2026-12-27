@@ -108,7 +108,7 @@ test('TOP-01 a TOP-05: host, convidado e jogador sem aparelho jogam até o fim',
   await swipe(page);
   await page.getByRole('textbox', { name: 'Item 1' }).fill('Igual');
   await page.getByRole('textbox', { name: 'Item 2' }).fill('igual');
-  await expect(visibleText(page, 'Há itens repetidos.')).toBeVisible();
+  await expect(visibleText(page, 'Use 5 itens diferentes.')).toBeVisible();
   await write(page, 'Carla');
 
   // Vez de Ana: ela ordena, e a ordem não chega ao convidado (RF-14.8).

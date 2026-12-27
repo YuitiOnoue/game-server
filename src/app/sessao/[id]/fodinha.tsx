@@ -215,7 +215,7 @@ export default function FodinhaScreen() {
             {
               value: 'automatic',
               label: 'Automática',
-              description: 'Desconte a diferença entre a aposta e os rounds feitos.',
+              description: 'O app desconta a diferença entre a aposta e os rounds feitos.',
             },
           ]}
           value={mode}

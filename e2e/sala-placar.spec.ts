@@ -25,7 +25,7 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
   const link = `/s/${await code.textContent()}`;
   await guest.goto(link);
   await button(guest, 'Bia').click();
-  await expect(guest.getByText('Aguardando o host')).toBeVisible();
+  await expect(guest.getByText('Aguardando o anfitrião')).toBeVisible();
 
   await page.goBack();
   await openMenuTab(page, 'Jogar');
@@ -78,7 +78,7 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
 
   await button(page, 'Encerrar partida').click();
   await button(page, 'Encerrar').click();
-  await expect(back.getByText('O host vai começar o próximo jogo.')).toBeVisible();
+  await expect(back.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
 });
 
 test('na vez por time, avisa o time inteiro e não mostra o próximo com a ordem oculta (RF-14.14)', async ({
@@ -98,7 +98,7 @@ test('na vez por time, avisa o time inteiro e não mostra o próximo com a ordem
   const guest = await (await newContext({ baseURL })).newPage();
   await guest.goto(`/s/${await code.textContent()}`);
   await button(guest, 'Bia').click();
-  await expect(guest.getByText('Aguardando o host')).toBeVisible();
+  await expect(guest.getByText('Aguardando o anfitrião')).toBeVisible();
 
   await page.goBack();
   await openMenuTab(page, 'Jogar');

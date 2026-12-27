@@ -18,7 +18,7 @@ const NO_WORDS: readonly string[] = [];
 
 export const GROUP_WORD_ERRORS = {
   repeated: 'Escolha palavras diferentes das que já foram escritas.',
-  forbidden: 'Cada palavra precisa de pelo menos uma proibida, diferente dela.',
+  forbidden: 'Para cada palavra, escreva pelo menos uma proibida diferente da resposta.',
 };
 
 /** Rascunho das palavras de uma pessoa, conferido ao guardar. */
@@ -71,8 +71,8 @@ export function GroupWordFields({ draft }: { draft: ReturnType<typeof useGroupWo
     <>
       {withForbidden && (
         <ThemedText type="small" themeColor="textSecondary">
-          Outra pessoa vai descrever as suas palavras sem falar as proibidas. Separe as proibidas
-          por vírgula.
+          Outra pessoa vai descrever suas palavras sem dizer as proibidas. Separe as proibidas por
+          vírgula.
         </ThemedText>
       )}
       {input.map((word, index) => (
@@ -89,7 +89,7 @@ export function GroupWordFields({ draft }: { draft: ReturnType<typeof useGroupWo
           {withForbidden && (
             <TextField
               accessibilityLabel={`Proibidas da palavra ${index + 1}`}
-              placeholder="Proibidas, ex.: praia, areia"
+              placeholder="Palavras proibidas"
               value={word.forbidden}
               autoCorrect={false}
               autoComplete="off"

@@ -55,9 +55,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
       page.getByRole('checkbox', { name: 'Mostrar as palavras possíveis na rodada' }),
     ).toBeChecked();
     await expect(visibleText(page, '8:00')).toBeVisible();
-    await expect(
-      visibleText(page, '30 de 30 palavras ainda não saíram nesta sessão.'),
-    ).toBeVisible();
+    await expect(visibleText(page, 'Restam 30 de 30 nesta sessão.')).toBeVisible();
     await button(page, 'Começar Local secreto').click();
 
     const { spy, place } = await distribute(page);

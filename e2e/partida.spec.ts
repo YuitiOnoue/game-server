@@ -65,7 +65,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await button(page, 'Salvar').click();
 
     // Condição de vitória: pergunta e permite continuar.
-    await expect(visibleText(page, 'Bruno venceu, encerrar partida?')).toBeVisible();
+    await expect(visibleText(page, 'Bruno venceu! Encerrar partida?')).toBeVisible();
     await button(page, 'Continuar jogando').click();
     await expect(page.getByRole('alert')).toHaveCount(0);
 
@@ -107,7 +107,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
 
     // Com ela aberta, a Nova partida continua no menu e começa outro jogo.
     await visibleText(page, 'Partida offline').click();
-    await page.getByLabel('Nome do jogo').fill('Uno');
+    await page.getByLabel('Nome do jogo (opcional)').fill('Uno');
     await button(page, 'Começar partida').click();
     await page.getByLabel('Dar 1 ponto a Bruno').click();
     await page.goBack();
@@ -117,7 +117,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
 
     // O mesmo jogo não abre uma segunda partida: oferece continuar a que existe.
     await visibleText(page, 'Partida offline').click();
-    await page.getByLabel('Nome do jogo').fill('uno');
+    await page.getByLabel('Nome do jogo (opcional)').fill('uno');
     await expect(button(page, 'Começar partida')).toHaveCount(0);
     await button(page, 'Continuar Uno').click();
     await expect(page.getByLabel(/^Pontos de Bruno: 1/)).toBeVisible();
@@ -132,7 +132,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     page,
   }) => {
     await page.getByText('Partida offline').click();
-    await page.getByLabel('Nome do jogo').filter({ visible: true }).fill('Truco');
+    await page.getByLabel('Nome do jogo (opcional)').filter({ visible: true }).fill('Truco');
     await openRules(page);
     await page.getByRole('radio', { name: 'Time', exact: true }).click();
     await expect(visibleText(page, 'Sorteie os times antes de jogar por time.')).toBeVisible();
@@ -146,7 +146,9 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
 
     // A configuração continua a mesma e agora dá para começar.
     await expect(visibleText(page, 'Sorteie os times antes de jogar por time.')).toHaveCount(0);
-    await expect(page.getByLabel('Nome do jogo').filter({ visible: true })).toHaveValue('Truco');
+    await expect(page.getByLabel('Nome do jogo (opcional)').filter({ visible: true })).toHaveValue(
+      'Truco',
+    );
     await expect(
       page.getByRole('radio', { name: 'Time', exact: true }).filter({ visible: true }),
     ).toBeChecked();
@@ -165,7 +167,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await openMenuTab(page, 'Sessão');
     await button(page, 'Jogadores').click();
     await expect(
-      visibleText(page, 'Há uma partida em andamento: quem entrar agora joga a partida.'),
+      visibleText(page, 'Quem entrar agora participa da partida em andamento.'),
     ).toBeVisible();
     await page.getByLabel('Pontos iniciais de quem entra').fill('4');
     await page.getByLabel('Nome do novo jogador').fill('Duda');
@@ -193,13 +195,13 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     await openRules(page);
     await expect(visibleText(page, 'Quem joga')).toBeVisible();
     await expect(visibleText(page, 'Quem começa')).toBeVisible();
-    await expect(visibleText(page, 'Nome da partida')).toBeVisible();
+    await expect(visibleText(page, 'Nome do jogo (opcional)')).toBeVisible();
     await expect(visibleText(page, 'Cada pessoa joga na sua vez.')).toBeVisible();
 
     await page.getByRole('radio', { name: 'Time com rodízio' }).click();
     await expect(visibleText(page, 'Cada pessoa joga na sua vez.')).toHaveCount(0);
     await expect(
-      visibleText(page, 'Os times se alternam e, dentro do time, cada pessoa tem sua vez.'),
+      visibleText(page, 'Os times se alternam e os jogadores de cada time se revezam.'),
     ).toBeVisible();
 
     await page.getByRole('radio', { name: 'Sortear' }).click();
@@ -275,7 +277,7 @@ test.describe('Partida (RF-03, RF-05, RF-11)', () => {
     for (const name of [
       'Alterar pontuação ao fechar rodada',
       'Perguntar se acertou',
-      'Oferecer fechar a rodada quando todos jogarem',
+      'Perguntar se quer fechar a rodada após todos jogarem',
     ]) {
       await page.getByRole('checkbox', { name }).click();
     }
@@ -497,7 +499,7 @@ test.describe('Passar a vez com acerto e fim da rodada (RF-05.12, RF-03.10, RF-0
     await page.getByRole('radio', { name: 'Avisar e passar a vez' }).click();
     await page.getByRole('checkbox', { name: 'Perguntar se acertou' }).click();
     await page
-      .getByRole('checkbox', { name: 'Oferecer fechar a rodada quando todos jogarem' })
+      .getByRole('checkbox', { name: 'Perguntar se quer fechar a rodada após todos jogarem' })
       .click();
     await button(page, 'Começar partida').click();
 

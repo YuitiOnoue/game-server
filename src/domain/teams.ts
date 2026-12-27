@@ -44,12 +44,13 @@ export type DrawError =
 
 export const drawErrorMessage: Record<DrawError, string> = {
   notEnoughPlayers: 'Cada time precisa de pelo menos 1 jogador.',
-  fixedOutOfRange: 'Há jogador fixo num time que não existe com essa quantidade de times.',
+  fixedOutOfRange:
+    'Um time ficou de fora. Solte os jogadores fixos dele ou aumente o número de times.',
   conflictingFixed: 'Jogadores que ficam sempre juntos estão fixos em times diferentes.',
   apartInsideTogether: 'Os mesmos jogadores estão em "sempre juntos" e "sempre separados".',
   groupTooLarge: 'Um grupo "sempre juntos" é maior que o tamanho dos times.',
   tooManyApart: 'Um grupo "sempre separados" tem mais jogadores do que times.',
-  impossible: 'Não é possível montar os times com essas restrições.',
+  impossible: 'Não deu para montar os times. Revise as restrições.',
 };
 
 export type DrawResult = { ok: true; teams: Teams } | { ok: false; error: DrawError };

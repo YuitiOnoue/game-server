@@ -81,8 +81,7 @@ export class BackupError extends Error {
 }
 
 const NOT_A_BACKUP = 'Esse arquivo não é uma cópia de segurança do Auxiliar de Jogos.';
-const NEWER_BACKUP =
-  'Essa cópia foi feita numa versão mais nova do app. Atualize o app e tente de novo.';
+const NEWER_BACKUP = 'A cópia é de uma versão mais nova. Atualize o app e tente de novo.';
 export const DAMAGED = 'O arquivo da cópia está danificado ou foi alterado.';
 
 export type Row = Record<string, unknown>;

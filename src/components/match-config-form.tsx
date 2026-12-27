@@ -29,12 +29,12 @@ const TURN_UNITS: SegmentOption<TurnUnit>[] = [
   {
     value: 'teamRotation',
     label: 'Time com rodízio',
-    description: 'Os times se alternam e, dentro do time, cada pessoa tem sua vez.',
+    description: 'Os times se alternam e os jogadores de cada time se revezam.',
   },
   {
     value: 'none',
     label: 'Sem turno',
-    description: 'A partida não mostra de quem é a vez: só o placar.',
+    description: 'Só o placar aparece.',
   },
 ];
 const SCORE_BY: SegmentOption<ScoreBy>[] = [
@@ -241,7 +241,7 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
               </View>
             )}
             <CheckboxRow
-              label="Oferecer fechar a rodada quando todos jogarem"
+              label="Perguntar se quer fechar a rodada após todos jogarem"
               checked={form.offerCloseRound}
               onChange={(offerCloseRound) => update({ offerCloseRound })}
             />

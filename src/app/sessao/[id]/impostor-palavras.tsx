@@ -198,7 +198,7 @@ export default function ImpostorWordsRoundScreen() {
           onSubmit={save}
         />
         <ThemedText type="small" themeColor="textSecondary">
-          Se a sua palavra for sorteada, você nunca vai ser o impostor nessa partida.
+          Se a sua palavra sair, você não será o impostor nesta partida.
         </ThemedText>
         {error && <ThemedText themeColor="danger">{error}</ThemedText>}
       </SecretEntry>

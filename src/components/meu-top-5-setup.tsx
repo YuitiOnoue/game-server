@@ -94,7 +94,7 @@ export function Top5Setup({
         <FieldLabel>Tema</FieldLabel>
         <TextField
           accessibilityLabel="Tema"
-          placeholder="Ex.: atividades no fim de semana"
+          placeholder="Digite ou escolha abaixo"
           value={config.theme}
           onChangeText={(text) => setConfig({ ...config, theme: text })}
           maxLength={MAX_TOP5_THEME_LENGTH}

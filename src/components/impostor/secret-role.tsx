@@ -15,6 +15,8 @@ type Role = {
   hint?: string | null;
 };
 
+const NO_HINT_TEXT = 'Sem dica. Ouça a turma e faça cara de quem sabe.';
+
 /** O cartão do papel (IMP-02.2): segurar mostra a palavra ou "Você é o impostor". */
 export function SecretRoleCard({ word, hint, onSeen }: Role & { onSeen: () => void }) {
   const theme = useTheme();
@@ -29,11 +31,11 @@ export function SecretRoleCard({ word, hint, onSeen }: Role & { onSeen: () => vo
         if (next) onSeen();
       }}
       prompt="Segure para ver o seu papel"
-      note="Ele some quando você solta. Só você olha."
+      note="Só você olha. Soltou, sumiu."
       visibleLabel={
         word !== null
           ? `Palavra secreta: ${word}`
-          : `Você é o impostor. ${hint ? `Dica: ${hint}` : 'Sem dica nesta partida.'}`
+          : `Você é o impostor. ${hint ? `Dica: ${hint}` : NO_HINT_TEXT}`
       }>
       {word !== null ? (
         <>
@@ -52,7 +54,7 @@ export function SecretRoleCard({ word, hint, onSeen }: Role & { onSeen: () => vo
             </>
           ) : (
             <ThemedText themeColor="textSecondary" style={styles.center}>
-              Sem dica nesta partida. Ouça os outros e disfarce.
+              {NO_HINT_TEXT}
             </ThemedText>
           )}
         </>
@@ -65,7 +67,7 @@ export function SecretRoleCard({ word, hint, onSeen }: Role & { onSeen: () => vo
 export function SecretRoleConfirm({
   seen,
   swipeLabel,
-  warning = 'Memorize: depois de deslizar, não dá para ver de novo.',
+  warning = 'Guarde na memória. Depois de deslizar, não dá para rever.',
   onConfirm,
 }: {
   seen: boolean;

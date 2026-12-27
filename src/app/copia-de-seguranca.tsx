@@ -26,7 +26,7 @@ import { pickTextFile } from '@/utils/web-files';
 function describeBackup(backup: ParsedBackup): string {
   const date = new Date(backup.criadaEm).toLocaleDateString('pt-BR');
   const sessions = backup.sessionCount === 1 ? '1 sessão' : `${backup.sessionCount} sessões`;
-  return `A cópia de ${date} tem ${sessions}. Todos os dados deste navegador serão trocados pelos dela.`;
+  return `A cópia de ${date} tem ${sessions}. Importar substitui todos os dados do app neste navegador.`;
 }
 
 /**
@@ -94,11 +94,11 @@ export default function BackupScreen() {
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <ThemedText>
-          Guarde num arquivo todas as sessões, jogadores, presets, palavras e históricos. Com ele,
-          os dados voltam neste ou em outro navegador.
+          Exporte sessões, jogadores, presets, palavras e históricos para um arquivo. Importe a
+          cópia neste ou em outro navegador.
         </ThemedText>
         <ThemedText themeColor="textSecondary">
-          Importar troca todos os dados deste navegador pelos do arquivo.
+          Importar substitui todos os dados do app neste navegador pelos da cópia.
         </ThemedText>
         <PrimaryButton
           icon={ACTION_ICONS.importar}

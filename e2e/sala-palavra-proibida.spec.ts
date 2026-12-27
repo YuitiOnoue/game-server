@@ -74,7 +74,7 @@ async function peek(page: Page) {
 }
 /** PRO-06.2: a proibida só vale depois de confirmar. */
 async function foul(page: Page) {
-  await button(page, 'Falou proibida').click();
+  await button(page, 'Disse uma proibida').click();
   await page
     .getByRole('alert', { name: 'Falou palavra proibida?' })
     .getByRole('button', { name: 'Confirmar', exact: true })
@@ -113,16 +113,16 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await peek(duda);
   await expect(bia.getByText('Adivinhe a palavra!')).toBeVisible();
   await expect(word(bia)).toHaveCount(0);
-  await expect(button(bia, 'Falou proibida')).toHaveCount(0);
+  await expect(button(bia, 'Disse uma proibida')).toHaveCount(0);
   await button(page, 'Acertou').click();
   await expect(bia.getByText(/· 1 acerto$/)).toBeVisible();
   const before = await peek(caio);
-  await button(caio, 'Falou proibida').click();
+  await button(caio, 'Disse uma proibida').click();
   await button(caio, 'Cancelar').click();
   await expect(caio.getByRole('alert', { name: 'Falou palavra proibida?' })).toHaveCount(0);
   expect(await peek(caio)).toBe(before);
   // Duda pergunta, mas Caio confirma antes: a palavra muda, e a pergunta de Duda some.
-  await button(duda, 'Falou proibida').click();
+  await button(duda, 'Disse uma proibida').click();
   await expect(duda.getByRole('alert', { name: 'Falou palavra proibida?' })).toBeVisible();
   await foul(caio);
   await expect(duda.getByRole('alert', { name: 'Falou palavra proibida?' })).toHaveCount(0);
@@ -155,7 +155,7 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   // PRO-03.6: a pausa esconde a palavra em todos, e quem descreve continua.
   await button(caio, 'Pausar').click();
   for (const device of [page, bia, caio, duda]) {
-    await expect(visibleText(device, /^Vez pausada/)).toBeVisible();
+    await expect(visibleText(device, /^Pausa/)).toBeVisible();
     await expect(word(device)).toHaveCount(0);
     await expect(covered(device)).toHaveCount(0);
   }
@@ -164,7 +164,7 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
 
   // PRO-06.6: Caio cai. A vez para, e ele continua pelo celular da host.
   await caio.context().close();
-  await expect(visibleText(page, /^Vez pausada. Vire o celular/)).toBeVisible();
+  await expect(visibleText(page, /^Pausa. Vire o celular/)).toBeVisible();
   await expect(covered(bia)).toHaveCount(0);
   await button(page, 'Continuar').click();
   await expect(button(page, 'Acertou')).toBeVisible();
@@ -178,13 +178,13 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await expect(word(bia)).toBeVisible();
   await expect(visibleText(page, 'Adivinhe a palavra!')).toBeVisible();
   await expect(word(page)).toHaveCount(0);
-  await expect(button(page, 'Falou proibida')).toHaveCount(0);
+  await expect(button(page, 'Disse uma proibida')).toHaveCount(0);
 
   // RF-14.9: recarregar mantém o aparelho na vez; no host, a vez volta pausada.
   await page.reload();
   await expect(button(page, 'Jogar neste celular')).toBeVisible();
-  await expect(bia.getByText(/^Vez pausada/)).toBeVisible();
-  await expect(bia.getByText(/^Aguardando o host/)).toHaveCount(0);
+  await expect(bia.getByText(/^Pausa/)).toBeVisible();
+  await expect(bia.getByText(/^Aguardando o anfitrião/)).toHaveCount(0);
   await button(bia, 'Continuar').click();
   await expect(word(bia)).toBeVisible();
   await page.clock.fastForward(31_000);
@@ -199,7 +199,7 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await expect(bia.getByText('Time 1 venceu!')).toBeVisible();
   await score(duda, '1º Time 1', '2 pontos');
   await button(page, 'Voltar ao menu').click();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
 });
 
 test('PRO-01.9: sem a palavra nos outros times, quem descreve marca a proibida', async ({
@@ -224,13 +224,13 @@ test('PRO-01.9: sem a palavra nos outros times, quem descreve marca a proibida',
   await swipe(page);
   await button(page, 'Pular').click();
   await button(page, 'Pausar').click();
-  await expect(caio.getByText(/^Vez pausada/)).toBeVisible();
+  await expect(caio.getByText(/^Pausa/)).toBeVisible();
   await button(page, 'Continuar').click();
   for (const device of [bia, caio, duda]) {
     await expect(device.getByText(/^(Adivinhe a palavra!|O grupo está jogando)$/)).toBeVisible();
     await expect(covered(device)).toHaveCount(0);
     await expect(word(device)).toHaveCount(0);
-    await expect(button(device, 'Falou proibida')).toHaveCount(0);
+    await expect(button(device, 'Disse uma proibida')).toHaveCount(0);
   }
   await page.clock.fastForward(61_000);
   await button(page, 'Confirmar e passar a vez').click();
@@ -239,7 +239,7 @@ test('PRO-01.9: sem a palavra nos outros times, quem descreve marca a proibida',
   await button(caio, 'Começar').click();
   await expect(word(caio)).toBeVisible();
   for (const device of [page, bia, duda]) {
-    await expect(button(device, 'Falou proibida')).toHaveCount(0);
+    await expect(button(device, 'Disse uma proibida')).toHaveCount(0);
   }
   await foul(caio);
   await page.clock.fastForward(61_000);
@@ -310,7 +310,7 @@ test('RF-14.16: pela Partida offline, o jogo fica só no celular do host', async
   await swipe(page);
   await button(page, 'Acertou').click();
   await button(page, 'Pausar').click();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
 
   // PRO-05.1: "Jogar de novo" continua no mesmo modo.
   await button(page, 'Encerrar').click();
@@ -322,7 +322,7 @@ test('RF-14.16: pela Partida offline, o jogo fica só no celular do host', async
   await button(page, 'Começar Palavra proibida').click();
   await swipe(page);
   await expect(word(page)).toBeVisible();
-  await expect(bia.getByText('Aguardando o host')).toBeVisible();
+  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
 });
 
 test('PRO-07: sem times, todos adivinham, e quem descreve diz quem acertou', async ({
@@ -356,7 +356,7 @@ test('PRO-07: sem times, todos adivinham, e quem descreve diz quem acertou', asy
   // PRO-07.2: Ana descreve no celular da host, e ninguém mais recebe a palavra.
   await swipe(page);
   await expect(word(page)).toBeVisible();
-  await expect(button(page, 'Falou proibida')).toHaveCount(0);
+  await expect(button(page, 'Disse uma proibida')).toHaveCount(0);
   for (const guest of [bia, caio]) {
     await expect(guest.getByText('Adivinhe a palavra!')).toBeVisible();
     await expect(word(guest)).toHaveCount(0);
@@ -393,7 +393,7 @@ test('PRO-07: sem times, todos adivinham, e quem descreve diz quem acertou', asy
   await expect(word(bia)).toBeVisible();
   await expect(visibleText(page, 'Adivinhe a palavra!')).toBeVisible();
   await expect(word(page)).toHaveCount(0);
-  await expect(button(bia, 'Falou proibida')).toHaveCount(0);
+  await expect(button(bia, 'Disse uma proibida')).toHaveCount(0);
   await button(bia, 'Acertou').click();
   await expect(button(bia, 'Bia')).toHaveCount(0);
   await button(bia, 'Caio').click();
