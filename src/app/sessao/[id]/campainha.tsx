@@ -1,169 +1,44 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useReducer, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 
-import { CheckboxRow } from '@/components/checkbox-row';
-import { ConfirmDialog } from '@/components/confirm-dialog';
-import { useDatabase } from '@/components/database-provider';
-import { HeaderIconButton } from '@/components/header-icon-button';
-import { ThemedView } from '@/components/themed-view';
-import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
-import { PlayerColors, Spacing } from '@/constants/theme';
-import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
-import { buzzerWinner, type Side } from '@/domain/buzzer';
-import type { TimerAlert } from '@/domain/timer';
-import { useTimerAlert } from '@/hooks/use-timer-alert';
+import { CampainhaLocal } from '@/components/campainha-local';
+import { CampainhaHost } from '@/components/online/campainha-host';
+import { SegmentedControl } from '@/components/segmented-control';
+import { useJogoNaSala } from '@/hooks/use-jogo-na-sala';
+import { useSalaHost } from '@/hooks/use-sala-host';
 
-/** Tempo em que o resultado ignora toques, para o toque atrasado de quem perdeu não valer (RF-17.2). */
-const LATE_TAP_MS = 800;
+type Onde = 'todos' | 'aqui';
 
-/** Campainha local para duas pessoas (RF-17). */
-export default function BuzzerScreen() {
+/** Campainha: com a sala aberta, no celular de todos (RF-19); sem ela, só neste (RF-17). */
+export default function CampainhaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const db = useDatabase();
-  const [alert, setAlert] = useState(() => getBuzzerAlert(db));
-  const [winner, dispatch] = useReducer(buzzerWinner, null);
-  const [configuring, setConfiguring] = useState(false);
-  const { width, height } = useWindowDimensions();
-  const landscape = width > height;
-  const ring = useTimerAlert(alert);
-  const rungFor = useRef<Side | null>(null);
+  const sessionId = Number(id);
+  const estado = useSalaHost();
+  const sala = estado.fase === 'aberta' && estado.sessionId === sessionId ? estado : null;
+  const jogo = useJogoNaSala(sessionId, sala);
+  const [escolha, setEscolha] = useState<Onde>('todos');
+  // RF-19.5: com um jogo na sala, a campainha fica neste celular.
+  const onde: Onde = sala && !jogo ? escolha : 'aqui';
 
-  // Só uma vitória nova toca: mudar uma opção troca o `ring`, mas não toca nem vibra (RF-17.1).
-  useEffect(() => {
-    if (rungFor.current === winner) return;
-    rungFor.current = winner;
-    if (winner !== null) ring();
-  }, [winner, ring]);
-
-  const changeAlert = (option: keyof TimerAlert, on: boolean) => {
-    setBuzzerAlert(db, option, on);
-    setAlert((current) => ({ ...current, [option]: on }));
-  };
-
-  const leave = () => {
-    // Fecha o resultado antes de sair, para o modal não ficar por cima da tela anterior.
-    dispatch('reset');
-    // Aberta direto pelo endereço (web), a tela não tem para onde voltar.
-    if (router.canGoBack()) router.back();
-    else router.replace({ pathname: '/sessao/[id]', params: { id } });
-  };
-
-  return (
-    <ThemedView style={styles.screen}>
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <HeaderIconButton
-              icon={ACTION_ICONS.configurar}
-              accessibilityLabel="Configurar campainha"
-              onPress={() => setConfiguring(true)}
-            />
-          ),
-        }}
-      />
-      <SafeAreaView
-        edges={['bottom', 'left', 'right']}
-        style={[styles.pads, landscape && styles.landscape]}>
-        {([1, 2] as const).map((side) => {
-          const won = winner === side;
-          const lost = winner !== null && !won;
-          const label = 'Jogador ' + side;
-          return (
-            <Pressable
-              key={side}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              disabled={winner !== null}
-              onPressIn={() => dispatch(side)}
-              onPress={() => dispatch(side)}
-              style={[
-                styles.pad,
-                { backgroundColor: lost ? PlayerColors.neutralFill : PlayerColors.fill[side - 1] },
-              ]}>
-              <MaterialCommunityIcons
-                name={won ? ACTION_ICONS.vitoria : UTILITY_ICONS.campainha}
-                size={44}
-                color="white"
-              />
-              <Text style={styles.label}>{label}</Text>
-            </Pressable>
-          );
-        })}
-      </SafeAreaView>
-      <ConfirmDialog
-        visible={configuring && winner === null}
-        title="Configurar campainha"
-        confirmLabel="Pronto"
-        cancelLabel={null}
-        onConfirm={() => setConfiguring(false)}
-        onCancel={() => setConfiguring(false)}>
-        <CheckboxRow
-          label="Som"
-          checked={alert.sound}
-          onChange={(on) => changeAlert('sound', on)}
-        />
-        <CheckboxRow
-          label="Vibrar"
-          checked={alert.vibrate}
-          onChange={(on) => changeAlert('vibrate', on)}
-        />
-      </ConfirmDialog>
-      {winner !== null && (
-        <WinnerDialog winner={winner} onPlayAgain={() => dispatch('reset')} onLeave={leave} />
-      )}
-    </ThemedView>
-  );
-}
-
-/** Resultado da rodada (RF-17.2). Montado a cada vitória, então sempre abre ignorando toques. */
-function WinnerDialog({
-  winner,
-  onPlayAgain,
-  onLeave,
-}: {
-  winner: Side;
-  onPlayAgain: () => void;
-  onLeave: () => void;
-}) {
-  const [locked, setLocked] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setLocked(false), LATE_TAP_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return (
-    <ConfirmDialog
-      visible
-      title={'Jogador ' + winner + ' venceu!'}
-      confirmLabel="Jogar novamente"
-      cancelLabel="Sair"
-      backdropCancels={false}
-      locked={locked}
-      onConfirm={onPlayAgain}
-      onCancel={onLeave}
+  const seletor = sala && (
+    <SegmentedControl<Onde>
+      accessibilityLabel="Onde usar a campainha"
+      value={onde}
+      onChange={setEscolha}
+      options={[
+        {
+          value: 'todos',
+          label: 'Cada um no seu celular',
+          disabledReason: jogo ? `Na sala agora: ${jogo}` : undefined,
+        },
+        { value: 'aqui', label: 'Só neste celular' },
+      ]}
     />
   );
-}
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  pads: { flex: 1, padding: Spacing.two, gap: Spacing.two },
-  landscape: { flexDirection: 'row' },
-  pad: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 16,
-    gap: Spacing.one,
-    ...(Platform.OS === 'web' && { touchAction: 'none' as const }),
-  },
-  label: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: 'white',
-    textAlign: 'center',
-    userSelect: 'none',
-  },
-});
+  return sala && onde === 'todos' ? (
+    <CampainhaHost sessionId={sessionId} sala={sala} seletor={seletor} />
+  ) : (
+    <CampainhaLocal sessionId={sessionId} seletor={seletor} />
+  );
+}

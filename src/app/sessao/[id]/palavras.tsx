@@ -42,8 +42,10 @@ import { palavrasVez } from '@/utils/palavras-vez';
 
 const remainingText = ({ total, remaining }: { total: number; remaining: number }) =>
   remaining === 0
-    ? `Todas as ${total} palavras já saíram nesta sessão. O próximo sorteio recomeça a lista.`
-    : `${remaining} de ${total} ${total === 1 ? 'palavra ainda não saiu' : 'palavras ainda não saíram'} nesta sessão.`;
+    ? total === 1
+      ? 'A única palavra já saiu. O sorteio vai recomeçar.'
+      : `As ${total} palavras já saíram. O sorteio vai recomeçar.`
+    : `${remaining === 1 ? 'Resta' : 'Restam'} ${remaining} de ${total} nesta sessão.`;
 
 /**
  * Utilitário "Palavras" (RF-08.8): sorteia uma palavra do dicionário e a mostra só
@@ -352,7 +354,7 @@ export default function WordsScreen() {
                 Para o jogo da palavra proibida: quem descreve não pode falar essas palavras.
               </ThemedText>
             </View>
-            <Notice text="O app sorteia uma palavra e ela fica escondida: só aparece enquanto alguém segura o dedo no cartão. Serve para Mímica, palavra proibida e jogos de descrever." />
+            <Notice text="Segure o cartão para ver a palavra sorteada. Solte para esconder." />
           </>
         ) : (
           <Notice text="O dicionário está vazio. Adicione palavras em Dicionário, no fim da aba Ferramentas." />

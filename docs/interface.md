@@ -31,7 +31,7 @@ Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada e
 
 ### T2. Ferramenta
 
-Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Campainha online, Palavras, Timer (configuração), Sortear times, Sortear personagens, Funções secretas (configuração), Partida offline, Partida online, Cópia de segurança, Sala online.
+Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Palavras, Timer (configuração), Sortear times, Sortear personagens, Funções secretas (configuração), Partida offline, Partida online, Cópia de segurança, Sala online.
 
 - **Cabeçalho:** nome da ferramenta; à direita, ícones de consulta (ex.: Histórico de dados) ou, na Campainha, o de configurar, que abre as opções num diálogo *(2026-12-23)*.
 - **Corpo:** o que vai ser sorteado ou contado e as opções. Ações de gestão (Editar lista, Nova lista, Adicionar dado) ficam aqui, em `secondary`.
@@ -63,7 +63,7 @@ Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas d
 - **Cabeçalho:** "Resultado" ou o nome do resultado. No resultado de um jogo que pode ser desfeito, o ícone **Desfazer**, com `UndoHeader` e confirmação, nunca um botão no rodapé. O placar ou a evolução do jogo também é um ícone ali (`consult`).
 - **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo. A cor é a mesma para qualquer lado que vença: vermelho e azul não indicam vencedor (RNF-11).
 - **Compartilhar como imagem** *(2026-12-24)*: botão `secondary` logo abaixo do destaque, com `ShareResultImage`, que usa a mesma moldura para qualquer jogo online. Hoje só nas Pérolas da partida.
-- **Rodapé fixo:** repetir em `primary` (Rolar novamente, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
+- **Rodapé fixo:** repetir em `primary` (Rolar de novo, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
 
 ### T6. Lista e consulta
 

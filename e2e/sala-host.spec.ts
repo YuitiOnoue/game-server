@@ -35,7 +35,7 @@ test('host abre a sala, vê o convidado escolher ou digitar o nome, desliga e fe
   await expect(visibleText(page, new RegExp(`/s/${codigo}$`))).toBeVisible();
   await expect(page.getByLabel('Ana: Sem aparelho')).toBeVisible();
 
-  await expect(page.getByLabel('Caio: Você (host)')).toBeVisible();
+  await expect(page.getByLabel('Caio: Você (anfitrião)')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Ana' })).toHaveCount(0);
 
   // RF-14.4: o convidado vê só os jogadores livres (sem o host) e pode digitar um nome novo.
@@ -93,13 +93,13 @@ test('host abre a sala, vê o convidado escolher ou digitar o nome, desliga e fe
     .click();
 
   // Desligar solta Davi e derruba o aparelho (RF-14.4).
-  await page.getByLabel('Desligar o aparelho de Davi').click();
+  await page.getByLabel('Desconectar o aparelho de Davi da sala').click();
   expect(await convidado.fechou).toBe(FECHAMENTO.desligado);
   await expect(page.getByLabel('Davi: Sem aparelho')).toBeVisible();
 
   await page.reload();
   await expect(codigoTexto).toHaveText(codigo);
-  await expect(page.getByLabel('Caio: Você (host)')).toBeVisible();
+  await expect(page.getByLabel('Caio: Você (anfitrião)')).toBeVisible();
   await expect(visibleText(page, 'Sala aberta.')).toBeVisible();
 
   // Fechar a sala derruba quem estiver nela (RF-14.10).

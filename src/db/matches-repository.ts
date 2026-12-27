@@ -5,7 +5,6 @@ import {
   applyAction,
   createMatch,
   rememberDepartedName,
-  removePlayerFromMatch,
   returnPlayerToMatch,
   updateMatchSettings,
   type MatchAction,
@@ -16,6 +15,7 @@ import {
 } from '../domain/match';
 import { findDeparted, type DepartedPlayer } from '../domain/player-departure';
 import { removeTop5Player } from '../domain/meu-top-5';
+import { removeForbiddenPlayer } from '../domain/palavra-proibida';
 import { normalizeGameName } from '../domain/external-result';
 import { sameGame } from '../domain/active-matches';
 import { applySettingsToPreset } from './presets-repository';
@@ -172,7 +172,7 @@ export function onPlayerRemoved(
     }
   }
   for (const row of activeMatchesQuery(db, sessionId).all()) {
-    const removed = removePlayerFromMatch(row.state, playerId, name);
+    const removed = removeForbiddenPlayer(row.state, playerId, name);
     const next = removed === row.state ? removed : removeTop5Player(removed, playerId, Date.now());
     if (next !== row.state) saveState(db, row.id, next);
   }

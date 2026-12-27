@@ -161,7 +161,7 @@ export default function RollScreen() {
       <ScreenFooter>
         <PrimaryButton
           icon={roll ? ACTION_ICONS.repetir : 'dice-multiple'}
-          label={roll ? 'Rolar novamente' : 'Rolar'}
+          label={roll ? 'Rolar de novo' : 'Rolar'}
           disabled={!canRoll}
           onPress={() => rollFor(roller)}
         />

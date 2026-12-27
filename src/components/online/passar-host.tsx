@@ -14,11 +14,11 @@ import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { salaHost, type AvisoPassagem, type EstadoSalaHost } from '@/utils/sala-host';
 
 const AVISOS: Record<AvisoPassagem, string> = {
-  recusou: 'O convidado recusou. Você continua como host.',
-  caiu: 'O convidado saiu ou perdeu a conexão. Você continua como host.',
-  falhou: 'Não deu para passar o host. Você continua como host.',
-  partida: 'Encerre a partida em andamento para passar o host.',
-  grande: 'Esta sessão é grande demais para passar pela sala. Você continua como host.',
+  recusou: 'O convidado recusou. Você continua como anfitrião.',
+  caiu: 'O convidado saiu ou perdeu a conexão. Você continua como anfitrião.',
+  falhou: 'Não deu para trocar de anfitrião. Você continua como anfitrião.',
+  partida: 'Encerre a partida para trocar de anfitrião.',
+  grande: 'Esta sessão é grande demais para passar pela sala. Você continua como anfitrião.',
 };
 
 /** RF-14.15: escolher um convidado conectado para ser o novo host, só entre partidas. */
@@ -44,7 +44,7 @@ export function PassarHost({
     const nome = jogadores.find((j) => j.id === passagem.jogador)?.name ?? '';
     return passagem.fase === 'convite' ? (
       <>
-        <Notice text={`Esperando ${nome} aceitar ser o host.`} />
+        <Notice text={`Esperando ${nome} aceitar o convite.`} />
         <PrimaryButton
           size="medium"
           variant="secondary"
@@ -54,7 +54,7 @@ export function PassarHost({
         />
       </>
     ) : (
-      <Notice text={`Passando o host para ${nome}. Mantenha esta tela aberta.`} />
+      <Notice text={`${nome} está assumindo a sala. Mantenha esta tela aberta.`} />
     );
   }
 
@@ -75,7 +75,7 @@ export function PassarHost({
           size="medium"
           variant="secondary"
           icon={ACTION_ICONS.passarHost}
-          label="Passar o host"
+          label="Trocar anfitrião"
           disabled={emPartida || sala.conexao !== 'conectada'}
           onPress={() => {
             escolher(conectados.length === 1 ? conectados[0].id : undefined);
@@ -84,13 +84,13 @@ export function PassarHost({
         />
       )}
       {conectados.length > 0 && emPartida && (
-        <Notice text="Para passar o host, encerre antes a partida em andamento." />
+        <Notice text="Encerre a partida para trocar de anfitrião." />
       )}
       <ConfirmDialog
         visible={escolhendo}
-        title="Passar o host?"
-        message="A sessão, com os jogadores e o placar, passa para o aparelho escolhido, e você continua como convidado. Uma cópia fica aqui, mas não recebe as próximas partidas."
-        confirmLabel="Passar"
+        title="Trocar anfitrião?"
+        message="Se a pessoa aceitar, a sessão, os jogadores e o placar passam para o aparelho dela. Você vira convidado. A cópia daqui não recebe as próximas partidas."
+        confirmLabel="Convidar"
         confirmDisabled={!aparelho}
         onConfirm={() => {
           setEscolhendo(false);
@@ -98,8 +98,8 @@ export function PassarHost({
         }}
         onCancel={() => setEscolhendo(false)}>
         <SegmentedControl<number>
-          label="Quem vai ser o host?"
-          accessibilityLabel="Quem vai ser o host?"
+          label="Quem vai assumir a sala?"
+          accessibilityLabel="Quem vai assumir a sala?"
           wrap
           options={conectados.map((j) => ({
             value: j.id,

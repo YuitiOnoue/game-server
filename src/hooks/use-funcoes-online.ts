@@ -1,16 +1,16 @@
 import { useEffect } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
-import { playerColorsQuery } from '@/db/player-colors-repository';
-import { playerColors, roleGames } from '@/db/schema';
+import { roleGames } from '@/db/schema';
 import { markRoleSeenOnline, roleGameQuery } from '@/db/secret-roles-repository';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { lerMensagemFuncoes, telaFuncoes } from '@/domain/online/funcoes-secretas';
 import { inRoom } from '@/domain/online/one-device';
 import { rolesDealt } from '@/domain/secret-roles';
+import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaComJogo, useSalaDoJogo, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
-import { useSalaHost } from '@/hooks/use-sala-host';
+import { useCodigoDaSala, useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
 const CHAVE = 'funcoes-secretas';
@@ -29,18 +29,7 @@ export function useFuncoesOnline(db: AppDatabase) {
     [roleGames],
     sessionId ?? '',
   );
-  const cores = useDbQuery(
-    () =>
-      sessionId === null
-        ? {}
-        : Object.fromEntries(
-            playerColorsQuery(db, sessionId)
-              .all()
-              .map((row) => [row.playerId, row.slot]),
-          ),
-    [playerColors],
-    sessionId ?? '',
-  );
+  const cores = usePlayerColorSlots(sessionId);
 
   useEffect(() => {
     if (sessionId === null) return;
@@ -64,7 +53,6 @@ export function useFuncoesOnline(db: AppDatabase) {
 /** Sala da distribuição na tela do host. `null` no passa e repassa e na Partida offline (RF-14.16). */
 export function useFuncoesSala(sessionId: number, oneDevice: boolean): SalaDoJogo | null {
   const db = useDatabase();
-  const sala = useSalaHost();
-  const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
+  const codigo = useCodigoDaSala(sessionId);
   return useSalaDoJogo(sessionId, useSalaComJogo(db, sessionId, codigo) || oneDevice);
 }

@@ -36,9 +36,7 @@ test('tela inicial cabe e rola em celular pequeno, sem o título atrás dos bot�
   await page.setViewportSize({ width: 360, height: 560 });
   await openHome(page);
   const title = await page.getByText('Auxiliar de Jogos', { exact: true }).boundingBox();
-  const subtitle = page.getByText(
-    'Sorteio de times, rolagem de dados, roleta e mais para sua mesa*',
-  );
+  const subtitle = page.getByText('Times, dados, roleta e jogos pra sua mesa*');
   const note = await page.getByText(/^\*[a-z]/).boundingBox();
   const subtitleBox = await subtitle.boundingBox();
   const newSession = await page.getByRole('button', { name: 'Nova sessão' }).boundingBox();

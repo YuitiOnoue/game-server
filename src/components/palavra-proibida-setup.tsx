@@ -36,9 +36,12 @@ import {
   DEFAULT_ONLINE_ALERT,
   FORBIDDEN_GAME_NAME,
   FORBIDDEN_TURN_OPTIONS,
+  isSolo,
   MAX_FORBIDDEN_PENALTY,
   MAX_FORBIDDEN_ROUNDS,
   MAX_MIME_TARGET,
+  MIN_FORBIDDEN_PLAYERS,
+  MIN_SOLO_PLAYERS,
   MIME_GAME_NAME,
   penaltyPoints,
   type ForbiddenTurnSeconds,
@@ -54,19 +57,23 @@ const TURN_LABELS: Record<ForbiddenTurnSeconds, string> = {
   120: '2 min',
 };
 
+/** PRO-07.1: sem times, todos descrevem em cada rodada, e uma só já é longa. */
+const SOLO_ROUNDS = 1;
+
 /** Meta que "Por pontos" traz ao ser escolhida, como no preset Mímica. */
 const DEFAULT_TARGET = 10;
 
 const startErrors = (
   mime: boolean,
 ): Record<Extract<StartForbiddenResult, { ok: false }>['error'], string> => ({
-  teams: 'O jogo precisa de 2 ou mais times, cada um com pelo menos 2 jogadores.',
+  teams: 'Forme pelo menos 2 times com 2 ou mais jogadores cada.',
+  players: `O jogo sem times precisa de ${MIN_SOLO_PLAYERS} ou mais jogadores.`,
   words: mime ? 'Não há palavras no dicionário.' : 'Não há palavras com proibidas no dicionário.',
   alreadyPlaying: `Já há uma partida de ${mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME} em andamento. Continue pelo menu.`,
 });
 
 /**
- * PRO-01 e, com `mime`, MIM-01: times do último sorteio, origem das palavras, tempo, fim da partida
+ * PRO-01, PRO-07.1 e, com `mime`, MIM-01: times do último sorteio, origem das palavras, tempo, fim da partida
  * e as regras de cada jogo.
  */
 export function ForbiddenSetup({
@@ -95,7 +102,11 @@ export function ForbiddenSetup({
   const [config, setConfig] = useState(
     () =>
       lastForbiddenConfig(db, sessionId, mime) ??
-      (mime ? DEFAULT_MIME_CONFIG : DEFAULT_FORBIDDEN_CONFIG),
+      (mime
+        ? DEFAULT_MIME_CONFIG
+        : !oneDevice && players.length < MIN_FORBIDDEN_PLAYERS
+          ? { ...DEFAULT_FORBIDDEN_CONFIG, solo: true, rounds: SOLO_ROUNDS }
+          : DEFAULT_FORBIDDEN_CONFIG),
   );
   const [erro, setErro] = useState<string>();
   const [escrevendo, setEscrevendo] = useState(false);
@@ -104,7 +115,8 @@ export function ForbiddenSetup({
   // Categoria apagada no meio do caminho volta para "Todas".
   const category = availableCategory(config.category, categories);
   const teams = (lastDraw?.teams ?? []).map((team) => team.map((p) => p.playerId));
-  const teamsOk = canPlayForbidden(teams);
+  const solo = isSolo({ config, oneDevice });
+  const ready = solo ? players.length >= MIN_SOLO_PLAYERS : canPlayForbidden(teams);
 
   const { groupWords } = config;
   const errors = startErrors(mime);
@@ -129,16 +141,18 @@ export function ForbiddenSetup({
 
   return (
     <>
-      {/* PRO-01.7: só quem está nos times escreve. */}
+      {/* PRO-01.7, PRO-07.5: só quem está nos times escreve ou, sem times, todos. */}
       {escrevendo && groupWords !== undefined && (
         <SetupCover>
           <ProibidaPalavras
             sessionId={sessionId}
             usarSala={sala !== null}
             mime={mime}
-            participants={(lastDraw?.teams ?? [])
-              .flat()
-              .map((p) => ({ id: p.playerId, name: p.name }))}
+            participants={
+              solo
+                ? players
+                : (lastDraw?.teams ?? []).flat().map((p) => ({ id: p.playerId, name: p.name }))
+            }
             colors={playerColors}
             perPlayer={groupWords}
             onDone={(words) => {
@@ -151,15 +165,45 @@ export function ForbiddenSetup({
       )}
       <ThemedText>{gameSummary(mime ? 'mimica' : 'palavra-proibida', oneDevice)}</ThemedText>
 
-      {lastDraw && <TeamList teams={lastDraw.teams} playerColors={playerColors} />}
-      {!teamsOk && <Notice text={errors.teams} />}
-      <PrimaryButton
-        label={lastDraw ? 'Sortear outros times' : 'Sortear times'}
-        icon="shuffle-variant"
-        variant="secondary"
-        size="medium"
-        onPress={sortear}
-      />
+      {!mime && !oneDevice && (
+        <SegmentedControl<'teams' | 'solo'>
+          label="Times"
+          accessibilityLabel="Times"
+          options={[
+            {
+              value: 'teams',
+              label: 'Com times',
+              description: 'Só o time de quem descreve adivinha.',
+            },
+            {
+              value: 'solo',
+              label: 'Sem times',
+              description:
+                'Cada um por si: todos adivinham. Ganham 1 ponto quem acertou e quem descreveu.',
+            },
+          ]}
+          value={solo ? 'solo' : 'teams'}
+          onChange={(value) => {
+            if ((value === 'solo') === solo) return;
+            setConfig({
+              ...config,
+              solo: value === 'solo',
+              rounds: value === 'solo' ? SOLO_ROUNDS : DEFAULT_FORBIDDEN_CONFIG.rounds,
+            });
+          }}
+        />
+      )}
+      {!solo && lastDraw && <TeamList teams={lastDraw.teams} playerColors={playerColors} />}
+      {!ready && <Notice text={solo ? errors.players : errors.teams} />}
+      {!solo && (
+        <PrimaryButton
+          label={lastDraw ? 'Sortear outros times' : 'Sortear times'}
+          icon="shuffle-variant"
+          variant="secondary"
+          size="medium"
+          onPress={sortear}
+        />
+      )}
 
       <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
         <WordsSource
@@ -170,8 +214,10 @@ export function ForbiddenSetup({
           <ThemedText type="small" themeColor="textSecondary">
             {mime
               ? 'Cada um escreve palavras em segredo.'
-              : 'Cada um escreve em segredo as palavras e as proibidas delas.'}{' '}
-            Um time nunca recebe as palavras que escreveu.
+              : 'Cada um escreve em segredo as palavras e os termos proibidos.'}{' '}
+            {solo
+              ? 'Ninguém descreve as palavras que escreveu.'
+              : 'Seu time só recebe palavras de outros times.'}
           </ThemedText>
         ) : categories.length === 0 ? (
           <Notice
@@ -257,7 +303,9 @@ export function ForbiddenSetup({
               onChange={(rounds) => setConfig({ ...config, rounds })}
             />
             <ThemedText type="small" themeColor="textSecondary">
-              Em cada rodada, todos os times jogam uma vez.
+              {solo
+                ? 'Em cada rodada, todos descrevem uma vez.'
+                : 'Em cada rodada, todos os times jogam uma vez.'}
             </ThemedText>
           </>
         )}
@@ -277,16 +325,20 @@ export function ForbiddenSetup({
 
       {!mime && !oneDevice && (
         <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <CheckboxRow
-            label="Outro time pode ver a palavra"
-            checked={!config.hideFromOthers}
-            onChange={(see) => setConfig({ ...config, hideFromOthers: !see })}
-          />
-          <ThemedText type="small" themeColor="textSecondary">
-            {config.hideFromOthers
-              ? 'Só quem descreve vê a palavra e marca se falou uma proibida.'
-              : 'O outro time segura para ver a palavra e avisa se falarem uma proibida.'}
-          </ThemedText>
+          {!solo && (
+            <>
+              <CheckboxRow
+                label="Outro time pode ver a palavra"
+                checked={!config.hideFromOthers}
+                onChange={(see) => setConfig({ ...config, hideFromOthers: !see })}
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                {config.hideFromOthers
+                  ? 'Só quem descreve vê a palavra e marca se falou uma proibida.'
+                  : 'O outro time segura para ver a palavra e avisa se falarem uma proibida.'}
+              </ThemedText>
+            </>
+          )}
           <FieldLabel>Quando o tempo acabar</FieldLabel>
           <CheckboxRow
             label="Som"
@@ -313,14 +365,14 @@ export function ForbiddenSetup({
             <PrimaryButton
               label="Escrever palavras"
               icon={UTILITY_ICONS.palavras}
-              disabled={!teamsOk}
+              disabled={!ready}
               onPress={() => setEscrevendo(true)}
             />
           ) : (
             <PrimaryButton
               label={`Começar ${mime ? MIME_GAME_NAME : FORBIDDEN_GAME_NAME}`}
               icon={ACTION_ICONS.comecar}
-              disabled={!teamsOk || categories.length === 0}
+              disabled={!ready || categories.length === 0}
               onPress={() => comecar()}
             />
           )}

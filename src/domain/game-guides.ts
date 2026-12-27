@@ -40,7 +40,7 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
     summary:
       'Todos recebem no próprio celular a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz alta, e o grupo vota em quem acha que é o impostor. O grupo vence se eliminar os impostores.',
     oneDevice:
-      'Todos recebem a mesma palavra secreta, menos o impostor. Cada um dá uma dica em voz alta, o grupo discute e vota em quem acha que é o impostor.',
+      'Os inocentes recebem a mesma palavra secreta. Cada um dá uma dica em voz alta. O grupo debate e vota em quem acha que é impostor.',
   },
   'local-secreto': {
     name: 'Local secreto',
@@ -52,23 +52,23 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
   'quem-sou-eu': {
     name: 'Quem sou eu?',
     summary:
-      'Cada um vê no próprio celular os personagens dos outros, nunca o seu. Na sua vez, faça perguntas de sim ou não para descobrir quem você é. Quem acerta sai da roda. Fica na frente quem acerta em uma rodada anterior e, na mesma rodada, quem usou menos tempo.',
+      'No celular, você vê só os personagens dos outros. Na sua vez, faça perguntas de sim ou não. Acertou? Saia da roda. Quem acerta em menos rodadas fica na frente. Na mesma rodada, vale o menor tempo total.',
     oneDevice:
-      'Cada jogador recebe um personagem que todos veem, menos ele. Na sua vez, ele faz perguntas de sim ou não para descobrir quem é. Quem acerta sai da roda. Fica na frente quem acerta em uma rodada anterior e, na mesma rodada, quem usou menos tempo.',
+      'Todos veem quem você é, menos você. Na sua vez, faça perguntas de sim ou não. Acertou? Saia da roda. Quem acerta em menos rodadas fica na frente. Na mesma rodada, vale o menor tempo total.',
   },
   stop: {
     name: 'Stop',
     summary:
       'O app sorteia uma letra, e cada um escreve no próprio celular uma palavra por categoria. Quem termina primeiro toca em "Stop!", e todos param. Resposta única vale mais que repetida, e ganha quem tiver mais pontos.',
     oneDevice:
-      'O app sorteia uma letra e cada um escreve no papel uma palavra por categoria. Quem termina primeiro grita Stop!',
+      'Com a letra sorteada, escreva no papel uma palavra por categoria. Quem terminar primeiro grita “Stop!”',
   },
   'palavra-proibida': {
     name: 'Palavra proibida',
     summary:
-      'Quem está na vez vê a palavra no próprio celular e a descreve para o seu time, sem falar nenhuma das proibidas. Os outros times conferem. Cada acerto vale 1 ponto, e ganha o time com mais pontos.',
+      'Quem está na vez vê a palavra no próprio celular e a descreve sem falar nenhuma das proibidas. Com times, só o time dele adivinha, e cada acerto vale 1 ponto. Sem times, todos adivinham, e ganham 1 ponto quem acertou e quem descreveu.',
     oneDevice:
-      'Quem está na vez descreve a palavra para o próprio time, sem falar nenhuma das proibidas. Cada acerto vale 1 ponto, até o tempo acabar.',
+      'Descreva a palavra para seu time sem dizer as proibidas. Cada acerto vale 1 ponto até o tempo acabar.',
   },
   'funcoes-secretas': {
     name: 'Funções secretas',
@@ -84,7 +84,7 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
   'meu-top-5': {
     name: 'Meu top 5',
     summary:
-      'Cada um escreve 5 itens sobre o tema e recebe os de outro jogador. Na sua vez, ponha os itens em ordem, em segredo. Os outros tentam adivinhar: cada posição certa vale ponto, e ganha quem tiver mais.',
+      'Cada um escreve 5 itens sobre o tema. Na sua vez, ordene em segredo a lista de outra pessoa. O grupo tenta adivinhar a ordem. Cada posição certa vale ponto, e ganha quem tiver mais.',
   },
   mimica: {
     name: 'Mímica',

@@ -68,7 +68,7 @@ export default function ProfileScreen() {
               </ThemedText>
             )}
             <ThemedText type="small" themeColor="textSecondary">
-              {`Jogou em ${formatSessionCount(profile.sessionCount)}. O nome nas sessões já criadas não muda.`}
+              {`Jogou em ${formatSessionCount(profile.sessionCount)}. O nome nas sessões já criadas fica como está.`}
             </ThemedText>
           </View>
           {/* RF-18.6: total e cada jogo, do mais jogado para o menos. */}

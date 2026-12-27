@@ -288,7 +288,7 @@ function Settings({
             }
           />
           <CheckboxRow
-            label="Resetar o tempo ao passar a vez"
+            label="Reiniciar o tempo a cada vez"
             checked={settings.resetOnPass}
             onChange={(resetOnPass) => onChange({ resetOnPass })}
           />
@@ -324,7 +324,7 @@ function NewPlayerClock({
     settings.playerOrder === 'shuffle' ? 'em ordem sorteada' : 'na ordem da tela Jogadores';
   const reset = settings.resetOnPass
     ? 'O tempo volta ao início a cada vez.'
-    : 'O tempo que sobra fica para a próxima vez.';
+    : 'O tempo restante passa para a próxima vez.';
   return (
     <>
       <Notice
@@ -359,7 +359,7 @@ function NewTeamClock({
   if (!teams || countFilledTeams(teams) < 2) {
     return (
       <>
-        <Notice text="O modo por time usa os times do último sorteio. Sorteie os times e volte para cá." />
+        <Notice text="Sorteie os times e volte aqui. O timer usa o último sorteio." />
         <PrimaryButton label="Sortear times" icon="shuffle-variant" onPress={drawTeams} />
       </>
     );
@@ -367,7 +367,7 @@ function NewTeamClock({
   const order = settings.playerOrder === 'shuffle' ? 'em ordem sorteada' : 'na ordem dos times';
   const reset = settings.resetOnPass
     ? 'O tempo volta ao início a cada vez.'
-    : 'O tempo que sobra fica para a próxima vez.';
+    : 'O tempo restante passa para a próxima vez.';
   return (
     <>
       <Notice

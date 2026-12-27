@@ -6,7 +6,7 @@
 Distribuição aleatória de funções que cada jogador vê em segredo, no modo passa e repassa ou, com a [sala online](modo-online.md) aberta, no próprio celular. Serve para jogos como Lobisomem, em que o app só entrega os papéis e o grupo conduz o jogo.
 
 ## RF-07 — Funções secretas
-- RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão"). A **"Função do resto"** vai para quem não recebeu nenhuma das outras, e a tela mostra quantos são. O app não distribui com função sem nome, nomes repetidos, mais funções que jogadores ou resto sem função.
+- RF-07.1 O usuário cria as funções e as quantidades na hora (ex.: "2 Lobisomens, 1 Vidente, resto Aldeão"). A **"Função dos demais jogadores"** vai para quem não recebeu nenhuma das outras, e a tela mostra quantos são. O app não distribui com função sem nome, nomes repetidos, mais funções que jogadores ou resto sem função.
 - RF-07.2 Começa pela Partida offline ou pela online (RF-10.14). O app distribui as funções aleatoriamente entre os jogadores da sessão, a partir de 2.
 - RF-07.3 Revelação no **modo passa e repassa**: tela de "passe para X", o jogador **segura para ver a função** e **desliza para passar**, sem que os outros vejam. Soltar o cartão, minimizar o app ou sair da tela esconde a função, e deslizar só funciona depois de ver. Depois que a pessoa segura o cartão, o topo mostra **"Só você olha"** no lugar de "Passe o celular para" *(2026-12-24)*.
 - RF-07.4 **Listas salvas:** "Salvar lista" guarda as funções e quantidades com um nome, para usar em qualquer sessão. Um nome que já existe atualiza a lista dele. Tocar numa lista preenche a tela, e "Excluir lista" apaga a que está marcada.
@@ -17,7 +17,7 @@ Distribuição aleatória de funções que cada jogador vê em segredo, no modo 
   - **No próprio celular:** cada jogador com aparelho na sala recebe só a própria função (RF-14.8) e segura para ver, em qualquer ordem. Ao soltar o cartão, a função conta como vista. Quem esqueceu segura de novo, sem chamar o host, enquanto a distribuição durar.
   - **No celular do host:** o host vê a própria função, passa o celular por quem não tem aparelho (RF-14.5) e então vê **"2 de 5 já viram"** e quem falta, nunca as funções. Se alguém caiu, **"Mostrar neste celular"** passa este celular por todos os que faltam. Em "Todos já viram", só abre de novo ali a função do host e a de quem não está com o aparelho conectado.
   - **Fim do jogo:** "Mostrar todas" e "Encerrar" ficam no host. Ao mostrar todas, elas aparecem também nos aparelhos. Ao encerrar, os aparelhos voltam para a espera.
-  - **Um jogo online por vez (FRA-01.4):** com o Impostor, Adivinhe a frase, Meu top 5, Quem sou eu?, Stop, Palavra proibida ou Mímica em andamento na sala, as Funções secretas seguem só no celular do host, e voltam aos aparelhos quando o outro jogo acaba. Com uma distribuição em andamento, a Campainha online não abre (RF-19.5).
+  - **Um jogo online por vez (FRA-01.4):** com o Impostor, Adivinhe a frase, Meu top 5, Quem sou eu?, Stop, Palavra proibida ou Mímica em andamento na sala, as Funções secretas seguem só no celular do host, e voltam aos aparelhos quando o outro jogo acaba. Com uma distribuição em andamento, a Campainha fica só no celular do host (RF-19.5).
 
 ## Fluxo de telas
 

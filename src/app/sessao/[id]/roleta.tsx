@@ -227,7 +227,7 @@ export default function WheelScreen() {
             <Notice
               text={
                 available.length === 0
-                  ? 'Todas as opções já saíram. Reinicie a roleta para girar de novo.'
+                  ? 'Acabaram as opções! Mais uma volta? Reinicie a roleta.'
                   : `Restam ${available.length} de ${options.length} opções.`
               }
             />
@@ -245,7 +245,7 @@ export default function WheelScreen() {
             />
           )}
           <CheckboxRow
-            label="Sem reposição (a opção sorteada sai da roleta)"
+            label="Retirar da roleta a opção sorteada"
             checked={state.withoutReplacement}
             onChange={(withoutReplacement) => {
               resetView();

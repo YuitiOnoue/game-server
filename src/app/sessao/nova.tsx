@@ -51,7 +51,7 @@ export default function NewSessionScreen() {
   const [saving, setSaving] = useState(false);
   const { dialog: leaveDialog, leave } = useConfirmLeave(
     players.length > 0 || sessionName.trim() !== '' || newPlayer.trim() !== '',
-    { message: 'O nome e os jogadores digitados não vão ser guardados.' },
+    { message: 'O nome da sessão e a lista de jogadores serão descartados.' },
   );
 
   const addPlayer = (name: string) => {
@@ -110,7 +110,7 @@ export default function NewSessionScreen() {
               accessibilityLabel="Nome da sessão"
             />
             <ThemedText type="small" themeColor="textSecondary">
-              Se ficar em branco, a sessão recebe a data e a hora.
+              Deixe em branco para usar a data e a hora.
             </ThemedText>
           </View>
 
@@ -154,7 +154,7 @@ export default function NewSessionScreen() {
 
             {players.length === 0 ? (
               <ThemedText themeColor="textSecondary" style={styles.empty}>
-                Nenhum jogador ainda. Adicione pelo menos 1 para começar.
+                Adicione pelo menos 1 jogador para começar.
               </ThemedText>
             ) : (
               <View style={styles.list}>

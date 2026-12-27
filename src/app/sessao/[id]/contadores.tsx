@@ -66,7 +66,7 @@ export default function CountersScreen() {
       <Stack.Screen options={{ title: 'Contadores' }} />
       <ScrollView contentContainerStyle={styles.content}>
         {types.length === 0 && (
-          <Notice text="Crie um contador para acompanhar vidas, moedas ou o que o jogo pedir. Ele vale para cada jogador ou para cada time do último sorteio." />
+          <Notice text="Acompanhe vidas, moedas ou o que quiser por jogador ou por time do último sorteio." />
         )}
         {types.map((type) => (
           <CounterCard
@@ -90,7 +90,7 @@ export default function CountersScreen() {
         />
         {types.length > 0 && (
           <PrimaryButton
-            label="Zerar todos"
+            label="Restaurar todos"
             icon={ACTION_ICONS.zerar}
             variant="warning"
             onPress={() => setReset({ type: 'all' })}
@@ -100,13 +100,15 @@ export default function CountersScreen() {
 
       <ConfirmDialog
         visible={reset !== null}
-        title={reset?.type === 'one' ? `Zerar "${reset.name}"?` : 'Zerar todos os contadores?'}
+        title={
+          reset?.type === 'one' ? `Restaurar "${reset.name}"?` : 'Restaurar todos os contadores?'
+        }
         message={
           reset?.type === 'one'
-            ? 'Todos os contadores deste tipo voltam ao valor inicial.'
-            : 'Todos os contadores de todos os tipos voltam ao valor inicial.'
+            ? 'Os contadores deste tipo voltam ao valor inicial.'
+            : 'Cada contador volta ao seu valor inicial.'
         }
-        confirmLabel="Zerar"
+        confirmLabel="Restaurar"
         tone="warning"
         onConfirm={confirmReset}
         onCancel={() => setReset(null)}
@@ -216,7 +218,7 @@ function CounterCard({
         </View>
       )}
       <PrimaryButton
-        label={`Zerar ${type.name}`}
+        label={`Restaurar ${type.name}`}
         icon={ACTION_ICONS.zerar}
         size="medium"
         variant="warning"

@@ -30,7 +30,7 @@ export default function PresetsScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Notice text="Um preset guarda a configuração de uma partida com placar, do Impostor ou da Fodinha. Escolha-o em Partida offline; os do Impostor também aparecem em Partida online." />
+        <Notice text="Um preset salva os ajustes de uma partida com placar, do Impostor ou da Fodinha. Use em “Partida offline”. Os do Impostor também aparecem em “Partida online”." />
         {presetList.length === 0 && <Notice text="Nenhum preset salvo." />}
         {presetList.map((preset) => (
           <ListRow

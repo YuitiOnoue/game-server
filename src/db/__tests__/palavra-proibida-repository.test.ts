@@ -28,7 +28,7 @@ import {
   startForbidden,
 } from '../palavra-proibida-repository';
 import { dictionaryDraws } from '../schema';
-import { createSession, sessionPlayersQuery } from '../sessions-repository';
+import { createSession, removePlayer, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 import type { AppDatabase } from '../types';
 
@@ -242,5 +242,60 @@ describe('Mímica no banco (MIM)', () => {
       { gameName: 'mimica' },
     );
     expect(start(mime)).toEqual({ ok: false, error: 'alreadyPlaying' });
+  });
+});
+
+describe('Palavra proibida sem times no banco (PRO-07)', () => {
+  const solo = { ...DEFAULT_FORBIDDEN_CONFIG, category: 'Teste', rounds: 1, solo: true };
+
+  it('joga sem sorteio de times, com o resultado por jogador no histórico', () => {
+    const [ana, bia, caio] = ids;
+    const setup = { players: ids.slice(0, 3), teams: [], config: solo };
+    expect(startForbidden(db, sessionId, { ...setup, players: [ana, bia] })).toEqual({
+      ok: false,
+      error: 'players',
+    });
+    // Pela Partida offline, o jogo continua pedindo times.
+    expect(startForbidden(db, sessionId, { ...setup, oneDevice: true })).toEqual({
+      ok: false,
+      error: 'teams',
+    });
+    const result = startForbidden(db, sessionId, setup);
+    if (!result.ok) throw new Error(result.error);
+    const { matchId } = result;
+    const valid = () => isValidBackupJson('matches', 'state', state(matchId));
+    beginTurn(db, matchId);
+    const before = db.select().from(dictionaryDraws).all().length;
+    // Sem dizer quem acertou, nada muda, e nenhuma palavra é gasta.
+    markWord(db, matchId, 'hit', 1000);
+    expect(db.select().from(dictionaryDraws).all()).toHaveLength(before);
+    markWord(db, matchId, 'hit', 1000, Math.random, caio);
+    expect(valid()).toBe(true);
+    endTurn(db, matchId);
+    correctWord(db, matchId, 1, 'hit', caio);
+    confirmTurn(db, matchId);
+    expect(totals(state(matchId).score)).toEqual({
+      [`p:${ana}`]: 2,
+      [`p:${bia}`]: 0,
+      [`p:${caio}`]: 2,
+    });
+    beginTurn(db, matchId);
+    endTurn(db, matchId);
+    confirmTurn(db, matchId);
+    // PRO-07.6: Caio, o último da rodada, sai antes de descrever, e a partida acaba.
+    removePlayer(db, sessionId, caio);
+    expect(matchByIdQuery(db, matchId).get()!.status).toBe('finished');
+    expect(valid()).toBe(true);
+    expect(loadHistory(db, sessionId)[0]).toMatchObject({ game: 'Palavra proibida' });
+    expect(lastForbiddenConfig(db, sessionId)).toMatchObject({ solo: true });
+  });
+
+  it('guarda quem escreveu cada palavra do grupo (PRO-07.5)', () => {
+    const words = ids.map((playerId, i) => ({ playerId, text: `P${i}`, forbidden: ['x'] }));
+    const config = { ...solo, groupWords: 1 };
+    const result = startForbidden(db, sessionId, { players: ids, teams: [], config, words });
+    if (!result.ok) throw new Error(result.error);
+    expect(state(result.matchId).proibida!.bank!.map((word) => word.author)).toEqual(ids);
+    expect(isValidBackupJson('matches', 'state', state(result.matchId))).toBe(true);
   });
 });

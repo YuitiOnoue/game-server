@@ -2,8 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { useDatabase } from '@/components/database-provider';
 import { activeMatchesQuery, matchByIdQuery } from '@/db/matches-repository';
-import { qseGameQuery } from '@/db/qse-repository';
-import { matches, players as playersTable, qseGames } from '@/db/schema';
+import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
@@ -15,8 +14,8 @@ import { needsGroupForbidden } from '@/domain/palavra-proibida';
 import { currentTurn } from '@/domain/turns';
 import { useAppBackground } from '@/hooks/use-app-lifecycle';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
-import { useSalaDoJogo, useSalaOcupada, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
-import { useSalaHost } from '@/hooks/use-sala-host';
+import { useSalaDoJogo, useSalaOcupadaOuQse, type SalaDoJogo } from '@/hooks/use-sala-do-jogo';
+import { useCodigoDaSala, useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 import {
   esgotarVez,
@@ -30,20 +29,6 @@ const CHAVE = 'palavra-proibida';
 const CHAVE_FIM = 'palavra-proibida-fim';
 /** Nenhuma sessão com sala aberta. */
 const SEM_SESSAO = -1;
-
-/** FRA-01.4: a sala tem um jogo online por vez; este cede também ao Quem sou eu? em andamento. */
-function useOutroJogo(db: AppDatabase, sessionId: number | null, codigo: string | null): boolean {
-  const ocupada = useSalaOcupada(db, sessionId, codigo);
-  const quemSouEu = useDbQuery(
-    () => {
-      const qse = sessionId === null ? undefined : qseGameQuery(db, sessionId).get();
-      return !!qse && inRoom(qse.state) && qse.state.phase !== 'fim';
-    },
-    [qseGames],
-    sessionId ?? '',
-  );
-  return ocupada || quemSouEu;
-}
 
 /** Tempo da vez em andamento, ou `null` com ela parada. */
 export function useRelogioProibida() {
@@ -80,7 +65,7 @@ export function useProibidaOnline(db: AppDatabase) {
   const sala = useSalaHost();
   const aberta = sala.fase === 'aberta' ? sala : null;
   const sessionId = aberta?.sessionId ?? SEM_SESSAO;
-  const ocupada = useOutroJogo(db, aberta?.sessionId ?? null, aberta?.codigo ?? null);
+  const ocupada = useSalaOcupadaOuQse(db, aberta?.sessionId ?? null, aberta?.codigo ?? null);
   const ativa = useDbQuery(
     () =>
       activeMatchesQuery(db, sessionId)
@@ -188,7 +173,6 @@ export function useProibidaFimOnline(
  */
 export function useProibidaSala(sessionId: number, oneDevice: boolean): SalaDoJogo | null {
   const db = useDatabase();
-  const sala = useSalaHost();
-  const codigo = sala.fase === 'aberta' && sala.sessionId === sessionId ? sala.codigo : null;
-  return useSalaDoJogo(sessionId, useOutroJogo(db, sessionId, codigo) || oneDevice);
+  const codigo = useCodigoDaSala(sessionId);
+  return useSalaDoJogo(sessionId, useSalaOcupadaOuQse(db, sessionId, codigo) || oneDevice);
 }
