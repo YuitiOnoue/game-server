@@ -59,11 +59,11 @@ export function useSalaOcupadaOuQse(
  * FRA-01.4: nome do jogo em andamento na sala, ou `null`. Para o que cede a todos eles: Funções
  * secretas (RF-07.8) e as ferramentas. Jogo novo com versão online entra aqui.
  */
-export function useJogoNaSala(
+export function useOcupacaoDaSala(
   db: AppDatabase,
   sessionId: number | null,
   codigo: string | null,
-): string | null {
+) {
   const qse = useFaseQse(db, sessionId);
   const outro = useDbQuery(
     () => {
@@ -78,7 +78,14 @@ export function useJogoNaSala(
     [impostorGames, matches, phraseGames],
     `${sessionId}:${codigo}`,
   );
-  return outro ?? (qse !== null && qse !== 'fim' ? 'Quem sou eu?' : null);
+  return {
+    jogo: outro ?? (qse !== null && qse !== 'fim' ? 'Quem sou eu?' : null),
+    colocacao: qse === 'fim',
+  };
+}
+
+export function useJogoNaSala(db: AppDatabase, sessionId: number | null, codigo: string | null) {
+  return useOcupacaoDaSala(db, sessionId, codigo).jogo;
 }
 
 /** Como `useJogoNaSala`, mas a colocação final do Quem sou eu? também conta (RF-07.8). */
@@ -87,9 +94,8 @@ export function useSalaComJogoOuColocacao(
   sessionId: number | null,
   codigo: string | null,
 ): boolean {
-  const jogo = useJogoNaSala(db, sessionId, codigo);
-  const qse = useFaseQse(db, sessionId);
-  return jogo !== null || qse === 'fim';
+  const { jogo, colocacao } = useOcupacaoDaSala(db, sessionId, codigo);
+  return jogo !== null || colocacao;
 }
 
 export type SalaDoJogo = {

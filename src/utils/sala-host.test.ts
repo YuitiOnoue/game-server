@@ -337,6 +337,23 @@ describe('reconexão do host (RF-14.9)', () => {
       expect(paraAna().at(-1)).toMatchObject({ tela: 'espera' });
       sala.definirJogo(1, null, 'roleta');
       expect(paraAna().at(-1)).toMatchObject({ tela: 'impostor-placar' });
+
+      const vez = { tela: 'palavras-espera' as const, nome: 'Ana', quem: { id: 9, name: 'Bia' } };
+      const partida = {
+        tela: 'partida-compartilhada' as const,
+        title: 'Partida livre',
+        turn: 'Ana',
+        scores: [],
+        timer: null,
+      };
+      sala.definirJogo(1, { leitura: 'vez', telaDe: () => vez }, 'palavras-espera');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'palavras-espera' });
+      sala.definirJogo(1, { leitura: 'partida', telaDe: () => partida }, 'partida');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'partida-compartilhada' });
+      sala.definirJogo(1, null, 'partida');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'palavras-espera' });
+      sala.definirJogo(1, null, 'palavras-espera');
+      expect(paraAna().at(-1)).toMatchObject({ tela: 'impostor-placar' });
     });
 
     it('mostra a vez de Palavras depois da partida aberta e antes do placar (RF-08.12)', async () => {

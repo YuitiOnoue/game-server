@@ -11,7 +11,7 @@ import { inRoom } from '@/domain/online/one-device';
 import { rolesDealt } from '@/domain/secret-roles';
 import type { PlayerId } from '@/domain/teams';
 import { usePlayerColorSlots } from '@/hooks/use-player-colors';
-import { useJogoNaSala } from '@/hooks/use-sala-do-jogo';
+import { useOcupacaoDaSala } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
@@ -33,7 +33,7 @@ export function useSalaFerramenta(sessionId: number): {
   const db = useDatabase();
   const estado = useSalaHost();
   const aberta = estado.fase === 'aberta' && estado.sessionId === sessionId ? estado : null;
-  const jogoOnline = useJogoNaSala(db, sessionId, aberta?.codigo ?? null);
+  const { jogo: jogoOnline, colocacao } = useOcupacaoDaSala(db, sessionId, aberta?.codigo ?? null);
   const comFuncoes = useDbQuery(
     () => {
       const state = roleGameQuery(db, sessionId).get()?.state;
@@ -52,7 +52,8 @@ export function useSalaFerramenta(sessionId: number): {
     () => rows.map(({ id, name }) => ({ id, name, cor: slots[id] })),
     [rows, slots],
   );
-  const jogo = jogoOnline ?? (comFuncoes ? 'Funções secretas' : null);
+  // As funções cedem aos resultados de Quem sou eu?, deixando a sala livre para ferramentas.
+  const jogo = jogoOnline ?? (comFuncoes && !colocacao ? 'Funções secretas' : null);
   return {
     sala: aberta && {
       jogo,

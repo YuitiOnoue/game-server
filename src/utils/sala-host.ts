@@ -54,8 +54,8 @@ export type JogoOnline = {
   aoReceber?: (jogador: number, dados: unknown) => void;
   /**
    * Projeções públicas aparecem depois das ações: a ferramenta aberta no host (que pode estar por
-   * cima da partida), a colocação de um jogo que acabou (QSE-07.1), a partida, a vez de Palavras
-   * (RF-08.12) e o placar acumulado.
+   * cima da partida), a partida, a vez de Palavras (RF-08.12), a colocação de um jogo que acabou
+   * (QSE-07.1) e o placar acumulado.
    */
   leitura?: 'ferramenta' | 'colocacao' | 'partida' | 'vez' | 'placar';
   /** Cede o aparelho a outro jogo e volta depois dele (RF-07.8). */
@@ -716,7 +716,7 @@ export class SalaHost {
       else if (jogo.cede) cedida ??= tela;
       else primeiraTela ??= tela;
     }
-    return primeiraTela ?? cedida ?? ferramenta ?? colocacao ?? partida ?? vez ?? placar;
+    return primeiraTela ?? cedida ?? ferramenta ?? partida ?? vez ?? colocacao ?? placar;
   }
 
   private mandar(mensagem: MensagemParaSala): void {
