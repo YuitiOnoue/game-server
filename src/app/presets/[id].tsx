@@ -19,7 +19,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import {
   configFromForm,
-  endValueOf,
+  formError,
   formFromConfig,
   matchFormSnapshot,
   type MatchForm,
@@ -61,7 +61,7 @@ const WEIGHT_LABELS: { key: keyof RankingWeights; label: string }[] = [
 ];
 
 const KINDS: SegmentOption<PresetKind>[] = [
-  { value: 'match', label: 'Partida com placar' },
+  { value: 'match', label: 'Partida livre' },
   { value: 'impostor', label: 'Impostor' },
   { value: 'fodinha', label: 'Fodinha' },
 ];
@@ -107,7 +107,7 @@ export default function PresetEditorScreen() {
     return <NotFound message="Preset não encontrado." />;
   }
 
-  const endValid = kind !== 'match' || endValueOf(form) !== null;
+  const endValid = kind !== 'match' || !formError(form);
 
   const save = () => {
     const config: PresetConfig =
@@ -168,7 +168,7 @@ export default function PresetEditorScreen() {
                   ? 'Guarda as vidas iniciais e o modo de contabilização. Aparece a partir de 2 jogadores.'
                   : kind === 'impostor'
                     ? 'Guarda a configuração do Impostor para começar mais rápido, como no Local secreto.'
-                    : 'Guarda turnos, placar e atalhos de uma partida com placar.'}
+                    : 'Guarda os componentes e as regras da mesa.'}
               </ThemedText>
             </View>
           )}
@@ -214,25 +214,27 @@ export default function PresetEditorScreen() {
               />
 
               {/* Pesos do modo ranqueado (RF-02.3.1). */}
-              <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-                <ThemedText type="smallBold">Pesos do ranking</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Defina o peso de cada critério para equilibrar os times no sorteio ranqueado deste
-                  jogo.
-                </ThemedText>
-                {WEIGHT_LABELS.map(({ key, label }) => (
-                  <View key={key} style={styles.weightRow}>
-                    <ThemedText style={styles.grow}>{label}</ThemedText>
-                    <Stepper
-                      value={weights[key]}
-                      min={0}
-                      max={MAX_WEIGHT}
-                      onChange={(value) => setWeights((w) => ({ ...w, [key]: value }))}
-                      label={`peso de ${label.toLowerCase()}`}
-                    />
-                  </View>
-                ))}
-              </View>
+              {form.table?.score !== false && (
+                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                  <ThemedText type="smallBold">Pesos do ranking</ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Defina o peso de cada critério para equilibrar os times no sorteio ranqueado
+                    deste jogo.
+                  </ThemedText>
+                  {WEIGHT_LABELS.map(({ key, label }) => (
+                    <View key={key} style={styles.weightRow}>
+                      <ThemedText style={styles.grow}>{label}</ThemedText>
+                      <Stepper
+                        value={weights[key]}
+                        min={0}
+                        max={MAX_WEIGHT}
+                        onChange={(value) => setWeights((w) => ({ ...w, [key]: value }))}
+                        label={`peso de ${label.toLowerCase()}`}
+                      />
+                    </View>
+                  ))}
+                </View>
+              )}
             </>
           )}
 
