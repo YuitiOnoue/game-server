@@ -172,3 +172,8 @@ test('jogadores da partida incluem os eliminados e os de todos os times (RF-14.5
   const teams = [[1, 2], [3]];
   expect(turnPlayers(createTurnState({ unit: 'team', players: [], teams }))).toEqual([1, 2, 3]);
 });
+
+it('RF-21 · quem entra após a última eliminação assume a vez', () => {
+  const empty = eliminate(byPlayer([1]));
+  expect(who(addPlayerToTurns(empty, 2))).toBe(2);
+});

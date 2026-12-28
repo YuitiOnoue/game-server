@@ -68,6 +68,12 @@ function mapStopRound(round: StopRound, to: MapId): StopRound {
   };
 }
 
+function mapValues(
+  v: Record<string, Record<string, number>>,
+  map: (values: Record<string, number>) => Record<string, number>,
+) {
+  return Object.fromEntries(Object.entries(v).map(([k, row]) => [k, map(row)]));
+}
 type MatchCore = NonNullable<MatchState['undo']>['previous'];
 
 function mapMatchCore<T extends MatchCore>(state: T, to: MapId): T {
@@ -78,6 +84,22 @@ function mapMatchCore<T extends MatchCore>(state: T, to: MapId): T {
   const seats = (ids: number[]) => (state.turns.unit === 'player' ? ids.map(to) : ids);
   return {
     ...state,
+    ...(state.table
+      ? {
+          table: {
+            ...state.table,
+            players: state.table.players.map(to),
+            eliminated: state.table.eliminated.map(key),
+            values: mapValues(state.table.values, points),
+            start: mapValues(state.table.start, points),
+            rounds: state.table.rounds.map((r) => ({
+              values: mapValues(r.values, points),
+              changes: mapValues(r.changes, points),
+              eliminated: r.eliminated.map(key),
+            })),
+          },
+        }
+      : {}),
     turns: {
       ...state.turns,
       order: seats(state.turns.order),

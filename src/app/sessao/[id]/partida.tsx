@@ -15,6 +15,8 @@ import {
   PlayerColorMark,
 } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
+import { TableBoard, TableRoundDialog } from '@/components/table-board';
+import { roundInputs } from '@/domain/table';
 import { RoundScoreDialog } from '@/components/round-score-dialog';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
@@ -145,7 +147,9 @@ export default function MatchScreen() {
   }, [clock, seenTurn, timerKey, timerSeconds, turnNumber]);
   useSharedMatch(
     sessionId,
-    focused && canShare,
+    focused &&
+      canShare &&
+      (state?.config.table?.score !== false || hasTurns(state.config.turnUnit)),
     state,
     row?.gameName || 'Partida livre',
     names,
@@ -219,11 +223,25 @@ export default function MatchScreen() {
   const victory = pendingVictory(state);
   const tied = needsTieBreak(state);
 
+  const scoring = config.table?.score !== false;
+  const tableProps =
+    config.table && state.table
+      ? {
+          config: config.table,
+          state: state.table,
+          teams: state.teams?.length ?? 0,
+          label: (k: string) => (k === 'table' ? 'Mesa' : label(k)),
+        }
+      : null;
+  const collect = !!config.table && roundInputs(config.table).length > 0;
   const turnsOn = hasTurns(config.turnUnit);
   const showHandoff = playing && turnsOn && turnNumber > seenTurn && holderText !== '';
   // RF-05.13: adia a ação inteira, inclusive o acerto e a troca de vez, até confirmar.
   const requestRoundAction = (action: RoundAction) => {
-    if (config.adjustOnClose && (action.type === 'closeRound' || action.closeRound)) {
+    if (
+      (config.adjustOnClose || (collect && !action.inputs)) &&
+      (action.type === 'closeRound' || action.closeRound)
+    ) {
       setDialog(action);
     } else {
       setDialog(null);
@@ -268,6 +286,11 @@ export default function MatchScreen() {
   const namedScore = (key: ScoreKey) => ({ name: label(key), color: scoreColors[key] });
   const winners = state.result?.winners.map(namedScore) ?? [];
 
+  const allOut =
+    !!config.table?.eliminate &&
+    !!victory &&
+    !!state.table &&
+    state.table.players.every((id) => state.table?.eliminated.includes('p:' + id));
   const victoryTitle = victory
     ? victory.length > 1
       ? `Empate entre ${joinNames(victory.map(label))}. Encerrar partida?`
@@ -305,7 +328,7 @@ export default function MatchScreen() {
         undo={{ label: undoText, disabled: !state.undo, onPress: () => setDialog('undo') }}
         endLabel="Encerrar partida"
         onEnd={playing ? () => setDialog('finish') : undefined}
-        consult={scoreTimeline(sessionId, matchId)}
+        consult={scoring ? scoreTimeline(sessionId, matchId) : undefined}
       />
       <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
@@ -449,94 +472,106 @@ export default function MatchScreen() {
           </View>
         )}
 
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-          <View style={styles.rowBetween}>
-            <ThemedText type="smallBold">
-              {playing
-                ? `Placar · Rodada ${currentRoundNumber(score)}`
-                : stopped
-                  ? 'Placar ao encerrar'
-                  : 'Colocação final'}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {endText}, {winnerText}
-            </ThemedText>
-          </View>
-          {/* Encerrada, o placar vira a colocação final (RF-05.9). */}
-          {/* Encerrada sem vencedor (RF-05.11): o placar de quando parou, sem posição. */}
-          {(playing
-            ? score.competitors.map((key) => ({ key, position: null as number | null }))
-            : stopped
-              ? matchPlacement(state).map(({ key }) => ({ key, position: null }))
-              : matchPlacement(state)
-          ).map(({ key, position }) => {
-            const frozen = score.frozen.includes(key);
-            const name = label(key);
-            const roundPoints = currentRound[key] ?? 0;
-            const signedRoundPoints = roundPoints > 0 ? `+${roundPoints}` : `${roundPoints}`;
-            return (
-              <View key={key} style={styles.scoreRow}>
-                <View style={[styles.scoreName, { borderLeftColor: scoreColors[key] }]}>
-                  <ThemedText style={styles.playerName}>
-                    {position !== null ? `${ordinal(position)} ` : ''}
-                    {name}
-                    {frozen ? ' (saiu)' : ''}
-                  </ThemedText>
-                  {playing && roundPoints !== 0 && (
-                    <ThemedText
-                      themeColor="textSecondary"
-                      accessibilityLabel={`Nesta rodada: ${signedRoundPoints}`}>
-                      {signedRoundPoints}
+        {tableProps && <TableBoard {...tableProps} act={act} playing={playing} />}
+        {playing && turnsOn && !scoring && (
+          <PrimaryButton
+            label="Fechar rodada"
+            icon="check-circle-outline"
+            size="medium"
+            variant="secondary"
+            onPress={closeRound}
+          />
+        )}
+        {scoring && (
+          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <View style={styles.rowBetween}>
+              <ThemedText type="smallBold">
+                {playing
+                  ? `Placar · Rodada ${currentRoundNumber(score)}`
+                  : stopped
+                    ? 'Placar ao encerrar'
+                    : 'Colocação final'}
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {endText}, {winnerText}
+              </ThemedText>
+            </View>
+            {/* Encerrada, o placar vira a colocação final (RF-05.9). */}
+            {/* Encerrada sem vencedor (RF-05.11): o placar de quando parou, sem posição. */}
+            {(playing
+              ? score.competitors.map((key) => ({ key, position: null as number | null }))
+              : stopped
+                ? matchPlacement(state).map(({ key }) => ({ key, position: null }))
+                : matchPlacement(state)
+            ).map(({ key, position }) => {
+              const frozen = score.frozen.includes(key);
+              const name = label(key);
+              const roundPoints = currentRound[key] ?? 0;
+              const signedRoundPoints = roundPoints > 0 ? `+${roundPoints}` : `${roundPoints}`;
+              return (
+                <View key={key} style={styles.scoreRow}>
+                  <View style={[styles.scoreName, { borderLeftColor: scoreColors[key] }]}>
+                    <ThemedText style={styles.playerName}>
+                      {position !== null ? `${ordinal(position)} ` : ''}
+                      {name}
+                      {frozen ? ' (saiu)' : ''}
                     </ThemedText>
-                  )}
+                    {playing && roundPoints !== 0 && (
+                      <ThemedText
+                        themeColor="textSecondary"
+                        accessibilityLabel={`Nesta rodada: ${signedRoundPoints}`}>
+                        {signedRoundPoints}
+                      </ThemedText>
+                    )}
+                  </View>
+                  <View style={styles.scoreControls}>
+                    {playing && !frozen && (
+                      <IconButton
+                        icon="−"
+                        accessibilityLabel={`Tirar 1 ponto de ${name}`}
+                        onPress={() => act({ type: 'addPoints', key, delta: -1 })}
+                      />
+                    )}
+                    <Pressable
+                      disabled={!playing || frozen}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Pontos de ${name}: ${sums[key]}. Toque para digitar os pontos da rodada`}
+                      onPress={() => {
+                        setEditValue(String(roundPoints));
+                        setEditing(key);
+                      }}
+                      style={styles.total}>
+                      <ThemedText type="subtitle">{sums[key]}</ThemedText>
+                    </Pressable>
+                    {playing && !frozen && (
+                      <IconButton
+                        icon="+"
+                        accessibilityLabel={`Dar 1 ponto a ${name}`}
+                        onPress={() => act({ type: 'addPoints', key, delta: 1 })}
+                      />
+                    )}
+                  </View>
                 </View>
-                <View style={styles.scoreControls}>
-                  {playing && !frozen && (
-                    <IconButton
-                      icon="−"
-                      accessibilityLabel={`Tirar 1 ponto de ${name}`}
-                      onPress={() => act({ type: 'addPoints', key, delta: -1 })}
-                    />
-                  )}
-                  <Pressable
-                    disabled={!playing || frozen}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Pontos de ${name}: ${sums[key]}. Toque para digitar os pontos da rodada`}
-                    onPress={() => {
-                      setEditValue(String(roundPoints));
-                      setEditing(key);
-                    }}
-                    style={styles.total}>
-                    <ThemedText type="subtitle">{sums[key]}</ThemedText>
-                  </Pressable>
-                  {playing && !frozen && (
-                    <IconButton
-                      icon="+"
-                      accessibilityLabel={`Dar 1 ponto a ${name}`}
-                      onPress={() => act({ type: 'addPoints', key, delta: 1 })}
-                    />
-                  )}
-                </View>
-              </View>
-            );
-          })}
-          {/* Sem turno, Fechar rodada é a jogada principal e vai para o rodapé (T4). */}
-          {playing && turnsOn && (
-            <PrimaryButton
-              label="Fechar rodada"
-              icon="check-circle-outline"
-              variant="secondary"
-              size="medium"
-              onPress={closeRound}
-            />
-          )}
-          {closedRounds(score) > 0 && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {closedRounds(score)}{' '}
-              {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
-            </ThemedText>
-          )}
-        </View>
+              );
+            })}
+            {/* Sem turno, Fechar rodada é a jogada principal e vai para o rodapé (T4). */}
+            {playing && turnsOn && (
+              <PrimaryButton
+                label="Fechar rodada"
+                icon="check-circle-outline"
+                variant="secondary"
+                size="medium"
+                onPress={closeRound}
+              />
+            )}
+            {closedRounds(score) > 0 && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {closedRounds(score)}{' '}
+                {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
+              </ThemedText>
+            )}
+          </View>
+        )}
 
         {/* Atalhos de utilitários do preset (RF-10.1) e ajustes durante a partida (RF-10.5). */}
         {playing && (
@@ -568,20 +603,22 @@ export default function MatchScreen() {
               />
             ))}
 
-            <PrimaryButton
-              label="Ajustes"
-              icon="cog-outline"
-              iconPosition="top"
-              variant="secondary"
-              size="medium"
-              style={styles.shortcut}
-              onPress={() =>
-                router.push({
-                  pathname: '/sessao/[id]/partida-ajustes',
-                  params: { id: String(sessionId), matchId: String(matchId) },
-                })
-              }
-            />
+            {(scoring || turnsOn || config.table?.difference) && (
+              <PrimaryButton
+                label="Ajustes"
+                icon="cog-outline"
+                iconPosition="top"
+                variant="secondary"
+                size="medium"
+                style={styles.shortcut}
+                onPress={() =>
+                  router.push({
+                    pathname: '/sessao/[id]/partida-ajustes',
+                    params: { id: String(sessionId), matchId: String(matchId) },
+                  })
+                }
+              />
+            )}
           </View>
         )}
       </ScrollView>
@@ -624,11 +661,15 @@ export default function MatchScreen() {
             )
           ) : undefined
         }
-        message="Você pode encerrar agora ou continuar jogando."
+        message={
+          allOut
+            ? 'Todos foram eliminados na mesma rodada.'
+            : 'Você pode encerrar agora ou continuar jogando.'
+        }
         confirmLabel="Encerrar partida"
-        cancelLabel="Continuar jogando"
+        cancelLabel={allOut ? 'Desfazer rodada' : 'Continuar jogando'}
         onConfirm={finishOrTieBreak}
-        onCancel={() => act({ type: 'dismissVictory' })}
+        onCancel={() => (allOut ? undo() : act({ type: 'dismissVictory' }))}
       />
 
       {/* Desfazer: um nível só (RF-11.2), com confirmação (RF-11.3). */}
@@ -649,7 +690,9 @@ export default function MatchScreen() {
         message={
           tied
             ? 'Há empate. O grupo vai decidir o resultado.'
-            : 'O resultado é calculado pelo placar atual.'
+            : scoring
+              ? 'O resultado é calculado pelo placar atual.'
+              : 'Os valores finais ficarão no histórico.'
         }
         confirmLabel="Encerrar"
         onConfirm={finishOrTieBreak}
@@ -693,12 +736,30 @@ export default function MatchScreen() {
         holderColor={holderColor}
         nextColor={next?.color}
         scorerColor={hitKey === null ? undefined : scoreColors[hitKey]}
-        roundToClose={lastOfRound ? currentRoundNumber(score) : null}
+        roundToClose={
+          lastOfRound
+            ? scoring
+              ? currentRoundNumber(score)
+              : (state.table?.rounds.length ?? 0) + 1
+            : null
+        }
         onChoose={(choice) => requestRoundAction({ type: 'pass', ...choice })}
         onCancel={() => setDialog(null)}
       />
 
-      {playing && dialog && typeof dialog === 'object' && (
+      {playing &&
+        dialog &&
+        typeof dialog === 'object' &&
+        collect &&
+        !dialog.inputs &&
+        tableProps && (
+          <TableRoundDialog
+            {...tableProps}
+            cancel={() => setDialog(null)}
+            confirm={(inputs) => requestRoundAction({ ...dialog, inputs })}
+          />
+        )}
+      {playing && dialog && typeof dialog === 'object' && (!collect || !!dialog.inputs) && (
         <RoundScoreDialog
           score={scoreAfterHit(state, dialog.type === 'pass' && dialog.hit)}
           allowNegative={config.scoring.allowNegative}

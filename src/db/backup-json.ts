@@ -1,4 +1,6 @@
 // RF-15.9.3: o tipo JSON do Drizzle não valida a estrutura que as telas leem.
+import { acceptsTable, type MatchConfig } from '../domain/match';
+import { validTable, owners, type ComponentState } from '../domain/table';
 import { STOP_MARKS } from '../domain/stop';
 import { isTimerSeconds } from '../domain/timer';
 import { groupWordsPerPlayer } from '../domain/group-words';
@@ -145,7 +147,8 @@ const rolesState: Check = (value) =>
     revealed: bool,
   })(value);
 
-const matchConfig = shape({
+const matchFields = shape({
+  table: optional(validTable),
   turnUnit,
   rules: shape({ reverse: bool, skip: bool, eliminate: bool }),
   scoring: shape({
@@ -162,6 +165,8 @@ const matchConfig = shape({
   offerCloseRound: optional(bool),
   adjustOnClose: optional(bool),
 });
+
+const matchConfig: Check = (value) => matchFields(value) && acceptsTable(value as MatchConfig);
 
 const forbiddenGame = shape({
   config: shape({
@@ -199,7 +204,34 @@ const forbiddenGame = shape({
   oneDevice: optional(bool),
 });
 
-const matchCore = shape({
+const values = record(record(int));
+const tableState = shape({
+  players: ints,
+  eliminated: strings,
+  values,
+  start: values,
+  rounds: array(shape({ values, changes: values, eliminated: strings })),
+});
+function consistentTable(value: unknown) {
+  if (!isPlainObject(value) || !isPlainObject(value.config)) return false;
+  const t = value.config.table;
+  if (t === undefined) return value.table === undefined;
+  if (!validTable(t) || !tableState(value.table)) return false;
+  const state = value.table as ComponentState;
+  const teams = Array.isArray(value.teams) ? value.teams.length : 0;
+  return t.components.every(
+    (c) =>
+      c.kind === 'input' ||
+      [state.start, state.values].every(
+        (row) =>
+          isPlainObject(row[c.id]) &&
+          owners(c.scope, { ...state, eliminated: [] }, teams).every(
+            (k) => Number.isInteger(row[c.id][k]) && row[c.id][k] >= c.min && row[c.id][k] <= c.max,
+          ),
+      ),
+  );
+}
+const coreFields = shape({
   config: matchConfig,
   turns: shape({
     unit: turnUnit,
@@ -228,12 +260,14 @@ const matchCore = shape({
   proibida: optional(forbiddenGame),
 });
 
+const matchCore: Check = (value) => coreFields(value) && consistentTable(value);
 const matchState: Check = (value) =>
   matchCore(value) &&
   shape({
     undo: nullable(
       shape({
         action: oneOf(
+          'counter',
           'points',
           'closeRound',
           'pass',

@@ -34,7 +34,10 @@ export function playedMatch(state: MatchState, gameName: string | null): PlayedG
     keys.flatMap((key) => competitorPlayers(key, state));
   return {
     game: gameName ?? FREE_MATCH_LABEL,
-    participants: playersOf(state.score.competitors),
+    participants:
+      state.config.table?.score === false && state.table
+        ? state.table.players
+        : playersOf(state.score.competitors),
     leaders: playersOf(result.winners),
     draw: !!result.draw,
   };

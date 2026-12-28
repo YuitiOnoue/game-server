@@ -5,7 +5,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
-import { endValueOf, matchSummary, type MatchForm } from '@/domain/match-form';
+import { formError, matchSummary, type MatchForm } from '@/domain/match-form';
 import { UTILITY_SHORTCUTS } from '@/domain/preset';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -34,7 +34,7 @@ export function RulesCard({
 }: RulesCardProps) {
   const theme = useTheme();
   // Um valor inválido trava o botão da tela: o campo com erro não pode ficar escondido.
-  const invalid = endValueOf(value) === null;
+  const invalid = !!formError(value);
   const expanded = open || invalid;
   const shortcuts = UTILITY_SHORTCUTS.filter((s) => value.shortcuts.includes(s.value));
 
@@ -53,7 +53,7 @@ export function RulesCard({
           </ThemedText>
         )}
         <PrimaryButton
-          label={expanded ? 'Recolher regras' : 'Ajustar regras'}
+          label={expanded ? 'Recolher regras' : 'Personalizar mesa'}
           icon={expanded ? 'chevron-up' : 'chevron-down'}
           variant="secondary"
           size="medium"

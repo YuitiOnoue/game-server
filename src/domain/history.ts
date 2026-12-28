@@ -8,7 +8,8 @@ import { ADIVINHE_A_FRASE, pearlHighlights, type PhrasePearl } from './adivinhe-
 import { gameLabel, outcomeText, type ExternalResult } from './external-result';
 import type { FodinhaFinalLives } from './fodinha';
 import { winnersOf, winReasonText, type ImpostorGame } from './impostor';
-import { competitorPlayers, joinNames, type MatchState } from './match';
+import { owners } from './table';
+import { competitorLabel, competitorPlayers, joinNames, type MatchState } from './match';
 import { ordinal } from './placement';
 import { externalOutcomeParts, matchOutcome, STOPPED_TEXT } from './summary';
 import { qseOutcomeParts, qsePlacementParts, QSE_LABEL, type QseResultRow } from './qse-result';
@@ -62,6 +63,54 @@ export function matchHistoryEntry(
 ): HistoryEntry {
   const { state } = match;
   const allNames = { ...state.departed, ...names };
+  if (state.config.table?.score === false && state.table) {
+    const table = state.table;
+    const winners = state.result?.winners.map((k) => competitorLabel(k, allNames)) ?? [];
+    const details = state.config.table.components
+      .filter((c) => c.kind === 'counter')
+      .map((c) => {
+        const keys =
+          c.scope === 'player'
+            ? table.players.map(playerKey)
+            : owners(c.scope, table, state.teams?.length ?? 0);
+        const row = table.values[c.id];
+        const ranked = c.id === state.config.table?.highest && !state.result?.stopped;
+        if (ranked) keys.sort((a, b) => row[b] - row[a]);
+        return (
+          c.name +
+          ': ' +
+          keys
+            .map(
+              (k) =>
+                (ranked ? ordinal(keys.findIndex((x) => row[x] === row[k]) + 1) + ' ' : '') +
+                (k === 'table' ? 'Mesa' : competitorLabel(k, allNames)) +
+                ' ' +
+                row[k],
+            )
+            .join(' · ')
+        );
+      });
+    return {
+      key: 'match-' + origin.id,
+      kind: 'match',
+      sessionId: origin.sessionId,
+      at: origin.at,
+      game: match.gameName ?? FREE_MATCH_LABEL,
+      result: state.result?.stopped
+        ? STOPPED_TEXT
+        : winners.length > 1
+          ? 'Empate: ' + joinNames(winners)
+          : winners.length
+            ? winners[0] + ' venceu'
+            : 'Sem vencedor',
+      details: [
+        ...details,
+        table.rounds.length + ' rodada' + (table.rounds.length === 1 ? '' : 's'),
+      ],
+      participantIds: table.players,
+      participants: table.players.map((id) => nameOf(allNames, id)),
+    };
+  }
   const ids = [...new Set(state.score.competitors.flatMap((k) => competitorPlayers(k, state)))];
   const { text, placement, textParts, placementParts } = matchOutcome(state, names);
   return {

@@ -65,7 +65,10 @@ function entryLabel(entry: RankingEntry): string {
 function counts(entry: RankingEntry): boolean {
   return (
     entry.kind !== 'match' ||
-    (entry.state.status === 'finished' && !!entry.state.result && !entry.state.result.stopped)
+    (entry.state.config.table?.score !== false &&
+      entry.state.status === 'finished' &&
+      !!entry.state.result &&
+      !entry.state.result.stopped)
   );
 }
 
@@ -93,7 +96,13 @@ export function rankedGames(entries: readonly RankingEntry[]): RankedGame[] {
 export function matchNotes(state: MatchState): Map<PlayerId, MatchNotes> {
   const notes = new Map<PlayerId, MatchNotes>();
   const result = state.result;
-  if (state.status !== 'finished' || !result || result.stopped) return notes;
+  if (
+    state.config.table?.score === false ||
+    state.status !== 'finished' ||
+    !result ||
+    result.stopped
+  )
+    return notes;
   const { competitors } = state.score;
   const sums = totals(state.score);
   const lowestWins = state.config.scoring.win.winner === 'lowest';

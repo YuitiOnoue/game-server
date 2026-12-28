@@ -59,7 +59,7 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
 const APP_ID = 'auxiliar-de-jogos';
 const FILE_TYPE = 'copia-de-seguranca';
 /** Versão do formato do arquivo; muda só se a estrutura do JSON mudar. */
-const FORMAT_VERSION = 1;
+const FORMAT_VERSION = 2;
 /** Quantas migrações o banco do app tem: diz de que versão do banco a cópia veio. */
 export const DATABASE_VERSION = journal.entries.length;
 
@@ -289,7 +289,8 @@ export function parseBackup(text: string): ParsedBackup {
   if (formato > FORMAT_VERSION || banco > DATABASE_VERSION) {
     throw new BackupError(NEWER_BACKUP, `formato ${formato}, banco ${banco}`);
   }
-  if (formato !== FORMAT_VERSION || banco < 1) throw new BackupError(DAMAGED, 'cabeçalho');
+  if ((formato !== 1 && formato !== FORMAT_VERSION) || banco < 1)
+    throw new BackupError(DAMAGED, 'cabeçalho');
   if (typeof criadaEm !== 'string' || Number.isNaN(Date.parse(criadaEm))) {
     throw new BackupError(DAMAGED, 'criadaEm');
   }

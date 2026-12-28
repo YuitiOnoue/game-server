@@ -1,3 +1,4 @@
+import { tableError, type TableConfig } from './table';
 import type { MatchConfig, MatchSettingsChange } from './match';
 import type { StartOrder, UtilityShortcut } from './preset';
 import type { ScoreBy, TieBreak, WinCondition } from './scoring';
@@ -16,6 +17,7 @@ export const DEFAULT_MATCH_TIMER: MatchTimer = {
 
 /** Estado do formulário da partida. A meta fica como texto enquanto é digitada. */
 export type MatchForm = {
+  table?: TableConfig;
   turnUnit: TurnUnit;
   reverse: boolean;
   skip: boolean;
@@ -53,6 +55,7 @@ export const canAskHit = (form: Pick<MatchForm, 'turnUnit' | 'scoreBy'>) =>
 export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm {
   const end = match.scoring.win.end;
   return {
+    ...(match.table ? { table: match.table } : {}),
     turnUnit: match.turnUnit,
     reverse: match.rules.reverse,
     skip: match.rules.skip,
@@ -112,11 +115,30 @@ function endSummary(form: Pick<MatchForm, 'endType' | 'endValue'>): string {
   return value === null ? 'por rodadas' : `${value} ${value === 1 ? 'rodada' : 'rodadas'}`;
 }
 
-/** Regras em uma linha (RF-10.16), ex.: "Por jogador · maior vence · fim manual". */
+/** Validação comum à Partida livre e ao editor de presets (RF-21). */
+export function formError(form: MatchForm) {
+  const t = form.table;
+  if (t) {
+    const error = tableError(t);
+    if (error) return error;
+    if (!t.score && !t.components.length && !form.shortcuts.length && !hasTurns(form.turnUnit))
+      return 'Escolha pelo menos um componente.';
+    if (t.eliminate && form.turnUnit === 'team')
+      return 'Para eliminar jogadores, use turnos individuais, rodízio ou sem turno.';
+  }
+  return form.table?.score !== false && endValueOf(form) === null ? 'Confira a meta.' : null;
+}
 export function matchSummary(form: MatchForm): string {
   // O placar só aparece quando não acompanha a vez.
   const turnScore = { player: 'player', team: 'team', teamRotation: 'team', none: null } as const;
+  if (form.table?.score === false)
+    return [
+      TURN_SUMMARY[form.turnUnit],
+      'sem placar',
+      ...form.table.components.map((c) => c.name),
+    ].join(' · ');
   return [
+    ...(form.table?.components.map((c) => c.name) ?? []),
     TURN_SUMMARY[form.turnUnit],
     turnScore[form.turnUnit] !== form.scoreBy &&
       `placar por ${form.scoreBy === 'player' ? 'jogador' : 'time'}`,
@@ -143,21 +165,32 @@ export function endOf(type: EndType, value: number): WinCondition['end'] {
 export function configFromForm(form: MatchForm): MatchConfig {
   // Sem turno (RF-03.8): sem regras de turno nem timer por turno.
   const turns = hasTurns(form.turnUnit);
+  const score = form.table?.score !== false;
   return {
+    ...(form.table && (!score || form.table.components.length || form.table.minPlayers)
+      ? { table: form.table }
+      : {}),
     turnUnit: form.turnUnit,
     rules: turns
       ? { reverse: form.reverse, skip: form.skip, eliminate: form.eliminate }
       : { reverse: false, skip: false, eliminate: false },
-    scoring: {
-      by: form.scoreBy,
-      allowNegative: form.allowNegative,
-      tie: form.tie,
-      win: { winner: form.winner, end: endOf(form.endType, endValueOf(form) ?? 1) },
-    },
+    scoring: !score
+      ? {
+          by: 'player',
+          allowNegative: false,
+          tie: 'draw',
+          win: { winner: 'highest', end: { type: 'manual' } },
+        }
+      : {
+          by: form.scoreBy,
+          allowNegative: form.allowNegative,
+          tie: form.tie,
+          win: { winner: form.winner, end: endOf(form.endType, endValueOf(form) ?? 1) },
+        },
     ...(turns && form.timerOn ? { timer: form.timer } : {}),
     ...(turns && form.orderView !== DEFAULT_ORDER_VIEW ? { orderView: form.orderView } : {}),
-    ...(canAskHit(form) && form.hitOn ? { hitPoints: form.hitPoints } : {}),
-    ...(form.adjustOnClose ? { adjustOnClose: true } : {}),
+    ...(score && canAskHit(form) && form.hitOn ? { hitPoints: form.hitPoints } : {}),
+    ...(score && form.adjustOnClose ? { adjustOnClose: true } : {}),
     ...(turns && form.offerCloseRound ? { offerCloseRound: true } : {}),
     shortcuts: [...form.shortcuts],
     ...(form.shortcuts.includes('palavras') && form.groupWords !== undefined
@@ -172,7 +205,7 @@ export function matchFormSnapshot(form: MatchForm, config = configFromForm(form)
     config: { ...config, shortcuts: [...(config.shortcuts ?? [])].sort() },
     order: form.order,
     // Uma meta inválida precisa continuar detectável mesmo se a conversão usar o padrão.
-    valid: endValueOf(form) !== null,
+    valid: !formError(form),
   };
 }
 

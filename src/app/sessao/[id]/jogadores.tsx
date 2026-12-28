@@ -70,7 +70,7 @@ function newcomerQuestions(row: MatchRow) {
     label: activeMatchLabel(row.gameName),
     teams,
     askTeam: needsTeams(state.config) && teams.length > 0,
-    askPoints: state.config.scoring.by === 'player',
+    askPoints: state.config.table?.score !== false && state.config.scoring.by === 'player',
     allowNegative: !!state.config.scoring.allowNegative,
     // Padrão: o time com menos jogadores.
     smallestTeam: smallestTeam(teams),

@@ -86,11 +86,14 @@ export function sharedMatchView(
       ? { next: { name: nextName, owner: turnOwner(state, nextHolder, viewer) } }
       : {}),
     ...(ownKey ? { ownKey } : {}),
-    scores: state.score.competitors.map((key) => ({
-      key,
-      name: competitorLabel(key, names),
-      points: sums[key] ?? 0,
-    })),
+    scores:
+      state.config.table?.score === false
+        ? []
+        : state.score.competitors.map((key) => ({
+            key,
+            name: competitorLabel(key, names),
+            points: sums[key] ?? 0,
+          })),
     timer: !clock
       ? null
       : 'endsAt' in clock
