@@ -41,7 +41,7 @@ jobs:
 
   # PR só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app: pula o
   # Playwright. Na main, só a versão nova no app.json (merge do PR de release) roda o
-  # Playwright e publica a versão web.
+  # Playwright e publica em produção.
   changes:
     name: O que mudou
     runs-on: ubuntu-latest
@@ -85,7 +85,7 @@ jobs:
           if [ "$before" != "$after" ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Sem versão nova: o Playwright fica de fora e a versão web não é publicada."
+            echo "Sem versão nova: o Playwright fica de fora e só dev é publicado."
             echo "release=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -138,7 +138,7 @@ jobs:
             test-results/
           retention-days: 7
 
-  # Versão web (RF-15.1, RF-15.10): só o merge do PR de release publica o export estático na
+  # Versão web (RF-15.1, RF-15.10): só o merge do PR de release publica em produção na
   # Cloudflare, depois que as checagens e o Playwright passam. Assim o aviso "Nova versão
   # disponível." (RF-15.8) aparece uma vez por versão. Precisa dos
   # segredos CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID; a configuração do Worker fica em
@@ -163,6 +163,30 @@ jobs:
       # Mapas das versões anteriores, para os erros de quem ainda não atualizou (RNF-13).
       - run: node scripts/keep-web-maps.mjs
       - run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # RF-15.10: a CI da main já enfileira os pushes. Em releases, espere o Playwright também.
+  deploy-dev:
+    name: Publicar web de desenvolvimento
+    needs: [changes, checks, e2e]
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.changes.result == 'success' && needs.checks.result == 'success' &&
+      (needs.e2e.result == 'success' ||
+       (needs.changes.outputs.release == 'false' && needs.e2e.result == 'skipped'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run web:export -- --dev
+      - run: npx wrangler deploy --env dev
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
