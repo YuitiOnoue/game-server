@@ -15,6 +15,8 @@ import {
   removeComponent,
   tableError,
   type ComponentConfig,
+  type CounterConfig,
+  type RuleConfig,
   type TableConfig,
   type Scope,
 } from '@/domain/table';
@@ -133,6 +135,74 @@ function EditField({ table, component, save, cancel }: EditorProps) {
   );
 }
 
+function DifferenceEditor({ table, save, cancel }: EditorProps) {
+  const counters = table.components.filter((c): c is CounterConfig => c.kind === 'counter');
+  const inputs = table.components.filter((c) => c.kind === 'input');
+  const [draft, set] = useState<Partial<RuleConfig>>(table.difference ?? { automatic: true });
+  const source = counters.find((c) => c.id === draft.source);
+  const choose = (label: string, key: 'source' | 'input' | 'target', items: ComponentConfig[]) =>
+    items.length ? (
+      <SegmentedControl
+        options={items.map((c) => ({ value: c.id, label: c.name }))}
+        value={draft[key]}
+        label={label}
+        accessibilityLabel={label}
+        wrap
+        onChange={(v) =>
+          set(key === 'source' ? { source: v, automatic: draft.automatic } : { ...draft, [key]: v })
+        }
+      />
+    ) : null;
+  const rule: RuleConfig | null =
+    draft.source && draft.input && draft.target
+      ? {
+          source: draft.source,
+          input: draft.input,
+          target: draft.target,
+          automatic: !!draft.automatic,
+        }
+      : null;
+  return (
+    <ConfirmDialog
+      visible
+      title="Descontar a diferença"
+      confirmLabel="Salvar regra"
+      confirmDisabled={!rule}
+      onConfirm={() => {
+        if (rule) save({ ...table, difference: rule });
+      }}
+      onCancel={cancel}>
+      <View style={gap}>
+        <ThemedText type="small">
+          Ao fechar a rodada, descontar a diferença absoluta entre um contador e o resultado
+          informado.
+        </ThemedText>
+        {choose('Comparar', 'source', counters)}
+        {choose(
+          'Com o resultado',
+          'input',
+          inputs.filter((c) => c.scope === source?.scope),
+        )}
+        {choose(
+          'Descontar de',
+          'target',
+          counters.filter((c) => c.scope === source?.scope && c !== source && !c.reset),
+        )}
+        {!rule && (
+          <ThemedText type="small">
+            Use dois contadores e um resultado do mesmo grupo. O destino deve acumular valores.
+          </ThemedText>
+        )}
+        <CheckboxRow
+          label="Apuração automática"
+          checked={!!draft.automatic}
+          onChange={(automatic) => set({ ...draft, automatic })}
+        />
+      </View>
+    </ConfirmDialog>
+  );
+}
+
 export function TableEditor({
   form,
   onChange,
@@ -141,7 +211,7 @@ export function TableEditor({
   onChange: (f: MatchForm) => void;
 }) {
   const t = form.table ?? emptyTable;
-  const [modal, show] = useState<'score' | 'add' | 'remove' | 'edit' | null>(null);
+  const [modal, show] = useState<'score' | 'add' | 'rule' | 'remove' | 'edit' | null>(null);
   const [id, select] = useState('');
   const selected = t.components.find((c) => c.id === id);
   const cancel = () => show(null);
@@ -150,7 +220,15 @@ export function TableEditor({
     cancel();
   };
   const props = { table: t, save, cancel };
+  const individual = t.components.filter(
+    (c) => c.kind === 'counter' && c.scope === 'player' && !c.reset,
+  );
+  const options = [
+    { value: '', label: 'Manual' },
+    ...individual.map((c) => ({ value: c.id, label: c.name })),
+  ];
   const d = t.difference;
+  const label = (key: string) => t.components.find((c) => c.id === key)?.name;
   const dependencies = [
     d && [d.target, d.input, d.source].includes(id) && 'desconto da diferença',
     t.eliminate === id && 'eliminação',
@@ -226,6 +304,49 @@ export function TableEditor({
             max={99}
             onChange={(minPlayers) => save({ ...t, minPlayers })}
           />
+          <ThemedText type="smallBold">Regras ao fechar rodada</ThemedText>
+          {d && (
+            <ThemedText>
+              {label(d.target)} perde a diferença entre {label(d.source)} e {label(d.input)} ·{' '}
+              {d.automatic ? 'Automática' : 'Manual'}
+            </ThemedText>
+          )}
+          <PrimaryButton
+            label={d ? 'Editar desconto' : 'Descontar diferença'}
+            icon="calculator"
+            variant="secondary"
+            size="medium"
+            onPress={() => show('rule')}
+          />
+          {d && (
+            <PrimaryButton
+              label="Remover desconto"
+              icon="minus"
+              variant="danger"
+              size="medium"
+              onPress={() => save({ ...t, difference: undefined })}
+            />
+          )}
+          {!t.score && individual.length > 0 && (
+            <>
+              <SegmentedControl
+                options={options}
+                value={t.highest ?? ''}
+                label="Maior valor vence"
+                accessibilityLabel="Maior valor vence"
+                wrap
+                onChange={(v) => save({ ...t, highest: v || undefined })}
+              />
+              <SegmentedControl
+                options={options}
+                value={t.eliminate ?? ''}
+                label="Eliminar ao zerar"
+                accessibilityLabel="Eliminar ao zerar"
+                wrap
+                onChange={(v) => save({ ...t, eliminate: v || undefined })}
+              />
+            </>
+          )}
         </>
       )}
       {error && <ThemedText themeColor="danger">{error}</ThemedText>}
@@ -242,6 +363,7 @@ export function TableEditor({
           onCancel={cancel}
         />
       )}
+      {modal === 'rule' && <DifferenceEditor {...props} />}
       {modal === 'remove' && (
         <ConfirmDialog
           visible
