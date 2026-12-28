@@ -9,8 +9,10 @@ import { ThemedText } from './themed-text';
 import { Stepper } from './stepper';
 import { Spacing } from '@/constants/theme';
 import { MAX_COUNTER_NAME_LENGTH } from '@/domain/counters';
-import { formError, type MatchForm } from '@/domain/match-form';
+import { formError, formFromConfig, type MatchForm } from '@/domain/match-form';
+import { DEFAULT_MATCH_CONFIG } from '@/domain/preset';
 import {
+  cardExample,
   emptyTable,
   removeComponent,
   tableError,
@@ -211,7 +213,9 @@ export function TableEditor({
   onChange: (f: MatchForm) => void;
 }) {
   const t = form.table ?? emptyTable;
-  const [modal, show] = useState<'score' | 'add' | 'rule' | 'remove' | 'edit' | null>(null);
+  const [modal, show] = useState<'score' | 'add' | 'example' | 'rule' | 'remove' | 'edit' | null>(
+    null,
+  );
   const [id, select] = useState('');
   const selected = t.components.find((c) => c.id === id);
   const cancel = () => show(null);
@@ -237,6 +241,13 @@ export function TableEditor({
   const error = formError(form);
   return (
     <View style={gap}>
+      <PrimaryButton
+        label="Usar exemplo"
+        icon="cards-outline"
+        variant="secondary"
+        size="medium"
+        onPress={() => show('example')}
+      />
       <CheckboxRow
         label="Usar placar"
         checked={t.score}
@@ -377,6 +388,24 @@ export function TableEditor({
           tone="danger"
           onConfirm={() => save(removeComponent(t, id))}
           onCancel={cancel}
+        />
+      )}
+      {modal === 'example' && (
+        <ConfirmDialog
+          visible
+          title="Usar exemplo"
+          message="Fodinha com vidas, apostas e vazas realizadas. Substitui a configuração desta mesa."
+          confirmLabel="Usar Fodinha"
+          onCancel={cancel}
+          onConfirm={() => {
+            onChange(
+              formFromConfig(
+                { ...DEFAULT_MATCH_CONFIG, turnUnit: 'none', shortcuts: [], table: cardExample },
+                'list',
+              ),
+            );
+            cancel();
+          }}
         />
       )}
     </View>

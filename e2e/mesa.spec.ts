@@ -1,11 +1,42 @@
 import { test, expect } from './fixtures';
-import { openHome, createSession, OFFLINE, openRules } from './helpers';
+import { openHome, createSession, OFFLINE, openRules, undoMove } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bia', 'Caio']);
   await page.getByRole('button', { name: OFFLINE }).click();
   await openRules(page);
+});
+test('RF-21 · exemplo, preset, prévia, cancelamento e desfazer', async ({ page }) => {
+  const button = (name: string) =>
+    page.getByRole('button', { name, exact: true }).filter({ visible: true });
+  await button('Usar exemplo').click();
+  await button('Usar Fodinha').click();
+  await button('Salvar como preset').click();
+  await page.getByLabel('Nome do preset').fill('Baralho da turma');
+  await button('Criar preset').click();
+  await button('Começar partida').click();
+  await button('Aumentar aposta de Ana').click();
+  await button('Aumentar aposta de Ana').click();
+  await button('Fechar rodada').click();
+  await button('Aumentar vazas realizadas de Ana').click();
+  await expect(page.getByText('Aposta 2 · desconto 1 · Vidas 4')).toBeVisible();
+  await button('Cancelar').click();
+  await expect(page.getByLabel('vidas de Ana: 5', { exact: true })).toBeVisible();
+  await button('Fechar rodada').click();
+  await button('Confirmar resultados').click();
+  await expect(page.getByLabel('vidas de Ana: 3', { exact: true })).toBeVisible();
+  await button('Rodadas').click();
+  await expect(page.getByText('Ana · Vidas 3 (-2)')).toBeVisible();
+  await page.getByRole('alert').getByRole('button', { name: 'Voltar' }).click();
+  await undoMove(page, 'Desfazer fim da rodada');
+  await expect(page.getByLabel('aposta de Ana: 2', { exact: true })).toBeVisible();
+  await button('Ajustes').click();
+  await page.getByRole('checkbox', { name: 'Apuração automática' }).click();
+  await button('Salvar').click();
+  await button('Fechar rodada').click();
+  await expect(page.getByLabel('vidas de Ana: 5', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('aposta de Ana: 0', { exact: true })).toBeVisible();
 });
 test('RF-21 · mesa sem placar, contador próprio e retomada', async ({ page }) => {
   const button = (name: string) =>
