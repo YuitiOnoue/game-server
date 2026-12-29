@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { StyleSheet } from 'react-native';
@@ -7,6 +7,7 @@ import { DatabaseProvider, useDatabase } from '@/components/database-provider';
 import { ScreenErrorBoundary } from '@/components/error-screen';
 import { SessionRouteGuard } from '@/components/session-route-guard';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
+import { DEV_CHANGELOG } from '@/constants/changelog';
 import { Colors } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
@@ -97,6 +98,11 @@ function Navigation() {
   return (
     <ThemeProvider value={NAVIGATION_THEMES[colorScheme]}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+      {DEV_CHANGELOG && (
+        <Link href="/novidades" style={styles.devBanner}>
+          {`DEV · ${DEV_CHANGELOG.commit.slice(0, 7)} · Novidades`}
+        </Link>
+      )}
       <Stack
         screenLayout={({ route, children }) => {
           if (!route.name.startsWith('sessao/[id]/') || route.name === 'sessao/[id]/index') {
@@ -209,5 +215,15 @@ function Navigation() {
 const styles = StyleSheet.create({
   loading: {
     flex: 1,
+  },
+  devBanner: {
+    backgroundColor: '#ffcd44',
+    color: '#171717',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
+    paddingVertical: 12,
+    textAlign: 'center',
+    textDecorationLine: 'underline',
   },
 });

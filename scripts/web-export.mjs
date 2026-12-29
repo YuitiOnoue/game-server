@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
+import { readFragments } from './lib/changes.mjs';
 import { writeUsedIcons } from './lib/icons.mjs';
 import { MAPS_DIR, writeWebMaps } from './lib/web-maps.mjs';
 
@@ -21,6 +22,7 @@ const dev = process.argv.includes('--dev');
 const devBuild = dev
   ? `dev-${execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()}`
   : '';
+const devChanges = dev ? [...new Set(readFragments().flatMap(({ items }) => items))] : [];
 const appName = dev ? 'DEV · Auxiliar de Jogos' : 'Auxiliar de Jogos';
 // Fora do cache: cabeçalhos da Cloudflare, metadados do Expo, o próprio service worker e o que só
 // a lista de erros usa.
@@ -45,7 +47,12 @@ await writeUsedIcons();
 
 const result = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--source-maps'], {
   stdio: 'inherit',
-  env: { ...process.env, WEB_EXPORT: '1', EXPO_PUBLIC_DEV_BUILD: devBuild },
+  env: {
+    ...process.env,
+    WEB_EXPORT: '1',
+    EXPO_PUBLIC_DEV_BUILD: devBuild,
+    EXPO_PUBLIC_DEV_CHANGES: JSON.stringify(devChanges),
+  },
 });
 if (result.status !== 0) process.exit(result.status ?? 1);
 
@@ -53,7 +60,7 @@ const { version: appVersion } = JSON.parse(readFileSync('app.json', 'utf8')).exp
 writeWebMaps(DIST, devBuild || appVersion);
 
 const indexPath = join(DIST, 'index.html');
-let html = readFileSync(indexPath, 'utf8');
+const html = readFileSync(indexPath, 'utf8');
 // RF-15.10: personalize só a cópia de dev antes de calcular a versão do cache offline.
 if (dev) {
   const headersPath = join(DIST, '_headers');
@@ -70,17 +77,6 @@ if (dev) {
   writeFileSync(
     manifestPath,
     JSON.stringify({ ...manifest, name: appName, short_name: 'DEV Jogos' }),
-  );
-
-  // Reserve espaço para a faixa, sem cobrir os botões do app.
-  html = html.replace(
-    '</head>',
-    `<style>
-    body { display: flex; flex-direction: column; }
-    body::before { content: "DEV"; text-align: center; background: #ffcd44; color: #171717;
-      font: bold 12px/18px sans-serif; letter-spacing: 2px; }
-    #root { flex: 1; min-height: 0; }
-  </style></head>`,
   );
 }
 if (!html.includes('</head>')) throw new Error('index.html sem </head>');

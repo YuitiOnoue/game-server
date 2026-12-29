@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const WEB_PORT = 8082;
 const SALA_PORT = 8787;
 const OFFLINE_DIR = 'node_modules/.cache/e2e-offline';
+const EXPORT_WEB =
+  process.env.E2E_WEB_DEV === '1' ? 'npm run web:export -- --dev' : 'npm run web:export';
 
 /**
  * Testes de ponta a ponta na versão web compilada (`npm run web:export`), a mesma que é publicada.
@@ -38,7 +40,7 @@ export default defineConfig({
     // testar um build antigo. Esta porta serve uma cópia, que só o e2e/offline.spec.ts (RF-15.5) usa:
     // ele altera o sw.js, e mudança no dist/ reinicia o Wrangler no meio dos outros testes.
     {
-      command: `npm run web:export && node -e "const fs=require('fs');fs.rmSync('${OFFLINE_DIR}',{recursive:true,force:true});fs.cpSync('dist','${OFFLINE_DIR}',{recursive:true})" && npm run web:serve -- ${WEB_PORT} ${OFFLINE_DIR}`,
+      command: `${EXPORT_WEB} && node -e "const fs=require('fs');fs.rmSync('${OFFLINE_DIR}',{recursive:true,force:true});fs.cpSync('dist','${OFFLINE_DIR}',{recursive:true})" && npm run web:serve -- ${WEB_PORT} ${OFFLINE_DIR}`,
       url: `http://localhost:${WEB_PORT}`,
       reuseExistingServer: false,
       timeout: 300_000,

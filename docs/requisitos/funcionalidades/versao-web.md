@@ -51,7 +51,7 @@ Decisões de Yuiti (2026-12-24):
 - O merge comum na `main` não repete os testes de ponta a ponta, que já rodaram no PR. Eles rodam no PR de release e de novo antes de publicar (RF-15.10).
 
 Decisões de Yuiti (2026-12-28):
-- Dev acompanha a `main` em endereço próprio, com identificação DEV na tela e no atalho instalado. Salas, erros, feedback e senhas ficam separados de produção (RF-15.10).
+- Dev acompanha a `main` em endereço próprio, com identificação DEV no atalho instalado e uma faixa com o commit curto. A faixa abre **Novidades**, que mostra o link para o commit e as notas do próprio build que ainda não entraram no histórico de versões. As notas ficam disponíveis offline junto com o app. Salas, erros, feedback e senhas ficam separados de produção (RF-15.10).
 
 ## Plano de entregas
 
