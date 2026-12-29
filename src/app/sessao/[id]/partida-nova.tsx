@@ -309,10 +309,13 @@ export default function NewMatchScreen() {
       return;
     }
     setError(null);
-    setPresetId(result.id);
     setDraftName(null);
     const name = draftName.trim().replace(/\s+/g, ' ');
-    setGameName(name);
+    const minimum = config.table?.minPlayers ?? 1;
+    if (players.length >= minimum) {
+      setPresetId(result.id);
+      setGameName(name);
+    }
     setPresetNotice(`Preset "${name}" salvo. Ele fica em Presets, na aba Ferramentas.`);
   };
 
