@@ -36,7 +36,7 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:docs
-      - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs scripts/revisao-pr.node-test.mjs scripts/web-maps.node-test.mjs
+      - run: node --test scripts/check-docs.node-test.mjs scripts/icons.node-test.mjs scripts/revisao-pr.node-test.mjs scripts/web-maps.node-test.mjs scripts/dev-deploy.node-test.mjs
       - run: npm test -- --ci
 
   # PR só de docs (.md, fora o CHANGELOG.md que aparece no app) não muda o app: pula o
@@ -180,14 +180,23 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run web:export -- --dev
-      - run: node scripts/keep-web-maps.mjs https://auxiliar-jogos-dev.yuiti-onoue.workers.dev
-      - run: npx wrangler deploy --env dev
+      - name: Conferir o deploy ativo e preservar os mapas de DEV
+        id: prepare-dev
+        run: node scripts/prepare-dev-deploy.mjs
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: npx wrangler deploy --env dev --var "DEV_BUILD:$DEV_BUILD"
+        if: steps.prepare-dev.outputs.publish == 'true'
+        env:
+          DEV_BUILD: ${{ steps.prepare-dev.outputs.build }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

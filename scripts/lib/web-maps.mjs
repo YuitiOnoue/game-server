@@ -41,11 +41,15 @@ export function writeWebMaps(dist, version) {
   writeFileSync(join(dist, MAPS_DIR, MAPS_LIST), JSON.stringify([version]));
 }
 
+export function isDevBuild(value) {
+  return typeof value === 'string' && /^dev-[a-f0-9]{40}$/.test(value);
+}
+
 /** Mantém os mapas mais recentes do mesmo ambiente, começando pelo atual. */
 export function versionsToKeep(current, published) {
-  const pattern = current.startsWith('dev-') ? /^dev-[a-f0-9]{40}$/ : /^\d+\.\d+\.\d+$/;
-  const valid = Array.isArray(published)
-    ? published.filter((v) => typeof v === 'string' && pattern.test(v))
-    : [];
+  const validKey = isDevBuild(current)
+    ? isDevBuild
+    : (value) => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
+  const valid = Array.isArray(published) ? published.filter(validKey) : [];
   return [...new Set([current, ...valid])].slice(0, KEPT_VERSIONS);
 }

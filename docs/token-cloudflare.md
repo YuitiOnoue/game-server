@@ -1,6 +1,6 @@
 # Permissões do token de publicação da Cloudflare
 
-Os [jobs de publicação](../.github/workflows/ci.yml) usam `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no passo de deploy. Cada [Worker](../wrangler.jsonc) serve os arquivos estáticos e a sala com Durable Objects em `workers.dev`.
+Os [jobs de publicação](../.github/workflows/ci.yml) usam `CLOUDFLARE_API_TOKEN` e `CLOUDFLARE_ACCOUNT_ID` no deploy. O job de DEV também consulta os [deploys](https://developers.cloudflare.com/api/workers/deployments/methods/list/) e a [versão ativa](https://developers.cloudflare.com/api/workers/versions/methods/get/) do Worker antes de enviar o build. Cada [Worker](../wrangler.jsonc) serve os arquivos estáticos e a sala com Durable Objects em `workers.dev`.
 
 ## Conferência no painel da Cloudflare
 
