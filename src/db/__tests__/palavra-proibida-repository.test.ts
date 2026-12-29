@@ -290,6 +290,31 @@ describe('Palavra proibida sem times no banco (PRO-07)', () => {
     expect(lastForbiddenConfig(db, sessionId)).toMatchObject({ solo: true });
   });
 
+  it('a Mímica também joga sem times, por pontos e com uma palavra por vez (MIM-06)', () => {
+    const [ana, bia, caio] = ids;
+    const result = startForbidden(db, sessionId, {
+      players: [ana, bia, caio],
+      teams: [],
+      config: { ...solo, mime: { oneWord: true, target: 1 } },
+    });
+    if (!result.ok) throw new Error(result.error);
+    const { matchId } = result;
+    beginTurn(db, matchId);
+    markWord(db, matchId, 'hit', 1000, Math.random, bia);
+    expect(isValidBackupJson('matches', 'state', state(matchId))).toBe(true);
+    confirmTurn(db, matchId);
+    // A meta já foi atingida, mas todos jogam o mesmo número de vezes.
+    for (let i = 0; i < 2; i++) {
+      expect(matchByIdQuery(db, matchId).get()!.status).toBe('playing');
+      beginTurn(db, matchId);
+      endTurn(db, matchId);
+      confirmTurn(db, matchId);
+    }
+    expect(matchByIdQuery(db, matchId).get()!.status).toBe('finished');
+    expect(loadHistory(db, sessionId)[0]).toMatchObject({ game: 'Mímica' });
+    expect(lastForbiddenConfig(db, sessionId, true)).toMatchObject({ solo: true });
+  });
+
   it('guarda quem escreveu cada palavra do grupo (PRO-07.5)', () => {
     const words = ids.map((playerId, i) => ({ playerId, text: `P${i}`, forbidden: ['x'] }));
     const config = { ...solo, groupWords: 1 };

@@ -10,13 +10,15 @@ export const ERROR_SOURCES = ['tela', 'geral', 'promessa', 'banco', 'salvar'] as
 export type ErrorSource = (typeof ERROR_SOURCES)[number];
 
 export type ErrorReport = {
-  /** Código curto mostrado na tela, igual para erros iguais da mesma versão. */
+  /** Código curto mostrado na tela, igual para erros iguais do mesmo build ou versão. */
   code: string;
   source: ErrorSource;
   type: string;
   message: string;
   stack: string;
   version: string;
+  /** Identificador do mapa no ambiente web de desenvolvimento. */
+  build?: string;
   platform: string;
   /** Tela, sem ids nem código de sala. */
   route: string;
@@ -37,6 +39,7 @@ const MAX_CAUSES = 3;
 /** Letras e números sem os que se confundem, como no código da sala. */
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 const CODE_LENGTH = 4;
+const DEV_BUILD = /^dev-[a-f0-9]{40}$/;
 
 /** Uma linha só, sem caracteres de controle. */
 function oneLine(text: string, max: number): string {
@@ -117,13 +120,14 @@ export function cleanRoute(path: string): string {
   );
 }
 
-/** Código do erro: o mesmo para o mesmo tipo, mensagem, pilha, versão e plataforma. */
+/** Código do erro: o mesmo para o mesmo tipo, mensagem, pilha, versão, plataforma e build. */
 export function errorCode(
-  report: Pick<ErrorReport, 'type' | 'message' | 'stack' | 'version' | 'platform'>,
+  report: Pick<ErrorReport, 'type' | 'message' | 'stack' | 'version' | 'platform' | 'build'>,
 ): string {
-  const text = [report.type, report.message, report.stack, report.version, report.platform].join(
-    '\n',
-  );
+  const fields = [report.type, report.message, report.stack, report.version, report.platform];
+  // Erros já guardados sem build continuam agrupados pelo mesmo código.
+  if (report.build) fields.push(report.build);
+  const text = fields.join('\n');
   // FNV-1a de 32 bits: só agrupa, não protege nada.
   let hash = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) {
@@ -156,7 +160,10 @@ function normalize(raw: Omit<ErrorReport, 'code'>): ErrorReport {
     system: oneLine(raw.system, MAX_SYSTEM),
     at: raw.at,
   };
-  return { code: errorCode(report), ...report };
+  const build =
+    raw.platform === 'web' && raw.build && DEV_BUILD.test(raw.build) ? raw.build : undefined;
+  const normalized = build ? { ...report, build } : report;
+  return { code: errorCode(normalized), ...normalized };
 }
 
 /** Monta o que será enviado, juntando as causas ("erro ← causa"). */
@@ -183,7 +190,7 @@ export function buildErrorReport(error: unknown, context: ErrorContext): ErrorRe
 export function parseErrorReport(value: unknown, now: number): ErrorReport | null {
   if (typeof value !== 'object' || value === null) return null;
   const raw = value as Record<string, unknown>;
-  const { source, type, message, stack, version, platform, route, system, at } = raw;
+  const { source, type, message, stack, version, build, platform, route, system, at } = raw;
   if (
     !ERROR_SOURCES.includes(source as ErrorSource) ||
     typeof type !== 'string' ||
@@ -192,6 +199,8 @@ export function parseErrorReport(value: unknown, now: number): ErrorReport | nul
     typeof version !== 'string' ||
     !/^\d+\.\d+\.\d+(\+\d+)?$/.test(version) ||
     (platform !== 'web' && platform !== 'android' && platform !== 'ios') ||
+    (build !== undefined &&
+      (platform !== 'web' || typeof build !== 'string' || !DEV_BUILD.test(build))) ||
     typeof route !== 'string' ||
     typeof system !== 'string' ||
     typeof at !== 'number' ||
@@ -205,6 +214,7 @@ export function parseErrorReport(value: unknown, now: number): ErrorReport | nul
     message,
     stack,
     version,
+    build,
     platform,
     route,
     system,

@@ -1,7 +1,7 @@
 /**
- * Antes de publicar (job deploy-web), traz da versão web no ar os mapas das versões anteriores:
+ * Antes de publicar, traz do mesmo ambiente os mapas dos builds anteriores:
  * cada publicação troca todos os arquivos, e um erro pode vir de quem ainda não atualizou (RNF-13).
- * Falhar aqui não impede a publicação: só deixa sem tradução os erros daquelas versões.
+ * Falhar aqui não impede a publicação: só deixa sem tradução os erros daqueles builds.
  * Uso, depois do `npm run web:export`: node scripts/keep-web-maps.mjs [endereço]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -34,7 +34,7 @@ for (const version of versionsToKeep(current, published).slice(1)) {
     writeFileSync(join('dist', MAPS_DIR, `${version}.json`), JSON.stringify(map));
     kept.push(version);
   } catch (error) {
-    console.warn(`Mapa da versão ${version} não veio (${error.message}).`);
+    console.warn(`Mapa ${version} não veio (${error.message}).`);
   }
 }
 writeFileSync(listPath, JSON.stringify(kept));

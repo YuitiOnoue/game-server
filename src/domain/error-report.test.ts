@@ -90,6 +90,17 @@ describe('buildErrorReport', () => {
   });
 });
 
+it('distingue builds de DEV que têm a mesma versão e conserva o build ao receber', () => {
+  const error = new Error('Falhou');
+  const build = `dev-${'a'.repeat(40)}`;
+  const morning = buildErrorReport(error, { ...context, build });
+  const afternoon = buildErrorReport(error, { ...context, build: `dev-${'b'.repeat(40)}` });
+  expect(morning.version).toBe(afternoon.version);
+  expect(morning.code).not.toBe(afternoon.code);
+  expect(parseErrorReport(morning, 2000)).toEqual(morning);
+  expect(parseErrorReport(afternoon, 2000)).toEqual(afternoon);
+});
+
 describe('parseErrorReport', () => {
   const report = buildErrorReport(
     new Error('fora ← dentro', { cause: new Error('Falhou') }),
@@ -129,6 +140,8 @@ describe('parseErrorReport', () => {
     {},
     { ...report, source: 'outra' },
     { ...report, version: 'compre já' },
+    { ...report, build: '../lista' },
+    { ...report, build: `dev-${'a'.repeat(40)}`, platform: 'android' },
     { ...report, platform: 'windows' },
     { ...report, at: null },
   ])('recusa o que não tem o formato: %j', (value) => {
