@@ -112,7 +112,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Partida offline"
-   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Stop, Palavra proibida, Funções secretas, Adivinhe a frase, Meu top 5 ou Mímica)
+   │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Stop, Palavra proibida, Funções secretas, Ordem Secreta, Adivinhe a frase, Meu top 5 ou Mímica)
    │  │   sala fechada ou sem convidado conectado: "Abrir sala online" / "Ver sala online" ──► [Sala online]
    │  │   "Adivinhe a frase" ──► [Adivinhe a frase] (escrita, votação, adivinhação e revelação) ──► "Encerrar" ──► [Pérolas da partida] ──► [Menu principal]
    │  ├─ "Sortear times" (2+ jogadores) ──► [Configurar sorteio] (aleatório ou ranqueado) ──► (aviso se divisão desigual) ──► [Resultado dos times] ──► [Menu principal]
@@ -138,7 +138,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │      └─ "Encerrar Fodinha" ──► [Menu principal] (o resultado vai para o histórico); em andamento, a aba Jogar mostra "Continuar Fodinha"
    ├─ Partida offline ou online com "Quem sou eu?" (2+ jogadores) ──► personagens e timer ──► "Começar Quem sou eu?" ──► [Quem sou eu?] (escrita, distribuição, vez, colocação final) ──► [Menu principal]
    │      em andamento, as duas partidas e a aba Jogar mostram "Continuar Quem sou eu?"
-   ├─ Partida offline com "Ordem Secreta" (3+ jogadores; em andamento, "Continuar Ordem Secreta") ──► [Ordem Secreta] (tema, números secretos, ordenação, revelação, resultado do grupo) ──► [Menu principal]
+   ├─ Partida offline ou online com "Ordem Secreta" (3+ jogadores; em andamento, "Continuar Ordem Secreta") ──► [Ordem Secreta] (tema, números secretos, ordenação, revelação, resultado do grupo) ──► [Menu principal]
    ├─ aba "Ferramentas"
    │  ├─ "Dados e moeda" ──► [Tela de dados] ──► "Jogar" ──► [Resultado] ──► seta do topo ──► [Tela de dados]
    │  │                       ├─ com a sala online: "Cada um rola o seu" ──► [Resultado], onde cada convidado rola no próprio aparelho

@@ -1,16 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 
-import { activeMatchesQuery } from '@/db/matches-repository';
-import { qseGameQuery } from '@/db/qse-repository';
 import { activeSecretOrderQuery, updateSecretOrderRound } from '@/db/ordem-secreta-repository';
-import { matches, qseGames, secretOrderRounds } from '@/db/schema';
+import { secretOrderRounds } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
-import { inRoom } from '@/domain/online/one-device';
 import { confirmarOrdemPelaSala, telaOrdemSecreta } from '@/domain/online/ordem-secreta';
 import type { SecretOrderRound } from '@/domain/ordem-secreta';
-import { useSalaOcupada } from '@/hooks/use-sala-do-jogo';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
@@ -66,28 +62,4 @@ export function useOrdemSecretaFim(
       return () => salaHost.definirJogo(sessionId, null, CHAVE_FIM);
     }, [publicar, roundId, sessionId, state]),
   );
-}
-
-/** FRA-01.4: um resultado na sala cede a outra partida em andamento. */
-export function useOutraPartidaNaSala(
-  db: AppDatabase,
-  sessionId: number | null,
-  codigo: string | null,
-): boolean {
-  const ocupada = useSalaOcupada(db, sessionId, codigo);
-  const outras = useDbQuery(
-    () => {
-      if (sessionId === null) return false;
-      const qse = qseGameQuery(db, sessionId).get()?.state;
-      return (
-        (!!qse && qse.phase !== 'fim' && inRoom(qse)) ||
-        activeMatchesQuery(db, sessionId)
-          .all()
-          .some(({ state }) => inRoom(state.proibida) || inRoom(state.stop))
-      );
-    },
-    [qseGames, matches],
-    sessionId ?? '',
-  );
-  return ocupada || outras;
 }

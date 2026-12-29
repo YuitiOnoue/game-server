@@ -28,15 +28,20 @@ export function startSecretOrderRound(
   db: Database,
   sessionId: number,
   theme: string,
-  random?: Random,
+  options: { random?: Random; roomCode?: string } = {},
 ): number | null {
   return db.transaction((tx) => {
     assertSessionOpen(tx, sessionId);
     const current = activeSecretOrderQuery(tx, sessionId).get();
     if (current) return current.id;
 
-    const state = createSecretOrder(sessionPlayersQuery(tx, sessionId).all(), theme, random);
+    const state = createSecretOrder(
+      sessionPlayersQuery(tx, sessionId).all(),
+      theme,
+      options.random,
+    );
     if (!state) return null;
+    if (options.roomCode) state.online = { roomCode: options.roomCode, seen: [] };
     return tx.insert(secretOrderRounds).values({ sessionId, state }).returning().get().id;
   });
 }

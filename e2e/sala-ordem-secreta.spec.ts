@@ -96,6 +96,14 @@ test('ORD-05: distribuição mista, reconexão, troca e resultado aparecem nos a
   ).toBeVisible();
   await expect(button(duda, 'Segure para ver seu número')).toHaveCount(0);
 
+  // FRA-01.4: a Roleta fica local enquanto a Ordem Secreta ocupa a sala.
+  await page.goto(endereco.replace(/\/ordem-secreta.*/, ''));
+  await openMenuTab(page, 'Ferramentas');
+  await button(page, 'Roleta').click();
+  await expect(visibleText(page, /^Tem um jogo na sala online/)).toBeVisible();
+  await expect(duda.getByLabel(/^Roleta com/)).toHaveCount(0);
+  await page.goto(endereco);
+
   const caioNumero = await verNumero(page);
   await swipe(page);
   await expect(visibleText(bia, 'Ordem proposta')).toBeVisible();

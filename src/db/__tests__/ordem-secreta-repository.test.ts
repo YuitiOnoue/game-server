@@ -1,4 +1,5 @@
 /** @jest-environment node */
+import { confirmarOrdemPelaSala } from '../../domain/online/ordem-secreta';
 import {
   confirmSecretOrder,
   confirmSecretOrderNumber,
@@ -22,10 +23,13 @@ import { createTestDatabase } from '../testing/test-database';
 
 const theme = 'Sons, do mais baixo ao mais alto';
 
-function start() {
+function start(roomCode?: string) {
   const db = createTestDatabase();
   const sessionId = createSession(db, 'Mesa', ['Ana', 'Bia', 'Caio']);
-  const roundId = startSecretOrderRound(db, sessionId, theme, seededRandom(27))!;
+  const roundId = startSecretOrderRound(db, sessionId, theme, {
+    random: seededRandom(27),
+    roomCode,
+  })!;
   const change = (action: (state: SecretOrderRound) => SecretOrderRound) =>
     updateSecretOrderRound(db, sessionId, roundId, action);
   const round = () => secretOrderQuery(db, sessionId, roundId).get()!;
@@ -89,14 +93,18 @@ test('ORD-04.2: cópia de segurança restaura a distribuição sem sortear de no
   expect(activeSecretOrderQuery(restored, sessionId).get()).toEqual(saved);
 });
 
-test('ORD-04.1: o histórico acompanha a transferência da sessão com novos IDs', () => {
-  const game = start();
+test('ORD-04.1 e ORD-05: o histórico e as confirmações acompanham a sessão com novos IDs', () => {
+  const game = start('ABCDE');
   revealAll(game);
   const { db, sessionId } = game;
   const target = createTestDatabase();
   createSession(target, 'Outra mesa', ['Lia', 'Rui', 'Eva']);
   const transfer = importSession(target, JSON.parse(JSON.stringify(exportSession(db, sessionId))));
   const [entry] = loadHistory(db, sessionId);
+  const [copied] = exportSession(target, transfer.sessionId).tabelas.secret_order_rounds ?? [];
+  expect(copied.state).toMatchObject({
+    online: { seen: game.round().state.online?.seen.map(transfer.playerId) },
+  });
   expect(loadHistory(target, transfer.sessionId)).toMatchObject([
     {
       game: entry.game,
@@ -105,4 +113,25 @@ test('ORD-04.1: o histórico acompanha a transferência da sessão com novos IDs
       participantIds: entry.participantIds!.map(transfer.playerId),
     },
   ]);
+});
+
+test('ORD-05: a rodada mista mantém as confirmações e registra o resultado uma vez', () => {
+  const game = start('ABCDE');
+  const { db, sessionId, roundId, round, change } = game;
+  const [ana, bia, caio] = round().state.players;
+  const dados = { acao: 'ordem-secreta-vi', rodada: roundId };
+  change((state) => confirmarOrdemPelaSala(state, 'ABCDE', roundId, bia.id, dados));
+  change((state) => confirmarOrdemPelaSala(state, 'ABCDE', roundId, bia.id, dados));
+  change((state) => confirmarOrdemPelaSala(state, 'FGHJK', roundId, caio.id, dados));
+  change((state) => confirmSecretOrderNumber(state, ana.id));
+  const active = activeSecretOrderQuery(db, sessionId).get()!;
+  expect(active.state.online).toEqual({ roomCode: 'ABCDE', seen: [bia.id, ana.id] });
+  expect(active.state.phase).toBe('distribuir');
+  expect(active.state.players).toEqual([ana, bia, caio]);
+  expect(hasRunningGame(db, sessionId)).toBe(true);
+
+  revealAll(game);
+  change((state) => revealSecretOrderNumber(state, 2));
+  expect(loadHistory(db, sessionId)).toHaveLength(1);
+  expect(hasRunningGame(db, sessionId)).toBe(false);
 });
