@@ -145,7 +145,7 @@ test('RF-14.14: reconhece quem participa de uma mesa sem placar na espera', asyn
   const guest = await (await newContext({ baseURL })).newPage();
   await guest.goto(`/s/${code}`);
   await button(guest, 'Bia').click();
-  await expect(guest.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(guest.getByText('Aguardando o host')).toBeVisible();
 
   await page.goBack();
   await openMenuTab(page, 'Jogar');

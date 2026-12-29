@@ -14,7 +14,7 @@ import {
   qseWinner,
   type QseResultRow,
 } from './qse-result';
-import { playerKey, teamKey, type ScoreKey } from './scoring';
+import { teamKey, type ScoreKey } from './scoring';
 import { owners } from './table';
 import {
   joinParticipantText,
@@ -186,10 +186,8 @@ export function tableHistoryOutcome(state: MatchState, names: Record<PlayerId, s
   const details = config.components
     .filter((c) => c.kind === 'counter')
     .map((c) => {
-      const keys =
-        c.scope === 'player'
-          ? table.players.map(playerKey)
-          : owners(c.scope, table, state.teams?.length ?? 0);
+      // Quem foi eliminado continua no histórico com o valor em que parou.
+      const keys = owners(c.scope, { ...table, eliminated: [] }, state.teams?.length ?? 0);
       const row = table.values[c.id];
       const ranked = c.id === config.highest && !state.result?.stopped;
       if (ranked) keys.sort((a, b) => row[b] - row[a]);

@@ -141,6 +141,44 @@ describe('Mesa configurável (RF-21)', () => {
     expect(h.result).toBe('Bia venceu');
     expect(h.details[0]).toContain('Bia 4');
   });
+  it('RF-21.5 · mantém no histórico os contadores do time eliminado', () => {
+    const table: TableConfig = {
+      score: false,
+      components: [
+        {
+          id: 'c1',
+          name: 'Moedas',
+          kind: 'counter',
+          scope: 'team',
+          min: 0,
+          max: 10,
+          initial: 3,
+          step: 1,
+          reset: false,
+          sum: true,
+        },
+      ],
+    };
+    const created = createMatch({
+      players: [1, 2],
+      teams: [[1], [2]],
+      config: {
+        ...DEFAULT_MATCH_CONFIG,
+        turnUnit: 'team',
+        rules: { ...DEFAULT_MATCH_CONFIG.rules, eliminate: true },
+        table,
+      },
+    });
+    if (!created.ok) throw new Error(created.error);
+    const state = applyAction(step(created.match, 'c1', 't:0'), { type: 'eliminate' });
+    expect(state.table?.eliminated).toContain('t:0');
+    const h = matchHistoryEntry(
+      { sessionId: 1, id: 3, at: new Date() },
+      { state, gameName: 'Cartas' },
+      { 1: 'Ana', 2: 'Bia' },
+    );
+    expect(h.details[0]).toBe('Moedas: Time 1 4 · Time 2 3');
+  });
   it('reabre o formulário, recusa mesa vazia e referências quebradas e preserva o QR', () => {
     const match = setup().config;
     const form = formFromConfig(match, 'list');
