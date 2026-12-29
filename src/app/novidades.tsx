@@ -1,13 +1,17 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { CHANGELOG } from '@/constants/changelog';
+import { CHANGELOG, DEV_CHANGELOG } from '@/constants/changelog';
 import { ScreenContent, Spacing } from '@/constants/theme';
-import { isNewSince } from '@/domain/changelog';
+import { isNewSince, type ChangelogEntry } from '@/domain/changelog';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
+
+const entries: (ChangelogEntry & { commit?: string })[] = DEV_CHANGELOG
+  ? [DEV_CHANGELOG, ...CHANGELOG]
+  : CHANGELOG;
 
 /**
  * Novidades de cada versão (RNF-10), do CHANGELOG.md. Abre ao tocar na versão no
@@ -22,11 +26,11 @@ export default function WhatsNewScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-        {CHANGELOG.map((entry) => {
-          const isNew = isNewSince(entry.version, desde ?? null);
+        {entries.map(({ version, commit, items }) => {
+          const isNew = !commit && isNewSince(version, desde ?? null);
           return (
             <View
-              key={entry.version}
+              key={version}
               style={[
                 styles.card,
                 {
@@ -36,7 +40,7 @@ export default function WhatsNewScreen() {
               ]}>
               <View style={styles.header}>
                 <ThemedText type="subtitle" style={styles.version}>
-                  {`v${entry.version}`}
+                  {commit ? 'Mudanças em DEV' : `v${version}`}
                 </ThemedText>
                 {isNew && (
                   <View style={[styles.badge, { backgroundColor: theme.accent }]}>
@@ -46,7 +50,22 @@ export default function WhatsNewScreen() {
                   </View>
                 )}
               </View>
-              {entry.items.map((item) => (
+              {commit && (
+                <>
+                  <Link
+                    href={`https://github.com/YuitiOnoue/game-server/commit/${commit}`}
+                    target="_blank"
+                    style={[styles.commitLink, { color: theme.accent }]}>
+                    {`Commit ${commit.slice(0, 7)} no GitHub`}
+                  </Link>
+                  <ThemedText>
+                    {items.length > 0
+                      ? 'Mudanças desde a última versão do histórico.'
+                      : 'Todas as novidades deste build estão no histórico abaixo.'}
+                  </ThemedText>
+                </>
+              )}
+              {items.map((item) => (
                 <View key={item} style={styles.item}>
                   <ThemedText>•</ThemedText>
                   <ThemedText style={styles.itemText}>{item}</ThemedText>
@@ -81,6 +100,12 @@ const styles = StyleSheet.create({
   },
   version: {
     flex: 1,
+  },
+  commitLink: {
+    fontSize: 16,
+    lineHeight: 24,
+    alignSelf: 'flex-start',
+    textDecorationLine: 'underline',
   },
   badge: {
     paddingHorizontal: Spacing.two,

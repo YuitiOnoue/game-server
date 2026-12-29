@@ -74,6 +74,8 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 - **Corpo:** cada item é uma **linha** (`ListRow`: nome, detalhe em cinza, seta ›), não um botão colorido. Item que não pode ser escolhido fica apagado, sem a seta, com o motivo no detalhe. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
 - **Rodapé fixo:** só quando a lista permite criar: **Novo …** em `primary` com o ícone de criar; outras ações (Importar, Compartilhar) em `secondary`. Tela só de consulta não tem rodapé.
 
+Na web de desenvolvimento, a faixa amarela mostra **DEV**, o commit curto e o atalho **Novidades**. O primeiro cartão de Novidades reúne o link para o commit no GitHub e as mudanças que ainda não entraram no histórico de versões (RF-15.10).
+
 ### Aparelho do convidado
 
 Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala. No fim da sala, o botão único volta para ela (“Entrar de novo”, “Usar aqui”) ou, se a sala acabou, não existe ou a pessoa saiu, é **Digitar o código**, que abre Entrar na sala *(2026-12-24)*.

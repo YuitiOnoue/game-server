@@ -100,6 +100,8 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 
 [Qualquer tela que falhe] ──► "Algo deu errado" com o código do erro (RNF-13) ──► "Tentar de novo" ou "Tela inicial"
 
+[Faixa "DEV · commit · Novidades"] ──► [Novidades] (web de desenvolvimento)
+
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
    ├─ sem seta no topo; voltar do Android ou do navegador ──► "Sair da sessão?" ──► [Tela inicial]
    ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
