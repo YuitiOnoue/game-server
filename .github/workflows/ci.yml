@@ -186,6 +186,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run web:export -- --dev
+      - run: node scripts/keep-web-maps.mjs https://auxiliar-jogos-dev.yuiti-onoue.workers.dev
       - run: npx wrangler deploy --env dev
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

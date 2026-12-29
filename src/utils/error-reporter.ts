@@ -85,6 +85,7 @@ export function setErrorRoute(pathname: string): void {
 function describe(error: unknown, source: ErrorSource): ErrorReport {
   return buildErrorReport(error, {
     ...appInfo(),
+    build: process.env.EXPO_PUBLIC_DEV_BUILD,
     source,
     route,
     at: Date.now(),

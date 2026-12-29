@@ -1,6 +1,6 @@
 /**
  * Lista de erros (RNF-13): troca, na pilha, a posição no código publicado pelo arquivo e a linha
- * originais. Usa os mapas de cada versão, em `/mapas/` (scripts/lib/web-maps.mjs).
+ * originais. Usa os mapas de cada build ou versão, em `/mapas/` (scripts/lib/web-maps.mjs).
  */
 const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
@@ -61,25 +61,25 @@ export function traduzirPilha(pilha, arquivos) {
 
 async function traduzirPagina() {
   const mapas = new Map();
-  const mapaDa = (versao) => {
-    if (!mapas.has(versao)) {
+  const mapaDa = (mapa) => {
+    if (!mapas.has(mapa)) {
       mapas.set(
-        versao,
-        fetch(`/mapas/${versao}.json`)
-          // Versão sem mapa: o Worker responde com o index.html, que não é JSON.
+        mapa,
+        fetch(`/mapas/${mapa}.json`)
+          // Sem mapa publicado: o Worker responde com o index.html, que não é JSON.
           .then((resposta) => resposta.json())
           .catch(() => null),
       );
     }
-    return mapas.get(versao);
+    return mapas.get(mapa);
   };
   for (const item of document.querySelectorAll('details')) {
-    const pilha = item.querySelector('pre[data-versao]');
+    const pilha = item.querySelector('pre[data-mapa]');
     if (!pilha) continue;
     item.addEventListener(
       'toggle',
       async () => {
-        const mapa = await mapaDa(pilha.dataset.versao);
+        const mapa = await mapaDa(pilha.dataset.mapa);
         if (mapa) pilha.textContent = traduzirPilha(pilha.textContent, mapa);
       },
       { once: true },
