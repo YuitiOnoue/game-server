@@ -63,6 +63,39 @@ describe('Mesa configurável (RF-21)', () => {
       winners: ['p:1', 'p:2'],
     });
   });
+  it('avisa que a mesa ficou sem vencedor mesmo após dispensar a sugestão anterior', () => {
+    const game = setup({ ...cardExample, eliminate: 'c1' });
+    const one = close(game, 5, 0);
+    const continued = applyAction(one, { type: 'dismissVictory' });
+    const none = close(continued, 0, 5);
+    expect(pendingVictory(none)).toEqual([]);
+    expect(applyAction(none, { type: 'finish' }).result).toEqual({ winners: [], draw: false });
+    expect(applyAction(none, { type: 'undo' }).table).toEqual(continued.table);
+  });
+  it.each(['player', 'team', 'teamRotation'] as const)(
+    'elimina da vez e da apuração no modo %s, com um só desfazer',
+    (turnUnit) => {
+      const r = createMatch({
+        players: [1, 2],
+        teams: [[1], [2]],
+        config: {
+          ...DEFAULT_MATCH_CONFIG,
+          turnUnit,
+          rules: { ...DEFAULT_MATCH_CONFIG.rules, eliminate: true },
+          table: cardExample,
+        },
+      });
+      if (!r.ok) throw new Error(r.error);
+      const eliminated = applyAction(r.match, { type: 'eliminate' });
+      expect(eliminated.table?.eliminated).toContain('p:1');
+      if (turnUnit === 'team') expect(eliminated.table?.eliminated).toContain('t:0');
+      expect(step(eliminated, 'c2')).toBe(eliminated);
+      expect(
+        applyAction(eliminated, { type: 'closeRound', inputs: { c3: { 'p:2': 0 } } }).table?.rounds,
+      ).toHaveLength(1);
+      expect(applyAction(eliminated, { type: 'undo' })).toEqual(r.match);
+    },
+  );
   it('separa moedas de times e reserva da mesa sem compartilhar valores entre partidas', () => {
     const coin = {
       kind: 'counter',
