@@ -9,6 +9,12 @@ import { gameLabel, outcomeText, type ExternalResult } from './external-result';
 import type { FodinhaFinalLives } from './fodinha';
 import { winnersOf, winReasonText, type ImpostorGame } from './impostor';
 import { competitorPlayers, joinNames, type MatchState } from './match';
+import {
+  SECRET_ORDER,
+  secretOrderResultLabel,
+  secretOrderWon,
+  type SecretOrderRound,
+} from './ordem-secreta';
 import { ordinal } from './placement';
 import { externalOutcomeParts, matchOutcome, STOPPED_TEXT } from './summary';
 import { qseOutcomeParts, qsePlacementParts, QSE_LABEL, type QseResultRow } from './qse-result';
@@ -26,7 +32,8 @@ export const FREE_MATCH_LABEL = 'Partida livre';
 export const IMPOSTOR_LABEL = 'Impostor';
 export const FODINHA_LABEL = 'Fodinha';
 
-export type HistoryKind = 'match' | 'impostor' | 'fodinha' | 'external' | 'phrase' | 'qse';
+export type HistoryKind =
+  'match' | 'impostor' | 'fodinha' | 'external' | 'phrase' | 'qse' | 'ordem-secreta';
 
 export type HistoryEntry = {
   /** Único na lista, ex.: "match-12". */
@@ -305,6 +312,21 @@ export function qseHistoryEntry(origin: Origin, rows: readonly QseResultRow[]): 
     detailParts: [placement],
     participantIds: rows.map((row) => row.playerId),
     participants: rows.map((row) => row.name),
+  };
+}
+
+/** ORD-04.1: o resultado coletivo entra no histórico. */
+export function secretOrderHistoryEntry(origin: Origin, round: SecretOrderRound): HistoryEntry {
+  return {
+    key: `ordem-secreta-${origin.id}`,
+    kind: 'ordem-secreta',
+    sessionId: origin.sessionId,
+    at: origin.at,
+    game: SECRET_ORDER,
+    result: secretOrderResultLabel(secretOrderWon(round) === true),
+    details: [`Tema: ${round.theme}`],
+    participantIds: round.players.map(({ id }) => id),
+    participants: round.players.map(({ name }) => name),
   };
 }
 

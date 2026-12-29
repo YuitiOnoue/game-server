@@ -1,4 +1,4 @@
-import { and, eq, getTableName, max, sql } from 'drizzle-orm';
+import { and, eq, getTableName, isNotNull, isNull, max, sql } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 
 import * as remap from '../domain/session-transfer';
@@ -31,6 +31,7 @@ export const RUNNING_GAME_TABLES = [
   schema.matches,
   schema.impostorGames,
   schema.roleGames,
+  schema.secretOrderRounds,
   ...RUNNING_TABLES,
 ];
 
@@ -53,6 +54,16 @@ export function hasRunningGame(db: Database, sessionId: number): boolean {
       .from(roleGames)
       .where(eq(roleGames.sessionId, sessionId))
       .get()?.state.players.length ||
+    !!db
+      .select({ id: schema.secretOrderRounds.id })
+      .from(schema.secretOrderRounds)
+      .where(
+        and(
+          eq(schema.secretOrderRounds.sessionId, sessionId),
+          isNull(schema.secretOrderRounds.finishedAt),
+        ),
+      )
+      .get() ||
     RUNNING_TABLES.some(
       (table) =>
         !!db
@@ -90,6 +101,7 @@ export const TRANSFER_TABLES: readonly SQLiteTable[] = [
   schema.characterDraws,
   schema.phraseResults,
   schema.qseResults,
+  schema.secretOrderRounds,
   schema.roleGames,
 ];
 
@@ -127,6 +139,17 @@ export function exportSession(db: Database, sessionId: number): SessionPackage {
       rows = draws.flatMap(({ id }) =>
         db.select().from(schema.teamDrawMembers).where(eq(schema.teamDrawMembers.drawId, id)).all(),
       );
+    } else if (table === schema.secretOrderRounds) {
+      rows = db
+        .select()
+        .from(schema.secretOrderRounds)
+        .where(
+          and(
+            eq(schema.secretOrderRounds.sessionId, sessionId),
+            isNotNull(schema.secretOrderRounds.finishedAt),
+          ),
+        )
+        .all();
     } else {
       const { sessionId: column } = table as typeof schema.players;
       rows = db.select().from(table).where(eq(column, sessionId)).all() as Row[];
@@ -184,6 +207,9 @@ export function importSession(
     of(schema.matches).some((m) => m.status === 'playing') ||
     of(schema.impostorGames).some((g) => g.status === 'playing') ||
     of(schema.roleGames).some((g) => g.state.players.length > 0) ||
+    of(schema.secretOrderRounds).some(
+      (round) => !round.finishedAt || round.state.phase !== 'fim',
+    ) ||
     of(schema.teamDrawMembers).some((m) => !draws.has(m.drawId)) ||
     TRANSFER_TABLES.some((table) =>
       (rows.get(table) ?? []).some((r) => 'sessionId' in r && r.sessionId !== session.id),
@@ -306,6 +332,10 @@ export function importSession(
     insert(schema.characterDraws, (r) => ({
       sessionId,
       results: remap.mapPlayerRows(r.results, player),
+    }));
+    insert(schema.secretOrderRounds, (row) => ({
+      ...own,
+      state: { ...row.state, players: row.state.players.map((p) => ({ ...p, id: player(p.id) })) },
     }));
     insert(schema.phraseResults, (r) => ({
       ...own,

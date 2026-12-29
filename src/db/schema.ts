@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   index,
   integer,
   primaryKey,
@@ -16,6 +17,7 @@ import type { ResultMember } from '../domain/external-result';
 import type { FodinhaFinalLives, FodinhaState } from '../domain/fodinha';
 import type { ImpostorConfig, ImpostorGame } from '../domain/impostor';
 import type { MatchState } from '../domain/match';
+import type { SecretOrderRound } from '../domain/ordem-secreta';
 import type { FreeMatchRules, PresetConfig } from '../domain/preset';
 import type { RolesConfig, RolesState } from '../domain/secret-roles';
 import type { QseResultRow } from '../domain/qse-result';
@@ -611,6 +613,29 @@ export const qseResults = sqliteTable(
       .default(sql`(unixepoch() * 1000)`),
   },
   (table) => [index('qse_results_session_idx').on(table.sessionId)],
+);
+
+/** ORD-04: rodada em andamento ou concluída, com o resultado no histórico da sessão. */
+export const secretOrderRounds = sqliteTable(
+  'secret_order_rounds',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    state: text('state', { mode: 'json' }).$type<SecretOrderRound>().notNull(),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [
+    index('secret_order_rounds_session_idx').on(table.sessionId),
+    uniqueIndex('secret_order_rounds_active_unique')
+      .on(table.sessionId)
+      .where(sql`${table.finishedAt} IS NULL`),
+    check(
+      'secret_order_rounds_finished',
+      sql`(${table.finishedAt} IS NOT NULL) = (json_extract(${table.state}, '$.phase') = 'fim')`,
+    ),
+  ],
 );
 
 /** FRA-01.3: partida de Adivinhe a frase em andamento, vinculada à sala que a iniciou. */

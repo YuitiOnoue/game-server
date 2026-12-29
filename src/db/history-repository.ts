@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 import {
@@ -8,6 +8,7 @@ import {
   matchHistoryEntry,
   phraseHistoryEntry,
   qseHistoryEntry,
+  secretOrderHistoryEntry,
   sortHistory,
   type HistoryEntry,
 } from '../domain/history';
@@ -19,6 +20,7 @@ import {
   phraseResults,
   players,
   qseResults,
+  secretOrderRounds,
 } from './schema';
 import type { AppDatabase as Database } from './types';
 
@@ -30,14 +32,15 @@ export const HISTORY_TABLES = [
   fodinhaResults,
   phraseResults,
   qseResults,
+  secretOrderRounds,
   players,
 ] as const;
 
 /**
  * Histórico de partidas da sessão (RF-09.1, RF-09.3): partidas do app e do Impostor
  * encerradas, resultados de jogos fora do app (RF-02.10), Fodinhas (RF-09.4), partidas de
- * Adivinhe a frase (RF-09.5) e de Quem sou eu? (RF-09.6) encerradas, da mais recente para a mais antiga. Partidas em
- * andamento ou canceladas não entram.
+ * Adivinhe a frase (RF-09.5), Quem sou eu? (RF-09.6) e Ordem Secreta (ORD-04.1) concluídas,
+ * da mais recente para a mais antiga.
  */
 export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
   const inSession = (column: SQLiteColumn) => eq(column, sessionId);
@@ -115,6 +118,11 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
     .all();
 
   const qseRows = db.select().from(qseResults).where(inSession(qseResults.sessionId)).all();
+  const secretOrderRows = db
+    .select()
+    .from(secretOrderRounds)
+    .where(and(inSession(secretOrderRounds.sessionId), isNotNull(secretOrderRounds.finishedAt)))
+    .all();
 
   return sortHistory([
     ...matchRows.map((r) => matchHistoryEntry({ ...r, at: r.finishedAt ?? r.createdAt }, r, names)),
@@ -125,5 +133,8 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
     ...fodinhaRows.map((r) => fodinhaHistoryEntry({ ...r, at: r.createdAt }, r)),
     ...phraseRows.map((r) => phraseHistoryEntry({ ...r, at: r.createdAt }, r)),
     ...qseRows.map((r) => qseHistoryEntry({ ...r, at: r.createdAt }, r.placement)),
+    ...secretOrderRows.flatMap((r) =>
+      r.finishedAt ? [secretOrderHistoryEntry({ ...r, at: r.finishedAt }, r.state)] : [],
+    ),
   ]);
 }

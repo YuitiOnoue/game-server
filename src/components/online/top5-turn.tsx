@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { FieldLabel } from '@/components/field-label';
 import { Notice } from '@/components/notice';
-import { Top5SortableList } from '@/components/online/top5-sortable-list';
+import { ReorderableList } from '@/components/reorderable-list';
 import { InlinePlayerName, PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
@@ -204,7 +204,7 @@ function OrderPicker({
     <>
       {children}
       <ThemedText themeColor="textSecondary">{text}</ThemedText>
-      <Top5SortableList items={items} order={order} onChange={setOrder} />
+      <ReorderableList items={items} order={order} onChange={setOrder} />
       <PrimaryButton
         label={submitLabel}
         icon={ACTION_ICONS.confirmar}

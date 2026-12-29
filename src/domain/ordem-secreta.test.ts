@@ -1,0 +1,120 @@
+import {
+  canSwapSecretOrder,
+  confirmSecretOrder,
+  confirmSecretOrderNumber,
+  createSecretOrder,
+  isSecretOrderRound,
+  MAX_SECRET_ORDER_THEME_LENGTH,
+  revealSecretOrderNumber,
+  secretOrderWon,
+  setSecretOrder,
+  swapSecretOrder,
+  type SecretOrderRound,
+} from './ordem-secreta';
+import { seededRandom } from './random';
+
+const players = [
+  { id: 7, name: 'Ana' },
+  { id: 12, name: 'Bia' },
+  { id: 42, name: 'Caio' },
+];
+
+function start() {
+  const round = createSecretOrder(players, 'Ruídos, do mais baixo ao mais alto', seededRandom(8))!;
+  return { ...round, players: round.players.map((p, i) => ({ ...p, number: [5, 40, 90][i] })) };
+}
+
+function dealt() {
+  return players.reduce<SecretOrderRound>(
+    (round, { id }) => confirmSecretOrderNumber(round, id),
+    start(),
+  );
+}
+
+function finish(round: SecretOrderRound) {
+  while (round.phase === 'revelar') round = revealSecretOrderNumber(round, round.revealed);
+  return round;
+}
+
+test('ORD-01: sorteia todos os números sem repetir e guarda os participantes da rodada', () => {
+  const roster = Array.from({ length: 100 }, (_, id) => ({ id, name: `Jogador ${id}` }));
+  const round = createSecretOrder(roster, '  Um  tema  ', seededRandom(4))!;
+  roster[0].name = 'Outro nome';
+  expect(round.theme).toBe('Um tema');
+  expect(round.players[0].name).toBe('Jogador 0');
+  const drawn = round.players.map((p) => p.number).sort((a, b) => a - b);
+  expect(drawn).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
+  expect(createSecretOrder([...roster, { id: 101, name: 'A mais' }], 'Tema')).toBeNull();
+});
+
+test('ORD-01: exige tema e pelo menos três participantes distintos', () => {
+  expect(createSecretOrder(players.slice(0, 2), 'Tema')).toBeNull();
+  expect(createSecretOrder([players[0], players[0], players[1]], 'Tema')).toBeNull();
+  expect(createSecretOrder(players, '  ')).toBeNull();
+  expect(createSecretOrder(players, 'x'.repeat(MAX_SECRET_ORDER_THEME_LENGTH + 1))).toBeNull();
+});
+
+test('ORD-02: só confirma quem está com o celular e exige passar por todos', () => {
+  const first = start();
+  expect(confirmSecretOrder(first)).toBe(first);
+  expect(confirmSecretOrderNumber(first, players[1].id)).toBe(first);
+  const second = confirmSecretOrderNumber(first, players[0].id);
+  expect(second.dealt).toBe(1);
+  expect(confirmSecretOrderNumber(second, players[0].id)).toBe(second);
+  expect(dealt().phase).toBe('ordenar');
+});
+
+test('ORD-03: rejeita ordens inválidas e mantém a ordem depois de confirmar', () => {
+  const round = dealt();
+  for (const invalid of [
+    [1, 2],
+    [1, 1, 0],
+    [0, 1, 3],
+    [0, 1, 1.5],
+  ]) {
+    expect(setSecretOrder(round, invalid)).toBe(round);
+  }
+  const locked = confirmSecretOrder(setSecretOrder(round, [2, 0, 1]));
+  expect(locked.order).toEqual([2, 0, 1]);
+  expect(setSecretOrder(locked, [0, 1, 2])).toBe(locked);
+});
+
+test('ORD-03: a troca única só pode mover dois nomes ainda ocultos', () => {
+  const locked = confirmSecretOrder(setSecretOrder(dealt(), [0, 2, 1]));
+  expect(canSwapSecretOrder(locked)).toBe(false);
+  const first = revealSecretOrderNumber(locked, 0);
+  expect(canSwapSecretOrder(first)).toBe(true);
+  expect(revealSecretOrderNumber(first, 0)).toBe(first);
+  expect(swapSecretOrder(first, 0, 1)).toBe(first);
+  expect(swapSecretOrder(first, 1, 1)).toBe(first);
+  expect(swapSecretOrder(first, 1, 3)).toBe(first);
+  const swapped = swapSecretOrder(first, 1, 2);
+  expect(swapped.order).toEqual([0, 1, 2]);
+  expect(swapSecretOrder(swapped, 1, 2)).toBe(swapped);
+  expect(canSwapSecretOrder(revealSecretOrderNumber(first, 1))).toBe(false);
+  expect(secretOrderWon(finish(swapped))).toBe(true);
+});
+
+test('ORD-04: só decide o resultado na última revelação', () => {
+  const wrong = confirmSecretOrder(setSecretOrder(dealt(), [2, 0, 1]));
+  const penultimate = revealSecretOrderNumber(revealSecretOrderNumber(wrong, 0), 1);
+  expect(secretOrderWon(penultimate)).toBeNull();
+  const lost = revealSecretOrderNumber(penultimate, 2);
+  expect(secretOrderWon(lost)).toBe(false);
+  expect(revealSecretOrderNumber(lost, 2)).toBe(lost);
+  expect(secretOrderWon(finish(confirmSecretOrder(dealt())))).toBe(true);
+});
+
+test('ORD-04: cópias de segurança só aceitam estados que podem ser retomados', () => {
+  const distributing = start();
+  const ordering = dealt();
+  const revealing = confirmSecretOrder(ordering);
+  const finished = finish(revealing);
+  for (const round of [distributing, ordering, revealing, finished]) {
+    expect(isSecretOrderRound(JSON.parse(JSON.stringify(round)))).toBe(true);
+  }
+  expect(isSecretOrderRound({ ...distributing, dealt: players.length })).toBe(false);
+  expect(isSecretOrderRound({ ...ordering, order: [0, 1, 1] })).toBe(false);
+  expect(isSecretOrderRound({ ...revealing, swapped: true })).toBe(false);
+  expect(isSecretOrderRound({ ...finished, revealed: 1 })).toBe(false);
+});

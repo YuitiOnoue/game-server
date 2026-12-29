@@ -33,6 +33,7 @@ import {
 import { fodinhaGameQuery } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
+import { activeSecretOrderQuery } from '@/db/ordem-secreta-repository';
 import { qseGameQuery } from '@/db/qse-repository';
 import { roleGameQuery } from '@/db/secret-roles-repository';
 import {
@@ -42,6 +43,7 @@ import {
   players as playersTable,
   qseGames,
   roleGames,
+  secretOrderRounds,
   sessions,
 } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -102,6 +104,11 @@ export default function SessionMenuScreen() {
   const activeQse = useDbQuery(
     () => qseGameQuery(db, sessionId).get() ?? null,
     [qseGames],
+    sessionId,
+  );
+  const activeSecretOrder = useDbQuery(
+    () => activeSecretOrderQuery(db, sessionId).get(),
+    [secretOrderRounds],
     sessionId,
   );
   const rolesActive = useDbQuery(
@@ -291,6 +298,18 @@ export default function SessionMenuScreen() {
                   label="Continuar Quem sou eu?"
                   icon="account-question-outline"
                   onPress={() => goTo('/sessao/[id]/quem-sou-eu')}
+                />
+              )}
+              {activeSecretOrder && (
+                <PrimaryButton
+                  label="Continuar Ordem Secreta"
+                  icon={ACTION_ICONS.comecar}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/sessao/[id]/ordem-secreta',
+                      params: { id: String(sessionId), rodada: String(activeSecretOrder.id) },
+                    })
+                  }
                 />
               )}
               {/* RF-07.5: a distribuição em andamento continua daqui. */}
