@@ -386,9 +386,26 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
     case 'reverse':
       if (!playing || !hasTurns(config.turnUnit) || !config.rules.reverse) return state;
       return record(state, 'reverse', { ...state, turns: reverseDirection(state.turns) });
-    case 'eliminate':
+    case 'eliminate': {
       if (!playing || !hasTurns(config.turnUnit) || !config.rules.eliminate) return state;
-      return record(state, 'eliminate', { ...state, turns: eliminate(state.turns, action.seat) });
+      const turns = eliminate(state.turns, action.seat);
+      if (turns === state.turns) return state;
+      const seat = turns.eliminated.at(-1);
+      if (!state.table || seat === undefined)
+        return record(state, 'eliminate', { ...state, turns });
+      const eliminated =
+        turns.unit === 'team'
+          ? [teamKey(seat), ...(state.turns.members[seat] ?? []).map(playerKey)]
+          : [playerKey(seat)];
+      return record(state, 'eliminate', {
+        ...state,
+        turns,
+        table: {
+          ...state.table,
+          eliminated: [...new Set([...state.table.eliminated, ...eliminated])],
+        },
+      });
+    }
     case 'shuffleOrder':
       if (!playing || !hasTurns(config.turnUnit)) return state;
       return record(state, 'shuffle', {
@@ -422,7 +439,7 @@ export function pendingVictory(state: MatchState): ScoreKey[] | null {
     state.config.table?.score === false && state.table
       ? tableWinners(state.config.table, state.table, true)
       : detectVictory(state.score, state.config.scoring.win);
-  if (!winners || winners.length === 0) return null;
+  if (!winners || (winners.length === 0 && state.config.table?.score !== false)) return null;
   return sameKeys(state.dismissedVictory, winners) ? null : winners;
 }
 
@@ -444,7 +461,7 @@ function resolveResult(
   tie?: TieOutcome,
 ): MatchResult | null {
   if (state.config.table?.score === false && state.table) {
-    const winners = tableWinners(state.config.table, state.table);
+    const winners = tableWinners(state.config.table, state.table) ?? [];
     return { winners, draw: winners.length > 1 };
   }
   const top = leaders(state.score, state.config.scoring.win);
@@ -609,6 +626,7 @@ export function applySettingsToConfig(
   change: MatchSettingsChange,
 ): MatchConfig {
   const { timer: _timer, ...rest } = config;
+  const scoringEnabled = config.table?.score !== false;
   const timer = change.timer === undefined ? config.timer : (change.timer ?? undefined);
   return {
     ...rest,
@@ -620,12 +638,15 @@ export function applySettingsToConfig(
           },
         }
       : {}),
-    ...(change.adjustOnClose !== undefined ? { adjustOnClose: change.adjustOnClose } : {}),
+    ...(scoringEnabled && change.adjustOnClose !== undefined
+      ? { adjustOnClose: change.adjustOnClose }
+      : {}),
     ...(timer ? { timer } : {}),
     ...(change.orderView ? { orderView: change.orderView } : {}),
-    scoring: change.end
-      ? { ...config.scoring, win: { ...config.scoring.win, end: change.end } }
-      : config.scoring,
+    scoring:
+      scoringEnabled && change.end
+        ? { ...config.scoring, win: { ...config.scoring.win, end: change.end } }
+        : config.scoring,
   };
 }
 

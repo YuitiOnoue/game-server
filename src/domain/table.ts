@@ -127,7 +127,11 @@ export function removeComponent(t: TableConfig, id: string): TableConfig {
 }
 export function owners(scope: Scope, state: ComponentState, teams: number): string[] {
   if (scope === 'table') return ['table'];
-  if (scope === 'team') return Array.from({ length: teams }, (_, i) => teamKey(i));
+  if (scope === 'team') {
+    return Array.from({ length: teams }, (_, i) => teamKey(i)).filter(
+      (key) => !state.eliminated.includes(key),
+    );
+  }
   return state.players.map(playerKey).filter((k) => !state.eliminated.includes(k));
 }
 export function createTable(
