@@ -34,7 +34,7 @@ async function abrirSala(page: Page) {
 async function entrar(page: Page, codigo: string, nome: string) {
   await page.goto(`/s/${codigo}`);
   await button(page, nome).click();
-  await expect(visibleText(page, 'Aguardando o anfitrião')).toBeVisible();
+  await expect(visibleText(page, 'Aguardando o host')).toBeVisible();
 }
 
 async function comecar(page: Page) {
@@ -70,10 +70,10 @@ test('ORD-05: distribuição mista, reconexão, troca e resultado aparecem nos a
   await button(bia, 'Segure para ver seu número').dispatchEvent('click');
   await expect(segredo(bia)).toBeVisible();
   await page.goto('about:blank');
-  const aguardando = visibleText(bia, /^Aguardando o anfitrião voltar\./);
+  const aguardando = visibleText(bia, /^Aguardando o host voltar\./);
   await expect(aguardando).toBeVisible();
   await expect(segredo(bia)).toHaveCount(0);
-  // O cartão ainda funciona durante a queda, mas volta coberto quando o anfitrião retorna.
+  // O cartão ainda funciona durante a queda, mas volta coberto quando o host retorna.
   await button(bia, 'Segure para ver seu número').dispatchEvent('click');
   await expect(segredo(bia)).toBeVisible();
   await page.goto(endereco);
@@ -137,7 +137,7 @@ test('ORD-05: distribuição mista, reconexão, troca e resultado aparecem nos a
   await expect(bia.getByRole('heading', { name: 'O grupo venceu' })).toBeVisible();
   await expect(bia.getByLabel(`3º ${third.player}: ${third.number}`)).toBeVisible();
   await button(page, 'Voltar ao menu').click();
-  await expect(visibleText(bia, 'Aguardando o anfitrião')).toBeVisible();
+  await expect(visibleText(bia, 'Aguardando o host')).toBeVisible();
   await openMenuTab(page, 'Sessão');
   await button(page, 'Histórico de partidas').click();
   await expect(page.getByLabel(/^Ordem Secreta, .*O grupo venceu\.$/)).toHaveCount(1);

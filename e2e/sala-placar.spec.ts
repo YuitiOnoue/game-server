@@ -129,3 +129,33 @@ test('na vez por time, avisa o time inteiro e não mostra o próximo com a ordem
   await expect(own.or(other)).toBeVisible();
   await expect(guest.getByText(/próximo/i)).toHaveCount(0);
 });
+
+test('RF-14.14: reconhece quem participa de uma mesa sem placar na espera', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Mesa', ['Ana', 'Bia']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent();
+  const guest = await (await newContext({ baseURL })).newPage();
+  await guest.goto(`/s/${code}`);
+  await button(guest, 'Bia').click();
+  await expect(guest.getByText('Aguardando o host')).toBeVisible();
+
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, OFFLINE).click();
+  await openRules(page);
+  await page.getByRole('radio', { name: 'Sem turno', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Usar placar' }).click();
+  await button(page, 'Começar partida').click();
+
+  await expect(
+    guest.getByText('Tem uma partida em andamento. Ela volta quando o host abrir.'),
+  ).toBeVisible();
+});

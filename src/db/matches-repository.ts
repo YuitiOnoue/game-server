@@ -249,6 +249,7 @@ export function lastMatchWithPlacementQuery(db: Database, sessionId: number) {
       and(
         eq(matches.sessionId, sessionId),
         eq(matches.status, 'finished'),
+        sql`COALESCE(json_extract(${matches.state}, '$.config.table.score'),1) = 1`,
         sql`json_type(${matches.state}, '$.result') = 'object'`,
         sql`COALESCE(json_extract(${matches.state}, '$.result.stopped'), 0) = 0`,
       ),

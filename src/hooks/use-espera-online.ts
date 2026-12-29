@@ -8,7 +8,7 @@ import { impostorGames, matches, qseGames, secretOrderRounds } from '@/db/schema
 import type { AppDatabase } from '@/db/types';
 import { useLastDraw } from '@/db/use-last-draw';
 import { useDbQuery } from '@/db/use-db-query';
-import { competitorPlayers } from '@/domain/match';
+import { matchParticipantIds } from '@/domain/match';
 import { andamentoDe } from '@/domain/online/espera';
 import { inRoom } from '@/domain/online/one-device';
 import type { PlayerId } from '@/domain/teams';
@@ -20,7 +20,7 @@ function outrasPartidas(db: AppDatabase, sessionId: number, codigo: string): Pla
   const daSala = activeMatchesQuery(db, sessionId)
     .all()
     .filter(({ state }) => !state.proibida || inRoom(state.proibida))
-    .map(({ state }) => state.score.competitors.flatMap((key) => competitorPlayers(key, state)));
+    .map(({ state }) => matchParticipantIds(state));
   const qse = qseGameQuery(db, sessionId).get()?.state;
   if (qse && qse.phase !== 'fim' && inRoom(qse)) daSala.push(qse.players.map((p) => p.id));
   const ordem = activeSecretOrderQuery(db, sessionId).get()?.state;

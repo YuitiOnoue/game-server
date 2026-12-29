@@ -277,6 +277,7 @@ export function addPlayerToTurns(state: TurnState, playerId: PlayerId, team?: nu
   if (state.unit === 'none') return state;
   if (state.unit === 'player') {
     if (state.order.includes(playerId)) return state;
+    if (!state.order.length) return { ...state, order: [playerId], current: 0 };
     // Insere logo "antes" de quem tem a vez no sentido atual, ou seja, no fim da volta.
     const order = [...state.order];
     if (state.direction === 1) {

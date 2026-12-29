@@ -5,7 +5,14 @@
  */
 
 import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
-import { competitorLabel, competitorPlayers, type MatchState } from './match';
+import {
+  competitorLabel,
+  competitorPlayers,
+  departedTablePlayers,
+  joinNames,
+  matchParticipantIds,
+  type MatchState,
+} from './match';
 import { matchPlacement, ordinal } from './placement';
 import {
   qseOutcomeParts,
@@ -14,7 +21,8 @@ import {
   qseWinner,
   type QseResultRow,
 } from './qse-result';
-import { teamKey, type ScoreKey } from './scoring';
+import { playerKey, teamKey, type ScoreKey } from './scoring';
+import { owners } from './table';
 import {
   joinParticipantText,
   participantTextValue,
@@ -66,52 +74,54 @@ export function buildSessionSummary(
     byPlayer.set(id, row);
   };
 
-  const matches = entries.map((entry, i): MatchOutcome => {
-    const number = i + 1;
-    if ('external' in entry) {
-      const result = entry.external;
-      for (const { member, kind } of resultCredits(result)) {
-        credit(
-          member.playerId,
-          names[member.playerId] ?? member.name,
-          kind === 'win' ? 'wins' : 'draws',
-        );
+  const matches = entries
+    .filter((entry) => !('config' in entry) || entry.config.table?.score !== false)
+    .map((entry, i): MatchOutcome => {
+      const number = i + 1;
+      if ('external' in entry) {
+        const result = entry.external;
+        for (const { member, kind } of resultCredits(result)) {
+          credit(
+            member.playerId,
+            names[member.playerId] ?? member.name,
+            kind === 'win' ? 'wins' : 'draws',
+          );
+        }
+        return {
+          number,
+          text: `${gameLabel(result)}: ${outcomeText(result)}`,
+          finished: true,
+          textParts: [`${gameLabel(result)}: `, ...externalOutcomeParts(result)],
+        };
       }
-      return {
-        number,
-        text: `${gameLabel(result)}: ${outcomeText(result)}`,
-        finished: true,
-        textParts: [`${gameLabel(result)}: `, ...externalOutcomeParts(result)],
-      };
-    }
-    if ('qse' in entry) {
-      const rows = entry.qse.map((row) => ({ ...row, name: names[row.playerId] ?? row.name }));
-      const winner = qseWinner(rows);
-      if (winner) credit(winner.playerId, winner.name, 'wins');
-      const textParts = [`${QSE_LABEL}: `, ...qseOutcomeParts(rows)];
-      const placementParts = qsePlacementParts(rows);
-      return {
-        number,
-        text: participantTextValue(textParts),
-        textParts,
-        placement: participantTextValue(placementParts),
-        placementParts,
-        finished: true,
-      };
-    }
-    const state = entry;
-    const allNames = { ...state.departed, ...names };
-    if (state.status !== 'finished' || !state.result) {
-      return { number, text: 'Não encerrada', finished: false };
-    }
-    const { winners, draw } = state.result;
-    for (const key of winners) {
-      for (const id of competitorPlayers(key, state)) {
-        credit(id, allNames[id] ?? 'Jogador removido', draw ? 'draws' : 'wins');
+      if ('qse' in entry) {
+        const rows = entry.qse.map((row) => ({ ...row, name: names[row.playerId] ?? row.name }));
+        const winner = qseWinner(rows);
+        if (winner) credit(winner.playerId, winner.name, 'wins');
+        const textParts = [`${QSE_LABEL}: `, ...qseOutcomeParts(rows)];
+        const placementParts = qsePlacementParts(rows);
+        return {
+          number,
+          text: participantTextValue(textParts),
+          textParts,
+          placement: participantTextValue(placementParts),
+          placementParts,
+          finished: true,
+        };
       }
-    }
-    return { number, ...matchOutcome(state, names), finished: true };
-  });
+      const state = entry;
+      const allNames = { ...state.departed, ...names };
+      if (state.status !== 'finished' || !state.result) {
+        return { number, text: 'Não encerrada', finished: false };
+      }
+      const { winners, draw } = state.result;
+      for (const key of winners) {
+        for (const id of competitorPlayers(key, state)) {
+          credit(id, allNames[id] ?? 'Jogador removido', draw ? 'draws' : 'wins');
+        }
+      }
+      return { number, ...matchOutcome(state, names), finished: true };
+    });
 
   const standings = [...byPlayer.values()].sort(
     (a, b) => b.wins - a.wins || b.draws - a.draws || a.name.localeCompare(b.name, 'pt-BR'),
@@ -172,4 +182,45 @@ export function externalOutcomeParts(result: ExternalResult): ParticipantText {
   return result.winnerTeam === null
     ? [outcomeText(result)]
     : [{ key: teamKey(result.winnerTeam), name: teamName(result.winnerTeam) }, ' venceu'];
+}
+
+/** Resultado e valores dos contadores de uma mesa sem placar no histórico (RF-21.1). */
+export function tableHistoryOutcome(state: MatchState, names: Record<PlayerId, string>) {
+  const { table } = state;
+  const config = state.config.table;
+  if (config?.score !== false || !table) return null;
+  const winners = state.result?.winners.map((k) => competitorLabel(k, names)) ?? [];
+  const details = config.components
+    .filter((c) => c.kind === 'counter')
+    .map((c) => {
+      // Quem foi eliminado continua no histórico com o valor em que parou.
+      const keys = owners(c.scope, { ...table, eliminated: [] }, state.teams?.length ?? 0);
+      const row = table.values[c.id];
+      const ranked = c.id === config.highest && !state.result?.stopped;
+      if (ranked) keys.sort((a, b) => row[b] - row[a]);
+      const values = keys.map(
+        (k) =>
+          (ranked ? ordinal(keys.findIndex((x) => row[x] === row[k]) + 1) + ' ' : '') +
+          (k === 'table' ? 'Mesa' : competitorLabel(k, names)) +
+          ' ' +
+          row[k],
+      );
+      // Quem saiu não disputa a vitória: entra no fim, sem posição.
+      const left = c.scope === 'player' ? departedTablePlayers(state).map(playerKey) : [];
+      for (const k of left)
+        if (row[k] !== undefined) values.push(`${competitorLabel(k, names)} ${row[k]} (saiu)`);
+      return c.name + ': ' + values.join(' · ');
+    });
+  const result = state.result?.stopped
+    ? STOPPED_TEXT
+    : winners.length > 1
+      ? 'Empate: ' + joinNames(winners)
+      : winners.length
+        ? winners[0] + ' venceu'
+        : 'Sem vencedor';
+  return {
+    result,
+    details: [...details, table.rounds.length + ' rodada' + (table.rounds.length === 1 ? '' : 's')],
+    players: matchParticipantIds(state),
+  };
 }

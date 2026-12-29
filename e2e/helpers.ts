@@ -70,7 +70,7 @@ export async function openMenuTab(page: Page, name: 'Jogar' | 'Ferramentas' | 'S
 /** Abre os ajustes da partida, recolhidos embaixo do resumo das regras (RF-10.16). */
 export async function openRules(page: Page) {
   await page
-    .getByRole('button', { name: 'Ajustar regras', exact: true })
+    .getByRole('button', { name: 'Personalizar mesa', exact: true })
     .filter({ visible: true })
     .click();
 }

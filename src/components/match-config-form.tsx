@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { TableEditor } from './table-editor';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { DurationStepper } from '@/components/duration-stepper';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
@@ -34,7 +35,7 @@ const TURN_UNITS: SegmentOption<TurnUnit>[] = [
   {
     value: 'none',
     label: 'Sem turno',
-    description: 'Só o placar aparece.',
+    description: 'O grupo controla a vez.',
   },
 ];
 const SCORE_BY: SegmentOption<ScoreBy>[] = [
@@ -120,6 +121,7 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
 
   return (
     <>
+      {section('Componentes da mesa', <TableEditor form={form} onChange={onChange} />)}
       {section(
         'De quem é a vez',
         <>
@@ -219,14 +221,14 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
         section(
           'Ao passar a vez',
           <>
-            {canAskHit(form) && (
+            {form.table?.score !== false && canAskHit(form) && (
               <CheckboxRow
                 label="Perguntar se acertou"
                 checked={form.hitOn}
                 onChange={(hitOn) => update({ hitOn })}
               />
             )}
-            {canAskHit(form) && form.hitOn && (
+            {form.table?.score !== false && canAskHit(form) && form.hitOn && (
               <View style={styles.stepperRow}>
                 <ThemedText type="small" themeColor="textSecondary" style={styles.grow}>
                   Pontos por acerto
@@ -248,78 +250,81 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
           </>,
         )}
 
-      {section(
-        'Placar',
+      {form.table?.score !== false && (
         <>
-          <SegmentedControl
-            options={SCORE_BY}
-            value={form.scoreBy}
-            onChange={(scoreBy) => update({ scoreBy })}
-            accessibilityLabel="Pontuação"
-          />
-          <CheckboxRow
-            label="Permitir pontuação negativa"
-            checked={form.allowNegative}
-            onChange={(allowNegative) => update({ allowNegative })}
-          />
-          <RoundAdjustmentOption
-            checked={form.adjustOnClose}
-            onChange={(adjustOnClose) => update({ adjustOnClose })}
-          />
-        </>,
-      )}
-
-      {section(
-        'Condição de vitória',
-        <>
-          <SegmentedControl
-            options={WINNER}
-            value={form.winner}
-            onChange={(winner) => update({ winner })}
-            accessibilityLabel="Quem vence"
-            label="Quem vence"
-          />
-          <SegmentedControl
-            options={END}
-            value={form.endType}
-            onChange={(endType) => update({ endType })}
-            accessibilityLabel="Quando a partida acaba"
-            label="Quando acaba"
-            wrap
-          />
-          {form.endType !== 'manual' && (
-            <TextField
-              value={form.endValue}
-              onChangeText={(text) => update({ endValue: text.replace(/[^0-9]/g, '') })}
-              keyboardType="number-pad"
-              maxLength={4}
-              invalid={endValue === null}
-              accessibilityLabel={
-                form.endType === 'score' ? 'Pontos para acabar' : 'Número de rodadas'
-              }
-              placeholder={form.endType === 'score' ? 'Pontos' : 'Rodadas'}
-            />
+          {section(
+            'Placar',
+            <>
+              <SegmentedControl
+                options={SCORE_BY}
+                value={form.scoreBy}
+                onChange={(scoreBy) => update({ scoreBy })}
+                accessibilityLabel="Pontuação"
+              />
+              <CheckboxRow
+                label="Permitir pontuação negativa"
+                checked={form.allowNegative}
+                onChange={(allowNegative) => update({ allowNegative })}
+              />
+              <RoundAdjustmentOption
+                checked={form.adjustOnClose}
+                onChange={(adjustOnClose) => update({ adjustOnClose })}
+              />
+            </>,
           )}
-          <ThemedText type="small" themeColor="textSecondary">
-            {form.endType === 'score'
-              ? `A partida acaba quando alguém chega a ${endValue ?? 'X'} pontos.`
-              : form.endType === 'rounds'
-                ? 'A partida acaba ao fechar a última rodada.'
-                : 'O grupo encerra a partida quando quiser.'}
-          </ThemedText>
-        </>,
-      )}
 
-      {section(
-        'Empate',
-        <SegmentedControl
-          options={TIE}
-          value={form.tie}
-          onChange={(tie) => update({ tie })}
-          accessibilityLabel="Empate"
-        />,
-      )}
+          {section(
+            'Condição de vitória',
+            <>
+              <SegmentedControl
+                options={WINNER}
+                value={form.winner}
+                onChange={(winner) => update({ winner })}
+                accessibilityLabel="Quem vence"
+                label="Quem vence"
+              />
+              <SegmentedControl
+                options={END}
+                value={form.endType}
+                onChange={(endType) => update({ endType })}
+                accessibilityLabel="Quando a partida acaba"
+                label="Quando acaba"
+                wrap
+              />
+              {form.endType !== 'manual' && (
+                <TextField
+                  value={form.endValue}
+                  onChangeText={(text) => update({ endValue: text.replace(/[^0-9]/g, '') })}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  invalid={endValue === null}
+                  accessibilityLabel={
+                    form.endType === 'score' ? 'Pontos para acabar' : 'Número de rodadas'
+                  }
+                  placeholder={form.endType === 'score' ? 'Pontos' : 'Rodadas'}
+                />
+              )}
+              <ThemedText type="small" themeColor="textSecondary">
+                {form.endType === 'score'
+                  ? `A partida acaba quando alguém chega a ${endValue ?? 'X'} pontos.`
+                  : form.endType === 'rounds'
+                    ? 'A partida acaba ao fechar a última rodada.'
+                    : 'O grupo encerra a partida quando quiser.'}
+              </ThemedText>
+            </>,
+          )}
 
+          {section(
+            'Empate',
+            <SegmentedControl
+              options={TIE}
+              value={form.tie}
+              onChange={(tie) => update({ tie })}
+              accessibilityLabel="Empate"
+            />,
+          )}
+        </>
+      )}
       {/* Utilitários habilitados viram atalhos na tela da partida (RF-10.1). */}
       {section(
         'Atalhos na partida',

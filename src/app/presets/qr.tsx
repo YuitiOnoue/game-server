@@ -25,6 +25,7 @@ export default function PresetQrScreen() {
     return <NotFound message="Preset não encontrado." />;
   }
 
+  const value = encodePresetShare(preset.name, preset.config);
   const size = Math.min(MAX_QR_SIZE, Math.min(width, MaxContentWidth) - Spacing.four * 2);
 
   return (
@@ -34,9 +35,12 @@ export default function PresetQrScreen() {
           {preset.name}
         </ThemedText>
         <QrCode
-          value={encodePresetShare(preset.name, preset.config)}
+          value={value}
           size={size}
           accessibilityLabel={`QR code do preset ${preset.name}`}
+          oversized={
+            <Notice text="O preset é grande demais para um QR code. Faça uma cópia com menos componentes." />
+          }
         />
         <Notice text="No outro aparelho, abra Presets → Importar por QR code. Alguns navegadores precisam de internet para carregar o leitor." />
       </ScrollView>

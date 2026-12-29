@@ -23,7 +23,7 @@ import {
   type ImpostorConfig,
   type ImpostorPresetConfig,
 } from './impostor';
-import type { MatchConfig } from './match';
+import { acceptsTable, type MatchConfig } from './match';
 import { MIN_TOP5_PLAYERS } from './meu-top-5';
 import { MIME_GAME_NAME, MIN_FORBIDDEN_PLAYERS, MIN_SOLO_PLAYERS } from './palavra-proibida';
 import { missingPlayers } from './player-count';
@@ -33,6 +33,7 @@ import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from 
 import { DEFAULT_SCORING } from './scoring';
 import { MIN_ROLES_PLAYERS } from './secret-roles';
 import { MIN_STOP_PLAYERS } from './stop';
+import { validTable } from './table';
 import { ORDER_VIEWS } from './turns';
 
 /** Utilitários que podem aparecer como atalho na tela da partida (RF-10.1). */
@@ -141,7 +142,7 @@ export function presetLabel(name: string): string {
 
 function presetMinPlayers(config: PresetConfig): number {
   if (config.impostor) return minPlayersForPreset(config.impostor);
-  return config.fodinha ? MIN_FODINHA_PLAYERS : 0;
+  return config.fodinha ? MIN_FODINHA_PLAYERS : (config.match.table?.minPlayers ?? 0);
 }
 
 export type GameOption = {
@@ -442,6 +443,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
 ];
 
 /** Prefixo do texto do QR code de um preset (RF-10.7), com a versão do formato. */
+export const TABLE_QR_PREFIX = 'auxiliar-de-jogos:preset:4:';
 export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
 /**
  * Prefixo do preset do Impostor (RF-10.9). Versão própria para que um app antigo
@@ -460,7 +462,9 @@ export function encodePresetShare(name: string, config: PresetConfig): string {
     ? FODINHA_PRESET_QR_PREFIX
     : normalized.impostor
       ? IMPOSTOR_PRESET_QR_PREFIX
-      : PRESET_QR_PREFIX;
+      : normalized.match.table
+        ? TABLE_QR_PREFIX
+        : PRESET_QR_PREFIX;
   // IMP-01.10: a "Dinâmica" vai como "Várias rodadas" para um app antigo.
   const shared = normalized.impostor
     ? { ...normalized, impostor: sharedImpostorConfig(normalized.impostor) }
@@ -470,9 +474,12 @@ export function encodePresetShare(name: string, config: PresetConfig): string {
 
 /** Lê o texto de um QR code de preset, ou null se não for um preset válido. */
 export function decodePresetShare(text: string): { name: string; config: PresetConfig } | null {
-  const prefix = [PRESET_QR_PREFIX, IMPOSTOR_PRESET_QR_PREFIX, FODINHA_PRESET_QR_PREFIX].find((p) =>
-    text.startsWith(p),
-  );
+  const prefix = [
+    TABLE_QR_PREFIX,
+    PRESET_QR_PREFIX,
+    IMPOSTOR_PRESET_QR_PREFIX,
+    FODINHA_PRESET_QR_PREFIX,
+  ].find((p) => text.startsWith(p));
   if (!prefix) return null;
   try {
     const data: unknown = JSON.parse(text.slice(prefix.length));
@@ -481,6 +488,15 @@ export function decodePresetShare(text: string): { name: string; config: PresetC
     if (typeof n !== 'string' || gameKey(n) === '' || typeof c !== 'object' || c === null)
       return null;
     const config = normalizePresetConfig(c as Partial<PresetConfig>);
+    if (prefix === TABLE_QR_PREFIX) {
+      if (
+        !validTable(config.match.table) ||
+        !acceptsTable(config.match) ||
+        config.impostor ||
+        config.fodinha
+      )
+        return null;
+    } else if (config.match.table !== undefined) return null;
     if ((prefix === FODINHA_PRESET_QR_PREFIX) !== !!config.fodinha) return null;
     return {
       name: n.trim().slice(0, MAX_PRESET_NAME),
