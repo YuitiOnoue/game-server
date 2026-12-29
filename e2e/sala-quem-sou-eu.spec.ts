@@ -47,6 +47,15 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
+  await page.getByLabel('Função 1', { exact: true }).fill('Lobisomem');
+  await page.getByRole('textbox', { name: 'Função dos demais jogadores' }).fill('Vidente');
+  await button(page, 'Distribuir').click();
+  await expect(button(bia, 'Segure para ver a sua função')).toBeVisible();
+  const menu = page.url().replace(/\/funcoes.*/, '');
+  await page.goto(menu);
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
   await button(page, 'Começar Quem sou eu?').click();
@@ -209,8 +218,34 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, 'Acertou').click();
   await expect(row(bia, '3º Ana, Batman')).toBeVisible();
   await expect(bia.getByText(/perdeu!/)).toHaveCount(0);
+
+  // Com o jogo acabado, a sala está livre: a ferramenta passa na frente da colocação, que volta depois.
+  const endereco = page.url();
+  await page.goto(endereco.replace(/\/quem-sou-eu.*/, ''));
+  await openMenuTab(page, 'Ferramentas');
+  await expect(button(page, 'Campainha')).toHaveAccessibleDescription(
+    'Sala aberta: aparece no celular de todos',
+  );
+  await button(page, 'Roleta').click();
+  await expect(bia.getByLabel(/^Roleta com/)).toBeVisible();
+  await page.goBack();
+  await expect(row(bia, '3º Ana, Batman')).toBeVisible();
+  await button(page, 'Palavras').click();
+  await page
+    .getByRole('radiogroup', { name: 'De quem é a vez' })
+    .getByRole('radio', { name: 'Ana', exact: true })
+    .click();
+  await button(page, 'Sortear palavra').click();
+  await expect(bia.getByText(/^A palavra é de/)).toBeVisible();
+  await button(page, 'Passar a vez').click();
+  await expect(row(bia, '3º Ana, Batman')).toBeVisible();
+  await page.goBack();
+  await button(page, 'Campainha').click();
+  await expect(button(bia, 'Apertar a campainha')).toBeEnabled();
+  await page.goto(endereco);
+  await expect(row(bia, '3º Ana, Batman')).toBeVisible();
   await button(page, 'Voltar ao menu').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(button(bia, 'Segure para ver a sua função')).toBeVisible();
   await expect(button(page, ONLINE)).toBeVisible();
 });
 

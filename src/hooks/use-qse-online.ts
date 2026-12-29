@@ -51,6 +51,8 @@ export function useQseOnline(db: AppDatabase) {
       sessionId,
       state && inRoom(state) && !ocupada
         ? {
+            // Acabou: a colocação fica até o host abrir uma ferramenta (QSE-07.1).
+            leitura: state.phase === 'fim' ? 'colocacao' : undefined,
             telaDe: (jogador) =>
               telaQse(state, jogador, cores, timerDaVez(state, estadoTimer, Date.now())),
             aoReceber: (jogador, dados) => {
