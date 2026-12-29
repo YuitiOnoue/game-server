@@ -89,7 +89,7 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
   mimica: {
     name: 'Mímica',
     summary:
-      'Quem está na vez segura para ver a palavra no próprio celular e faz a mímica para o seu time, sem falar. Os outros times também veem a palavra, mas não contam. Cada acerto vale 1 ponto, e ganha o time com mais pontos.',
+      'Quem está na vez segura para ver a palavra no próprio celular e faz a mímica sem falar. Com times, só o time dele adivinha, e cada acerto vale 1 ponto. Sem times, todos adivinham, e ganham 1 ponto quem acertou e quem fez a mímica.',
   },
 };
 

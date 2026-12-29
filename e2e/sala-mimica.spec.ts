@@ -11,17 +11,22 @@ const button = (page: Page, name: string) =>
 const option = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
 const covered = (page: Page) => button(page, 'Segure para ver a palavra');
 
-/** Ana abre a sala, e Bia, Caio e Duda entram. */
-async function openRoom(page: Page, newContext: NewContext, baseURL: string | undefined) {
+/** Ana abre a sala, e os convidados (Bia, Caio e Duda) entram. */
+async function openRoom(
+  page: Page,
+  newContext: NewContext,
+  baseURL: string | undefined,
+  guests = ['Bia', 'Caio', 'Duda'],
+) {
   await openHome(page);
-  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio', 'Duda']);
+  await createSession(page, 'Noite', ['Ana', ...guests]);
   await openMenuTab(page, 'Sessão');
   await button(page, 'Sala online').click();
   await option(page, 'Ana').click();
   await button(page, 'Abrir sala').click();
   const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
   const [bia, caio, duda] = await Promise.all(
-    ['Bia', 'Caio', 'Duda'].map(async (name) => {
+    guests.map(async (name) => {
       const guest = await (await newContext({ baseURL })).newPage();
       await guest.goto(`/s/${code}`);
       await button(guest, name).click();
@@ -84,7 +89,7 @@ test('MIM-02: quem faz a mímica e os outros times seguram para ver, e o colega 
   // Ana, a host, faz a mímica no dela: a palavra também fica coberta.
   await expect(bia.getByText('Placar · Rodada 1 de 1')).toBeVisible();
   await button(bia, 'Mímica. Como se joga').click();
-  await expect(bia.getByText(/faz a mímica para o seu time/)).toBeVisible();
+  await expect(bia.getByText(/faz a mímica sem falar/)).toBeVisible();
   await button(bia, 'Mímica. Como se joga').click();
   await swipe(page);
   const first = await peek(page);
@@ -169,6 +174,57 @@ test('MIM-01: uma palavra por vez e fim por pontos, com as palavras do grupo', a
   await button(caio, 'Acertou').click();
   await button(page, 'Confirmar e ver o resultado').click();
   await expect(duda.getByText('Empate: Time 1 e Time 2')).toBeVisible();
+});
+
+test('MIM-06: sem times, todos adivinham, e quem faz a mímica diz quem acertou', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bia, caio } = await openRoom(page, newContext, baseURL, ['Bia', 'Caio']);
+  await button(page, ONLINE).click();
+  await option(page, 'Mímica').click();
+  // MIM-06.1: com 3 jogadores, "Sem times" já vem escolhido.
+  await expect(option(page, 'Sem times')).toBeChecked();
+  await expect(button(page, 'Sortear times')).toHaveCount(0);
+  await option(page, 'Uma só').click();
+  await option(page, 'Por pontos').click();
+  for (let i = 0; i < 8; i++) await button(page, 'Diminuir pontos').click();
+  await button(page, 'Começar Mímica').click();
+
+  // MIM-06.2: Ana, a host, faz a mímica, e ninguém mais recebe a palavra.
+  await swipe(page);
+  await peek(page);
+  for (const guest of [bia, caio]) {
+    await expect(guest.getByText('Adivinhe a mímica!')).toBeVisible();
+    await expect(covered(guest)).toHaveCount(0);
+  }
+  await button(page, 'Acertou').click();
+  await expect(button(page, 'Ana')).toHaveCount(0);
+  await button(page, 'Bia').click();
+  // MIM-06.3: com uma palavra por vez, o nome encerra a vez, e os dois pontuam.
+  await expect(caio.getByText('Bia acertou')).toBeVisible();
+  await expect(option(page, 'Proibida')).toHaveCount(0);
+  await button(page, 'Confirmar e passar a vez').click();
+  await expect(caio.getByLabel('Ana: 1 ponto')).toBeVisible();
+  await expect(caio.getByLabel('Bia: 1 ponto')).toBeVisible();
+
+  // Bia faz a mímica no aparelho dela, e o host também adivinha.
+  await button(bia, 'Começar').click();
+  await peek(bia);
+  await expect(visibleText(page, 'Adivinhe a mímica!')).toBeVisible();
+  await expect(covered(page)).toHaveCount(0);
+  await button(bia, 'Acertou').click();
+  await button(bia, 'Caio').click();
+  // Bia chegou à meta, mas Caio ainda joga nesta rodada.
+  await button(page, 'Confirmar e passar a vez').click();
+  await button(caio, 'Começar').click();
+  await button(caio, 'Acertou').click();
+  await button(caio, 'Bia').click();
+  await button(page, 'Confirmar e ver o resultado').click();
+  await expect(caio.getByText('Bia venceu!')).toBeVisible();
+  await expect(caio.getByLabel('1º Bia: 3 pontos')).toBeVisible();
 });
 
 test('MIM-04.2: o jogo e o preset Mímica não andam ao mesmo tempo', async ({

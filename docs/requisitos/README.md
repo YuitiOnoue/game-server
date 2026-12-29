@@ -156,6 +156,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | PRO-06 | Palavra proibida no modo online | [palavra-proibida.md](jogos/palavra-proibida.md) | 8 | Implementado (em validação) |
 | PRO-07 | Palavra proibida sem times | [palavra-proibida.md](jogos/palavra-proibida.md) | 8 | Implementado (em validação) |
 | MIM-01 a MIM-05 | Jogo Mímica (online) | [mimica.md](jogos/mimica.md) | 8 | Implementado (em validação) |
+| MIM-06 | Mímica sem times | [mimica.md](jogos/mimica.md) | 8 | Implementado (em validação) |
 | FRA-01 a FRA-04 | Jogo Adivinhe a frase | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | FRA-05 | Pérolas da partida (Adivinhe a frase) | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | RNF-01 a RNF-13 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |

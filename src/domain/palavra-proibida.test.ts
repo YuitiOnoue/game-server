@@ -265,7 +265,7 @@ describe('Palavra proibida sem times (PRO-07)', () => {
     const config = { ...DEFAULT_FORBIDDEN_CONFIG, solo: true };
     expect(isSolo({ config })).toBe(true);
     expect(isSolo({ config, oneDevice: true })).toBe(false);
-    expect(isSolo({ config: { ...DEFAULT_MIME_CONFIG, solo: true } })).toBe(false);
+    expect(isSolo({ config: { ...DEFAULT_MIME_CONFIG, solo: true } })).toBe(true);
   });
 
   it('dá 1 ponto a quem acertou e 1 a quem descreveu, e todos descrevem na rodada', () => {
@@ -302,6 +302,35 @@ describe('Palavra proibida sem times (PRO-07)', () => {
     fixed = correctForbiddenWord(fixed, 2, 'hit', CAIO);
     expect(missingGuesser(fixed.proibida!)).toBe(false);
     expect(correctForbiddenWord(fixed, 2, 'hit', ANA)).toBe(fixed);
+  });
+
+  it('na Mímica por pontos, o acerto também conta para a meta de quem adivinhou (MIM-06.3)', () => {
+    const mime = { oneWord: true, target: 2 };
+    const start = (outcomes: (number | null)[]) =>
+      outcomes.reduce<MatchState>(
+        (state, by) => {
+          const turn = beginForbiddenTurn(state, word('a'));
+          return confirmForbiddenTurn(
+            by === null ? endForbiddenTurn(turn) : markForbiddenWord(turn, 'hit', null, 9000, by),
+          );
+        },
+        startSolo({ mime, rounds: 3 }),
+      );
+    // Bia acertou uma antes; na última vez da rodada, Bia chega à meta só por adivinhar.
+    const last = beginForbiddenTurn(start([BIA, null]), word('b'));
+    expect(isFinalForbiddenTurn(last)).toBe(false);
+    const hit = markForbiddenWord(last, 'hit', null, 9000, BIA);
+    expect(hit.proibida!.turn).toMatchObject({ over: true, endedByHit: true });
+    expect(isFinalForbiddenTurn(hit)).toBe(true);
+    const end = confirmForbiddenTurn(hit);
+    expect(end.status).toBe('finished');
+    expect(end.result?.winners).toEqual(['p:2']);
+    expect(totals(end.score)).toEqual({ 'p:1': 1, 'p:2': 2, 'p:3': 1 });
+
+    // Antes da última vez da rodada, a meta não encerra a partida.
+    const middle = start([BIA, CAIO]);
+    expect(totals(middle.score)['p:2']).toBe(2);
+    expect(middle.status).toBe('playing');
   });
 
   it('ninguém descreve a palavra que escreveu (PRO-07.5)', () => {

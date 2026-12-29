@@ -121,7 +121,8 @@ const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([
 const ONLINE_ONLY_GAMES = [
   { value: PHRASE_GAME, label: ADIVINHE_A_FRASE, min: MIN_PHRASE_PLAYERS },
   { value: MY_TOP_5, label: 'Meu top 5', min: MIN_TOP5_PLAYERS },
-  { value: MIME_GAME, label: MIME_GAME_NAME, min: MIN_FORBIDDEN_PLAYERS },
+  // MIM-06.1: "Sem times" começa com menos jogadores.
+  { value: MIME_GAME, label: MIME_GAME_NAME, min: MIN_SOLO_PLAYERS },
 ] as const;
 
 export function presetLabel(name: string): string {

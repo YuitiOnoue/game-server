@@ -43,7 +43,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
   - No [Meu top 5](../jogos/meu-top-5.md), o convidado escreve os itens, ordena, adivinha e vê a revelação e a colocação final (TOP-02, TOP-03, TOP-05.1).
   - Em [Quem sou eu?](../jogos/quem-sou-eu.md#qse-07--modo-online), o convidado vê os personagens dos outros enquanto segura a linha de cada um (QSE-07.12), nunca o próprio, escreve o do seguinte quando os personagens são dos jogadores e pode passar a própria vez (QSE-07.11).
   - Na [Palavra proibida](../jogos/palavra-proibida.md#pro-06--modo-online), quem descreve joga no próprio aparelho, os outros times seguram para ver a palavra e conferir, e os colegas veem só o tempo e o placar. Sem times (PRO-07), só quem descreve vê a palavra, e todos adivinham. O convidado também escreve as palavras do grupo.
-  - Na [Mímica](../jogos/mimica.md), quem está na vez e os outros times seguram para ver a palavra, e os colegas veem só o tempo e o placar (MIM-02).
+  - Na [Mímica](../jogos/mimica.md), quem está na vez e os outros times seguram para ver a palavra, e os colegas veem só o tempo e o placar (MIM-02). Sem times (MIM-06), só quem faz a mímica recebe a palavra, e todos adivinham.
   - No [Stop](../jogos/stop.md#stp-05--modo-online), o convidado escreve as respostas, toca em "Stop!" e acompanha a conferência, o placar e a colocação final.
   - Em [Funções secretas](funcoes-secretas.md), o convidado segura para ver a própria função quantas vezes quiser e, quando o host mostra todas, vê a de cada um (RF-07.8).
   - Em [Palavras](palavras.md), o convidado da vez segura para ver a palavra e desliza para sortear a próxima. Ele também escreve as palavras do grupo (RF-08.12).

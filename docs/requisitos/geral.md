@@ -122,7 +122,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   ├─ "Nova lista" / "Editar lista" / "Informar na lista" ──► [Lista de personagens] (uma linha por jogador, prévia, "Compartilhar", "Excluir lista")
    │  ├─ Partida offline ou online com "Palavra proibida" (4+ jogadores, ou 3+ na online, sem times; em andamento, "Continuar Palavra proibida") ──► [Palavra proibida] (times, categoria e tempo, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Palavra proibida"
-   │  ├─ Partida online com "Mímica" (sala aberta e 4+ jogadores; em andamento, "Continuar Mímica") ──► [Mímica] (times, palavras, tempo e fim da partida, vez, conferência, colocação final) ──► [Menu principal]
+   │  ├─ Partida online com "Mímica" (sala aberta e 4+ jogadores, ou 3+ sem times; em andamento, "Continuar Mímica") ──► [Mímica] (times, palavras, tempo e fim da partida, vez, conferência, colocação final) ──► [Menu principal]
    │  │   "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Mímica"
    │  ├─ Partida offline ou online com "Funções secretas" (2+ jogadores; em andamento, "Continuar Funções secretas") ──► [Funções secretas] (funções e quantidades, distribuição em segredo, funções de todos) ──► [Menu principal]
    │  ├─ "Continuar Impostor" (se houver partida do Impostor em andamento) ──► [Partida do Impostor] ──► [Menu principal]
