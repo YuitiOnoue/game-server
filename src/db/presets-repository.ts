@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 
 import { applySettingsToConfig, type MatchSettingsChange } from '../domain/match';
 import {
@@ -13,8 +13,8 @@ import {
   type PresetNameError,
 } from '../domain/preset';
 import { isRestorableJson } from './backup';
-import { getSetting, setSetting } from './settings-repository';
-import { matches, presets } from './schema';
+import { setSetting } from './settings-repository';
+import { appSettings, matches, presets } from './schema';
 import type { AppDatabase as Database } from './types';
 
 export type Preset = {
@@ -91,10 +91,19 @@ export function updatePreset(
 
 // RF-10.8: cada jogo pronto é independente dos presets, inclusive de Local secreto.
 export function hiddenGames(db: Database): Set<BuiltInGame> {
+  // Uma consulta para todos: a tela de escolher o jogo a faz ao abrir.
+  const keys = BUILT_IN_GAMES.map(({ value }) => 'hidden_game_' + value);
+  const hidden = new Set(
+    db
+      .select()
+      .from(appSettings)
+      .where(inArray(appSettings.key, keys))
+      .all()
+      .filter(({ value }) => value === '1')
+      .map(({ key }) => key),
+  );
   return new Set(
-    BUILT_IN_GAMES.filter(({ value }) => getSetting(db, 'hidden_game_' + value) === '1').map(
-      (game) => game.value,
-    ),
+    BUILT_IN_GAMES.map(({ value }) => value).filter((value) => hidden.has('hidden_game_' + value)),
   );
 }
 

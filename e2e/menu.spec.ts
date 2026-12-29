@@ -189,6 +189,45 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
   });
 });
 
+test('reabrir a Partida online não consulta o banco de novo (RF-10.14)', async ({ page }) => {
+  // Cada consulta deixa a página parada: com muitas, toques seguidos travavam celulares lentos.
+  await page.addInitScript(() => {
+    const counter = window as unknown as { consultas: number };
+    counter.consultas = 0;
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (message, options) {
+      if ((message as { isSync?: boolean }).isSync) counter.consultas++;
+      return post.call(this, message, options as StructuredSerializeOptions);
+    };
+  });
+  const queries = () => page.evaluate(() => (window as unknown as { consultas: number }).consultas);
+  await openHome(page);
+  await createSession(page, 'Domingo', ['Ana', 'Bruno', 'Carla']);
+  const online = page.getByRole('button', { name: ONLINE }).filter({ visible: true });
+  const openAndBack = async () => {
+    await online.click();
+    await expect(visibleText(page, 'A sala está fechada')).toBeVisible();
+    await page.getByLabel(/back$/i).filter({ visible: true }).click();
+    await expect(online).toBeVisible();
+  };
+  await openAndBack();
+  const before = await queries();
+  expect(before).toBeGreaterThan(0);
+  await openAndBack();
+  expect(await queries()).toBe(before);
+
+  // Uma gravação descarta o que estava guardado: a jogadora nova aparece.
+  await openMenuTab(page, 'Sessão');
+  await page
+    .getByRole('button', { name: 'Jogadores', exact: true })
+    .filter({ visible: true })
+    .click();
+  await addPlayers(page, ['Duda']);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await expect(visibleText(page, 'Jogadores (4)')).toBeVisible();
+});
+
 test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam (RF-10.13)', async ({
   page,
 }) => {
