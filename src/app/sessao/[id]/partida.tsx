@@ -291,11 +291,15 @@ export default function MatchScreen() {
     !!victory &&
     !!state.table &&
     state.table.players.every((id) => state.table?.eliminated.includes('p:' + id));
-  const victoryTitle = victory
-    ? victory.length > 1
-      ? `Empate entre ${joinNames(victory.map(label))}. Encerrar partida?`
-      : `${label(victory[0])} venceu! Encerrar partida?`
-    : '';
+  const canUndoRound = state.undo?.action === 'closeRound' || state.undo?.action === 'pass';
+  const victoryTitle =
+    victory?.length === 0
+      ? 'Encerrar sem vencedor?'
+      : victory && victory.length > 1
+        ? `Empate entre ${joinNames(victory.map(label))}. Encerrar partida?`
+        : victory
+          ? `${label(victory[0])} venceu! Encerrar partida?`
+          : '';
 
   const stopped = !!state.result?.stopped;
   const finalLabel =
@@ -647,7 +651,7 @@ export default function MatchScreen() {
         visible={playing && !!victory && dialog === null && !showHandoff && editing === null}
         title={victoryTitle}
         titleContent={
-          victory ? (
+          victory && victory.length > 0 ? (
             victory.length > 1 ? (
               <>
                 Empate entre{' '}
@@ -663,13 +667,19 @@ export default function MatchScreen() {
         }
         message={
           allOut
-            ? 'Todos foram eliminados na mesma rodada.'
+            ? victory.length === 0
+              ? 'O último sobrevivente foi eliminado.'
+              : 'Todos foram eliminados na mesma rodada.'
             : 'Você pode encerrar agora ou continuar jogando.'
         }
         confirmLabel="Encerrar partida"
-        cancelLabel={allOut ? 'Desfazer rodada' : 'Continuar jogando'}
+        cancelLabel={allOut ? (canUndoRound ? 'Desfazer rodada' : null) : 'Continuar jogando'}
+        backdropCancels={!allOut}
         onConfirm={finishOrTieBreak}
-        onCancel={() => (allOut ? undo() : act({ type: 'dismissVictory' }))}
+        onCancel={() => {
+          if (!allOut) act({ type: 'dismissVictory' });
+          else if (canUndoRound) undo();
+        }}
       />
 
       {/* Desfazer: um nível só (RF-11.2), com confirmação (RF-11.3). */}

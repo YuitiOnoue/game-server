@@ -34,15 +34,14 @@ export default function PresetQrScreen() {
         <ThemedText type="subtitle" style={styles.title}>
           {preset.name}
         </ThemedText>
-        {new TextEncoder().encode(value).length > 2331 ? (
-          <Notice text="O preset é grande demais para um QR code. Faça uma cópia com menos componentes." />
-        ) : (
-          <QrCode
-            value={value}
-            size={size}
-            accessibilityLabel={`QR code do preset ${preset.name}`}
-          />
-        )}
+        <QrCode
+          value={value}
+          size={size}
+          accessibilityLabel={`QR code do preset ${preset.name}`}
+          oversized={
+            <Notice text="O preset é grande demais para um QR code. Faça uma cópia com menos componentes." />
+          }
+        />
         <Notice text="No outro aparelho, abra Presets → Importar por QR code. Alguns navegadores precisam de internet para carregar o leitor." />
       </ScrollView>
     </ThemedView>

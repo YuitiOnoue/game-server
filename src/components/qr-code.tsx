@@ -1,4 +1,5 @@
-import { create } from 'qrcode';
+import type { ReactNode } from 'react';
+import { createQrSymbol } from '@/utils/qr-symbol';
 import Svg, { Path, Rect } from 'react-native-svg';
 
 type QrCodeProps = {
@@ -7,6 +8,8 @@ type QrCodeProps = {
   accessibilityLabel: string;
   /** Correção de erros: `L` cabe mais texto (RF-08.9); `M` é o padrão. */
   errorCorrectionLevel?: 'L' | 'M';
+  /** Conteúdo opcional quando o gerador não consegue guardar o texto. */
+  oversized?: ReactNode;
 };
 
 /** Margem em módulos ao redor do código (a "zona quieta" que os leitores pedem). */
@@ -21,8 +24,11 @@ export function QrCode({
   size,
   accessibilityLabel,
   errorCorrectionLevel = 'M',
+  oversized = null,
 }: QrCodeProps) {
-  const { modules } = create(value, { errorCorrectionLevel });
+  const symbol = createQrSymbol(value, errorCorrectionLevel);
+  if (!symbol) return <>{oversized}</>;
+  const { modules } = symbol;
   const count = modules.size;
   let path = '';
   for (let row = 0; row < count; row++) {

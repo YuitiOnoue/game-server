@@ -225,11 +225,22 @@ export function TableEditor({
   };
   const props = { table: t, save, cancel };
   const individual = t.components.filter(
-    (c) => c.kind === 'counter' && c.scope === 'player' && !c.reset,
+    (c): c is CounterConfig => c.kind === 'counter' && c.scope === 'player' && !c.reset,
   );
   const options = [
     { value: '', label: 'Manual' },
     ...individual.map((c) => ({ value: c.id, label: c.name })),
+  ];
+  const eliminationOptions = [
+    { value: '', label: 'Manual' },
+    ...individual.map((c) => ({
+      value: c.id,
+      label: c.name,
+      disabledReason:
+        c.initial <= 0 || c.min > 0
+          ? 'O contador deve começar acima de zero e permitir chegar a zero.'
+          : undefined,
+    })),
   ];
   const d = t.difference;
   const label = (key: string) => t.components.find((c) => c.id === key)?.name;
@@ -349,7 +360,7 @@ export function TableEditor({
                 onChange={(v) => save({ ...t, highest: v || undefined })}
               />
               <SegmentedControl
-                options={options}
+                options={eliminationOptions}
                 value={t.eliminate ?? ''}
                 label="Eliminar ao zerar"
                 accessibilityLabel="Eliminar ao zerar"
