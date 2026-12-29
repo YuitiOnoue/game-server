@@ -110,5 +110,4 @@ Decisões da implementação (2026-12-24), a validar com o Yuiti:
 ## Itens em aberto
 
 1. Preset próprio do jogo, como o Impostor e a Fodinha.
-2. Confirmar com o Yuiti o timer só no celular do host (QSE-07.1).
-3. Confirmar com o Yuiti a aba Jogar sem o botão "Quem sou eu?", só com "Continuar Quem sou eu?" (QSE-01.1).
+2. Confirmar com o Yuiti a aba Jogar sem o botão "Quem sou eu?", só com "Continuar Quem sou eu?" (QSE-01.1).

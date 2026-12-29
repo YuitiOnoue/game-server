@@ -7,6 +7,7 @@ import type { DictionaryEntry } from '../dictionary';
 import { groupWordsPerPlayer, MAX_GROUP_WORDS, prepareGroupWords } from '../group-words';
 import { corDoLobby } from './impostor';
 import type { JogadorLobby } from './lobby';
+import { natural, objeto, textos } from './validacao';
 
 /** Palavra sorteada, já só com o que a tela pode mostrar. */
 export type PalavraSorteada = {
@@ -118,13 +119,6 @@ export const mensagemEscritas = (palavras: readonly string[]) => ({
   acao: 'palavras-escritas' as const,
   palavras,
 });
-
-const objeto = (valor: unknown): valor is Record<string, unknown> =>
-  typeof valor === 'object' && valor !== null;
-const natural = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
-const textos = (valor: unknown): valor is string[] =>
-  Array.isArray(valor) && valor.every((item) => typeof item === 'string');
 
 /** RF-14.13: número da palavra que o convidado quer trocar. `null` se não for esse pedido. */
 export function lerProxima(dados: unknown): number | null {

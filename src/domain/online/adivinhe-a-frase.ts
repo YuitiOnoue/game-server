@@ -8,6 +8,7 @@ import {
 } from '../adivinhe-a-frase';
 import { corDoLobby } from './impostor';
 import { bytesUtf8 } from './protocolo';
+import { natural, objeto } from './validacao';
 
 type ColorSlots = Readonly<Partial<Record<number, number>>>;
 
@@ -111,15 +112,10 @@ export function phraseMessage(view: PhraseView, action: PhrasePlayerAction): Phr
   return { acao: 'adivinhe-a-frase', gameId: view.gameId, turn: view.turn, action };
 }
 
-const object = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-const natural = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-
 /** FRA-02.3 e RF-14.13: o host valida os dados da mensagem antes de aplicar a regra do jogo. */
 export function readPhraseMessage(data: unknown): PhraseMessage | null {
   if (
-    !object(data) ||
+    !objeto(data) ||
     data.acao !== 'adivinhe-a-frase' ||
     !natural(data.gameId) ||
     !natural(data.turn)
@@ -127,7 +123,7 @@ export function readPhraseMessage(data: unknown): PhraseMessage | null {
     return null;
   }
   const { action, gameId, turn } = data;
-  if (!object(action)) return null;
+  if (!objeto(action)) return null;
   const base = { acao: 'adivinhe-a-frase' as const, gameId, turn };
   if (action.kind === 'write' && typeof action.text === 'string') {
     const text = cleanPhrase(action.text);
@@ -145,7 +141,7 @@ export function readPhraseMessage(data: unknown): PhraseMessage | null {
 
 function ballotOption(item: unknown): item is BallotOption {
   return (
-    object(item) &&
+    objeto(item) &&
     natural(item.option) &&
     typeof item.text === 'string' &&
     typeof item.own === 'boolean'
@@ -162,7 +158,7 @@ export function readPhraseView(data: Record<string, unknown>): PhraseView | null
     !natural(round) ||
     typeof turnName !== 'string' ||
     typeof guessing !== 'boolean' ||
-    !object(phase)
+    !objeto(phase)
   )
     return null;
 
@@ -289,13 +285,13 @@ export function fitPearlsView(view: PearlsView, maxBytes = MAX_PEARLS_BYTES): Pe
 }
 
 function readPearlPlayer(value: unknown): PearlPlayer | null {
-  if (!object(value) || typeof value.name !== 'string') return null;
+  if (!objeto(value) || typeof value.name !== 'string') return null;
   return { name: value.name, ...corDoLobby(value.cor) };
 }
 
 function readHighlight(value: unknown): PearlHighlight | null | undefined {
   if (value === null) return null;
-  if (!object(value) || !natural(value.elapsedMs)) return undefined;
+  if (!objeto(value) || !natural(value.elapsedMs)) return undefined;
   const player = readPearlPlayer(value.player);
   return player ? { player, elapsedMs: value.elapsedMs } : undefined;
 }
@@ -329,7 +325,7 @@ function readPearls(value: unknown): PearlView[] | null {
   if (!Array.isArray(value)) return null;
   const pearls: PearlView[] = [];
   for (const item of value as unknown[]) {
-    if (!object(item)) return null;
+    if (!objeto(item)) return null;
     const { text, votes, elapsedMs, guessed } = item;
     const turn = readPearlPlayer(item.turn);
     const author = readPearlPlayer(item.author);

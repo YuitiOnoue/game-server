@@ -20,6 +20,7 @@ import {
 import type { CountdownState } from '../timer';
 import { corDoLobby, lerTimer, type TimerOnline } from './impostor';
 import type { JogadorLobby } from './lobby';
+import { natural, objeto } from './validacao';
 
 /** `personagem` é `null` só para o dono do aparelho, enquanto ele não acertou. */
 export type NaRoda = { jogador: JogadorLobby; personagem: string | null };
@@ -259,11 +260,6 @@ export function lerMensagemPassarQse(dados: unknown): MensagemPassarQse | null {
 export function podePassar(state: QseState, jogador: number, jogada: number): boolean {
   return state.moves === jogada && currentQsePlayer(state)?.id === jogador;
 }
-
-const objeto = (valor: unknown): valor is Record<string, unknown> =>
-  typeof valor === 'object' && valor !== null;
-const natural = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
 
 function lerJogador(valor: unknown): JogadorLobby | null {
   if (!objeto(valor) || !Number.isSafeInteger(valor.id) || typeof valor.name !== 'string') {

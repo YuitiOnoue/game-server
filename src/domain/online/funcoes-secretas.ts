@@ -5,6 +5,7 @@
  */
 import { pendingRoles, rolesDealt, type RolesState } from '../secret-roles';
 import { corDoLobby } from './impostor';
+import { natural, objeto } from './validacao';
 
 type FuncaoDe = { id: number; nome: string; cor?: number; funcao: string };
 
@@ -69,11 +70,6 @@ export function lerMensagemFuncoes(dados: unknown): MensagemFuncoes | null {
   if (!objeto(dados) || dados.acao !== 'funcoes-vi' || !natural(dados.distribuicao)) return null;
   return mensagemFuncoes(dados.distribuicao);
 }
-
-const objeto = (valor: unknown): valor is Record<string, unknown> =>
-  typeof valor === 'object' && valor !== null;
-const natural = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
 
 function lerFuncaoDe(valor: unknown): FuncaoDe | null {
   if (!objeto(valor) || !natural(valor.id)) return null;
