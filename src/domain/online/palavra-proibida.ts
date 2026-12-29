@@ -25,6 +25,7 @@ import type { PlayerId } from '../teams';
 import type { TimerAlert } from '../timer';
 import { currentTurn } from '../turns';
 import { corDoLobby } from './impostor';
+import { inteiro, natural, objeto, textos } from './validacao';
 
 /** `adivinha`: colega de quem descreve ou, sem times, todos os outros; nunca recebe a palavra (PRO-06.3). */
 export type PapelProibida = 'descreve' | 'fiscal' | 'adivinha';
@@ -339,14 +340,6 @@ export function mensagemPalavras(palavras: readonly GroupWord[]): MensagemPalavr
   return { acao: 'palavra-proibida-escrever', palavras: [...palavras] };
 }
 
-const objeto = (valor: unknown): valor is Record<string, unknown> =>
-  typeof valor === 'object' && valor !== null;
-const natural = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
-const inteiro = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isSafeInteger(valor);
-const textos = (valor: unknown): valor is string[] =>
-  Array.isArray(valor) && valor.every((item) => typeof item === 'string');
 const resultado = (valor: unknown): valor is WordOutcome =>
   WORD_OUTCOMES.includes(valor as WordOutcome);
 

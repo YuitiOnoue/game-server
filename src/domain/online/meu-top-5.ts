@@ -16,6 +16,7 @@ import {
 import { matchPlacement } from '../placement';
 import type { PlayerId } from '../teams';
 import { corDoLobby } from './impostor';
+import { natural, objeto, textos } from './validacao';
 
 export type Top5Person = { nome: string; cor?: number };
 
@@ -140,21 +141,16 @@ export function top5Message(view: Top5View, action: Top5Action): Top5Message {
   return { acao: 'meu-top-5', matchId: view.matchId, turn: view.turn, action };
 }
 
-const object = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-const natural = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
-const texts = (value: unknown): value is string[] =>
-  Array.isArray(value) && value.every((v) => typeof v === 'string');
-const fiveTexts = (value: unknown): value is string[] => texts(value) && value.length === TOP5_SIZE;
+const fiveTexts = (value: unknown): value is string[] =>
+  textos(value) && value.length === TOP5_SIZE;
 
 /** RF-14.13: o host valida os dados da mensagem antes de aplicar a regra do jogo. */
 export function readTop5Message(data: unknown): Top5Message | null {
-  if (!object(data) || data.acao !== 'meu-top-5') return null;
+  if (!objeto(data) || data.acao !== 'meu-top-5') return null;
   const { matchId, turn, action } = data;
-  if (!natural(matchId) || !natural(turn) || !object(action)) return null;
+  if (!natural(matchId) || !natural(turn) || !objeto(action)) return null;
   const base = { acao: 'meu-top-5' as const, matchId, turn };
-  if (action.kind === 'write' && texts(action.items)) {
+  if (action.kind === 'write' && textos(action.items)) {
     const checked = checkTop5Items(action.items);
     return checked.ok ? { ...base, action: { kind: 'write', items: checked.items } } : null;
   }
@@ -166,7 +162,7 @@ export function readTop5Message(data: unknown): Top5Message | null {
 }
 
 function readPerson(value: unknown): Top5Person | null {
-  if (!object(value) || typeof value.nome !== 'string') return null;
+  if (!objeto(value) || typeof value.nome !== 'string') return null;
   return { nome: value.nome, ...corDoLobby(value.cor) };
 }
 
@@ -178,7 +174,7 @@ function readRows<K extends string>(
   if (!Array.isArray(value)) return null;
   const rows = value.map((item: unknown) => {
     const person = readPerson(item);
-    if (!person || !object(item) || !keys.every((key) => natural(item[key]))) return null;
+    if (!person || !objeto(item) || !keys.every((key) => natural(item[key]))) return null;
     const numbers = Object.fromEntries(keys.map((key) => [key, item[key]])) as Record<K, number>;
     return { ...person, ...numbers };
   });
@@ -240,7 +236,7 @@ export function readTop5View(data: Record<string, unknown>): Top5View | null {
     !natural(turns) ||
     typeof theme !== 'string' ||
     typeof mine !== 'boolean' ||
-    !object(data.phase)
+    !objeto(data.phase)
   ) {
     return null;
   }

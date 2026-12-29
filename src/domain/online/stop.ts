@@ -19,6 +19,7 @@ import {
 } from '../stop';
 import type { PlayerId } from '../teams';
 import { corDoLobby } from './impostor';
+import { natural, objeto, textos } from './validacao';
 
 export type PessoaStop = { nome: string; cor?: number };
 
@@ -161,13 +162,6 @@ export function mensagemStop(
 ): MensagemStop {
   return { acao: 'stop', momento, jogada, respostas: [...respostas] };
 }
-
-const objeto = (valor: unknown): valor is Record<string, unknown> =>
-  typeof valor === 'object' && valor !== null;
-const natural = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0;
-const textos = (valor: unknown): valor is string[] =>
-  Array.isArray(valor) && valor.every((item) => typeof item === 'string');
 
 /** RF-14.13: lê a mensagem de um convidado. `null` se não for do jogo ou estiver fora do formato. */
 export function lerMensagemStop(dados: unknown): MensagemStop | null {

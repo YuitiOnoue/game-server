@@ -6,6 +6,7 @@
 import type { PlayerId } from '../teams';
 import { corDoLobby } from './impostor';
 import type { JogadorLobby } from './lobby';
+import { inteiro } from './validacao';
 
 /** `rodada` identifica a rodada: um toque que chega atrasado, de outra rodada, não conta. */
 export type CampainhaOnline = { rodada: number; ordem: PlayerId[] };
@@ -64,8 +65,6 @@ type MensagemCampainha = { acao: 'campainha'; rodada: number };
 export function mensagemCampainha(rodada: number): MensagemCampainha {
   return { acao: 'campainha', rodada };
 }
-
-const inteiro = (valor: unknown): valor is number => Number.isSafeInteger(valor);
 
 /** RF-14.13: o host confere o toque recebido. `null` se não for um toque da campainha. */
 export function lerMensagemCampainha(dados: unknown): MensagemCampainha | null {
