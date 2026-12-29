@@ -229,12 +229,23 @@ export function settleTable(
     rounds: [...s.rounds, { values, changes, eliminated }],
   };
 }
-export function tableWinners(t: TableConfig, s: ComponentState, automatic = false) {
+/** null significa que ainda não há desfecho. Uma lista vazia encerra sem vencedor. */
+export function tableWinners(
+  t: TableConfig,
+  s: ComponentState,
+  automatic = false,
+): ScoreKey[] | null {
   const keys = owners('player', s, 0);
-  if (t.eliminate && s.rounds.length && keys.length <= 1) {
-    return keys.length ? keys : s.rounds[s.rounds.length - 1].eliminated;
+  const lastRound = s.rounds.at(-1);
+  if (t.eliminate && lastRound && keys.length <= 1) {
+    if (keys.length === 1) return keys;
+    const eliminated = lastRound.eliminated;
+    const playersAtClose = Object.keys(lastRound.values[t.eliminate] ?? {});
+    const lostTogether = eliminated.length > 0 && eliminated.length === playersAtClose.length;
+    if (lostTogether) return eliminated.length > 1 ? eliminated : [];
   }
-  if (automatic || !t.highest) return [];
+  if (automatic) return null;
+  if (!t.highest) return [];
   const row = s.values[t.highest];
   const max = Math.max(...keys.map((k) => row[k]));
   return keys.filter((k) => row[k] === max);
