@@ -50,7 +50,7 @@ test.describe('Palavras e QR code de categoria (RF-08.8, RF-08.9)', () => {
     await button(page, 'Palavras').click();
 
     await expect(page.getByRole('radio', { name: 'Todas (aleatório)' })).toBeChecked();
-    await page.getByRole('radio', { name: 'Filmes' }).click();
+    await page.getByRole('radio', { name: 'Filmes', exact: true }).click();
     await expect(visibleText(page, 'Restam 2 de 2 nesta sessão.')).toBeVisible();
     await page.getByRole('checkbox', { name: 'Mostrar palavras proibidas' }).click();
     await button(page, 'Sortear palavra').click();
@@ -176,7 +176,7 @@ test.describe('Palavras com leitor de tela e teclado (RF-08.8)', () => {
     await page.goBack();
     await openMenuTab(page, 'Ferramentas');
     await button(page, 'Palavras').click();
-    await page.getByRole('radio', { name: 'Filmes' }).click();
+    await page.getByRole('radio', { name: 'Filmes', exact: true }).click();
     await page.getByRole('checkbox', { name: 'Mostrar palavras proibidas' }).click();
     await button(page, 'Sortear palavra').click();
 
