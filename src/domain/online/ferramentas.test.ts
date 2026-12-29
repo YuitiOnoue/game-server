@@ -1,9 +1,12 @@
 import { availableDice, MAX_DICE_PER_TYPE, rollDice } from '../dice';
 import {
   cabeNaSala,
+  lerGirar,
   lerRolar,
   MAX_ANTERIORES,
+  mensagemGirar,
   mensagemRolar,
+  pedidoPara,
   rolagensDe,
   telaEscolhaDados,
   telaPersonagens,
@@ -117,6 +120,53 @@ describe('dados no modo online (RF-06.15)', () => {
       { acao: 'dados-rolar', momento: 'm', minhas: '0' },
     ]) {
       expect(lerRolar(dados)).toBeNull();
+    }
+  });
+});
+
+describe('pedir a um jogador (RF-06.17)', () => {
+  it('cada aparelho sabe quem foi escolhido e quem pediu', () => {
+    expect(pedidoPara(2, 2, 1, JOGADORES)).toEqual({ quem: 'Bia', meu: true, por: 'Ana' });
+    expect(pedidoPara(3, 2, 1, JOGADORES)).toEqual({ quem: 'Bia', meu: false, por: 'Ana' });
+    expect(pedidoPara(2, null, 1, JOGADORES)).toBeUndefined();
+    // Quem saiu da sessão não prende a tela à espera dele.
+    expect(pedidoPara(2, 9, 1, JOGADORES)).toBeUndefined();
+  });
+
+  it('nos dados, a última jogada vira anterior enquanto a pessoa não rola', () => {
+    const jogadas = [d6(1, 1, '4'), d6(2, 2, '6')];
+    const pedido = pedidoPara(2, 2, 1, JOGADORES);
+    const tela = telaRolagem('m', '1×d6', jogadas, 2, JOGADORES, pedido);
+    expect(tela.rolagem).toMatchObject({ minhas: 1, ultima: null, pedido });
+    expect(tela.rolagem?.anteriores.map(({ id }) => id)).toEqual([2, 1]);
+    expect(pelaSala(tela)).toEqual(tela);
+    const { rolagem } = tela;
+    expect(pelaSala({ ...tela, rolagem: { ...rolagem, pedido: { quem: 'Bia' } } })).toBeNull();
+  });
+
+  it('na roleta, o pedido e quem girou chegam ao convidado', () => {
+    const base = { opcoes: [{ name: 'A' }, { name: 'B' }], restam: null };
+    const pedido = { ...pedidoPara(2, 2, 1, JOGADORES)!, momento: 'm:0' };
+    const pedida = telaRoleta({ ...base, giro: null, pedido }, JOGADORES);
+    const girou = { quem: 'Bia', meu: false };
+    const girada = telaRoleta(
+      { ...base, giro: { numero: 1, index: 0, girando: false }, girou },
+      JOGADORES,
+    );
+    for (const tela of [pedida, girada]) expect(pelaSala(tela)).toEqual(tela);
+    for (const tela of [
+      { ...pedida, pedido: { ...pedido, momento: 1 } },
+      { ...pedida, pedido: { momento: 'm:0' } },
+      { ...girada, girou: { quem: 'Bia' } },
+    ]) {
+      expect(pelaSala(tela)).toBeNull();
+    }
+  });
+
+  it('só aceita o giro no formato certo', () => {
+    expect(lerGirar(mensagemGirar('m:0'))).toEqual({ acao: 'roleta-girar', momento: 'm:0' });
+    for (const dados of [null, [], { acao: 'roleta-girar' }, mensagemRolar('m', 0)]) {
+      expect(lerGirar(dados)).toBeNull();
     }
   });
 });

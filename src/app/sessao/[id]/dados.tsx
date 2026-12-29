@@ -33,6 +33,7 @@ import {
   type DiceSelection,
   type DieType,
 } from '@/domain/dice';
+import { PedirJogador } from '@/components/online/pedir-jogador';
 import { SalaAviso } from '@/components/online/sala-aviso';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { usePlayerColors } from '@/hooks/use-player-colors';
@@ -247,14 +248,31 @@ export default function DiceScreen() {
           )}
         </View>
         {online && sala.conectados.length > 0 && (
-          <PrimaryButton
-            label="Cada um rola o seu"
-            icon={ACTION_ICONS.salaOnline}
-            variant="secondary"
-            size="medium"
-            disabled={count === 0}
-            onPress={() => router.push({ pathname: '/sessao/[id]/jogada', params })}
-          />
+          <View style={styles.online}>
+            <PrimaryButton
+              label="Cada um rola"
+              icon={ACTION_ICONS.salaOnline}
+              variant="secondary"
+              size="medium"
+              disabled={count === 0}
+              onPress={() => router.push({ pathname: '/sessao/[id]/jogada', params })}
+              style={styles.metade}
+            />
+            <PedirJogador
+              acao="rolar"
+              detalhe={chosen}
+              sala={sala}
+              jogadores={jogadores}
+              curto
+              disabled={count === 0}
+              pedir={(jogador) =>
+                router.push({
+                  pathname: '/sessao/[id]/jogada',
+                  params: { ...params, pedido: String(jogador) },
+                })
+              }
+            />
+          </View>
         )}
         <PrimaryButton label="Jogar" icon="dice-multiple" disabled={count === 0} onPress={play} />
       </ScreenFooter>
@@ -308,6 +326,15 @@ const styles = StyleSheet.create({
   actions: {
     marginTop: Spacing.three,
     gap: Spacing.three,
+  },
+  online: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+  },
+  metade: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 'auto',
   },
   summaryRow: {
     flexDirection: 'row',
