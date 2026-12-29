@@ -66,7 +66,7 @@ Cada um joga por si: um faz a mímica, e todos os outros adivinham. O jogo segue
 - Os outros times veem a palavra só segurando (MIM-02.2).
 - Falar ou fazer som não tem botão nem tira ponto (MIM-02.4).
 - O jogo fica só na Partida online, e o preset Mímica continua como está na offline (MIM-04.2).
-- A categoria "Ações para mímica" passa a ter cerca de 80 palavras (RF-08.4).
+- A categoria "Ações para mímica" tem 100 palavras na lista inicial (RF-08.4).
 
 2026-12-25 (Yuiti, #393):
 

@@ -43,6 +43,7 @@ import m0038 from './0038_skinny_metal_master.sql';
 import m0039 from './0039_mimica_words.sql';
 import m0040 from './0040_corrigir-sela.sql';
 import m0041 from './0041_ordem_secreta.sql';
+import m0042 from './0042_dicionario.sql';
 
   export default {
     journal,
@@ -88,7 +89,8 @@ m0037,
 m0038,
 m0039,
 m0040,
-m0041
+m0041,
+m0042
     }
   }
   

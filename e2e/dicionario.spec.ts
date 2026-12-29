@@ -20,7 +20,8 @@ test.describe('Dicionário (RF-08)', () => {
     await createSession(page, 'Noite', ['Ana']);
     await openAppList(page, 'Dicionário');
     // RF-08.4: a lista inicial já vem pronta.
-    await expect(button(page, 'Animais. 30 palavras')).toBeVisible();
+    await expect(button(page, 'Animais. 100 palavras')).toBeVisible();
+    await expect(button(page, 'Filmes e séries. 100 palavras')).toBeVisible();
 
     await button(page, 'Adicionar palavras').click();
     await addWords(page, 'Filmes', 'Titanic ; Navio ; gelo, Rose\nTitanic\nUp ; Balões\n\n');
