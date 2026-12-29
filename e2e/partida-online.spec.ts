@@ -96,7 +96,7 @@ test('RF-14.16: uma partida offline não segue pela Partida online', async ({
   const bia = await (await newContext({ baseURL })).newPage();
   await bia.goto(`/s/${code}`);
   await button(bia, 'Bia').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
   // Vindo do menu, "Escolher o jogo" abre a Partida online, e a seta volta ao menu.
   await button(page, 'Escolher o jogo').click();
   await expect(page).toHaveURL(/partida-nova\?modo=online/);

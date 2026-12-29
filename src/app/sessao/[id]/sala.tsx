@@ -132,7 +132,7 @@ export default function SalaOnlineScreen() {
 
         {passado && (
           <>
-            <Notice tone="success" text={`${passado.novoHost} agora é o anfitrião da sala.`} />
+            <Notice tone="success" text={`${passado.novoHost} agora é o host da sala.`} />
             <PrimaryButton
               size="medium"
               variant="secondary"
@@ -205,8 +205,7 @@ export default function SalaOnlineScreen() {
             <ThemedText type="smallBold">Jogadores</ThemedText>
             {jogadores.map((jogador) => {
               const estado = situacao(aberta.lobby, jogador.id);
-              const descricao =
-                aberta.hostId === jogador.id ? 'Você (anfitrião)' : SITUACOES[estado];
+              const descricao = aberta.hostId === jogador.id ? 'Você (host)' : SITUACOES[estado];
               const aparelho = aparelhoDe(aberta.lobby, jogador.id);
               return (
                 <View
