@@ -25,7 +25,7 @@ async function abrirSala(page: Page, convidado: Page): Promise<string> {
   const codigoTexto = visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/);
   await expect(codigoTexto).toBeVisible();
   const codigo = (await codigoTexto.textContent()) as string;
-  await expect(botao(page, 'Trocar anfitrião')).toHaveCount(0);
+  await expect(botao(page, 'Trocar host')).toHaveCount(0);
 
   await convidado.goto(`/s/${codigo}`);
   await botao(convidado, 'Ana').click();
@@ -35,7 +35,7 @@ async function abrirSala(page: Page, convidado: Page): Promise<string> {
 }
 
 async function convidarAna(page: Page) {
-  await botao(page, 'Trocar anfitrião').click();
+  await botao(page, 'Trocar host').click();
   await expect(page.getByRole('radio', { name: 'Ana', exact: true })).toBeChecked();
   await botao(page, 'Convidar').click();
 }
@@ -54,17 +54,15 @@ test('host passa a sessão para um convidado e vira convidado; os outros continu
   await expect(page.getByLabel('Bia: Conectado')).toBeVisible();
 
   // Recusar deixa tudo como estava.
-  await botao(page, 'Trocar anfitrião').click();
+  await botao(page, 'Trocar host').click();
   await page.getByRole('radio', { name: 'Ana', exact: true }).click();
   await botao(page, 'Convidar').click();
   await expect(visibleText(page, 'Esperando Ana aceitar o convite.')).toBeVisible();
   await botao(convidado, 'Recusar').click();
-  await expect(
-    visibleText(page, 'O convidado recusou. Você continua como anfitrião.'),
-  ).toBeVisible();
+  await expect(visibleText(page, 'O convidado recusou. Você continua como host.')).toBeVisible();
   await expect(convidado.getByRole('heading', { name: 'Ana' })).toBeVisible();
 
-  await botao(page, 'Trocar anfitrião').click();
+  await botao(page, 'Trocar host').click();
   await page.getByRole('radio', { name: 'Ana', exact: true }).click();
   await botao(page, 'Convidar').click();
   await botao(convidado, 'Aceitar').click();
@@ -75,7 +73,7 @@ test('host passa a sessão para um convidado e vira convidado; os outros continu
   });
   await openMenuTab(convidado, 'Sessão');
   await botao(convidado, `Sala online (${codigo})`).click();
-  await expect(convidado.getByLabel('Ana: Você (anfitrião)')).toBeVisible({ timeout: 30_000 });
+  await expect(convidado.getByLabel('Ana: Você (host)')).toBeVisible({ timeout: 30_000 });
   await expect(visibleText(convidado, new RegExp(`^${codigo}$`))).toBeVisible();
   await expect(convidado.getByLabel('Bia: Conectado')).toBeVisible();
   // Caio entra como ele mesmo, sem escolher o nome.
@@ -84,7 +82,7 @@ test('host passa a sessão para um convidado e vira convidado; os outros continu
 
   // O novo host recarrega e continua com a sala e a sessão salvas (RF-14.9).
   await convidado.reload();
-  await expect(convidado.getByLabel('Ana: Você (anfitrião)')).toBeVisible({ timeout: 30_000 });
+  await expect(convidado.getByLabel('Ana: Você (host)')).toBeVisible({ timeout: 30_000 });
   await expect(visibleText(convidado, 'Sala aberta.')).toBeVisible();
   await expect(convidado.getByLabel('Caio: Conectado')).toBeVisible();
   await openHome(convidado);
@@ -121,6 +119,6 @@ test('com partida em andamento, o host não passa (RF-14.15)', async ({
     .getByRole('button', { name: /^Sala online/ })
     .filter({ visible: true })
     .click();
-  await expect(botao(page, 'Trocar anfitrião')).toBeDisabled();
-  await expect(visibleText(page, 'Encerre a partida para trocar de anfitrião.')).toBeVisible();
+  await expect(botao(page, 'Trocar host')).toBeDisabled();
+  await expect(visibleText(page, 'Encerre a partida para trocar de host.')).toBeVisible();
 });

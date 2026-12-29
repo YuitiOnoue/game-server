@@ -138,8 +138,8 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   await cancelar.click();
   await bia.click();
   await expect(convidado.getByRole('heading', { name: 'Bia' })).toBeVisible();
-  await expect(convidado.getByText('Aguardando o anfitrião', { exact: true })).toBeVisible();
-  await expect(convidado.getByText('O anfitrião vai começar o próximo jogo.')).toBeVisible();
+  await expect(convidado.getByText('Aguardando o host', { exact: true })).toBeVisible();
+  await expect(convidado.getByText('O host vai começar o próximo jogo.')).toBeVisible();
 
   await sair.click();
   await cancelar.click();
@@ -169,9 +169,7 @@ test('convidado pode cancelar a saída, sair e voltar pelo link da sala (RF-14.4
   // A saída continua valendo se o convidado fechar a página antes de o host voltar.
   const enderecoHost = page.url();
   await page.goto('about:blank');
-  await expect(
-    convidado.getByRole('alert').filter({ hasText: 'Aguardando o anfitrião' }),
-  ).toBeVisible();
+  await expect(convidado.getByRole('alert').filter({ hasText: 'Aguardando o host' })).toBeVisible();
   await sair.click();
   await convidado.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(convidado.getByRole('heading', { name: 'Você saiu da sala' })).toBeVisible();

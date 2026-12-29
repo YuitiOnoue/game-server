@@ -91,7 +91,7 @@ test('RF-07.8: cada um vê a própria função no celular, e o host só vê quem
 
   // Com Caio e Bia na sala, o host vê a dele e espera; quem caiu pode ver no celular do host.
   await button(page, 'Distribuir de novo').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
   const caio = await entrar(code, 'Caio');
   await distribuir();
   await verFuncao(page);
@@ -114,7 +114,7 @@ test('RF-07.8: cada um vê a própria função no celular, e o host só vê quem
     .getByRole('alert', { name: 'Encerrar a distribuição?' })
     .getByRole('button', { name: 'Encerrar' })
     .click();
-  await expect(caio.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(caio.getByText('Aguardando o host')).toBeVisible();
 });
 
 test('RF-14.9: a função vista com o host fora chega quando ele volta', async ({
@@ -146,7 +146,7 @@ test('RF-14.9: a função vista com o host fora chega quando ele volta', async (
 
   const endereco = page.url();
   await page.goto('about:blank');
-  await expect(bia.getByText(/^Aguardando o anfitrião voltar\./)).toBeVisible();
+  await expect(bia.getByText(/^Aguardando o host voltar\./)).toBeVisible();
   await verFuncao(bia);
   await expect(bia.getByText(/Sua jogada está guardada/)).toBeVisible();
   await page.goto(endereco);
@@ -170,12 +170,12 @@ test('RF-14.9: a função vista com o host fora chega quando ele volta', async (
   await button(page, OFFLINE).click();
   await page.getByRole('radio', { name: 'Funções secretas', exact: true }).click();
   await button(page, 'Distribuir').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
   for (const name of ['Ana', 'Bia']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     await verFuncao(page);
     await swipe(page);
   }
   await expect(button(page, 'Bia. Ver de novo')).toBeEnabled();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 });

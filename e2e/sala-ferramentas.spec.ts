@@ -22,7 +22,7 @@ async function openRoom(page: Page, newContext: NewContext, baseURL: string | un
       const guest = await (await newContext({ baseURL })).newPage();
       await guest.goto(`/s/${code}`);
       await button(guest, name).click();
-      await expect(guest.getByText('Aguardando o anfitrião')).toBeVisible();
+      await expect(guest.getByText('Aguardando o host')).toBeVisible();
       return guest;
     }),
   );
@@ -85,7 +85,7 @@ test('RF-06.15: cada um rola os mesmos dados no próprio celular', async ({
 
   // Ao sair da ferramenta, os convidados voltam para a espera.
   await openHome(page);
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 });
 
 test('RF-06.16: a roleta gira e para igual em todos', async ({ page, newContext, baseURL }) => {
@@ -135,7 +135,7 @@ test('RF-02.11, RF-16.8: cada um vê o próprio time e o próprio personagem', a
   // Fora da tela do sorteio, os times continuam na espera, também para quem recarrega.
   const time = await bia.getByRole('heading', { name: /^Você está no Time/ }).textContent();
   await button(page, 'Voltar ao menu').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
   await expect(bia.getByText('Último sorteio')).toBeVisible();
   await bia.reload();
   await expect(bia.getByRole('heading', { name: time!, exact: true })).toBeVisible();

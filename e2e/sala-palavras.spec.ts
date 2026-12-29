@@ -91,7 +91,7 @@ test('RF-08.12: a palavra vai só para o aparelho de quem está na vez', async (
   await expect(visibleText(page, /^A palavra está no celular de/)).toBeVisible();
   await page.reload();
   await expect(visibleText(page, /^A palavra está no celular de/)).toBeVisible();
-  await expect(bia.getByText(/^Aguardando o anfitrião/)).toHaveCount(0);
+  await expect(bia.getByText(/^Aguardando o host/)).toHaveCount(0);
   expect(await readWord(bia)).toBe(second);
 
   // RF-14.5: Bia cai, e o host traz a palavra para o próprio celular.
@@ -106,7 +106,7 @@ test('RF-08.12: a palavra vai só para o aparelho de quem está na vez', async (
   await button(page, 'Sortear palavra').click();
   await expect(button(caio, 'Segure para ver a palavra')).toBeVisible();
   await button(page, 'Passar a vez').click();
-  await expect(caio.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(caio.getByText('Aguardando o host')).toBeVisible();
   await expect(visibleText(page, 'A palavra aparece neste celular.')).toBeVisible();
   await button(page, 'Sortear palavra').click();
   await expect(page.getByRole('heading', { name: 'Duda' }).filter({ visible: true })).toBeVisible();
@@ -164,5 +164,5 @@ test('RF-08.12: cada um escreve as palavras do grupo no próprio celular', async
   await button(page, 'Nova rodada de palavras').click();
   await expect(bia.getByText('Escreva em segredo')).toBeVisible();
   await button(page, 'Cancelar rodada de palavras').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 });

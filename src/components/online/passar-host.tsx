@@ -14,11 +14,11 @@ import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { salaHost, type AvisoPassagem, type EstadoSalaHost } from '@/utils/sala-host';
 
 const AVISOS: Record<AvisoPassagem, string> = {
-  recusou: 'O convidado recusou. Você continua como anfitrião.',
-  caiu: 'O convidado saiu ou perdeu a conexão. Você continua como anfitrião.',
-  falhou: 'Não deu para trocar de anfitrião. Você continua como anfitrião.',
-  partida: 'Encerre a partida para trocar de anfitrião.',
-  grande: 'Esta sessão é grande demais para passar pela sala. Você continua como anfitrião.',
+  recusou: 'O convidado recusou. Você continua como host.',
+  caiu: 'O convidado saiu ou perdeu a conexão. Você continua como host.',
+  falhou: 'Não deu para trocar de host. Você continua como host.',
+  partida: 'Encerre a partida para trocar de host.',
+  grande: 'Esta sessão é grande demais para passar pela sala. Você continua como host.',
 };
 
 /** RF-14.15: escolher um convidado conectado para ser o novo host, só entre partidas. */
@@ -75,7 +75,7 @@ export function PassarHost({
           size="medium"
           variant="secondary"
           icon={ACTION_ICONS.passarHost}
-          label="Trocar anfitrião"
+          label="Trocar host"
           disabled={emPartida || sala.conexao !== 'conectada'}
           onPress={() => {
             escolher(conectados.length === 1 ? conectados[0].id : undefined);
@@ -84,11 +84,11 @@ export function PassarHost({
         />
       )}
       {conectados.length > 0 && emPartida && (
-        <Notice text="Encerre a partida para trocar de anfitrião." />
+        <Notice text="Encerre a partida para trocar de host." />
       )}
       <ConfirmDialog
         visible={escolhendo}
-        title="Trocar anfitrião?"
+        title="Trocar host?"
         message="Se a pessoa aceitar, a sessão, os jogadores e o placar passam para o aparelho dela. Você vira convidado. A cópia daqui não recebe as próximas partidas."
         confirmLabel="Convidar"
         confirmDisabled={!aparelho}

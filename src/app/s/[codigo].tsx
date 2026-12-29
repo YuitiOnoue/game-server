@@ -64,15 +64,15 @@ import type { EstadoConvidado, SalaConvidado, FimConvidado } from '@/utils/sala-
 const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
   encerrada: {
     titulo: 'Sala encerrada',
-    texto: 'O anfitrião fechou a sala. Para jogar de novo, peça o código da sala nova.',
+    texto: 'O host fechou a sala. Para jogar de novo, peça o código da sala nova.',
   },
   'nao-existe': {
     titulo: 'Sala não encontrada',
-    texto: 'Confira o código com o anfitrião. A sala pode ter sido fechada.',
+    texto: 'Confira o código com o host. A sala pode ter sido fechada.',
   },
   desligado: {
     titulo: 'Aparelho desconectado',
-    texto: 'O anfitrião desconectou este aparelho da sala.',
+    texto: 'O host desconectou este aparelho da sala.',
   },
   'outra-aba': {
     titulo: 'Sala aberta em outra aba',
@@ -99,7 +99,7 @@ export default function ConvidadoScreen() {
     return (
       <Fim
         titulo="Código inválido"
-        texto="O código tem 5 caracteres. Confira as letras e os números com o anfitrião."
+        texto="O código tem 5 caracteres. Confira as letras e os números com o host."
         acao={DIGITAR_CODIGO}
       />
     );
@@ -210,7 +210,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
         {estado.fase === 'aguardando-host' && !jogo && (
-          <Carregando texto="Aguardando o anfitrião" alerta />
+          <Carregando texto="Aguardando o host" alerta />
         )}
         {tela && <Tela tela={tela} dono={dono} sala={sala} codigo={codigo} alerta={alerta} />}
       </ScrollView>
@@ -276,11 +276,11 @@ function textoDoAviso(estado: EstadoConvidado, jogo: TelaConvidado | null): stri
   const { fase, guardada } = estado;
   if (fase === 'tela') {
     return guardada
-      ? 'Sua jogada está guardada. Mantenha a página aberta até o anfitrião receber.'
+      ? 'Sua jogada está guardada. Mantenha a página aberta até o host receber.'
       : null;
   }
   const motivo =
-    fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o anfitrião voltar.';
+    fase === 'sem-conexao' ? 'Sem conexão. Tentando de novo…' : 'Aguardando o host voltar.';
   if (guardada) return `${motivo} Sua jogada está guardada. Mantenha esta página aberta.`;
   return podeJogarSemHost(jogo)
     ? `${motivo} Pode jogar. A jogada fica guardada até o reenvio.`
@@ -453,14 +453,14 @@ function Espera({ andamento, jogo }: { andamento?: Andamento; jogo?: GuidedGame 
   if (jogo && !andamento) {
     return (
       <>
-        <Carregando texto="Aguardando o anfitrião" />
+        <Carregando texto="Aguardando o host" />
         <JogoEscolhido jogo={jogo} />
       </>
     );
   }
   return (
     <>
-      <Carregando texto="Aguardando o anfitrião" />
+      <Carregando texto="Aguardando o host" />
       {textosDaEspera(andamento).map((texto) => (
         <ThemedText key={texto} style={styles.center}>
           {texto}
@@ -501,8 +501,7 @@ function Entrada({
       {soLista ? (
         jogadores.length === 0 && (
           <ThemedText themeColor="textSecondary">
-            Todos os nomes estão em uso. Peça ao anfitrião para desconectar o aparelho que usa seu
-            nome.
+            Todos os nomes estão em uso. Peça ao host para desconectar o aparelho que usa seu nome.
           </ThemedText>
         )
       ) : (

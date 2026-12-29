@@ -184,7 +184,7 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await page.reload();
   await expect(button(page, 'Jogar neste celular')).toBeVisible();
   await expect(bia.getByText(/^Pausa/)).toBeVisible();
-  await expect(bia.getByText(/^Aguardando o anfitrião/)).toHaveCount(0);
+  await expect(bia.getByText(/^Aguardando o host/)).toHaveCount(0);
   await button(bia, 'Continuar').click();
   await expect(word(bia)).toBeVisible();
   await page.clock.fastForward(31_000);
@@ -199,7 +199,7 @@ test('PRO-06: cada um joga no próprio celular, e o colega nunca recebe a palavr
   await expect(bia.getByText('Time 1 venceu!')).toBeVisible();
   await score(duda, '1º Time 1', '2 pontos');
   await button(page, 'Voltar ao menu').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 });
 
 test('PRO-01.9: sem a palavra nos outros times, quem descreve marca a proibida', async ({
@@ -310,7 +310,7 @@ test('RF-14.16: pela Partida offline, o jogo fica só no celular do host', async
   await swipe(page);
   await button(page, 'Acertou').click();
   await button(page, 'Pausar').click();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 
   // PRO-05.1: "Jogar de novo" continua no mesmo modo.
   await button(page, 'Encerrar').click();
@@ -322,7 +322,7 @@ test('RF-14.16: pela Partida offline, o jogo fica só no celular do host', async
   await button(page, 'Começar Palavra proibida').click();
   await swipe(page);
   await expect(word(page)).toBeVisible();
-  await expect(bia.getByText('Aguardando o anfitrião')).toBeVisible();
+  await expect(bia.getByText('Aguardando o host')).toBeVisible();
 });
 
 test('PRO-07: sem times, todos adivinham, e quem descreve diz quem acertou', async ({

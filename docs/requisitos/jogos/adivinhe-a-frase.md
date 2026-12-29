@@ -16,7 +16,7 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 - FRA-02.1 Todos, exceto o jogador da vez, escrevem uma frase curta que tenha a cara dele. O jogador da vez aguarda. O nome dele aparece com a cor de identificação (RF-01.15) em todos os aparelhos.
 - FRA-02.2 Depois que todos enviam, eles veem as frases em ordem sorteada, sem o nome dos autores. Cada um vota em uma frase que não escreveu. A mais votada vence. Em caso de empate, o app sorteia entre as empatadas.
-- FRA-02.3 O host confere a identidade e a fase de cada ação (RF-14.13). O anfitrião também segue as regras de escrita, voto e acesso à frase quando joga (RF-14.8, RF-14.14).
+- FRA-02.3 O host confere a identidade e a fase de cada ação (RF-14.13). Ele também segue as regras de escrita, voto e acesso à frase quando joga (RF-14.8, RF-14.14).
 
 ## FRA-03 — Adivinhar
 
@@ -30,7 +30,7 @@ O grupo escreve e vota numa frase para o jogador da vez adivinhar com dicas fala
 
 ## FRA-05 — Pérolas da partida
 
-- FRA-05.1 Ao encerrar, a tela **"Pérolas da partida"** aparece no host e em todos os convidados. Ela lista cada frase que saiu, na ordem das vezes, com o jogador da vez, quem escreveu, os votos e o tempo até acertar. A vez que terminou em **Desistir** aparece como **"Não acertou"**. A frase usada direto, por ser a única que sobrou (FRA-04.2), aparece como **"Sem votação"**. As frases que não venceram a votação não aparecem, nem a da vez interrompida pelo **Encerrar**. Os convidados voltam a **Aguardando o anfitrião** quando o host sai da tela. Numa partida longa demais para uma mensagem da sala, o convidado vê as últimas frases e um aviso de que as primeiras estão no celular do host.
+- FRA-05.1 Ao encerrar, a tela **"Pérolas da partida"** aparece no host e em todos os convidados. Ela lista cada frase que saiu, na ordem das vezes, com o jogador da vez, quem escreveu, os votos e o tempo até acertar. A vez que terminou em **Desistir** aparece como **"Não acertou"**. A frase usada direto, por ser a única que sobrou (FRA-04.2), aparece como **"Sem votação"**. As frases que não venceram a votação não aparecem, nem a da vez interrompida pelo **Encerrar**. Os convidados voltam a **Aguardando o host** quando o host sai da tela. Numa partida longa demais para uma mensagem da sala, o convidado vê as últimas frases e um aviso de que as primeiras estão no celular do host.
 - FRA-05.2 No topo ficam o **acerto mais rápido** e o **mais demorado**. Com um acerto só, aparece apenas o mais rápido. Sem nenhum, a tela avisa que ninguém acertou.
 - FRA-05.3 A partida fica salva no histórico de partidas (RF-09.5), com a mesma tela, no celular do host. Se nenhuma frase foi revelada, não há pérolas nem registro no histórico, e **Encerrar** volta direto ao menu.
 - FRA-05.4 **"Compartilhar imagem"**, abaixo dos destaques, manda as pérolas como imagem, no host, nos convidados e pelo histórico. A imagem traz os destaques e até **5 frases**, das mais votadas para as menos, com quem escreveu, para quem, o tempo e os votos; o que fica de fora vira "e mais N frases". Numa partida longa demais para uma mensagem da sala, a imagem do convidado traz as mesmas frases da do host. Com frases longas entram menos, para a imagem não passar de 2000 pixels de altura. Ela é criada no próprio aparelho e só sai dele quando a pessoa compartilha (RF-14.11). Navegador que não compartilha imagens mostra **"Baixar imagem"**; se a imagem não puder ser criada, o botão vira **"Compartilhar texto"**.
