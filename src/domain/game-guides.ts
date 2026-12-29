@@ -11,6 +11,7 @@ import {
   PHRASE_GAME,
   QUEM_SOU_EU,
   SECRET_ROLES,
+  SECRET_ORDER_GAME,
   STOP,
 } from './preset';
 
@@ -22,6 +23,7 @@ export type GuidedGame =
   | 'stop'
   | 'palavra-proibida'
   | 'funcoes-secretas'
+  | 'ordem-secreta'
   | 'adivinhe-a-frase'
   | 'meu-top-5'
   | 'mimica';
@@ -76,6 +78,13 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
       'O app sorteia uma função para cada jogador, e cada um vê só a sua, no próprio celular. Não mostre a ninguém: o grupo conduz o jogo, e o host revela todas no fim.',
     oneDevice: 'O app sorteia uma função para cada jogador, e cada um vê só a sua.',
   },
+  'ordem-secreta': {
+    name: 'Ordem Secreta',
+    summary:
+      'Cada jogador vê seu número em segredo no próprio celular ou no do host. Deem dicas em voz alta e organizem os nomes do menor número para o maior. Depois de revelar o primeiro, o grupo pode trocar dois nomes ainda ocultos uma vez.',
+    oneDevice:
+      'Cada jogador recebe um número secreto e dá uma dica em voz alta. O grupo tenta pôr os nomes em ordem do menor número para o maior.',
+  },
   'adivinhe-a-frase': {
     name: 'Adivinhe a frase',
     summary:
@@ -105,6 +114,7 @@ const BY_OPTION: Partial<Record<number, GuidedGame>> = {
   [STOP]: 'stop',
   [FORBIDDEN_WORD]: 'palavra-proibida',
   [SECRET_ROLES]: 'funcoes-secretas',
+  [SECRET_ORDER_GAME]: 'ordem-secreta',
   [PHRASE_GAME]: 'adivinhe-a-frase',
   [MY_TOP_5]: 'meu-top-5',
   [MIME_GAME]: 'mimica',

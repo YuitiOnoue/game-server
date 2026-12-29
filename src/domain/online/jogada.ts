@@ -68,6 +68,10 @@ export function momentoDaTela(tela: TelaConvidado | null): string | null {
         ? [tela.tela, tela.momento, tipo].join(':')
         : null;
     }
+    case 'ordem-secreta':
+      return tela.fase.tipo === 'distribuir' && !tela.fase.visto
+        ? [tela.tela, tela.rodada].join(':')
+        : null;
     case 'funcoes-secretas':
       return tela.fase.tipo === 'ver' && !tela.fase.visto
         ? [tela.tela, tela.distribuicao].join(':')
@@ -103,6 +107,7 @@ export function continuaSemHost(tela: TelaConvidado): boolean {
     tela.tela === 'palavras' ||
     tela.tela === 'palavras-escrever' ||
     tela.tela === 'quem-sou-eu' ||
+    tela.tela === 'ordem-secreta' ||
     tela.tela === 'funcoes-secretas'
   );
 }

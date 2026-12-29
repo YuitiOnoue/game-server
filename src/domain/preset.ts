@@ -120,6 +120,7 @@ const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([
   STOP,
   FORBIDDEN_WORD,
   SECRET_ROLES,
+  SECRET_ORDER_GAME,
 ]);
 /** Jogos que só existem na Partida online; aparecem sempre nela. */
 const ONLINE_ONLY_GAMES = [

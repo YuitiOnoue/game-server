@@ -3,18 +3,26 @@ import { useMemo } from 'react';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
 import { activeTop5 } from '@/db/meu-top-5-repository';
+import { activeSecretOrderQuery } from '@/db/ordem-secreta-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
-import { impostorGames, matches, phraseGames, qseGames } from '@/db/schema';
+import { impostorGames, matches, phraseGames, qseGames, secretOrderRounds } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
+import { SECRET_ORDER } from '@/domain/ordem-secreta';
 import type { QsePhase } from '@/domain/quem-sou-eu';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
-/** O Impostor, Adivinhe a frase e Meu top 5 ficam com a sala; os outros jogos cedem a eles. */
+/** Jogos com prioridade na sala, aos quais os outros cedem (FRA-01.4). */
 function jogoQueOcupa(db: AppDatabase, sessionId: number, codigo: string | null): string | null {
+  if (
+    codigo !== null &&
+    activeSecretOrderQuery(db, sessionId).get()?.state.online?.roomCode === codigo
+  ) {
+    return SECRET_ORDER;
+  }
   if (inRoom(activeImpostorGameQuery(db, sessionId).get()?.state.config)) return 'Impostor';
   if (phraseGameQuery(db, sessionId).get()?.roomCode === codigo) return 'Adivinhe a frase';
   return activeTop5(db, sessionId) ? 'Meu top 5' : null;
@@ -24,7 +32,7 @@ function jogoQueOcupa(db: AppDatabase, sessionId: number, codigo: string | null)
 export function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo: string | null) {
   return useDbQuery(
     () => sessionId !== null && jogoQueOcupa(db, sessionId, codigo) !== null,
-    [impostorGames, matches, phraseGames],
+    [impostorGames, matches, phraseGames, secretOrderRounds],
     `${sessionId}:${codigo}`,
   );
 }
@@ -75,7 +83,7 @@ export function useOcupacaoDaSala(
       if (proibida) return proibida.gameName ?? 'Palavra proibida';
       return partidas.some((row) => inRoom(row.state.stop)) ? 'Stop' : null;
     },
-    [impostorGames, matches, phraseGames],
+    [impostorGames, matches, phraseGames, secretOrderRounds],
     `${sessionId}:${codigo}`,
   );
   return {
