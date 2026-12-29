@@ -162,6 +162,34 @@ test.describe('Worker', () => {
     await expect(item).toHaveCount(0);
   });
 
+  test('a lista usa o mapa de cada build de DEV mesmo com a mesma versão', async ({ page }) => {
+    const builds = [`dev-${'a'.repeat(40)}`, `dev-${'b'.repeat(40)}`];
+    const erros = [];
+    for (const [i, build] of builds.entries()) {
+      const bundle = `entry-${i}.js`;
+      const report = {
+        ...relato('falha de teste em dev'),
+        stack: `at /_expo/${bundle}:1:1`,
+        build,
+      };
+      expect((await enviar(JSON.stringify(report))).status).toBe(204);
+      erros.push({ build, arquivo: `src/build-${i}.tsx` });
+      await page.route(`**/mapas/${build}.json`, (route) =>
+        route.fulfill({ json: { [bundle]: [[0, `src/build-${i}.tsx`, 'AAAA']] } }),
+      );
+    }
+
+    await page.setExtraHTTPHeaders(senha);
+    await page.goto(API);
+    for (const { build, arquivo } of erros) {
+      const item = page.locator('details').filter({ hasText: `DEV ${build.slice(4, 11)}` });
+      await expect(item).toContainText('v0.1.0');
+      await item.locator('summary').click();
+      await expect(item.locator('pre')).toContainText(`${arquivo}:1`);
+      await item.getByRole('button', { name: 'Apagar' }).click();
+    }
+  });
+
   test('recusa spam: outro site, formato errado, tamanho e apagar de fora', async () => {
     const corpo = JSON.stringify(relato('falha recusada'));
     expect((await enviar(corpo, { Origin: 'https://outro.example' })).status).toBe(403);

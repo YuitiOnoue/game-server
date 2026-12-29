@@ -5,10 +5,10 @@
  * 2. no index.html, o idioma e os links do manifesto e do ícone do iPhone (RF-15.4);
  * 3. `dist/sw.js` a partir de `scripts/web/sw.js`, com a lista de arquivos do export e uma
  *    versão tirada do conteúdo deles: cada build diferente vira uma versão nova (RF-15.5, RF-15.8);
- * 4. `dist/mapas/`, com o mapa do código desta versão para a lista de erros (RNF-13).
- * Uso: npm run web:export
+ * 4. `dist/mapas/`, com o mapa do código deste build para a lista de erros (RNF-13).
+ * Uso: npm run web:export [-- --dev]
  */
-import { spawnSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -17,6 +17,11 @@ import { writeUsedIcons } from './lib/icons.mjs';
 import { MAPS_DIR, writeWebMaps } from './lib/web-maps.mjs';
 
 const DIST = 'dist';
+const dev = process.argv.includes('--dev');
+const devBuild = dev
+  ? `dev-${execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()}`
+  : '';
+const appName = dev ? 'DEV · Auxiliar de Jogos' : 'Auxiliar de Jogos';
 // Fora do cache: cabeçalhos da Cloudflare, metadados do Expo, o próprio service worker e o que só
 // a lista de erros usa.
 const NOT_CACHED = new Set([
@@ -33,22 +38,51 @@ const HEAD = [
   '<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png"/>',
   '<meta name="apple-mobile-web-app-capable" content="yes"/>',
   '<meta name="mobile-web-app-capable" content="yes"/>',
-  '<meta name="apple-mobile-web-app-title" content="Auxiliar de Jogos"/>',
+  `<meta name="apple-mobile-web-app-title" content="${appName}"/>`,
 ].join('');
 
 await writeUsedIcons();
 
 const result = spawnSync('npx', ['expo', 'export', '--platform', 'web', '--source-maps'], {
   stdio: 'inherit',
-  env: { ...process.env, WEB_EXPORT: '1' },
+  env: { ...process.env, WEB_EXPORT: '1', EXPO_PUBLIC_DEV_BUILD: devBuild },
 });
 if (result.status !== 0) process.exit(result.status ?? 1);
 
 const { version: appVersion } = JSON.parse(readFileSync('app.json', 'utf8')).expo;
-writeWebMaps(DIST, appVersion);
+writeWebMaps(DIST, devBuild || appVersion);
 
 const indexPath = join(DIST, 'index.html');
-const html = readFileSync(indexPath, 'utf8');
+let html = readFileSync(indexPath, 'utf8');
+// RF-15.10: personalize só a cópia de dev antes de calcular a versão do cache offline.
+if (dev) {
+  const headersPath = join(DIST, '_headers');
+  const headers = readFileSync(headersPath, 'utf8');
+  const socket = 'wss://auxiliar-jogos.yuiti-onoue.workers.dev';
+  if (!headers.includes(socket)) throw new Error('WebSocket da sala ausente em _headers');
+  writeFileSync(
+    headersPath,
+    headers.replace(socket, 'wss://auxiliar-jogos-dev.yuiti-onoue.workers.dev'),
+  );
+
+  const manifestPath = join(DIST, 'manifest.webmanifest');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  writeFileSync(
+    manifestPath,
+    JSON.stringify({ ...manifest, name: appName, short_name: 'DEV Jogos' }),
+  );
+
+  // Reserve espaço para a faixa, sem cobrir os botões do app.
+  html = html.replace(
+    '</head>',
+    `<style>
+    body { display: flex; flex-direction: column; }
+    body::before { content: "DEV"; text-align: center; background: #ffcd44; color: #171717;
+      font: bold 12px/18px sans-serif; letter-spacing: 2px; }
+    #root { flex: 1; min-height: 0; }
+  </style></head>`,
+  );
+}
 if (!html.includes('</head>')) throw new Error('index.html sem </head>');
 writeFileSync(
   indexPath,

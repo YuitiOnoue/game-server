@@ -15,12 +15,13 @@ const data = new Intl.DateTimeFormat('pt-BR', {
 });
 
 function item(erro: ErroGuardado): string {
-  const { code, type, message, version, platform, route, source, system, stack } = erro;
+  const { code, type, message, version, build, platform, route, source, system, stack } = erro;
+  const mapa = build ?? version;
   return `<details id="${escapar(code)}">
 <summary><b>${escapar(code)}</b> ${escapar(type)}: ${escapar(message)}
-<small>${erro.vezes}× · última ${data.format(erro.ultima)} · v${escapar(version)} · ${escapar(platform)}</small></summary>
+<small>${erro.vezes}× · última ${data.format(erro.ultima)} · v${escapar(version)} · ${escapar(platform)}${build ? ` · DEV ${escapar(build.slice(4, 11))}` : ''}</small></summary>
 <p>Tela: ${escapar(route)} · Origem: ${escapar(source)} · Primeira vez: ${data.format(erro.primeira)}<br>${escapar(system)}</p>
-<pre${platform === 'web' ? ` data-versao="${escapar(version)}"` : ''}>${escapar(stack) || '(sem pilha)'}</pre>
+<pre${platform === 'web' ? ` data-mapa="${escapar(mapa)}"` : ''}>${escapar(stack) || '(sem pilha)'}</pre>
 <form method="post" action="/api/erros/apagar"><button name="codigo" value="${escapar(code)}">Apagar</button></form>
 </details>`;
 }

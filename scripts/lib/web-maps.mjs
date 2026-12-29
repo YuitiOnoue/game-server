@@ -5,7 +5,7 @@ import { basename, join } from 'node:path';
 
 export const MAPS_DIR = 'mapas';
 export const MAPS_LIST = 'lista.json';
-/** Quantas versões ficam publicadas, contando a atual. */
+/** Quantos mapas ficam publicados, contando a atual. */
 export const KEPT_VERSIONS = 10;
 
 /** Só o que a lista usa: por módulo, a linha onde começa, o arquivo e o mapeamento. */
@@ -41,10 +41,15 @@ export function writeWebMaps(dist, version) {
   writeFileSync(join(dist, MAPS_DIR, MAPS_LIST), JSON.stringify([version]));
 }
 
-/** Versões a manter: a atual e as anteriores publicadas, da mais nova para a mais antiga. */
+export function isDevBuild(value) {
+  return typeof value === 'string' && /^dev-[a-f0-9]{40}$/.test(value);
+}
+
+/** Mantém os mapas mais recentes do mesmo ambiente, começando pelo atual. */
 export function versionsToKeep(current, published) {
-  const valid = Array.isArray(published)
-    ? published.filter((v) => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v))
-    : [];
+  const validKey = isDevBuild(current)
+    ? isDevBuild
+    : (value) => typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value);
+  const valid = Array.isArray(published) ? published.filter(validKey) : [];
   return [...new Set([current, ...valid])].slice(0, KEPT_VERSIONS);
 }
