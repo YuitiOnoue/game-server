@@ -53,6 +53,8 @@ export const ACTION_ICONS = {
   partidaOffline: 'cellphone',
   /** Passar o host da sala online para outro aparelho (RF-14.15). */
   passarHost: 'account-switch',
+  /** Pedir a um convidado da sala online que role os dados ou gire a roleta (RF-06.17). */
+  pedirAJogador: 'account-arrow-right-outline',
   /** Copiar o link de convite da sala online (RF-14.2). */
   copiar: 'content-copy',
   /** Mostrar neste celular o que ia para o aparelho de um jogador da sala online (IMP-10). */

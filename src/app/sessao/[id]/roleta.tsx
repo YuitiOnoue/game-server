@@ -5,12 +5,15 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
+import { KeepAwake } from '@/components/keep-awake';
+import { AguardandoJogador, PedidoRodape, PedirJogador } from '@/components/online/pedir-jogador';
 import { SalaAviso } from '@/components/online/sala-aviso';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { SegmentedControl } from '@/components/segmented-control';
+import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { SPIN_DURATION_MS, Wheel, wheelFills } from '@/components/wheel';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -20,7 +23,7 @@ import { players as playersTable, wheelLists, wheelStates } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { getWheelState, saveWheelState, wheelListsQuery } from '@/db/wheel-repository';
-import { telaRoleta, type OpcaoRoleta } from '@/domain/online/ferramentas';
+import { lerGirar, pedidoPara, telaRoleta, type OpcaoRoleta } from '@/domain/online/ferramentas';
 import { useFerramentaOnline, useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import {
@@ -36,7 +39,11 @@ import {
 /** Roleta (RF-06.3) com os jogadores ou uma lista salva, com ou sem reposição (RF-06.4). */
 export default function WheelScreen() {
   const db = useDatabase();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, pedido } = useLocalSearchParams<{
+    id: string;
+    /** Jogador a quem o host pediu o giro (RF-06.17). Na rota, vale também ao recarregar. */
+    pedido?: string;
+  }>();
   const sessionId = Number(id);
 
   const players = useDbQuery(
@@ -87,6 +94,11 @@ export default function WheelScreen() {
   const [spin, setSpin] = useState<{ key: number; index: number } | null>(null);
   const [spinning, setSpinning] = useState(false);
   const [result, setResult] = useState<OpcaoRoleta | null>(null);
+  // Quem girou a pedido do host, enquanto o resultado está na tela.
+  const [spunBy, setSpunBy] = useState<number | null>(null);
+  const [openedAt] = useState(() => Date.now());
+  // Dois toques podem chegar antes de a tela atualizar: só o primeiro gira.
+  const busy = useRef(false);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -98,6 +110,7 @@ export default function WheelScreen() {
   const resetView = () => {
     setShown(null);
     setResult(null);
+    setSpunBy(null);
   };
 
   const choose = (next: WheelSource) => {
@@ -105,7 +118,11 @@ export default function WheelScreen() {
     saveWheelState(db, sessionId, { source: next, removed: [] });
   };
 
-  const spinNow = () => {
+  const spinNow = (player: number | null = null) => {
+    if (busy.current) return;
+    busy.current = true;
+    setSpunBy(player);
+    if (player !== null) router.setParams({ pedido: undefined });
     const index = spinIndex(available.length, Math.random);
     const picked = entries[index];
     setShown(entries);
@@ -132,6 +149,7 @@ export default function WheelScreen() {
     if (state.withoutReplacement)
       saveWheelState(db, sessionId, { removed: [...state.removed, picked.name] });
     timeout.current = setTimeout(() => {
+      busy.current = false;
       setSpinning(false);
       setResult(picked);
     }, SPIN_DURATION_MS + 100);
@@ -157,17 +175,35 @@ export default function WheelScreen() {
 
   // RF-06.16: o disco gira também nos aparelhos dos convidados.
   const { sala, jogadores } = useSalaFerramenta(sessionId);
-  useFerramentaOnline(sessionId, sala, jogadores, () =>
-    telaRoleta(
-      {
-        opcoes: display,
-        giro: shown && spin ? { numero: spin.key, index: spin.index, girando: spinning } : null,
-        restam: state.withoutReplacement
-          ? { faltam: available.length, total: options.length }
-          : null,
-      },
-      jogadores,
-    ),
+  const online = sala !== null && !sala.ocupada ? sala : null;
+  // Sem a sala, ou se a pessoa saiu da sessão, o pedido não vale.
+  const asked = online ? (jogadores.find((j) => String(j.id) === pedido) ?? null) : null;
+  const spinner = jogadores.find((j) => j.id === spunBy) ?? null;
+  const momento = `${openedAt}:${spin?.key ?? 0}`;
+  useFerramentaOnline(
+    sessionId,
+    sala,
+    jogadores,
+    (jogador) => {
+      const doPedido = pedidoPara(jogador, asked?.id ?? null, online?.hostId ?? null, jogadores);
+      return telaRoleta(
+        {
+          opcoes: display,
+          giro: shown && spin ? { numero: spin.key, index: spin.index, girando: spinning } : null,
+          restam: state.withoutReplacement
+            ? { faltam: available.length, total: options.length }
+            : null,
+          pedido: doPedido && { ...doPedido, momento },
+          girou: spinner ? { quem: spinner.name, meu: spinner.id === jogador } : undefined,
+        },
+        jogadores,
+      );
+    },
+    (jogador, dados) => {
+      const toque = lerGirar(dados);
+      if (!toque || toque.momento !== momento || asked?.id !== jogador) return;
+      if (available.length > 0) spinNow(jogador);
+    },
   );
   const pickedSlot = result?.id === undefined ? undefined : slots[result.id];
 
@@ -192,9 +228,17 @@ export default function WheelScreen() {
         }}
       />
       <ScrollView contentContainerStyle={styles.content}>
+        {/* Com um pedido aberto, as opções da roleta não mudam. */}
+        {asked && <KeepAwake />}
         <>
           <SalaAviso sala={sala} />
-          {sourceOptions.length > 1 && (
+          {asked && <AguardandoJogador acao="girar" nome={asked.name} />}
+          {spinner && !asked && (
+            <ThemedText type="subtitle" style={styles.center} accessibilityLiveRegion="polite">
+              {`${spinner.name} girou`}
+            </ThemedText>
+          )}
+          {!asked && sourceOptions.length > 1 && (
             <SegmentedControl
               options={sourceOptions}
               value={source}
@@ -232,7 +276,7 @@ export default function WheelScreen() {
               }
             />
           )}
-          {state.withoutReplacement && state.removed.length > 0 && (
+          {!asked && state.withoutReplacement && state.removed.length > 0 && (
             <PrimaryButton
               label="Reiniciar roleta"
               icon="restart"
@@ -244,47 +288,73 @@ export default function WheelScreen() {
               }}
             />
           )}
-          <CheckboxRow
-            label="Retirar da roleta a opção sorteada"
-            checked={state.withoutReplacement}
-            onChange={(withoutReplacement) => {
-              resetView();
-              saveWheelState(db, sessionId, { withoutReplacement, removed: [] });
-            }}
-          />
-        </>
-        <View style={styles.actions}>
-          {sourceListId(source) !== null && current && (
-            <PrimaryButton
-              label="Editar lista"
-              icon="pencil"
-              variant="secondary"
-              disabled={spinning}
-              onPress={() => {
+          {!asked && (
+            <CheckboxRow
+              label="Retirar da roleta a opção sorteada"
+              checked={state.withoutReplacement}
+              onChange={(withoutReplacement) => {
                 resetView();
-                editList(current.id);
+                saveWheelState(db, sessionId, { withoutReplacement, removed: [] });
               }}
             />
           )}
-          <PrimaryButton
-            label="Nova lista"
-            icon={ACTION_ICONS.criar}
-            variant="secondary"
-            disabled={spinning}
-            onPress={() => editList()}
-          />
-        </View>
+        </>
+        {!asked && (
+          <View style={styles.actions}>
+            {sourceListId(source) !== null && current && (
+              <PrimaryButton
+                label="Editar lista"
+                icon="pencil"
+                variant="secondary"
+                disabled={spinning}
+                onPress={() => {
+                  resetView();
+                  editList(current.id);
+                }}
+              />
+            )}
+            <PrimaryButton
+              label="Nova lista"
+              icon={ACTION_ICONS.criar}
+              variant="secondary"
+              disabled={spinning}
+              onPress={() => editList()}
+            />
+          </View>
+        )}
       </ScrollView>
 
       {/* Girar fica fixo embaixo, sempre ao alcance (RF-06.3). */}
-      <ScreenFooter>
-        <PrimaryButton
-          label={spinning ? 'Girando…' : 'Girar'}
-          icon="rotate-right"
-          disabled={spinning || available.length === 0}
-          onPress={spinNow}
+      {asked && online ? (
+        <PedidoRodape
+          acao="girar"
+          nome={asked.name}
+          conectado={online.conectados.includes(asked.id)}
+          disabled={available.length === 0}
+          cancelar={() => router.setParams({ pedido: undefined })}
+          jogar={() => spinNow(asked.id)}
         />
-      </ScreenFooter>
+      ) : (
+        <ScreenFooter>
+          <PedirJogador
+            acao="girar"
+            detalhe={`Roleta com ${available.length} ${available.length === 1 ? 'opção' : 'opções'}`}
+            sala={sala}
+            jogadores={jogadores}
+            disabled={spinning || available.length === 0}
+            pedir={(jogador) => {
+              resetView();
+              router.setParams({ pedido: String(jogador) });
+            }}
+          />
+          <PrimaryButton
+            label={spinning ? 'Girando…' : 'Girar'}
+            icon="rotate-right"
+            disabled={spinning || available.length === 0}
+            onPress={() => spinNow()}
+          />
+        </ScreenFooter>
+      )}
     </ThemedView>
   );
 }
@@ -296,6 +366,9 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
+  },
+  center: {
+    textAlign: 'center',
   },
   actions: {
     gap: Spacing.two,

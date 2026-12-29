@@ -53,7 +53,7 @@ test('RF-06.15: cada um rola os mesmos dados no próprio celular', async ({
   await expect(bia.getByText('1×d20 + 1×d100')).toBeVisible();
 
   // Ninguém rolou: a primeira jogada é da Bia, e todos veem o mesmo resultado.
-  await button(page, 'Cada um rola o seu').click();
+  await button(page, 'Cada um rola').click();
   await expect(caio.getByText('Ninguém rolou ainda')).toBeVisible();
   await button(bia, 'Rolar. 1×d20 + 1×d100').click();
   await expect(bia.getByText('Você rolou')).toBeVisible();
@@ -108,6 +108,93 @@ test('RF-06.16: a roleta gira e para igual em todos', async ({ page, newContext,
   // Quem recarrega vê o resultado, sem girar de novo.
   await bia.reload();
   await expect(resultado(bia)).toHaveAttribute('aria-label', saiu);
+});
+
+/** O host escolhe a Bia no diálogo do pedido. */
+async function askBia(page: Page, question: string) {
+  await button(page, 'Pedir a um jogador').click();
+  await expect(visibleText(page, question)).toBeVisible();
+  await expect(visibleText(page, /^Quem está sem aparelho joga/)).toBeVisible();
+  await button(page, 'Bia').click();
+}
+
+test('RF-06.17: o host pede a uma jogadora que role os dados', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bia, caio } = await openRoom(page, newContext, baseURL);
+  await openMenuTab(page, 'Ferramentas');
+  await button(page, 'Dados e moeda').click();
+  await page.getByLabel('Aumentar quantidade de d20').click();
+  await askBia(page, 'Quem vai rolar?');
+  await expect(bia.getByRole('heading', { name: 'Sua vez, Bia!' })).toBeVisible();
+  await expect(bia.getByText('Ana pediu para você rolar.')).toBeVisible();
+  for (const tela of [page, caio]) {
+    await expect(visibleText(tela, 'Aguardando Bia rolar')).toBeVisible();
+  }
+  // Só a Bia rola, e o pedido continua valendo se o host recarrega.
+  await expect(button(caio, 'Rolar. 1×d20')).toHaveCount(0);
+  await page.reload();
+  await expect(visibleText(page, 'Aguardando Bia rolar')).toBeVisible();
+  await button(bia, 'Rolar. 1×d20').click();
+  await expect(bia.getByText('Você rolou')).toBeVisible();
+  await expect(visibleText(page, 'Bia rolou')).toBeVisible();
+  await expect(caio.getByText('Bia rolou')).toBeVisible();
+  // Atendido o pedido, todos podem rolar de novo.
+  await expect(button(caio, 'Rolar. 1×d20')).toBeVisible();
+
+  // Com o pedido aberto, a jogada da Bia desce para as anteriores. Cancelar a traz de volta.
+  await askBia(page, 'Quem vai rolar?');
+  await expect(visibleText(caio, /^Bia: d20: /)).toBeVisible();
+  await button(page, 'Cancelar pedido').click();
+  await expect(caio.getByText('Bia rolou')).toBeVisible();
+
+  // Com a Bia fora da sala, o host rola no lugar dela.
+  await askBia(page, 'Quem vai rolar?');
+  await bia.close();
+  await expect(visibleText(page, 'Bia está sem conexão com a sala.')).toBeVisible();
+  await button(page, 'Rolar por Bia').click();
+  await expect(visibleText(page, 'Bia rolou')).toBeVisible();
+  await expect(visibleText(caio, 'Jogadas anteriores')).toBeVisible();
+});
+
+test('RF-06.17: o host pede a uma jogadora que gire a roleta', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  test.setTimeout(120_000);
+  const { bia, caio } = await openRoom(page, newContext, baseURL);
+  await openMenuTab(page, 'Ferramentas');
+  await button(page, 'Roleta').click();
+  await askBia(page, 'Quem vai girar?');
+  await expect(bia.getByRole('heading', { name: 'Sua vez, Bia!' })).toBeVisible();
+  for (const tela of [page, caio]) {
+    await expect(visibleText(tela, 'Aguardando Bia girar')).toBeVisible();
+  }
+  await expect(button(caio, 'Girar')).toHaveCount(0);
+  await expect(button(page, 'Nova lista')).toHaveCount(0);
+
+  await button(page, 'Cancelar pedido').click();
+  await expect(button(bia, 'Girar')).toHaveCount(0);
+  await askBia(page, 'Quem vai girar?');
+  await button(bia, 'Girar').click();
+  await expect(bia.getByRole('heading', { name: 'Você girou' })).toBeVisible();
+  const resultado = (tela: Page) =>
+    tela.getByLabel(/^Resultado da roleta: /).filter({ visible: true });
+  await expect(resultado(page)).toBeVisible();
+  const saiu = (await resultado(page).getAttribute('aria-label'))!;
+  for (const guest of [bia, caio])
+    await expect(resultado(guest)).toHaveAttribute('aria-label', saiu);
+  await expect(visibleText(page, 'Bia girou')).toBeVisible();
+  await expect(caio.getByRole('heading', { name: 'Bia girou' })).toBeVisible();
+
+  await askBia(page, 'Quem vai girar?');
+  await button(page, 'Girar por Bia').click();
+  await expect(caio.getByRole('heading', { name: 'Bia girou' })).toBeVisible();
+  await expect(resultado(caio)).toBeVisible();
 });
 
 test('RF-02.11, RF-16.8: cada um vê o próprio time e o próprio personagem', async ({

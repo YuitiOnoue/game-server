@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { CharacterResults } from '@/components/character-results';
 import { Notice } from '@/components/notice';
 import { JogadasAnteriores } from '@/components/online/jogadas-anteriores';
+import { AguardandoJogador, type AcaoPedida } from '@/components/online/pedir-jogador';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { RollResult } from '@/components/roll-result';
@@ -13,6 +14,7 @@ import { Wheel, wheelFills } from '@/components/wheel';
 import { Spacing } from '@/constants/theme';
 import type {
   CoresOnline,
+  PedidoOnline,
   TelaDados,
   TelaPersonagens,
   TelaRoleta,
@@ -32,6 +34,24 @@ function Titulo({ children }: { children: string }) {
     <ThemedText type="subtitle" style={styles.centro} accessibilityRole="header">
       {children}
     </ThemedText>
+  );
+}
+
+/** RF-06.17: o host escolheu o dono deste aparelho. */
+function SuaVez({ pedido: { quem, por }, acao }: { pedido: PedidoOnline; acao: AcaoPedida }) {
+  return (
+    <>
+      <ThemedText
+        type="title"
+        style={styles.centro}
+        accessibilityRole="header"
+        accessibilityLiveRegion="polite">
+        {`Sua vez, ${quem}!`}
+      </ThemedText>
+      <ThemedText style={styles.centro}>
+        {`${por ?? 'O anfitrião'} pediu para você ${acao}.`}
+      </ThemedText>
+    </>
   );
 }
 
@@ -58,11 +78,18 @@ export function DadosConvidado({
       </>
     );
   }
-  const { momento, minhas, ultima, anteriores } = rolagem;
-  const pedido = `${momento}:${minhas}`;
+  const { momento, minhas, ultima, anteriores, pedido } = rolagem;
+  const espera = pedido && !pedido.meu ? pedido : null;
+  // O host recusa o toque de quem não foi escolhido: depois da espera, o botão volta a valer.
+  if (espera && pedida !== null) setPedida(null);
+  const toque = `${momento}:${minhas}`;
   return (
     <>
-      {ultima ? (
+      {pedido?.meu ? (
+        <SuaVez pedido={pedido} acao="rolar" />
+      ) : espera ? (
+        <AguardandoJogador acao="rolar" nome={espera.quem} detalhe={selecao} />
+      ) : ultima ? (
         <View style={styles.resultado}>
           {(ultima.minha || ultima.quem !== null) && (
             <ThemedText type="subtitle" style={styles.centro} accessibilityLiveRegion="polite">
@@ -77,34 +104,63 @@ export function DadosConvidado({
       ) : (
         <Titulo>Ninguém rolou ainda</Titulo>
       )}
-      <PrimaryButton
-        label={minhas > 0 ? 'Rolar de novo' : 'Rolar'}
-        detail={selecao}
-        icon="dice-multiple"
-        disabled={pedida === pedido}
-        onPress={() => {
-          setPedida(pedido);
-          rolar(momento, minhas);
-        }}
-      />
+      {!espera && (
+        <PrimaryButton
+          label={minhas > 0 && !pedido ? 'Rolar de novo' : 'Rolar'}
+          detail={selecao}
+          icon="dice-multiple"
+          disabled={pedida === toque}
+          onPress={() => {
+            setPedida(toque);
+            rolar(momento, minhas);
+          }}
+        />
+      )}
       <JogadasAnteriores jogadas={anteriores} />
     </>
   );
 }
 
-/** RF-06.16: o disco do host, que gira junto e para na mesma opção. */
-export function RoletaConvidado({ tela: { opcoes, giro, restam, cores } }: { tela: TelaRoleta }) {
+/** RF-06.16: o disco do host, que gira junto e para na mesma opção. O escolhido gira (RF-06.17). */
+export function RoletaConvidado({
+  tela: { opcoes, giro, restam, cores, pedido, girou },
+  girar,
+}: {
+  tela: TelaRoleta;
+  girar: (momento: string) => void;
+}) {
+  // Giro pedido e ainda sem resposta do host: o segundo toque não pede outro.
+  const [pedida, setPedida] = useState<string | null>(null);
+  // Sem o pedido, o toque já foi respondido ou recusado: um pedido novo volta a valer.
+  if (!pedido?.meu && pedida !== null) setPedida(null);
   const coresDosNomes = useCores(cores);
   const saiu = giro && !giro.girando ? opcoes[giro.index] : null;
   return (
     <>
-      <Titulo>Roleta</Titulo>
+      {pedido?.meu ? (
+        <SuaVez pedido={pedido} acao="girar" />
+      ) : pedido ? (
+        <AguardandoJogador acao="girar" nome={pedido.quem} />
+      ) : (
+        <Titulo>{girou ? (girou.meu ? 'Você girou' : `${girou.quem} girou`) : 'Roleta'}</Titulo>
+      )}
       <Wheel
         options={opcoes.map(({ name }) => name)}
         fills={wheelFills(opcoes, cores)}
         spin={giro && { key: giro.numero, index: giro.index, still: !giro.girando }}
       />
-      {saiu ? (
+      {pedido?.meu && (
+        <PrimaryButton
+          label="Girar"
+          icon="rotate-right"
+          disabled={pedida === pedido.momento}
+          onPress={() => {
+            setPedida(pedido.momento);
+            girar(pedido.momento);
+          }}
+        />
+      )}
+      {pedido ? null : saiu ? (
         <Notice
           tone="success"
           text={

@@ -91,6 +91,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | RF-06.14 | Sortear letra de A a Z | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 4 | Implementado (em validação) |
 | RF-06.15 | Dados no modo online | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 8 | Implementado (em validação) |
 | RF-06.16 | Roleta no modo online | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 8 | Implementado (em validação) |
+| RF-06.17 | Pedir a um jogador que role ou gire | [dados-e-sorteios.md](funcionalidades/dados-e-sorteios.md) | 8 | Implementado (em validação) |
 | RF-07 | Funções secretas | [funcoes-secretas.md](funcionalidades/funcoes-secretas.md) | — | Implementado (em validação) |
 | RF-08 | Dicionário de palavras | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |
 | RF-08.8 | Utilitário "Palavras" (dicionário e banco do grupo) | [palavras.md](funcionalidades/palavras.md) | 6 | Implementado (em validação) |

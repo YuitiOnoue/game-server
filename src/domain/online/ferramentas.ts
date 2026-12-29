@@ -1,7 +1,8 @@
 /**
  * Ferramentas que os convidados acompanham (RF-06.15, RF-06.16, RF-02.11, RF-16.8): Dados e moeda,
  * Roleta, Sortear times e Sortear personagens. O host sorteia e guarda; aqui só se decide o que cada
- * aparelho vê. Nos dados, cada um também pode rolar no próprio celular.
+ * aparelho vê. Nos dados, cada um também pode rolar no próprio celular, e o host pode pedir a um
+ * jogador que role os dados ou gire a roleta (RF-06.17).
  */
 import type { CharacterResult } from '../characters';
 import { formatRoll, type RollGroup, type RollResult } from '../dice';
@@ -22,6 +23,31 @@ const MAX_TEXTO_ANTERIOR = 160;
 /** A tela cabe numa mensagem da sala? Uma maior que o limite derrubaria a conexão (RF-14.13). */
 export function cabeNaSala(tela: unknown): boolean {
   return bytesUtf8(JSON.stringify(tela)) <= MAX_BYTES_TELA;
+}
+
+/** O host pediu a um jogador que role os dados ou gire a roleta (RF-06.17). */
+export type PedidoOnline = {
+  quem: string;
+  /** Foi ao dono do aparelho. */
+  meu: boolean;
+  /** Nome de quem pediu. */
+  por: string | null;
+};
+
+/** O pedido como o aparelho de `aparelho` o vê. Sem pedido, ou se a pessoa saiu da sessão, nada. */
+export function pedidoPara(
+  aparelho: PlayerId,
+  escolhido: PlayerId | null,
+  host: PlayerId | null,
+  jogadores: readonly JogadorLobby[],
+): PedidoOnline | undefined {
+  const quem = jogadores.find(({ id }) => id === escolhido)?.name;
+  if (quem === undefined) return undefined;
+  return {
+    quem,
+    meu: escolhido === aparelho,
+    por: jogadores.find(({ id }) => id === host)?.name ?? null,
+  };
 }
 
 /** Jogada de dados feita com a tela de resultado aberta. `quem` nulo: não se sabe quem rolou. */
@@ -49,6 +75,8 @@ export type TelaDados = {
     minhas: number;
     ultima: UltimaJogada | null;
     anteriores: { id: number; quem: string | null; texto: string }[];
+    /** Com um pedido aberto, `ultima` é nula e só a pessoa escolhida rola. */
+    pedido?: PedidoOnline;
   } | null;
   cores: CoresOnline;
 };
@@ -59,6 +87,10 @@ export type TelaRoleta = {
   tela: 'roleta';
   opcoes: OpcaoRoleta[];
   giro: { numero: number; index: number; girando: boolean } | null;
+  /** Um toque atrasado, com outro `momento`, não gira de novo. */
+  pedido?: PedidoOnline & { momento: string };
+  /** Quem girou a pedido do host. */
+  girou?: { quem: string; meu: boolean };
   /** Só na roleta sem reposição. */
   restam: { faltam: number; total: number } | null;
   cores: CoresOnline;
@@ -114,9 +146,15 @@ export function textoDaJogada({ groups, total }: RollResult): string {
   return encurtar(formatRoll(groups)) + (total !== null && valores > 1 ? ` (soma ${total})` : '');
 }
 
-/** Jogadas antes da última, da mais recente para a mais antiga. */
-export function jogadasAnteriores(jogadas: readonly JogadaDados[]): JogadaDados[] {
-  return jogadas.slice(0, -1).slice(-MAX_ANTERIORES).reverse();
+/**
+ * Jogadas antes da última, da mais recente para a mais antiga. Com um pedido aberto, a última também
+ * é anterior: a tela espera a próxima.
+ */
+export function jogadasAnteriores(
+  jogadas: readonly JogadaDados[],
+  comPedido = false,
+): JogadaDados[] {
+  return (comPedido ? [...jogadas] : jogadas.slice(0, -1)).slice(-MAX_ANTERIORES).reverse();
 }
 
 /** `jogadas` vai da primeira à última. */
@@ -126,9 +164,10 @@ export function telaRolagem(
   jogadas: readonly JogadaDados[],
   jogador: PlayerId,
   jogadores: readonly JogadorLobby[],
+  pedido?: PedidoOnline,
 ): TelaDados {
   const nome = (id: number | null) => jogadores.find((j) => j.id === id)?.name ?? null;
-  const ultima = jogadas.at(-1);
+  const ultima = pedido ? undefined : jogadas.at(-1);
   const tela: TelaDados = {
     tela: 'dados',
     selecao,
@@ -144,11 +183,12 @@ export function telaRolagem(
             total: ultima.total,
           }
         : null,
-      anteriores: jogadasAnteriores(jogadas).map((jogada) => ({
+      anteriores: jogadasAnteriores(jogadas, !!pedido).map((jogada) => ({
         id: jogada.id,
         quem: nome(jogada.quem),
         texto: textoDaJogada(jogada),
       })),
+      pedido,
     },
     cores: coresDe(ultima?.groups.flatMap((group) => group.playerIds ?? []) ?? [], jogadores),
   };
@@ -160,7 +200,7 @@ export function telaRolagem(
 }
 
 export function telaRoleta(
-  { opcoes, giro, restam }: Pick<TelaRoleta, 'opcoes' | 'giro' | 'restam'>,
+  { opcoes, giro, restam, pedido, girou }: Omit<TelaRoleta, 'tela' | 'cores'>,
   jogadores: readonly JogadorLobby[],
 ): TelaRoleta {
   return {
@@ -168,6 +208,8 @@ export function telaRoleta(
     opcoes,
     giro,
     restam,
+    pedido,
+    girou,
     cores: coresDe(
       opcoes.map(({ id }) => id),
       jogadores,
@@ -217,6 +259,12 @@ export function mensagemRolar(momento: string, minhas: number): PedidoRolar {
   return { acao: 'dados-rolar', momento, minhas };
 }
 
+type PedidoGirar = { acao: 'roleta-girar'; momento: string };
+
+export function mensagemGirar(momento: string): PedidoGirar {
+  return { acao: 'roleta-girar', momento };
+}
+
 const objeto = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const texto = (v: unknown): v is string => typeof v === 'string';
@@ -232,6 +280,13 @@ export function lerRolar(dados: unknown): PedidoRolar | null {
   return acao === 'dados-rolar' && texto(momento) && natural(minhas)
     ? { acao, momento, minhas }
     : null;
+}
+
+/** RF-14.13: a pessoa escolhida girou a roleta (RF-06.17). `null` se não for isso. */
+export function lerGirar(dados: unknown): PedidoGirar | null {
+  if (!objeto(dados)) return null;
+  const { acao, momento } = dados;
+  return acao === 'roleta-girar' && texto(momento) ? { acao, momento } : null;
 }
 
 function lerCores(v: unknown): CoresOnline | null {
@@ -256,12 +311,16 @@ const ehUltima = (v: unknown): v is UltimaJogada =>
 const ehAnterior = (v: unknown): v is { id: number; quem: string | null; texto: string } =>
   objeto(v) && inteiro(v.id) && (v.quem === null || texto(v.quem)) && texto(v.texto);
 
+const ehPedido = (v: unknown): v is PedidoOnline =>
+  objeto(v) && texto(v.quem) && typeof v.meu === 'boolean' && (v.por === null || texto(v.por));
+
 const ehRolagem = (v: unknown): v is NonNullable<TelaDados['rolagem']> =>
   objeto(v) &&
   texto(v.momento) &&
   natural(v.minhas) &&
   (v.ultima === null || ehUltima(v.ultima)) &&
-  listaDe(v.anteriores, ehAnterior);
+  listaDe(v.anteriores, ehAnterior) &&
+  (v.pedido === undefined || ehPedido(v.pedido));
 
 const ehOpcao = (v: unknown): v is OpcaoRoleta =>
   objeto(v) && texto(v.name) && (v.id === undefined || inteiro(v.id));
@@ -296,7 +355,7 @@ export function lerTelaFerramenta(d: Record<string, unknown>): TelaFerramenta | 
       return { tela: 'dados', selecao, rolagem, cores };
     }
     case 'roleta': {
-      const { opcoes, giro, restam } = d;
+      const { opcoes, giro, restam, pedido, girou } = d;
       if (!listaDe(opcoes, ehOpcao)) return null;
       if (restam !== null && !(objeto(restam) && natural(restam.faltam) && natural(restam.total))) {
         return null;
@@ -313,11 +372,22 @@ export function lerTelaFerramenta(d: Record<string, unknown>): TelaFerramenta | 
       ) {
         return null;
       }
+      if (pedido !== undefined && !(objeto(pedido) && texto(pedido.momento) && ehPedido(pedido))) {
+        return null;
+      }
+      if (
+        girou !== undefined &&
+        !(objeto(girou) && texto(girou.quem) && typeof girou.meu === 'boolean')
+      ) {
+        return null;
+      }
       return {
         tela: 'roleta',
         opcoes,
         giro: giro as TelaRoleta['giro'],
         restam: restam as TelaRoleta['restam'],
+        pedido: pedido as TelaRoleta['pedido'],
+        girou: girou as TelaRoleta['girou'],
         cores,
       };
     }

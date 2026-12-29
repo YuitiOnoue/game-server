@@ -51,7 +51,7 @@ import { jogoDaTela } from '@/domain/online/jogo-da-tela';
 import type { DonoDaTela, TelaConvidado } from '@/domain/online/lobby';
 import { phraseMessage } from '@/domain/online/adivinhe-a-frase';
 import { top5Message } from '@/domain/online/meu-top-5';
-import { mensagemRolar } from '@/domain/online/ferramentas';
+import { mensagemGirar, mensagemRolar } from '@/domain/online/ferramentas';
 import { continuaSemHost, podeJogarSemHost } from '@/domain/online/jogada';
 import { mensagemPalavras, mensagemProibida } from '@/domain/online/palavra-proibida';
 import { mensagemStop } from '@/domain/online/stop';
@@ -433,7 +433,9 @@ function Tela({
       />
     );
   }
-  if (tela.tela === 'roleta') return <RoletaConvidado tela={tela} />;
+  if (tela.tela === 'roleta') {
+    return <RoletaConvidado tela={tela} girar={(momento) => sala.enviar(mensagemGirar(momento))} />;
+  }
   if (tela.tela === 'times') return <TimesConvidado tela={tela} />;
   if (tela.tela === 'personagens') return <PersonagensConvidado tela={tela} />;
   if (tela.tela === 'partida-compartilhada') {

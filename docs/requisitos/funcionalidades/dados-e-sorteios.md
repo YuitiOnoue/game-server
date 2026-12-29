@@ -60,15 +60,23 @@ Dados virtuais, cara ou coroa, dados personalizados, roleta e sorteio de quem co
 - RF-06.15 **Dados no modo online:** com a [sala online](modo-online.md) aberta, os convidados acompanham os dados enquanto o host está nessas telas.
   - **Escolha:** na tela de dados, eles veem o que o host já escolheu (ex.: "2×d6 + 1×Moeda").
   - **Resultado:** todos veem quem rolou, os valores, a soma e, embaixo, as **jogadas anteriores** desde que a tela abriu (até 8), para comparar quem tirou o quê.
-  - **Rolar no próprio celular:** com a tela de resultado aberta, cada convidado rola os mesmos dados quantas vezes quiser. Para ninguém precisar rolar antes, o host abre essa tela por **"Cada um rola o seu"**, que aparece com um convidado conectado.
+  - **Rolar no próprio celular:** com a tela de resultado aberta, cada convidado rola os mesmos dados quantas vezes quiser. Para ninguém precisar rolar antes, o host abre essa tela por **"Cada um rola"**, que aparece com um convidado conectado.
   - O sorteio é sempre do host, e toda jogada entra no histórico de dados, sem o nome de quem rolou.
   - **Quem não tem aparelho** rola no celular do host, que escolhe o nome em "Quem rola neste celular" (RF-14.5).
   - Uma jogada com dados personalizados demais para uma mensagem da sala mostra só a soma nos convidados.
-- RF-06.16 **Roleta no modo online:** com a sala aberta, o disco aparece nos aparelhos dos convidados enquanto o host está na roleta, gira junto e para na mesma opção. Só o host gira. Quem entra depois do giro vê o disco já parado e o resultado.
+- RF-06.16 **Roleta no modo online:** com a sala aberta, o disco aparece nos aparelhos dos convidados enquanto o host está na roleta, gira junto e para na mesma opção. Quem gira é o host, ou o convidado a quem ele pedir (RF-06.17). Quem entra depois do giro vê o disco já parado e o resultado.
+- RF-06.17 **Pedir a um jogador:** com um convidado conectado, o host escolhe quem vai rolar os dados ou girar a roleta, como o mestre num RPG.
+  - **Pedir:** o botão fica no rodapé da tela de dados ("Pedir a…"), da de resultado e da roleta ("Pedir a um jogador"). O diálogo "Quem vai rolar?" ou "Quem vai girar?" lista os convidados conectados; quem está sem aparelho joga no celular do host.
+  - **No aparelho escolhido:** "Sua vez, <nome>!", quem pediu e o botão **Rolar** ou **Girar**. Os outros e o host veem "Aguardando <nome> rolar" ou "girar".
+  - **Enquanto o pedido está aberto, só a pessoa escolhida joga.** Nos dados, a última jogada desce para as anteriores. Na roleta, as opções não mudam.
+  - **O host pode cancelar o pedido ou jogar por ela** ("Rolar por <nome>", "Girar por <nome>"), por exemplo se ela perder a conexão, que a tela dele avisa.
+  - O resultado aparece em todos os aparelhos com o nome de quem jogou. Atendido ou cancelado o pedido, a tela volta ao normal: nos dados, cada um rola quando quiser.
+  - O sorteio continua sendo do host, e o histórico não guarda quem jogou.
 
 ## Regras confirmadas
 
 - 2026-12-25 (Yuiti, #394 e #396): Dados e moeda e Roleta ganham versão online (RF-06.15, RF-06.16).
+- 2026-12-29 (Yuiti): o host pode pedir a um jogador específico que role os dados ou gire a roleta, com as telas aprovadas (RF-06.17).
 
 - 2026-12-05: os dados padrão incluem d8 e d12, e o dado "Jogadores" é a primeira opção da tela de dados, antes da moeda (RF-06.2, RF-06.9).
 - 2026-12-05 (Yuiti): a roleta é um item próprio no menu, com os jogadores ou listas salvas na sessão, caixa "Retirar da roleta a opção sorteada", resultado no histórico e animação curta (RF-06.3, RF-06.4).
@@ -84,4 +92,4 @@ Decisões da implementação da roleta (2026-12-05), a validar:
 
 ## Itens em aberto
 
-1. Confirmar com o Yuiti as escolhas do modo online (RF-06.15, RF-06.16): só o host gira a roleta; o histórico não guarda quem rolou; e não há rolagem secreta.
+1. Confirmar com o Yuiti as escolhas do modo online (RF-06.15, RF-06.16): o histórico não guarda quem rolou; e não há rolagem secreta.
