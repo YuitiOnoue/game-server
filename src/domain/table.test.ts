@@ -2,14 +2,17 @@ import {
   addPlayerToMatch,
   applyAction,
   createMatch,
+  matchParticipantIds,
   pendingVictory,
   removePlayerFromMatch,
+  returnPlayerToMatch,
   updateMatchSettings,
   type MatchState,
 } from './match';
 import { formFromConfig, configFromForm, formError } from './match-form';
 import { matchHistoryEntry } from './history';
 import { mapMatchPlayers } from './session-transfer';
+import { playedMatch } from './player-stats';
 import { rankedGames } from './ranking';
 import { buildSessionSummary } from './summary';
 import {
@@ -178,6 +181,22 @@ describe('Mesa configurável (RF-21)', () => {
       { 1: 'Ana', 2: 'Bia' },
     );
     expect(h.details[0]).toBe('Moedas: Time 1 4 · Time 2 3');
+  });
+  it('RF-01.7 · mantém no histórico e nas estatísticas quem saiu de uma mesa sem placar', () => {
+    const played = close(step(setup(), 'c1'), 0, 1);
+    const left = addPlayerToMatch(removePlayerFromMatch(played, 1, 'Ana'), 3);
+    const state = applyAction(left, { type: 'finish' });
+    const h = matchHistoryEntry(
+      { sessionId: 1, id: 3, at: new Date() },
+      { state, gameName: 'Cartas' },
+      { 2: 'Bia', 3: 'Caio' },
+    );
+    expect(h.result).toBe('Caio venceu');
+    expect(h.details[0]).toBe('Vidas: 1º Caio 5 · 2º Bia 4 · Ana 6 (saiu)');
+    expect(h.participants).toEqual(['Bia', 'Caio', 'Ana']);
+    expect(playedMatch(state, 'Cartas')?.participants).toEqual([2, 3, 1]);
+    const back = returnPlayerToMatch(left, 1);
+    expect(matchParticipantIds(back)).toEqual([2, 3, 1]);
   });
   it('reabre o formulário, recusa mesa vazia e referências quebradas e preserva o QR', () => {
     const match = setup().config;

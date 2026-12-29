@@ -5,7 +5,14 @@
  */
 
 import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
-import { competitorLabel, competitorPlayers, joinNames, type MatchState } from './match';
+import {
+  competitorLabel,
+  competitorPlayers,
+  departedTablePlayers,
+  joinNames,
+  matchParticipantIds,
+  type MatchState,
+} from './match';
 import { matchPlacement, ordinal } from './placement';
 import {
   qseOutcomeParts,
@@ -14,7 +21,7 @@ import {
   qseWinner,
   type QseResultRow,
 } from './qse-result';
-import { teamKey, type ScoreKey } from './scoring';
+import { playerKey, teamKey, type ScoreKey } from './scoring';
 import { owners } from './table';
 import {
   joinParticipantText,
@@ -191,19 +198,18 @@ export function tableHistoryOutcome(state: MatchState, names: Record<PlayerId, s
       const row = table.values[c.id];
       const ranked = c.id === config.highest && !state.result?.stopped;
       if (ranked) keys.sort((a, b) => row[b] - row[a]);
-      return (
-        c.name +
-        ': ' +
-        keys
-          .map(
-            (k) =>
-              (ranked ? ordinal(keys.findIndex((x) => row[x] === row[k]) + 1) + ' ' : '') +
-              (k === 'table' ? 'Mesa' : competitorLabel(k, names)) +
-              ' ' +
-              row[k],
-          )
-          .join(' · ')
+      const values = keys.map(
+        (k) =>
+          (ranked ? ordinal(keys.findIndex((x) => row[x] === row[k]) + 1) + ' ' : '') +
+          (k === 'table' ? 'Mesa' : competitorLabel(k, names)) +
+          ' ' +
+          row[k],
       );
+      // Quem saiu não disputa a vitória: entra no fim, sem posição.
+      const left = c.scope === 'player' ? departedTablePlayers(state).map(playerKey) : [];
+      for (const k of left)
+        if (row[k] !== undefined) values.push(`${competitorLabel(k, names)} ${row[k]} (saiu)`);
+      return c.name + ': ' + values.join(' · ');
     });
   const result = state.result?.stopped
     ? STOPPED_TEXT
@@ -215,6 +221,6 @@ export function tableHistoryOutcome(state: MatchState, names: Record<PlayerId, s
   return {
     result,
     details: [...details, table.rounds.length + ' rodada' + (table.rounds.length === 1 ? '' : 's')],
-    players: table.players,
+    players: matchParticipantIds(state),
   };
 }

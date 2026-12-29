@@ -697,10 +697,20 @@ export function competitorPlayers(key: ScoreKey, state: MatchState): PlayerId[] 
   return state.teams?.[id] ?? state.turns.members[id] ?? [];
 }
 
-/** Quem participa da partida, inclusive quando a mesa funciona sem placar (RF-21.1). */
+/** Quem saiu no meio de uma mesa (RF-01.7). Quem voltou ou saiu depois do fim está em `players`. */
+export function departedTablePlayers(state: MatchState): PlayerId[] {
+  return Object.keys(state.departed ?? {})
+    .map(Number)
+    .filter((id) => !state.table?.players.includes(id));
+}
+
+/**
+ * Quem participa da partida, inclusive quando a mesa funciona sem placar (RF-21.1). Quem saiu no
+ * meio continua na lista, como no placar.
+ */
 export function matchParticipantIds(state: MatchState): PlayerId[] {
   return state.config.table?.score === false && state.table
-    ? state.table.players
+    ? [...state.table.players, ...departedTablePlayers(state)]
     : state.score.competitors.flatMap((key) => competitorPlayers(key, state));
 }
 
