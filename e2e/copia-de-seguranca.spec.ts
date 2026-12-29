@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, leaveSession, openHome, visibleText } from './helpers';
+import { createSession, leaveSession, openAppSettings, openHome, visibleText } from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
 
 async function openBackup(page: Page) {
+  await openAppSettings(page);
   await button(page, 'Cópia de segurança').click();
   await expect(visibleText(page, /^Importar substitui todos os dados do app/)).toBeVisible();
 }
@@ -33,6 +34,7 @@ test.describe('Cópia de segurança (RF-15.9)', () => {
     await expect(visibleText(page, /Cópia salva/)).toBeVisible();
 
     // Depois da cópia, uma sessão nova que a importação vai apagar.
+    await page.goBack();
     await page.goBack();
     await createSession(page, 'Buraco', ['Caio']);
     await leaveSession(page);
@@ -60,6 +62,7 @@ test.describe('Cópia de segurança (RF-15.9)', () => {
     });
     await expect(visibleText(page, /cópia está danificado/)).toBeVisible();
     await expect(page.getByText('Importar cópia?')).toHaveCount(0);
+    await page.goBack();
     await page.goBack();
     await page.getByText('Retomar sessão').click();
     await expect(visibleText(page, 'Buraco')).toBeVisible();

@@ -10,6 +10,12 @@ export async function openHome(page: Page) {
   await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
 }
 
+/** Abre os Ajustes do app pela engrenagem da tela inicial. */
+export async function openAppSettings(page: Page) {
+  await page.getByRole('button', { name: 'Ajustes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Ajustes', exact: true })).toBeVisible();
+}
+
 /**
  * Espera a fonte dos ícones terminar de carregar. Use antes de recarregar ou trocar de página logo
  * depois de abrir uma tela: no Safari, a fonte cortada no meio vira "NetworkError" no console.

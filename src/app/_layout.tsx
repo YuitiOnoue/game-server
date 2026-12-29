@@ -115,6 +115,7 @@ function Navigation() {
           );
         }}>
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="ajustes" options={{ title: 'Ajustes' }} />
         <Stack.Screen name="sessao/nova" options={{ title: 'Nova sessão' }} />
         <Stack.Screen name="sessao/[id]/index" options={{ title: 'Sessão' }} />
         <Stack.Screen name="sessao/[id]/jogadores" options={{ title: 'Jogadores' }} />

@@ -4,7 +4,13 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 
-import { createSession, leaveSession, refusePersistentStorage, visibleText } from './helpers';
+import {
+  createSession,
+  leaveSession,
+  openAppSettings,
+  refusePersistentStorage,
+  visibleText,
+} from './helpers';
 
 async function confirmReloadIsGuarded(page: Page) {
   await leaveSession(page);
@@ -49,6 +55,7 @@ test('abre sem salvar quando o navegador recusa os dados (RF-15.13)', async ({
   const download = await confirmReloadIsGuarded(page);
 
   // Importar em memória volta à tela inicial sem apagar a cópia recém-importada.
+  await openAppSettings(page);
   await page.getByRole('button', { name: 'Cópia de segurança', exact: true }).click();
   const chooserEvent = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Importar', exact: true }).click();
