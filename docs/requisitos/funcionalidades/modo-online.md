@@ -30,10 +30,10 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 - RF-14.14 **Telas do convidado:** o aparelho do convidado mostra a escolha do nome, a tela de espera e as telas de cada jogo. Em todas elas, depois da escolha, o nome do jogador fica pequeno no canto superior direito do conteúdo, só para indicar de quem é o aparelho. Na vez da pessoa, o aviso a chama pelo nome, em todos os jogos: **"Sua vez, <nome>!"**. Entre as ações, a espera mostra o indicador “Aguardando o anfitrião” e uma linha com o que está acontecendo:
     - sem jogo, “O anfitrião vai começar o próximo jogo.”;
     - com uma partida em andamento sem a pessoa, “Tem uma partida em andamento. Você entra na próxima.”;
-    - com a pessoa na partida e o host em outra tela, “Tem uma partida em andamento. Ela volta quando o host abrir.”;
+    - com a pessoa na partida e o host em outra tela, “Tem uma partida em andamento. Ela volta quando o host abrir.” A participação aparece na espera mesmo quando a mesa não compartilha placar nem turnos (RF-21.1);
     - na distribuição do Impostor, quantos já viram o papel (IMP-10.5).
 
-    As partidas da Partida offline (RF-14.16) não contam.
+    Jogos iniciados em modo exclusivo do aparelho do host (RF-14.16) ficam fora do aviso.
   - Na **Partida livre**, os convidados acompanham a vez, o cronômetro e os pontos da partida que o host abriu. Os controles ficam no host.
     - O aparelho de quem joga mostra **"Sua vez, <nome>!"** em destaque; os outros, "Vez de Fulano". Na vez por time, todos do time veem **"Vez do seu time!"**. No rodízio interno, só o jogador da vez vê o aviso (RF-03.5).
     - Abaixo da vez, "Próximo: Fulano", "Você é o próximo" ou "Seu time é o próximo". Com a ordem em "Ocultar" (RF-03.9), nada aparece.

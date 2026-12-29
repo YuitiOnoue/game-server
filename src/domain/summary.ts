@@ -5,7 +5,7 @@
  */
 
 import { gameLabel, outcomeText, resultCredits, type ExternalResult } from './external-result';
-import { competitorLabel, competitorPlayers, type MatchState } from './match';
+import { competitorLabel, competitorPlayers, joinNames, type MatchState } from './match';
 import { matchPlacement, ordinal } from './placement';
 import {
   qseOutcomeParts,
@@ -14,7 +14,8 @@ import {
   qseWinner,
   type QseResultRow,
 } from './qse-result';
-import { teamKey, type ScoreKey } from './scoring';
+import { playerKey, teamKey, type ScoreKey } from './scoring';
+import { owners } from './table';
 import {
   joinParticipantText,
   participantTextValue,
@@ -174,4 +175,48 @@ export function externalOutcomeParts(result: ExternalResult): ParticipantText {
   return result.winnerTeam === null
     ? [outcomeText(result)]
     : [{ key: teamKey(result.winnerTeam), name: teamName(result.winnerTeam) }, ' venceu'];
+}
+
+/** Resultado e valores dos contadores de uma mesa sem placar no histórico (RF-21.1). */
+export function tableHistoryOutcome(state: MatchState, names: Record<PlayerId, string>) {
+  const { table } = state;
+  const config = state.config.table;
+  if (config?.score !== false || !table) return null;
+  const winners = state.result?.winners.map((k) => competitorLabel(k, names)) ?? [];
+  const details = config.components
+    .filter((c) => c.kind === 'counter')
+    .map((c) => {
+      const keys =
+        c.scope === 'player'
+          ? table.players.map(playerKey)
+          : owners(c.scope, table, state.teams?.length ?? 0);
+      const row = table.values[c.id];
+      const ranked = c.id === config.highest && !state.result?.stopped;
+      if (ranked) keys.sort((a, b) => row[b] - row[a]);
+      return (
+        c.name +
+        ': ' +
+        keys
+          .map(
+            (k) =>
+              (ranked ? ordinal(keys.findIndex((x) => row[x] === row[k]) + 1) + ' ' : '') +
+              (k === 'table' ? 'Mesa' : competitorLabel(k, names)) +
+              ' ' +
+              row[k],
+          )
+          .join(' · ')
+      );
+    });
+  const result = state.result?.stopped
+    ? STOPPED_TEXT
+    : winners.length > 1
+      ? 'Empate: ' + joinNames(winners)
+      : winners.length
+        ? winners[0] + ' venceu'
+        : 'Sem vencedor';
+  return {
+    result,
+    details: [...details, table.rounds.length + ' rodada' + (table.rounds.length === 1 ? '' : 's')],
+    players: table.players,
+  };
 }

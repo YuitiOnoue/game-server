@@ -697,6 +697,13 @@ export function competitorPlayers(key: ScoreKey, state: MatchState): PlayerId[] 
   return state.teams?.[id] ?? state.turns.members[id] ?? [];
 }
 
+/** Quem participa da partida, inclusive quando a mesa funciona sem placar (RF-21.1). */
+export function matchParticipantIds(state: MatchState): PlayerId[] {
+  return state.config.table?.score === false && state.table
+    ? state.table.players
+    : state.score.competitors.flatMap((key) => competitorPlayers(key, state));
+}
+
 /** Nome de quem pontua: o jogador ou "Time N" (RF-02.8). */
 export function competitorLabel(key: ScoreKey, playerNames: Record<number, string>): string {
   const [kind, raw] = key.split(':');
