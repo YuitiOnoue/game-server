@@ -23,7 +23,6 @@ import {
 import { players, secretOrderRounds } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { faltaNaSala } from '@/domain/online/lobby';
 import {
   confirmSecretOrder,
   confirmSecretOrderNumber,
@@ -35,11 +34,7 @@ import {
   swapSecretOrder,
   type SecretOrderRound,
 } from '@/domain/ordem-secreta';
-import { useOrdemSecretaFim, useOutraPartidaNaSala } from '@/hooks/use-ordem-secreta-online';
-import { useSalaDoJogo } from '@/hooks/use-sala-do-jogo';
-import { useSessionRoom } from '@/hooks/use-session-room';
 import { usePlayerColors } from '@/hooks/use-player-colors';
-import { salaHost } from '@/utils/sala-host';
 
 export default function OrdemSecretaScreen() {
   const db = useDatabase();
@@ -55,23 +50,11 @@ export default function OrdemSecretaScreen() {
     [secretOrderRounds],
     `${id}:${rodada ?? ''}`,
   );
-  const roster = useDbQuery(() => sessionPlayersQuery(db, sessionId).all(), [players], sessionId);
-
-  const room = useSessionRoom(sessionId);
-  const sameRoom = !!room && room.codigo === game?.state.online?.roomCode;
-  const missing =
-    sameRoom &&
-    faltaNaSala(
-      room,
-      roster.map(({ id }) => id),
-    );
-  const devices = useSalaDoJogo(sessionId, !sameRoom);
-  const roomBusy = useOutraPartidaNaSala(
-    db,
-    sameRoom && game?.state.phase === 'fim' ? sessionId : null,
-    room?.codigo ?? null,
+  const count = useDbQuery(
+    () => sessionPlayersQuery(db, sessionId).all().length,
+    [players],
+    sessionId,
   );
-  useOrdemSecretaFim(sessionId, game?.id, game?.state, sameRoom && !roomBusy);
 
   const backToSession = () => router.dismissTo({ pathname: '/sessao/[id]', params: { id } });
   if (!game) return <NotFound message="Rodada não encontrada." title={SECRET_ORDER} />;
@@ -104,10 +87,9 @@ export default function OrdemSecretaScreen() {
       />
       {state.phase === 'distribuir' ? (
         <SecretOrderDistribution
-          key={roundId}
+          key={`${roundId}:${state.dealt}`}
           round={state}
           colors={colors}
-          room={devices}
           onConfirm={(playerId) => change((current) => confirmSecretOrderNumber(current, playerId))}
         />
       ) : state.phase === 'ordenar' ? (
@@ -132,32 +114,9 @@ export default function OrdemSecretaScreen() {
         <SecretOrderResult
           round={state}
           colors={colors}
-          canRepeat={
-            !roomBusy &&
-            !missing &&
-            roster.length >= MIN_SECRET_ORDER_PLAYERS &&
-            roster.length <= MAX_SECRET_ORDER_PLAYERS
-          }
+          canRepeat={count >= MIN_SECRET_ORDER_PLAYERS && count <= MAX_SECRET_ORDER_PLAYERS}
           onRepeat={() => {
-            if (sameRoom) {
-              const current = salaHost.getSnapshot();
-              if (
-                current.fase !== 'aberta' ||
-                current.sessionId !== sessionId ||
-                current.codigo !== room.codigo ||
-                faltaNaSala(
-                  current,
-                  sessionPlayersQuery(db, sessionId)
-                    .all()
-                    .map(({ id }) => id),
-                )
-              ) {
-                return;
-              }
-            }
-            const next = startSecretOrderRound(db, sessionId, state.theme, {
-              roomCode: sameRoom ? room.codigo : undefined,
-            });
+            const next = startSecretOrderRound(db, sessionId, state.theme);
             if (next !== null) {
               router.replace({
                 pathname: '/sessao/[id]/ordem-secreta',

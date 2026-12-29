@@ -10,7 +10,7 @@ import { RolesSetup } from '@/components/funcoes-setup';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { Top5Setup } from '@/components/meu-top-5-setup';
-import { SecretOrderTheme } from '@/components/ordem-secreta/setup';
+import { SECRET_ORDER_RULES, SecretOrderTheme } from '@/components/ordem-secreta/setup';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
 import { QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-setup';
@@ -72,9 +72,9 @@ import {
   sameRules,
   type MatchForm,
 } from '@/domain/match-form';
-import { faltaNaSala, situacao } from '@/domain/online/lobby';
+import { situacao } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
-import { cleanSecretOrderTheme, SECRET_ORDER } from '@/domain/ordem-secreta';
+import { cleanSecretOrderTheme } from '@/domain/ordem-secreta';
 import {
   CUSTOM,
   IMPOSTOR,
@@ -178,8 +178,6 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const phraseRoom = useSessionRoom(sessionId);
-  const activeOnlineSecretOrder =
-    !!phraseRoom && activeSecretOrder?.state.online?.roomCode === phraseRoom.codigo;
   const phraseGame = useDbQuery(
     () => phraseGameQuery(db, sessionId).get(),
     [phraseGames],
@@ -386,25 +384,7 @@ export default function NewMatchScreen() {
     });
 
   const openSecretOrder = () => {
-    const current = salaHost.getSnapshot();
-    const room = current.fase === 'aberta' && current.sessionId === sessionId ? current : null;
-    if (
-      online &&
-      !activeSecretOrder &&
-      (!room ||
-        room.codigo !== phraseRoom?.codigo ||
-        faltaNaSala(
-          room,
-          players.map(({ id }) => id),
-        ))
-    ) {
-      return;
-    }
-    const roundId =
-      activeSecretOrder?.id ??
-      startSecretOrderRound(db, sessionId, secretOrderTheme, {
-        roomCode: online ? room?.codigo : undefined,
-      });
+    const roundId = activeSecretOrder?.id ?? startSecretOrderRound(db, sessionId, secretOrderTheme);
     if (roundId === null) return;
     rememberGame();
     router.replace({
@@ -461,12 +441,7 @@ export default function NewMatchScreen() {
   const isImpostor = presetId === IMPOSTOR || !!impostorPreset;
   const otherOnline = !online
     ? null
-    : activeOnlineSecretOrder && !isSecretOrder
-      ? { name: SECRET_ORDER, open: openSecretOrder }
-      : otherOnlineGame();
-
-  function otherOnlineGame() {
-    return activeOnlineImpostor && !isImpostor
+    : activeOnlineImpostor && !isImpostor
       ? {
           name: 'Impostor',
           open: () =>
@@ -490,13 +465,11 @@ export default function NewMatchScreen() {
                 (presetId === SECRET_ROLES ||
                     presetId === FORBIDDEN_WORD ||
                     presetId === MIME_GAME ||
-                    presetId === STOP ||
-                    isSecretOrder) &&
+                    presetId === STOP) &&
                   inRoom(activeQse?.state) &&
                   activeQse?.state.phase !== 'fim'
                 ? { name: 'Quem sou eu?', open: openQse }
                 : null;
-  }
   const startedElsewhere = (isQse && !!activeQse) || (presetId === SECRET_ROLES && !!rolesActive);
 
   /** Partida em andamento do jogo pronto escolhido: continua em vez de começar outra. */
@@ -528,12 +501,7 @@ export default function NewMatchScreen() {
   // RF-14.16: cada tela só começa partidas do próprio modo. A do outro modo tem que acabar antes.
   const runningGame = running?.state.proibida ?? running?.state.stop;
   const otherMode =
-    isSecretOrder && activeSecretOrder && activeOnlineSecretOrder !== online
-      ? { name: SECRET_ORDER, open: openSecretOrder }
-      : otherModeGame();
-
-  function otherModeGame() {
-    return isQse && activeQse && inRoom(activeQse.state) !== online
+    isQse && activeQse && inRoom(activeQse.state) !== online
       ? { name: 'Quem sou eu?', open: openQse }
       : isImpostor && activeImpostor && inRoom(activeImpostor.state.config) !== online
         ? { name: 'Impostor', open: () => openImpostorGame(sessionId, activeImpostor.id) }
@@ -546,7 +514,6 @@ export default function NewMatchScreen() {
                 : runningGame && inRoom(runningGame) !== online)
             ? { name: activeMatchLabel(running.gameName), open: () => continueExisting(running.id) }
             : null;
-  }
   const roomAction = useRoomAction(sessionId, online);
   /** O botão é de continuar uma partida, que não depende de quem está na sala agora. */
   const continuing =
@@ -554,8 +521,7 @@ export default function NewMatchScreen() {
     !!otherOnline ||
     !!running ||
     startedElsewhere ||
-    (isPhraseGame && continuePhrase) ||
-    (isSecretOrder && !!activeSecretOrder);
+    (isPhraseGame && continuePhrase);
 
   // RF-14.17: os convidados veem o jogo escolhido enquanto esta tela estiver aberta, mesmo com a da
   // sala por cima. Dos presets do Impostor vai só o jogo, porque o nome pode dar pistas (RF-14.8),
@@ -601,7 +567,7 @@ export default function NewMatchScreen() {
                 <ThemedText type="small" themeColor="textSecondary">
                   {activeSecretOrder
                     ? 'Já tem uma rodada de Ordem Secreta em andamento nesta sessão.'
-                    : gameSummary('ordem-secreta', !online)}
+                    : SECRET_ORDER_RULES}
                 </ThemedText>
               ) : isFodinha ? (
                 <>
