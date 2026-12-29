@@ -228,7 +228,7 @@ export function SecretOrderResult({
           {secretOrderResultLabel(won === true)}
         </ThemedText>
         <Notice
-          tone="success"
+          tone={won ? 'success' : 'info'}
           text={won ? 'A ordem ficou toda crescente.' : 'Houve números fora da ordem crescente.'}
         />
         <ThemedText type="smallBold">
