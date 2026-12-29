@@ -1,5 +1,8 @@
 import { confirmReveal, createGame, DEFAULT_IMPOSTOR_CONFIG } from '../impostor';
+import { createMatch, matchParticipantIds } from '../match';
+import { DEFAULT_MATCH_CONFIG } from '../preset';
 import { seededRandom } from '../random';
+import { cardExample } from '../table';
 import { andamentoDe, lerAndamento, textosDaEspera } from './espera';
 
 const rnd = seededRandom(3);
@@ -34,6 +37,19 @@ describe('o que a espera do convidado diz (RF-14.14, IMP-10.5)', () => {
     expect(andamentoDe(2, null, [[1, 3], [2]])).toEqual({ tipo: 'partida', participa: true });
     // RF-14.16: a Partida offline não aparece nos aparelhos.
     expect(andamentoDe(2, partida(true), [])).toBeNull();
+  });
+
+  it('reconhece quem joga numa mesa que não tem placar nem turnos (RF-21.1)', () => {
+    const created = createMatch({
+      players: [1, 2],
+      teams: [],
+      config: { ...DEFAULT_MATCH_CONFIG, turnUnit: 'none', table: cardExample },
+    });
+    if (!created.ok) throw new Error(created.error);
+    expect(created.match.score.competitors).toEqual([]);
+    const outras = [matchParticipantIds(created.match)];
+    expect(andamentoDe(2, null, outras)).toEqual({ tipo: 'partida', participa: true });
+    expect(andamentoDe(3, null, outras)).toEqual({ tipo: 'partida', participa: false });
   });
 
   it('lê só o formato conhecido e, sem ele, mostra o texto de sem jogo', () => {

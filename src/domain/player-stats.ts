@@ -8,7 +8,7 @@ import { gameLabel, resultCredits, type ExternalResult } from './external-result
 import type { FodinhaFinalLives } from './fodinha';
 import { FODINHA_LABEL, FREE_MATCH_LABEL, IMPOSTOR_LABEL } from './history';
 import { winnersOf, type ImpostorGame } from './impostor';
-import { competitorPlayers, type MatchState } from './match';
+import { competitorPlayers, matchParticipantIds, type MatchState } from './match';
 import { QSE_LABEL, qseWinner, type QseResultRow } from './qse-result';
 import { gameKey } from './ranking';
 import type { PlayerId } from './teams';
@@ -34,7 +34,7 @@ export function playedMatch(state: MatchState, gameName: string | null): PlayedG
     keys.flatMap((key) => competitorPlayers(key, state));
   return {
     game: gameName ?? FREE_MATCH_LABEL,
-    participants: playersOf(state.score.competitors),
+    participants: matchParticipantIds(state),
     leaders: playersOf(result.winners),
     draw: !!result.draw,
   };

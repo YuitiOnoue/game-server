@@ -7,6 +7,17 @@
  * para ser salvo continuamente e retomado (RF-01.6).
  */
 
+import {
+  createTable,
+  joinTable,
+  stepCounter,
+  settleTable,
+  tableWinners,
+  validTable,
+  type TableConfig,
+  type ComponentState,
+  type Values,
+} from './table';
 import type { ForbiddenGame } from './palavra-proibida';
 import type { UtilityShortcut } from './preset';
 import type { Random } from './random';
@@ -51,6 +62,7 @@ import type { StopGame } from './stop';
 import type { Top5Game } from './meu-top-5';
 
 export type MatchConfig = {
+  table?: TableConfig;
   turnUnit: TurnUnit;
   rules: TurnRules;
   scoring: ScoringConfig;
@@ -85,6 +97,7 @@ export type MatchResult = {
 };
 
 type MatchCore = {
+  table?: ComponentState;
   config: MatchConfig;
   turns: TurnState;
   score: ScoreSheet;
@@ -114,9 +127,18 @@ type MatchCore = {
 
 /** Ações que podem ser desfeitas (RF-11.1). */
 export type UndoableAction =
-  'points' | 'closeRound' | 'pass' | 'skip' | 'reverse' | 'eliminate' | 'shuffle' | 'finish';
+  | 'counter'
+  | 'points'
+  | 'closeRound'
+  | 'pass'
+  | 'skip'
+  | 'reverse'
+  | 'eliminate'
+  | 'shuffle'
+  | 'finish';
 
 export const undoLabel: Record<UndoableAction, string> = {
+  counter: 'Desfazer ajuste de contador',
   points: 'Desfazer pontos',
   closeRound: 'Desfazer fim da rodada',
   pass: 'Desfazer passagem de vez',
@@ -133,14 +155,21 @@ export type MatchState = MatchCore & {
 };
 
 export type MatchAction =
+  | { type: 'counter'; id: string; key: ScoreKey; direction: 1 | -1 }
   | { type: 'addPoints'; key: ScoreKey; delta: number }
   | { type: 'setRoundPoints'; key: ScoreKey; value: number }
-  | { type: 'closeRound'; adjustments?: Record<ScoreKey, number> }
+  | { type: 'closeRound'; inputs?: Values; adjustments?: Record<ScoreKey, number> }
   /**
    * Passa a vez. Com `hit`, soma antes os pontos por acerto (RF-05.12); com
    * `closeRound`, fecha a rodada (RF-03.10). Tudo vira um só passo de desfazer.
    */
-  | { type: 'pass'; hit?: boolean; closeRound?: boolean; adjustments?: Record<ScoreKey, number> }
+  | {
+      type: 'pass';
+      inputs?: Values;
+      hit?: boolean;
+      closeRound?: boolean;
+      adjustments?: Record<ScoreKey, number>;
+    }
   | { type: 'skip' }
   | { type: 'reverse' }
   | { type: 'eliminate'; seat?: number }
@@ -171,17 +200,34 @@ export type NewMatch = {
   proibida?: ForbiddenGame;
 };
 
-export type MatchSetupError = 'noPlayers' | 'needsTeams';
+export type MatchSetupError = 'noPlayers' | 'needsTeams' | 'invalidTable';
 
 export const matchSetupErrorMessage: Record<MatchSetupError, string> = {
   noPlayers: 'A partida precisa de pelo menos 1 jogador.',
+  invalidTable: 'Confira os componentes e a quantidade de jogadores da mesa.',
   needsTeams: 'Sorteie os times antes de jogar por time.',
 };
 
 /** Precisa de times quando a vez ou o placar é por time. */
 export function needsTeams(config: MatchConfig): boolean {
   return (
-    config.turnUnit === 'team' || config.turnUnit === 'teamRotation' || config.scoring.by === 'team'
+    config.turnUnit === 'team' ||
+    config.turnUnit === 'teamRotation' ||
+    (config.table?.score !== false && config.scoring.by === 'team') ||
+    !!config.table?.components.some((c) => c.scope === 'team')
+  );
+}
+
+/** RF-21. Rejeita mesas vazias ou incompatíveis também na importação. */
+export function acceptsTable(config: MatchConfig) {
+  const t = config.table;
+  if (t === undefined) return true;
+  return (
+    validTable(t) &&
+    (t.score || !!t.components.length || !!config.shortcuts?.length || hasTurns(config.turnUnit)) &&
+    !(t.eliminate && config.turnUnit === 'team') &&
+    (t.score ||
+      (!config.hitPoints && !config.adjustOnClose && config.scoring.win.end.type === 'manual'))
   );
 }
 
@@ -190,16 +236,23 @@ export function createMatch(
 ): { ok: true; match: MatchState } | { ok: false; error: MatchSetupError } {
   const { config, players, teams, order, proibida } = setup;
   if (players.length === 0) return { ok: false, error: 'noPlayers' };
+  if (config.table && (!acceptsTable(config) || players.length < (config.table.minPlayers ?? 1)))
+    return { ok: false, error: 'invalidTable' };
   const usableTeams = teams.filter((team) => team.length > 0);
   if (needsTeams(config) && usableTeams.length < 2) return { ok: false, error: 'needsTeams' };
   const competitors =
-    config.scoring.by === 'player' ? players.map(playerKey) : usableTeams.map((_, i) => teamKey(i));
+    config.table?.score === false
+      ? []
+      : config.scoring.by === 'player'
+        ? players.map(playerKey)
+        : usableTeams.map((_, i) => teamKey(i));
   return {
     ok: true,
     match: {
       config,
       turns: createTurnState({ unit: config.turnUnit, players, teams: usableTeams, order }),
       score: createScoreSheet(competitors),
+      ...(config.table ? { table: createTable(config.table, players, usableTeams.length) } : {}),
       status: 'playing',
       ...(setup.stop ? { stop: setup.stop } : {}),
       ...(setup.top5 ? { top5: setup.top5 } : {}),
@@ -219,7 +272,12 @@ function core(state: MatchState): MatchCore {
 
 /** Aplica `next` guardando o estado atual para desfazer. Sem mudança, nada é registrado. */
 function record(state: MatchState, action: UndoableAction, next: MatchCore): MatchState {
-  if (next.turns === state.turns && next.score === state.score && next.status === state.status) {
+  if (
+    next.table === state.table &&
+    next.turns === state.turns &&
+    next.score === state.score &&
+    next.status === state.status
+  ) {
     return state;
   }
   return { ...next, undo: { action, previous: core(state) } };
@@ -254,7 +312,34 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
   }
   const playing = state.status === 'playing';
   const { config } = state;
+  const table = config.table;
+  const scoring = table?.score !== false;
+  const teams = state.teams?.length ?? 0;
+  if (!scoring && (action.type === 'addPoints' || action.type === 'setRoundPoints')) return state;
+  let settled = state.table;
+  let nextTurns = state.turns;
+  if (
+    playing &&
+    table &&
+    state.table &&
+    (action.type === 'closeRound' || (action.type === 'pass' && action.closeRound))
+  ) {
+    const result = settleTable(table, state.table, teams, action.inputs);
+    if (!result) return state;
+    settled = result;
+    for (const key of result.rounds[result.rounds.length - 1].eliminated) {
+      if (nextTurns.unit === 'player' || nextTurns.unit === 'teamRotation')
+        nextTurns = eliminate(nextTurns, Number(key.slice(2)));
+    }
+  }
   switch (action.type) {
+    case 'counter': {
+      if (!playing || !table || !state.table) return state;
+      return record(state, 'counter', {
+        ...state,
+        table: stepCounter(table, state.table, action.id, action.key, action.direction, teams),
+      });
+    }
     case 'addPoints':
       if (!playing) return state;
       return record(state, 'points', {
@@ -271,17 +356,23 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
       if (!playing) return state;
       return record(state, 'closeRound', {
         ...state,
-        score: closeWithAdjustments(state.score, config.scoring, action.adjustments),
-        roundStartTurn: state.turns.turnNumber,
+        ...(settled ? { table: settled } : {}),
+        turns: nextTurns,
+        score: scoring
+          ? closeWithAdjustments(state.score, config.scoring, action.adjustments)
+          : state.score,
+        roundStartTurn: nextTurns.turnNumber,
       });
     case 'pass': {
       if (!playing || !hasTurns(config.turnUnit)) return state;
       const score = scoreAfterHit(state, action.hit);
-      const turns = passTurn(state.turns);
+      const turns =
+        nextTurns.turnNumber !== state.turns.turnNumber ? nextTurns : passTurn(nextTurns);
       if (action.closeRound) {
         return record(state, 'pass', {
           ...state,
-          score: closeWithAdjustments(score, config.scoring, action.adjustments),
+          ...(settled ? { table: settled } : {}),
+          score: scoring ? closeWithAdjustments(score, config.scoring, action.adjustments) : score,
           turns,
           // A próxima rodada começa com quem recebe a vez.
           roundStartTurn: turns.turnNumber,
@@ -295,9 +386,26 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
     case 'reverse':
       if (!playing || !hasTurns(config.turnUnit) || !config.rules.reverse) return state;
       return record(state, 'reverse', { ...state, turns: reverseDirection(state.turns) });
-    case 'eliminate':
+    case 'eliminate': {
       if (!playing || !hasTurns(config.turnUnit) || !config.rules.eliminate) return state;
-      return record(state, 'eliminate', { ...state, turns: eliminate(state.turns, action.seat) });
+      const turns = eliminate(state.turns, action.seat);
+      if (turns === state.turns) return state;
+      const seat = turns.eliminated.at(-1);
+      if (!state.table || seat === undefined)
+        return record(state, 'eliminate', { ...state, turns });
+      const eliminated =
+        turns.unit === 'team'
+          ? [teamKey(seat), ...(state.turns.members[seat] ?? []).map(playerKey)]
+          : [playerKey(seat)];
+      return record(state, 'eliminate', {
+        ...state,
+        turns,
+        table: {
+          ...state.table,
+          eliminated: [...new Set([...state.table.eliminated, ...eliminated])],
+        },
+      });
+    }
     case 'shuffleOrder':
       if (!playing || !hasTurns(config.turnUnit)) return state;
       return record(state, 'shuffle', {
@@ -327,13 +435,17 @@ export function applyAction(state: MatchState, action: MatchAction): MatchState 
  */
 export function pendingVictory(state: MatchState): ScoreKey[] | null {
   if (state.status !== 'playing') return null;
-  const winners = detectVictory(state.score, state.config.scoring.win);
-  if (!winners || winners.length === 0) return null;
+  const winners =
+    state.config.table?.score === false && state.table
+      ? tableWinners(state.config.table, state.table, true)
+      : detectVictory(state.score, state.config.scoring.win);
+  if (!winners || (winners.length === 0 && state.config.table?.score !== false)) return null;
   return sameKeys(state.dismissedVictory, winners) ? null : winners;
 }
 
 /** Desempate manual pendente (RF-05.8): há empate e o preset pede escolha do grupo. */
 export function needsTieBreak(state: MatchState): ScoreKey[] | null {
+  if (state.config.table?.score === false) return null;
   const top = leaders(state.score, state.config.scoring.win);
   return top.length > 1 && state.config.scoring.tie === 'manual' ? top : null;
 }
@@ -348,6 +460,10 @@ function resolveResult(
   chosen?: ScoreKey[],
   tie?: TieOutcome,
 ): MatchResult | null {
+  if (state.config.table?.score === false && state.table) {
+    const winners = tableWinners(state.config.table, state.table) ?? [];
+    return { winners, draw: winners.length > 1 };
+  }
   const top = leaders(state.score, state.config.scoring.win);
   if (top.length <= 1) return { winners: top, draw: false };
   if (state.config.scoring.tie === 'draw' || tie === 'draw') return { winners: top, draw: true };
@@ -408,7 +524,10 @@ export function removePlayerFromMatch(
     state.config.scoring.by === 'player'
       ? freezeCompetitor(state.score, playerKey(playerId))
       : state.score;
-  if (turns === state.turns && score === state.score) return state;
+  const table = state.table?.players.includes(playerId)
+    ? { ...state.table, players: state.table.players.filter((id) => id !== playerId) }
+    : state.table;
+  if (table === state.table && turns === state.turns && score === state.score) return state;
   const departed = name != null ? { ...state.departed, [playerId]: name } : state.departed;
   // PRO-05.3: quem descrevia saiu, então a vez recomeça com o próximo do time. Na conferência, a
   // vez já foi jogada: os pontos continuam valendo, a não ser que o time tenha acabado.
@@ -423,6 +542,7 @@ export function removePlayerFromMatch(
     turns,
     score,
     departed,
+    ...(table ? { table } : {}),
     ...(proibida ? { proibida } : {}),
     undo: null,
   };
@@ -444,12 +564,22 @@ export function addPlayerToMatch(
       ? state.teams.map((t, i) => (i === team ? [...t, playerId] : t))
       : state.teams;
   const score =
-    state.config.scoring.by === 'player'
+    state.config.table?.score !== false && state.config.scoring.by === 'player'
       ? addCompetitor(state.score, state.config.scoring, playerKey(playerId), options.points)
       : state.score;
   // Sem turno (RF-03.8) e placar por time, só a lista de times muda.
-  if (turns === state.turns && score === state.score && teams === state.teams) return state;
-  return { ...state, turns, score, teams, undo: null };
+  const table =
+    state.table && state.config.table
+      ? joinTable(state.config.table, state.table, playerId)
+      : state.table;
+  if (
+    table === state.table &&
+    turns === state.turns &&
+    score === state.score &&
+    teams === state.teams
+  )
+    return state;
+  return { ...state, turns, score, teams, ...(table ? { table } : {}), undo: null };
 }
 
 /** O time com menos jogadores: o padrão para quem chega numa partida por time (RF-01.7). */
@@ -481,6 +611,7 @@ export function returnPlayerToMatch(state: MatchState, playerId: PlayerId): Matc
 
 /** O que pode mudar durante a partida (RF-10.5). */
 export type MatchSettingsChange = {
+  automatic?: boolean;
   adjustOnClose?: boolean;
   /** null desliga o timer. */
   timer?: MatchTimer | null;
@@ -495,15 +626,27 @@ export function applySettingsToConfig(
   change: MatchSettingsChange,
 ): MatchConfig {
   const { timer: _timer, ...rest } = config;
+  const scoringEnabled = config.table?.score !== false;
   const timer = change.timer === undefined ? config.timer : (change.timer ?? undefined);
   return {
     ...rest,
-    ...(change.adjustOnClose !== undefined ? { adjustOnClose: change.adjustOnClose } : {}),
+    ...(config.table?.difference && change.automatic !== undefined
+      ? {
+          table: {
+            ...config.table,
+            difference: { ...config.table.difference, automatic: change.automatic },
+          },
+        }
+      : {}),
+    ...(scoringEnabled && change.adjustOnClose !== undefined
+      ? { adjustOnClose: change.adjustOnClose }
+      : {}),
     ...(timer ? { timer } : {}),
     ...(change.orderView ? { orderView: change.orderView } : {}),
-    scoring: change.end
-      ? { ...config.scoring, win: { ...config.scoring.win, end: change.end } }
-      : config.scoring,
+    scoring:
+      scoringEnabled && change.end
+        ? { ...config.scoring, win: { ...config.scoring.win, end: change.end } }
+        : config.scoring,
   };
 }
 
@@ -539,9 +682,9 @@ export function rememberDepartedName(
   name: string,
 ): MatchState {
   if (state.departed?.[playerId] !== undefined) return state;
-  const played = state.score.competitors.some((key) =>
-    competitorPlayers(key, state).includes(playerId),
-  );
+  const played =
+    state.table?.players.includes(playerId) ||
+    state.score.competitors.some((key) => competitorPlayers(key, state).includes(playerId));
   if (!played) return state;
   return { ...state, departed: { ...state.departed, [playerId]: name } };
 }
@@ -552,6 +695,13 @@ export function competitorPlayers(key: ScoreKey, state: MatchState): PlayerId[] 
   const id = Number(raw);
   if (kind === 'p') return [id];
   return state.teams?.[id] ?? state.turns.members[id] ?? [];
+}
+
+/** Quem participa da partida, inclusive quando a mesa funciona sem placar (RF-21.1). */
+export function matchParticipantIds(state: MatchState): PlayerId[] {
+  return state.config.table?.score === false && state.table
+    ? state.table.players
+    : state.score.competitors.flatMap((key) => competitorPlayers(key, state));
 }
 
 /** Nome de quem pontua: o jogador ou "Time N" (RF-02.8). */

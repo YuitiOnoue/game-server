@@ -66,7 +66,7 @@ import { MIME_GAME_NAME } from '@/domain/palavra-proibida';
 import { matchSetupErrorMessage, needsTeams } from '@/domain/match';
 import {
   configFromForm,
-  endValueOf,
+  formError,
   formFromConfig,
   matchFormSnapshot,
   sameRules,
@@ -276,7 +276,7 @@ export default function NewMatchScreen() {
   const fodinhaChanged =
     savedFodinha &&
     (savedFodinha.initialLives !== fodinha.initialLives || savedFodinha.mode !== fodinha.mode);
-  const endValid = endValueOf(form) !== null;
+  const endValid = !formError(form);
   const config = configFromForm(form);
   const customRules = !sameRules(form, DEFAULT_RULES);
   const blockedByTeams = needsTeams(config) && !hasTeams;
@@ -638,7 +638,9 @@ export default function NewMatchScreen() {
                     accessibilityLabel="Nome do jogo (opcional)"
                   />
                   <ThemedText type="small" themeColor="textSecondary">
-                    Cada nome tem seu próprio ranking na sessão.
+                    {config.table?.score === false
+                      ? 'Sem placar, a partida fica fora do ranking.'
+                      : 'Cada nome tem seu próprio ranking na sessão.'}
                   </ThemedText>
                 </>
               )}
@@ -869,6 +871,11 @@ export default function NewMatchScreen() {
             />
 
             {/* RF-03.7: atalho para sortear os times sem perder a configuração. */}
+            {players.length < (config.table?.minPlayers ?? 1) && config.table?.minPlayers && (
+              <ThemedText themeColor="danger">
+                Precisa de {config.table.minPlayers} jogadores.
+              </ThemedText>
+            )}
             {blockedByTeams && (
               <>
                 <ThemedText themeColor="danger">{matchSetupErrorMessage.needsTeams}</ThemedText>
@@ -936,7 +943,9 @@ export default function NewMatchScreen() {
                 <PrimaryButton
                   label="Começar partida"
                   icon="play-circle-outline"
-                  disabled={blockedByTeams || !endValid || players.length === 0}
+                  disabled={
+                    blockedByTeams || !endValid || players.length < (config.table?.minPlayers ?? 1)
+                  }
                   onPress={start}
                 />
               </SetupFooter>

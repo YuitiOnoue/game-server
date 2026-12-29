@@ -16,7 +16,7 @@ import {
   type SecretOrderRound,
 } from './ordem-secreta';
 import { ordinal } from './placement';
-import { externalOutcomeParts, matchOutcome, STOPPED_TEXT } from './summary';
+import { externalOutcomeParts, matchOutcome, STOPPED_TEXT, tableHistoryOutcome } from './summary';
 import { qseOutcomeParts, qsePlacementParts, QSE_LABEL, type QseResultRow } from './qse-result';
 import { teamName, type PlayerId } from './teams';
 import { playerKey, teamKey } from './scoring';
@@ -69,6 +69,20 @@ export function matchHistoryEntry(
 ): HistoryEntry {
   const { state } = match;
   const allNames = { ...state.departed, ...names };
+  const table = tableHistoryOutcome(state, allNames);
+  if (table) {
+    return {
+      key: 'match-' + origin.id,
+      kind: 'match',
+      sessionId: origin.sessionId,
+      at: origin.at,
+      game: match.gameName ?? FREE_MATCH_LABEL,
+      result: table.result,
+      details: table.details,
+      participantIds: table.players,
+      participants: table.players.map((id) => nameOf(allNames, id)),
+    };
+  }
   const ids = [...new Set(state.score.competitors.flatMap((k) => competitorPlayers(k, state)))];
   const { text, placement, textParts, placementParts } = matchOutcome(state, names);
   return {

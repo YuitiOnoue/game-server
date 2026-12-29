@@ -46,6 +46,7 @@ export default function MatchSettingsScreen() {
   );
   const [orderView, setOrderView] = useState<OrderView>(config?.orderView ?? DEFAULT_ORDER_VIEW);
   const [adjustOnClose, setAdjustOnClose] = useState(!!config?.adjustOnClose);
+  const [automatic, setAutomatic] = useState(config?.table?.difference?.automatic);
   const [saveToPreset, setSaveToPreset] = useState(false);
   const change =
     config &&
@@ -59,7 +60,10 @@ export default function MatchSettingsScreen() {
       adjustOnClose,
     });
   const initial = config && settingsChangeFromForm(config.turnUnit, formFromConfig(config, 'list'));
-  const dirty = JSON.stringify(change) !== JSON.stringify(initial) || saveToPreset;
+  const dirty =
+    automatic !== config?.table?.difference?.automatic ||
+    JSON.stringify(change) !== JSON.stringify(initial) ||
+    saveToPreset;
   const { dialog: leaveDialog, leave } = useConfirmLeave(dirty);
 
   if (!row || !config || !end || row.state.status !== 'playing') {
@@ -69,7 +73,7 @@ export default function MatchSettingsScreen() {
 
   const save = () => {
     if (!change || !dirty) return;
-    changeMatchSettings(db, matchId, change, saveToPreset);
+    changeMatchSettings(db, matchId, { ...change, automatic }, saveToPreset);
     leave(() => router.back());
   };
 
@@ -104,10 +108,15 @@ export default function MatchSettingsScreen() {
             </View>
           )}
 
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-            <ThemedText type="smallBold">Placar</ThemedText>
-            <RoundAdjustmentOption checked={adjustOnClose} onChange={setAdjustOnClose} />
-          </View>
+          {automatic !== undefined && (
+            <CheckboxRow label="Apuração automática" checked={automatic} onChange={setAutomatic} />
+          )}
+          {config.table?.score !== false && (
+            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+              <ThemedText type="smallBold">Placar</ThemedText>
+              <RoundAdjustmentOption checked={adjustOnClose} onChange={setAdjustOnClose} />
+            </View>
+          )}
           {end.type !== 'manual' && (
             <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
               <ThemedText type="smallBold">
