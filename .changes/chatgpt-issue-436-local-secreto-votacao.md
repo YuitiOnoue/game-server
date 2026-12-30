@@ -1,3 +1,3 @@
 tipo: feat
 
-- Local secreto começa com votação fechada por padrão.
+- Local secreto começa com votação fechada na Partida online.

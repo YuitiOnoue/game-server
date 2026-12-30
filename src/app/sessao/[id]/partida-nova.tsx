@@ -93,6 +93,7 @@ import {
   FREE_MATCH_CONFIG,
   MAX_PRESET_NAME,
   normalizePresetConfig,
+  impostorPresetForMode,
   presetNameErrorMessage,
   type FreeMatchRules,
 } from '@/domain/preset';
@@ -827,10 +828,10 @@ export default function NewMatchScreen() {
             {/* IMP-01.8: configura e começa o Impostor aqui mesmo; RF-10.9 preenche com o preset. */}
             {impostorPreset?.config.impostor ? (
               <ImpostorSetup
-                key={`preset-${impostorPreset.id}`}
+                key={`preset-${impostorPreset.id}-${online ? 'online' : 'offline'}`}
                 sessionId={sessionId}
                 oneDevice={!online}
-                preset={impostorPreset.config.impostor}
+                preset={impostorPresetForMode(impostorPreset, online ? 'online' : 'offline')}
                 startLabel={`Começar ${impostorPreset.name}`}
                 onSaveToPreset={(impostor) => {
                   updatePreset(db, impostorPreset.id, impostorPreset.name, {

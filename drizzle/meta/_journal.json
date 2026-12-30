@@ -302,13 +302,6 @@
       "when": 1798583316025,
       "tag": "0042_dicionario",
       "breakpoints": true
-    },
-    {
-      "idx": 43,
-      "version": "6",
-      "when": 1798648200000,
-      "tag": "0043_local_secreto_votacao",
-      "breakpoints": true
     }
   ]
 }

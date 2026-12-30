@@ -619,3 +619,23 @@ test('Local secreto: votação fechada por padrão e palpite na lista (LOC-09.2)
   await button(guessPage, 'Confirmar palpite').click();
   await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
 });
+
+test('Local secreto: salva a escolha explícita de votação aberta online (LOC-09.2)', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  await salaComBrunoECarla(page, newContext, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Local secreto', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Fechada' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Aberta' }).click();
+  await button(page, 'Salvar no preset').click();
+  await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await page.getByRole('radio', { name: 'Local secreto', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Aberta' })).toBeChecked();
+  await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+});

@@ -18,6 +18,8 @@ import {
   encodePresetShare,
   EXAMPLE_PRESETS,
   defaultImpostorPresetConfig,
+  isFactoryLocalSecretPreset,
+  impostorPresetForMode,
   normalizePresetConfig,
   PRESET_QR_PREFIX,
   IMPOSTOR_PRESET_QR_PREFIX,
@@ -121,6 +123,38 @@ describe('presets (RF-10)', () => {
   });
 });
 
+describe('padrão de votação do Local secreto (LOC-09.2)', () => {
+  const example = EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')!;
+  const compact = {
+    name: example.name,
+    config: { order: 'list' as const, impostor: example.config.impostor },
+  };
+
+  it('reconhece apenas a configuração de fábrica, não um preset salvo ou renomeado', () => {
+    expect(isFactoryLocalSecretPreset(compact)).toBe(true);
+    expect(isFactoryLocalSecretPreset(example)).toBe(false);
+    expect(isFactoryLocalSecretPreset({ ...compact, name: 'Minha mesa' })).toBe(false);
+    expect(
+      isFactoryLocalSecretPreset({
+        ...compact,
+        config: {
+          ...compact.config,
+          impostor: { ...example.config.impostor!, voting: 'closed' },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it('usa o padrão do modo sem mudar a configuração guardada', () => {
+    const factory = { ...example, factoryLocalSecret: true as const };
+    expect(impostorPresetForMode(factory, 'offline')?.voting).toBe('open');
+    expect(impostorPresetForMode(factory, 'online')?.voting).toBe('closed');
+    expect(example.config.impostor?.voting).toBe('open');
+    expect(impostorPresetForMode(example, 'online')?.voting).toBe('open');
+    expect(defaultImpostorPresetConfig().impostor?.voting).toBe('open');
+  });
+});
+
 describe('QR code do preset (RF-10.7)', () => {
   it('leva Campainha no mesmo formato dos outros atalhos', () => {
     const config: PresetConfig = {
@@ -157,13 +191,6 @@ describe('QR code do preset (RF-10.7)', () => {
   it('preset novo do Impostor e o Local secreto usam a duração dinâmica (IMP-01.10)', () => {
     expect(defaultImpostorPresetConfig().impostor?.length).toBe('dynamic');
     expect(EXAMPLE_PRESETS[4].config.impostor?.length).toBe('dynamic');
-  });
-
-  it('só o Local secreto usa votação fechada por padrão (LOC-09.2)', () => {
-    expect(defaultImpostorPresetConfig().impostor?.voting).toBe('open');
-    expect(EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')?.config.impostor?.voting).toBe(
-      'closed',
-    );
   });
 
   it('a duração dinâmica vai como várias rodadas para um app antigo (IMP-01.10)', () => {

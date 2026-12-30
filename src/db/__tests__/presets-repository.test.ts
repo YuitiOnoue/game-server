@@ -11,6 +11,7 @@ import {
   DEFAULT_PRESET_CONFIG,
   PRESET_QR_PREFIX,
   defaultImpostorPresetConfig,
+  impostorPresetForMode,
   encodePresetShare,
   normalizePresetConfig,
   IMPOSTOR,
@@ -304,48 +305,40 @@ it('a migração liga o atalho Palavras só na Mímica sem edição (RF-10.6)', 
   expect(listPresets(db).filter((p) => p.id !== id)).toEqual(others);
 });
 
-describe('votação fechada no Local secreto (LOC-09.2)', () => {
-  const migration = readFileSync(
-    resolve(__dirname, '../../../drizzle/0043_local_secreto_votacao.sql'),
-    'utf8',
-  );
+describe('votação do Local secreto por modo (LOC-09.2)', () => {
+  const local = () => listPresets(db).find((p) => p.name === 'Local secreto')!;
 
-  // Reproduz o JSON compacto gravado pela migração 0026, antes da normalização do preset.
-  function restoreFactory() {
-    const preset = listPresets(db).find((p) => p.name === 'Local secreto')!;
-    const example = EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')!;
-    const previous = JSON.stringify({
-      order: 'list',
-      impostor: { ...example.config.impostor!, voting: 'open' },
-    });
-    db.run(sql`UPDATE presets SET config = ${previous} WHERE id = ${preset.id}`);
-    return preset;
-  }
-
-  it('muda a configuração de fábrica sem alterar a visibilidade nem os outros presets', () => {
-    const preset = restoreFactory();
-    expect(getPreset(db, preset.id)?.config.impostor?.voting).toBe('open');
+  it('reconhece o exemplo vindo das migrações e mantém a visibilidade independente', () => {
+    const preset = local();
+    expect(preset.factoryLocalSecret).toBe(true);
+    expect(impostorPresetForMode(preset, 'offline')?.voting).toBe('open');
+    expect(impostorPresetForMode(preset, 'online')?.voting).toBe('closed');
     setPresetHidden(db, preset.id, true);
-    const others = listPresets(db).filter((p) => p.id !== preset.id);
-    db.run(sql.raw(migration));
-    expect(getPreset(db, preset.id)).toMatchObject({ config: preset.config, hidden: true });
-    expect(listPresets(db).filter((p) => p.id !== preset.id)).toEqual(others);
-    db.run(sql.raw(migration));
-    expect(getPreset(db, preset.id)?.config).toEqual(preset.config);
+    expect(local().factoryLocalSecret).toBe(true);
+    expect(impostorPresetForMode(local(), 'online')?.voting).toBe('closed');
   });
 
-  it('mantém a votação e os ajustes do preset editado', () => {
-    const preset = restoreFactory();
-    const edited = {
+  it('salvar explicitamente Aberta no online mantém a escolha nos dois modos', () => {
+    const preset = local();
+    expect(updatePreset(db, preset.id, preset.name, preset.config).ok).toBe(true);
+    expect(local().factoryLocalSecret).toBeUndefined();
+    expect(impostorPresetForMode(local(), 'online')?.voting).toBe('open');
+    expect(impostorPresetForMode(local(), 'offline')?.voting).toBe('open');
+  });
+
+  it('preserva a votação fechada escolhida e os outros ajustes do preset', () => {
+    const preset = local();
+    const config = {
       ...preset.config,
       impostor: {
         ...preset.config.impostor!,
-        voting: 'open' as const,
+        voting: 'closed' as const,
         timer: { enabled: true, seconds: 600 },
       },
     };
-    expect(updatePreset(db, preset.id, preset.name, edited).ok).toBe(true);
-    db.run(sql.raw(migration));
-    expect(getPreset(db, preset.id)?.config).toEqual(edited);
+    expect(updatePreset(db, preset.id, preset.name, config).ok).toBe(true);
+    expect(local().config).toEqual(config);
+    expect(impostorPresetForMode(local(), 'offline')?.voting).toBe('closed');
+    expect(impostorPresetForMode(local(), 'online')?.voting).toBe('closed');
   });
 });

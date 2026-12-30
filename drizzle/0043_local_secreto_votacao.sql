@@ -1,2 +1,0 @@
--- LOC-09.2: votação fechada por padrão, somente no preset de fábrica.
-UPDATE `presets` SET `config` = replace(`config`, '"voting":"open"', '"voting":"closed"') WHERE lower(`name`) = 'local secreto' AND `config` = '{"order":"list","impostor":{"wordSource":"dictionary","dictionaryCategory":"Lugares","length":"dynamic","impostorCount":1,"impostorGetsHint":false,"impostorCanGuess":true,"voting":"open","timer":{"enabled":true,"seconds":480},"points":{"innocents":1,"impostors":2},"wordList":true}}';

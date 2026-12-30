@@ -178,6 +178,12 @@ export default function PresetEditorScreen() {
             </Card>
           ) : kind === 'impostor' ? (
             <>
+              {initial?.factoryLocalSecret && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  No preset de fábrica, a votação começa aberta offline e fechada online. Ao salvar
+                  mudanças, a configuração escolhida vale nos dois modos.
+                </ThemedText>
+              )}
               <ImpostorConfigFields
                 config={impostor}
                 onChange={(patch) => setImpostor((c) => ({ ...c, ...patch }))}
