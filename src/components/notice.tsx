@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type NoticeProps = {
@@ -48,7 +48,7 @@ export function Notice({ text, tone = 'info', accessibilityLabel }: NoticeProps)
 const styles = StyleSheet.create({
   strip: {
     borderLeftWidth: 5,
-    borderRadius: 10,
+    borderRadius: Radius.notice,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
   },

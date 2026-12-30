@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
@@ -37,7 +38,6 @@ import { proximoJogador, type OrigemPalavras, type Sorteio } from '@/domain/onli
 import { usePalavrasSala } from '@/hooks/use-palavras-vez-online';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useShortScreen } from '@/hooks/use-short-screen';
-import { useTheme } from '@/hooks/use-theme';
 import { palavrasVez } from '@/utils/palavras-vez';
 
 const remainingText = ({ total, remaining }: { total: number; remaining: number }) =>
@@ -54,7 +54,6 @@ const remainingText = ({ total, remaining }: { total: number; remaining: number 
  * online, a palavra vai para o aparelho de quem está na vez (RF-08.12).
  */
 export default function WordsScreen() {
-  const theme = useTheme();
   const { short, low } = useShortScreen();
   const db = useDatabase();
   const {
@@ -296,11 +295,11 @@ export default function WordsScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <WordsSource groupWords={groupSize} onChange={setGroupSize} />
-        </View>
+        </Card>
         {sala && turnPlayer && (
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <SegmentedControl<number>
               label="De quem é a vez"
               accessibilityLabel="De quem é a vez"
@@ -317,7 +316,7 @@ export default function WordsScreen() {
               value={turnPlayer.id}
               onChange={setChosen}
             />
-          </View>
+          </Card>
         )}
         {useGroup ? (
           <Notice
@@ -333,7 +332,7 @@ export default function WordsScreen() {
           />
         ) : categories.length > 0 ? (
           <>
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <CategoryPicker
                 allowAll
                 categories={categories}
@@ -343,8 +342,8 @@ export default function WordsScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 {remainingText(count)}
               </ThemedText>
-            </View>
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            </Card>
+            <Card>
               <CheckboxRow
                 label="Mostrar palavras proibidas"
                 checked={showForbidden}
@@ -353,7 +352,7 @@ export default function WordsScreen() {
               <ThemedText type="small" themeColor="textSecondary">
                 Para o jogo da palavra proibida: quem descreve não pode falar essas palavras.
               </ThemedText>
-            </View>
+            </Card>
             <Notice text="Segure o cartão para ver a palavra sorteada. Solte para esconder." />
           </>
         ) : (
@@ -389,11 +388,6 @@ const styles = StyleSheet.create({
     ...ScreenContent,
     gap: Spacing.four,
     paddingBottom: Spacing.five,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   center: {
     textAlign: 'center',

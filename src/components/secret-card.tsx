@@ -4,7 +4,7 @@ import { StyleSheet, type TextProps } from 'react-native';
 
 import { HoldToReveal } from '@/components/hold-to-reveal';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { coveredColors, useSecretSeen } from '@/hooks/use-secret-seen';
 import { useShortScreen } from '@/hooks/use-short-screen';
 import { useTheme } from '@/hooks/use-theme';
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     width: '100%',
     minHeight: 256,
     padding: Spacing.four,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     alignItems: 'center',
     justifyContent: 'center',
   },

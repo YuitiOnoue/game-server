@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
@@ -22,7 +23,6 @@ import { DEFAULT_MATCH_TIMER, formFromConfig, settingsChangeFromForm } from '@/d
 import type { MatchTimer } from '@/domain/timer';
 import { DEFAULT_ORDER_VIEW, hasTurns, type OrderView } from '@/domain/turns';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
-import { useTheme } from '@/hooks/use-theme';
 
 /**
  * Mudar a configuração durante a partida (RF-10.5): exibição da ordem (RF-03.9),
@@ -30,7 +30,6 @@ import { useTheme } from '@/hooks/use-theme';
  * Vale para a partida em andamento; salvar no preset é opcional.
  */
 export default function MatchSettingsScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
   const matchId = Number(rawMatchId);
@@ -82,7 +81,7 @@ export default function MatchSettingsScreen() {
       <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {turns && (
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">Ordem dos turnos</ThemedText>
               <SegmentedControl
                 options={ORDER_VIEW_OPTIONS}
@@ -91,11 +90,11 @@ export default function MatchSettingsScreen() {
                 accessibilityLabel="Mostrar a ordem"
                 label="Mostrar a ordem"
               />
-            </View>
+            </Card>
           )}
 
           {turns && (
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">Timer por turno</ThemedText>
               <CheckboxRow label="Usar timer por turno" checked={timerOn} onChange={setTimerOn} />
               {timerOn && (
@@ -105,20 +104,20 @@ export default function MatchSettingsScreen() {
                   label="tempo de cada turno"
                 />
               )}
-            </View>
+            </Card>
           )}
 
           {automatic !== undefined && (
             <CheckboxRow label="Apuração automática" checked={automatic} onChange={setAutomatic} />
           )}
           {config.table?.score !== false && (
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">Placar</ThemedText>
               <RoundAdjustmentOption checked={adjustOnClose} onChange={setAdjustOnClose} />
-            </View>
+            </Card>
           )}
           {end.type !== 'manual' && (
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">
                 {end.type === 'score' ? 'Pontos para acabar' : 'Número de rodadas'}
               </ThemedText>
@@ -132,7 +131,7 @@ export default function MatchSettingsScreen() {
                   end.type === 'score' ? 'Pontos para acabar' : 'Número de rodadas'
                 }
               />
-            </View>
+            </Card>
           )}
 
           {preset && (
@@ -165,10 +164,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
 });

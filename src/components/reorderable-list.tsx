@@ -12,7 +12,7 @@ import {
 
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { ordinal } from '@/domain/placement';
 import { moveItem } from '@/domain/session';
 import { useTheme } from '@/hooks/use-theme';
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     paddingLeft: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     borderWidth: 2,
     // Na web, arrastar não seleciona o texto nem abre o balão do toque longo.
     userSelect: 'none',

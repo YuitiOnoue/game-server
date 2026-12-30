@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { useDatabase } from '@/components/database-provider';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
@@ -40,10 +41,7 @@ export default function FodinhaRoundsScreen() {
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
         {rounds.length === 0 && <Notice text="No fim de cada mão, toque em “Fechar rodada”." />}
         {rounds.map((round) => (
-          <View
-            key={round.number}
-            style={[styles.card, { backgroundColor: theme.backgroundElement }]}
-            accessibilityLabel={`Rodada ${round.number}`}>
+          <Card key={round.number} accessibilityLabel={`Rodada ${round.number}`}>
             <ThemedText type="subtitle">Rodada {round.number}</ThemedText>
             <View style={[styles.row, styles.header, { borderColor: theme.border }]}>
               <ThemedText type="small" themeColor="textSecondary" style={styles.name}>
@@ -80,7 +78,7 @@ export default function FodinhaRoundsScreen() {
                 </ThemedText>
               </View>
             ))}
-          </View>
+          </Card>
         ))}
       </ScrollView>
     </ThemedView>
@@ -94,11 +92,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   row: {
     flexDirection: 'row',

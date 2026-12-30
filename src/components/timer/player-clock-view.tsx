@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
@@ -73,7 +74,7 @@ export function PlayerClockView({
 
   return (
     <>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <ThemedText type="small" themeColor="textSecondary" style={styles.centerText}>
           Vez de
         </ThemedText>
@@ -109,7 +110,7 @@ export function PlayerClockView({
             onPress={() => onChange(startClock(clock, Date.now()))}
           />
         )}
-      </View>
+      </Card>
 
       {expired.length > 0 && (
         <Notice
@@ -122,7 +123,7 @@ export function PlayerClockView({
         />
       )}
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         {clock.players.map((player, index) => {
           const left = clockRemaining(clock, index, now);
           const isCurrent = index === clock.current;
@@ -148,7 +149,7 @@ export function PlayerClockView({
             </View>
           );
         })}
-      </View>
+      </Card>
 
       {running && (
         <PrimaryButton
@@ -189,11 +190,6 @@ function membersOf(members: readonly { name: string }[]): string {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   centerText: {
     textAlign: 'center',
   },

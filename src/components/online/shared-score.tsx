@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import type { PublicScore, SharedScoreView } from '@/domain/online/shared-score';
 import { formatRemaining } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
   content: { width: '100%', gap: Spacing.three },
   center: { textAlign: 'center' },
   turn: { gap: Spacing.one },
-  ownTurn: { padding: Spacing.three, borderRadius: Spacing.three },
+  ownTurn: { padding: Spacing.three, borderRadius: Radius.card },
   next: { fontSize: 20, lineHeight: 28, textAlign: 'center' },
   row: {
     flexDirection: 'row',
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Spacing.two,
+    borderRadius: Radius.small,
   },
   name: { flex: 1 },
   nameText: { fontSize: 24, lineHeight: 32, fontWeight: 600 },

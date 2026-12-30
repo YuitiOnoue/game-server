@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { GameHeader } from '@/components/game-header';
@@ -13,7 +14,7 @@ import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import {
   adjustFodinhaValue,
   closeFodinhaRound,
@@ -119,7 +120,7 @@ export default function FodinhaScreen() {
       />
       <ScrollView contentContainerStyle={styles.content}>
         {/* FOD-02.4: rodada atual e soma das apostas, só como informação. */}
-        <View style={[styles.summary, { backgroundColor: theme.backgroundElement }]}>
+        <Card style={styles.summary}>
           <View style={styles.summaryItem}>
             <ThemedText type="small" themeColor="textSecondary">
               Rodada
@@ -139,7 +140,7 @@ export default function FodinhaScreen() {
               {sum}
             </ThemedText>
           </View>
-        </View>
+        </Card>
 
         {rows.map((row) => (
           <View
@@ -310,9 +311,6 @@ const styles = StyleSheet.create({
   summary: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
   },
   summaryItem: {
     alignItems: 'center',
@@ -320,7 +318,7 @@ const styles = StyleSheet.create({
   card: {
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.two,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     gap: Spacing.two,
   },
   playerHeader: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

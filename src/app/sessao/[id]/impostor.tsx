@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { useDatabase } from '@/components/database-provider';
 import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
 import { PrimaryButton } from '@/components/primary-button';
@@ -14,7 +15,6 @@ import { useDbQuery } from '@/db/use-db-query';
 import { canOfferImpostor, impostorStandings } from '@/domain/impostor';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 /**
  * Placar do Impostor na sessão (IMP-07.2) e banco de palavras dos jogadores (IMP-03.6).
@@ -22,7 +22,6 @@ import { useTheme } from '@/hooks/use-theme';
  */
 export default function ImpostorScoreScreen() {
   const bottomInset = useBottomInsetPadding();
-  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -60,7 +59,7 @@ export default function ImpostorScoreScreen() {
         {/* IMP-03.6: banco de palavras dos jogadores. */}
         {canOfferImpostor(players.length) && (
           <>
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">Palavras dos jogadores</ThemedText>
               <ThemedText
                 themeColor="textSecondary"
@@ -69,7 +68,7 @@ export default function ImpostorScoreScreen() {
                   ? 'Nenhuma palavra guardada.'
                   : `${remaining} ${remaining === 1 ? 'palavra restante' : 'palavras restantes'}.`}
               </ThemedText>
-            </View>
+            </Card>
             <PrimaryButton
               icon="text-box-plus-outline"
               label="Nova rodada de palavras"
@@ -95,10 +94,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
 });

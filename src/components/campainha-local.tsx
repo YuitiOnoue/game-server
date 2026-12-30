@@ -10,7 +10,7 @@ import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
-import { PlayerColors, Spacing } from '@/constants/theme';
+import { PlayerColors, Radius, Spacing } from '@/constants/theme';
 import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
 import { buzzerWinner, type Side } from '@/domain/buzzer';
 import type { TimerAlert } from '@/domain/timer';
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: Radius.card,
     gap: Spacing.one,
     ...(Platform.OS === 'web' && { touchAction: 'none' as const }),
   },

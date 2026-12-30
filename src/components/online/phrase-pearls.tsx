@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { Notice } from '@/components/notice';
 import type { ResultImageContent } from '@/components/online/result-image';
 import { ShareResultImage } from '@/components/online/share-result-image';
@@ -17,7 +18,6 @@ import {
   votesText,
 } from '@/domain/online/phrase-pearls-image';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 /** FRA-05: frases que saíram na partida, no celular do host e no dos convidados. */
 export function PhrasePearls({ view }: { view: PearlsView }) {
@@ -107,14 +107,13 @@ function Highlight({
 }
 
 function PearlCard({ pearl }: { pearl: PearlView }) {
-  const theme = useTheme();
   const { turn, author, text, votes } = pearl;
   const outcome = outcomeText(pearl);
   return (
-    <View
+    <Card
       accessible
       accessibilityLabel={`${text}. Vez de ${turn.name}. Escrita por ${author.name}. ${votesText(votes)}. ${outcome}.`}
-      style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      style={styles.card}>
       <ThemedText type="subtitle" style={styles.phrase}>
         {text}
       </ThemedText>
@@ -127,12 +126,12 @@ function PearlCard({ pearl }: { pearl: PearlView }) {
       <ThemedText type="smallBold">
         {outcome} · {votesText(votes)}
       </ThemedText>
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   list: { alignSelf: 'stretch', gap: Spacing.three },
-  card: { borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.one },
+  card: { gap: Spacing.one },
   phrase: { fontSize: 22, lineHeight: 28 },
 });

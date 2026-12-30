@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
@@ -49,7 +50,7 @@ export default function ProfileScreen() {
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <FieldLabel>Nome</FieldLabel>
             <TextField
               value={name}
@@ -70,9 +71,9 @@ export default function ProfileScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               {`Jogou em ${formatSessionCount(profile.sessionCount)}. O nome nas sessões já criadas fica como está.`}
             </ThemedText>
-          </View>
+          </Card>
           {/* RF-18.6: total e cada jogo, do mais jogado para o menos. */}
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <FieldLabel>Estatísticas</FieldLabel>
             {stats ? (
               <>
@@ -91,7 +92,7 @@ export default function ProfileScreen() {
                 Nenhuma partida encerrada ainda.
               </ThemedText>
             )}
-          </View>
+          </Card>
           <PrimaryButton
             icon={ACTION_ICONS.juntar}
             label="Juntar com outro perfil"
@@ -141,11 +142,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   game: {
     borderTopWidth: StyleSheet.hairlineWidth,

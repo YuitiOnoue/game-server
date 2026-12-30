@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { ListRow } from '@/components/list-row';
@@ -15,11 +16,9 @@ import { listPresets, setPresetHidden, hiddenGames, setGameHidden } from '@/db/p
 import { appSettings, presets as presetsTable } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
 import { BUILT_IN_GAMES, presetLabel } from '@/domain/preset';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Presets salvos (RF-10.3), que valem para todas as sessões. */
 export default function PresetsScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const presetList = useDbQuery(() => listPresets(db), [presetsTable]);
@@ -45,7 +44,7 @@ export default function PresetsScreen() {
         ))}
         {/* RF-10.8: escolher quais jogos aparecem na Partida offline e na online. */}
 
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <ThemedText type="smallBold">Aparecem ao começar uma partida</ThemedText>
           {BUILT_IN_GAMES.map(({ value, label }) => (
             <CheckboxRow
@@ -66,7 +65,7 @@ export default function PresetsScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Os desmarcados continuam salvos aqui.
           </ThemedText>
-        </View>
+        </Card>
       </ScrollView>
       <ScreenFooter>
         <PrimaryButton icon={ACTION_ICONS.criar} label="Novo preset" onPress={() => open('novo')} />
@@ -89,10 +88,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
 });

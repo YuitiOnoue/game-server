@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { FieldLabel } from '@/components/field-label';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { Notice } from '@/components/notice';
@@ -66,7 +67,7 @@ export default function FeedbackScreen() {
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <FieldLabel>Sua mensagem</FieldLabel>
             <TextField
               value={text}
@@ -80,9 +81,9 @@ export default function FeedbackScreen() {
               accessibilityLabel="Sua mensagem"
               style={styles.textArea}
             />
-          </View>
+          </Card>
 
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <FieldLabel>Contato (opcional)</FieldLabel>
             <TextField
               value={contact}
@@ -97,7 +98,7 @@ export default function FeedbackScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               Só se você quiser uma resposta.
             </ThemedText>
-          </View>
+          </Card>
 
           <Notice text="Vão junto a versão do app e o sistema do aparelho ou navegador. Nada das suas sessões é enviado, e a mensagem é apagada depois de 180 dias." />
         </ScrollView>
@@ -127,11 +128,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   textArea: {
     minHeight: 160,

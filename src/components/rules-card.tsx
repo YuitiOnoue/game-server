@@ -1,13 +1,12 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { MatchConfigForm } from '@/components/match-config-form';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
 import { formError, matchSummary, type MatchForm } from '@/domain/match-form';
 import { UTILITY_SHORTCUTS } from '@/domain/preset';
-import { useTheme } from '@/hooks/use-theme';
 
 type RulesCardProps = {
   value: MatchForm;
@@ -32,7 +31,6 @@ export function RulesCard({
   hint,
   onReset,
 }: RulesCardProps) {
-  const theme = useTheme();
   // Um valor inválido trava o botão da tela: o campo com erro não pode ficar escondido.
   const invalid = !!formError(value);
   const expanded = open || invalid;
@@ -40,7 +38,7 @@ export function RulesCard({
 
   return (
     <>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <ThemedText style={styles.summary}>{matchSummary(value)}</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
           {shortcuts.length > 0
@@ -75,18 +73,13 @@ export function RulesCard({
             {hint}
           </ThemedText>
         )}
-      </View>
+      </Card>
       {expanded && <MatchConfigForm value={value} onChange={onChange} />}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   summary: {
     fontSize: 20,
     lineHeight: 28,

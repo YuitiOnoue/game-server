@@ -171,3 +171,9 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
 - No placar e no diálogo de fechamento da rodada, uma faixa vertical ao lado do nome usa a cor de identificação do gráfico da evolução (RF-05.14). O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
 - As linhas e os cards usam faixa ao lado do nome. Chips, opções, resultados e nomes dentro de frases usam um ponto colorido. Na roleta de jogadores, a fatia usa o tom da cor que dá contraste ao texto branco. As cores dos botões, dos avisos e das pontuações mantêm seu significado (RF-01.15).
+
+## Cantos e cartões
+
+- Cada tipo de peça tem um canto com nome em `Radius` (`src/constants/theme.ts`): botão, cartão, painel, campo, botão de ícone, faixa e etiqueta. Número solto só em desenho com medida própria, como a bolinha do jogador e a caixa de marcar.
+- Conteúdo agrupado fica num `Card`, que já traz fundo, canto e margem.
+- **Direção do visual** *(decidida em 2026-12-30)*: "Peças", com botões e cartões em forma de ficha, letra própria e menus em grade, sem imagem de fundo, desfoque, sombra borrada nem biblioteca nova. O que falta está nos [itens em aberto](requisitos/geral.md#9-itens-em-aberto--decisões-futuras).

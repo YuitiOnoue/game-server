@@ -5,7 +5,7 @@ import { FieldLabel } from '@/components/field-label';
 import { OnlineIcon, OnlineLegend, onlineMarkProps } from '@/components/online-mark';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type SegmentOption<T extends string | number> = {
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.one,
     padding: Spacing.one,
-    borderRadius: 12,
+    borderRadius: Radius.field,
   },
   wrap: {
     flexWrap: 'wrap',
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     minWidth: 44,
     paddingHorizontal: Spacing.two,
-    borderRadius: 9,
+    borderRadius: Radius.field - 3,
     alignItems: 'center',
     justifyContent: 'center',
   },

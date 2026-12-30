@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CategoryPicker } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
 import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { OriginControl } from '@/components/words-source';
-import { Spacing } from '@/constants/theme';
 import { availableCategory, type DictionaryCategory } from '@/domain/dictionary';
 import {
   formatSeconds,
@@ -21,7 +20,6 @@ import {
   type VoteMode,
   type WordSource,
 } from '@/domain/impostor';
-import { useTheme } from '@/hooks/use-theme';
 
 const LENGTH: SegmentOption<GameLength>[] = [
   { value: 'dynamic', label: 'Dinâmica' },
@@ -65,15 +63,14 @@ export function ImpostorConfigFields({
   dictionaryNote,
   players,
 }: Props) {
-  const theme = useTheme();
   const requireHint = config.impostorGetsHint;
   const category = availableCategory(config.dictionaryCategory, categories);
 
   const section = (title: string | null, children: ReactNode) => (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       {title && <ThemedText type="smallBold">{title}</ThemedText>}
       {children}
-    </View>
+    </Card>
   );
 
   return (
@@ -249,11 +246,3 @@ export function ImpostorConfigFields({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-});

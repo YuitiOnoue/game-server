@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import {
   checkChessFlag,
   chessRemaining,
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   },
   side: {
     flex: 1,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.three,

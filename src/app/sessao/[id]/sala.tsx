@@ -5,6 +5,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeepAwake } from '@/components/keep-awake';
@@ -178,7 +179,7 @@ export default function SalaOnlineScreen() {
 
         {aberta && (
           <>
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card style={styles.card}>
               <ThemedText type="small" themeColor="textSecondary">
                 Código da sala
               </ThemedText>
@@ -194,7 +195,7 @@ export default function SalaOnlineScreen() {
                 accessibilityLabel="QR code para entrar na sala"
               />
               <LinkConvite link={linkConvite(aberta.codigo)} />
-            </View>
+            </Card>
             <ThemedText
               type="small"
               themeColor="textSecondary"
@@ -381,9 +382,6 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.four,
   },
   card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
     alignItems: 'center',
   },
   codigo: {
