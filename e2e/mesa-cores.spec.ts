@@ -73,10 +73,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(mark(page, 'Ana · Eliminado')).toHaveCSS('background-color', blue);
     await rounds.click();
     const ana = history.getByText('Ana · Vidas 0 (-5)', { exact: true });
-    await expect(ana.locator('..').getByTestId('player-color-mark')).toHaveCSS(
-      'background-color',
-      blue,
-    );
+    const anaMark = ana.locator('..').getByTestId('player-color-mark');
+    await expect(anaMark).toHaveCSS('background-color', blue);
     await history.getByRole('button', { name: 'Voltar', exact: true }).click();
 
     await page.goBack();
@@ -93,10 +91,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await button(page, 'Continuar ' + title).click();
     await rounds.click();
     const caio = history.getByText(/^Caio · Vidas 5(?: \(0\))?$/);
-    await expect(caio.locator('..').getByTestId('player-color-mark')).toHaveCSS(
-      'background-color',
-      green,
-    );
+    const caioMark = caio.locator('..').getByTestId('player-color-mark');
+    await expect(caioMark).toHaveCSS('background-color', green);
     await history.getByRole('button', { name: 'Voltar', exact: true }).click();
 
     await button(page, 'Encerrar partida').click();
@@ -107,9 +103,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('RF-21.4: placar por time conserva cores dos donos da mesa e consulta no cartão', async ({
-  page,
-}) => {
+test('RF-21.4: placar por time mantém cores e Rodadas no cartão', async ({ page }) => {
   test.setTimeout(120_000);
   await page.emulateMedia({ colorScheme: 'light' });
   await openHome(page);
@@ -117,11 +111,11 @@ test('RF-21.4: placar por time conserva cores dos donos da mesa e consulta no ca
   await newPreset(page, 'Mesa mista');
   await page.getByRole('radio', { name: 'Sem turno', exact: true }).click();
   await page.getByRole('radio', { name: 'Por time', exact: true }).click();
-  for (const [name, scope] of [
-    ['Fichas', 'Jogador'],
-    ['Bônus', 'Time'],
-    ['Banco', 'Mesa'],
-  ]) {
+  const fichas = ['Fichas', 'Jogador'];
+  const bonus = ['Bônus', 'Time'];
+  const banco = ['Banco', 'Mesa'];
+  const components = [fichas, bonus, banco];
+  for (const [name, scope] of components) {
     await button(page, 'Adicionar componente').click();
     await page.getByLabel('Nome do componente').fill(name);
     await page
@@ -142,15 +136,12 @@ test('RF-21.4: placar por time conserva cores dos donos da mesa e consulta no ca
   await button(page, 'Fechar rodada').click();
   await button(page, 'Rodadas').click();
   const history = page.getByRole('alert', { name: 'Rodadas' });
-  await expect(
-    history.getByText(/^Ana · Fichas/).locator('..').getByTestId('player-color-mark'),
-  ).toHaveCSS('background-color', 'rgb(37, 125, 224)');
-  await expect(
-    history.getByText(/^Time 1 · Bônus/).locator('..').getByTestId('player-color-mark'),
-  ).toHaveCSS('background-color', 'rgb(37, 125, 224)');
-  await expect(
-    history.getByText(/^Mesa · Banco/).locator('..').getByTestId('player-color-mark'),
-  ).toHaveCount(0);
+  const anaMark = history.getByText(/^Ana · Fichas/).locator('..').getByTestId('player-color-mark');
+  const teamMark = history.getByText(/^Time 1 · Bônus/).locator('..').getByTestId('player-color-mark');
+  const tableMark = history.getByText(/^Mesa · Banco/).locator('..').getByTestId('player-color-mark');
+  await expect(anaMark).toHaveCSS('background-color', 'rgb(37, 125, 224)');
+  await expect(teamMark).toHaveCSS('background-color', 'rgb(37, 125, 224)');
+  await expect(tableMark).toHaveCount(0);
 });
 
 test('RF-10.4: título da partida com e sem nome', async ({ page }) => {
