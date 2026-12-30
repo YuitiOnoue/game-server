@@ -159,6 +159,13 @@ describe('QR code do preset (RF-10.7)', () => {
     expect(EXAMPLE_PRESETS[4].config.impostor?.length).toBe('dynamic');
   });
 
+  it('só o Local secreto usa votação fechada por padrão (LOC-09.2)', () => {
+    expect(defaultImpostorPresetConfig().impostor?.voting).toBe('open');
+    expect(EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')?.config.impostor?.voting).toBe(
+      'closed',
+    );
+  });
+
   it('a duração dinâmica vai como várias rodadas para um app antigo (IMP-01.10)', () => {
     const { name, config } = EXAMPLE_PRESETS[4];
     const dynamic = { ...config, impostor: { ...config.impostor!, length: 'dynamic' as const } };

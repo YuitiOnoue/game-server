@@ -420,7 +420,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
   },
   {
     // LOC-09: o Impostor com um lugar do dicionário, sem dica, com a lista de lugares e
-    // o palpite escolhido nela, duração dinâmica e 8 minutos.
+    // o palpite escolhido nela, votação fechada, duração dinâmica e 8 minutos.
     name: 'Local secreto',
     config: {
       match: { ...DEFAULT_MATCH_CONFIG, shortcuts: [] },
@@ -433,7 +433,7 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
         impostorCount: 1,
         impostorGetsHint: false,
         impostorCanGuess: true,
-        voting: 'open',
+        voting: 'closed',
         timer: { enabled: true, seconds: 8 * 60 },
         points: { innocents: 1, impostors: 2 },
         wordList: true,

@@ -570,3 +570,51 @@ test('votação aberta avisa os aparelhos, e cada um revê o papel no próprio c
   await expect(carla.getByText('Rodada 1', { exact: true })).toBeVisible();
   await expect(rever(carla)).toHaveCount(0);
 });
+
+test('Local secreto: votação fechada por padrão e palpite na lista (LOC-09.2)', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  const { bruno, carla } = await salaComBrunoECarla(page, newContext, baseURL!);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Local secreto', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Fechada' })).toBeChecked();
+  await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+  await page.getByRole('radio', { name: 'Impostor', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Aberta' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Local secreto', exact: true }).click();
+  await button(page, 'Começar Local secreto').click();
+
+  const words = {
+    Ana: await seeRole(page, { hint: null }),
+    Davi: await seeSharedRole(page, { hint: null }),
+    Bruno: await seeRole(bruno, { hint: null }),
+    Carla: await seeRole(carla, { hint: null }),
+  };
+  const spy = Object.entries(words).find(([, word]) => word === null)![0];
+  const [innocent, place] = Object.entries(words).find(([, word]) => word !== null)!;
+  const target = (name: string) => (name === spy ? innocent : spy);
+
+  await button(page, 'Fechar rodada').click();
+  for (const name of ['Ana', 'Davi']) {
+    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    await swipe(page);
+    await page.getByRole('radio', { name: target(name), exact: true }).click();
+    await button(page, 'Confirmar voto').click();
+  }
+  for (const [name, guest] of [
+    ['Bruno', bruno],
+    ['Carla', carla],
+  ] as const) {
+    await expect(guest.getByText('Em quem você vota?')).toBeVisible();
+    await guest.getByRole('radio', { name: target(name), exact: true }).click();
+    await button(guest, 'Confirmar voto').click();
+  }
+  await expect(visibleText(page, 'Era impostor!')).toBeVisible();
+  await page.getByRole('radio', { name: place!, exact: true }).click();
+  await button(page, 'Confirmar palpite').click();
+  await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
+});

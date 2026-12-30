@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { OFFLINE, createSession, openHome, visibleText, undoMove } from './helpers';
 
-import { seeSharedRole } from './swipe';
+import { seeSharedRole, swipe } from './swipe';
 
 const PLAYERS = ['Ana', 'Bruno', 'Carla', 'Davi'];
 
@@ -50,6 +50,12 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     await expect(radio(page, 'Dicionário')).toBeChecked();
     await expect(radio(page, 'Lugares')).toBeChecked();
     await expect(radio(page, 'Dinâmica')).toBeChecked();
+    await expect(radio(page, 'Fechada')).toBeChecked();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await radio(page, 'Aberta').click();
+    await expect(radio(page, 'Aberta')).toBeChecked();
+    await radio(page, 'Fechada').click();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
     await expect(page.getByRole('checkbox', { name: 'Impostor recebe a dica' })).not.toBeChecked();
     await expect(
       page.getByRole('checkbox', { name: 'Mostrar as palavras possíveis na rodada' }),
@@ -67,10 +73,17 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     await expect(visibleText(page, 'Corpo de bombeiros')).toBeVisible();
     await button(page, 'Esconder palavras possíveis').click();
 
-    // Votação aberta: o espião é pego e escolhe um lugar errado na lista.
+    // Votação fechada: cada jogador vota em segredo no passa e repassa.
     await button(page, 'Fechar rodada').click();
-    await radio(page, spy).click();
-    await button(page, 'Confirmar votação').click();
+    const innocent = PLAYERS.find((name) => name !== spy)!;
+    for (const name of PLAYERS) {
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await swipe(page);
+      await expect(radio(page, name)).toHaveCount(0);
+      await radio(page, name === spy ? innocent : spy).click();
+      await button(page, 'Confirmar voto').click();
+    }
+    // O espião é pego e escolhe um lugar errado na lista.
     await expect(visibleText(page, 'Era impostor!')).toBeVisible();
     const wrong = place === 'Padaria' ? 'Cinema' : 'Padaria';
     await expect(button(page, 'Confirmar palpite')).toBeDisabled();
@@ -89,6 +102,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     // IMP-01.13: repete a configuração do preset.
     await button(page, 'Jogar de novo').click();
     await expect(radio(page, 'Lugares')).toBeChecked();
+    await expect(radio(page, 'Fechada')).toBeChecked();
     await button(page, 'Começar Impostor').click();
     await expect(visibleText(page, 'Deslize para confirmar')).toBeVisible();
   });
