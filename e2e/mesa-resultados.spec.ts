@@ -19,9 +19,12 @@ test('RF-21 · digita resultados assinados e valida os limites antes de fechar',
   await click('Começar partida');
   await click('Fechar rodada');
   const result = page.getByRole('textbox', { name: 'distância de Ana', exact: true });
-  const confirm = page.getByRole('button', { name: 'Confirmar resultados', exact: true });
+  const confirm = page
+    .getByRole('alert', { name: 'Fechar rodada?' })
+    .getByRole('button', { name: 'Fechar rodada', exact: true });
   await result.fill('-10000');
   await expect(confirm).toBeDisabled();
+  await expect(page.getByText('Informe um número inteiro de -9999 a 9999.')).toBeVisible();
   await result.fill('-1000');
   await expect(confirm).toBeEnabled();
   await confirm.click();

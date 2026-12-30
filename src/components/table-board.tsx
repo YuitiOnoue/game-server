@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { ConfirmDialog } from './confirm-dialog';
 import { PrimaryButton } from './primary-button';
+import { RoundPenalty, RoundResultCard, RoundResultControl } from './round-result-card';
 import { Stepper } from './stepper';
 import { TextField } from './text-field';
 import { IconButton } from './icon-button';
@@ -152,9 +153,14 @@ export function TableRoundDialog({
   state,
   teams,
   label,
+  color,
   confirm,
   cancel,
-}: Props & { confirm: (v: Values) => void; cancel: () => void }) {
+}: Props & {
+  color: (key: string) => string | undefined;
+  confirm: (v: Values) => void;
+  cancel: () => void;
+}) {
   const fields = roundInputs(config);
   const [draft, set] = useState<Record<string, Record<string, string>>>(() =>
     Object.fromEntries(
@@ -178,77 +184,90 @@ export function TableRoundDialog({
     ]),
   );
   const preview = settleTable(config, state, teams, inputs);
-  const d = config.difference;
+  const d = config.difference?.automatic ? config.difference : undefined;
   return (
     <ConfirmDialog
       visible
-      title={'Fechar a rodada ' + (state.rounds.length + 1) + '?'}
+      title="Fechar rodada?"
       confirmDisabled={!preview}
-      confirmLabel="Confirmar resultados"
+      confirmLabel="Fechar rodada"
       onConfirm={() => {
         if (preview) confirm(inputs);
       }}
       onCancel={cancel}>
-      {fields.map((c) => (
-        <View key={c.id} style={styles.group}>
-          <ThemedText type="smallBold">{c.name}</ThemedText>
-          {owners(c.scope, state, teams).map((k) => {
-            const text = draft[c.id]?.[k] ?? '';
-            const value = inputs[c.id]?.[k];
-            const valid = Number.isInteger(value) && value >= c.min && value <= c.max;
-            const inputLabel = c.name.toLowerCase() + ' de ' + label(k);
-            const update = (next: string) =>
-              set((prev) => ({ ...prev, [c.id]: { ...prev[c.id], [k]: next } }));
-            const diff = d?.input === c.id ? d : null;
-            const bet = diff ? state.values[diff.source][k] : 0;
-            return (
-              <View key={k} style={styles.group}>
-                <View style={styles.row}>
-                  <ThemedText>{label(k)}</ThemedText>
-                  <View style={styles.resultControls}>
-                    <IconButton
-                      icon="−"
-                      accessibilityLabel={'Diminuir ' + inputLabel}
-                      disabled={!valid || value <= c.min}
-                      onPress={() => update(String(value - 1))}
+      {(['player', 'team', 'table'] as const).map((scope) => {
+        const group = fields.filter((c) => c.scope === scope);
+        if (!group.length) return null;
+        return owners(scope, state, teams).map((k) => (
+          <RoundResultCard key={k} name={label(k)} color={color(k)} showMark={k !== 'table'}>
+            {group.map((c) => {
+              const text = draft[c.id]?.[k] ?? '';
+              const value = inputs[c.id]?.[k];
+              const valid = Number.isInteger(value) && value >= c.min && value <= c.max;
+              const inputLabel = c.name.toLowerCase() + ' de ' + label(k);
+              const update = (next: string) =>
+                set((prev) => ({ ...prev, [c.id]: { ...prev[c.id], [k]: next } }));
+              const diff = d?.input === c.id ? d : null;
+              const source = diff ? field(config, diff.source) : undefined;
+              const target = diff ? field(config, diff.target) : undefined;
+              const before = diff ? state.values[diff.target][k] : undefined;
+              const after = diff ? preview?.values[diff.target][k] : undefined;
+              return (
+                <View key={c.id} style={styles.resultField}>
+                  {diff && source && (
+                    <ThemedText type="small">
+                      {source.name}: {state.values[diff.source][k]}
+                    </ThemedText>
+                  )}
+                  <RoundResultControl label={c.name}>
+                    <View style={styles.resultControls}>
+                      <IconButton
+                        icon="−"
+                        accessibilityLabel={'Diminuir ' + inputLabel}
+                        disabled={!valid || value <= c.min}
+                        onPress={() => update(String(value - 1))}
+                      />
+                      <TextField
+                        value={text}
+                        accessibilityLabel={inputLabel}
+                        keyboardType={c.min < 0 ? 'numbers-and-punctuation' : 'number-pad'}
+                        selectTextOnFocus
+                        invalid={!valid}
+                        onChangeText={update}
+                        style={styles.resultInput}
+                      />
+                      <IconButton
+                        icon="+"
+                        accessibilityLabel={'Aumentar ' + inputLabel}
+                        disabled={!valid || value >= c.max}
+                        onPress={() => update(String(value + 1))}
+                      />
+                    </View>
+                  </RoundResultControl>
+                  {!valid && (
+                    <ThemedText type="small" themeColor="danger">
+                      Informe um número inteiro de {c.min} a {c.max}.
+                    </ThemedText>
+                  )}
+                  {target && before !== undefined && after !== undefined && (
+                    <RoundPenalty
+                      name={target.name}
+                      before={before}
+                      after={after}
+                      penalty={before - after}
                     />
-                    <TextField
-                      value={text}
-                      accessibilityLabel={inputLabel}
-                      keyboardType={c.min < 0 ? 'numbers-and-punctuation' : 'number-pad'}
-                      selectTextOnFocus
-                      invalid={!valid}
-                      onChangeText={update}
-                      style={styles.resultInput}
-                    />
-                    <IconButton
-                      icon="+"
-                      accessibilityLabel={'Aumentar ' + inputLabel}
-                      disabled={!valid || value >= c.max}
-                      onPress={() => update(String(value + 1))}
-                    />
-                  </View>
+                  )}
                 </View>
-                {!valid && (
-                  <ThemedText type="small" themeColor="danger">
-                    Informe um número inteiro de {c.min} a {c.max}.
-                  </ThemedText>
-                )}
-                {diff && preview && (
-                  <ThemedText type="small">
-                    {field(config, diff.source)?.name} {bet} · desconto {Math.abs(bet - value)} ·{' '}
-                    {field(config, diff.target)?.name} {preview.values[diff.target][k]}
-                  </ThemedText>
-                )}
-              </View>
-            );
-          })}
-        </View>
-      ))}
+              );
+            })}
+          </RoundResultCard>
+        ));
+      })}
     </ConfirmDialog>
   );
 }
 const styles = StyleSheet.create({
+  resultField: { gap: Spacing.two },
   resultControls: { flexDirection: 'row', gap: Spacing.one, alignItems: 'center' },
   resultInput: { width: 72, paddingHorizontal: Spacing.one, textAlign: 'center' },
   row: {

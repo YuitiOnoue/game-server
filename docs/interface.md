@@ -182,6 +182,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
 - No placar, um peão (`PlayerPawn`) com a inicial do jogador ou o número do time fica ao lado do nome; no diálogo de fechamento da rodada, uma faixa vertical (RF-05.14). As cores seguem a ordem das do gráfico da evolução, e o peão usa o tom que dá contraste à letra branca. O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
+- Na apuração da Fodinha e das mesas com componentes, os cartões de resultado compartilham o mesmo visual, com faixa de cor, valores e perda em `danger`; os campos e ações rolam no diálogo (RF-21.3, RF-21.4).
 - As outras linhas e cards usam faixa ao lado do nome. Chips, opções, resultados e nomes dentro de frases usam um ponto colorido. Na roleta de jogadores, a fatia usa o tom da cor que dá contraste ao texto branco. As cores dos botões, dos avisos e das pontuações mantêm seu significado (RF-01.15).
 
 ## Cantos e cartões

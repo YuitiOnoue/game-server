@@ -749,6 +749,12 @@ export default function MatchScreen() {
         tableProps && (
           <TableRoundDialog
             {...tableProps}
+            color={(key) => {
+              const [kind, raw] = key.split(':');
+              if (kind === 'p') return playerColors[Number(raw)];
+              if (kind === 't') return teamColor(Number(raw));
+              return undefined;
+            }}
             cancel={() => setDialog(null)}
             confirm={(inputs) => requestRoundAction({ ...dialog, inputs })}
           />
