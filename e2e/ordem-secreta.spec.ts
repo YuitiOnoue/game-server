@@ -118,7 +118,8 @@ test('ORD-03: acompanha o arraste e a revelação fora da área visível', async
   await button(page, OFFLINE).click();
   await gameOption(page).click();
   await page.getByRole('textbox', { name: 'Tema' }).fill('Sons, do mais baixo ao mais alto');
-  await expect(page.getByRole('checkbox', { name: 'Permitir trocar dois nomes' })).not.toBeChecked();
+  const swapOption = page.getByRole('checkbox', { name: 'Permitir trocar dois nomes' });
+  await expect(swapOption).not.toBeChecked();
   await button(page, 'Começar Ordem Secreta').click();
   for (const name of names) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
