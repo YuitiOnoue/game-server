@@ -6,7 +6,7 @@ import { HoldToReveal } from '@/components/hold-to-reveal';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { coveredColors, useSecretSeen } from '@/hooks/use-secret-seen';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -97,7 +97,7 @@ export function QseOthersToggle({
 const styles = StyleSheet.create({
   row: {
     minHeight: 56,
-    borderRadius: Spacing.two,
+    borderRadius: Radius.small,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     justifyContent: 'center',

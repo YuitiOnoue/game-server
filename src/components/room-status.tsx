@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { situacao } from '@/domain/online/lobby';
 import type { useSessionRoom } from '@/hooks/use-session-room';
 import { useTheme } from '@/hooks/use-theme';
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.three,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
   },
   texts: {
     flex: 1,

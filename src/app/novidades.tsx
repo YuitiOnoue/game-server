@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHANGELOG, DEV_CHANGELOG } from '@/constants/changelog';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import { isNewSince, type ChangelogEntry } from '@/domain/changelog';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { useTheme } from '@/hooks/use-theme';
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     borderWidth: 2,
     gap: Spacing.two,
   },
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
   },
   item: {
     flexDirection: 'row',

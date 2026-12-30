@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
@@ -28,11 +29,9 @@ import {
   splitForbidden,
 } from '@/domain/dictionary';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Editar ou excluir uma palavra do dicionário (RF-08.2). */
 export default function DictionaryWordScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [word] = useState(() => getDictionaryWord(db, Number(id)));
@@ -67,7 +66,7 @@ export default function DictionaryWordScreen() {
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <FieldLabel>Palavra</FieldLabel>
             <TextField
               value={text}
@@ -97,7 +96,7 @@ export default function DictionaryWordScreen() {
               placeholder="Separadas por vírgula"
               accessibilityLabel="Palavras proibidas"
             />
-          </View>
+          </Card>
           <PrimaryButton
             icon={ACTION_ICONS.excluir}
             label="Excluir palavra"
@@ -139,10 +138,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
 });

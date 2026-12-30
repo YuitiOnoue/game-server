@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Lista compacta de nomes de jogadores. */
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
   },
   markedChip: {
     flexDirection: 'row',

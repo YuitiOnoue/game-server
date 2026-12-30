@@ -11,7 +11,7 @@ import { Stepper } from '@/components/stepper';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import { TextField } from '@/components/text-field';
 import {
   getDiceSelection,
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   card: {
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+    borderRadius: Radius.field,
     gap: Spacing.two,
   },
   row: {

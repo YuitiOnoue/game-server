@@ -6,7 +6,7 @@ import { InlinePlayerNames, PlayerColorMark } from '@/components/player-color-ma
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+    borderRadius: Radius.field,
   },
   groupLabel: {
     flex: 1,
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 40,
     paddingHorizontal: Spacing.three,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,

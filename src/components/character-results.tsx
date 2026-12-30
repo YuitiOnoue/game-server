@@ -4,7 +4,7 @@ import { FieldLabel } from '@/components/field-label';
 import { Notice } from '@/components/notice';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { groupCharacterResults, type CharacterResult } from '@/domain/characters';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
@@ -52,7 +52,7 @@ export function CharacterResults({
 const styles = StyleSheet.create({
   card: {
     padding: Spacing.three,
-    borderRadius: 12,
+    borderRadius: Radius.field,
     gap: Spacing.three,
   },
   group: {

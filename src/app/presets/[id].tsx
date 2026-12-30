@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
@@ -52,7 +53,6 @@ import {
 } from '@/domain/preset';
 import { MAX_WEIGHT, type RankingWeights } from '@/domain/ranking';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
-import { useTheme } from '@/hooks/use-theme';
 
 const WEIGHT_LABELS: { key: keyof RankingWeights; label: string }[] = [
   { key: 'wins', label: 'Vitórias' },
@@ -71,7 +71,6 @@ const KINDS: SegmentOption<PresetKind>[] = [
  * Impostor ou Fodinha (RF-10.9). `id` = "novo" cria um.
  */
 export default function PresetEditorScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === 'novo';
@@ -139,7 +138,7 @@ export default function PresetEditorScreen() {
       <Stack.Screen options={{ title: isNew ? 'Novo preset' : 'Editar preset' }} />
       <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <ThemedText type="smallBold">Nome do jogo</ThemedText>
             <TextField
               value={name}
@@ -151,10 +150,10 @@ export default function PresetEditorScreen() {
               accessibilityLabel="Nome do jogo"
               invalid={error !== null}
             />
-          </View>
+          </Card>
 
           {isNew && (
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">Tipo</ThemedText>
               <SegmentedControl
                 wrap
@@ -170,13 +169,13 @@ export default function PresetEditorScreen() {
                     ? 'Guarda a configuração do Impostor para começar mais rápido, como no Local secreto.'
                     : 'Guarda os componentes e as regras da mesa.'}
               </ThemedText>
-            </View>
+            </Card>
           )}
 
           {kind === 'fodinha' ? (
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <FodinhaConfigFields value={fodinha} onChange={setFodinha} />
-            </View>
+            </Card>
           ) : kind === 'impostor' ? (
             <>
               <ImpostorConfigFields
@@ -215,7 +214,7 @@ export default function PresetEditorScreen() {
 
               {/* Pesos do modo ranqueado (RF-02.3.1). */}
               {form.table?.score !== false && (
-                <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+                <Card>
                   <ThemedText type="smallBold">Pesos do ranking</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     Defina o peso de cada critério para equilibrar os times no sorteio ranqueado
@@ -233,7 +232,7 @@ export default function PresetEditorScreen() {
                       />
                     </View>
                   ))}
-                </View>
+                </Card>
               )}
             </>
           )}
@@ -300,11 +299,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   weightRow: {
     flexDirection: 'row',

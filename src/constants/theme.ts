@@ -116,6 +116,29 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/**
+ * Cantos por tipo de peça (RNF-11). Tela nova usa um destes nomes, nunca um número solto; só
+ * desenhos com medida própria (bolinha, círculo, caixa de marcar) calculam o canto deles.
+ */
+export const Radius = {
+  /** Botões grandes e médios. */
+  button: 16,
+  /** Cartões, linhas de lista e áreas que agrupam conteúdo. */
+  card: 16,
+  /** Diálogos e cartões em destaque, como o do segredo. */
+  panel: 24,
+  /** Campos de texto, trilhos de escolha e linhas compactas. */
+  field: 12,
+  /** Botões só com ícone. */
+  iconButton: 10,
+  /** Faixa de resultado. */
+  notice: 10,
+  /** Destaques pequenos dentro de um cartão. */
+  small: 8,
+  /** Etiquetas e chips, com as pontas totalmente redondas. */
+  pill: 999,
+} as const;
+
 export const MaxContentWidth = 800;
 
 /**

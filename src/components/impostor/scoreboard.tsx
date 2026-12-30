@@ -1,11 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import type { ImpostorStanding } from '@/domain/impostor';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Pontos do Impostor acumulados na sessão (IMP-07.2). Não mostra nada sem pontos. */
 export function ImpostorScoreboard({
@@ -17,10 +17,9 @@ export function ImpostorScoreboard({
   standings: readonly ImpostorStanding[];
   title?: string;
 }) {
-  const theme = useTheme();
   if (standings.length === 0) return null;
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card style={styles.card}>
       <ThemedText type="smallBold">{title}</ThemedText>
       {standings.map((s) => {
         const text = `${s.points} ${s.points === 1 ? 'ponto' : 'pontos'}`;
@@ -37,14 +36,12 @@ export function ImpostorScoreboard({
           </View>
         );
       })}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
     gap: Spacing.one,
   },
   row: {

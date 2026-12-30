@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { GuessQuestion } from '@/components/impostor/guess-question';
 import { PhaseLayout } from '@/components/impostor/phase-layout';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { asksForAnotherRound, type ImpostorGame, type ImpostorNotice } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
@@ -131,7 +131,7 @@ export function Elimination({
 const styles = StyleSheet.create({
   card: {
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     alignItems: 'center',
   },
   center: {

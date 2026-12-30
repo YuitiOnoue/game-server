@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type TextInputInstance } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
@@ -246,7 +247,7 @@ export default function SessionPlayersScreen() {
             />
           </View>
           {newcomerMatches.length > 0 && (
-            <View style={[styles.matchCard, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <Notice
                 text={
                   newcomerMatches.length === 1
@@ -293,7 +294,7 @@ export default function SessionPlayersScreen() {
                   )}
                 </View>
               ))}
-            </View>
+            </Card>
           )}
           {error && (
             <ThemedText type="small" style={{ color: theme.danger }}>
@@ -319,7 +320,7 @@ export default function SessionPlayersScreen() {
             />
           )}
           {sorting && players.length > 1 && (
-            <View style={[styles.matchCard, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <View style={styles.sortRow}>
                 {PLAYER_SORTS.map((option) => (
                   <PrimaryButton
@@ -340,7 +341,7 @@ export default function SessionPlayersScreen() {
                   : 'Termine uma partida com classificação para usar esta ordem.'}
                 {activeMatches.length > 0 ? ' A nova ordem só vale para as próximas partidas.' : ''}
               </ThemedText>
-            </View>
+            </Card>
           )}
 
           <View style={styles.list}>
@@ -421,11 +422,6 @@ const styles = StyleSheet.create({
   addInput: {
     flex: 1,
     minWidth: 0,
-  },
-  matchCard: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   list: {
     gap: Spacing.two,

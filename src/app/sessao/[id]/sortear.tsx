@@ -15,7 +15,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Notice } from '@/components/notice';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import { characterListsQuery } from '@/db/characters-repository';
 import { listPresets } from '@/db/presets-repository';
 import { sessionRankingEntries } from '@/db/ranking-repository';
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
   },
   playerRow: {
     padding: Spacing.three,
-    borderRadius: 12,
+    borderRadius: Radius.field,
     gap: Spacing.two,
   },
   playerHeader: {

@@ -9,6 +9,7 @@ import {
 import { useEffect, useId, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
@@ -55,7 +56,6 @@ import { rolesDealt } from '@/domain/secret-roles';
 import { useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
-import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
 
 type Dialog = 'archive' | 'leave' | null;
@@ -67,7 +67,6 @@ const ONLINE_TOOL_NOW = 'Sala aberta: aparece no celular de todos';
 /** Menu principal da sessão (docs/requisitos/geral.md §8). */
 export default function SessionMenuScreen() {
   const onlineLegendId = useId();
-  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -232,13 +231,13 @@ export default function SessionMenuScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === 'jogar' && (
           <>
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
               <PlayerChips
                 names={players.map((p) => p.name)}
                 colors={players.map((p) => playerColors[p.id])}
               />
-            </View>
+            </Card>
 
             {/* Último sorteio de times (RF-02.9) e resultado de jogo fora do app (RF-02.10). */}
             {lastDraw && (
@@ -522,11 +521,6 @@ const styles = StyleSheet.create({
     ...ScreenContent,
     gap: Spacing.four,
     paddingBottom: Spacing.four,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   menu: {
     gap: Spacing.three,

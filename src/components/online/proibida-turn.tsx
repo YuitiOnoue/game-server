@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { GroupWordFields, useGroupWordDraft } from '@/components/group-word-entry';
 import { Notice } from '@/components/notice';
@@ -26,7 +27,6 @@ import { teamName } from '@/domain/teams';
 import { formatRemaining, type TimerAlert } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 import { useTimerAlert } from '@/hooks/use-timer-alert';
 
 /** PRO-03.5: a mesa toda precisa perceber o fim do tempo. */
@@ -59,11 +59,10 @@ export const hitsText = (hits: number) => `${hits} ${hits === 1 ? 'acerto' : 'ac
 
 /** PRO-03.1: a palavra e as proibidas em letra grande. */
 export function ForbiddenWordCard({ word }: { word: GroupWord }) {
-  const theme = useTheme();
   return (
-    <View style={[styles.card, styles.palavra, { backgroundColor: theme.backgroundElement }]}>
+    <Card style={styles.palavra}>
       <WordAndForbidden word={word} />
-    </View>
+    </Card>
   );
 }
 
@@ -166,9 +165,8 @@ export function ForbiddenScore({
   title: string;
   rows: readonly { name: string; color?: string; points: number; position?: number }[];
 }) {
-  const theme = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <ThemedText type="smallBold">{title}</ThemedText>
       {rows.map(({ name: who, color, points, position }, i) => {
         const name = `${position === undefined ? '' : `${ordinal(position)} `}${who}`;
@@ -184,7 +182,7 @@ export function ForbiddenScore({
           </View>
         );
       })}
-    </View>
+    </Card>
   );
 }
 
@@ -473,7 +471,6 @@ function Conferir({
   tela: TelaProibida;
   fase: Extract<FaseProibida, { tipo: 'conferir' }>;
 }) {
-  const theme = useTheme();
   return (
     <>
       <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
@@ -488,7 +485,7 @@ function Conferir({
       <ThemedText type="small" themeColor="textSecondary">
         Confiram as palavras. O host corrige o que for preciso e passa a vez.
       </ThemedText>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         {fase.palavras.map(({ texto, resultado, quem: acertou }, i) => (
           <View
             key={i}
@@ -505,7 +502,7 @@ function Conferir({
             </ThemedText>
           </View>
         ))}
-      </View>
+      </Card>
     </>
   );
 }
@@ -554,11 +551,6 @@ const styles = StyleSheet.create({
   container: {
     alignSelf: 'stretch',
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   palavra: {
     alignItems: 'center',

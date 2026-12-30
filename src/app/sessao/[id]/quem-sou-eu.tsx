@@ -2,6 +2,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
@@ -491,7 +492,7 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
     <>
       <Topo sessionId={sessionId} state={state} previous={previous} />
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <ThemedText type="small" themeColor="textSecondary">
             Rodada {qseRound(state)}
             {isLastQseRound(state) && ' · Última rodada'}
@@ -524,7 +525,7 @@ function Jogo({ sessionId, state, colors, previous, sala }: FaseComSala) {
           <ThemedText type="small" themeColor="textSecondary">
             Faça perguntas de sim ou não. Ouviu “não”? A vez passa.
           </ThemedText>
-        </View>
+        </Card>
 
         {state.turnSeconds !== null && (
           <CountdownTimer
@@ -692,11 +693,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   center: {
     alignItems: 'center',

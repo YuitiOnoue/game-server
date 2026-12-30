@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CharacterResults } from '@/components/character-results';
 import { Notice } from '@/components/notice';
 import { JogadasAnteriores } from '@/components/online/jogadas-anteriores';
@@ -22,7 +23,6 @@ import type {
 } from '@/domain/online/ferramentas';
 import { teamName } from '@/domain/teams';
 import { usePlayerPalette, type PlayerColorMap } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 function useCores(cores: CoresOnline): PlayerColorMap {
   const colorAt = usePlayerPalette();
@@ -198,11 +198,10 @@ export function TimesConvidado({ tela: { eu, times, resumo, cores } }: { tela: T
 
 /** RF-02.11: na espera, o time do dono do aparelho e os times do último sorteio, como no menu do host. */
 export function UltimoSorteio({ sorteio: { eu, times, cores } }: { sorteio: TelaTimes }) {
-  const theme = useTheme();
   const playerColors = useCores(cores);
   const meu = times.findIndex((time) => time.some(({ playerId }) => playerId === eu));
   return (
-    <View style={[styles.sorteio, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <ThemedText type="small" themeColor="textSecondary">
         Último sorteio
       </ThemedText>
@@ -210,7 +209,7 @@ export function UltimoSorteio({ sorteio: { eu, times, cores } }: { sorteio: Tela
         {meu < 0 ? 'Você ficou fora' : `Você está no ${teamName(meu)}`}
       </ThemedText>
       <TeamList teams={times} playerColors={playerColors} variant="compact" />
-    </View>
+    </Card>
   );
 }
 
@@ -233,11 +232,6 @@ export function PersonagensConvidado({
 const styles = StyleSheet.create({
   centro: {
     textAlign: 'center',
-  },
-  sorteio: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   resultado: {
     gap: Spacing.two,

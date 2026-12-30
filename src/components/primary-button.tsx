@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import { OnlineIcon } from '@/components/online-mark';
 import { ThemedText } from '@/components/themed-text';
 import { PlayerColorMark } from '@/components/player-color-mark';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Nome de um ícone do conjunto Material Community Icons. */
@@ -123,7 +123,7 @@ export function PrimaryButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 64,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.button,
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
     alignItems: 'center',

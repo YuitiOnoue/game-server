@@ -15,7 +15,7 @@ import {
 import { usePlayerPalette } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import type { TelaImpostor } from '@/domain/online/impostor';
 import type { PapelVisto } from '@/domain/online/papel-visto';
 import { useTheme } from '@/hooks/use-theme';
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   dica: {
     alignItems: 'center',
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     gap: Spacing.one,
   },
 });

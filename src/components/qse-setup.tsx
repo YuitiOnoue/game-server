@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
@@ -11,7 +11,6 @@ import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { OriginControl } from '@/components/words-source';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
 import { startQse } from '@/db/qse-repository';
 import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -27,7 +26,6 @@ import {
   type QseSource,
   type QseTurnSeconds,
 } from '@/domain/quem-sou-eu';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Explicação curta do jogo. */
 /**
@@ -122,7 +120,6 @@ export function useQseSetup(
 type QseSetup = ReturnType<typeof useQseSetup>;
 
 export function QseSetupFields({ setup }: { setup: QseSetup }) {
-  const theme = useTheme();
   const { categories, category, enough, erro, finish, podium, source } = setup;
   return (
     <>
@@ -130,7 +127,7 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
         <Notice text={`O Quem sou eu? precisa de pelo menos ${MIN_QSE_PLAYERS} jogadores.`} />
       )}
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <OriginControl<QseSource>
           label="De onde vêm os personagens"
           groupLabel="Escritos pelo grupo"
@@ -166,9 +163,9 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
             </ThemedText>
           </>
         )}
-      </View>
+      </Card>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <CheckboxRow
           label="Usar timer por vez"
           checked={setup.timerOn}
@@ -181,10 +178,10 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
             label="tempo de cada vez"
           />
         )}
-      </View>
+      </Card>
 
       {podium && (
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <SegmentedControl<QseFinish>
             label="O jogo termina quando"
             accessibilityLabel="O jogo termina quando"
@@ -203,7 +200,7 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
             value={finish}
             onChange={setup.setFinish}
           />
-        </View>
+        </Card>
       )}
 
       {erro && (
@@ -227,11 +224,3 @@ export function QseStartButton({ setup, onStarted }: { setup: QseSetup; onStarte
     />
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-});

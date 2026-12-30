@@ -5,7 +5,7 @@ import { IconButton } from '@/components/icon-button';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type PlayerRowProps = {
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,
-    borderRadius: 12,
+    borderRadius: Radius.field,
   },
   index: {
     width: 24,

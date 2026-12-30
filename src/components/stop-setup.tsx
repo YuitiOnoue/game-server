@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
@@ -13,7 +13,6 @@ import { Stepper } from '@/components/stepper';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
 import { players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { lastStopConfig, startStop } from '@/db/stop-repository';
@@ -33,7 +32,6 @@ import {
   stopCategoryErrorMessage,
   stopSoundOn,
 } from '@/domain/stop';
-import { useTheme } from '@/hooks/use-theme';
 
 /** STP-01: categorias, tempo, rodadas e letras. */
 export function StopSetup({
@@ -47,7 +45,6 @@ export function StopSetup({
   onStarted: (matchId: number) => void;
 }) {
   const db = useDatabase();
-  const theme = useTheme();
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -112,7 +109,7 @@ export function StopSetup({
       <ThemedText>{gameSummary('stop', oneDevice)}</ThemedText>
       {!enough && <Notice text={`O Stop precisa de pelo menos ${MIN_STOP_PLAYERS} jogadores.`} />}
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <FieldLabel>Categorias</FieldLabel>
         {options.map((category) => (
           <CheckboxRow
@@ -146,9 +143,9 @@ export function StopSetup({
           disabled={!nova.trim()}
           onPress={adicionar}
         />
-      </View>
+      </Card>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <CheckboxRow
           label="Usar timer na rodada"
           checked={config.seconds !== null}
@@ -205,7 +202,7 @@ export function StopSetup({
           checked={config.hardLetters}
           onChange={(hardLetters) => setConfig({ ...config, hardLetters })}
         />
-      </View>
+      </Card>
 
       {erro && (
         <ThemedText accessibilityRole="alert" themeColor="danger">
@@ -226,11 +223,3 @@ export function StopSetup({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-});

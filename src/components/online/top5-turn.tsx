@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { FieldLabel } from '@/components/field-label';
 import { Notice } from '@/components/notice';
 import { ReorderableList } from '@/components/reorderable-list';
@@ -22,7 +23,6 @@ import { ordinal } from '@/domain/placement';
 import { formatRemaining } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
 import { usePlayerPalette } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 const pointsText = (points: number) => `${points} ${points === 1 ? 'ponto' : 'pontos'}`;
 
@@ -260,7 +260,6 @@ export function Top5Clock({
 
 /** TOP-03.4 e TOP-04: a ordem, o que este jogador acertou e os pontos da vez. */
 function Reveal({ phase }: { phase: Extract<Top5View['phase'], { kind: 'reveal' }> }) {
-  const theme = useTheme();
   const colorOf = useColorOf();
   const { ranking, guess, hits, author, points } = phase;
   return (
@@ -275,7 +274,7 @@ function Reveal({ phase }: { phase: Extract<Top5View['phase'], { kind: 'reveal' 
           }
         />
       )}
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         {ranking.map((item, place) => {
           const right = guess?.[place] === item;
           return (
@@ -298,7 +297,7 @@ function Reveal({ phase }: { phase: Extract<Top5View['phase'], { kind: 'reveal' 
             </View>
           );
         })}
-      </View>
+      </Card>
       <ThemedText type="small" themeColor="textSecondary">
         Itens escritos por <InlinePlayerName name={author.nome} color={colorOf(author)} />
       </ThemedText>
@@ -314,10 +313,9 @@ function PointsList({
   title: string;
   rows: (Top5Person & { label: string; points: number })[];
 }) {
-  const theme = useTheme();
   const colorOf = useColorOf();
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <FieldLabel>{title}</FieldLabel>
       {rows.map((row, i) => (
         <View
@@ -330,7 +328,7 @@ function PointsList({
           <ThemedText type="subtitle">{row.points}</ThemedText>
         </View>
       ))}
-    </View>
+    </Card>
   );
 }
 
@@ -338,11 +336,6 @@ const styles = StyleSheet.create({
   container: {
     alignSelf: 'stretch',
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   row: {
     flexDirection: 'row',

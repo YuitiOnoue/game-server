@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
@@ -36,7 +37,6 @@ import {
   type RoleCount,
   type RolesConfig,
 } from '@/domain/secret-roles';
-import { useTheme } from '@/hooks/use-theme';
 
 const sameConfig = (a: RolesConfig, b: RolesConfig) =>
   JSON.stringify(cleanRolesConfig(a)) === JSON.stringify(cleanRolesConfig(b));
@@ -53,7 +53,6 @@ export function RolesSetup({
   onStarted?: () => void;
 }) {
   const db = useDatabase();
-  const theme = useTheme();
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
     [playersTable],
@@ -111,7 +110,7 @@ export function RolesSetup({
         />
       )}
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <FieldLabel>Funções</FieldLabel>
         {config.roles.map((role, i) => (
           <View key={i} style={styles.funcao}>
@@ -151,9 +150,9 @@ export function RolesSetup({
           disabled={config.roles.length >= MAX_ROLES}
           onPress={() => mudar({ ...config, roles: [...config.roles, { name: '', count: 1 }] })}
         />
-      </View>
+      </Card>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <FieldLabel>Função dos demais jogadores</FieldLabel>
         <TextField
           accessibilityLabel="Função dos demais jogadores"
@@ -171,7 +170,7 @@ export function RolesSetup({
                 ? '1 jogador fica com ela.'
                 : `${sobra} jogadores ficam com ela.`}
         </ThemedText>
-      </View>
+      </Card>
 
       {lista ? (
         <PrimaryButton
@@ -239,11 +238,6 @@ export function RolesSetup({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   funcao: {
     gap: Spacing.two,
   },

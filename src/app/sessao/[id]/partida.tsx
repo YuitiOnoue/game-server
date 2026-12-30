@@ -2,6 +2,7 @@ import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } f
 import { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
@@ -24,7 +25,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import { applyMatchAction, matchByIdQuery, MatchReopenConflict } from '@/db/matches-repository';
 import { matches, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -343,8 +344,7 @@ export default function MatchScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
         {playing && !turnsOn ? null : playing ? (
-          <View
-            style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
+          <Card style={styles.turnCard}>
             <ThemedText type="small" themeColor="textSecondary">
               Vez de
             </ThemedText>
@@ -457,10 +457,9 @@ export default function MatchScreen() {
                 Eliminados: <InlinePlayerNames names={eliminated} />
               </ThemedText>
             )}
-          </View>
+          </Card>
         ) : (
-          <View
-            style={[styles.card, styles.turnCard, { backgroundColor: theme.backgroundElement }]}>
+          <Card style={styles.turnCard}>
             <ThemedText type="small" themeColor="textSecondary">
               {stopped ? 'Partida interrompida' : 'Partida encerrada'}
             </ThemedText>
@@ -479,7 +478,7 @@ export default function MatchScreen() {
                 'Sem vencedor'
               )}
             </ThemedText>
-          </View>
+          </Card>
         )}
 
         {tableProps && <TableBoard {...tableProps} act={act} playing={playing} />}
@@ -493,7 +492,7 @@ export default function MatchScreen() {
           />
         )}
         {scoring && (
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <View style={styles.rowBetween}>
               <ThemedText type="smallBold">
                 {playing
@@ -580,7 +579,7 @@ export default function MatchScreen() {
                 {closedRounds(score) === 1 ? 'rodada fechada' : 'rodadas fechadas'}
               </ThemedText>
             )}
-          </View>
+          </Card>
         )}
 
         {/* Atalhos de utilitários do preset (RF-10.1) e ajustes durante a partida (RF-10.5). */}
@@ -928,11 +927,6 @@ const styles = StyleSheet.create({
     ...ScreenContent,
     gap: Spacing.three,
   },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   turnCard: {
     alignItems: 'stretch',
   },
@@ -958,7 +952,7 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
   },
   row: {
     flexDirection: 'row',
@@ -1025,7 +1019,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     padding: Spacing.four,
     gap: Spacing.three,
   },

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { QseHoldRow } from '@/components/qse-reveal-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import type { Colocado, NaRoda } from '@/domain/online/quem-sou-eu';
 import { ordinal } from '@/domain/placement';
@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     minHeight: 56,
-    borderRadius: Spacing.two,
+    borderRadius: Radius.small,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
   },

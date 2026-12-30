@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { MarkedParticipantText } from '@/components/participant-text';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import type { SessionSummary } from '@/domain/summary';
-import { useTheme } from '@/hooks/use-theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -18,9 +18,8 @@ export function SessionSummaryView({
   summary: SessionSummary;
   colors: PlayerColorMap;
 }) {
-  const theme = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <ThemedText type="smallBold">Resumo da sessão</ThemedText>
       {summary.matches.length === 0 ? (
         <ThemedText themeColor="textSecondary">Nenhuma partida jogada.</ThemedText>
@@ -76,16 +75,11 @@ export function SessionSummaryView({
           )}
         </>
       )}
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   standings: {
     marginTop: Spacing.two,
     gap: Spacing.one,
