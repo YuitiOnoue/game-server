@@ -20,7 +20,7 @@ Jogo de perguntas com segredo: todos recebem o mesmo **lugar**, menos o **espiã
 - LOC-09.3 O botão **"Começar Local secreto"** começa a partida do Impostor com essa configuração, sem trocar a última configuração do Impostor (IMP-01.9). A partida, o "Continuar Impostor" e o placar são os do Impostor.
 - LOC-09.4 Na Partida online, os convidados veem "Local secreto" e a descrição do jogo de perguntas sobre o lugar, em vez da do Impostor (RF-14.17).
 
-A categoria "Lugares" do dicionário já vem com 30 lugares (RF-08.4): Padaria, Pastelaria, Churrascaria, Sorveteria, Feira livre, Festa junina, Desfile de escola de samba, Casamento, Aniversário infantil, Campinho de futebol, Estádio em dia de clássico, Quiosque na praia, Cachoeira, Fazenda, Acampamento, Zoológico, Aquário, Parque de diversões, Cinema, Museu, Biblioteca, Shopping, Rodoviária, Metrô na hora do rush, Academia, Salão de beleza, Farmácia, Consultório do dentista, Pet shop, Corpo de bombeiros.
+A categoria "Lugares" do dicionário já vem com 100 lugares (RF-08.4), entre eles Padaria, Feira livre, Cachoeira, Aeroporto e Teatro.
 
 ### Requisitos descartados
 
@@ -47,7 +47,7 @@ Cobertos pelo Impostor com o preset LOC-09:
 
 Decisões de Yuiti em 2026-12-06:
 - O lugar é **sorteado pelo app**, sem mestre, e sai do dicionário de palavras (RF-08), categoria "Lugares", com a escolha de categoria e "Todas (aleatório)".
-- Os 30 lugares da categoria "Lugares" são a base inicial, montada do zero, sem copiar a lista de nenhum jogo comercial.
+- Os 100 lugares da categoria "Lugares" são a base inicial, montada do zero, sem copiar a lista de nenhum jogo comercial.
 - 1 espião por padrão, 2 a partir de 7 jogadores; mínimo de 4 jogadores.
 - Cada jogador recebe **só o lugar**, sem função ou personagem.
 - O espião pode adivinhar **a qualquer momento**, escolhendo o lugar numa lista, e o app confere sozinho.

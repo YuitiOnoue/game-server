@@ -5,7 +5,7 @@ import { sql } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { parseBulkText } from '../../domain/dictionary';
+import { parseBulkText, wordKey } from '../../domain/dictionary';
 import { DICTIONARY_SEED } from '../../domain/dictionary-seed';
 import {
   addDictionaryWords,
@@ -38,6 +38,30 @@ describe('dicionário (RF-08)', () => {
     const sort = (list: typeof rows) =>
       [...list].sort((a, b) => `${a.category}|${a.text}`.localeCompare(`${b.category}|${b.text}`));
     expect(sort(rows)).toEqual(sort(DICTIONARY_SEED));
+  });
+
+  it('amplia a lista sem recriar categorias apagadas ou substituir edições (RF-08.4)', () => {
+    deleteDictionaryCategory(db, 'Comidas');
+    db.run(sql`DELETE FROM dictionary_words WHERE text IN ('Tigre', 'Gato')`);
+    db.run(
+      sql`UPDATE dictionary_words SET hint = 'Minha dica', forbidden = '["latir","osso","coleira"]' WHERE text = 'Cachorro'`,
+    );
+    db.run(
+      sql`UPDATE dictionary_words SET text = 'zébra', forbidden = '["savana"]' WHERE text = 'Zebra'`,
+    );
+
+    const file = resolve(__dirname, '../../../drizzle/0042_dicionario.sql');
+    for (const statement of readFileSync(file, 'utf8').split('--> statement-breakpoint')) {
+      db.run(sql.raw(statement));
+    }
+
+    const rows = dictionaryWordsQuery(db).all();
+    expect(rows.filter((w) => w.category === 'Comidas' || w.text === 'Gato')).toEqual([]);
+    expect(rows.find((w) => w.text === 'Tigre')).toBeDefined();
+    expect(rows.find((w) => w.text === 'Cachorro')?.hint).toBe('Minha dica');
+    expect(rows.filter((w) => wordKey(w.text) === 'zebra')).toMatchObject([
+      { text: 'zébra', forbidden: ['savana'] },
+    ]);
   });
 
   it('preserva a entrada de Cavalo editada ao corrigir a lista inicial (RF-08.4)', () => {
@@ -105,25 +129,25 @@ describe('dicionário (RF-08)', () => {
 
   it('adiciona várias, ignora repetidas e restaura a lista inicial', () => {
     expect(
-      addDictionaryWords(db, parseBulkText('Gato\nzebra ; Listras\nZebra', 'animais')),
+      addDictionaryWords(db, parseBulkText('Gato\nlhama ; Altitude\nLhama', 'animais')),
     ).toEqual({ added: 1, duplicates: 2 });
-    const zebra = dictionaryWordsQuery(db)
+    const lhama = dictionaryWordsQuery(db)
       .all()
-      .find((w) => w.text === 'zebra');
-    expect(zebra).toMatchObject({ category: 'Animais', hint: 'Listras' });
+      .find((w) => w.text === 'lhama');
+    expect(lhama).toMatchObject({ category: 'Animais', hint: 'Altitude' });
 
     deleteDictionaryCategory(db, 'Comidas');
     const gato = dictionaryWordsQuery(db)
       .all()
       .find((w) => w.text === 'Gato')!;
     deleteDictionaryWord(db, gato.id);
-    expect(restoreDictionarySeed(db)).toBe(31);
+    expect(restoreDictionarySeed(db)).toBe(101);
     expect(restoreDictionarySeed(db)).toBe(0);
     // A palavra do usuário continua.
     expect(
       dictionaryWordsQuery(db)
         .all()
-        .some((w) => w.text === 'zebra'),
+        .some((w) => w.text === 'lhama'),
     ).toBe(true);
   });
 

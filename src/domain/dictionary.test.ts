@@ -99,18 +99,22 @@ describe('dicionário (RF-08)', () => {
     expect(pickWord([], new Set(), Math.random)).toBeNull();
   });
 
-  it('a lista inicial tem 7 categorias, todas as palavras com dica e proibidas, sem repetição (RF-08.4)', () => {
+  it('a lista inicial tem 8 categorias de 100 palavras, todas as palavras com dica e proibidas, sem repetição (RF-08.4)', () => {
     expect(categoriesOf(DICTIONARY_SEED).map((c) => c.category)).toEqual([
       'Ações para mímica',
       'Animais',
       'Comidas',
+      'Filmes e séries',
       'Lugares',
       'Objetos',
       'Personagens',
       'Profissões',
     ]);
+    for (const { category } of categoriesOf(DICTIONARY_SEED)) {
+      expect(DICTIONARY_SEED.filter((e) => e.category === category)).toHaveLength(100);
+    }
     expect(DICTIONARY_SEED.every((e) => e.hint)).toBe(true);
-    expect(DICTIONARY_SEED.filter((e) => e.forbidden.length < 2)).toEqual([]);
+    expect(DICTIONARY_SEED.filter((e) => e.forbidden.length !== 5)).toEqual([]);
     expect(planAdd([], DICTIONARY_SEED).duplicates).toBe(0);
   });
 
@@ -131,11 +135,11 @@ describe('dicionário (RF-08)', () => {
 
   test('RF-08.9: só categorias pequenas cabem num QR code', () => {
     expect(utf8Length('Pão')).toBe(4);
+    expect(fitsInQr(exportText(DICTIONARY_SEED.slice(0, 5)))).toBe(true);
     const category = (name: string) =>
       exportText(DICTIONARY_SEED.filter((e) => e.category === name));
     for (const { category: name } of categoriesOf(DICTIONARY_SEED)) {
-      // As ações para mímica passam do limite: a categoria só vai em texto.
-      expect([name, fitsInQr(category(name))]).toEqual([name, name !== 'Ações para mímica']);
+      expect([name, fitsInQr(category(name))]).toEqual([name, false]);
     }
     expect(fitsInQr(exportText(DICTIONARY_SEED))).toBe(false);
   });

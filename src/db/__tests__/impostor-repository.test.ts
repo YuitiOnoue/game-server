@@ -393,13 +393,13 @@ describe('Impostor com palavra do dicionário (IMP-01.11, RF-08.6)', () => {
     expect(state.wordList!.words).toContain(state.word.text);
   });
 
-  it('preset Local secreto: um lugar da categoria Lugares com os 30 lugares (LOC-09)', () => {
+  it('preset Local secreto: um lugar da categoria Lugares com os 100 lugares (LOC-09)', () => {
     const preset = EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')!.config.impostor!;
     saveNextImpostorConfig(db, sessionId, { ...DEFAULT_IMPOSTOR_CONFIG, ...preset });
     const { gameId } = startImpostorGameFromDictionary(db, sessionId);
     const state = impostorGameByIdQuery(db, gameId).get()!.state;
     expect(state.wordList?.category).toBe('Lugares');
-    expect(state.wordList?.words).toHaveLength(30);
+    expect(state.wordList?.words).toHaveLength(100);
     expect(state.wordList?.words).toContain(state.word.text);
     expect(state.impostors).toHaveLength(1);
   });
