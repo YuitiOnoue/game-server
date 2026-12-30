@@ -1,9 +1,9 @@
 import { inteiro, natural, objeto, textos } from './validacao';
 
 describe('validação dos dados da sala (RF-14.13)', () => {
-  it('objeto recusa null e valores simples', () => {
+  it('objeto recusa null, listas e valores simples', () => {
     expect(objeto({})).toBe(true);
-    for (const valor of [null, undefined, 'a', 1]) expect(objeto(valor)).toBe(false);
+    for (const valor of [null, undefined, 'a', 1, []]) expect(objeto(valor)).toBe(false);
   });
 
   it('inteiro e natural recusam frações, texto e números fora do limite seguro', () => {
