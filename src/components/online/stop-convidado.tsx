@@ -136,7 +136,7 @@ export function StopCampos({
           accessibilityRole="header"
           accessibilityLabel={`Letra ${letra}`}
           accessibilityLiveRegion="polite"
-          style={[styles.letra, { color: theme.accent }]}>
+          style={[styles.letra, { color: theme.onAccentSoft }]}>
           {letra}
         </ThemedText>
         {restanteMs !== null && (
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   letra: {
     fontSize: 72,
     lineHeight: 84,
-    fontWeight: 'bold',
+    fontWeight: 600,
   },
   campo: {
     gap: Spacing.one,

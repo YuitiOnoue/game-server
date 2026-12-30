@@ -46,11 +46,7 @@ export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) 
           <PrimaryButton icon={ACTION_ICONS.repetir} label="Jogar de novo" onPress={onRepeat} />
         </>
       }>
-      <View
-        style={[
-          styles.banner,
-          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
-        ]}>
+      <View style={[styles.banner, { backgroundColor: theme.successSoft }]}>
         <ThemedText
           type="subtitle"
           style={[styles.center, { color: theme.onSuccessSoft }]}
@@ -113,7 +109,6 @@ export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) 
 const styles = StyleSheet.create({
   // Faixa verde de resultado (T5), com letra maior que a do `Notice`.
   banner: {
-    borderLeftWidth: 5,
     padding: Spacing.four,
     borderRadius: Radius.card,
     gap: Spacing.two,

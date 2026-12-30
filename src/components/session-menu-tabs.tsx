@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type SessionMenuTab = 'jogar' | 'ferramentas' | 'sessao';
@@ -22,7 +22,7 @@ type Props = {
 
 /**
  * Abas embaixo do menu da sessão (RF-01.13): ícone desenhado e nome; a escolhida fica
- * em azul, com um traço azul em cima.
+ * em azul, com o ícone numa pastilha azul clara.
  */
 export function SessionMenuTabs({ value, onChange }: Props) {
   const theme = useTheme();
@@ -34,8 +34,7 @@ export function SessionMenuTabs({ value, onChange }: Props) {
       style={[
         styles.bar,
         {
-          backgroundColor: theme.background,
-          borderTopColor: theme.border,
+          backgroundColor: theme.backgroundElement,
           paddingBottom: Spacing.one + insets.bottom,
         },
       ]}>
@@ -48,18 +47,16 @@ export function SessionMenuTabs({ value, onChange }: Props) {
             aria-selected={selected}
             accessibilityLabel={tab.label}
             onPress={() => onChange(tab.key)}
-            style={(state) => [
-              styles.tab,
-              { borderTopColor: selected ? theme.accent : 'transparent' },
-              state.pressed && styles.pressed,
-            ]}>
-            <MaterialCommunityIcons
-              name={tab.icon}
-              size={28}
-              color={selected ? theme.onAccentSoft : theme.textSecondary}
-              aria-hidden
-              importantForAccessibility="no-hide-descendants"
-            />
+            style={(state) => [styles.tab, state.pressed && styles.pressed]}>
+            <View style={[styles.icon, selected && { backgroundColor: theme.accentSoft }]}>
+              <MaterialCommunityIcons
+                name={tab.icon}
+                size={28}
+                color={selected ? theme.onAccentSoft : theme.textSecondary}
+                aria-hidden
+                importantForAccessibility="no-hide-descendants"
+              />
+            </View>
             <ThemedText
               type={selected ? 'smallBold' : 'small'}
               numberOfLines={1}
@@ -79,17 +76,22 @@ export function SessionMenuTabs({ value, onChange }: Props) {
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: Radius.card,
+    borderTopRightRadius: Radius.card,
   },
   tab: {
     flex: 1,
     minHeight: 64,
-    borderTopWidth: 3,
     paddingTop: Spacing.two,
     paddingHorizontal: Spacing.half,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.half,
+  },
+  icon: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.half,
+    borderRadius: Radius.pill,
   },
   pressed: {
     opacity: 0.6,

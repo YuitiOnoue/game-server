@@ -109,8 +109,14 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 **Entrega no Impostor** *(2026-12-24, IMP-02.2)*: no celular compartilhado, a tela de entrega mostra "Sou <nome>" e "Deslize para confirmar". Após soltar o deslize, o cartão entra coberto. O próprio toque usado para confirmar a entrega termina antes de alguém poder segurar o cartão.
 
+## Letra
+
+- O app usa a **Fredoka** em dois pesos: 500 no texto e 600 em título, botão e destaque *(decidido em 2026-12-30)*. Texto de tela passa pelo `ThemedText`; onde ele não serve (campo, desenho em SVG), a família vem de `Fonts.app`. Outro peso não existe na letra e apareceria engrossado.
+- Nome de campo ou de grupo usa `FieldLabel`, em minúsculas normais, nunca em caixa-alta.
+
 ## Botões
 
+- **Forma de ficha** *(decidido em 2026-12-30)*: cantos totalmente redondos e uma borda mais escura embaixo, que some ao apertar. As cores dessa borda são os tokens com final `Edge`. Botão só com ícone é um círculo sem borda.
 - **Botão sempre tem cor**, para não se confundir com texto ou aviso *(decidido em 2026-12-05)*. Variantes de `PrimaryButton`, com o significado de cada cor no RNF-11:
 
   | Variante | Uso |
@@ -118,12 +124,13 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
   | `primary` | A ação principal. No máximo uma grande por tela, exceto nos menus (T1) |
   | `secondary` | As outras ações |
   | `danger` | Encerra, apaga, descarta ou tira alguém do jogo ("Errou" no palpite do Impostor) |
+  | `dangerSolid` | Só o botão que confirma um diálogo com `tone="danger"` |
   | `warning` | Zera ou reinicia algo que dá para refazer, encerra sem registrar resultado ou passa a vez sem ponto ("Não acertou") |
 
 - **Todo botão grande ou médio tem ícone** desenhado à esquerda do texto, do conjunto Material Community Icons (`@expo/vector-icons`), na cor do texto do botão; nada de emoji, e o texto continua sempre visível *(decidido em 2026-12-06; vale para todas as telas desde 2026-12-08)*. Exceções: o **Desfazer** e o **Encerrar** dos jogos, só com ícone no [cabeçalho](#cabeçalho), os botões dos diálogos e as escolhas de opção única, inclusive as frases da votação de Adivinhe a frase, em que cada botão é uma opção.
 - **A mesma ação usa sempre o mesmo ícone:** `ACTION_ICONS` em `src/constants/icons.ts` (Salvar, Criar, Juntar, Excluir, Zerar, Desfazer, Encerrar, Repetir, Compartilhar, Enviar, QR code, Voltar ao menu, Cancelar). Os utilitários têm o ícone deles em `UTILITY_ICONS`, no mesmo arquivo. Ação nova que se repete entra na tabela.
 - Botões lado a lado: no máximo 3, tamanho `medium`, ícone em cima (`iconPosition="top"`) quando o texto não cabe.
-- **Escolha de opção única não parece botão:** as opções ficam presas num trilho cinza, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
+- **Escolha de opção única não parece botão:** as opções ficam presas num trilho em tom apagado, a marcada em azul, com o nome do grupo em cima e, quando ajuda, uma frase que explica a opção marcada (`SegmentedControl`) *(decidido em 2026-12-06)*.
 - **Jogo que pede mais jogadores aparece desabilitado**, com quantos faltam escrito embaixo e no nome acessível (RF-10.13): `GameButton` no Sortear times e `disabledReason` no `SegmentedControl` *(decidido em 2026-12-24)*.
 - **Configuração de um jogo** usa `SetupScreen`, com a ação no rodapé por `SetupFooter`, para o mesmo formulário servir na Partida offline, na online e no "Jogar de novo" (RF-10.14).
 - **Configuração longa abre resumida** *(decidido em 2026-12-24, nas regras da partida)*: um cartão com as regras em uma linha e o botão "Personalizar mesa", que abre os ajustes logo abaixo (`RulesCard`, RF-10.16). O que tem erro não fica escondido no recolhido.
@@ -141,7 +148,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Avisos e resultados
 
-- Aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde (`Notice`) *(decidido em 2026-12-05)*.
+- Aviso é texto cinza em itálico, sem fundo; resultado aparece numa faixa verde de cantos redondos, sem borda (`Notice`) *(decidido em 2026-12-05)*.
 - Aviso que pede uma ação (ex.: "Nova versão disponível." na versão web) traz o botão logo abaixo do texto, com o ícone da ação (`ACTION_ICONS`).
 
 ## Diálogos
@@ -174,6 +181,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 
 ## Cantos e cartões
 
+- O fundo da tela é azul bem claro (no escuro, azul-noite) e as peças ficam por cima em `backgroundElement`, sem sombra. Uma peça dentro de um cartão usa `backgroundSelected`.
 - Cada tipo de peça tem um canto com nome em `Radius` (`src/constants/theme.ts`): botão, cartão, painel, campo, botão de ícone, faixa e etiqueta. Número solto só em desenho com medida própria, como a bolinha do jogador e a caixa de marcar.
 - Conteúdo agrupado fica num `Card`, que já traz fundo, canto e margem.
-- **Direção do visual** *(decidida em 2026-12-30)*: "Peças", com botões e cartões em forma de ficha, letra própria e menus em grade, sem imagem de fundo, desfoque, sombra borrada nem biblioteca nova. O que falta está nos [itens em aberto](requisitos/geral.md#9-itens-em-aberto--decisões-futuras).
+- **Direção do visual** *(decidida em 2026-12-30)*: "Peças", com botões e cartões em forma de ficha e menus em grade, sem imagem de fundo, desfoque, sombra borrada nem biblioteca nova. O que falta está nos [itens em aberto](requisitos/geral.md#9-itens-em-aberto--decisões-futuras).

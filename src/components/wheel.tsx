@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Path, Polygon, Text as SvgText } from 'react-native-svg';
 
-import { PlayerColors } from '@/constants/theme';
+import { Fonts, PlayerColors } from '@/constants/theme';
 import { targetRotation } from '@/domain/wheel';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -107,10 +107,10 @@ export function Wheel({
                 key={`t${i}`}
                 x={left ? C - R * 0.58 : C + R * 0.58}
                 y={C}
-                fontFamily="sans-serif"
+                fontFamily={Fonts.app}
                 fill="#FFFFFF"
                 fontSize={count > 12 ? 12 : 16}
-                fontWeight="bold"
+                fontWeight="600"
                 textAnchor="middle"
                 alignmentBaseline="middle"
                 transform={`rotate(${left ? center + 90 : center - 90} ${C} ${C})`}>

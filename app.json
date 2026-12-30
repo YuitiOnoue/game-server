@@ -45,6 +45,25 @@
           "enableBackgroundPlayback": false
         }
       ],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Fredoka",
+                "fontDefinitions": [
+                  { "path": "./assets/fonts/Fredoka-Medium.ttf", "weight": 500 },
+                  { "path": "./assets/fonts/Fredoka-SemiBold.ttf", "weight": 600 }
+                ]
+              }
+            ]
+          },
+          "ios": {
+            "fonts": ["./assets/fonts/Fredoka-Medium.ttf", "./assets/fonts/Fredoka-SemiBold.ttf"]
+          }
+        }
+      ],
       "expo-asset",
       [
         "expo-build-properties",

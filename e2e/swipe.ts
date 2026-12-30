@@ -58,6 +58,6 @@ export async function seeSharedRole(page: Page, expected?: { hint?: string | nul
 export async function expectCovered(page: Page, name: string, state: 'novo' | 'visto') {
   await expect(page.getByRole('button', { name, exact: true }).filter({ visible: true })).toHaveCSS(
     'background-color',
-    state === 'novo' ? 'rgb(26, 115, 217)' : 'rgb(224, 225, 230)',
+    state === 'novo' ? 'rgb(26, 115, 217)' : 'rgb(220, 231, 244)',
   );
 }

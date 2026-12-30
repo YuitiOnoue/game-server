@@ -8,7 +8,7 @@ import { ScreenErrorBoundary } from '@/components/error-screen';
 import { SessionRouteGuard } from '@/components/session-route-guard';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
 import { DEV_CHANGELOG } from '@/constants/changelog';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { ThemedView } from '@/components/themed-view';
 import { useColorScheme, useIsHydrated } from '@/hooks/use-color-scheme';
 import { useEsperaOnline } from '@/hooks/use-espera-online';
@@ -22,6 +22,7 @@ import { useTop5Online } from '@/hooks/use-top5-online';
 import { useFuncoesOnline } from '@/hooks/use-funcoes-online';
 import { useQseOnline } from '@/hooks/use-qse-online';
 import { registerWebApp } from '@/hooks/use-web-app';
+import { loadAppFont } from '@/utils/load-font';
 import { setErrorRoute, startErrorReporting } from '@/utils/error-reporter';
 
 // Falha fora das telas, como ao montar o app: mostra o código do erro (RNF-13).
@@ -30,25 +31,42 @@ export { AppError as ErrorBoundary } from '@/components/error-screen';
 // Antes de tudo, para pegar também os erros da abertura (RNF-13).
 startErrorReporting();
 
+// Letra do app (RNF-11).
+loadAppFont();
+
 // Versão web instalável e offline (RF-15.4, RF-15.5).
 registerWebApp();
 
-/** Tema da navegação (cabeçalho, fundo) com as cores do app (RNF-11). */
+/** Letra do cabeçalho: o título usa o peso `medium` no Android e o `bold` no iPhone e na web. */
+const NAVIGATION_FONTS = {
+  regular: { fontFamily: Fonts.app, fontWeight: '500' },
+  medium: { fontFamily: Fonts.app, fontWeight: '600' },
+  bold: { fontFamily: Fonts.app, fontWeight: '600' },
+  heavy: { fontFamily: Fonts.app, fontWeight: '600' },
+} as const;
+
+/** Tema da navegação (cabeçalho, fundo) com as cores e a letra do app (RNF-11). */
 const NAVIGATION_THEMES = {
   light: {
     ...DefaultTheme,
+    fonts: NAVIGATION_FONTS,
     colors: {
       ...DefaultTheme.colors,
       primary: Colors.light.accent,
       background: Colors.light.background,
+      card: Colors.light.background,
+      text: Colors.light.text,
     },
   },
   dark: {
     ...DarkTheme,
+    fonts: NAVIGATION_FONTS,
     colors: {
       ...DarkTheme.colors,
       primary: Colors.dark.accent,
       background: Colors.dark.background,
+      card: Colors.dark.background,
+      text: Colors.dark.text,
     },
   },
 };
@@ -104,6 +122,7 @@ function Navigation() {
         </Link>
       )}
       <Stack
+        screenOptions={{ headerShadowVisible: false }}
         screenLayout={({ route, children }) => {
           if (!route.name.startsWith('sessao/[id]/') || route.name === 'sessao/[id]/index') {
             return <ScreenErrorBoundary>{children}</ScreenErrorBoundary>;
@@ -220,8 +239,9 @@ const styles = StyleSheet.create({
   devBanner: {
     backgroundColor: '#ffcd44',
     color: '#171717',
+    fontFamily: Fonts.app,
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: 600,
     lineHeight: 20,
     paddingVertical: 12,
     textAlign: 'center',

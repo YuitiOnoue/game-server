@@ -55,7 +55,7 @@ export default function WhatsNewScreen() {
                   <Link
                     href={`https://github.com/YuitiOnoue/game-server/commit/${commit}`}
                     target="_blank"
-                    style={[styles.commitLink, { color: theme.accent }]}>
+                    style={[styles.commitLink, { color: theme.onAccentSoft }]}>
                     {`Commit ${commit.slice(0, 7)} no GitHub`}
                   </Link>
                   <ThemedText>

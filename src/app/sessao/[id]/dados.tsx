@@ -149,6 +149,7 @@ export default function DiceScreen() {
         options={{
           headerRight: () => (
             <HeaderIconButton
+              edge="right"
               icon="history"
               accessibilityLabel="Histórico de dados"
               onPress={() =>

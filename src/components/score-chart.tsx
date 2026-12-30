@@ -11,7 +11,7 @@ import Svg, { Circle, Line, Polyline, Text as SvgText } from 'react-native-svg';
 
 import { InlinePlayerNames } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
-import { PlayerColors, Spacing } from '@/constants/theme';
+import { Fonts, PlayerColors, Spacing } from '@/constants/theme';
 import type { ScoreKey } from '@/domain/scoring';
 import { overlapOffsets, type ScoreTimeline } from '@/domain/timeline';
 import { useTheme } from '@/hooks/use-theme';
@@ -142,6 +142,7 @@ export function ScoreChart({
             ))}
             {yTicks.map((v) => (
               <SvgText
+                fontFamily={Fonts.app}
                 key={`y${v}`}
                 x={PAD.left - 6}
                 y={y(v) + 4}
@@ -153,6 +154,7 @@ export function ScoreChart({
             ))}
             {xTicks.map((i) => (
               <SvgText
+                fontFamily={Fonts.app}
                 key={`x${i}`}
                 x={x(i)}
                 y={HEIGHT - 6}
@@ -201,6 +203,7 @@ export function ScoreChart({
             {directLabels &&
               series.map((s) => (
                 <SvgText
+                  fontFamily={Fonts.app}
                   key={`l${s.key}`}
                   x={x(steps) + 6}
                   y={labelY.get(s.key)}

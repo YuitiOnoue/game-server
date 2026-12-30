@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   totalValue: {
     fontSize: 56,
     lineHeight: 64,
-    fontWeight: 700,
+    fontWeight: 600,
   },
   values: {
     flexDirection: 'row',
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   valueText: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: 700,
+    fontWeight: 600,
   },
   playerValue: { flexDirection: 'row', gap: Spacing.two },
 });

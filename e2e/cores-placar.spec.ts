@@ -95,7 +95,7 @@ test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores 
     'rgb(236, 70, 71)',
   );
   const iara = visibleText(page, /^Iara$/);
-  await expect(iara).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(iara).toHaveCSS('color', 'rgb(16, 35, 61)');
   await expect(iara.locator('..')).toHaveCSS('border-left-color', blue);
   await expect(iara.locator('..')).toHaveCSS('border-left-width', '4px');
   await page.getByRole('button', { name: 'Dar 1 ponto a Iara' }).click();

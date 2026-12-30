@@ -2,7 +2,7 @@ import { router, useNavigation } from 'expo-router';
 import { useLayoutEffect } from 'react';
 import { Platform, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
-import { HeaderIconButton } from '@/components/header-icon-button';
+import { HEADER_EDGE_SPACE, HeaderIconButton } from '@/components/header-icon-button';
 import type { ButtonIconName } from '@/components/primary-button';
 import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
@@ -12,8 +12,6 @@ type Consult = { icon: ButtonIconName; label: string; onPress: () => void };
 /** Lado do `IconButton` e espaço do título antes (seta de voltar) e depois dele. */
 const ICON_SIZE = 44;
 const BACK_SPACE = 56;
-/** Na web, o cabeçalho encosta os ícones na borda da tela. No Android e no iOS ele já dá a margem. */
-const EDGE_SPACE = Platform.OS === 'web' ? Spacing.three : 0;
 
 /** Consulta das partidas com placar: a evolução por rodada (RF-05.10). */
 export const scoreTimeline = (sessionId: number, matchId: number): Consult => ({
@@ -58,7 +56,7 @@ export function GameHeader({
   // baixo dos outros. Com a largura certa ele termina em reticências, como no Android e no iOS.
   const titleWidth = Math.max(
     0,
-    width - BACK_SPACE - EDGE_SPACE - icons * (ICON_SIZE + Spacing.two),
+    width - BACK_SPACE - HEADER_EDGE_SPACE - icons * (ICON_SIZE + Spacing.two),
   );
 
   useLayoutEffect(() => {
@@ -108,6 +106,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     gap: Spacing.two,
-    marginRight: EDGE_SPACE,
+    marginRight: HEADER_EDGE_SPACE,
   },
 });

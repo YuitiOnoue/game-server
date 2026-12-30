@@ -274,7 +274,7 @@ function Escrever({
           accessibilityRole="header"
           accessibilityLabel={`Letra ${round.letter}`}
           accessibilityLiveRegion="polite"
-          style={[styles.letra, { color: theme.accent }]}>
+          style={[styles.letra, { color: theme.onAccentSoft }]}>
           {round.letter}
         </ThemedText>
         <ThemedText style={styles.center}>{game.config.categories.join(' · ')}</ThemedText>
@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 140,
     lineHeight: 160,
-    fontWeight: 'bold',
+    fontWeight: 600,
   },
   center: {
     textAlign: 'center',

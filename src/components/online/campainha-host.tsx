@@ -66,6 +66,7 @@ export function CampainhaHost({
         options={{
           headerRight: () => (
             <HeaderIconButton
+              edge="right"
               icon={ACTION_ICONS.configurar}
               accessibilityLabel="Configurar campainha"
               onPress={() => setConfigurando(true)}
