@@ -218,3 +218,21 @@ test('o nome da vez cabe no painel em celular pequeno (RF-05.14)', async ({ page
     }
   }
 });
+
+test('nome de dez letras fica na linha dos botões em 360 px (RF-05.15)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openHome(page);
+  await createSession(page, 'Noite', ['Mariana', 'Wellington']);
+  await visibleText(page, 'Partida offline').click();
+  await page.getByRole('button', { name: 'Começar partida' }).click();
+  for (const name of ['Mariana', 'Wellington']) {
+    const button = page.getByRole('button', { name: `Dar 1 ponto a ${name}`, exact: true });
+    const nameBox = (await visibleText(page, new RegExp(`^${name}$`))
+      .last()
+      .boundingBox())!;
+    const buttonBox = (await button.boundingBox())!;
+    const middle = nameBox.y + nameBox.height / 2;
+    expect(middle).toBeGreaterThan(buttonBox.y);
+    expect(middle).toBeLessThan(buttonBox.y + buttonBox.height);
+  }
+});

@@ -1,6 +1,6 @@
 import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -102,6 +102,8 @@ export default function MatchScreen() {
   const state = row?.state ?? null;
   const playerColors = usePlayerColors(sessionId);
   const playerSlots = usePlayerColorSlots(sessionId);
+  // Em tela estreita, o placar aperta para o nome caber ao lado dos botões (RF-05.15).
+  const narrow = useWindowDimensions().width < 390;
   const teamColor = usePlayerPalette();
   const scoreColors = useScoreColors(playerColors, state?.score.competitors);
   const turnNumber = state?.turns.turnNumber ?? 0;
@@ -492,9 +494,9 @@ export default function MatchScreen() {
               const roundPoints = currentRound[key] ?? 0;
               const signedRoundPoints = roundPoints > 0 ? `+${roundPoints}` : `${roundPoints}`;
               return (
-                <View key={key} style={styles.scoreRow}>
-                  <View style={styles.scoreName}>
-                    <PlayerPawn {...scorePawn(key)} size={40} />
+                <View key={key} style={[styles.scoreRow, narrow && styles.narrowGap]}>
+                  <View style={[styles.scoreName, narrow && styles.narrowGap]}>
+                    <PlayerPawn {...scorePawn(key)} size={narrow ? 32 : 40} />
                     <View style={styles.scoreText}>
                       <ThemedText style={styles.playerName}>
                         {position !== null ? `${ordinal(position)} ` : ''}
@@ -526,7 +528,7 @@ export default function MatchScreen() {
                         setEditValue(String(roundPoints));
                         setEditing(key);
                       }}
-                      style={styles.total}>
+                      style={[styles.total, narrow && styles.narrowTotal]}>
                       <ThemedText type="subtitle">{sums[key]}</ThemedText>
                     </Pressable>
                     {playing && !frozen && (
@@ -959,7 +961,7 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    columnGap: Spacing.two,
   },
   scoreText: {
     flexShrink: 1,
@@ -969,6 +971,12 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  narrowGap: {
+    columnGap: Spacing.one,
+  },
+  narrowTotal: {
+    minWidth: 44,
   },
   modalContainer: {
     flex: 1,
