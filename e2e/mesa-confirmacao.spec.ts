@@ -49,16 +49,12 @@ test('RF-21.3, RF-21.4: prévia ao vivo e rolagem da apuração com oito jogador
     'rgb(37, 125, 224)',
   );
   await expect(ana.getByText('Aposta: 0', { exact: true })).toBeVisible();
-  await expect(ana.getByText('Penalidade: 0 · Vidas: 5 → 5')).toHaveCSS(
-    'color',
-    'rgb(16, 35, 61)',
-  );
+  const zeroPenalty = ana.getByText('Penalidade: 0 · Vidas: 5 → 5');
+  await expect(zeroPenalty).toHaveCSS('color', 'rgb(16, 35, 61)');
   await ana.getByRole('button', { name: 'Aumentar vazas realizadas de Ana' }).click();
   await expect(input).toHaveValue('1');
-  await expect(ana.getByText('Penalidade: −1 · Vidas: 5 → 4')).toHaveCSS(
-    'color',
-    'rgb(196, 38, 45)',
-  );
+  const penalty = ana.getByText('Penalidade: −1 · Vidas: 5 → 4');
+  await expect(penalty).toHaveCSS('color', 'rgb(196, 38, 45)');
   await input.fill('100');
   await expect(confirm).toBeDisabled();
   await expect(ana.getByText('Informe um número inteiro de 0 a 99.')).toBeVisible();
