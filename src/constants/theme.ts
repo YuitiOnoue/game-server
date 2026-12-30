@@ -85,8 +85,22 @@ export const Colors = {
  * - `line`: faixas do placar e do fechamento da rodada, e linhas do gráfico, um tom por modo.
  */
 export const PlayerColors = {
+  /** Tom cheio, com contraste para letra branca: peões, vez atual, roleta e campainha. */
   neutralFill: '#4B5563',
+  neutralEdge: '#343C47',
+  onFill: '#ffffff',
   fill: ['#1D4ED8', '#C2410C', '#0F766E', '#A16207', '#BE185D', '#15803D', '#7E22CE', '#B91C1C'],
+  /** Borda de baixo de uma peça com a cor de `fill` na mesma posição. */
+  fillEdge: [
+    '#14389C',
+    '#8E2F08',
+    '#0A514C',
+    '#704404',
+    '#861342',
+    '#0E5A2B',
+    '#591893',
+    '#821313',
+  ],
   line: {
     light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
     dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
@@ -99,9 +113,9 @@ export const HomePiecesColors = {
   dieEdge: '#C4D7ED',
   pip: '#1A73D9',
   chipA: PlayerColors.fill[1],
-  chipAEdge: '#8E2F08',
+  chipAEdge: PlayerColors.fillEdge[1],
   chipB: PlayerColors.fill[2],
-  chipBEdge: '#0A514C',
+  chipBEdge: PlayerColors.fillEdge[2],
 } as const;
 
 /** Imagem de resultado para compartilhar: as mesmas cores em qualquer tema do aparelho. */
