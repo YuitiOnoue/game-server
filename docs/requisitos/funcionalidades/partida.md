@@ -3,7 +3,7 @@
 > Requisitos: RF-03, RF-05, RF-11 · Fase e status: [registro de IDs](../README.md#registro-de-ids)
 > Parte dos [requisitos do app](../README.md). Visão, RNF e roadmap: [geral.md](../geral.md).
 
-Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a condição de vitória e o desfazer.
+Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a condição de vitória e o desfazer. O cabeçalho mostra o nome salvo da partida (RF-10.4), ou “Partida” quando não há nome; em tela estreita, termina em reticências sem sobrepor os ícones.
 
 ## RF-03 — Ordem e controle de turnos
 - RF-03.1 Indicar claramente de quem é a vez (jogador ou time).
@@ -67,6 +67,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 
 ## Regras confirmadas
 
+- 2026-12-29 (Yuiti): a tela da partida usa o nome salvo do jogo no título, ou “Partida” se estiver vazio (RF-10.4).
 - **Vez em painel colorido e placar com peões (RF-05.14), aprovado pelo Yuiti em 2026-12-30,** junto com o visual “Peças”.
 - **Placar legível de longe (RF-05.15), aprovado pelo Yuiti em 2026-12-24.**
 - **Pontuação ao fechar a rodada (RF-05.13), decidido com o Yuiti em 2026-12-12:** a edição do placar durante a rodada continua disponível. No fechamento, o grupo informa só a diferença que ainda falta lançar.

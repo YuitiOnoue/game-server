@@ -1,4 +1,11 @@
-import { Redirect, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import {
+  Redirect,
+  router,
+  Stack,
+  useIsFocused,
+  useLocalSearchParams,
+  useNavigation,
+} from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -13,7 +20,7 @@ import { PassTurnDialog } from '@/components/pass-turn-dialog';
 import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
 import { initialOf, PlayerPawn } from '@/components/player-pawns';
 import { PrimaryButton } from '@/components/primary-button';
-import { TableBoard, TableRoundDialog } from '@/components/table-board';
+import { TableBoard, TableRoundDialog, TableRoundsDialog } from '@/components/table-board';
 import { roundInputs } from '@/domain/table';
 import { RoundScoreDialog } from '@/components/round-score-dialog';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -129,6 +136,7 @@ export default function MatchScreen() {
   const [pausedTimer, setPausedTimer] = useState<{ key: string; leftMs: number } | null>(null);
 
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [tableHistory, setTableHistory] = useState(false);
   const [editing, setEditing] = useState<ScoreKey | null>(null);
   const [editValue, setEditValue] = useState('');
   const [conflictingMatch, setConflictingMatch] = useState<number | null>(null);
@@ -238,6 +246,13 @@ export default function MatchScreen() {
           state: state.table,
           teams: state.teams?.length ?? 0,
           label: (k: string) => (k === 'table' ? 'Mesa' : label(k)),
+          // RF-01.15, RF-21: a mesa pode ter donos que não pontuam no placar.
+          color: (key: string) => {
+            const [kind, raw] = key.split(':');
+            if (kind === 'p') return playerColors[Number(raw)];
+            if (kind === 't') return teamColor(Number(raw));
+            return undefined;
+          },
         }
       : null;
   const collect = !!config.table && roundInputs(config.table).length > 0;
@@ -343,13 +358,23 @@ export default function MatchScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {/* No topo: desfazer (RF-11), encerrar e a evolução do placar (RF-05.10). */}
+      <Stack.Screen options={{ title: row.gameName || 'Partida' }} />
+      {/* No topo: desfazer, encerrar e a consulta (RF-05.10, RF-21.4). */}
       <GameHeader
         undo={{ label: undoText, disabled: !state.undo, onPress: () => setDialog('undo') }}
         endLabel="Encerrar partida"
         onEnd={playing ? () => setDialog('finish') : undefined}
-        consult={scoring ? scoreTimeline(sessionId, matchId) : undefined}
+        consult={
+          scoring
+            ? scoreTimeline(sessionId, matchId)
+            : tableProps
+              ? { icon: 'table', label: 'Rodadas', onPress: () => setTableHistory(true) }
+              : undefined
+        }
       />
+      {tableProps && tableHistory && (
+        <TableRoundsDialog {...tableProps} onClose={() => setTableHistory(false)} />
+      )}
       <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
         {playing && !turnsOn ? null : playing ? (
@@ -457,7 +482,14 @@ export default function MatchScreen() {
           </Card>
         )}
 
-        {tableProps && <TableBoard {...tableProps} act={act} playing={playing} />}
+        {tableProps && (
+          <TableBoard
+            {...tableProps}
+            act={act}
+            playing={playing}
+            onHistory={scoring ? () => setTableHistory(true) : undefined}
+          />
+        )}
         {playing && turnsOn && !scoring && (
           <PrimaryButton
             label="Fechar rodada"
