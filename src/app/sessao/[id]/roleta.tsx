@@ -215,6 +215,7 @@ export default function WheelScreen() {
           // Histórico só dos giros da roleta, como ícone no topo (RF-06.11).
           headerRight: () => (
             <HeaderIconButton
+              edge="right"
               icon="history"
               accessibilityLabel="Histórico da roleta"
               onPress={() =>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { Notice } from '@/components/notice';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
@@ -135,7 +136,7 @@ export function StopCampos({
           accessibilityRole="header"
           accessibilityLabel={`Letra ${letra}`}
           accessibilityLiveRegion="polite"
-          style={[styles.letra, { color: theme.accent }]}>
+          style={[styles.letra, { color: theme.onAccentSoft }]}>
           {letra}
         </ThemedText>
         {restanteMs !== null && (
@@ -186,7 +187,6 @@ function Conferencia({
   categoria: string;
   letra: string;
 }) {
-  const theme = useTheme();
   const corDe = usePlayerPalette();
   return (
     <>
@@ -194,7 +194,7 @@ function Conferencia({
       <ThemedText type="subtitle" style={styles.center} accessibilityRole="header">
         {categoria} com {letra}
       </ThemedText>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         {fase.linhas.map(({ nome, cor, resposta, pontos }, i) => (
           <View
             key={i}
@@ -211,7 +211,7 @@ function Conferencia({
             <ThemedText type="subtitle">{pontos}</ThemedText>
           </View>
         ))}
-      </View>
+      </Card>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
         O host confere e corrige os pontos com o grupo.
       </ThemedText>
@@ -250,9 +250,8 @@ export function StopPlacar({
   titulo: string;
   linhas: readonly { nome: string; cor?: string; pontos: number; posicao?: number }[];
 }) {
-  const theme = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <ThemedText type="smallBold">{titulo}</ThemedText>
       {linhas.map(({ nome, cor, pontos, posicao }, i) => {
         const texto = `${posicao === undefined ? '' : `${ordinal(posicao)} `}${nome}`;
@@ -268,7 +267,7 @@ export function StopPlacar({
           </View>
         );
       })}
-    </View>
+    </Card>
   );
 }
 
@@ -285,15 +284,10 @@ const styles = StyleSheet.create({
   letra: {
     fontSize: 72,
     lineHeight: 84,
-    fontWeight: 'bold',
+    fontWeight: 600,
   },
   campo: {
     gap: Spacing.one,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   linha: {
     flexDirection: 'row',

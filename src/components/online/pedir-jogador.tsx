@@ -6,7 +6,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import type { PlayerId } from '@/domain/teams';
 import type { SalaFerramenta } from '@/hooks/use-ferramenta-online';
@@ -60,7 +60,7 @@ export function PedirJogador({
       />
       <Modal visible={aberto && !disabled} transparent animationType="fade" onRequestClose={fechar}>
         <View style={styles.fundo}>
-          <View style={[styles.dialogo, { backgroundColor: theme.background }]}>
+          <View style={[styles.dialogo, { backgroundColor: theme.backgroundElement }]}>
             <ScrollView contentContainerStyle={styles.lista}>
               <ThemedText type="subtitle" accessibilityRole="header">
                 {`Quem vai ${acao}?`}
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     flexShrink: 1,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     overflow: 'hidden',
   },
   lista: { padding: Spacing.four, gap: Spacing.three },

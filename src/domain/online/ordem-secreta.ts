@@ -4,6 +4,7 @@ import {
   secretOrderWon,
   type SecretOrderRound,
 } from '../ordem-secreta';
+import { natural, objeto } from './validacao';
 
 type NomeNaOrdem = { id: number; nome: string; numero?: number };
 
@@ -49,10 +50,7 @@ export function telaOrdemSecreta(
   return { ...base, fase: { tipo: state.phase, ordem, numero: dono.number } };
 }
 
-const objeto = (valor: unknown): valor is Record<string, unknown> =>
-  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
-const positivo = (valor: unknown): valor is number =>
-  typeof valor === 'number' && Number.isSafeInteger(valor) && valor > 0;
+const positivo = (valor: unknown): valor is number => natural(valor) && valor > 0;
 const numeroDoJogo = (valor: unknown): valor is number =>
   positivo(valor) && valor <= MAX_SECRET_ORDER_PLAYERS;
 

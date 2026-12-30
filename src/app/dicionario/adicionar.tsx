@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
@@ -26,7 +27,6 @@ import {
   wordKey,
 } from '@/domain/dictionary';
 import { useConfirmLeave } from '@/hooks/use-confirm-leave';
-import { useTheme } from '@/hooks/use-theme';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -36,7 +36,6 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  * (RF-08.9).
  */
 export default function DictionaryAddScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { categoria, texto } = useLocalSearchParams<{ categoria?: string; texto?: string }>();
   const existing = useDbQuery(() => dictionaryWordsQuery(db).all(), [dictionaryWords]);
@@ -72,7 +71,7 @@ export default function DictionaryAddScreen() {
     <ThemedView style={styles.container}>
       <KeyboardAvoidingScreen>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <FieldLabel>Categoria</FieldLabel>
             <TextField
               value={category}
@@ -90,9 +89,9 @@ export default function DictionaryAddScreen() {
                 wrap
               />
             )}
-          </View>
+          </Card>
 
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card>
             <FieldLabel>Palavras</FieldLabel>
             <ThemedText type="small" themeColor="textSecondary">
               Uma por linha. Dica e palavras proibidas são opcionais:
@@ -119,7 +118,7 @@ export default function DictionaryAddScreen() {
               size="medium"
               onPress={() => router.push('/dicionario/ler-qr')}
             />
-          </View>
+          </Card>
         </ScrollView>
         <ScreenFooter>
           {saveError && (
@@ -149,11 +148,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   textArea: {
     minHeight: 200,

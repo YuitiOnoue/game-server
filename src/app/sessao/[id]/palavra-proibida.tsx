@@ -2,6 +2,7 @@ import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { useDatabase } from '@/components/database-provider';
 import { scoreTimeline } from '@/components/game-header';
 import { KeepAwake } from '@/components/keep-awake';
@@ -77,7 +78,6 @@ import {
   useProibidaSala,
   useRelogioProibida,
 } from '@/hooks/use-proibida-online';
-import { useTheme } from '@/hooks/use-theme';
 import {
   comecarVez,
   continuarVez,
@@ -619,7 +619,6 @@ function Conferir({
   turn,
 }: FaseProps & { turn: ForbiddenTurn }) {
   const db = useDatabase();
-  const theme = useTheme();
   const holder = matchTurn(state);
   const { team } = holder;
   const solo = isSolo(game);
@@ -649,7 +648,7 @@ function Conferir({
           Confira as palavras e corrija o que for preciso.
         </ThemedText>
         {turn.results.map((result, index) => (
-          <View key={index} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card key={index}>
             <SegmentedControl<WordOutcome>
               label={result.text}
               accessibilityLabel={result.text}
@@ -673,7 +672,7 @@ function Conferir({
                 onChange={(by) => correctWord(db, matchId, index, 'hit', by)}
               />
             )}
-          </View>
+          </Card>
         ))}
         <Placar sessionId={sessionId} state={state} names={names} />
       </ScrollView>
@@ -735,11 +734,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   center: {
     textAlign: 'center',

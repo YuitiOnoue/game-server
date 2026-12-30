@@ -1,11 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { InlinePlayerName, PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { teamName } from '@/domain/teams';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 type TeamListProps = {
   teams: readonly { playerId: number; name: string }[][];
@@ -16,8 +16,6 @@ type TeamListProps = {
 
 /** Exibe os times sorteados com nomes fixos "Time 1", "Time 2"… (RF-02.8). */
 export function TeamList({ teams, playerColors, variant = 'full' }: TeamListProps) {
-  const theme = useTheme();
-
   if (variant === 'compact') {
     return (
       <View style={styles.compact}>
@@ -41,10 +39,10 @@ export function TeamList({ teams, playerColors, variant = 'full' }: TeamListProp
   return (
     <View style={styles.full}>
       {teams.map((team, index) => (
-        <View
+        <Card
           key={index}
           accessibilityLabel={`${teamName(index)}: ${namesOf(team)}`}
-          style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          style={styles.card}>
           <View style={styles.header}>
             <ThemedText type="subtitle" style={styles.title}>
               {teamName(index)}
@@ -63,7 +61,7 @@ export function TeamList({ teams, playerColors, variant = 'full' }: TeamListProp
               </View>
             ))
           )}
-        </View>
+        </Card>
       ))}
     </View>
   );
@@ -78,8 +76,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
     gap: Spacing.one,
   },
   header: {

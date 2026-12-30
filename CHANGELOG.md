@@ -2,6 +2,47 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.40.0
+
+- Mímica na Partida online: cada um no próprio celular, com 56 ações novas.
+- Nova sessão e Jogadores: até 10 nomes sugeridos, os mais recentes primeiro.
+- Convidados da sala veem dados, roleta e sorteios, e rolam os próprios dados.
+- Adivinhe a frase confirma o acerto, e a Campainha online começa sem som.
+- Segredo que você ainda não viu fica azul; depois de visto, fica cinza.
+- Convidados da sala continuam vendo os times sorteados enquanto esperam.
+- Local secreto aparece aos convidados com o próprio nome e explicação.
+- Quem sou eu? online: o host tem a mesma lista de jogadores dos convidados.
+- Stop: tempo editável, opção de desligar o som e rodadas sem limite por padrão.
+- Convidado da sala não fica mais preso numa versão antiga da página.
+- Palavra proibida: escolha os pontos perdidos, o som e quem vê a palavra.
+- Entrar e voltar depressa entre telas não fecha mais o app no navegador.
+- Ajustes internos na sala online, sem mudança no uso do app.
+- Campainha em um botão só, que segue a sala online aberta.
+- Palavra proibida online sem times: cada um por si, a partir de 3 jogadores.
+- Textos mais claros nos jogos, na sala online e nas ferramentas da sessão.
+- Uma pitada de humor nos avisos dos jogos.
+- Ajustes internos na Campainha online, sem mudança no uso do app.
+- A lista de erros de DEV mostra o arquivo e a linha de builds recentes.
+- Mímica online sem times: cada um por si, a partir de 3 jogadores.
+- Ferramentas voltam ao celular de todos assim que o Quem sou eu? termina.
+- Ordem Secreta: descubram juntos a ordem dos números.
+- Ordem Secreta: a faixa verde aparece quando o grupo vence.
+- Quem abre a sala online volta a se chamar "host" em todas as telas.
+- Jogue Ordem Secreta na sala online, com um número privado por jogador.
+- Ajustes internos na leitura das mensagens da sala, sem mudança no uso do app.
+- Adicione contadores por jogador, time ou mesa e acompanhe cada rodada.
+- A Partida livre ganha uma base para combinar regras e recursos.
+- Personalize a Partida livre e escolha se quer jogar com placar.
+- Guarde e compartilhe seus componentes em presets por QR code.
+- Confira resultados e desconte diferenças automaticamente ao fechar a rodada.
+- Use o exemplo da Fodinha para montar sua própria partida de cartas.
+- Na sala online, peça a um jogador que role os dados ou gire a roleta.
+- Veja na faixa DEV qual build está aberto e o que mudou para testar.
+- Tocar rápido em Partida online e Voltar não trava mais em celular lento.
+- Tela inicial mais simples, com tema, backup e feedback na engrenagem de Ajustes.
+- O dicionário ganhou Filmes e séries e 100 palavras por tema, com 5 proibidas.
+- O pedido para rolar os dados ou girar a roleta usa sempre "host".
+
 ## 0.39.0
 
 - Sala online: "Escolher o jogo" leva direto à Partida online.

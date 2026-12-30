@@ -1,9 +1,10 @@
 import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { InlinePlayerName, PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import {
   formatRoll,
   isPlayerRoll,
@@ -51,11 +52,7 @@ export function RollResult({ groups, total, colors }: RollResultProps) {
               : null
           : null;
         return (
-          <View
-            key={index}
-            style={[styles.group, { backgroundColor: theme.backgroundElement }]}
-            accessible
-            accessibilityLabel={formatRoll([group])}>
+          <Card key={index} accessible accessibilityLabel={formatRoll([group])}>
             <ThemedText type="smallBold">
               {group.values.length > 1 ? `${group.values.length}× ${group.label}` : group.label}
             </ThemedText>
@@ -105,7 +102,7 @@ export function RollResult({ groups, total, colors }: RollResultProps) {
                   : summaryText}
               </ThemedText>
             )}
-          </View>
+          </Card>
         );
       })}
     </View>
@@ -145,17 +142,12 @@ const styles = StyleSheet.create({
   total: {
     alignItems: 'center',
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
   },
   totalValue: {
     fontSize: 56,
     lineHeight: 64,
-    fontWeight: 700,
-  },
-  group: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
+    fontWeight: 600,
   },
   values: {
     flexDirection: 'row',
@@ -166,14 +158,14 @@ const styles = StyleSheet.create({
     minWidth: 56,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 12,
+    borderRadius: Radius.field,
     borderWidth: 4,
     alignItems: 'center',
   },
   valueText: {
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: 700,
+    fontWeight: 600,
   },
   playerValue: { flexDirection: 'row', gap: Spacing.two },
 });

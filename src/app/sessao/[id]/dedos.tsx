@@ -13,7 +13,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
-import { PlayerColors, Spacing } from '@/constants/theme';
+import { PlayerColors, Radius, Spacing } from '@/constants/theme';
 import {
   fingersChanged,
   fingersTick,
@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginHorizontal: Spacing.three,
     borderWidth: 2,
-    borderRadius: 24,
+    borderRadius: Radius.panel,
     overflow: 'hidden',
   },
   area: {
@@ -262,6 +262,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 44,
     lineHeight: 52,
-    fontWeight: 800,
+    fontWeight: 600,
   },
 });

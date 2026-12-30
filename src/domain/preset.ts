@@ -442,8 +442,37 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
   },
 ];
 
+/**
+ * LOC-09.2: identifica o exemplo intacto pelo JSON compacto das migrações 0020/0026.
+ * Presets criados ou salvos pelo usuário têm a configuração completa normalizada.
+ * Assim até salvar "Aberta" no online é uma escolha explícita, não o padrão de fábrica.
+ */
+export function isFactoryLocalSecretPreset(preset: {
+  name: string;
+  config: Partial<PresetConfig>;
+}): boolean {
+  const example = EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')!;
+  const { config } = preset;
+  return (
+    gameKey(preset.name) === gameKey(example.name) &&
+    Object.keys(config).length === 2 &&
+    config.order === 'list' &&
+    JSON.stringify(config.impostor) === JSON.stringify(example.config.impostor)
+  );
+}
+
+/** LOC-09.2: só o Local secreto de fábrica começa com votação fechada no online. */
+export function impostorPresetForMode(
+  preset: { config: PresetConfig; factoryLocalSecret?: true },
+  mode: MatchMode,
+): ImpostorPresetConfig | undefined {
+  const { impostor } = preset.config;
+  return impostor && preset.factoryLocalSecret && mode === 'online'
+    ? { ...impostor, voting: 'closed' }
+    : impostor;
+}
+
 /** Prefixo do texto do QR code de um preset (RF-10.7), com a versão do formato. */
-export const TABLE_QR_PREFIX = 'auxiliar-de-jogos:preset:4:';
 export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
 /**
  * Prefixo do preset do Impostor (RF-10.9). Versão própria para que um app antigo
@@ -451,6 +480,8 @@ export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
  */
 export const IMPOSTOR_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:2:';
 export const FODINHA_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:3:';
+/** Preset com componentes da mesa (RF-21.7). */
+export const TABLE_QR_PREFIX = 'auxiliar-de-jogos:preset:4:';
 
 /**
  * Texto do QR code (RF-10.7): só o nome e a configuração. Listas de palavras

@@ -5,11 +5,13 @@ import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 import { OnlineIcon } from '@/components/online-mark';
 import { ThemedText } from '@/components/themed-text';
 import { PlayerColorMark } from '@/components/player-color-mark';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Nome de um ícone do conjunto Material Community Icons. */
 export type ButtonIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+const ONLINE_ICON_SIZE = 24;
 
 type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
@@ -17,10 +19,10 @@ type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   /**
    * Todo botão tem cor, para não se confundir com texto ou aviso (RNF-06):
    * `primary` azul cheio, `secondary` azul claro, `danger` vermelho claro para
-   * ações que encerram ou apagam algo, `warning` âmbar claro para ações que zeram
+   * ações que encerram ou apagam algo, `dangerSolid` vermelho cheio para confirmar uma delas, `warning` âmbar claro para ações que zeram
    * algo que dá para refazer ou passam a vez sem ponto (RNF-11).
    */
-  variant?: 'primary' | 'secondary' | 'danger' | 'warning';
+  variant?: 'primary' | 'secondary' | 'danger' | 'dangerSolid' | 'warning';
   /** Linha curta embaixo do texto, lida junto com ele pelo leitor de tela. */
   detail?: string;
   /** `medium` para botões ao lado de campos de texto. */
@@ -52,10 +54,11 @@ export function PrimaryButton({
 }: PrimaryButtonProps) {
   const theme = useTheme();
   const colors = {
-    primary: { bg: theme.accent, fg: theme.onAccent },
-    secondary: { bg: theme.accentSoft, fg: theme.onAccentSoft },
-    danger: { bg: theme.dangerSoft, fg: theme.onDangerSoft },
-    warning: { bg: theme.warningSoft, fg: theme.onWarningSoft },
+    primary: { bg: theme.accent, edge: theme.accentEdge, fg: theme.onAccent },
+    secondary: { bg: theme.accentSoft, edge: theme.accentSoftEdge, fg: theme.onAccentSoft },
+    danger: { bg: theme.dangerSoft, edge: theme.dangerSoftEdge, fg: theme.onDangerSoft },
+    dangerSolid: { bg: theme.dangerFill, edge: theme.dangerEdge, fg: theme.onAccent },
+    warning: { bg: theme.warningSoft, edge: theme.warningSoftEdge, fg: theme.onWarningSoft },
   }[variant];
 
   return (
@@ -69,8 +72,10 @@ export function PrimaryButton({
         size === 'medium' && styles.buttonMedium,
         size === 'medium' && icon && styles.buttonMediumWithIcon,
         icon && iconPosition === 'top' && styles.buttonIconTop,
-        { backgroundColor: colors.bg },
-        state.pressed && styles.pressed,
+        online && styles.buttonOnline,
+        { backgroundColor: colors.bg, borderBottomColor: colors.edge },
+        // A ficha afunda: a borda some e o botão desce, sem mexer no que está em volta.
+        state.pressed && [styles.pressed, { borderBottomColor: colors.bg }],
         disabled && styles.disabled,
         typeof style === 'function' ? style(state) : style,
       ]}
@@ -113,7 +118,7 @@ export function PrimaryButton({
       </View>
       {online && (
         <View style={styles.online}>
-          <OnlineIcon size={24} color={colors.fg} />
+          <OnlineIcon size={ONLINE_ICON_SIZE} color={colors.fg} />
         </View>
       )}
     </Pressable>
@@ -123,16 +128,18 @@ export function PrimaryButton({
 const styles = StyleSheet.create({
   button: {
     minHeight: 64,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.button,
+    borderBottomWidth: 5,
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonMedium: {
-    minHeight: 52,
+    minHeight: 54,
+    borderBottomWidth: 4,
     paddingHorizontal: Spacing.three,
-    paddingVertical: 0,
+    paddingVertical: Spacing.one,
     flexShrink: 0,
   },
   row: {
@@ -150,6 +157,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.two,
   },
   buttonIconTop: {
+    borderRadius: Radius.tile,
     paddingVertical: Spacing.two,
   },
   column: {
@@ -158,6 +166,10 @@ const styles = StyleSheet.create({
   },
   texts: {
     flexShrink: 1,
+  },
+  // O texto quebra a linha antes de chegar ao ícone de online.
+  buttonOnline: {
+    paddingRight: Spacing.three + ONLINE_ICON_SIZE + Spacing.two,
   },
   online: {
     position: 'absolute',
@@ -170,7 +182,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   pressed: {
-    opacity: 0.75,
+    transform: [{ translateY: 2 }],
   },
   disabled: {
     opacity: 0.4,

@@ -13,8 +13,6 @@ export function FieldLabel({ children }: { children: string }) {
 
 const styles = StyleSheet.create({
   label: {
-    fontSize: 13,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    fontSize: 16,
   },
 });

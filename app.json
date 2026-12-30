@@ -3,7 +3,7 @@
     "name": "Auxiliar de Jogos",
     "slug": "auxiliar-de-jogos",
     "owner": "yuitionoue",
-    "version": "0.39.0",
+    "version": "0.40.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "auxiliardejogos",
@@ -43,6 +43,25 @@
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Fredoka",
+                "fontDefinitions": [
+                  { "path": "./assets/fonts/Fredoka-Medium.ttf", "weight": 500 },
+                  { "path": "./assets/fonts/Fredoka-SemiBold.ttf", "weight": 600 }
+                ]
+              }
+            ]
+          },
+          "ios": {
+            "fonts": ["./assets/fonts/Fredoka-Medium.ttf", "./assets/fonts/Fredoka-SemiBold.ttf"]
+          }
         }
       ],
       "expo-asset",

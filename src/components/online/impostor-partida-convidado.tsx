@@ -12,7 +12,7 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { MAX_WORD_LENGTH } from '@/domain/impostor';
 import type { TelaImpostor, TimerOnline } from '@/domain/online/impostor';
 import type { PapelVisto } from '@/domain/online/papel-visto';
@@ -259,12 +259,7 @@ export function ResultadoConvidado({ tela }: Tela<'impostor-resultado'>) {
           {tela.venceu ? 'Você venceu' : 'Você perdeu'}
         </ThemedText>
       )}
-      <View
-        style={[
-          styles.card,
-          styles.result,
-          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
-        ]}>
+      <View style={[styles.card, { backgroundColor: theme.successSoft }]}>
         <ThemedText type="subtitle" style={[styles.center, { color: theme.onSuccessSoft }]}>
           {!impostoresVenceram
             ? 'Os inocentes venceram!'
@@ -310,11 +305,8 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     gap: Spacing.two,
     alignItems: 'center',
-  },
-  result: {
-    borderLeftWidth: 5,
   },
 });

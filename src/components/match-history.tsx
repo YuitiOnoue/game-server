@@ -11,7 +11,7 @@ import { usePlayerColors, type PlayerColorMap } from '@/hooks/use-player-colors'
 import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import { HISTORY_TABLES, loadHistory } from '@/db/history-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { filterHistory, historyGames, type HistoryEntry } from '@/domain/history';
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   filter: { paddingBottom: Spacing.three, gap: Spacing.three },
   separator: { height: Spacing.three },
   card: {
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     padding: Spacing.three,
     gap: Spacing.one,
   },

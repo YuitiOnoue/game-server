@@ -10,7 +10,7 @@ import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
-import { PlayerColors, Spacing } from '@/constants/theme';
+import { Fonts, PlayerColors, Radius, Spacing } from '@/constants/theme';
 import { getBuzzerAlert, setBuzzerAlert } from '@/db/settings-repository';
 import { buzzerWinner, type Side } from '@/domain/buzzer';
 import type { TimerAlert } from '@/domain/timer';
@@ -56,6 +56,7 @@ export function CampainhaLocal({ sessionId, seletor }: { sessionId: number; sele
         options={{
           headerRight: () => (
             <HeaderIconButton
+              edge="right"
               icon={ACTION_ICONS.configurar}
               accessibilityLabel="Configurar campainha"
               onPress={() => setConfiguring(true)}
@@ -156,13 +157,14 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
+    borderRadius: Radius.card,
     gap: Spacing.one,
     ...(Platform.OS === 'web' && { touchAction: 'none' as const }),
   },
   label: {
     fontSize: 26,
-    fontWeight: '700',
+    fontFamily: Fonts.app,
+    fontWeight: 600,
     color: 'white',
     textAlign: 'center',
     userSelect: 'none',

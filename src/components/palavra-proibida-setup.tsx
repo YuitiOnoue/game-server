@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CategoryPicker, useWordCategories } from '@/components/category-picker';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
@@ -17,7 +17,6 @@ import { TeamList } from '@/components/team-list';
 import { ThemedText } from '@/components/themed-text';
 import { WordsSource } from '@/components/words-source';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
 import {
   lastForbiddenConfig,
   startForbidden,
@@ -48,7 +47,6 @@ import {
 } from '@/domain/palavra-proibida';
 import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useProibidaSala } from '@/hooks/use-proibida-online';
-import { useTheme } from '@/hooks/use-theme';
 
 const TURN_LABELS: Record<ForbiddenTurnSeconds, string> = {
   30: '30 s',
@@ -90,7 +88,6 @@ export function ForbiddenSetup({
   onStarted: (matchId: number) => void;
 }) {
   const db = useDatabase();
-  const theme = useTheme();
   const lastDraw = useLastDraw(db, sessionId);
   const playerColors = usePlayerColors(sessionId);
   const players = useDbQuery(
@@ -203,7 +200,7 @@ export function ForbiddenSetup({
         />
       )}
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <WordsSource
           groupWords={groupWords}
           onChange={(value) => setConfig({ ...config, groupWords: value })}
@@ -229,9 +226,9 @@ export function ForbiddenSetup({
             onChange={(value) => setConfig({ ...config, category: value })}
           />
         )}
-      </View>
+      </Card>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <SegmentedControl<ForbiddenTurnSeconds>
           label="Tempo por vez"
           accessibilityLabel="Tempo por vez"
@@ -320,10 +317,10 @@ export function ForbiddenSetup({
             />
           </>
         )}
-      </View>
+      </Card>
 
       {!mime && !oneDevice && (
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           {!solo && (
             <>
               <CheckboxRow
@@ -349,7 +346,7 @@ export function ForbiddenSetup({
             checked={alert.vibrate}
             onChange={(vibrate) => setConfig({ ...config, alert: { ...alert, vibrate } })}
           />
-        </View>
+        </Card>
       )}
 
       {erro && (
@@ -380,11 +377,3 @@ export function ForbiddenSetup({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-});

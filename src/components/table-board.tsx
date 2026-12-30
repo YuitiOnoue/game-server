@@ -6,6 +6,7 @@ import { Stepper } from './stepper';
 import { TextField } from './text-field';
 import { IconButton } from './icon-button';
 import { ThemedText } from './themed-text';
+import { Card } from '@/components/card';
 import { Spacing } from '@/constants/theme';
 import {
   owners,
@@ -38,7 +39,7 @@ export function TableBoard({
   const [history, show] = useState(false);
   const counters = config.components.filter((c): c is CounterConfig => c.kind === 'counter');
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <ThemedText type="smallBold">
         {playing ? 'Rodada ' + (state.rounds.length + 1) : 'Valores finais'}
       </ThemedText>
@@ -142,7 +143,7 @@ export function TableBoard({
           ))}
         </ConfirmDialog>
       )}
-    </View>
+    </Card>
   );
 }
 
@@ -250,7 +251,6 @@ export function TableRoundDialog({
 const styles = StyleSheet.create({
   resultControls: { flexDirection: 'row', gap: Spacing.one, alignItems: 'center' },
   resultInput: { width: 72, paddingHorizontal: Spacing.one, textAlign: 'center' },
-  card: { padding: Spacing.three, borderRadius: Spacing.three, gap: Spacing.two },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',

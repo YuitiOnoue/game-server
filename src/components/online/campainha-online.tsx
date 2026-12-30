@@ -6,7 +6,7 @@ import { Notice } from '@/components/notice';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
-import { PlayerColors, Spacing } from '@/constants/theme';
+import { PlayerColors, Radius, Spacing } from '@/constants/theme';
 import type { TelaCampainha } from '@/domain/online/campainha';
 import type { JogadorLobby } from '@/domain/online/lobby';
 import type { TimerAlert } from '@/domain/timer';
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     height: 280,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     padding: Spacing.three,
     gap: Spacing.two,
     ...(Platform.OS === 'web' && { touchAction: 'none' as const, userSelect: 'none' as const }),

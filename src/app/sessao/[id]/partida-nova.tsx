@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
@@ -24,7 +25,6 @@ import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import {
@@ -93,13 +93,13 @@ import {
   FREE_MATCH_CONFIG,
   MAX_PRESET_NAME,
   normalizePresetConfig,
+  impostorPresetForMode,
   presetNameErrorMessage,
   type FreeMatchRules,
 } from '@/domain/preset';
 import { rolesDealt } from '@/domain/secret-roles';
 import { hasTurns } from '@/domain/turns';
 import { useSessionRoom } from '@/hooks/use-session-room';
-import { useTheme } from '@/hooks/use-theme';
 import { salaHost } from '@/utils/sala-host';
 
 /** Nenhum jogo escolhido: na online, quando faltam jogadores para todos. */
@@ -127,7 +127,6 @@ const OWN_INTRO: ReadonlySet<number> = new Set([
  * RF-03, RF-05). A offline tem também os presets de placar e a partida livre (RF-10.4).
  */
 export default function NewMatchScreen() {
-  const theme = useTheme();
   const db = useDatabase();
   const { id, modo } = useLocalSearchParams<{ id: string; modo?: string }>();
   const sessionId = Number(id);
@@ -579,7 +578,7 @@ export default function NewMatchScreen() {
         header={
           <>
             {online && <RoomStatus room={phraseRoom} playerIds={players.map((p) => p.id)} />}
-            <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+            <Card>
               <ThemedText type="smallBold">Jogo</ThemedText>
               <SegmentedControl
                 options={options}
@@ -647,7 +646,7 @@ export default function NewMatchScreen() {
                   </ThemedText>
                 </>
               )}
-            </View>
+            </Card>
           </>
         }
         footer={phraseRoom && continuing ? null : roomAction}>
@@ -829,10 +828,10 @@ export default function NewMatchScreen() {
             {/* IMP-01.8: configura e começa o Impostor aqui mesmo; RF-10.9 preenche com o preset. */}
             {impostorPreset?.config.impostor ? (
               <ImpostorSetup
-                key={`preset-${impostorPreset.id}`}
+                key={`preset-${impostorPreset.id}-${online ? 'online' : 'offline'}`}
                 sessionId={sessionId}
                 oneDevice={!online}
-                preset={impostorPreset.config.impostor}
+                preset={impostorPresetForMode(impostorPreset, online ? 'online' : 'offline')}
                 startLabel={`Começar ${impostorPreset.name}`}
                 onSaveToPreset={(impostor) => {
                   updatePreset(db, impostorPreset.id, impostorPreset.name, {
@@ -986,10 +985,5 @@ export default function NewMatchScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
 });

@@ -15,7 +15,7 @@ function applyToNative(preference: ThemePreference) {
   Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
 }
 
-/** Lê e grava o tema escolhido na tela inicial (RNF-11). Fica abaixo do DatabaseProvider. */
+/** Lê e grava o tema escolhido em Ajustes (RNF-11). Fica abaixo do DatabaseProvider. */
 export function ThemePreferenceProvider({ children }: { children: ReactNode }) {
   const db = useDatabase();
   const [preference, setState] = useState<ThemePreference>(() =>

@@ -9,49 +9,70 @@ import { Platform } from 'react-native';
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    text: '#10233D',
+    background: '#EAF2FC',
+    /** Cartões, campos e outras peças sobre o fundo. */
+    backgroundElement: '#ffffff',
+    backgroundSelected: '#DCE7F4',
+    textSecondary: '#4E6079',
     accent: '#1A73D9',
+    /** Borda de baixo do botão, que dá a espessura de ficha. */
+    accentEdge: '#1257A8',
     onAccent: '#ffffff',
-    danger: '#D93036',
+    /** Texto e borda de erro. */
+    danger: '#C4262D',
+    /** Botão cheio que confirma um encerramento ou uma exclusão, com `onAccent` por cima. */
+    dangerFill: '#D93036',
+    dangerEdge: '#A01F25',
     warning: '#B7791F',
     success: '#18794E',
-    border: '#D9D9E0',
+    border: '#C3D3E6',
     /** Botão secundário (tem cor, para não se confundir com texto ou aviso) e texto em azul. */
-    accentSoft: '#E3F0FD',
-    onAccentSoft: '#1565C0',
+    accentSoft: '#D3E6FB',
+    accentSoftEdge: '#AFCDEE',
+    onAccentSoft: '#0F56A6',
+    /** Carta branca dos menus, com texto em `onAccentSoft`. */
+    playingCard: '#ffffff',
+    playingCardEdge: '#BDD2EA',
     /** Botão de ação que encerra ou apaga algo. */
-    dangerSoft: '#FDE8E8',
-    onDangerSoft: '#C22B30',
+    dangerSoft: '#FDE0E0',
+    dangerSoftEdge: '#F2B9BB',
+    onDangerSoft: '#B3242A',
     /** Botão de ação que zera algo que dá para refazer (ex.: Zerar). */
-    warningSoft: '#FFF4D6',
-    onWarningSoft: '#8A5A00',
+    warningSoft: '#FFEDC2',
+    warningSoftEdge: '#EBCB85',
+    onWarningSoft: '#7D5200',
     /** Faixa de resultado. */
-    successSoft: '#E5F6EA',
+    successSoft: '#D5F1DF',
     onSuccessSoft: '#123D1F',
   },
   dark: {
     text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    background: '#0B1522',
+    backgroundElement: '#17263A',
+    backgroundSelected: '#263A52',
+    textSecondary: '#A9BAD0',
     accent: '#1F6FD1',
+    accentEdge: '#124887',
     onAccent: '#ffffff',
-    danger: '#DC3E42',
+    danger: '#FF8A8D',
+    dangerFill: '#CF353A',
+    dangerEdge: '#98262A',
     warning: '#F5B83D',
     success: '#3DD68C',
-    border: '#3A3D42',
-    accentSoft: '#13304D',
-    onAccentSoft: '#8EC5FA',
-    dangerSoft: '#3D1719',
-    onDangerSoft: '#FF8F93',
-    warningSoft: '#3A2C0B',
+    border: '#34495F',
+    accentSoft: '#1B3B5E',
+    accentSoftEdge: '#102840',
+    onAccentSoft: '#A5D0FB',
+    playingCard: '#22374F',
+    playingCardEdge: '#101E2F',
+    dangerSoft: '#4A1A1D',
+    dangerSoftEdge: '#2F0F11',
+    onDangerSoft: '#FF9FA2',
+    warningSoft: '#453409',
+    warningSoftEdge: '#2B2005',
     onWarningSoft: '#FFD27A',
-    successSoft: '#163323',
+    successSoft: '#163F2A',
     onSuccessSoft: '#C3F0D2',
   },
 } as const;
@@ -72,6 +93,17 @@ export const PlayerColors = {
   },
 } as const;
 
+/** Dado e fichas da tela inicial: as mesmas cores nos dois temas. */
+export const HomePiecesColors = {
+  die: '#ffffff',
+  dieEdge: '#C4D7ED',
+  pip: '#1A73D9',
+  chipA: PlayerColors.fill[1],
+  chipAEdge: '#8E2F08',
+  chipB: PlayerColors.fill[2],
+  chipBEdge: '#0A514C',
+} as const;
+
 /** Imagem de resultado para compartilhar: as mesmas cores em qualquer tema do aparelho. */
 export const ResultImageColors = {
   background: '#0B1D33',
@@ -87,24 +119,15 @@ export const ResultImageColors = {
 
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-});
+/**
+ * Letra do app, a Fredoka (RNF-11), nos pesos 500 e 600. No aparelho ela vem dentro do app
+ * (`expo-font` no `app.json`); na web, de `src/utils/load-font.web.ts`. O que ela não desenha,
+ * como setas, sai na letra do sistema.
+ */
+export const Fonts = {
+  app: Platform.select({ web: 'Fredoka, system-ui, sans-serif', default: 'Fredoka' }),
+  mono: Platform.select({ ios: 'ui-monospace', default: 'monospace' }),
+} as const;
 
 export const Spacing = {
   half: 2,
@@ -114,6 +137,33 @@ export const Spacing = {
   four: 24,
   five: 32,
   six: 64,
+} as const;
+
+/**
+ * Cantos por tipo de peça (RNF-11). Tela nova usa um destes nomes, nunca um número solto; só
+ * desenhos com medida própria (bolinha, círculo, caixa de marcar) calculam o canto deles.
+ */
+export const Radius = {
+  /** Botões grandes e médios: ficha, com as pontas redondas. */
+  button: 999,
+  /** Botões com o ícone em cima do texto. */
+  tile: 28,
+  /** Cartões, linhas de lista e áreas que agrupam conteúdo. */
+  card: 28,
+  /** Cartas dos menus. */
+  playingCard: 20,
+  /** Diálogos e cartões em destaque, como o do segredo. */
+  panel: 36,
+  /** Campos de texto, trilhos de escolha e linhas compactas. */
+  field: 20,
+  /** Botões só com ícone, redondos. */
+  iconButton: 22,
+  /** Faixa de resultado. */
+  notice: 20,
+  /** Destaques pequenos dentro de um cartão. */
+  small: 14,
+  /** Etiquetas e chips, com as pontas totalmente redondas. */
+  pill: 999,
 } as const;
 
 export const MaxContentWidth = 800;

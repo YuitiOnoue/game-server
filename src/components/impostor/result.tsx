@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
 import { PhaseLayout } from '@/components/impostor/phase-layout';
@@ -7,7 +8,7 @@ import { PlayerChips } from '@/components/player-chips';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { pointsOf, winReasonText, type ImpostorGame } from '@/domain/impostor';
 import type { PlayerId } from '@/domain/teams';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,11 +46,7 @@ export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) 
           <PrimaryButton icon={ACTION_ICONS.repetir} label="Jogar de novo" onPress={onRepeat} />
         </>
       }>
-      <View
-        style={[
-          styles.banner,
-          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
-        ]}>
+      <View style={[styles.banner, { backgroundColor: theme.successSoft }]}>
         <ThemedText
           type="subtitle"
           style={[styles.center, { color: theme.onSuccessSoft }]}
@@ -72,15 +69,15 @@ export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) 
         </ThemedText>
       </View>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <ThemedText type="smallBold">{plural ? 'Impostores' : 'Impostor'}</ThemedText>
         <PlayerChips
           names={game.impostors.map(nameOf)}
           colors={game.impostors.map((id) => colors[id])}
         />
-      </View>
+      </Card>
 
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <ThemedText type="smallBold">Palavra</ThemedText>
         <ThemedText type="subtitle" accessibilityLabel={`Palavra: ${game.word.text}`}>
           {game.word.text}
@@ -91,11 +88,11 @@ export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) 
             <ThemedText accessibilityLabel={`Dica: ${game.word.hint}`}>{game.word.hint}</ThemedText>
           </>
         )}
-      </View>
+      </Card>
 
       {/* IMP-07.1: pontos para cada jogador do lado vencedor, inclusive eliminados. */}
       {value > 0 && (
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <ThemedText type="smallBold">
             +{value} {value === 1 ? 'ponto' : 'pontos'} para cada um
           </ThemedText>
@@ -103,7 +100,7 @@ export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) 
             names={[...points.keys()].map(nameOf)}
             colors={[...points.keys()].map((id) => colors[id])}
           />
-        </View>
+        </Card>
       )}
     </PhaseLayout>
   );
@@ -112,14 +109,8 @@ export function Result({ game, nameOf, colors, onMenu, onRepeat }: ResultProps) 
 const styles = StyleSheet.create({
   // Faixa verde de resultado (T5), com letra maior que a do `Notice`.
   banner: {
-    borderLeftWidth: 5,
     padding: Spacing.four,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     gap: Spacing.two,
   },
   center: {

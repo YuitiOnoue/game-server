@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
@@ -22,7 +23,6 @@ import { useDbQuery } from '@/db/use-db-query';
 import { gameLabel, outcomeText, registerBlock, selectableTeams } from '@/domain/external-result';
 import { teamName } from '@/domain/teams';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 type LastDrawCardProps = {
   sessionId: number;
@@ -36,7 +36,6 @@ type LastDrawCardProps = {
  * fora do app (RF-02.10): informar quem venceu, desfazer e atalho para sortear de novo.
  */
 export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: LastDrawCardProps) {
-  const theme = useTheme();
   const db = useDatabase();
   const [open, setOpen] = useState(false);
   const submitted = useRef(false);
@@ -61,7 +60,7 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <ThemedText type="smallBold">Último sorteio</ThemedText>
       <TeamList teams={draw.teams} playerColors={playerColors} variant="compact" />
 
@@ -151,16 +150,11 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
         }}
         onCancel={() => setAskRedraw(false)}
       />
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   result: {
     gap: Spacing.two,
   },

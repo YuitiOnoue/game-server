@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { TableEditor } from './table-editor';
+import { Card } from '@/components/card';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { DurationStepper } from '@/components/duration-stepper';
 import { SegmentedControl, type SegmentOption } from '@/components/segmented-control';
@@ -16,7 +17,6 @@ import { UTILITY_SHORTCUTS, type StartOrder } from '@/domain/preset';
 import type { ScoreBy, TieBreak, WinCondition } from '@/domain/scoring';
 import type { MatchTimer } from '@/domain/timer';
 import { hasTurns, type OrderView, type TurnUnit } from '@/domain/turns';
-import { useTheme } from '@/hooks/use-theme';
 
 type EndType = WinCondition['end']['type'];
 
@@ -105,7 +105,6 @@ type MatchConfigFormProps = {
  * Usado ao começar uma partida e no editor de presets.
  */
 export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps) {
-  const theme = useTheme();
   const update = (changes: Partial<MatchForm>) => onChange({ ...form, ...changes });
   const updateTimer = (changes: Partial<MatchTimer>) =>
     update({ timer: { ...form.timer, ...changes } });
@@ -113,10 +112,10 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
   const turns = hasTurns(form.turnUnit);
 
   const section = (title: string, children: ReactNode) => (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <ThemedText type="smallBold">{title}</ThemedText>
       {children}
-    </View>
+    </Card>
   );
 
   return (
@@ -356,11 +355,6 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
 }
 
 const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   stepperRow: {
     flexDirection: 'row',
     alignItems: 'center',

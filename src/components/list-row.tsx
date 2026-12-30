@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ListRowProps = {
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     paddingLeft: Spacing.three,
     paddingRight: Spacing.two,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
   },
   plain: {
     borderTopWidth: StyleSheet.hairlineWidth,

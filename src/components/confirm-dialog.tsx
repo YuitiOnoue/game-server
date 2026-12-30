@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } 
 
 import { PrimaryButton, type ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ConfirmDialogProps = {
@@ -71,10 +71,9 @@ export function ConfirmDialog({
         <PrimaryButton
           label={confirmLabel}
           size="medium"
-          variant={tone === 'warning' ? 'warning' : 'primary'}
+          variant={tone === 'danger' ? 'dangerSolid' : tone === 'warning' ? 'warning' : 'primary'}
           disabled={confirmDisabled || locked}
           onPress={onConfirm}
-          style={tone === 'danger' ? { backgroundColor: theme.danger } : undefined}
         />
         {secondaryAction && (
           <PrimaryButton
@@ -119,7 +118,7 @@ export function ConfirmDialog({
           style={[
             styles.dialog,
             children ? styles.form : null,
-            { backgroundColor: theme.background },
+            { backgroundColor: theme.backgroundElement },
           ]}
           accessibilityRole="alert"
           accessibilityLabel={title}>
@@ -152,7 +151,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     padding: Spacing.four,
     gap: Spacing.three,
   },

@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { IconButton } from '@/components/icon-button';
@@ -137,9 +138,7 @@ function CounterCard({
   const theme = useTheme();
   const teamColor = usePlayerPalette();
   return (
-    <View
-      style={[styles.card, { backgroundColor: theme.backgroundElement }]}
-      accessibilityLabel={`Contador ${type.name}`}>
+    <Card style={styles.card} accessibilityLabel={`Contador ${type.name}`}>
       <View style={styles.cardHeader}>
         <View style={styles.flex}>
           <ThemedText type="subtitle">{type.name}</ThemedText>
@@ -224,7 +223,7 @@ function CounterCard({
         variant="warning"
         onPress={onReset}
       />
-    </View>
+    </Card>
   );
 }
 
@@ -237,8 +236,6 @@ const styles = StyleSheet.create({
     gap: Spacing.four,
   },
   card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
     gap: Spacing.three,
   },
   cardHeader: {

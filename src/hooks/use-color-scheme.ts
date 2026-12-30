@@ -39,7 +39,7 @@ export function useIsHydrated(): boolean {
   );
 }
 
-/** Modo de cores em uso no app: o escolhido na tela inicial ou o do celular (RNF-11). */
+/** Modo de cores em uso no app: o escolhido em Ajustes ou o do celular (RNF-11). */
 export function useColorScheme(): ColorScheme {
   const { preference } = use(ThemePreferenceContext);
   const system = useSystemColorScheme();

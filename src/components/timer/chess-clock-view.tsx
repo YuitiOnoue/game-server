@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import {
   checkChessFlag,
   chessRemaining,
@@ -170,7 +170,7 @@ function ChessSideButton({
   const flagged = clock.flagged === side;
   const running = clock.runningSince !== null;
   const colors = flagged
-    ? { bg: theme.danger, fg: theme.onAccent }
+    ? { bg: theme.dangerFill, fg: theme.onAccent }
     : isCurrent && running
       ? { bg: theme.accent, fg: theme.onAccent }
       : isCurrent
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   },
   side: {
     flex: 1,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.three,
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 88,
     lineHeight: 100,
-    fontWeight: '700',
+    fontWeight: 600,
     fontVariant: ['tabular-nums'],
   },
   status: {

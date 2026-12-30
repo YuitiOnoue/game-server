@@ -6,7 +6,7 @@ import { usePlayerColors } from '@/hooks/use-player-colors';
 import { useDatabase } from '@/components/database-provider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import { rollHistoryQuery } from '@/db/dice-repository';
 import { diceRolls } from '@/db/schema';
 import { useDbQuery } from '@/db/use-db-query';
@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   },
   item: {
     padding: Spacing.three,
-    borderRadius: 12,
+    borderRadius: Radius.field,
     gap: Spacing.one,
   },
   itemHeader: {

@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { useDatabase } from '@/components/database-provider';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
@@ -58,7 +59,7 @@ export default function MatchTimelineScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <ThemedText type="smallBold">Total acumulado por rodada</ThemedText>
           <ScoreChart timeline={timeline} series={series} />
           {ranked.length > MAX_SERIES && (
@@ -66,7 +67,7 @@ export default function MatchTimelineScreen() {
               O gráfico mostra os {MAX_SERIES} primeiros colocados. A tabela mostra todos.
             </ThemedText>
           )}
-        </View>
+        </Card>
         {noRounds && (
           <Notice
             text={
@@ -79,7 +80,7 @@ export default function MatchTimelineScreen() {
           />
         )}
 
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <ThemedText type="smallBold">Pontos por rodada</ThemedText>
           <ScrollView horizontal>
             <View>
@@ -123,7 +124,7 @@ export default function MatchTimelineScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Em cada célula: total acumulado e, embaixo, os pontos da rodada.
           </ThemedText>
-        </View>
+        </Card>
       </ScrollView>
     </ThemedView>
   );
@@ -136,11 +137,6 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
   tableRow: {
     flexDirection: 'row',

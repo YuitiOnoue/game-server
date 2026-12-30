@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { PlayerChips } from '@/components/player-chips';
@@ -36,12 +37,10 @@ import { ImpostorScoreboard } from '@/components/impostor/scoreboard';
 import { buildSessionSummary, type SummaryEntry } from '@/domain/summary';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 /** Consulta de uma sessão arquivada, somente leitura, com opção de excluir (RF-01.5). */
 export default function ArchivedSessionScreen() {
   const bottomInset = useBottomInsetPadding();
-  const theme = useTheme();
   const db = useDatabase();
   const { id } = useLocalSearchParams<{ id: string }>();
   const sessionId = Number(id);
@@ -100,7 +99,7 @@ export default function ArchivedSessionScreen() {
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ title: session.name }} />
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <ThemedText type="smallBold">Sessão encerrada</ThemedText>
           <ThemedText themeColor="textSecondary">
             Criada em {formatDateTime(session.createdAt)}
@@ -110,7 +109,7 @@ export default function ArchivedSessionScreen() {
               Encerrada em {formatDateTime(session.archivedAt)}
             </ThemedText>
           )}
-        </View>
+        </Card>
 
         <SessionSummaryView
           colors={playerColors}
@@ -128,13 +127,13 @@ export default function ArchivedSessionScreen() {
           )}
         />
 
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card>
           <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
           <PlayerChips
             names={players.map((p) => p.name)}
             colors={players.map((p) => playerColors[p.id])}
           />
-        </View>
+        </Card>
 
         <PrimaryButton
           icon={ACTION_ICONS.excluir}
@@ -164,10 +163,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.four,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
 });

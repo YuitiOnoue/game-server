@@ -6,7 +6,7 @@ import { InlinePlayerName } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type PassChoice = { hit?: boolean; closeRound: boolean };
@@ -64,7 +64,7 @@ function DialogBody({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.modalContainer}>
-        <View style={[styles.dialog, { backgroundColor: theme.background }]}>
+        <View style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText
             type="subtitle"
             accessibilityLabel={scorer !== null ? `${scorer} acertou?` : undefined}>
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
   dialog: {
     width: '100%',
     maxWidth: 420,
-    borderRadius: Spacing.four,
+    borderRadius: Radius.panel,
     padding: Spacing.four,
     gap: Spacing.three,
   },

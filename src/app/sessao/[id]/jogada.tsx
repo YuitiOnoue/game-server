@@ -39,7 +39,7 @@ export default function RollScreen() {
   const db = useDatabase();
   const { id, rollId, quem, pedido } = useLocalSearchParams<{
     id: string;
-    /** Ausente quando a tela abre por "Cada um rola o seu", sem ninguém ter rolado. */
+    /** Ausente quando a tela abre por "Cada um rola", sem ninguém ter rolado. */
     rollId?: string;
     /** Quem rolou `rollId`, com a sala online. */
     quem?: string;

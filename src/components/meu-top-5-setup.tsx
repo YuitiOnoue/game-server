@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { useDatabase } from '@/components/database-provider';
 import { DurationStepper } from '@/components/duration-stepper';
 import { FieldLabel } from '@/components/field-label';
@@ -11,7 +11,6 @@ import { SetupFooter } from '@/components/setup-screen';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { lastTop5Config, startTop5 } from '@/db/meu-top-5-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
@@ -30,7 +29,6 @@ import {
 import { gameSummary } from '@/domain/game-guides';
 import { inRoom } from '@/domain/online/one-device';
 import { useSessionRoom } from '@/hooks/use-session-room';
-import { useTheme } from '@/hooks/use-theme';
 
 /** TOP-01: tema, para quem cada um escreve, tempo e pontuação de quem tem a vez. */
 export function Top5Setup({
@@ -41,7 +39,6 @@ export function Top5Setup({
   onStarted: (matchId: number) => void;
 }) {
   const db = useDatabase();
-  const theme = useTheme();
   const room = useSessionRoom(sessionId);
   const players = useDbQuery(
     () => sessionPlayersQuery(db, sessionId).all(),
@@ -90,7 +87,7 @@ export function Top5Setup({
   return (
     <>
       <ThemedText>{gameSummary('meu-top-5')}</ThemedText>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card>
         <FieldLabel>Tema</FieldLabel>
         <TextField
           accessibilityLabel="Tema"
@@ -107,8 +104,8 @@ export function Top5Setup({
           value={config.theme}
           onChange={(value) => setConfig({ ...config, theme: value })}
         />
-      </View>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      </Card>
+      <Card>
         <SegmentedControl<Top5Recipient>
           label="Para quem você escreve"
           accessibilityLabel="Para quem você escreve"
@@ -132,8 +129,8 @@ export function Top5Setup({
           value={config.recipient ?? 'hidden'}
           onChange={(recipient) => setConfig({ ...config, recipient })}
         />
-      </View>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      </Card>
+      <Card>
         <FieldLabel>Tempo de cada vez</FieldLabel>
         <DurationStepper
           value={config.seconds}
@@ -158,7 +155,7 @@ export function Top5Setup({
           value={config.bonus}
           onChange={(bonus) => setConfig({ ...config, bonus })}
         />
-      </View>
+      </Card>
 
       <SetupFooter>
         <>
@@ -174,11 +171,3 @@ export function Top5Setup({
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
-});

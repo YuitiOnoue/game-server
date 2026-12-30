@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { GameHeader } from '@/components/game-header';
 import { InlinePlayerName } from '@/components/player-color-mark';
 import type { PlayerColorMap } from '@/hooks/use-player-colors';
@@ -126,19 +127,18 @@ export function Round(props: RoundProps) {
 
 /** IMP-04.1: número da rodada e quem começa. */
 function RoundHeader({ game, nameOf, colors }: Pick<RoundProps, 'game' | 'nameOf' | 'colors'>) {
-  const theme = useTheme();
   return (
     <>
       <ThemedText type="subtitle">
         {hasManyRounds(game.config.length) ? `Rodada ${game.round}` : 'Rodada de dicas'}
       </ThemedText>
       {game.starterId != null && (
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card style={styles.card}>
           <ThemedText themeColor="textSecondary">Quem começa</ThemedText>
           <ThemedText type="subtitle" accessibilityLabel={`Quem começa: ${nameOf(game.starterId)}`}>
             <InlinePlayerName name={nameOf(game.starterId)} color={colors[game.starterId]} />
           </ThemedText>
-        </View>
+        </Card>
       )}
     </>
   );
@@ -270,7 +270,6 @@ function RoundTips({
   colors,
   setStage,
 }: RoundProps & { setStage: (stage: Stage) => void }) {
-  const theme = useTheme();
   const alive = aliveOf(game);
   return (
     <>
@@ -284,10 +283,10 @@ function RoundTips({
         />
       )}
       {hasManyRounds(game.config.length) && (
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+        <Card style={styles.card}>
           <ThemedText type="smallBold">No jogo ({alive.length})</ThemedText>
           <PlayerChips names={alive.map(nameOf)} colors={alive.map((id) => colors[id])} />
-        </View>
+        </Card>
       )}
     </>
   );
@@ -324,8 +323,6 @@ const styles = StyleSheet.create({
     display: 'none',
   },
   card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
     gap: Spacing.one,
     alignItems: 'center',
   },

@@ -6,6 +6,7 @@ import {
   type BuiltInGame,
   copyName,
   decodePresetShare,
+  isFactoryLocalSecretPreset,
   MAX_PRESET_NAME,
   normalizePresetConfig,
   validatePresetName,
@@ -23,6 +24,8 @@ export type Preset = {
   config: PresetConfig;
   /** Escondido da escolha ao começar uma partida (RF-10.8). */
   hidden: boolean;
+  /** LOC-09.2: o exemplo intacto usa o padrão de votação de cada modo. */
+  factoryLocalSecret?: true;
 };
 
 function toPreset(row: {
@@ -36,6 +39,7 @@ function toPreset(row: {
     name: row.name,
     config: normalizePresetConfig(row.config),
     hidden: row.hidden,
+    ...(isFactoryLocalSecretPreset(row) ? { factoryLocalSecret: true as const } : {}),
   };
 }
 

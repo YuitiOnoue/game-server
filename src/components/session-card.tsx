@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type SessionCardProps = {
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
   card: {
     minHeight: 72,
     padding: Spacing.three,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.card,
     borderWidth: 2,
     gap: Spacing.one,
     justifyContent: 'center',
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
   badge: {
     paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.half,
-    borderRadius: 999,
+    borderRadius: Radius.pill,
   },
   pressed: {
     opacity: 0.75,

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type NoticeProps = {
@@ -20,11 +20,7 @@ export function Notice({ text, tone = 'info', accessibilityLabel }: NoticeProps)
   const theme = useTheme();
   if (tone === 'success') {
     return (
-      <View
-        style={[
-          styles.strip,
-          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
-        ]}>
+      <View style={[styles.strip, { backgroundColor: theme.successSoft }]}>
         <ThemedText
           type="smallBold"
           accessibilityLabel={accessibilityLabel}
@@ -47,9 +43,8 @@ export function Notice({ text, tone = 'info', accessibilityLabel }: NoticeProps)
 
 const styles = StyleSheet.create({
   strip: {
-    borderLeftWidth: 5,
-    borderRadius: 10,
-    paddingVertical: Spacing.two,
+    borderRadius: Radius.notice,
+    paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
   },
   stripText: {

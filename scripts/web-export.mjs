@@ -80,9 +80,19 @@ if (dev) {
   );
 }
 if (!html.includes('</head>')) throw new Error('index.html sem </head>');
+// A letra do app (RNF-11) baixa junto com a página, para o texto não trocar de letra na abertura.
+const fonts = listFiles(DIST).filter((path) => /Fredoka-\w+\.\w+\.woff2$/.test(path));
+if (fonts.length !== 2)
+  throw new Error(`Letra do app: esperava 2 arquivos, achei ${fonts.length}.`);
+const preload = fonts
+  .map((path) => `/${relative(DIST, path).split(sep).join('/')}`)
+  .map((url) => `<link rel="preload" href="${url}" as="font" type="font/woff2" crossorigin/>`)
+  .join('');
 writeFileSync(
   indexPath,
-  html.replace('<html lang="en">', '<html lang="pt-BR">').replace('</head>', `${HEAD}</head>`),
+  html
+    .replace('<html lang="en">', '<html lang="pt-BR">')
+    .replace('</head>', `${HEAD}${preload}</head>`),
 );
 
 function listFiles(dir) {

@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 
 import { HoldToReveal } from '@/components/hold-to-reveal';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { coveredColors } from '@/hooks/use-secret-seen';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   // A altura não muda ao segurar, para o resto da tela não pular.
   button: {
     minHeight: 96,
-    borderRadius: Spacing.three,
+    borderRadius: Radius.button,
     borderWidth: 2,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,

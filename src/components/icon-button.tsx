@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type IconButtonProps = {
@@ -13,7 +14,7 @@ type IconButtonProps = {
   tone?: 'default' | 'danger';
 };
 
-/** Botão quadrado de 44pt, tamanho mínimo de toque recomendado. */
+/** Botão redondo de 44pt, tamanho mínimo de toque recomendado. */
 export function IconButton({
   icon,
   accessibilityLabel,
@@ -51,14 +52,14 @@ const styles = StyleSheet.create({
   button: {
     width: 44,
     height: 44,
-    borderRadius: 10,
+    borderRadius: Radius.iconButton,
     alignItems: 'center',
     justifyContent: 'center',
   },
   icon: {
     fontSize: 20,
     lineHeight: 24,
-    fontWeight: 700,
+    fontWeight: 600,
   },
   pressed: {
     opacity: 0.7,

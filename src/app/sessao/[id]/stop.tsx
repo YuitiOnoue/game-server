@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
 import { scoreTimeline } from '@/components/game-header';
@@ -273,7 +274,7 @@ function Escrever({
           accessibilityRole="header"
           accessibilityLabel={`Letra ${round.letter}`}
           accessibilityLiveRegion="polite"
-          style={[styles.letra, { color: theme.accent }]}>
+          style={[styles.letra, { color: theme.onAccentSoft }]}>
           {round.letter}
         </ThemedText>
         <ThemedText style={styles.center}>{game.config.categories.join(' · ')}</ThemedText>
@@ -374,7 +375,6 @@ function EscreverOnline({
 function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
   const { matchId, state, game, names, colors, hostId } = props;
   const db = useDatabase();
-  const theme = useTheme();
   const index = round.category;
   const { categories } = game.config;
   const last = index === categories.length - 1;
@@ -404,7 +404,7 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
           <Notice text={quemParou(round.stoppedBy === null ? null : names[round.stoppedBy])} />
         )}
         {stopPlayers(state).map((id) => (
-          <View key={id} style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card key={id}>
             <View style={styles.linha}>
               <PlayerColorMark color={colors[id]} />
               <ThemedText type="smallBold" style={styles.flex}>
@@ -427,7 +427,7 @@ function Conferir({ round, ...props }: FaseProps & { round: StopRound }) {
               value={stopMark(round, index, id)}
               onChange={(mark) => markAnswer(db, matchId, index, id, mark)}
             />
-          </View>
+          </Card>
         ))}
         {index > 0 && (
           <PrimaryButton
@@ -487,16 +487,11 @@ const styles = StyleSheet.create({
     ...ScreenContent,
     gap: Spacing.three,
   },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
-  },
   letra: {
     textAlign: 'center',
     fontSize: 140,
     lineHeight: 160,
-    fontWeight: 'bold',
+    fontWeight: 600,
   },
   center: {
     textAlign: 'center',

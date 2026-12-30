@@ -1,7 +1,8 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
+import { Card } from '@/components/card';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { CountdownTimer } from '@/components/countdown-timer';
 import { useDatabase } from '@/components/database-provider';
@@ -41,7 +42,6 @@ import {
 } from '@/domain/timer';
 import { useBottomInsetPadding } from '@/hooks/use-bottom-inset';
 import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
-import { useTheme } from '@/hooks/use-theme';
 
 const MODES: SegmentOption<TimerMode>[] = [
   { value: 'turn', label: 'Por turno' },
@@ -208,13 +208,12 @@ function Settings({
   settings: TimerSettings;
   onChange: (changes: Partial<TimerSettings>) => void;
 }) {
-  const theme = useTheme();
   const setAlert = (changes: Partial<TimerAlert>) =>
     onChange({ alert: { ...settings.alert, ...changes } });
   const { chess } = settings;
   const minutes = chess.baseSeconds / 60;
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card>
       <SegmentedControl<TimerMode>
         options={MODES}
         value={settings.mode}
@@ -304,7 +303,7 @@ function Settings({
         checked={settings.alert.sound}
         onChange={(sound) => setAlert({ sound })}
       />
-    </View>
+    </Card>
   );
 }
 
@@ -392,10 +391,5 @@ const styles = StyleSheet.create({
   content: {
     ...ScreenContent,
     gap: Spacing.three,
-  },
-  card: {
-    padding: Spacing.three,
-    borderRadius: Spacing.three,
-    gap: Spacing.two,
   },
 });
