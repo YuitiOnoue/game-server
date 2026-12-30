@@ -57,5 +57,5 @@ Decisões da implementação (2026-12-05), a validar:
    └─ Relógio de xadrez: ritmo (atalhos ou minutos + incremento), vibrar, bipe ──► "Começar relógio" ──► [Relógio de xadrez]
         (tela dividida em dois lados, o de cima invertido; Pausar/Retomar, Reiniciar, Voltar; a seta do topo também volta para [Timer])
 
-[Nova partida] ──► "Usar timer por turno" (duração, só avisar / avisar e passar a vez, vibrar, bipe) ──► [Partida] com a contagem no card da vez
+[Nova partida] ──► "Usar timer por turno" (duração, só avisar / avisar e passar a vez, vibrar, bipe) ──► [Partida] com a contagem no cartão abaixo da vez
 ```

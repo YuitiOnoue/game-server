@@ -2,7 +2,43 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { PlayerColors, Spacing } from '@/constants/theme';
+import { pieceColors } from '@/hooks/use-player-colors';
 import { PAWN_COLUMN_MAX_WIDTH } from '@/utils/pawn-names';
+
+export const initialOf = (name: string) => [...name][0]?.toLocaleUpperCase('pt-BR') ?? '';
+
+/** Peão: círculo na cor do jogador ou time (RF-01.15), com a inicial ou o número. Decorativo. */
+export function PlayerPawn({
+  symbol,
+  slot,
+  size = 56,
+}: {
+  symbol: string;
+  slot?: number;
+  size?: number;
+}) {
+  return (
+    <View
+      testID="player-pawn"
+      aria-hidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        styles.pawn,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: pieceColors(slot).bg,
+        },
+      ]}>
+      <ThemedText
+        maxFontSizeMultiplier={1.2}
+        style={[styles.initial, { fontSize: size * 0.46, lineHeight: size * 0.58 }]}>
+        {symbol}
+      </ThemedText>
+    </View>
+  );
+}
 
 /** Jogadores em peões: um círculo na cor de cada um (RF-01.15), com a inicial, e o nome embaixo. */
 export function PlayerPawns({
@@ -20,23 +56,7 @@ export function PlayerPawns({
       style={styles.row}>
       {players.map(({ id, name, slot }, index) => (
         <View key={id} role="listitem" style={styles.player}>
-          <View
-            testID="player-pawn"
-            aria-hidden
-            importantForAccessibility="no-hide-descendants"
-            style={[
-              styles.pawn,
-              {
-                backgroundColor:
-                  slot === undefined
-                    ? PlayerColors.neutralFill
-                    : PlayerColors.fill[slot % PlayerColors.fill.length],
-              },
-            ]}>
-            <ThemedText maxFontSizeMultiplier={1.2} style={styles.initial}>
-              {[...name][0]?.toLocaleUpperCase('pt-BR')}
-            </ThemedText>
-          </View>
+          <PlayerPawn symbol={initialOf(name)} slot={slot} />
           <ThemedText
             type="small"
             numberOfLines={2}
@@ -65,16 +85,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.half,
   },
   pawn: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
   initial: {
-    color: '#ffffff',
-    fontSize: 26,
-    lineHeight: 32,
+    color: PlayerColors.onFill,
     fontWeight: 600,
   },
   name: {
