@@ -614,7 +614,8 @@ test('Local secreto: votação fechada por padrão e palpite na lista (LOC-09.2)
     await button(guest, 'Confirmar voto').click();
   }
   await expect(visibleText(page, 'Era impostor!')).toBeVisible();
-  await page.getByRole('radio', { name: place!, exact: true }).click();
-  await button(page, 'Confirmar palpite').click();
+  const guessPage = spy === 'Bruno' ? bruno : spy === 'Carla' ? carla : page;
+  await guessPage.getByRole('radio', { name: place!, exact: true }).click();
+  await button(guessPage, 'Confirmar palpite').click();
   await expect(visibleText(page, 'O impostor venceu!')).toBeVisible();
 });
