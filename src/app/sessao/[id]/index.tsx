@@ -7,7 +7,7 @@ import {
   usePreventRemove,
 } from 'expo-router';
 import { useEffect, useId, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -58,6 +58,7 @@ import { rolesDealt } from '@/domain/secret-roles';
 import { useSalaFerramenta } from '@/hooks/use-ferramenta-online';
 import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
+import { pawnNameSizes } from '@/utils/pawn-names';
 import { salaHost } from '@/utils/sala-host';
 
 type Dialog = 'archive' | 'leave' | null;
@@ -65,9 +66,6 @@ type Dialog = 'archive' | 'leave' | null;
 /** Legenda do ícone das ferramentas que também funcionam online (RF-01.13). */
 const ONLINE_TOOL = 'Também funciona online, com a sala aberta';
 const ONLINE_TOOL_NOW = 'Sala aberta: aparece no celular de todos';
-
-/** Até aqui os jogadores aparecem em peões, em duas linhas; com mais, na lista compacta. */
-const MAX_PAWNS = 8;
 
 /** Menu principal da sessão (docs/requisitos/geral.md §8). */
 export default function SessionMenuScreen() {
@@ -90,6 +88,12 @@ export default function SessionMenuScreen() {
   );
   const playerColors = usePlayerColors(sessionId);
   const slots = usePlayerColorSlots(sessionId);
+  const { width, fontScale } = useWindowDimensions();
+  const nameSizes = pawnNameSizes(
+    players.map((p) => p.name),
+    width,
+    fontScale,
+  );
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
     [matches],
@@ -236,8 +240,11 @@ export default function SessionMenuScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === 'jogar' && (
           <>
-            {players.length <= MAX_PAWNS ? (
-              <PlayerPawns players={players.map((p) => ({ ...p, slot: slots[p.id] }))} />
+            {nameSizes ? (
+              <PlayerPawns
+                players={players.map((p) => ({ ...p, slot: slots[p.id] }))}
+                nameSizes={nameSizes}
+              />
             ) : (
               <Card>
                 <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>

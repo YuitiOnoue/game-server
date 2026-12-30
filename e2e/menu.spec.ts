@@ -237,6 +237,39 @@ test('cartas do menu cabem em celular estreito, com o nome dentro (RF-01.13)', a
   }
 });
 
+test('nomes longos aparecem inteiros na aba Jogar, sem partir palavra (RF-01.13)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await openHome(page);
+  const names = ['Wellington', 'Guilherme', 'Maria Clara', 'Ana'];
+  await createSession(page, 'Domingo', names);
+  await expect(playerPawns(page, 4)).toBeVisible();
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  for (const name of names) {
+    const { cut, lines } = await visibleText(page, name).evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return {
+        cut: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+        lines: new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size,
+      };
+    });
+    expect(cut, name).toBe(false);
+    expect(lines, name).toBeLessThanOrEqual(name.includes(' ') ? 2 : 1);
+  }
+
+  // Um nome que não cabe nem na letra menor leva todos à lista compacta.
+  await openMenuTab(page, 'Sessão');
+  await page.getByRole('button', { name: 'Jogadores', exact: true }).click();
+  await addPlayers(page, ['Maria Eduarda Lima']);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await expect(visibleText(page, 'Jogadores (5)')).toBeVisible();
+  await expect(visibleText(page, 'Maria Eduarda Lima')).toBeVisible();
+  await expect(page.getByTestId('player-pawn')).toHaveCount(0);
+});
+
 test('mais de 8 jogadores aparecem na lista compacta (RF-01.13)', async ({ page }) => {
   await openHome(page);
   const names = ['Ana', 'Bruno', 'Caio', 'Duda', 'Eva', 'Fabi', 'Gil', 'Hugo'];

@@ -2,19 +2,23 @@ import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { PlayerColors, Spacing } from '@/constants/theme';
+import { PAWN_COLUMN_MAX_WIDTH } from '@/utils/pawn-names';
 
 /** Jogadores em peões: um círculo na cor de cada um (RF-01.15), com a inicial, e o nome embaixo. */
 export function PlayerPawns({
   players,
+  nameSizes,
 }: {
   players: readonly { id: number; name: string; slot?: number }[];
+  /** Tamanho da letra de cada nome, de `pawnNameSizes`. */
+  nameSizes: readonly number[];
 }) {
   return (
     <View
       accessibilityRole="list"
       accessibilityLabel={`Jogadores (${players.length})`}
       style={styles.row}>
-      {players.map(({ id, name, slot }) => (
+      {players.map(({ id, name, slot }, index) => (
         <View key={id} role="listitem" style={styles.player}>
           <View
             testID="player-pawn"
@@ -33,7 +37,10 @@ export function PlayerPawns({
               {[...name][0]?.toLocaleUpperCase('pt-BR')}
             </ThemedText>
           </View>
-          <ThemedText type="small" numberOfLines={2} style={styles.name}>
+          <ThemedText
+            type="small"
+            numberOfLines={2}
+            style={[styles.name, { fontSize: nameSizes[index] }]}>
             {name}
           </ThemedText>
         </View>
@@ -52,7 +59,7 @@ const styles = StyleSheet.create({
   // Quatro por linha.
   player: {
     width: '25%',
-    maxWidth: 120,
+    maxWidth: PAWN_COLUMN_MAX_WIDTH,
     alignItems: 'center',
     gap: Spacing.one,
     paddingHorizontal: Spacing.half,
@@ -72,7 +79,6 @@ const styles = StyleSheet.create({
   },
   name: {
     maxWidth: '100%',
-    fontSize: 16,
     lineHeight: 20,
     textAlign: 'center',
   },
