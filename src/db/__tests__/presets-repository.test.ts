@@ -11,6 +11,7 @@ import {
   DEFAULT_PRESET_CONFIG,
   PRESET_QR_PREFIX,
   defaultImpostorPresetConfig,
+  impostorPresetForMode,
   encodePresetShare,
   normalizePresetConfig,
   IMPOSTOR,
@@ -302,4 +303,42 @@ it('a migração liga o atalho Palavras só na Mímica sem edição (RF-10.6)', 
   db.run(sql.raw(migration));
   expect(byName('Mímica').config).toEqual(config);
   expect(listPresets(db).filter((p) => p.id !== id)).toEqual(others);
+});
+
+describe('votação do Local secreto por modo (LOC-09.2)', () => {
+  const local = () => listPresets(db).find((p) => p.name === 'Local secreto')!;
+
+  it('reconhece o exemplo vindo das migrações e mantém a visibilidade independente', () => {
+    const preset = local();
+    expect(preset.factoryLocalSecret).toBe(true);
+    expect(impostorPresetForMode(preset, 'offline')?.voting).toBe('open');
+    expect(impostorPresetForMode(preset, 'online')?.voting).toBe('closed');
+    setPresetHidden(db, preset.id, true);
+    expect(local().factoryLocalSecret).toBe(true);
+    expect(impostorPresetForMode(local(), 'online')?.voting).toBe('closed');
+  });
+
+  it('salvar explicitamente Aberta no online mantém a escolha nos dois modos', () => {
+    const preset = local();
+    expect(updatePreset(db, preset.id, preset.name, preset.config).ok).toBe(true);
+    expect(local().factoryLocalSecret).toBeUndefined();
+    expect(impostorPresetForMode(local(), 'online')?.voting).toBe('open');
+    expect(impostorPresetForMode(local(), 'offline')?.voting).toBe('open');
+  });
+
+  it('preserva a votação fechada escolhida e os outros ajustes do preset', () => {
+    const preset = local();
+    const config = {
+      ...preset.config,
+      impostor: {
+        ...preset.config.impostor!,
+        voting: 'closed' as const,
+        timer: { enabled: true, seconds: 600 },
+      },
+    };
+    expect(updatePreset(db, preset.id, preset.name, config).ok).toBe(true);
+    expect(local().config).toEqual(config);
+    expect(impostorPresetForMode(local(), 'offline')?.voting).toBe('closed');
+    expect(impostorPresetForMode(local(), 'online')?.voting).toBe('closed');
+  });
 });

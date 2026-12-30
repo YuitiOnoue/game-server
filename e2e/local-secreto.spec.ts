@@ -50,6 +50,12 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     await expect(radio(page, 'Dicionário')).toBeChecked();
     await expect(radio(page, 'Lugares')).toBeChecked();
     await expect(radio(page, 'Dinâmica')).toBeChecked();
+    await expect(radio(page, 'Aberta')).toBeChecked();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
+    await radio(page, 'Fechada').click();
+    await expect(radio(page, 'Fechada')).toBeChecked();
+    await radio(page, 'Aberta').click();
+    await expect(button(page, 'Salvar no preset')).toHaveCount(0);
     await expect(page.getByRole('checkbox', { name: 'Impostor recebe a dica' })).not.toBeChecked();
     await expect(
       page.getByRole('checkbox', { name: 'Mostrar as palavras possíveis na rodada' }),
@@ -89,6 +95,7 @@ test.describe('Local secreto: preset do Impostor (LOC-09, IMP-01.12)', () => {
     // IMP-01.13: repete a configuração do preset.
     await button(page, 'Jogar de novo').click();
     await expect(radio(page, 'Lugares')).toBeChecked();
+    await expect(radio(page, 'Aberta')).toBeChecked();
     await button(page, 'Começar Impostor').click();
     await expect(visibleText(page, 'Deslize para confirmar')).toBeVisible();
   });

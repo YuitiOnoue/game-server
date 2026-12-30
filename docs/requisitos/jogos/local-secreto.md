@@ -16,6 +16,7 @@ Jogo de perguntas com segredo: todos recebem o mesmo **lugar**, menos o **espiã
   - duração **"Dinâmica"** (IMP-01.10), 1 impostor;
   - impostor **sem dica** e **pode adivinhar**;
   - **mostrar as palavras possíveis** ligado (IMP-01.12): "Ver palavras possíveis" na rodada e palpite escolhido na lista;
+  - votação **Aberta** na Partida offline e **Fechada** na Partida online (IMP-05.2, IMP-10.4) no preset de fábrica; a mesa pode mudar a escolha. Um preset salvo pelo usuário conserva a votação escolhida nos dois modos;
   - timer de **8 minutos**; pontos 1 (inocentes) e 2 (impostor).
 - LOC-09.3 O botão **"Começar Local secreto"** começa a partida do Impostor com essa configuração, sem trocar a última configuração do Impostor (IMP-01.9). A partida, o "Continuar Impostor" e o placar são os do Impostor.
 - LOC-09.4 Na Partida online, os convidados veem "Local secreto" e a descrição do jogo de perguntas sobre o lugar, em vez da do Impostor (RF-14.17).
@@ -53,6 +54,9 @@ Decisões de Yuiti em 2026-12-06:
 - O espião pode adivinhar **a qualquer momento**, escolhendo o lugar numa lista, e o app confere sozinho.
 - Votação aberta ou fechada, pontos 1 (inocentes) e 2 (espião). Duração "Dinâmica" (IMP-01.10), decidida em 2026-12-17.
 - O Local secreto **não é um jogo novo**: é o Impostor com ajustes de configuração, guardados no preset "Local secreto" (2026-12-10: preset de exemplo editável, RF-10.9).
+
+Decisão de Yuiti em 2026-12-30:
+- O Local secreto de fábrica começa com votação aberta offline e fechada online. Presets personalizados mantêm a configuração salva, e o Impostor mantém seu padrão aberto.
 
 Decisões da implementação (2026-12-06), a validar:
 - O preset usa os textos do Impostor ("impostor", "palavra") na partida.

@@ -18,6 +18,8 @@ import {
   encodePresetShare,
   EXAMPLE_PRESETS,
   defaultImpostorPresetConfig,
+  isFactoryLocalSecretPreset,
+  impostorPresetForMode,
   normalizePresetConfig,
   PRESET_QR_PREFIX,
   IMPOSTOR_PRESET_QR_PREFIX,
@@ -118,6 +120,38 @@ describe('presets (RF-10)', () => {
     expect(presetKindOf(EXAMPLE_PRESETS[0].config)).toBe('match');
     // RF-03.8: o Truco não controla turnos.
     expect(EXAMPLE_PRESETS[0].config.match.turnUnit).toBe('none');
+  });
+});
+
+describe('padrão de votação do Local secreto (LOC-09.2)', () => {
+  const example = EXAMPLE_PRESETS.find((p) => p.name === 'Local secreto')!;
+  const compact = {
+    name: example.name,
+    config: { order: 'list' as const, impostor: example.config.impostor },
+  };
+
+  it('reconhece apenas a configuração de fábrica, não um preset salvo ou renomeado', () => {
+    expect(isFactoryLocalSecretPreset(compact)).toBe(true);
+    expect(isFactoryLocalSecretPreset(example)).toBe(false);
+    expect(isFactoryLocalSecretPreset({ ...compact, name: 'Minha mesa' })).toBe(false);
+    expect(
+      isFactoryLocalSecretPreset({
+        ...compact,
+        config: {
+          ...compact.config,
+          impostor: { ...example.config.impostor!, voting: 'closed' },
+        },
+      }),
+    ).toBe(false);
+  });
+
+  it('usa o padrão do modo sem mudar a configuração guardada', () => {
+    const factory = { ...example, factoryLocalSecret: true as const };
+    expect(impostorPresetForMode(factory, 'offline')?.voting).toBe('open');
+    expect(impostorPresetForMode(factory, 'online')?.voting).toBe('closed');
+    expect(example.config.impostor?.voting).toBe('open');
+    expect(impostorPresetForMode(example, 'online')?.voting).toBe('open');
+    expect(defaultImpostorPresetConfig().impostor?.voting).toBe('open');
   });
 });
 
