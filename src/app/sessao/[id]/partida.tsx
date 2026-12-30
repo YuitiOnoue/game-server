@@ -10,11 +10,8 @@ import { GameHeader, scoreTimeline } from '@/components/game-header';
 import { IconButton } from '@/components/icon-button';
 import { NotFound } from '@/components/not-found';
 import { PassTurnDialog } from '@/components/pass-turn-dialog';
-import {
-  InlinePlayerName,
-  InlinePlayerNames,
-  PlayerColorMark,
-} from '@/components/player-color-mark';
+import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
+import { initialOf, PlayerPawn } from '@/components/player-pawns';
 import { PrimaryButton } from '@/components/primary-button';
 import { TableBoard, TableRoundDialog } from '@/components/table-board';
 import { roundInputs } from '@/domain/table';
@@ -23,6 +20,7 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { TurnBanner } from '@/components/turn-banner';
 import { UndoDialog } from '@/components/undo-dialog';
 import { ACTION_ICONS, UTILITY_ICONS } from '@/constants/icons';
 import { Radius, ScreenContent, Spacing } from '@/constants/theme';
@@ -64,7 +62,7 @@ import {
   upcomingTurns,
   type TurnHolder,
 } from '@/domain/turns';
-import { usePlayerColors, usePlayerPalette } from '@/hooks/use-player-colors';
+import { usePlayerColors, usePlayerColorSlots, usePlayerPalette } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { useScoreColors } from '@/hooks/use-score-colors';
 import { useTheme } from '@/hooks/use-theme';
@@ -91,7 +89,6 @@ export default function MatchScreen() {
   const db = useDatabase();
   const focused = useIsFocused();
   const navigation = useNavigation();
-  const { width } = useWindowDimensions();
   const { id, matchId: rawMatchId } = useLocalSearchParams<{ id: string; matchId: string }>();
   const sessionId = Number(id);
   const matchId = Number(rawMatchId);
@@ -104,6 +101,9 @@ export default function MatchScreen() {
   );
   const state = row?.state ?? null;
   const playerColors = usePlayerColors(sessionId);
+  const playerSlots = usePlayerColorSlots(sessionId);
+  // Em tela estreita, o placar aperta para o nome caber ao lado dos botões (RF-05.15).
+  const narrow = useWindowDimensions().width < 390;
   const teamColor = usePlayerPalette();
   const scoreColors = useScoreColors(playerColors, state?.score.competitors);
   const turnNumber = state?.turns.turnNumber ?? 0;
@@ -222,8 +222,8 @@ export default function MatchScreen() {
   }
   const holderText = turnLabel(holder, names);
   const holderColor = turnColor(holder);
-  // Em tela estreita, uma palavra comprida em letra de título passaria da borda do cartão.
-  const smallTurnName = width < 400 && holderText.split(' ').some((word) => word.length > 8);
+  const holderSlot =
+    holder.player !== null ? playerSlots[holder.player] : (holder.team ?? undefined);
   const label = (key: ScoreKey) => competitorLabel(key, names);
   const sums = totals(score);
   const currentRound = score.rounds[score.rounds.length - 1];
@@ -290,6 +290,15 @@ export default function MatchScreen() {
       ? { name: teamName(seat), color: teamColor(seat) }
       : { name: names[seat] ?? '?', color: playerColors[seat] },
   );
+  const hasRules = config.rules.skip || config.rules.reverse || config.rules.eliminate;
+  const hasTurnTools = hasRules || !!config.timer || eliminated.length > 0;
+  // No peão do placar: a inicial da pessoa ou o número do time.
+  const scorePawn = (key: ScoreKey) => {
+    const id = Number(key.slice(2));
+    return key.startsWith('t:')
+      ? { symbol: `${id + 1}`, slot: id }
+      : { symbol: initialOf(label(key)), slot: playerSlots[id] };
+  };
   const namedScore = (key: ScoreKey) => ({ name: label(key), color: scoreColors[key] });
   const winners = state.result?.winners.map(namedScore) ?? [];
 
@@ -344,120 +353,87 @@ export default function MatchScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {/* Sem turno (RF-03.8): o card da vez some, fica só o placar. */}
         {playing && !turnsOn ? null : playing ? (
-          <Card style={styles.turnCard}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Vez de
-            </ThemedText>
-            <View style={styles.markedTurn}>
-              {!!holderText && <PlayerColorMark color={holderColor} />}
-              <ThemedText
-                type={smallTurnName ? 'subtitle' : 'title'}
-                style={styles.turnName}
-                accessibilityLabel={`Vez de ${holderText}`}>
-                {holderText || 'Ninguém'}
-              </ThemedText>
-            </View>
-            {orderView === 'next' && next?.name && (
-              <View style={styles.markedTurn}>
-                <PlayerColorMark dot color={next.color} />
-                <ThemedText themeColor="textSecondary" style={styles.turnName}>
-                  Próximo: {next.name}
-                </ThemedText>
-              </View>
-            )}
-            {orderView === 'all' && upcoming.length > 1 && (
-              <View
-                style={styles.orderList}
-                accessibilityLabel={`Ordem: ${upcoming.map(({ name }) => name).join(', ')}`}>
-                {upcoming.map(({ name, color }, i) => (
-                  <View
-                    key={`${i}-${name}`}
-                    style={[
-                      styles.orderChip,
-                      {
-                        backgroundColor: i === 0 ? theme.accent : theme.backgroundSelected,
-                      },
-                    ]}>
-                    <PlayerColorMark
-                      dot
-                      color={color}
-                      outline={i === 0 ? theme.onAccent : undefined}
-                    />
-                    <ThemedText
-                      type="smallBold"
-                      style={{ color: i === 0 ? theme.onAccent : theme.text }}>
-                      {i + 1}. {name}
-                    </ThemedText>
-                  </View>
-                ))}
-              </View>
-            )}
-            {config.rules.reverse && (
-              <ThemedText type="small" themeColor="textSecondary">
-                Sentido: {turns.direction === 1 ? 'normal' : 'invertido'}
-              </ThemedText>
-            )}
-            {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular".
+          <>
+            <TurnBanner
+              label="Vez de"
+              name={holderText || 'Ninguém'}
+              nameLabel={`Vez de ${holderText}`}
+              slot={holderSlot}
+              next={orderView === 'next' && next?.name ? next : undefined}
+              order={orderView === 'all' && upcoming.length > 1 ? upcoming : undefined}
+            />
+            {hasTurnTools && (
+              <Card>
+                {config.rules.reverse && (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Sentido: {turns.direction === 1 ? 'normal' : 'invertido'}
+                  </ThemedText>
+                )}
+                {/* Timer por turno (RF-04.1): recomeça a cada vez, depois do "Passe o celular".
                 Com outra tela em foco, sai da tela e volta pausado (RF-04.15). */}
-            {focused && config.timer && !showHandoff && (
-              <CountdownTimer
-                key={timerKey}
-                seconds={config.timer.seconds}
-                onChange={canShare ? reportClock : undefined}
-                alert={config.timer.alert}
-                savedLeftMs={pausedTimer?.key === timerKey ? pausedTimer.leftMs : null}
-                onSave={(leftMs) =>
-                  // Em foco, o timer só sai porque a vez mudou: não há o que retomar.
-                  setPausedTimer(navigation.isFocused() ? null : { key: timerKey, leftMs })
-                }
-                onExpire={
-                  config.timer.onExpire === 'pass' && !passing && dialog !== 'undo'
-                    ? () => {
-                        if (navigation.isFocused()) requestPass();
-                      }
-                    : undefined
-                }
-                deferExpire={dialog !== null || editing !== null || !!victory}
-              />
+                {focused && config.timer && !showHandoff && (
+                  <CountdownTimer
+                    key={timerKey}
+                    seconds={config.timer.seconds}
+                    onChange={canShare ? reportClock : undefined}
+                    alert={config.timer.alert}
+                    savedLeftMs={pausedTimer?.key === timerKey ? pausedTimer.leftMs : null}
+                    onSave={(leftMs) =>
+                      // Em foco, o timer só sai porque a vez mudou: não há o que retomar.
+                      setPausedTimer(navigation.isFocused() ? null : { key: timerKey, leftMs })
+                    }
+                    onExpire={
+                      config.timer.onExpire === 'pass' && !passing && dialog !== 'undo'
+                        ? () => {
+                            if (navigation.isFocused()) requestPass();
+                          }
+                        : undefined
+                    }
+                    deferExpire={dialog !== null || editing !== null || !!victory}
+                  />
+                )}
+                {hasRules && (
+                  <View style={[styles.row, styles.rules]}>
+                    {config.rules.skip && (
+                      <PrimaryButton
+                        label="Pular"
+                        icon="skip-next"
+                        variant="secondary"
+                        size="medium"
+                        style={styles.rule}
+                        onPress={() => act({ type: 'skip' })}
+                      />
+                    )}
+                    {config.rules.reverse && (
+                      <PrimaryButton
+                        label="Inverter"
+                        icon="swap-vertical"
+                        variant="secondary"
+                        size="medium"
+                        style={styles.rule}
+                        onPress={() => act({ type: 'reverse' })}
+                      />
+                    )}
+                    {config.rules.eliminate && (
+                      <PrimaryButton
+                        label="Eliminar"
+                        icon="account-remove-outline"
+                        variant="secondary"
+                        size="medium"
+                        style={styles.rule}
+                        onPress={() => act({ type: 'eliminate' })}
+                      />
+                    )}
+                  </View>
+                )}
+                {eliminated.length > 0 && (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Eliminados: <InlinePlayerNames names={eliminated} />
+                  </ThemedText>
+                )}
+              </Card>
             )}
-            <View style={styles.row}>
-              {config.rules.skip && (
-                <PrimaryButton
-                  label="Pular"
-                  icon="skip-next"
-                  variant="secondary"
-                  size="medium"
-                  style={styles.grow}
-                  onPress={() => act({ type: 'skip' })}
-                />
-              )}
-              {config.rules.reverse && (
-                <PrimaryButton
-                  label="Inverter"
-                  icon="swap-vertical"
-                  variant="secondary"
-                  size="medium"
-                  style={styles.grow}
-                  onPress={() => act({ type: 'reverse' })}
-                />
-              )}
-              {config.rules.eliminate && (
-                <PrimaryButton
-                  label="Eliminar"
-                  icon="account-remove-outline"
-                  variant="secondary"
-                  size="medium"
-                  style={styles.grow}
-                  onPress={() => act({ type: 'eliminate' })}
-                />
-              )}
-            </View>
-            {eliminated.length > 0 && (
-              <ThemedText type="small" themeColor="textSecondary">
-                Eliminados: <InlinePlayerNames names={eliminated} />
-              </ThemedText>
-            )}
-          </Card>
+          </>
         ) : (
           <Card style={styles.turnCard}>
             <ThemedText type="small" themeColor="textSecondary">
@@ -518,20 +494,23 @@ export default function MatchScreen() {
               const roundPoints = currentRound[key] ?? 0;
               const signedRoundPoints = roundPoints > 0 ? `+${roundPoints}` : `${roundPoints}`;
               return (
-                <View key={key} style={styles.scoreRow}>
-                  <View style={[styles.scoreName, { borderLeftColor: scoreColors[key] }]}>
-                    <ThemedText style={styles.playerName}>
-                      {position !== null ? `${ordinal(position)} ` : ''}
-                      {name}
-                      {frozen ? ' (saiu)' : ''}
-                    </ThemedText>
-                    {playing && roundPoints !== 0 && (
-                      <ThemedText
-                        themeColor="textSecondary"
-                        accessibilityLabel={`Nesta rodada: ${signedRoundPoints}`}>
-                        {signedRoundPoints}
+                <View key={key} style={[styles.scoreRow, narrow && styles.narrowGap]}>
+                  <View style={[styles.scoreName, narrow && styles.narrowGap]}>
+                    <PlayerPawn {...scorePawn(key)} size={narrow ? 32 : 40} />
+                    <View style={styles.scoreText}>
+                      <ThemedText style={styles.playerName}>
+                        {position !== null ? `${ordinal(position)} ` : ''}
+                        {name}
+                        {frozen ? ' (saiu)' : ''}
                       </ThemedText>
-                    )}
+                      {playing && roundPoints !== 0 && (
+                        <ThemedText
+                          themeColor="textSecondary"
+                          accessibilityLabel={`Nesta rodada: ${signedRoundPoints}`}>
+                          {signedRoundPoints}
+                        </ThemedText>
+                      )}
+                    </View>
                   </View>
                   <View style={styles.scoreControls}>
                     {playing && !frozen && (
@@ -549,7 +528,7 @@ export default function MatchScreen() {
                         setEditValue(String(roundPoints));
                         setEditing(key);
                       }}
-                      style={styles.total}>
+                      style={[styles.total, narrow && styles.narrowTotal]}>
                       <ThemedText type="subtitle">{sums[key]}</ThemedText>
                     </Pressable>
                     {playing && !frozen && (
@@ -894,15 +873,7 @@ export default function MatchScreen() {
         animationType="fade"
         onRequestClose={() => setSeenTurn(turnNumber)}>
         <ThemedView style={[styles.center, styles.handoff]}>
-          <ThemedText type="small" themeColor="textSecondary">
-            Passe o celular para
-          </ThemedText>
-          <View style={styles.markedTurn}>
-            <PlayerColorMark color={holderColor} />
-            <ThemedText type="title" style={styles.turnName}>
-              {holderText}
-            </ThemedText>
-          </View>
+          <TurnBanner label="Passe o celular para" name={holderText} slot={holderSlot} />
           <PrimaryButton label="Pronto" icon="check" onPress={() => setSeenTurn(turnNumber)} />
         </ThemedView>
       </Modal>
@@ -930,33 +901,21 @@ const styles = StyleSheet.create({
   turnCard: {
     alignItems: 'stretch',
   },
-  markedTurn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.two,
-  },
   turnName: {
     flexShrink: 1,
     textAlign: 'center',
   },
-  orderList: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: Spacing.two,
-  },
-  orderChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Radius.panel,
-  },
   row: {
     flexDirection: 'row',
     gap: Spacing.two,
+  },
+  // Em tela estreita, o botão que não cabe desce inteiro, sem partir a palavra.
+  rules: {
+    flexWrap: 'wrap',
+  },
+  rule: {
+    flexGrow: 1,
+    flexShrink: 0,
   },
   rowBetween: {
     flexDirection: 'row',
@@ -1000,14 +959,24 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     maxWidth: '100%',
-    borderLeftWidth: Spacing.one,
-    paddingLeft: Spacing.two,
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: Spacing.two,
+  },
+  scoreText: {
+    flexShrink: 1,
   },
   total: {
     minWidth: 56,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  narrowGap: {
+    columnGap: Spacing.one,
+  },
+  narrowTotal: {
+    minWidth: 44,
   },
   modalContainer: {
     flex: 1,

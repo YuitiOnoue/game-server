@@ -20,7 +20,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 - RF-03.6 **Tela de troca de vez:** no modo standalone, a cada mudança de vez o app exibe "Passe o celular para Fulano" antes de mostrar o turno. Com a [sala online](modo-online.md) aberta e todos os jogadores da partida conectados, a vez muda direto, sem essa tela (RF-14.5).
 - RF-03.7 **Atalho para sortear times:** em "Nova partida", se a configuração é por time e a sessão ainda não tem times sorteados, aparece o botão "Sortear times". Ele abre o sorteio (RF-02) e o resultado oferece "Voltar para Partida offline", com a configuração preservada.
 - RF-03.8 **Sem turno:** a unidade do turno "Sem turno" é para jogos em que o grupo não quer que o app controle a vez (ex.: Truco). A partida mostra os componentes escolhidos, sem "Vez de", sem "Passar a vez", sem "Passe o celular". Em "Nova partida" e no editor de presets somem a ordem inicial, as regras de turno e o timer por turno. Os times são exigidos se o placar ou outro componente for por time (RF-21).
-- RF-03.9 **Exibição da ordem:** no card "Vez de", a partida mostra a ordem a partir de quem tem a vez, no sentido atual, de um de três jeitos, escolhido em "Nova partida", no preset e em "Ajustes" (RF-10.5):
+- RF-03.9 **Exibição da ordem:** no painel "Vez de", a partida mostra a ordem a partir de quem tem a vez, no sentido atual, de um de três jeitos, escolhido em "Nova partida", no preset e em "Ajustes" (RF-10.5):
   - **Próximo** (padrão): "Próximo: Fulano" abaixo do nome da vez;
   - **Todos:** a ordem inteira numerada, com quem tem a vez em destaque (eliminados não aparecem; no rodízio interno, cada time com o jogador da vez dele);
   - **Ocultar:** só o nome de quem tem a vez.
@@ -57,8 +57,8 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
   - O placar inclui o acerto pendente (RF-05.12). O ajuste soma ou desconta pontos na rodada aberta. Se a pontuação negativa estiver desligada, o total não pode ficar abaixo de zero.
   - "Confirmar e fechar" aplica todos os ajustes antes de verificar a vitória. "Fechar sem alterar pontos" ignora os ajustes e mantém o acerto. "Cancelar" não grava nada e mantém a vez e a rodada.
   - O fechamento, os ajustes e, quando houver, o acerto e a passagem de vez são desfeitos juntos (RF-11).
-- RF-05.14 **Identificação por cor:** o placar, a colocação final e o diálogo de fechamento mostram uma faixa ao lado do nome de cada jogador ou time que pontua. O nome de um jogador usa sua cor da sessão (RF-01.15). O nome de um time usa a cor correspondente ao número do time. A mesma regra vale para a vez atual, o próximo, a ordem completa, o diálogo de passagem da vez e a tela de passar o celular. O gráfico usa as mesmas cores. A paleta de oito cores (RNF-11) se repete nas partidas maiores, e o gráfico usa traços diferentes quando exibe linhas da mesma cor.
-- RF-05.15 **Placar legível de longe:** no celular do host, os nomes do placar têm letra de 20 px ou mais. Um nome que não cabe ao lado dos botões −/+ fica numa linha só dele, acima dos botões. Os pontos da rodada aberta aparecem abaixo do nome, com sinal ("+2", "-1"), só quando não são zero.
+- RF-05.14 **Identificação por cor:** o placar e a colocação final mostram, ao lado do nome de quem pontua, um peão na cor dele, com a inicial do jogador ou o número do time; o diálogo de fechamento mostra uma faixa. A vez atual e a tela de passar o celular são um painel cheio na cor de quem joga. O nome de um jogador usa sua cor da sessão (RF-01.15). O nome de um time usa a cor correspondente ao número do time. A mesma regra vale para o próximo, a ordem completa e o diálogo de passagem da vez. O gráfico usa as mesmas cores. A paleta de oito cores (RNF-11) se repete nas partidas maiores, e o gráfico usa traços diferentes quando exibe linhas da mesma cor.
+- RF-05.15 **Placar legível de longe:** no celular do host, os nomes do placar têm letra de 20 px ou mais. Em tela estreita, o peão e os espaços diminuem para o nome caber ao lado dos botões. Um nome que, mesmo assim, não cabe ao lado dos botões −/+ fica numa linha só dele, acima dos botões. Os pontos da rodada aberta aparecem abaixo do nome, com sinal ("+2", "-1"), só quando não são zero.
 
 ## RF-11 — Desfazer
 - RF-11.1 Desfazer a **última ação** da partida (marcação de ponto, passagem de vez, eliminação, sorteio).
@@ -67,6 +67,7 @@ Condução de uma partida dentro da sessão: de quem é a vez, a pontuação, a 
 
 ## Regras confirmadas
 
+- **Vez em painel colorido e placar com peões (RF-05.14), aprovado pelo Yuiti em 2026-12-30,** junto com o visual “Peças”.
 - **Placar legível de longe (RF-05.15), aprovado pelo Yuiti em 2026-12-24.**
 - **Pontuação ao fechar a rodada (RF-05.13), decidido com o Yuiti em 2026-12-12:** a edição do placar durante a rodada continua disponível. No fechamento, o grupo informa só a diferença que ainda falta lançar.
 
