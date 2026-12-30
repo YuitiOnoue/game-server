@@ -73,14 +73,13 @@ test.describe('Dados e moeda (RF-06)', () => {
       await button(page, 'Dados e moeda').click();
       await expect(visibleText(page, 'Escolha os dados com + e −.')).toBeVisible();
     }
-    const opened = await counts();
-    expect(opened.reads).toBeGreaterThan(0);
-    expect(opened).toMatchObject({ writes: 0, buffers: 0 });
+    // Sem gravação no meio, reabrir usa as leituras guardadas.
+    expect(await counts()).toEqual({ reads: 0, writes: 0, buffers: 0 });
 
-    // Mudar a seleção continua gravando.
+    // Mudar a seleção continua gravando, ainda sem reservar memória.
     await add(page, 'd6');
     await expect(visibleText(page, '1×d6')).toBeVisible();
-    expect((await counts()).writes).toBe(1);
+    expect(await counts()).toMatchObject({ writes: 1, buffers: 0 });
   });
 
   test('combina tipos, mostra cada valor e a soma, e mantém a seleção', async ({ page }) => {
