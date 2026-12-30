@@ -76,9 +76,7 @@ export function RulesCard({
           </ThemedText>
         )}
       </Card>
-      {expanded && (
-        <MatchConfigForm value={value} onChange={onChange} tableEditor={tableEditor} />
-      )}
+      {expanded && <MatchConfigForm value={value} onChange={onChange} tableEditor={tableEditor} />}
     </>
   );
 }

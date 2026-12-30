@@ -53,7 +53,11 @@ beforeEach(() => {
 describe('presets (RF-10)', () => {
   it('o banco novo já vem com os presets de exemplo (RF-10.6)', () => {
     expect(listPresets(db).map(({ name, config, hidden }) => ({ name, config, hidden }))).toEqual(
-      EXAMPLE_PRESETS.map(({ name, config, hidden }) => ({ name, config, hidden: hidden ?? false })),
+      EXAMPLE_PRESETS.map(({ name, config, hidden }) => ({
+        name,
+        config,
+        hidden: hidden ?? false,
+      })),
     );
   });
 
