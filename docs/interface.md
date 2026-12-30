@@ -22,17 +22,22 @@ Item que não existe mais (link antigo, já excluído) mostra `NotFound`. Formul
 
 Tela inicial e menu da sessão.
 
-**Tela inicial** *(decidido em 2026-12-29)*
+**Tela inicial** *(decidido em 2026-12-29; desenho, em 2026-12-30)*
 
 - **Cabeçalho:** só a engrenagem de **Ajustes** à direita, com `HeaderIconButton` e nome acessível “Ajustes”.
-- **Corpo:** título “Auxiliar de Jogos” centralizado, sem logo. O subtítulo termina com um asterisco. Logo abaixo, uma piada em letras pequenas e minúsculas começa com o mesmo asterisco. O app sorteia a piada a cada abertura e a mantém ao trocar o tema ou voltar à tela inicial. **Nova sessão** é o botão `primary`. Se houver sessões abertas, **Retomar sessão** aparece em `secondary`. **Sessões arquivadas** é uma linha de navegação com ícone de arquivo, divisórias e seta (`ListRow`).
+- **Corpo:** o desenho de um dado e duas fichas (`HomePieces`), feito no próprio código, sem imagem, e o título “Auxiliar de Jogos” centralizado. O subtítulo termina com um asterisco. Logo abaixo, uma piada em letras pequenas e minúsculas começa com o mesmo asterisco. O app sorteia a piada a cada abertura e a mantém ao trocar o tema ou voltar à tela inicial. **Nova sessão** é o botão `primary`. Se houver sessões abertas, **Retomar sessão** aparece em `secondary`. **Sessões arquivadas** é uma linha de navegação com ícone de arquivo, divisórias e seta (`ListRow`).
 - **Rodapé:** versão e rótulo **Novidades** em um único alvo de toque que abre Novidades (RNF-09, RNF-10).
-- **Tela baixa:** o corpo rola e o título mantém espaço para o texto, acima dos botões.
+- **Tela baixa:** o desenho encolhe e, na muito baixa, some; o corpo rola e o título mantém espaço para o texto, acima dos botões.
 
 **Menu da sessão**
 
 - **Cabeçalho:** nome da sessão, sem seta (sair é pelo botão “Sair da sessão”, RF-01.14).
-- **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
+- **Corpo:** os destinos são **cartas de baralho** (`MenuCard`), com o ícone grande no meio e repetido em dois cantos *(decidido em 2026-12-30)*:
+  - **Partida offline** e **Partida online** são cartas azuis, maiores e inclinadas, lado a lado;
+  - ferramentas, listas do app e as telas da aba Sessão são cartas brancas (azul-acinzentadas no escuro) numa grade (`MenuCardGrid`): três por linha, duas em tela estreita, com letra aumentada ou na aba Sessão, quatro em tela larga.
+- **Ações** continuam em forma de ficha: “Continuar <jogo>” em `primary`, acima das cartas; sorteios, trocar e sair da sessão em `secondary`. Uma ação que encerra fica por último, em `danger`.
+- **Jogadores** na aba Jogar: até 8, em **peões** (`PlayerPawns`), um círculo na cor do jogador com a inicial e o nome embaixo; com mais, na lista compacta (`PlayerChips`) *(decidido em 2026-12-30)*.
+- **Legenda de online:** depois dos botões ou das cartas a que se refere.
 - **Rodapé:** abas do menu da sessão.
 
 ### T2. Ferramenta
@@ -57,7 +62,7 @@ Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Ad
 Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Timer por jogador e por time.
 
 - **Cabeçalho:** nome do jogo; à direita, com `GameHeader`, os ícones **Desfazer**, **Encerrar** em `danger` e, na ponta, o de consulta (Evolução do placar, Rodadas), quando existe. Desfazer e Encerrar sempre pedem confirmação. Sem nada para desfazer, o Desfazer fica apagado, no mesmo lugar; o Encerrar some quando o jogo acaba. A tela fica ligada (`KeepAwake`, RNF-07).
-- **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
+- **Corpo:** de quem é a vez e o placar no topo, em letra grande. Na partida, a vez é um painel cheio na cor do jogador ou do time (`TurnBanner`), igual na tela de passar o celular; timer e regras do turno ficam num cartão logo abaixo; atalhos em grade de botões médios abaixo.
 - **Segredo na tela de cada um** (modo online): fica oculto e só aparece enquanto a pessoa segura, com `HoldToReveal`. Na Ordem Secreta, o cartão de revisão do host fica no corpo rolável, preservando o rodapé fixo (ORD-05.3).
 - **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo). A resposta de uma pergunta do jogo (votação, eliminação, palpite) também fica aqui, não no meio do corpo. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
 - **Voltar** não pergunta quando o jogo fica salvo (Partida e os jogos com tela própria) e pergunta quando algo se perde (relógios).
@@ -135,8 +140,8 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 - **Configuração de um jogo** usa `SetupScreen`, com a ação no rodapé por `SetupFooter`, para o mesmo formulário servir na Partida offline, na online e no "Jogar de novo" (RF-10.14).
 - **Configuração longa abre resumida** *(decidido em 2026-12-24, nas regras da partida)*: um cartão com as regras em uma linha e o botão "Personalizar mesa", que abre os ajustes logo abaixo (`RulesCard`, RF-10.16). O que tem erro não fica escondido no recolhido.
 - **Começar apagado diz por quê** *(decidido em 2026-12-24, no Impostor)*: o motivo fica em vermelho logo acima do botão, no `SetupFooter`, e não no meio do corpo.
-- **Também tem versão online** *(decidido em 2026-12-24)*: ícone `ACTION_ICONS.salaOnline` no canto direito do botão (`online` no `PrimaryButton`) ou ao lado do nome da opção (`online` e `onlineLegend` no `SegmentedControl`), sempre com uma legenda na tela (`OnlineLegend`), que o leitor de tela lê junto com o item. Na Partida online, em que tudo é online, o ícone não aparece.
-- **Botão com uma linha de explicação** (`detail` do `PrimaryButton`) só quando o nome não basta para escolher, como em Partida offline e Partida online *(2026-12-24)*.
+- **Também tem versão online** *(decidido em 2026-12-24)*: ícone `ACTION_ICONS.salaOnline` no canto direito do botão ou da carta (`online` no `PrimaryButton` e no `MenuCard`) ou ao lado do nome da opção (`online` e `onlineLegend` no `SegmentedControl`), sempre com uma legenda na tela (`OnlineLegend`), que o leitor de tela lê junto com o item. Na Partida online, em que tudo é online, o ícone não aparece.
+- **Botão com uma linha de explicação** (`detail` do `PrimaryButton` e do `MenuCard`) só quando o nome não basta para escolher, como em Partida offline e Partida online *(2026-12-24)*.
 
 ## Cabeçalho
 
@@ -176,12 +181,12 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Cores
 
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
-- No placar e no diálogo de fechamento da rodada, uma faixa vertical ao lado do nome usa a cor de identificação do gráfico da evolução (RF-05.14). O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
-- As linhas e os cards usam faixa ao lado do nome. Chips, opções, resultados e nomes dentro de frases usam um ponto colorido. Na roleta de jogadores, a fatia usa o tom da cor que dá contraste ao texto branco. As cores dos botões, dos avisos e das pontuações mantêm seu significado (RF-01.15).
+- No placar, um peão (`PlayerPawn`) com a inicial do jogador ou o número do time fica ao lado do nome; no diálogo de fechamento da rodada, uma faixa vertical (RF-05.14). As cores seguem a ordem das do gráfico da evolução, e o peão usa o tom que dá contraste à letra branca. O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
+- As outras linhas e cards usam faixa ao lado do nome. Chips, opções, resultados e nomes dentro de frases usam um ponto colorido. Na roleta de jogadores, a fatia usa o tom da cor que dá contraste ao texto branco. As cores dos botões, dos avisos e das pontuações mantêm seu significado (RF-01.15).
 
 ## Cantos e cartões
 
 - O fundo da tela é azul bem claro (no escuro, azul-noite) e as peças ficam por cima em `backgroundElement`, sem sombra. Uma peça dentro de um cartão usa `backgroundSelected`.
 - Cada tipo de peça tem um canto com nome em `Radius` (`src/constants/theme.ts`): botão, cartão, painel, campo, botão de ícone, faixa e etiqueta. Número solto só em desenho com medida própria, como a bolinha do jogador e a caixa de marcar.
 - Conteúdo agrupado fica num `Card`, que já traz fundo, canto e margem.
-- **Direção do visual** *(decidida em 2026-12-30)*: "Peças", com botões e cartões em forma de ficha e menus em grade, sem imagem de fundo, desfoque, sombra borrada nem biblioteca nova. O que falta está nos [itens em aberto](requisitos/geral.md#9-itens-em-aberto--decisões-futuras).
+- **Direção do visual** *(decidida em 2026-12-30)*: "Peças", com botões e cartões em forma de ficha e menus em cartas de baralho, sem imagem de fundo, desfoque, sombra borrada nem biblioteca nova. O que falta está nos [itens em aberto](requisitos/geral.md#9-itens-em-aberto--decisões-futuras).

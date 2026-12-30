@@ -31,6 +31,9 @@ export const Colors = {
     accentSoft: '#D3E6FB',
     accentSoftEdge: '#AFCDEE',
     onAccentSoft: '#0F56A6',
+    /** Carta branca dos menus, com texto em `onAccentSoft`. */
+    playingCard: '#ffffff',
+    playingCardEdge: '#BDD2EA',
     /** Botão de ação que encerra ou apaga algo. */
     dangerSoft: '#FDE0E0',
     dangerSoftEdge: '#F2B9BB',
@@ -61,6 +64,8 @@ export const Colors = {
     accentSoft: '#1B3B5E',
     accentSoftEdge: '#102840',
     onAccentSoft: '#A5D0FB',
+    playingCard: '#22374F',
+    playingCardEdge: '#101E2F',
     dangerSoft: '#4A1A1D',
     dangerSoftEdge: '#2F0F11',
     onDangerSoft: '#FF9FA2',
@@ -80,12 +85,37 @@ export const Colors = {
  * - `line`: faixas do placar e do fechamento da rodada, e linhas do gráfico, um tom por modo.
  */
 export const PlayerColors = {
+  /** Tom cheio, com contraste para letra branca: peões, vez atual, roleta e campainha. */
   neutralFill: '#4B5563',
+  neutralEdge: '#343C47',
+  onFill: '#ffffff',
   fill: ['#1D4ED8', '#C2410C', '#0F766E', '#A16207', '#BE185D', '#15803D', '#7E22CE', '#B91C1C'],
+  /** Borda de baixo de uma peça com a cor de `fill` na mesma posição. */
+  fillEdge: [
+    '#14389C',
+    '#8E2F08',
+    '#0A514C',
+    '#704404',
+    '#861342',
+    '#0E5A2B',
+    '#591893',
+    '#821313',
+  ],
   line: {
     light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
     dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
   },
+} as const;
+
+/** Dado e fichas da tela inicial: as mesmas cores nos dois temas. */
+export const HomePiecesColors = {
+  die: '#ffffff',
+  dieEdge: '#C4D7ED',
+  pip: '#1A73D9',
+  chipA: PlayerColors.fill[1],
+  chipAEdge: PlayerColors.fillEdge[1],
+  chipB: PlayerColors.fill[2],
+  chipBEdge: PlayerColors.fillEdge[2],
 } as const;
 
 /** Imagem de resultado para compartilhar: as mesmas cores em qualquer tema do aparelho. */
@@ -134,6 +164,8 @@ export const Radius = {
   tile: 28,
   /** Cartões, linhas de lista e áreas que agrupam conteúdo. */
   card: 28,
+  /** Cartas dos menus. */
+  playingCard: 20,
   /** Diálogos e cartões em destaque, como o do segredo. */
   panel: 36,
   /** Campos de texto, trilhos de escolha e linhas compactas. */
