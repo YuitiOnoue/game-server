@@ -7,7 +7,7 @@ test('tema escolhido nos Ajustes vale para o app e fica salvo (RNF-11)', async (
   await openHome(page);
   const title = page.getByText('Auxiliar de Jogos', { exact: true });
   await expect(page.getByRole('radio', { name: 'Automático' })).toHaveCount(0);
-  await expect(title).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(title).toHaveCSS('color', 'rgb(16, 35, 61)');
 
   const note = page.getByText(/^\*[a-z]/);
   const initialNote = await note.innerText();
@@ -31,7 +31,7 @@ test('tema escolhido nos Ajustes vale para o app e fica salvo (RNF-11)', async (
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(title).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(title).toHaveCSS('color', 'rgb(16, 35, 61)');
 });
 
 test('tela inicial cabe e rola em celular pequeno, sem o título atrás dos botões', async ({

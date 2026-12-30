@@ -60,7 +60,7 @@ export function PedirJogador({
       />
       <Modal visible={aberto && !disabled} transparent animationType="fade" onRequestClose={fechar}>
         <View style={styles.fundo}>
-          <View style={[styles.dialogo, { backgroundColor: theme.background }]}>
+          <View style={[styles.dialogo, { backgroundColor: theme.backgroundElement }]}>
             <ScrollView contentContainerStyle={styles.lista}>
               <ThemedText type="subtitle" accessibilityRole="header">
                 {`Quem vai ${acao}?`}

@@ -20,11 +20,7 @@ export function Notice({ text, tone = 'info', accessibilityLabel }: NoticeProps)
   const theme = useTheme();
   if (tone === 'success') {
     return (
-      <View
-        style={[
-          styles.strip,
-          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
-        ]}>
+      <View style={[styles.strip, { backgroundColor: theme.successSoft }]}>
         <ThemedText
           type="smallBold"
           accessibilityLabel={accessibilityLabel}
@@ -47,9 +43,8 @@ export function Notice({ text, tone = 'info', accessibilityLabel }: NoticeProps)
 
 const styles = StyleSheet.create({
   strip: {
-    borderLeftWidth: 5,
     borderRadius: Radius.notice,
-    paddingVertical: Spacing.two,
+    paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.three,
   },
   stripText: {

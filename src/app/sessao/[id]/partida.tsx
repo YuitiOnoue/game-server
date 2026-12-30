@@ -375,7 +375,7 @@ export default function MatchScreen() {
                     style={[
                       styles.orderChip,
                       {
-                        backgroundColor: i === 0 ? theme.accent : theme.background,
+                        backgroundColor: i === 0 ? theme.accent : theme.backgroundSelected,
                       },
                     ]}>
                     <PlayerColorMark
@@ -795,7 +795,7 @@ export default function MatchScreen() {
         animationType="fade"
         onRequestClose={() => setDialog(null)}>
         <View style={styles.modalContainer}>
-          <View style={[styles.dialog, { backgroundColor: theme.background }]}>
+          <View style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="subtitle">Empate: quem venceu?</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
               Escolha o vencedor, mantenha o empate ou encerre sem vencedor.
@@ -852,7 +852,7 @@ export default function MatchScreen() {
         animationType="fade"
         onRequestClose={() => setEditing(null)}>
         <View style={styles.modalContainer}>
-          <View style={[styles.dialog, { backgroundColor: theme.background }]}>
+          <View style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}>
             <ThemedText type="subtitle">
               Pontos de {editing && <InlinePlayerName {...namedScore(editing)} />} na rodada{' '}
               {currentRoundNumber(score)}
@@ -994,7 +994,7 @@ const styles = StyleSheet.create({
   playerName: {
     fontSize: 20,
     lineHeight: 28,
-    fontWeight: 700,
+    fontWeight: 600,
   },
   scoreName: {
     flexGrow: 1,

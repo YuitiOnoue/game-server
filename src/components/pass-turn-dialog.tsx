@@ -64,7 +64,7 @@ function DialogBody({
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.modalContainer}>
-        <View style={[styles.dialog, { backgroundColor: theme.background }]}>
+        <View style={[styles.dialog, { backgroundColor: theme.backgroundElement }]}>
           <ThemedText
             type="subtitle"
             accessibilityLabel={scorer !== null ? `${scorer} acertou?` : undefined}>

@@ -262,6 +262,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 44,
     lineHeight: 52,
-    fontWeight: 800,
+    fontWeight: 600,
   },
 });

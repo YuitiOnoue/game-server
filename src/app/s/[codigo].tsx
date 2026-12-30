@@ -164,6 +164,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           headerLeft: () =>
             estado.fase === 'saindo' ? null : (
               <HeaderIconButton
+                edge="left"
                 icon={ACTION_ICONS.voltarAoMenu}
                 accessibilityLabel="Sair da sala"
                 onPress={() => setConfirmarSaida(true)}
@@ -172,6 +173,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           headerRight: naCampainha
             ? () => (
                 <HeaderIconButton
+                  edge="right"
                   icon={ACTION_ICONS.configurar}
                   accessibilityLabel="Configurar campainha"
                   onPress={() => setConfigurando(true)}
@@ -180,6 +182,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
             : placar
               ? () => (
                   <HeaderIconButton
+                    edge="right"
                     icon={ACTION_ICONS.vitoria}
                     accessibilityLabel="Ver placar do Impostor"
                     onPress={() => setVendoPlacar(true)}

@@ -232,7 +232,7 @@ Para testar na nuvem da Expo, use `npx eas-cli@latest build --profile preview --
 ├── patches/                 # ajustes em dependências, aplicados pelo patch-package no npm install
 ├── public/                  # arquivos copiados como estão na versão web (_headers, manifesto, ícones)
 ├── scripts/                 # scripts do projeto (ex.: checagem dos docs, export da web)
-├── assets/                  # ícones, splash screen e sons (alerta do timer)
+├── assets/                  # ícones, letra do app (gerada por scripts/fonte.py), splash screen e sons (alerta do timer)
 ├── .changes/                # fragmentos de novidades dos PRs, juntados pelo PR de release
 ├── CHANGELOG.md             # novidades de cada versão, mostradas no app (RNF-10)
 ├── worker/                  # Worker da Cloudflare: sala do modo online (RF-14), registro de erros (RNF-13) e feedback (RF-20)

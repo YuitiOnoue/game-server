@@ -12,10 +12,13 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   const theme = useTheme();
 
   const color = theme[themeColor ?? (type === 'linkPrimary' ? 'onAccentSoft' : 'text')];
-  return <Text style={[{ color }, styles[type], style]} {...rest} />;
+  return <Text style={[styles.app, { color }, styles[type], style]} {...rest} />;
 }
 
 const styles = StyleSheet.create({
+  app: {
+    fontFamily: Fonts.app,
+  },
   small: {
     fontSize: 14,
     lineHeight: 20,
@@ -24,7 +27,7 @@ const styles = StyleSheet.create({
   smallBold: {
     fontSize: 14,
     lineHeight: 20,
-    fontWeight: 700,
+    fontWeight: 600,
   },
   default: {
     fontSize: 16,

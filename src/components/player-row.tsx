@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
   index: {
     width: 24,
     textAlign: 'center',
-    fontWeight: 700,
+    fontWeight: 600,
   },
   name: {
     flex: 1,

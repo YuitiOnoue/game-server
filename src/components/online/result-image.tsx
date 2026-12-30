@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View, type HostInstance } from 'react-native';
 
-import { PlayerColors, ResultImageColors, Spacing } from '@/constants/theme';
+import { Fonts, PlayerColors, ResultImageColors, Spacing } from '@/constants/theme';
 
 /** Largura do desenho; a imagem sai com 1080 pixels. */
 export const RESULT_IMAGE_WIDTH = 360;
@@ -148,9 +148,15 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     backgroundColor: ResultImageColors.background,
   },
-  text: { color: ResultImageColors.text, fontSize: 11, lineHeight: 15 },
+  text: {
+    color: ResultImageColors.text,
+    fontFamily: Fonts.app,
+    fontWeight: 500,
+    fontSize: 11,
+    lineHeight: 15,
+  },
   game: { color: ResultImageColors.game, fontSize: 12, lineHeight: 16, fontWeight: 600 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: 800, marginBottom: Spacing.three },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: 600, marginBottom: Spacing.three },
   highlights: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.two },
   highlight: {
     flex: 1,
@@ -163,14 +169,14 @@ const styles = StyleSheet.create({
     color: ResultImageColors.highlightValue,
     fontSize: 24,
     lineHeight: 30,
-    fontWeight: 800,
+    fontWeight: 600,
   },
   highlightPlayer: { fontSize: 12, lineHeight: 16 },
   noHighlights: { color: ResultImageColors.textSecondary, marginBottom: Spacing.three },
   item: { paddingVertical: 9, borderTopWidth: 1, borderColor: ResultImageColors.line },
-  itemText: { fontSize: 14, lineHeight: 18, fontWeight: 700, marginBottom: Spacing.one },
+  itemText: { fontSize: 14, lineHeight: 18, fontWeight: 600, marginBottom: Spacing.one },
   small: { color: ResultImageColors.textSecondary, fontSize: 10, lineHeight: 14 },
-  name: { color: ResultImageColors.text, fontWeight: 700 },
+  name: { color: ResultImageColors.text, fontWeight: 600 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.two },
   icon: {
     width: 20,

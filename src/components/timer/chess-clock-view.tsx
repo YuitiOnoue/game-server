@@ -170,7 +170,7 @@ function ChessSideButton({
   const flagged = clock.flagged === side;
   const running = clock.runningSince !== null;
   const colors = flagged
-    ? { bg: theme.danger, fg: theme.onAccent }
+    ? { bg: theme.dangerFill, fg: theme.onAccent }
     : isCurrent && running
       ? { bg: theme.accent, fg: theme.onAccent }
       : isCurrent
@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 88,
     lineHeight: 100,
-    fontWeight: '700',
+    fontWeight: 600,
     fontVariant: ['tabular-nums'],
   },
   status: {
