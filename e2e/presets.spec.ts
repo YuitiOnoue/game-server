@@ -174,7 +174,7 @@ test.describe('Presets (RF-10)', () => {
 
     // O tipo não muda depois de criado.
     await button(page, 'Impostor relâmpago. Impostor').click();
-    await expect(page.getByRole('radio', { name: 'Partida com placar' })).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: 'Partida livre' })).toHaveCount(0);
     await expect(page.getByRole('radio', { name: 'Escritas pelo grupo' })).toBeChecked();
     await page.goBack();
     await page.goBack();

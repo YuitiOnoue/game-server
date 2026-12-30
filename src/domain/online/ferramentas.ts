@@ -9,6 +9,7 @@ import { formatRoll, type RollGroup, type RollResult } from '../dice';
 import type { PlayerId } from '../teams';
 import type { JogadorLobby } from './lobby';
 import { bytesUtf8, MAX_BYTES_HOST } from './protocolo';
+import { inteiro, natural, objeto } from './validacao';
 
 /** Cor de cada jogador citado na tela (RF-01.15), pelo id. */
 export type CoresOnline = Record<number, number>;
@@ -265,11 +266,7 @@ export function mensagemGirar(momento: string): PedidoGirar {
   return { acao: 'roleta-girar', momento };
 }
 
-const objeto = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 const texto = (v: unknown): v is string => typeof v === 'string';
-const inteiro = (v: unknown): v is number => Number.isSafeInteger(v);
-const natural = (v: unknown): v is number => inteiro(v) && v >= 0;
 const listaDe = <T>(v: unknown, item: (i: unknown) => i is T): v is T[] =>
   Array.isArray(v) && v.every(item);
 

@@ -48,9 +48,7 @@ function SuaVez({ pedido: { quem, por }, acao }: { pedido: PedidoOnline; acao: A
         accessibilityLiveRegion="polite">
         {`Sua vez, ${quem}!`}
       </ThemedText>
-      <ThemedText style={styles.centro}>
-        {`${por ?? 'O anfitrião'} pediu para você ${acao}.`}
-      </ThemedText>
+      <ThemedText style={styles.centro}>{`${por ?? 'O host'} pediu para você ${acao}.`}</ThemedText>
     </>
   );
 }

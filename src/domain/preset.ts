@@ -443,7 +443,6 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
 ];
 
 /** Prefixo do texto do QR code de um preset (RF-10.7), com a versão do formato. */
-export const TABLE_QR_PREFIX = 'auxiliar-de-jogos:preset:4:';
 export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
 /**
  * Prefixo do preset do Impostor (RF-10.9). Versão própria para que um app antigo
@@ -451,6 +450,8 @@ export const PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:1:';
  */
 export const IMPOSTOR_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:2:';
 export const FODINHA_PRESET_QR_PREFIX = 'auxiliar-de-jogos:preset:3:';
+/** Preset com componentes da mesa (RF-21.7). */
+export const TABLE_QR_PREFIX = 'auxiliar-de-jogos:preset:4:';
 
 /**
  * Texto do QR code (RF-10.7): só o nome e a configuração. Listas de palavras

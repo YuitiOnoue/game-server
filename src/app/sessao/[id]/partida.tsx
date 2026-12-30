@@ -45,7 +45,13 @@ import {
 } from '@/domain/match';
 import { matchPlacement, ordinal } from '@/domain/placement';
 import { UTILITY_SHORTCUTS, type UtilityShortcut } from '@/domain/preset';
-import { closedRounds, currentRoundNumber, totals, type ScoreKey } from '@/domain/scoring';
+import {
+  closedRounds,
+  currentRoundNumber,
+  playerKey,
+  totals,
+  type ScoreKey,
+} from '@/domain/scoring';
 import { todosConectados } from '@/domain/online/lobby';
 import { teamName } from '@/domain/teams';
 import type { CountdownState } from '@/domain/timer';
@@ -290,7 +296,7 @@ export default function MatchScreen() {
     !!config.table?.eliminate &&
     !!victory &&
     !!state.table &&
-    state.table.players.every((id) => state.table?.eliminated.includes('p:' + id));
+    state.table.players.every((id) => state.table?.eliminated.includes(playerKey(id)));
   const canUndoRound = state.undo?.action === 'closeRound' || state.undo?.action === 'pass';
   const victoryTitle =
     victory?.length === 0

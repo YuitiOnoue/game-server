@@ -67,7 +67,7 @@ const KINDS: SegmentOption<PresetKind>[] = [
 ];
 
 /**
- * Criar ou editar um preset (RF-10.1, RF-10.2, RF-10.3), de partida com placar,
+ * Criar ou editar um preset (RF-10.1, RF-10.2, RF-10.3), de Partida livre,
  * Impostor ou Fodinha (RF-10.9). `id` = "novo" cria um.
  */
 export default function PresetEditorScreen() {

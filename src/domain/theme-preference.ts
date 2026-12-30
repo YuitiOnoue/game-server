@@ -1,4 +1,4 @@
-/** Tema escolhido na tela inicial (RNF-11): seguir o celular, claro ou escuro. */
+/** Tema escolhido em Ajustes (RNF-11): seguir o celular, claro ou escuro. */
 export type ThemePreference = 'system' | 'light' | 'dark';
 
 export type ColorScheme = 'light' | 'dark';
