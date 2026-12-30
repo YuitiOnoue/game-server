@@ -117,7 +117,11 @@ test('RF-21.4: placar por time conserva cores dos donos da mesa e consulta no ca
   await newPreset(page, 'Mesa mista');
   await page.getByRole('radio', { name: 'Sem turno', exact: true }).click();
   await page.getByRole('radio', { name: 'Por time', exact: true }).click();
-  for (const [name, scope] of [['Fichas', 'Jogador'], ['Bônus', 'Time'], ['Banco', 'Mesa']]) {
+  for (const [name, scope] of [
+    ['Fichas', 'Jogador'],
+    ['Bônus', 'Time'],
+    ['Banco', 'Mesa'],
+  ]) {
     await button(page, 'Adicionar componente').click();
     await page.getByLabel('Nome do componente').fill(name);
     await page
