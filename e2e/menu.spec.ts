@@ -56,6 +56,9 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await openMenuTab(page, 'Ferramentas');
     const tool = 'Também funciona online, com a sala aberta';
     await expect(visibleText(page, tool)).toBeVisible();
+    await expect(
+      visibleText(page, /^(Também funciona online, com a sala aberta|Dados e moeda)$/),
+    ).toHaveText([tool, 'Dados e moeda']);
     for (const name of ['Dados e moeda', 'Roleta', 'Campainha', 'Palavras']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
         tool,
@@ -64,6 +67,12 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await expect(page.getByRole('button', { name: 'Timer' })).toHaveAccessibleDescription('');
 
     await openMenuTab(page, 'Jogar');
+    await expect(
+      visibleText(
+        page,
+        /^(Partida offline|Partida online|Sortear times|Sortear personagens|Também funciona online, com a sala aberta)$/,
+      ),
+    ).toHaveText(['Partida offline', 'Partida online', 'Sortear times', 'Sortear personagens', tool]);
     for (const name of ['Sortear times', 'Sortear personagens']) {
       await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
         tool,
@@ -91,6 +100,36 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await page.getByRole('button', { name: ONLINE }).click();
     await expect(page.getByRole('radio', { name: 'Impostor', exact: true })).toBeVisible();
     await expect(visibleText(page, game)).toHaveCount(0);
+  });
+
+  test('legenda continua no fim da aba Jogar com a sala aberta (RF-01.13)', async ({ page }) => {
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno', 'Carla', 'Duda']);
+    await openMenuTab(page, 'Sessão');
+    await page.getByRole('button', { name: 'Sala online', exact: true }).click();
+    await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+    await page.getByRole('button', { name: 'Abrir sala' }).click();
+    await expect(visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/)).toBeVisible();
+    await page.goBack();
+
+    await openMenuTab(page, 'Jogar');
+    const tool = 'Sala aberta: aparece no celular de todos';
+    await expect(
+      visibleText(
+        page,
+        /^(Partida offline|Partida online|Sortear times|Sortear personagens|Sala aberta: aparece no celular de todos)$/,
+      ),
+    ).toHaveText(['Partida offline', 'Partida online', 'Sortear times', 'Sortear personagens', tool]);
+    for (const name of ['Sortear times', 'Sortear personagens']) {
+      await expect(page.getByRole('button', { name, exact: true })).toHaveAccessibleDescription(
+        tool,
+      );
+    }
+
+    await openMenuTab(page, 'Ferramentas');
+    await expect(
+      visibleText(page, /^(Sala aberta: aparece no celular de todos|Dados e moeda)$/),
+    ).toHaveText([tool, 'Dados e moeda']);
   });
 
   test('sem seta no topo: sai pelo "Sair da sessão" e o voltar pergunta (RF-01.14)', async ({

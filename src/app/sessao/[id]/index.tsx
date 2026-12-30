@@ -332,7 +332,6 @@ export default function SessionMenuScreen() {
                 icon={ACTION_ICONS.salaOnline}
                 onPress={() => newMatch('online')}
               />
-              <OnlineLegend id={onlineLegendId} text={onlineTool} />
               {/* RF-02.6, RF-10.13: com poucos jogadores, aparece desabilitado, com o motivo. */}
               <GameButton
                 label="Sortear times"
@@ -351,6 +350,8 @@ export default function SessionMenuScreen() {
                 icon="drama-masks"
                 onPress={() => goTo('/sessao/[id]/personagens')}
               />
+              {/* RF-01.13: na aba Jogar, a legenda fica depois dos botões. */}
+              <OnlineLegend id={onlineLegendId} text={onlineTool} />
             </View>
           </>
         )}

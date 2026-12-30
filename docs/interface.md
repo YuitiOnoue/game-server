@@ -34,6 +34,7 @@ Tela inicial e menu da sessão.
 - **Cabeçalho:** nome da sessão, sem seta (sair é pelo botão “Sair da sessão”, RF-01.14).
 - **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
 - **Rodapé:** abas do menu da sessão.
+- **Legenda de versão online:** segue a posição definida no RF-01.13.
 
 ### T2. Ferramenta
 
