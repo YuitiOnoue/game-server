@@ -1,8 +1,6 @@
-import { useId } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FieldLabel } from '@/components/field-label';
-import { OnlineIcon, OnlineLegend, onlineMarkProps } from '@/components/online-mark';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { ThemedText } from '@/components/themed-text';
 import { Radius, Spacing } from '@/constants/theme';
@@ -18,8 +16,6 @@ export type SegmentOption<T extends string | number> = {
   description?: string;
   /** Por que a opção não pode ser escolhida agora: fica desabilitada, com o motivo embaixo. */
   disabledReason?: string;
-  /** Ganha o ícone de versão online, explicado pela `onlineLegend` do grupo. */
-  online?: boolean;
 };
 
 type SegmentedControlProps<T extends string | number> = {
@@ -31,8 +27,6 @@ type SegmentedControlProps<T extends string | number> = {
   label?: string;
   /** Quebra em duas colunas quando há muitas opções ou rótulos longos. */
   wrap?: boolean;
-  /** O que o ícone das opções `online` quer dizer. Só aparece quando há alguma marcada. */
-  onlineLegend?: string;
 };
 
 /**
@@ -46,10 +40,8 @@ export function SegmentedControl<T extends string | number>({
   accessibilityLabel,
   label,
   wrap = false,
-  onlineLegend,
 }: SegmentedControlProps<T>) {
   const theme = useTheme();
-  const legendId = useId();
   const description = options.find((option) => option.value === value)?.description;
   return (
     <View style={styles.container}>
@@ -57,12 +49,11 @@ export function SegmentedControl<T extends string | number>({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={accessibilityLabel}
-        style={[styles.track, wrap && styles.wrap, { backgroundColor: theme.backgroundSelected }]}>
+        style={wrap ? styles.wrap : [styles.track, { backgroundColor: theme.backgroundSelected }]}>
         {options.map((option) => {
           const selected = option.value === value;
           const name = option.accessibilityLabel ?? option.label;
           const { disabledReason } = option;
-          const online = !!onlineLegend && !!option.online;
           const color = selected
             ? theme.onAccent
             : disabledReason
@@ -76,12 +67,11 @@ export function SegmentedControl<T extends string | number>({
               accessibilityLabel={disabledReason ? `${name}. ${disabledReason}` : name}
               accessibilityState={{ checked: selected, disabled: !!disabledReason }}
               disabled={!!disabledReason}
-              {...(online && onlineMarkProps(legendId, onlineLegend))}
               onPress={() => onChange(option.value)}
               style={({ pressed }) => [
                 styles.option,
                 option.markerColor && styles.markedOption,
-                wrap ? styles.half : styles.grow,
+                wrap ? [styles.half, { backgroundColor: theme.backgroundSelected }] : styles.grow,
                 selected && { backgroundColor: theme.accent },
                 pressed && styles.pressed,
               ]}>
@@ -92,17 +82,9 @@ export function SegmentedControl<T extends string | number>({
                   outline={selected ? theme.onAccent : undefined}
                 />
               )}
-              <View style={styles.name}>
-                <ThemedText type="smallBold" style={[styles.label, { color }]}>
-                  {option.label}
-                </ThemedText>
-                {online && (
-                  <OnlineIcon
-                    size={16}
-                    color={selected || disabledReason ? color : theme.onAccentSoft}
-                  />
-                )}
-              </View>
+              <ThemedText type="smallBold" style={[styles.label, { color }]}>
+                {option.label}
+              </ThemedText>
               {disabledReason && (
                 <ThemedText type="small" themeColor="textSecondary" style={styles.reason}>
                   {disabledReason}
@@ -112,9 +94,6 @@ export function SegmentedControl<T extends string | number>({
           );
         })}
       </View>
-      {onlineLegend && options.some((option) => option.online) && (
-        <OnlineLegend id={legendId} text={onlineLegend} />
-      )}
       {description && (
         <ThemedText type="small" themeColor="textSecondary">
           {description}
@@ -134,8 +113,11 @@ const styles = StyleSheet.create({
     padding: Spacing.one,
     borderRadius: Radius.field,
   },
+  // Muitas opções: cada uma tem o próprio fundo, sem uma caixa em volta de todas.
   wrap: {
+    flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: Spacing.two,
   },
   option: {
     minHeight: 44,
@@ -154,12 +136,6 @@ const styles = StyleSheet.create({
     flexBasis: '46%',
   },
   markedOption: { flexDirection: 'row', gap: Spacing.one },
-  name: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    maxWidth: '100%',
-  },
   label: {
     flexShrink: 1,
     fontSize: 16,
