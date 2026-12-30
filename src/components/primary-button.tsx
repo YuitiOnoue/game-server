@@ -11,6 +11,8 @@ import { useTheme } from '@/hooks/use-theme';
 /** Nome de um ícone do conjunto Material Community Icons. */
 export type ButtonIconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
+const ONLINE_ICON_SIZE = 24;
+
 type PrimaryButtonProps = Omit<PressableProps, 'children'> & {
   label: string;
   markerColor?: string;
@@ -70,6 +72,7 @@ export function PrimaryButton({
         size === 'medium' && styles.buttonMedium,
         size === 'medium' && icon && styles.buttonMediumWithIcon,
         icon && iconPosition === 'top' && styles.buttonIconTop,
+        online && styles.buttonOnline,
         { backgroundColor: colors.bg, borderBottomColor: colors.edge },
         // A ficha afunda: a borda some e o botão desce, sem mexer no que está em volta.
         state.pressed && [styles.pressed, { borderBottomColor: colors.bg }],
@@ -115,7 +118,7 @@ export function PrimaryButton({
       </View>
       {online && (
         <View style={styles.online}>
-          <OnlineIcon size={24} color={colors.fg} />
+          <OnlineIcon size={ONLINE_ICON_SIZE} color={colors.fg} />
         </View>
       )}
     </Pressable>
@@ -163,6 +166,10 @@ const styles = StyleSheet.create({
   },
   texts: {
     flexShrink: 1,
+  },
+  // O texto quebra a linha antes de chegar ao ícone de online.
+  buttonOnline: {
+    paddingRight: Spacing.three + ONLINE_ICON_SIZE + Spacing.two,
   },
   online: {
     position: 'absolute',

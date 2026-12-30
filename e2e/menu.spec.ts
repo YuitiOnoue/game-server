@@ -187,6 +187,26 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await page.evaluate(() => history.back());
     await expect(visibleText(page, 'Sair da sessão?')).toBeVisible();
   });
+
+  test('em tela estreita, o nome não fica por cima do ícone de online (RNF-06)', async ({
+    page,
+  }) => {
+    await openHome(page);
+    await createSession(page, 'Domingo', ['Ana', 'Bruno']);
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 740 });
+      for (const [tab, name] of [
+        ['Jogar', 'Sortear personagens'],
+        ['Ferramentas', 'Dados e moeda'],
+      ] as const) {
+        await openMenuTab(page, tab);
+        const button = page.getByRole('button', { name, exact: true });
+        const label = (await button.getByText(name, { exact: true }).boundingBox())!;
+        const icon = (await button.locator('svg, [aria-hidden]').last().boundingBox())!;
+        expect(label.x + label.width).toBeLessThanOrEqual(icon.x);
+      }
+    }
+  });
 });
 
 test('reabrir a Partida online não consulta o banco de novo (RF-10.14)', async ({ page }) => {

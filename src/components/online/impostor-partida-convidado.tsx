@@ -259,12 +259,7 @@ export function ResultadoConvidado({ tela }: Tela<'impostor-resultado'>) {
           {tela.venceu ? 'Você venceu' : 'Você perdeu'}
         </ThemedText>
       )}
-      <View
-        style={[
-          styles.card,
-          styles.result,
-          { backgroundColor: theme.successSoft, borderLeftColor: theme.success },
-        ]}>
+      <View style={[styles.card, { backgroundColor: theme.successSoft }]}>
         <ThemedText type="subtitle" style={[styles.center, { color: theme.onSuccessSoft }]}>
           {!impostoresVenceram
             ? 'Os inocentes venceram!'
@@ -313,8 +308,5 @@ const styles = StyleSheet.create({
     borderRadius: Radius.card,
     gap: Spacing.two,
     alignItems: 'center',
-  },
-  result: {
-    borderLeftWidth: 5,
   },
 });
