@@ -22,12 +22,18 @@ Item que não existe mais (link antigo, já excluído) mostra `NotFound`. Formul
 
 Tela inicial e menu da sessão.
 
-Na tela inicial, o subtítulo termina com um asterisco. Logo abaixo, uma piada em letras pequenas e minúsculas começa com o mesmo asterisco. O app sorteia a piada a cada abertura e a mantém ao trocar o tema ou voltar à tela inicial.
+**Tela inicial** *(decidido em 2026-12-29)*
 
-- **Cabeçalho:** nenhum na tela inicial; no menu da sessão, o nome da sessão, sem seta (sair é pelo botão "Sair da sessão", RF-01.14).
+- **Cabeçalho:** só a engrenagem de **Ajustes** à direita, com `HeaderIconButton` e nome acessível “Ajustes”.
+- **Corpo:** título “Auxiliar de Jogos” centralizado, sem logo. O subtítulo termina com um asterisco. Logo abaixo, uma piada em letras pequenas e minúsculas começa com o mesmo asterisco. O app sorteia a piada a cada abertura e a mantém ao trocar o tema ou voltar à tela inicial. **Nova sessão** é o botão `primary`. Se houver sessões abertas, **Retomar sessão** aparece em `secondary`. **Sessões arquivadas** é uma linha de navegação com ícone de arquivo, divisórias e seta (`ListRow`).
+- **Rodapé:** versão e rótulo **Novidades** em um único alvo de toque que abre Novidades (RNF-09, RNF-10).
+- **Tela baixa:** o corpo rola e o título mantém espaço para o texto, acima dos botões.
+
+**Menu da sessão**
+
+- **Cabeçalho:** nome da sessão, sem seta (sair é pelo botão “Sair da sessão”, RF-01.14).
 - **Corpo:** botões grandes com ícone, a ação mais usada primeiro. Destinos (jogos, ferramentas) em `primary`; telas de consulta (históricos, trocar sessão) em `secondary`. Uma ação que encerra fica por último, em `danger`.
-- **Rodapé:** as abas do menu da sessão; na tela inicial, só a versão.
-- **Tela baixa:** o corpo rola; o título nunca encolhe para baixo dos botões.
+- **Rodapé:** abas do menu da sessão.
 
 ### T2. Ferramenta
 
@@ -75,6 +81,12 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 - **Rodapé fixo:** só quando a lista permite criar: **Novo …** em `primary` com o ícone de criar; outras ações (Importar, Compartilhar) em `secondary`. Tela só de consulta não tem rodapé.
 
 Na web de desenvolvimento, a faixa amarela mostra **DEV**, o commit curto e o atalho **Novidades**. O primeiro cartão de Novidades reúne o link para o commit no GitHub e as mudanças que ainda não entraram no histórico de versões (RF-15.10).
+
+### T7. Ajustes do app
+
+- **Cabeçalho:** “Ajustes”, com seta para voltar à tela inicial.
+- **Corpo:** escolha de **Tema**, controle **Enviar erros do app** com o aviso explicativo e botões `secondary` para abrir **Cópia de segurança** (só na web) e **Enviar feedback**. As preferências são aplicadas ao mudar o controle (RNF-11, RNF-13).
+- **Rodapé:** nenhum.
 
 ### Aparelho do convidado
 

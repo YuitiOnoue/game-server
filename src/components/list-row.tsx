@@ -1,12 +1,16 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import type { ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type ListRowProps = {
   title: string;
+  icon?: ButtonIconName;
+  /** `plain` é a linha de navegação com divisórias da tela inicial (T1). */
+  variant?: 'card' | 'plain';
   /** Linha em cinza abaixo do nome, ex.: "12 palavras". */
   detail?: string;
   /** Leitor de tela; padrão: nome e detalhe. */
@@ -16,8 +20,16 @@ type ListRowProps = {
   onPress: () => void;
 };
 
-/** Item de lista que abre outra tela (template T6 do guia de interface, RNF-06). */
-export function ListRow({ title, detail, accessibilityLabel, disabled, onPress }: ListRowProps) {
+/** Linha que abre outra tela (templates T1 e T6 do guia de interface, RNF-06). */
+export function ListRow({
+  title,
+  icon,
+  variant = 'card',
+  detail,
+  accessibilityLabel,
+  disabled,
+  onPress,
+}: ListRowProps) {
   const theme = useTheme();
   return (
     <Pressable
@@ -28,10 +40,13 @@ export function ListRow({ title, detail, accessibilityLabel, disabled, onPress }
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        { backgroundColor: theme.backgroundElement },
+        variant === 'plain'
+          ? [styles.plain, { borderColor: theme.border, backgroundColor: theme.background }]
+          : { backgroundColor: theme.backgroundElement },
         pressed && styles.pressed,
         disabled && styles.disabled,
       ]}>
+      {icon && <MaterialCommunityIcons name={icon} size={24} color={theme.text} aria-hidden />}
       <View style={styles.text}>
         <ThemedText type="smallBold" style={styles.title}>
           {title}
@@ -59,6 +74,12 @@ const styles = StyleSheet.create({
     paddingLeft: Spacing.three,
     paddingRight: Spacing.two,
     borderRadius: Spacing.three,
+  },
+  plain: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderRadius: 0,
+    gap: Spacing.three,
   },
   text: {
     flex: 1,

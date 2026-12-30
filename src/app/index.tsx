@@ -2,18 +2,18 @@ import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
-import { CheckboxRow } from '@/components/checkbox-row';
-import { Notice } from '@/components/notice';
+import { HeaderIconButton } from '@/components/header-icon-button';
+import { ListRow } from '@/components/list-row';
 import { PrimaryButton } from '@/components/primary-button';
-import { SegmentedControl } from '@/components/segmented-control';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebAppNotices } from '@/components/web-app-notices';
 import { CHANGELOG } from '@/constants/changelog';
+import { ACTION_ICONS } from '@/constants/icons';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { formatAppVersion } from '@/domain/app-version';
 import { whatsNewOnLaunch } from '@/domain/changelog';
@@ -26,11 +26,6 @@ import {
   setSetting,
   WHATS_NEW_SEEN_VERSION,
 } from '@/db/settings-repository';
-import type { ThemePreference } from '@/domain/theme-preference';
-import { useThemePreference } from '@/hooks/use-color-scheme';
-import { useErrorReportingEnabled } from '@/hooks/use-error-reporting';
-import { useTheme } from '@/hooks/use-theme';
-import { setErrorReportingEnabled } from '@/utils/error-reporter';
 
 const FOOTNOTES = [
   'amigos não inclusos',
@@ -52,12 +47,6 @@ const FOOTNOTES = [
 const launchNote = FOOTNOTES[Math.floor(Math.random() * FOOTNOTES.length)];
 const subscribeOnce = () => () => {};
 
-const THEME_OPTIONS = [
-  { value: 'system', label: 'Automático' },
-  { value: 'light', label: 'Claro' },
-  { value: 'dark', label: 'Escuro' },
-] as const satisfies readonly { value: ThemePreference; label: string }[];
-
 // Versão do app (RNF-09): no aparelho vem do build nativo; na prévia web, do app.json.
 const rawVersion = Application.nativeApplicationVersion ?? Constants.expoConfig?.version;
 const appVersion = formatAppVersion(rawVersion, Application.nativeBuildVersion);
@@ -73,9 +62,6 @@ export default function HomeScreen() {
   const db = useDatabase();
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
-  const theme = useTheme();
-  const sendErrors = useErrorReportingEnabled();
-  const { preference, setPreference } = useThemePreference();
 
   // Novidades (RNF-10): abre sozinha uma vez depois de cada atualização.
   useEffect(() => {
@@ -94,13 +80,20 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
+        <View style={styles.header}>
+          <HeaderIconButton
+            icon={ACTION_ICONS.configurar}
+            accessibilityLabel="Ajustes"
+            onPress={() => router.push('/ajustes')}
+          />
+        </View>
         {/* Rola em tela baixa: o título nunca fica cortado nem atrás dos botões. */}
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}>
           <ThemedView style={styles.hero}>
-            <ThemedText type="title" style={styles.center}>
+            <ThemedText type="title" style={styles.title}>
               Auxiliar de Jogos
             </ThemedText>
             <ThemedView style={styles.intro}>
@@ -131,49 +124,12 @@ export default function HomeScreen() {
                 onPress={() => router.push('/sessoes')}
               />
             )}
-            <PrimaryButton
-              label="Sessões arquivadas"
+            <ListRow
+              title="Sessões arquivadas"
               icon="archive-outline"
-              variant="secondary"
+              variant="plain"
               onPress={() => router.push('/arquivadas')}
             />
-            {/* Cópia de segurança (RF-15.9): por enquanto só na versão web. */}
-            {Platform.OS === 'web' && (
-              <PrimaryButton
-                label="Cópia de segurança"
-                icon="backup-restore"
-                variant="secondary"
-                onPress={() => router.push('/copia-de-seguranca')}
-              />
-            )}
-            {/* Feedback para quem faz o app (RF-20). */}
-            <PrimaryButton
-              label="Enviar feedback"
-              icon="message-text-outline"
-              variant="secondary"
-              onPress={() => router.push('/feedback')}
-            />
-          </ThemedView>
-
-          {/* Tema do app (RNF-11). */}
-          <ThemedView style={styles.themeChoice}>
-            <SegmentedControl
-              label="Tema"
-              accessibilityLabel="Tema"
-              options={THEME_OPTIONS}
-              value={preference}
-              onChange={setPreference}
-            />
-          </ThemedView>
-
-          {/* Registro de erros (RNF-13): o aviso e a opção de desligar. */}
-          <ThemedView style={styles.errorChoice}>
-            <CheckboxRow
-              label="Enviar erros do app"
-              checked={sendErrors}
-              onChange={setErrorReportingEnabled}
-            />
-            <Notice text="Ajuda a corrigir falhas. Só detalhes técnicos, sem nomes nem palavras do jogo." />
           </ThemedView>
 
           {/* Tocar na versão abre as Novidades (RNF-10). */}
@@ -187,7 +143,7 @@ export default function HomeScreen() {
               <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
                 {appVersion}
               </ThemedText>
-              <ThemedText type="smallBold" style={[styles.center, { color: theme.onAccentSoft }]}>
+              <ThemedText type="smallBold" themeColor="onAccentSoft" style={styles.center}>
                 Novidades
               </ThemedText>
             </Pressable>
@@ -208,6 +164,11 @@ const styles = StyleSheet.create({
     flex: 1,
     maxWidth: MaxContentWidth,
   },
+  header: {
+    alignItems: 'flex-end',
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+  },
   scroll: {
     flex: 1,
   },
@@ -216,13 +177,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.five,
   },
-  // Cresce para centralizar o título quando sobra espaço, mas não encolhe
-  // abaixo do próprio texto (com flex: 1 ele encolhia e ficava atrás dos botões).
   hero: {
-    flexGrow: 1,
-    paddingVertical: Spacing.five,
+    paddingTop: Spacing.six,
+    paddingBottom: Spacing.six,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: Spacing.three,
   },
   intro: {
@@ -236,18 +194,17 @@ const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
   },
+  title: {
+    textAlign: 'center',
+    fontSize: 36,
+    lineHeight: 44,
+  },
   actions: {
-    gap: Spacing.three,
-  },
-  themeChoice: {
-    marginTop: Spacing.four,
-  },
-  errorChoice: {
-    marginTop: Spacing.three,
-    gap: Spacing.one,
+    gap: Spacing.four,
   },
   version: {
-    marginTop: Spacing.four,
+    marginTop: 'auto',
+    paddingTop: Spacing.five,
     alignItems: 'center',
   },
   pressed: {

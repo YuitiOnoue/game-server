@@ -7,7 +7,7 @@ Quem usa o app manda uma ideia, um problema ou uma opinião para quem o faz, sem
 
 ## RF-20 — Enviar feedback
 
-- RF-20.1 **Entrada:** botão "Enviar feedback" na tela inicial.
+- RF-20.1 **Entrada:** botão "Enviar feedback" em **Ajustes**.
 - RF-20.2 **Tela** (template T3 do [guia de interface](../../interface.md)): a mensagem, em texto livre de até 2.000 caracteres, e um contato opcional, de até 100 caracteres, para quem quer resposta. "Enviar" fica apagado sem mensagem. Depois do envio, a tela agradece e leva à tela inicial.
 - RF-20.3 **Sem conseguir enviar:** a tela avisa e mantém o texto para tentar de novo. A mensagem não fica guardada no aparelho: sair da tela pede confirmação e descarta o texto.
 - RF-20.4 **O que vai:** a mensagem e o contato, como foram escritos, a versão do app, a plataforma e o sistema ou navegador. Nada das sessões vai junto, e o endereço de rede não é guardado (só o código do limite diário, RF-20.6). A tela diz isso antes do envio.
@@ -16,5 +16,6 @@ Quem usa o app manda uma ideia, um problema ou uma opinião para quem o faz, sem
 
 ## Regras confirmadas
 
-- Botão na tela inicial, texto livre e contato opcional *(decidido em 2026-12-24)*.
+- Entrada pelos Ajustes *(decidido em 2026-12-29)*.
+- Texto livre e contato opcional *(decidido em 2026-12-24)*.
 - Até 10 mensagens por dia por rede, para uma pessoa sozinha não gastar o limite de todos *(decidido em 2026-12-24)*.

@@ -1,6 +1,6 @@
 import { MAX_REPORT_BYTES } from '../src/domain/error-report';
 import { expect, test } from './fixtures';
-import { openHome } from './helpers';
+import { openAppSettings, openHome } from './helpers';
 
 /** Enviar feedback (RF-20): a tela no app e a lista privada no Worker. */
 
@@ -8,13 +8,14 @@ const API = 'http://127.0.0.1:8787/api/feedback';
 // A senha vem do playwright.config.ts.
 const senha = { Authorization: `Basic ${btoa('yuiti:senha-dos-testes-de-tela')}` };
 
-test('escreve na tela inicial, envia, e a mensagem aparece na lista com senha', async ({
+test('abre pelos Ajustes, envia, e a mensagem aparece na lista com senha', async ({
   page,
   newContext,
 }, testInfo) => {
   // O Worker é o mesmo para todos os testes: o texto precisa ser só deste.
   const marca = `${testInfo.project.name}-${Date.now()}`;
   await openHome(page);
+  await openAppSettings(page);
   await page.getByRole('button', { name: 'Enviar feedback' }).click();
   const enviar = page.getByRole('button', { name: 'Enviar', exact: true });
   await expect(enviar).toBeDisabled();
@@ -44,6 +45,7 @@ test.describe('sem conseguir enviar', () => {
     let status = 429;
     await page.route('**/api/feedback', (route) => route.fulfill({ status }));
     await openHome(page);
+    await openAppSettings(page);
     await page.getByRole('button', { name: 'Enviar feedback' }).click();
     const mensagem = page.getByLabel('Sua mensagem');
     await mensagem.fill('Gostei do Stop');
@@ -57,7 +59,7 @@ test.describe('sem conseguir enviar', () => {
     await page.goBack();
     await expect(page.getByText('Descartar alterações?')).toBeVisible();
     await page.getByRole('button', { name: 'Descartar' }).click();
-    await expect(page.getByRole('button', { name: 'Nova sessão' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ajustes', exact: true })).toBeVisible();
   });
 });
 

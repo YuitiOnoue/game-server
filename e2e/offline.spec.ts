@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { createSession, leaveSession, REFUSE_OPFS, visibleText } from './helpers';
+import { createSession, leaveSession, openAppSettings, REFUSE_OPFS, visibleText } from './helpers';
 
 /**
  * Versão web exportada (`npm run web:export`), servida com os cabeçalhos da Cloudflare na
@@ -153,8 +153,10 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       await expect(page.getByRole('button', { name: 'Retomar sessão' })).toBeVisible();
       await context.setOffline(true);
       // A tela ainda não tinha sido aberta, e só a versão anterior tem o arquivo dela (RF-15.8).
+      await openAppSettings(page);
       await page.getByRole('button', { name: 'Cópia de segurança', exact: true }).click();
       await expect(page.getByRole('button', { name: 'Exportar', exact: true })).toBeVisible();
+      await page.goBack();
       await page.goBack();
 
       await update.click();

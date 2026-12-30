@@ -1,28 +1,33 @@
 import { expect, test } from './fixtures';
 
-import { openHome } from './helpers';
+import { openAppSettings, openHome } from './helpers';
 
-test('tema escolhido na tela inicial vale para o app e fica salvo (RNF-11)', async ({ page }) => {
+test('tema escolhido nos Ajustes vale para o app e fica salvo (RNF-11)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await openHome(page);
   const title = page.getByText('Auxiliar de Jogos', { exact: true });
-  await expect(page.getByRole('radio', { name: 'Automático' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Automático' })).toHaveCount(0);
   await expect(title).toHaveCSS('color', 'rgb(0, 0, 0)');
 
   const note = page.getByText(/^\*[a-z]/);
   const initialNote = await note.innerText();
+  await openAppSettings(page);
+  await expect(page.getByRole('radio', { name: 'Automático' })).toBeChecked();
   await page.getByRole('radio', { name: 'Escuro' }).click();
+  await page.goBack();
   await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
 
   await expect(note).toHaveText(initialNote);
 
   // Continua escuro depois de reabrir, mesmo com o aparelho no modo claro.
   await openHome(page);
-  await expect(page.getByRole('radio', { name: 'Escuro' })).toBeChecked();
   await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await openAppSettings(page);
+  await expect(page.getByRole('radio', { name: 'Escuro' })).toBeChecked();
 
   // Automático volta a seguir o aparelho.
   await page.getByRole('radio', { name: 'Automático' }).click();
+  await page.goBack();
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
   await page.emulateMedia({ colorScheme: 'light' });

@@ -17,7 +17,7 @@ A [versão web do Auxiliar de Jogos](https://auxiliar-jogos.yuiti-onoue.workers.
 - **Android:** abra no Chrome e toque em **Instalar app**.
 - **iPhone:** abra no Safari, toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
 
-Abra uma vez com internet antes de usar em modo avião. Quando aparecer **Nova versão disponível**, toque em **Atualizar**. Para guardar seus dados fora do navegador, use **Cópia de segurança** na tela inicial. Os dados de uma instalação anterior do APK ficam no app Android. Mantenha essa instalação enquanto precisar dos dados que estão nela.
+Abra uma vez com internet antes de usar em modo avião. Quando aparecer **Nova versão disponível**, toque em **Atualizar**. Para guardar seus dados fora do navegador, abra **Cópia de segurança** na engrenagem de **Ajustes**. Os dados de uma instalação anterior do APK ficam no app Android. Mantenha essa instalação enquanto precisar dos dados que estão nela.
 
 ## Status
 

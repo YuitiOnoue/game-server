@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 
 import { buildErrorReport, MAX_REPORT_BYTES } from '../src/domain/error-report';
 import { expect, test } from './fixtures';
-import { openHome } from './helpers';
+import { openAppSettings, openHome } from './helpers';
 
 /** Registro de erros (RNF-13): tela de erro e envio no app, e a lista privada no Worker. */
 
@@ -85,14 +85,16 @@ test('sem internet, o erro espera e sai quando a rede volta', async ({ page, con
   await expect.poll(() => page.evaluate(() => localStorage.getItem('erros-fila-v1'))).toBe('[]');
 });
 
-test('desligar o envio na tela inicial vale depois de reabrir', async ({ page }) => {
+test('desligar o envio nos Ajustes vale depois de reabrir', async ({ page }) => {
   const envios = await capturarEnvios(page);
   await openHome(page);
+  await openAppSettings(page);
   const opcao = page.getByRole('checkbox', { name: 'Enviar erros do app' });
   await expect(opcao).toBeChecked();
   await opcao.click();
   await expect(opcao).not.toBeChecked();
   await openHome(page);
+  await openAppSettings(page);
   await expect(opcao).not.toBeChecked();
   const erro = page.waitForEvent('pageerror');
   await lancar(page, 'falha de teste desligada');
