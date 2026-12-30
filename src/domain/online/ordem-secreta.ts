@@ -45,8 +45,8 @@ export function telaOrdemSecreta(
   const ordem = state.order.map((indice, posicao) => {
     const { id, name: nome, number: numero } = state.players[indice];
     // RF-01.15: a cor pertence ao ID, não à posição proposta. O número oculto não é enviado.
-    const jogador = { id, nome, ...corDoLobby(cores[id]) };
-    return posicao < state.revealed ? { ...jogador, numero } : jogador;
+    const linha = { id, nome, ...corDoLobby(cores[id]) };
+    return posicao < state.revealed ? { ...linha, numero } : linha;
   });
   if (state.phase === 'fim') {
     return { ...base, fase: { tipo: 'fim', ordem, venceu: secretOrderWon(state) === true } };

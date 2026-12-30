@@ -220,11 +220,7 @@ test('ORD-05: só repete a rodada online quando há convidado conectado', async 
 });
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`RF-01.15: Ordem Secreta mostra as mesmas cores no host e no convidado (${colorScheme})`, async ({
-    page,
-    newContext,
-    baseURL,
-  }) => {
+  test(`RF-01.15: cores online (${colorScheme})`, async ({ page, newContext, baseURL }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme });
     const codigo = await abrirSala(page);
