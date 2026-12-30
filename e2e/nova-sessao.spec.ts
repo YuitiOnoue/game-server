@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-import { addPlayers, openHome } from './helpers';
+import { addPlayers, openHome, playerPawns } from './helpers';
 
 test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
   test.beforeEach(async ({ page }) => {
@@ -22,7 +22,7 @@ test.describe('Nova sessão (RF-01.1, RF-01.2, RF-01.9, RF-01.10)', () => {
 
     await page.getByRole('button', { name: 'Começar sessão' }).click();
     await expect(page.getByText('Noite de Truco')).toBeVisible();
-    await expect(page.getByText('Jogadores (2)')).toBeVisible();
+    await expect(playerPawns(page, 2)).toBeVisible();
     await expect(page.getByText('Carla')).toBeVisible();
     await expect(page.getByText('Bruno M')).toBeVisible();
 

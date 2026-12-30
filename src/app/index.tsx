@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
+import { HomePieces } from '@/components/home-pieces';
 import { ListRow } from '@/components/list-row';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -93,6 +94,7 @@ export default function HomeScreen() {
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}>
           <ThemedView style={styles.hero}>
+            <HomePieces />
             <ThemedText type="title" style={styles.title}>
               Auxiliar de Jogos
             </ThemedText>
@@ -178,8 +180,8 @@ const styles = StyleSheet.create({
     paddingBottom: Spacing.five,
   },
   hero: {
-    paddingTop: Spacing.six,
-    paddingBottom: Spacing.six,
+    paddingTop: Spacing.three,
+    paddingBottom: Spacing.five,
     alignItems: 'center',
     gap: Spacing.three,
   },

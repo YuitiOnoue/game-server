@@ -17,7 +17,9 @@ import { KeepAwake } from '@/components/keep-awake';
 import { LastDrawCard } from '@/components/last-draw-card';
 import { GameButton } from '@/components/game-button';
 import { OnlineLegend, onlineMarkProps } from '@/components/online-mark';
+import { MenuCard, MenuCardGrid } from '@/components/menu-card';
 import { PlayerChips } from '@/components/player-chips';
+import { PlayerPawns } from '@/components/player-pawns';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { SessionMenuTabs, type SessionMenuTab } from '@/components/session-menu-tabs';
@@ -63,6 +65,9 @@ type Dialog = 'archive' | 'leave' | null;
 /** Legenda do ícone das ferramentas que também funcionam online (RF-01.13). */
 const ONLINE_TOOL = 'Também funciona online, com a sala aberta';
 const ONLINE_TOOL_NOW = 'Sala aberta: aparece no celular de todos';
+
+/** Até aqui os jogadores aparecem em peões, em duas linhas; com mais, na lista compacta. */
+const MAX_PAWNS = 8;
 
 /** Menu principal da sessão (docs/requisitos/geral.md §8). */
 export default function SessionMenuScreen() {
@@ -231,13 +236,17 @@ export default function SessionMenuScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === 'jogar' && (
           <>
-            <Card>
-              <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
-              <PlayerChips
-                names={players.map((p) => p.name)}
-                colors={players.map((p) => playerColors[p.id])}
-              />
-            </Card>
+            {players.length <= MAX_PAWNS ? (
+              <PlayerPawns players={players.map((p) => ({ ...p, slot: slots[p.id] }))} />
+            ) : (
+              <Card>
+                <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
+                <PlayerChips
+                  names={players.map((p) => p.name)}
+                  colors={players.map((p) => playerColors[p.id])}
+                />
+              </Card>
+            )}
 
             {/* Último sorteio de times (RF-02.9) e resultado de jogo fora do app (RF-02.10). */}
             {lastDraw && (
@@ -320,22 +329,28 @@ export default function SessionMenuScreen() {
                 />
               )}
               {/* RF-10.14: todos os jogos começam por uma das duas. */}
-              <PrimaryButton
-                label="Partida offline"
-                detail="Um celular para todos"
-                icon={ACTION_ICONS.partidaOffline}
-                onPress={() => newMatch('offline')}
-              />
-              <PrimaryButton
-                label="Partida online"
-                detail="Cada um no próprio celular"
-                icon={ACTION_ICONS.salaOnline}
-                onPress={() => newMatch('online')}
-              />
-              <OnlineLegend id={onlineLegendId} text={onlineTool} />
+              <View style={styles.hand}>
+                <MenuCard
+                  variant="primary"
+                  tilt={-3}
+                  label="Partida offline"
+                  detail="Um celular para todos"
+                  icon={ACTION_ICONS.partidaOffline}
+                  onPress={() => newMatch('offline')}
+                />
+                <MenuCard
+                  variant="primary"
+                  tilt={3}
+                  label="Partida online"
+                  detail="Cada um no próprio celular"
+                  icon={ACTION_ICONS.salaOnline}
+                  onPress={() => newMatch('online')}
+                />
+              </View>
               {/* RF-02.6, RF-10.13: com poucos jogadores, aparece desabilitado, com o motivo. */}
               <GameButton
                 label="Sortear times"
+                variant="secondary"
                 online
                 {...onlineMarkProps(onlineLegendId, onlineTool)}
                 icon="shuffle-variant"
@@ -346,11 +361,13 @@ export default function SessionMenuScreen() {
               {/* RF-16: separado do sorteio de times; vale também com 1 jogador. */}
               <PrimaryButton
                 label="Sortear personagens"
+                variant="secondary"
                 online
                 {...onlineMarkProps(onlineLegendId, onlineTool)}
                 icon="drama-masks"
                 onPress={() => goTo('/sessao/[id]/personagens')}
               />
+              <OnlineLegend id={onlineLegendId} text={onlineTool} />
             </View>
           </>
         )}
@@ -358,95 +375,97 @@ export default function SessionMenuScreen() {
         {/* Utilitários (RF-06, RF-06.3, RF-04.8, RF-12.1, RF-13.1, RF-08.8) e histórico (RF-06.11). */}
         {tab === 'ferramentas' && (
           <View style={styles.menu}>
+            <MenuCardGrid>
+              <MenuCard
+                label="Dados e moeda"
+                online
+                {...onlineMarkProps(onlineLegendId, onlineTool)}
+                icon={UTILITY_ICONS.dados}
+                onPress={() => goTo('/sessao/[id]/dados')}
+              />
+              <MenuCard
+                label="Roleta"
+                online
+                {...onlineMarkProps(onlineLegendId, onlineTool)}
+                icon={UTILITY_ICONS.roleta}
+                onPress={() => goTo('/sessao/[id]/roleta')}
+              />
+              <MenuCard
+                label="Timer"
+                icon={UTILITY_ICONS.timer}
+                onPress={() => goTo('/sessao/[id]/timer')}
+              />
+              <MenuCard
+                label="Contadores"
+                icon={UTILITY_ICONS.contadores}
+                onPress={() => goTo('/sessao/[id]/contadores')}
+              />
+              <MenuCard
+                label="Dedos na tela"
+                icon={UTILITY_ICONS.dedos}
+                onPress={() => goTo('/sessao/[id]/dedos')}
+              />
+              <MenuCard
+                label="Campainha"
+                icon={UTILITY_ICONS.campainha}
+                online
+                {...onlineMarkProps(onlineLegendId, onlineTool)}
+                onPress={() => goTo('/sessao/[id]/campainha')}
+              />
+              <MenuCard
+                label="Palavras"
+                icon={UTILITY_ICONS.palavras}
+                online
+                {...onlineMarkProps(onlineLegendId, onlineTool)}
+                onPress={() => goTo('/sessao/[id]/palavras')}
+              />
+            </MenuCardGrid>
             <OnlineLegend id={onlineLegendId} text={onlineTool} />
-            <PrimaryButton
-              label="Dados e moeda"
-              online
-              {...onlineMarkProps(onlineLegendId, onlineTool)}
-              icon={UTILITY_ICONS.dados}
-              onPress={() => goTo('/sessao/[id]/dados')}
-            />
-            <PrimaryButton
-              label="Roleta"
-              online
-              {...onlineMarkProps(onlineLegendId, onlineTool)}
-              icon={UTILITY_ICONS.roleta}
-              onPress={() => goTo('/sessao/[id]/roleta')}
-            />
-            <PrimaryButton
-              label="Timer"
-              icon={UTILITY_ICONS.timer}
-              onPress={() => goTo('/sessao/[id]/timer')}
-            />
-            <PrimaryButton
-              label="Contadores"
-              icon={UTILITY_ICONS.contadores}
-              onPress={() => goTo('/sessao/[id]/contadores')}
-            />
-            <PrimaryButton
-              label="Dedos na tela"
-              icon={UTILITY_ICONS.dedos}
-              onPress={() => goTo('/sessao/[id]/dedos')}
-            />
-            <PrimaryButton
-              label="Campainha"
-              icon={UTILITY_ICONS.campainha}
-              online
-              {...onlineMarkProps(onlineLegendId, onlineTool)}
-              onPress={() => goTo('/sessao/[id]/campainha')}
-            />
-            <PrimaryButton
-              label="Palavras"
-              icon={UTILITY_ICONS.palavras}
-              online
-              {...onlineMarkProps(onlineLegendId, onlineTool)}
-              onPress={() => goTo('/sessao/[id]/palavras')}
-            />
             {/* Listas que valem para todas as sessões (RF-01.13, RF-10, RF-08.1). */}
             <View style={styles.sectionLabel}>
               <FieldLabel>Listas do app</FieldLabel>
             </View>
-            <PrimaryButton
-              label="Presets"
-              icon="bookmark-multiple-outline"
-              variant="secondary"
-              onPress={() => router.push('/presets')}
-            />
-            <PrimaryButton
-              label="Dicionário"
-              icon="book-open-variant"
-              variant="secondary"
-              onPress={() => router.push('/dicionario')}
-            />
+            <MenuCardGrid>
+              <MenuCard
+                label="Presets"
+                icon="bookmark-multiple-outline"
+                onPress={() => router.push('/presets')}
+              />
+              <MenuCard
+                label="Dicionário"
+                icon="book-open-variant"
+                onPress={() => router.push('/dicionario')}
+              />
+            </MenuCardGrid>
           </View>
         )}
 
         {tab === 'sessao' && (
           <View style={styles.menu}>
-            <PrimaryButton
-              label="Jogadores"
-              icon="account-group"
-              onPress={() => goTo('/sessao/[id]/jogadores')}
-            />
-            {/* Quem já jogou, em todas as sessões (RF-18.4). */}
-            <PrimaryButton
-              label="Perfis"
-              icon="card-account-details-outline"
-              variant="secondary"
-              onPress={() => router.push('/perfis')}
-            />
-            {/* Modo online (RF-14.2): com a sala aberta, o código aparece no botão. */}
-            <PrimaryButton
-              label={salaAberta ? `Sala online (${salaAberta.codigo})` : 'Sala online'}
-              icon={ACTION_ICONS.salaOnline}
-              onPress={() => goTo('/sessao/[id]/sala')}
-            />
-            <PrimaryButton
-              label="Histórico de partidas"
-              icon="trophy-outline"
-              variant="secondary"
-              onPress={() => goTo('/sessao/[id]/partidas')}
-            />
+            <MenuCardGrid maxColumns={2}>
+              <MenuCard
+                label="Jogadores"
+                icon="account-group"
+                onPress={() => goTo('/sessao/[id]/jogadores')}
+              />
+              {/* Quem já jogou, em todas as sessões (RF-18.4). */}
+              <MenuCard
+                label="Perfis"
+                icon="card-account-details-outline"
+                onPress={() => router.push('/perfis')}
+              />
+              {/* Modo online (RF-14.2): com a sala aberta, o código aparece no botão. */}
+              <MenuCard
+                label={salaAberta ? `Sala online (${salaAberta.codigo})` : 'Sala online'}
+                icon={ACTION_ICONS.salaOnline}
+                onPress={() => goTo('/sessao/[id]/sala')}
+              />
+              <MenuCard
+                label="Histórico de partidas"
+                icon="trophy-outline"
+                onPress={() => goTo('/sessao/[id]/partidas')}
+              />
+            </MenuCardGrid>
             <PrimaryButton
               label="Trocar sessão"
               icon="swap-horizontal"
@@ -524,6 +543,13 @@ const styles = StyleSheet.create({
   },
   menu: {
     gap: Spacing.three,
+  },
+  // As duas cartas inclinadas, como abertas na mão; a folga é para os cantos girados.
+  hand: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.two,
   },
   sectionLabel: {
     marginTop: Spacing.two,
