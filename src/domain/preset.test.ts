@@ -114,6 +114,7 @@ describe('presets (RF-10)', () => {
       'Copas',
       'Mímica',
       'Local secreto',
+      'Fodinha 2',
     ]);
     // LOC-09: o Local secreto é um preset do Impostor.
     expect(presetKindOf(EXAMPLE_PRESETS[4].config)).toBe('impostor');
@@ -398,4 +399,19 @@ describe('preset da Fodinha (RF-10.12)', () => {
       normalizePresetConfig({ fodinha: { initialLives: NaN, mode: 'x' as never } }).fodinha,
     ).toEqual(DEFAULT_FODINHA_PRESET);
   });
+});
+
+test('RF-10.6, RF-21.6: Fodinha 2 é exemplo de mesa escondido e exige duas pessoas', () => {
+  const example = EXAMPLE_PRESETS.find((preset) => preset.name === 'Fodinha 2')!;
+  expect(example.hidden).toBe(true);
+  expect(presetKindOf(example.config)).toBe('match');
+  const preset = { ...example, id: 42, hidden: true };
+  const options = (hidden: boolean, players: number) =>
+    gameOptions('offline', [{ ...preset, hidden }], new Set(), players, false);
+  expect(options(true, 2).find((option) => option.value === 42)).toBeUndefined();
+  expect(options(false, 1).find((option) => option.value === 42)?.disabledReason).toBeTruthy();
+  expect(options(false, 2).find((option) => option.value === 42)?.disabledReason).toBeUndefined();
+  expect(decodePresetShare(encodePresetShare(example.name, example.config))?.config).toEqual(
+    example.config,
+  );
 });

@@ -52,8 +52,9 @@ beforeEach(() => {
 
 describe('presets (RF-10)', () => {
   it('o banco novo já vem com os presets de exemplo (RF-10.6)', () => {
-    expect(listPresets(db).map(({ name, config }) => ({ name, config }))).toEqual(EXAMPLE_PRESETS);
-    expect(listPresets(db).every((p) => !p.hidden)).toBe(true);
+    expect(listPresets(db).map(({ name, config, hidden }) => ({ name, config, hidden }))).toEqual(
+      EXAMPLE_PRESETS.map(({ name, config, hidden }) => ({ name, config, hidden: hidden ?? false })),
+    );
   });
 
   it('esconde e mostra um preset na Nova partida (RF-10.8)', () => {
@@ -341,4 +342,22 @@ describe('votação do Local secreto por modo (LOC-09.2)', () => {
     expect(impostorPresetForMode(local(), 'offline')?.voting).toBe('closed');
     expect(impostorPresetForMode(local(), 'online')?.voting).toBe('closed');
   });
+});
+
+it('RF-10.6: migração Fodinha 2 não sobrescreve preset existente', () => {
+  const migration = readFileSync(resolve(__dirname, '../../../drizzle/0043_fodinha_2.sql'), 'utf8');
+  const example = listPresets(db).find((p) => p.name === 'Fodinha 2')!;
+  expect(example.hidden).toBe(true);
+  deletePreset(db, example.id);
+  const custom = createPreset(db, 'fodinha 2', EXAMPLE_PRESETS[0].config);
+  if (!custom.ok) throw new Error(custom.error);
+  const before = listPresets(db);
+  db.run(sql.raw(migration));
+  expect(listPresets(db)).toEqual(before);
+  deletePreset(db, custom.id);
+  db.run(sql.raw(migration));
+  const inserted = listPresets(db).find((p) => p.name === 'Fodinha 2')!;
+  expect(inserted).toMatchObject({ config: example.config, hidden: true });
+  db.run(sql.raw(migration));
+  expect(listPresets(db).filter((p) => p.name === 'Fodinha 2')).toEqual([inserted]);
 });

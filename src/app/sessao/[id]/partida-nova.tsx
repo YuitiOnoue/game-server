@@ -68,6 +68,7 @@ import {
   configFromForm,
   formError,
   formFromConfig,
+  freeMatchForm,
   matchFormSnapshot,
   sameRules,
   type MatchForm,
@@ -92,10 +93,8 @@ import {
   DEFAULT_PRESET_CONFIG,
   FREE_MATCH_CONFIG,
   MAX_PRESET_NAME,
-  normalizePresetConfig,
   impostorPresetForMode,
   presetNameErrorMessage,
-  type FreeMatchRules,
 } from '@/domain/preset';
 import { rolesDealt } from '@/domain/secret-roles';
 import { hasTurns } from '@/domain/turns';
@@ -106,12 +105,6 @@ import { salaHost } from '@/utils/sala-host';
 const NONE = Number.MIN_SAFE_INTEGER;
 const DEFAULT_RULES = formFromConfig(FREE_MATCH_CONFIG, 'list');
 
-/** Regras da última Partida livre da sessão (RF-10.16). */
-function freeMatchForm(rules: FreeMatchRules | null | undefined): MatchForm | null {
-  if (!rules) return null;
-  const { match, order } = normalizePresetConfig(rules);
-  return formFromConfig(match, order);
-}
 /** Jogos cuja configuração já começa com a explicação do jogo. */
 const OWN_INTRO: ReadonlySet<number> = new Set([
   NONE,
@@ -859,6 +852,9 @@ export default function NewMatchScreen() {
               onChange={setForm}
               open={rulesOpen}
               onOpenChange={setRulesOpen}
+              tableEditor={
+                matchPreset?.config.match.table?.components.length ? 'components' : 'none'
+              }
               {...(presetId === CUSTOM
                 ? {
                     note:
