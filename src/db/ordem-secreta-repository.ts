@@ -28,7 +28,7 @@ export function startSecretOrderRound(
   db: Database,
   sessionId: number,
   theme: string,
-  options: { random?: Random; roomCode?: string } = {},
+  options: { random?: Random; roomCode?: string; allowSwap?: boolean } = {},
 ): number | null {
   return db.transaction((tx) => {
     assertSessionOpen(tx, sessionId);
@@ -39,6 +39,7 @@ export function startSecretOrderRound(
       sessionPlayersQuery(tx, sessionId).all(),
       theme,
       options.random,
+      options.allowSwap,
     );
     if (!state) return null;
     if (options.roomCode) state.online = { roomCode: options.roomCode, seen: [] };

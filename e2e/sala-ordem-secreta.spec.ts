@@ -37,12 +37,15 @@ async function entrar(page: Page, codigo: string, nome: string) {
   await expect(visibleText(page, 'Aguardando o host')).toBeVisible();
 }
 
-async function comecar(page: Page) {
+async function comecar(page: Page, allowSwap = false) {
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Ordem Secreta', exact: true }).click();
   await page.getByRole('textbox', { name: 'Tema' }).fill(tema);
+  const swapOption = page.getByRole('checkbox', { name: 'Permitir trocar dois nomes' });
+  await expect(swapOption).not.toBeChecked();
+  if (allowSwap) await swapOption.check();
   await button(page, 'Começar Ordem Secreta').click();
 }
 
@@ -55,7 +58,7 @@ test('ORD-05: distribuição mista, reconexão, troca e resultado aparecem nos a
   const codigo = await abrirSala(page);
   const bia = await (await newContext({ baseURL })).newPage();
   await entrar(bia, codigo, 'Bia');
-  await comecar(page);
+  await comecar(page, true);
 
   // Bia vê seu número e recarrega antes de confirmar. Caio ainda está sem aparelho.
   const biaNumero = await verNumero(bia);
@@ -202,9 +205,11 @@ test('ORD-05: só repete a rodada online quando há convidado conectado', async 
   await swipe(page);
   await button(page, 'Confirmar ordem').click();
   const revelar = button(page, 'Revelar próximo número');
-  await revelar.click();
-  await revelar.click();
-  await revelar.click();
+  for (let step = 0; step < 3; step++) {
+    await expect(button(page, 'Trocar dois nomes')).toHaveCount(0);
+    await revelar.click();
+  }
+  await expect(button(page, 'Trocar dois nomes')).toHaveCount(0);
 
   const repetir = button(page, 'Jogar de novo');
   await expect(repetir).toBeEnabled();

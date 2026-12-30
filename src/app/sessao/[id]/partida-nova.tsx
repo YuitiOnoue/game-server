@@ -167,6 +167,7 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const [secretOrderTheme, setSecretOrderTheme] = useState('');
+  const [secretOrderAllowSwap, setSecretOrderAllowSwap] = useState(false);
   const hidden = useDbQuery(() => hiddenGames(db), [appSettings]);
   const rolesActive = useDbQuery(
     () => {
@@ -405,6 +406,7 @@ export default function NewMatchScreen() {
     const roundId =
       activeSecretOrder?.id ??
       startSecretOrderRound(db, sessionId, secretOrderTheme, {
+        allowSwap: secretOrderAllowSwap,
         roomCode: online ? room?.codigo : undefined,
       });
     if (roundId === null) return;
@@ -772,7 +774,12 @@ export default function NewMatchScreen() {
         ) : isSecretOrder ? (
           <>
             {!activeSecretOrder && (
-              <SecretOrderTheme value={secretOrderTheme} onChange={setSecretOrderTheme} />
+              <SecretOrderTheme
+                value={secretOrderTheme}
+                onChange={setSecretOrderTheme}
+                allowSwap={secretOrderAllowSwap}
+                onAllowSwapChange={setSecretOrderAllowSwap}
+              />
             )}
             <SetupFooter>
               <PrimaryButton

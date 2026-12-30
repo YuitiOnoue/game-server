@@ -23,6 +23,8 @@ export type SecretOrderRound = {
   dealt: number;
   revealed: number;
   swapped: boolean;
+  /** ORD-01.2: ausente em rodadas antigas, que seguem sem troca. */
+  allowSwap?: boolean;
   /** ORD-05: sala da rodada e quem já confirmou o número, em qualquer ordem. */
   online?: { roomCode: string; seen: number[] };
 };
@@ -44,6 +46,7 @@ export function createSecretOrder(
   players: readonly Player[],
   rawTheme: string,
   random: Random = Math.random,
+  allowSwap = false,
 ): SecretOrderRound | null {
   const theme = cleanSecretOrderTheme(rawTheme);
   if (
@@ -67,6 +70,7 @@ export function createSecretOrder(
     dealt: 0,
     revealed: 0,
     swapped: false,
+    allowSwap,
   };
 }
 
@@ -125,6 +129,7 @@ export function revealSecretOrderNumber(round: SecretOrderRound, step: number): 
 
 export function canSwapSecretOrder(round: SecretOrderRound): boolean {
   return (
+    round.allowSwap === true &&
     round.phase === 'revelar' &&
     !round.swapped &&
     round.revealed > 0 &&
@@ -132,7 +137,7 @@ export function canSwapSecretOrder(round: SecretOrderRound): boolean {
   );
 }
 
-/** ORD-03: depois da primeira revelação, o grupo pode trocar dois nomes ainda ocultos uma vez. */
+/** ORD-03.2: com a opção ligada, permite uma troca entre dois nomes ainda ocultos. */
 export function swapSecretOrder(
   round: SecretOrderRound,
   first: number,
@@ -172,7 +177,7 @@ export function secretOrderResultLabel(won: boolean): string {
 /** A cópia de segurança precisa guardar uma etapa que a tela consiga retomar. */
 export function isSecretOrderRound(value: unknown): value is SecretOrderRound {
   if (typeof value !== 'object' || value === null) return false;
-  const { theme, players, order, phase, dealt, revealed, swapped, online } =
+  const { theme, players, order, phase, dealt, revealed, swapped, online, allowSwap } =
     value as Partial<SecretOrderRound>;
   if (
     typeof theme !== 'string' ||
@@ -198,7 +203,8 @@ export function isSecretOrderRound(value: unknown): value is SecretOrderRound {
     !Number.isInteger(dealt) ||
     typeof revealed !== 'number' ||
     !Number.isInteger(revealed) ||
-    typeof swapped !== 'boolean'
+    typeof swapped !== 'boolean' ||
+    (allowSwap !== undefined && typeof allowSwap !== 'boolean')
   ) {
     return false;
   }
