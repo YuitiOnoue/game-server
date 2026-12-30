@@ -49,6 +49,13 @@ test('tela inicial cabe e rola em celular pequeno, sem o título atrás dos bot�
   expect(subtitleBox!.y + subtitleBox!.height).toBeLessThanOrEqual(note!.y);
   expect(note!.y + note!.height).toBeLessThanOrEqual(newSession!.y);
 
+  // Nesta altura não sobra lugar para o dado e as fichas; em tela normal, eles aparecem.
+  await expect(page.getByTestId('home-pieces')).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.getByTestId('home-pieces')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Nova sessão' })).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 360, height: 560 });
+
   // O fim da tela (versão e Novidades) aparece rolando.
   const novidades = page.getByRole('button', { name: /Novidades da versão/ });
   await novidades.scrollIntoViewIfNeeded();

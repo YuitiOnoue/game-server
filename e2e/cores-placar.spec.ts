@@ -26,9 +26,11 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   await expect(rowColor('Bruno')).toHaveCSS('background-color', orange);
   await page.getByRole('button', { name: 'Começar sessão' }).click();
 
+  // No menu, a cor é a do peão, no tom que dá contraste à inicial branca.
+  const anaPawn = () => visibleText(page, /^Ana$/).locator('..').getByTestId('player-pawn');
+  const pawnBlue = 'rgb(29, 78, 216)';
   const anaColor = () => visibleText(page, /^Ana$/).locator('..').getByTestId('player-color-mark');
-  await expect(anaColor()).toHaveCSS('background-color', blue);
-  await expect(anaColor()).toHaveCSS('border-radius', '5px');
+  await expect(anaPawn()).toHaveCSS('background-color', pawnBlue);
   await openMenuTab(page, 'Sessão');
   await page.getByRole('button', { name: 'Jogadores', exact: true }).click();
   await page.getByRole('button', { name: 'Mover Ana para baixo' }).click();
@@ -36,7 +38,7 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   await expect(rowColor('Bruno')).toHaveCSS('background-color', orange);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await expect(anaColor()).toHaveCSS('background-color', blue);
+  await expect(anaPawn()).toHaveCSS('background-color', pawnBlue);
 
   await page.getByRole('button', { name: 'Sortear times', exact: true }).click();
   const member = page.getByRole('checkbox', { name: 'Sempre juntos: Ana' });

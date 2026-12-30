@@ -6,6 +6,7 @@ import {
   createSession,
   openHome,
   openMenuTab,
+  playerPawns,
   visibleText,
 } from './helpers';
 
@@ -16,7 +17,7 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
 
     // Começa na aba Jogar, com jogadores e jogos.
     await expect(page.getByRole('tab', { name: 'Jogar', selected: true })).toBeVisible();
-    await expect(visibleText(page, 'Jogadores (3)')).toBeVisible();
+    await expect(playerPawns(page, 3)).toBeVisible();
     await expect(visibleText(page, 'Partida offline')).toBeVisible();
     await expect(visibleText(page, 'Sortear times')).toBeVisible();
     // O Impostor fica dentro da Nova partida (IMP-01.8).
@@ -69,6 +70,12 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
         tool,
       );
     }
+    // A legenda vem depois dos botões (RF-01.13).
+    const last = (await page
+      .getByRole('button', { name: 'Sortear personagens', exact: true })
+      .boundingBox())!;
+    const legend = (await visibleText(page, tool).boundingBox())!;
+    expect(legend.y).toBeGreaterThanOrEqual(last.y + last.height);
     await page.getByRole('button', { name: OFFLINE }).click();
     const game = 'Também tem na Partida online';
     await expect(visibleText(page, game)).toBeVisible();
@@ -195,18 +202,54 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
     await createSession(page, 'Domingo', ['Ana', 'Bruno']);
     for (const width of [320, 360]) {
       await page.setViewportSize({ width, height: 740 });
-      for (const [tab, name] of [
-        ['Jogar', 'Sortear personagens'],
-        ['Ferramentas', 'Dados e moeda'],
-      ] as const) {
-        await openMenuTab(page, tab);
-        const button = page.getByRole('button', { name, exact: true });
-        const label = (await button.getByText(name, { exact: true }).boundingBox())!;
-        const icon = (await button.locator('svg, [aria-hidden]').last().boundingBox())!;
-        expect(label.x + label.width).toBeLessThanOrEqual(icon.x);
-      }
+      await openMenuTab(page, 'Jogar');
+      const name = 'Sortear personagens';
+      const button = page.getByRole('button', { name, exact: true });
+      const label = (await button.getByText(name, { exact: true }).boundingBox())!;
+      const icon = (await button.locator('svg, [aria-hidden]').last().boundingBox())!;
+      expect(label.x + label.width).toBeLessThanOrEqual(icon.x);
     }
   });
+});
+
+test('cartas do menu cabem em celular estreito, com o nome dentro (RF-01.13)', async ({ page }) => {
+  await openHome(page);
+  await createSession(page, 'Domingo', ['Ana', 'Bruno']);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const [tab, names] of [
+      ['Jogar', [OFFLINE, ONLINE]],
+      ['Ferramentas', ['Dados e moeda', 'Contadores', 'Campainha', 'Dicionário']],
+      ['Sessão', ['Jogadores', 'Histórico de partidas']],
+    ] as const) {
+      await openMenuTab(page, tab);
+      for (const name of names) {
+        const card = page.getByRole('button', { name, exact: true });
+        const box = (await card.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        const overflow = await card.evaluate((el) =>
+          [...el.querySelectorAll('[dir="auto"]')].some((t) => t.scrollWidth > t.clientWidth + 1),
+        );
+        expect(overflow, `${name} em ${width}`).toBe(false);
+      }
+    }
+  }
+});
+
+test('mais de 8 jogadores aparecem na lista compacta (RF-01.13)', async ({ page }) => {
+  await openHome(page);
+  const names = ['Ana', 'Bruno', 'Caio', 'Duda', 'Eva', 'Fabi', 'Gil', 'Hugo'];
+  await createSession(page, 'Festa', names);
+  await expect(playerPawns(page, 8)).toBeVisible();
+  await openMenuTab(page, 'Sessão');
+  await page.getByRole('button', { name: 'Jogadores', exact: true }).click();
+  await addPlayers(page, ['Iara']);
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await expect(visibleText(page, 'Jogadores (9)')).toBeVisible();
+  await expect(visibleText(page, 'Iara')).toBeVisible();
+  await expect(page.getByTestId('player-pawn')).toHaveCount(0);
 });
 
 test('reabrir a Partida online não consulta o banco de novo (RF-10.14)', async ({ page }) => {
@@ -245,7 +288,7 @@ test('reabrir a Partida online não consulta o banco de novo (RF-10.14)', async 
   await addPlayers(page, ['Duda']);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await expect(visibleText(page, 'Jogadores (4)')).toBeVisible();
+  await expect(playerPawns(page, 4)).toBeVisible();
 });
 
 test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam (RF-10.13)', async ({
