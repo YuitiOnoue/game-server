@@ -7,6 +7,7 @@ import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { confirmarOrdemPelaSala, telaOrdemSecreta } from '@/domain/online/ordem-secreta';
 import type { SecretOrderRound } from '@/domain/ordem-secreta';
+import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
@@ -23,6 +24,7 @@ export function useOrdemSecretaOnline(db: AppDatabase) {
     [secretOrderRounds],
     sessionId ?? '',
   );
+  const cores = usePlayerColorSlots(sessionId);
 
   useEffect(() => {
     if (sessionId === null || codigo === null) return;
@@ -30,7 +32,7 @@ export function useOrdemSecretaOnline(db: AppDatabase) {
       ativa && ativa.state.online?.roomCode === codigo
         ? {
             prioritario: true,
-            telaDe: (jogador: number) => telaOrdemSecreta(ativa.id, ativa.state, jogador),
+            telaDe: (jogador: number) => telaOrdemSecreta(ativa.id, ativa.state, jogador, cores),
             aoReceber: (jogador: number, dados: unknown) => {
               if (typeof dados !== 'object' || !dados || !('acao' in dados)) return;
               if (dados.acao !== 'ordem-secreta-vi') return;
@@ -41,7 +43,7 @@ export function useOrdemSecretaOnline(db: AppDatabase) {
           }
         : null;
     salaHost.definirJogo(sessionId, jogo, CHAVE);
-  }, [ativa, codigo, db, sessionId]);
+  }, [ativa, codigo, cores, db, sessionId]);
 }
 
 /** ORD-05: os convidados veem o resultado enquanto o host está nessa tela. */
@@ -51,15 +53,19 @@ export function useOrdemSecretaFim(
   state: SecretOrderRound | undefined,
   publicar: boolean,
 ) {
+  const cores = usePlayerColorSlots(sessionId);
   useFocusEffect(
     useCallback(() => {
       if (!publicar || roundId === undefined || state?.phase !== 'fim') return;
       salaHost.definirJogo(
         sessionId,
-        { prioritario: true, telaDe: (jogador) => telaOrdemSecreta(roundId, state, jogador) },
+        {
+          prioritario: true,
+          telaDe: (jogador) => telaOrdemSecreta(roundId, state, jogador, cores),
+        },
         CHAVE_FIM,
       );
       return () => salaHost.definirJogo(sessionId, null, CHAVE_FIM);
-    }, [publicar, roundId, sessionId, state]),
+    }, [cores, publicar, roundId, sessionId, state]),
   );
 }

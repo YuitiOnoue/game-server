@@ -4,9 +4,10 @@ import {
   secretOrderWon,
   type SecretOrderRound,
 } from '../ordem-secreta';
+import { corDoLobby } from './impostor';
 import { natural, objeto } from './validacao';
 
-type NomeNaOrdem = { id: number; nome: string; numero?: number };
+type NomeNaOrdem = { id: number; nome: string; cor?: number; numero?: number };
 
 export type TelaOrdemSecreta = {
   tela: 'ordem-secreta';
@@ -25,6 +26,7 @@ export function telaOrdemSecreta(
   rodada: number,
   state: SecretOrderRound,
   jogador: number,
+  cores: Readonly<Partial<Record<number, number>>> = {},
 ): TelaOrdemSecreta | null {
   const dono = state.players.find(({ id }) => id === jogador);
   if (!state.online || !dono) return null;
@@ -42,7 +44,9 @@ export function telaOrdemSecreta(
   }
   const ordem = state.order.map((indice, posicao) => {
     const { id, name: nome, number: numero } = state.players[indice];
-    return posicao < state.revealed ? { id, nome, numero } : { id, nome };
+    // RF-01.15: a cor pertence ao ID, não à posição proposta. O número oculto não é enviado.
+    const jogador = { id, nome, ...corDoLobby(cores[id]) };
+    return posicao < state.revealed ? { ...jogador, numero } : jogador;
   });
   if (state.phase === 'fim') {
     return { ...base, fase: { tipo: 'fim', ordem, venceu: secretOrderWon(state) === true } };
@@ -75,8 +79,9 @@ export function confirmarOrdemPelaSala(
 function lerNomeNaOrdem(valor: unknown): NomeNaOrdem | null {
   if (!objeto(valor) || !positivo(valor.id) || typeof valor.nome !== 'string') return null;
   const { id, nome, numero } = valor;
-  if (numero === undefined) return { id, nome };
-  return numeroDoJogo(numero) ? { id, nome, numero } : null;
+  const jogador = { id, nome, ...corDoLobby(valor.cor) };
+  if (numero === undefined) return jogador;
+  return numeroDoJogo(numero) ? { ...jogador, numero } : null;
 }
 
 export function lerTelaOrdemSecreta(dados: Record<string, unknown>): TelaOrdemSecreta | null {

@@ -35,6 +35,7 @@ Cada pessoa recebe um número secreto e dá uma dica falada na escala escolhida 
 - ORD-05.1 Na **Partida online**, o host escolhe o tema e começa com a sala aberta e pelo menos um convidado conectado (RF-14.16). **Jogar de novo** na mesma sala mantém essa regra. Quem entra com um nome novo depois do sorteio joga na rodada seguinte. A rodada em andamento ocupa a sala (FRA-01.4).
 - ORD-05.2 Cada convidado segura o cartão para ver o próprio número, solta para cobrir e toca em **Já vi meu número**. O host vê o progresso e os nomes que faltam. Quem estiver sem aparelho conectado vê em um cartão privado e confirma no celular do host. A ordenação abre quando todos confirmarem.
 - ORD-05.3 O host ordena, revela e pode fazer a troca de ORD-03.2. Para os convidados, aparecem o tema, a ordem proposta, os números já revelados e o resultado enquanto o host está na tela dele. O convidado pode rever o próprio número em um cartão coberto até o resultado.
+  - Na ordem proposta, na revelação e no resultado, os nomes no aparelho do convidado têm o marcador da cor do jogador na sessão (RF-01.15). Sem cor válida recebida, o marcador é neutro; o rótulo acessível e o sigilo dos números ocultos permanecem (RF-14.8).
 - ORD-05.4 Ao reconectar, o convidado retoma com o número coberto. A confirmação guardada durante a queda só vale para o jogador e a rodada que a pediu, uma vez (RF-14.9, RF-14.13). Com a sala fechada, o host continua no passa e repassa com o mesmo sorteio, as confirmações e as revelações salvas (RF-14.10). O resultado coletivo vai para o histórico uma vez (ORD-04.1).
 
 ## Fluxo de telas
@@ -51,3 +52,4 @@ Cada pessoa recebe um número secreto e dá uma dica falada na escala escolhida 
 ## Regras confirmadas
 
 - 2026-12-24 (Yuiti). O nome no app é **Ordem Secreta**. A [issue #298](https://github.com/YuitiOnoue/game-server/issues/298) registra a referência original.
+- 2026-12-29 (Yuiti). Os nomes na Ordem Secreta online têm o mesmo marcador de cor da sessão também no aparelho do convidado (ORD-05.3, RF-01.15).
