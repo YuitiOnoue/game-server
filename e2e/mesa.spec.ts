@@ -30,6 +30,11 @@ test('RF-21 · exemplo, preset, prévia, cancelamento e desfazer', async ({ page
   await expect(button('Usar exemplo')).toHaveCount(0);
   await expect(page.getByLabel('Nome do jogo')).toHaveValue('Fodinha 2');
   await button('Começar partida').click();
+  await button('Rodadas').click();
+  await expect(page.getByRole('alert', { name: 'Rodadas' })).toContainText(
+    'No fim de cada mão, toque em “Fechar rodada”.',
+  );
+  await page.getByRole('alert').getByRole('button', { name: 'Voltar' }).click();
   await button('Aumentar aposta de Ana').click();
   await button('Aumentar aposta de Ana').click();
   await button('Fechar rodada').click();
@@ -42,6 +47,12 @@ test('RF-21 · exemplo, preset, prévia, cancelamento e desfazer', async ({ page
   await expect(page.getByLabel('vidas de Ana: 3', { exact: true })).toBeVisible();
   await button('Rodadas').click();
   await expect(page.getByText('Ana · Vidas 3 (-2)')).toBeVisible();
+  await expect(
+    page
+      .getByText('Ana · Vidas 3 (-2)', { exact: true })
+      .locator('..')
+      .getByTestId('player-color-mark'),
+  ).toBeVisible();
   await page.getByRole('alert').getByRole('button', { name: 'Voltar' }).click();
   await undoMove(page, 'Desfazer fim da rodada');
   await expect(page.getByLabel('aposta de Ana: 2', { exact: true })).toBeVisible();

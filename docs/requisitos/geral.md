@@ -116,6 +116,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
    │  │   na partida: atalhos dos utilitários selecionados, incluindo "Campainha" ──► [Utilitário]; "Ajustes" ──► [Ajustes da partida]
    │  │   na partida: ícone de gráfico no topo ──► [Evolução do placar] (gráfico e tabela por rodada); encerrada, mostra a colocação final
+   │  │   mesa sem placar: ícone de tabela no topo ──► [Janela Rodadas] (RF-21.4)
    │  │   partida encerrada: "Desfazer fim da partida", se o mesmo jogo já estiver em andamento ──► "Abrir partida em andamento" ──► [Partida ativa]
    │  │   por time sem times sorteados: "Sortear times" ──► [Configurar sorteio] ──► [Resultado dos times] ──► "Voltar para Partida offline"
    │  ├─ "Partida online" ──► [Partida online] (Impostor e presets dele, Quem sou eu?, Stop, Palavra proibida, Funções secretas, Ordem Secreta, Adivinhe a frase, Meu top 5 ou Mímica)

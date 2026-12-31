@@ -5,6 +5,7 @@ import { PrimaryButton } from './primary-button';
 import { Stepper } from './stepper';
 import { TextField } from './text-field';
 import { IconButton } from './icon-button';
+import { InlinePlayerNames, PlayerColorMark } from './player-color-mark';
 import { ThemedText } from './themed-text';
 import { Card } from '@/components/card';
 import { Spacing } from '@/constants/theme';
@@ -32,11 +33,17 @@ export function TableBoard({
   state,
   teams,
   label,
+  color,
   act,
   playing,
-}: Props & { act: (action: MatchAction) => void; playing: boolean }) {
+  onHistory,
+}: Props & {
+  color: (key: string) => string | undefined;
+  act: (action: MatchAction) => void;
+  playing: boolean;
+  onHistory?: () => void;
+}) {
   const theme = useTheme();
-  const [history, show] = useState(false);
   const counters = config.components.filter((c): c is CounterConfig => c.kind === 'counter');
   return (
     <Card>
@@ -53,10 +60,13 @@ export function TableBoard({
               const out = state.eliminated.includes(key);
               return (
                 <View key={key} style={[styles.entry, { borderColor: theme.border }]}>
-                  <ThemedText type="smallBold">
-                    {label(key)}
-                    {out ? ' · Eliminado' : ''}
-                  </ThemedText>
+                  <View style={styles.ownerRow} testID="table-owner">
+                    {key !== 'table' && <PlayerColorMark color={color(key)} />}
+                    <ThemedText type="smallBold" style={styles.ownerText}>
+                      {label(key)}
+                      {out ? ' · Eliminado' : ''}
+                    </ThemedText>
+                  </View>
                   <View style={styles.row}>
                     {group.map((c) => {
                       const value = state.values[c.id][key];
@@ -103,47 +113,68 @@ export function TableBoard({
           </View>
         );
       })}
-      {state.rounds.length > 0 && (
+      {onHistory && state.rounds.length > 0 && (
         <PrimaryButton
           label="Rodadas"
           icon="table"
           variant="secondary"
           size="medium"
-          onPress={() => show(true)}
+          onPress={onHistory}
         />
       )}
-      {history && (
-        <ConfirmDialog
-          visible
-          title="Rodadas"
-          confirmLabel="Voltar"
-          cancelLabel={null}
-          onConfirm={() => show(false)}
-          onCancel={() => show(false)}>
-          {[...state.rounds].reverse().map((r, i) => (
-            <View key={i} style={styles.group}>
-              <ThemedText type="smallBold">Rodada {state.rounds.length - i}</ThemedText>
-              {config.components.map((c) =>
-                Object.entries(r.values[c.id] ?? {}).map(([k, value]) => {
-                  const delta = r.changes[c.id]?.[k];
-                  return (
-                    <ThemedText key={c.id + k} type="small">
-                      {label(k)} · {c.name} {value}
-                      {delta !== undefined && !('reset' in c && c.reset)
-                        ? ' (' + (delta > 0 ? '+' : '') + delta + ')'
-                        : ''}
-                    </ThemedText>
-                  );
-                }),
-              )}
-              {r.eliminated.length > 0 && (
-                <ThemedText>Eliminados · {r.eliminated.map(label).join(', ')}</ThemedText>
-              )}
-            </View>
-          ))}
-        </ConfirmDialog>
-      )}
     </Card>
+  );
+}
+
+/** RF-21.4: a consulta também pode abrir pelo cabeçalho, inclusive sem rodadas. */
+export function TableRoundsDialog({
+  config,
+  state,
+  label,
+  color,
+  onClose,
+}: Props & { color: (key: string) => string | undefined; onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      visible
+      title="Rodadas"
+      confirmLabel="Voltar"
+      cancelLabel={null}
+      onConfirm={onClose}
+      onCancel={onClose}>
+      {state.rounds.length === 0 && (
+        <ThemedText>No fim de cada mão, toque em “Fechar rodada”.</ThemedText>
+      )}
+      {[...state.rounds].reverse().map((r, i) => (
+        <View key={i} style={styles.group}>
+          <ThemedText type="smallBold">Rodada {state.rounds.length - i}</ThemedText>
+          {config.components.map((c) =>
+            Object.entries(r.values[c.id] ?? {}).map(([k, value]) => {
+              const delta = r.changes[c.id]?.[k];
+              return (
+                <View key={c.id + k} style={styles.ownerRow}>
+                  {k !== 'table' && <PlayerColorMark color={color(k)} />}
+                  <ThemedText type="small" style={styles.ownerText}>
+                    {label(k)} · {c.name} {value}
+                    {delta !== undefined && !('reset' in c && c.reset)
+                      ? ' (' + (delta > 0 ? '+' : '') + delta + ')'
+                      : ''}
+                  </ThemedText>
+                </View>
+              );
+            }),
+          )}
+          {r.eliminated.length > 0 && (
+            <ThemedText testID="table-round-eliminated">
+              Eliminados ·{' '}
+              <InlinePlayerNames
+                names={r.eliminated.map((k) => ({ name: label(k), color: color(k) }))}
+              />
+            </ThemedText>
+          )}
+        </View>
+      ))}
+    </ConfirmDialog>
   );
 }
 
@@ -249,6 +280,8 @@ export function TableRoundDialog({
   );
 }
 const styles = StyleSheet.create({
+  ownerRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
+  ownerText: { flex: 1, minWidth: 0 },
   resultControls: { flexDirection: 'row', gap: Spacing.one, alignItems: 'center' },
   resultInput: { width: 72, paddingHorizontal: Spacing.one, textAlign: 'center' },
   row: {
