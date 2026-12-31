@@ -31,6 +31,7 @@ import {
   MIN_SECRET_ORDER_PLAYERS,
   revealSecretOrderNumber,
   SECRET_ORDER,
+  secretOrderHostReviewNumber,
   setSecretOrder,
   swapSecretOrder,
   type SecretOrderRound,
@@ -81,6 +82,7 @@ export default function OrdemSecretaScreen() {
   const change = (action: (current: SecretOrderRound) => SecretOrderRound) =>
     updateSecretOrderRound(db, sessionId, roundId, action);
   const playing = state.phase !== 'fim';
+  const hostNumber = secretOrderHostReviewNumber(state, devices?.hostId);
 
   return (
     <ThemedView style={{ flex: 1 }}>
@@ -109,6 +111,7 @@ export default function OrdemSecretaScreen() {
           round={state}
           colors={colors}
           room={devices}
+          hostNumber={hostNumber}
           onConfirm={(playerId) => change((current) => confirmSecretOrderNumber(current, playerId))}
         />
       ) : state.phase === 'ordenar' ? (
@@ -116,6 +119,7 @@ export default function OrdemSecretaScreen() {
           key={roundId}
           round={state}
           colors={colors}
+          hostNumber={hostNumber}
           onOrder={(order) => change((current) => setSecretOrder(current, order))}
           onConfirm={(order) =>
             change((current) => confirmSecretOrder(setSecretOrder(current, order)))
@@ -126,6 +130,7 @@ export default function OrdemSecretaScreen() {
           key={roundId}
           round={state}
           colors={colors}
+          hostNumber={hostNumber}
           onReveal={(step) => change((current) => revealSecretOrderNumber(current, step))}
           onSwap={(first, second) => change((current) => swapSecretOrder(current, first, second))}
         />
