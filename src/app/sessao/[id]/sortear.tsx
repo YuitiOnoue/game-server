@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.one,
     paddingHorizontal: Spacing.three,
-    borderRadius: 22,
+    borderRadius: Radius.pill,
   },
   pressed: {
     opacity: 0.75,
