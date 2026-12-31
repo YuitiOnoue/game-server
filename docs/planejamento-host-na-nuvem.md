@@ -28,6 +28,8 @@ A mudança complementa a recuperação de jogadas da [issue #299](https://github
 - No modo nuvem, o jogo continua quando o host minimiza o app, troca de aplicativo, bloqueia a tela, perde internet ou fecha completamente o aplicativo, desde que o serviço online esteja disponível e a sala permaneça ativa.
 - O servidor recebe e valida as jogadas dos convidados, controla os cronômetros, aplica as regras, atualiza pontuações e realiza transições automáticas mesmo com o host desconectado.
 - Uma etapa que exige uma decisão, controle manual ou participação do próprio host aguarda essa ação; não se automatiza uma decisão que não seja prevista nas regras do jogo.
+- **Só o host avança a rodada**, também no modo nuvem *(decidido pelo Yuiti em 2026-12-31)*. Com o host fora, a partida segue até o fim da rodada ou da vez e aguarda ele voltar. É o caso de "Mais uma rodada?" no Stop (STP-05.6), "Próxima vez" no Meu top 5 (TOP-03.5), a escolha das frases em Adivinhe a frase (FRA-04.1) e "Zerar" na Campainha (RF-19.4). Encerrar a partida e corrigir pontos também continuam com ele.
+- Quem joga sem aparelho usa o celular do host (RF-14.5). A vez dessa pessoa também aguarda o host voltar.
 - A ausência não transfere a autoridade administrativa. Ao voltar, o host recupera a mesma identidade e sala e sincroniza o estado atual.
 - No modo host, continuam valendo as garantias vigentes de reconexão e de preservação das jogadas compatíveis no aparelho dos convidados.
 
@@ -81,6 +83,7 @@ Na tela de configurações da sala, mostrar a escolha de processamento com uma e
 - **Na nuvem (recomendado):** “O jogo continua mesmo com o aplicativo do host fechado.”
 - **No aparelho do host:** “O host precisa manter o aplicativo ativo.”
 - Indicar que a alteração está disponível entre partidas e que determinado jogo pode ainda não oferecer o modo nuvem. Mostrar o modo efetivo na tela da sala de maneira discreta.
+- Na escolha do modo nuvem, avisar que a partida espera o host para avançar a rodada e na vez de quem joga sem aparelho.
 - Sincronizar automaticamente ao voltar ao app, sem confirmação adicional para minimizá-lo ou fechá-lo no modo nuvem. Ao escolher o modo host, explicar sua limitação.
 
 Os convidados não precisam configurar o modo. A ausência do host é transparente enquanto o jogo está funcionando. Mostrar apenas avisos acionáveis:
@@ -108,15 +111,15 @@ Preservar os segredos, textos em PT-BR e o [guia de interface](interface.md). N�
 
 A evolução é candidata a uma nova fase do roadmap. A numeração e a ordem final serão definidas antes do desenvolvimento. O planejamento não autoriza iniciar código nem altera os status dos requisitos atuais.
 
-1. **Fundação da arquitetura (alta):** protocolo, estado temporário, autoridade única, motor de regras compartilhado e suporte aos modos de processamento.
+1. **Fundação da arquitetura (alta):** protocolo, estado temporário, autoridade única, motor de regras compartilhado e suporte aos modos de processamento. As regras já estão em `src/domain/`, mas no Impostor e no Stop as jogadas dos convidados são gravadas direto no banco do host (`src/hooks/use-*-online.ts`). Conferir os demais jogos e prever a separação dessa parte em cada migração.
 2. **Gerenciamento da sala (média):** expiração por atividade, switches global e por sala, controle de consumo e mensagens de indisponibilidade.
-3. **Campainha online (baixa a média):** piloto de processamento na nuvem para validar o ciclo da sala, ordenação de jogadas e funcionamento sem o host ativo.
+3. **Campainha online (baixa a média):** piloto de processamento na nuvem para validar o ciclo da sala, ordenação de jogadas e funcionamento sem o host ativo até o fim da rodada. A Campainha não tem segredos, cronômetro nem histórico, então não valida essas partes.
 4. **Recuperação e sincronização (alta):** consolidação de persistência, reconexão, deduplicação, cópia local e histórico. As garantias mínimas de autoridade, persistência e deduplicação devem existir desde a fundação/piloto, antes de habilitar o modo nuvem.
 5. **Transferência de host (média a alta):** permitir troca segura durante partidas processadas na nuvem.
-6. **Migração progressiva (variável):** uma entrega por jogo ou ferramenta, com testes de equivalência e manutenção do processamento no host.
+6. **Migração progressiva (variável):** começar pelo Stop, como segundo piloto, para validar respostas secretas, cronômetro, pontuação e histórico antes dos demais. Uma entrega por jogo ou ferramenta, com testes de equivalência e manutenção do processamento no host.
 7. **Validação final (média):** privacidade, consumo, concorrência, falhas, desempenho e compatibilidade entre dispositivos.
 
-A issue principal acompanha as entregas; criar issues secundárias apenas quando forem planejadas para execução. Usar uma branch `chatgpt/` e um PR por tarefa, partindo da main atualizada, sem alterar branches de outros agentes.
+A issue principal acompanha as entregas; criar issues secundárias apenas quando forem planejadas para execução. Branches e PRs seguem o [AGENTS.md](../AGENTS.md#trabalho-em-paralelo-claude-codex-e-pessoas).
 
 ## Critérios de aceitação e validação
 
@@ -132,6 +135,7 @@ A issue principal acompanha as entregas; criar issues secundárias apenas quando
 
 - Precedência dos prazos de expiração quando todos estão desconectados e existe cronômetro em andamento; política de expiração no modo host.
 - Armazenamento, retenção do provedor, tratamento de resultados não sincronizados e recuperação após indisponibilidade, respeitando a exclusão dos dados ao encerrar a sala.
+- Histórico de restauração: o Durable Object com SQLite pode ser [restaurado para qualquer ponto dos últimos 30 dias](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/). Confirmar se `deleteAll()` apaga também esse histórico antes de gravar segredos do jogo na nuvem e, se não apagar, decidir com o Yuiti como cumprir o RF-14.11.
 - Local da configuração global, distribuição, compatibilidade de versões e política de desativação para salas existentes sem troca de autoridade durante a partida.
 - Contrato de ações, versões de estado, confirmação, projeções por jogador, relógio, aleatoriedade e sincronização com o banco local.
 - Orçamento real por sala, limites vigentes da Cloudflare e estratégia para detectar indisponibilidade sem depender de uma chamada adicional ao serviço já bloqueado.
