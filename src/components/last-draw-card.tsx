@@ -6,8 +6,8 @@ import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
+import { TeamColumns } from '@/components/player-pawns';
 import { PrimaryButton } from '@/components/primary-button';
-import { TeamList } from '@/components/team-list';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
@@ -22,20 +22,28 @@ import type { DrawMember } from '@/db/teams-repository';
 import { useDbQuery } from '@/db/use-db-query';
 import { gameLabel, outcomeText, registerBlock, selectableTeams } from '@/domain/external-result';
 import { teamName } from '@/domain/teams';
-import type { PlayerColorMap } from '@/hooks/use-player-colors';
+import type { PlayerColorSlots } from '@/hooks/use-player-colors';
 
 type LastDrawCardProps = {
   sessionId: number;
   draw: { id: number; teams: DrawMember[][] };
-  playerColors: PlayerColorMap;
+  /** Quem está na sessão: quem entrou depois do sorteio aparece em "Sem time". */
+  players: readonly { id: number; name: string }[];
+  slots: PlayerColorSlots;
   hasActiveMatch: boolean;
 };
 
 /**
- * Card do último sorteio no menu principal (RF-02.9), com o resultado de jogo
+ * Jogadores e último sorteio num cartão só, um time ao lado do outro (RF-02.9), com o resultado de jogo
  * fora do app (RF-02.10): informar quem venceu, desfazer e atalho para sortear de novo.
  */
-export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: LastDrawCardProps) {
+export function LastDrawCard({
+  sessionId,
+  draw,
+  players,
+  slots,
+  hasActiveMatch,
+}: LastDrawCardProps) {
   const db = useDatabase();
   const [open, setOpen] = useState(false);
   const submitted = useRef(false);
@@ -59,10 +67,43 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
     if (res.ok) setAskRedraw(true);
   };
 
+  const drawn = new Set(draw.teams.flat().map((member) => member.playerId));
+  const withoutTeam = players
+    .filter(({ id }) => !drawn.has(id))
+    .map(({ id, name }) => ({ id, name, slot: slots[id] }));
+
+  const report = (
+    <PrimaryButton
+      icon={ACTION_ICONS.vitoria}
+      label={result ? 'Informar novo resultado' : 'Informar resultado'}
+      variant="secondary"
+      size="medium"
+      onPress={() => {
+        submitted.current = false;
+        setOpen(true);
+      }}
+    />
+  );
+
   return (
     <Card>
-      <ThemedText type="smallBold">Último sorteio</ThemedText>
-      <TeamList teams={draw.teams} playerColors={playerColors} variant="compact" />
+      <View style={styles.header}>
+        <ThemedText type="smallBold">Último sorteio</ThemedText>
+        {block === null && !open && !result && report}
+      </View>
+      <TeamColumns
+        teams={[
+          ...draw.teams.map((team, index) => ({
+            name: teamName(index),
+            players: team.map(({ playerId, name }) => ({
+              id: playerId,
+              name,
+              slot: slots[playerId],
+            })),
+          })),
+          ...(withoutTeam.length > 0 ? [{ name: 'Sem time', players: withoutTeam }] : []),
+        ]}
+      />
 
       {result && (
         <View style={styles.result}>
@@ -85,18 +126,7 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
         <Notice text="Há uma partida em andamento: o vencedor sai do placar dela." />
       )}
 
-      {block === null && !open && (
-        <PrimaryButton
-          icon={ACTION_ICONS.vitoria}
-          label={result ? 'Informar novo resultado' : 'Informar resultado'}
-          variant="secondary"
-          size="medium"
-          onPress={() => {
-            submitted.current = false;
-            setOpen(true);
-          }}
-        />
-      )}
+      {block === null && !open && result && report}
 
       {block === null && open && (
         <View style={styles.form}>
@@ -155,6 +185,13 @@ export function LastDrawCard({ sessionId, draw, playerColors, hasActiveMatch }: 
 }
 
 const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
+  },
   result: {
     gap: Spacing.two,
   },

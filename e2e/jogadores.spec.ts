@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures';
 
-import { OFFLINE, createSession, openHome, openMenuTab, playerPawns, visibleText } from './helpers';
+import { OFFLINE, createSession, openHome, openMenuTab, playerList, visibleText } from './helpers';
 import { entrarComoConvidado } from './sala-helpers';
 
 test.describe('Jogadores da sessão (RF-01.7)', () => {
@@ -35,7 +35,7 @@ test.describe('Jogadores da sessão (RF-01.7)', () => {
     await openMenuTab(page, 'Jogar');
     const chips = visibleText(page, /^(Carla|Beto)$/);
     await expect(chips).toHaveText(['Carla', 'Beto']);
-    await expect(playerPawns(page, 2)).toBeVisible();
+    await expect(playerList(page, 2)).toBeVisible();
   });
 
   test('não permite remover o último jogador e esconde Sortear times em Jogar com um jogador', async ({

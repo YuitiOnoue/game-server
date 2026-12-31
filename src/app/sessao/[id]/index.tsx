@@ -18,8 +18,7 @@ import { LastDrawCard } from '@/components/last-draw-card';
 import { GameButton } from '@/components/game-button';
 import { OnlineLegend, onlineMarkProps } from '@/components/online-mark';
 import { MenuCard, MenuCardGrid } from '@/components/menu-card';
-import { PlayerChips } from '@/components/player-chips';
-import { PlayerPawns } from '@/components/player-pawns';
+import { PlayerList } from '@/components/player-pawns';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
 import { SessionMenuTabs, type SessionMenuTab } from '@/components/session-menu-tabs';
@@ -56,7 +55,7 @@ import { MIN_TEAMS } from '@/domain/teams';
 import type { MatchMode } from '@/domain/preset';
 import { rolesDealt } from '@/domain/secret-roles';
 import { useSalaFerramenta } from '@/hooks/use-ferramenta-online';
-import { usePlayerColors, usePlayerColorSlots } from '@/hooks/use-player-colors';
+import { usePlayerColorSlots } from '@/hooks/use-player-colors';
 import { useSalaHost } from '@/hooks/use-sala-host';
 import { salaHost } from '@/utils/sala-host';
 
@@ -65,9 +64,6 @@ type Dialog = 'archive' | 'leave' | null;
 /** Legenda do ícone das ferramentas que também funcionam online (RF-01.13). */
 const ONLINE_TOOL = 'Também funciona online, com a sala aberta';
 const ONLINE_TOOL_NOW = 'Sala aberta: aparece no celular de todos';
-
-/** Até aqui os jogadores aparecem em peões, em duas linhas; com mais, na lista compacta. */
-const MAX_PAWNS = 8;
 
 /** Menu principal da sessão (docs/requisitos/geral.md §8). */
 export default function SessionMenuScreen() {
@@ -88,7 +84,6 @@ export default function SessionMenuScreen() {
     [playersTable],
     sessionId,
   );
-  const playerColors = usePlayerColors(sessionId);
   const slots = usePlayerColorSlots(sessionId);
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
@@ -236,26 +231,19 @@ export default function SessionMenuScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         {tab === 'jogar' && (
           <>
-            {players.length <= MAX_PAWNS ? (
-              <PlayerPawns players={players.map((p) => ({ ...p, slot: slots[p.id] }))} />
-            ) : (
-              <Card>
-                <ThemedText type="smallBold">Jogadores ({players.length})</ThemedText>
-                <PlayerChips
-                  names={players.map((p) => p.name)}
-                  colors={players.map((p) => playerColors[p.id])}
-                />
-              </Card>
-            )}
-
-            {/* Último sorteio de times (RF-02.9) e resultado de jogo fora do app (RF-02.10). */}
-            {lastDraw && (
+            {/* Com sorteio, os jogadores aparecem no time (RF-02.9), com o resultado de jogo fora do app (RF-02.10). */}
+            {lastDraw ? (
               <LastDrawCard
                 sessionId={sessionId}
                 draw={lastDraw}
-                playerColors={playerColors}
+                players={players}
+                slots={slots}
                 hasActiveMatch={activeMatches.length > 0}
               />
+            ) : (
+              <Card>
+                <PlayerList players={players.map((p) => ({ ...p, slot: slots[p.id] }))} />
+              </Card>
             )}
 
             <View style={styles.menu}>

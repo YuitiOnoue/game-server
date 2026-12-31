@@ -6,7 +6,7 @@ import {
   createSession,
   openHome,
   openMenuTab,
-  playerPawns,
+  playerList,
   visibleText,
 } from './helpers';
 
@@ -17,7 +17,7 @@ test.describe('Menu da sessão em abas (RF-01.13)', () => {
 
     // Começa na aba Jogar, com jogadores e jogos.
     await expect(page.getByRole('tab', { name: 'Jogar', selected: true })).toBeVisible();
-    await expect(playerPawns(page, 3)).toBeVisible();
+    await expect(playerList(page, 3)).toBeVisible();
     await expect(visibleText(page, 'Partida offline')).toBeVisible();
     await expect(visibleText(page, 'Sortear times')).toBeVisible();
     // O Impostor fica dentro da Nova partida (IMP-01.8).
@@ -237,19 +237,50 @@ test('cartas do menu cabem em celular estreito, com o nome dentro (RF-01.13)', a
   }
 });
 
-test('mais de 8 jogadores aparecem na lista compacta (RF-01.13)', async ({ page }) => {
+test('jogadores em duas colunas e, com sorteio, um time ao lado do outro (RF-01.13, RF-02.9)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 720 });
   await openHome(page);
-  const names = ['Ana', 'Bruno', 'Caio', 'Duda', 'Eva', 'Fabi', 'Gil', 'Hugo'];
-  await createSession(page, 'Festa', names);
-  await expect(playerPawns(page, 8)).toBeVisible();
+  await createSession(page, 'Festa', ['Ana', 'Guilherme', 'Wellington', 'Maria Eduarda Souza']);
+  const row = (name: string) => visibleText(page, name).locator('..');
+  const left = async (name: string) => (await row(name).boundingBox())!.x;
+  await expect(playerList(page, 4)).toBeVisible();
+  expect(await left('Guilherme')).toBeGreaterThan(await left('Ana'));
+  expect(await left('Wellington')).toBe(await left('Ana'));
+  // Nome comprido quebra só entre as palavras, sem corte.
+  for (const name of ['Guilherme', 'Wellington', 'Maria Eduarda Souza']) {
+    const [lines, cut] = await visibleText(page, name).evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const tops = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+      return [tops.size, el.scrollWidth > el.clientWidth + 1];
+    });
+    expect(cut, name).toBe(false);
+    expect(lines, name).toBeLessThanOrEqual(name.split(' ').length);
+  }
+
+  await page.getByRole('button', { name: 'Sortear times', exact: true }).click();
+  await page.getByRole('button', { name: 'Sortear', exact: true }).click();
+  await page.getByRole('button', { name: 'Voltar ao menu', exact: true }).click();
+  const team = (name: string | RegExp) => page.getByLabel(name).filter({ visible: true });
+  await expect(team(/^Time 1: /)).toBeVisible();
+  // Cada nome aparece uma vez só, no time dele.
+  await expect(playerList(page, 4)).toHaveCount(0);
+  await expect(visibleText(page, 'Wellington')).toHaveCount(1);
+  const [one, two] = [
+    (await team(/^Time 1: /).boundingBox())!,
+    (await team(/^Time 2: /).boundingBox())!,
+  ];
+  expect(two.y).toBe(one.y);
+  expect(two.x).toBeGreaterThanOrEqual(one.x + one.width);
+
   await openMenuTab(page, 'Sessão');
   await page.getByRole('button', { name: 'Jogadores', exact: true }).click();
   await addPlayers(page, ['Iara']);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await expect(visibleText(page, 'Jogadores (9)')).toBeVisible();
-  await expect(visibleText(page, 'Iara')).toBeVisible();
-  await expect(page.getByTestId('player-pawn')).toHaveCount(0);
+  await expect(team('Sem time: Iara')).toBeVisible();
 });
 
 test('reabrir a Partida online não consulta o banco de novo (RF-10.14)', async ({ page }) => {
@@ -288,7 +319,7 @@ test('reabrir a Partida online não consulta o banco de novo (RF-10.14)', async 
   await addPlayers(page, ['Duda']);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await expect(playerPawns(page, 4)).toBeVisible();
+  await expect(playerList(page, 4)).toBeVisible();
 });
 
 test('jogos que pedem mais jogadores aparecem desabilitados, com quantos faltam (RF-10.13)', async ({
