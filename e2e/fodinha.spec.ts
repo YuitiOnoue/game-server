@@ -31,6 +31,10 @@ test.describe('Fodinha (FOD-01 a FOD-06)', () => {
     await button(page, 'Fechar rodada').click();
     await button(page, 'Aumentar rounds feitos de Ana').click();
     const dialog = page.getByRole('alert', { name: 'Fechar rodada?' });
+    const ana = dialog.getByTestId('round-result-card').filter({ hasText: 'Ana' });
+    await expect(ana.getByTestId('player-color-mark')).toBeVisible();
+    await expect(ana.getByText('Aposta: 2', { exact: true })).toBeVisible();
+    await expect(ana.getByText('Penalidade: −1 · Vidas: 5 → 4')).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancelar', exact: true }).click();
     await expect(dialog).toBeHidden();
     await expect(value(page, 'vidas de Ana')).toHaveText('5');

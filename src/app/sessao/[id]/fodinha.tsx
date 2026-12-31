@@ -8,6 +8,7 @@ import { useDatabase } from '@/components/database-provider';
 import { GameHeader } from '@/components/game-header';
 import { NotFound } from '@/components/not-found';
 import { PrimaryButton } from '@/components/primary-button';
+import { RoundPenalty, RoundResultCard, RoundResultControl } from '@/components/round-result-card';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ScreenFooter } from '@/components/screen-footer';
 import { Stepper } from '@/components/stepper';
@@ -33,7 +34,6 @@ import {
   fodinhaRows,
   fodinhaSettlement,
   fodinhaUndoLabel,
-  formatLivesDelta,
   MAX_FODINHA_BET,
   type FodinhaField,
   type FodinhaMode,
@@ -238,18 +238,9 @@ export default function FodinhaScreen() {
           const result = made[row.playerId] ?? 0;
           const settlement = fodinhaSettlement(row.lives, row.bet, result);
           return (
-            <View
-              key={row.playerId}
-              style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
-              <View style={styles.playerHeader}>
-                <PlayerColorMark color={colors[row.playerId]} />
-                <ThemedText type="smallBold">{row.name}</ThemedText>
-              </View>
+            <RoundResultCard key={row.playerId} name={row.name} color={colors[row.playerId]}>
               <ThemedText type="small">Aposta: {row.bet}</ThemedText>
-              <View style={styles.counter}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Rounds feitos
-                </ThemedText>
+              <RoundResultControl label="Rounds feitos">
                 <Stepper
                   value={result}
                   min={0}
@@ -260,12 +251,14 @@ export default function FodinhaScreen() {
                     setMade((current) => ({ ...current, [row.playerId]: value }))
                   }
                 />
-              </View>
-              <ThemedText themeColor={settlement.penalty > 0 ? 'danger' : undefined}>
-                Penalidade: {formatLivesDelta(-settlement.penalty)} · Vidas: {row.lives} →{' '}
-                {settlement.lives}
-              </ThemedText>
-            </View>
+              </RoundResultControl>
+              <RoundPenalty
+                name="Vidas"
+                before={row.lives}
+                after={settlement.lives}
+                penalty={settlement.penalty}
+              />
+            </RoundResultCard>
           );
         })}
       </ConfirmDialog>

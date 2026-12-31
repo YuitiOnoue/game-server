@@ -22,7 +22,7 @@ import {
   decodePresetShare,
   TABLE_QR_PREFIX,
 } from './preset';
-import { cardExample, removeComponent, validTable, type TableConfig } from './table';
+import { cardExample, removeComponent, settleTable, validTable, type TableConfig } from './table';
 
 const setup = (table: TableConfig = cardExample, teams: number[][] = []) => {
   const r = createMatch({
@@ -52,6 +52,19 @@ describe('Mesa configurável (RF-21)', () => {
     const manual = updateMatchSettings(bet, { automatic: false });
     expect(applyAction(manual, { type: 'closeRound' }).table?.values.c1['p:1']).toBe(4);
     expect(applyAction(manual, { type: 'undo' }).config.table?.difference?.automatic).toBe(false);
+  });
+  it('RF-21.3: prévia respeita o limite do destino e não altera a mesa', () => {
+    const table: TableConfig = {
+      ...cardExample,
+      components: cardExample.components.map((c) => (c.id === 'c1' ? { ...c, min: 4 } : c)),
+    };
+    const original = setup(table).table!;
+    const inputs = { c3: { 'p:1': 9, 'p:2': 0 } };
+    const preview = settleTable(table, original, 0, inputs)!;
+    expect(preview.values.c1).toEqual({ 'p:1': 4, 'p:2': 5 });
+    expect(original.values.c1).toEqual({ 'p:1': 5, 'p:2': 5 });
+    expect(original.rounds).toHaveLength(0);
+    expect(settleTable(table, original, 0, { c3: { 'p:1': 100, 'p:2': 0 } })).toBeNull();
   });
   it('mantém negativas no manual, oferece vitória e registra eliminação simultânea como empate', () => {
     const manual = close(setup(), 7);

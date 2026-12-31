@@ -69,7 +69,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByLabel('vidas de Ana: 5', { exact: true })).toBeVisible();
     for (let i = 0; i < 5; i++) await button(page, 'Aumentar aposta de Ana').click();
     await button(page, 'Fechar rodada').click();
-    await button(page, 'Confirmar resultados').click();
+    await page
+      .getByRole('alert', { name: 'Fechar rodada?' })
+      .getByRole('button', { name: 'Fechar rodada', exact: true })
+      .click();
     await expect(mark(page, 'Ana · Eliminado')).toHaveCSS('background-color', blue);
     await rounds.click();
     const ana = history.getByText('Ana · Vidas 0 (-5)', { exact: true });

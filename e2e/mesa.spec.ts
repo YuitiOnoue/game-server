@@ -39,11 +39,14 @@ test('RF-21 · exemplo, preset, prévia, cancelamento e desfazer', async ({ page
   await button('Aumentar aposta de Ana').click();
   await button('Fechar rodada').click();
   await button('Aumentar vazas realizadas de Ana').click();
-  await expect(page.getByText('Aposta 2 · desconto 1 · Vidas 4')).toBeVisible();
+  await expect(page.getByText('Penalidade: −1 · Vidas: 5 → 4')).toBeVisible();
   await button('Cancelar').click();
   await expect(page.getByLabel('vidas de Ana: 5', { exact: true })).toBeVisible();
   await button('Fechar rodada').click();
-  await button('Confirmar resultados').click();
+  await page
+    .getByRole('alert', { name: 'Fechar rodada?' })
+    .getByRole('button', { name: 'Fechar rodada', exact: true })
+    .click();
   await expect(page.getByLabel('vidas de Ana: 3', { exact: true })).toBeVisible();
   await button('Rodadas').click();
   await expect(page.getByText('Ana · Vidas 3 (-2)')).toBeVisible();
@@ -110,7 +113,10 @@ test('RF-21 · monta do zero, elimina ao zerar e desfaz empate simultâneo', asy
   await startTablePreset(page, 'Energia da turma');
   for (const player of ['Ana', 'Bia', 'Caio']) await click('Aumentar previsão de ' + player);
   await click('Fechar rodada');
-  await click('Confirmar resultados');
+  await page
+    .getByRole('alert', { name: 'Fechar rodada?' })
+    .getByRole('button', { name: 'Fechar rodada', exact: true })
+    .click();
   await expect(page.getByText('Todos foram eliminados na mesma rodada.')).toBeVisible();
   await click('Desfazer rodada');
   await expect(page.getByLabel('previsão de Ana: 1', { exact: true })).toBeVisible();
