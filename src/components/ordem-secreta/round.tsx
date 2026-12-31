@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type LayoutRectangle } from 'react-native
 import { CheckboxRow } from '@/components/checkbox-row';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Notice } from '@/components/notice';
+import { SecretOrderNumberReview } from '@/components/ordem-secreta/distribution';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ReorderableList } from '@/components/reorderable-list';
@@ -24,11 +25,13 @@ import type { PlayerColorMap } from '@/hooks/use-player-colors';
 export function SecretOrderSort({
   round,
   colors,
+  hostNumber,
   onOrder,
   onConfirm,
 }: {
   round: SecretOrderRound;
   colors: PlayerColorMap;
+  hostNumber?: number;
   onOrder: (order: number[]) => void;
   onConfirm: (order: number[]) => void;
 }) {
@@ -52,6 +55,9 @@ export function SecretOrderSort({
               <ThemedText>
                 Digam suas dicas em voz alta e arrastem os nomes do menor número para o maior.
               </ThemedText>
+              {hostNumber !== undefined && (
+                <SecretOrderNumberReview key={hostNumber} number={hostNumber} />
+              )}
             </>
           ),
         }}
@@ -100,11 +106,13 @@ function NumberList({
 export function SecretOrderReveal({
   round,
   colors,
+  hostNumber,
   onReveal,
   onSwap,
 }: {
   round: SecretOrderRound;
   colors: PlayerColorMap;
+  hostNumber?: number;
   onReveal: (step: number) => void;
   onSwap: (first: number, second: number) => void;
 }) {
@@ -146,6 +154,9 @@ export function SecretOrderReveal({
           Revelem os números
         </ThemedText>
         <ThemedText type="smallBold">{round.theme}</ThemedText>
+        {hostNumber !== undefined && (
+          <SecretOrderNumberReview key={hostNumber} number={hostNumber} />
+        )}
         <NumberList
           round={round}
           colors={colors}

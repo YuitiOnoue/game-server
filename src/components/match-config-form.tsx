@@ -98,13 +98,18 @@ export function RoundAdjustmentOption({
 type MatchConfigFormProps = {
   value: MatchForm;
   onChange: (form: MatchForm) => void;
+  tableEditor?: 'preset' | 'components' | 'none';
 };
 
 /**
  * Configuração da partida (RF-03, RF-04.6, RF-05) e atalhos de utilitários (RF-10.1).
  * Usado ao começar uma partida e no editor de presets.
  */
-export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps) {
+export function MatchConfigForm({
+  value: form,
+  onChange,
+  tableEditor = 'preset',
+}: MatchConfigFormProps) {
   const update = (changes: Partial<MatchForm>) => onChange({ ...form, ...changes });
   const updateTimer = (changes: Partial<MatchTimer>) =>
     update({ timer: { ...form.timer, ...changes } });
@@ -120,7 +125,11 @@ export function MatchConfigForm({ value: form, onChange }: MatchConfigFormProps)
 
   return (
     <>
-      {section('Componentes da mesa', <TableEditor form={form} onChange={onChange} />)}
+      {tableEditor !== 'none' &&
+        section(
+          'Componentes da mesa',
+          <TableEditor form={form} onChange={onChange} allowExample={tableEditor === 'preset'} />,
+        )}
       {section(
         'De quem é a vez',
         <>

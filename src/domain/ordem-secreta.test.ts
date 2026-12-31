@@ -6,6 +6,7 @@ import {
   isSecretOrderRound,
   MAX_SECRET_ORDER_THEME_LENGTH,
   revealSecretOrderNumber,
+  secretOrderHostReviewNumber,
   secretOrderWon,
   setSecretOrder,
   swapSecretOrder,
@@ -19,15 +20,20 @@ const players = [
   { id: 42, name: 'Caio' },
 ];
 
-function start() {
-  const round = createSecretOrder(players, 'Ruídos, do mais baixo ao mais alto', seededRandom(8))!;
+function start(allowSwap = false) {
+  const round = createSecretOrder(
+    players,
+    'Ruídos, do mais baixo ao mais alto',
+    seededRandom(8),
+    allowSwap,
+  )!;
   return { ...round, players: round.players.map((p, i) => ({ ...p, number: [5, 40, 90][i] })) };
 }
 
-function dealt() {
+function dealt(allowSwap = false) {
   return players.reduce<SecretOrderRound>(
     (round, { id }) => confirmSecretOrderNumber(round, id),
-    start(),
+    start(allowSwap),
   );
 }
 
@@ -41,6 +47,7 @@ test('ORD-01: sorteia todos os números sem repetir e guarda os participantes da
   const round = createSecretOrder(roster, '  Um  tema  ', seededRandom(4))!;
   roster[0].name = 'Outro nome';
   expect(round.theme).toBe('Um tema');
+  expect(round.allowSwap).toBe(false);
   expect(round.players[0].name).toBe('Jogador 0');
   const drawn = round.players.map((p) => p.number).sort((a, b) => a - b);
   expect(drawn).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
@@ -64,6 +71,29 @@ test('ORD-02: só confirma quem está com o celular e exige passar por todos', (
   expect(dealt().phase).toBe('ordenar');
 });
 
+test('ORD-05.3: só o host confirmado revê seu número na sala, até o resultado', () => {
+  const initial: SecretOrderRound = { ...start(), online: { roomCode: 'ABCDE', seen: [] } };
+  const hostId = players[0].id;
+  expect(secretOrderHostReviewNumber(initial, hostId)).toBeUndefined();
+
+  const guest = confirmSecretOrderNumber(initial, players[1].id);
+  expect(secretOrderHostReviewNumber(guest, hostId)).toBeUndefined();
+  const waiting = confirmSecretOrderNumber(guest, hostId);
+  expect(secretOrderHostReviewNumber(waiting, hostId)).toBe(5);
+  expect(secretOrderHostReviewNumber(waiting, players[2].id)).toBeUndefined();
+  expect(secretOrderHostReviewNumber(waiting, undefined)).toBeUndefined();
+  expect(secretOrderHostReviewNumber(waiting, 999)).toBeUndefined();
+
+  const ordering = confirmSecretOrderNumber(waiting, players[2].id);
+  const revealing = confirmSecretOrder(ordering);
+  for (const round of [ordering, revealing, revealSecretOrderNumber(revealing, 0)]) {
+    expect(secretOrderHostReviewNumber(round, hostId)).toBe(5);
+    expect(secretOrderHostReviewNumber(round, undefined)).toBeUndefined();
+  }
+  expect(secretOrderHostReviewNumber(finish(revealing), hostId)).toBeUndefined();
+  expect(secretOrderHostReviewNumber(dealt(), hostId)).toBeUndefined();
+});
+
 test('ORD-03: rejeita ordens inválidas e mantém a ordem depois de confirmar', () => {
   const round = dealt();
   for (const invalid of [
@@ -80,7 +110,7 @@ test('ORD-03: rejeita ordens inválidas e mantém a ordem depois de confirmar', 
 });
 
 test('ORD-03: a troca única só pode mover dois nomes ainda ocultos', () => {
-  const locked = confirmSecretOrder(setSecretOrder(dealt(), [0, 2, 1]));
+  const locked = confirmSecretOrder(setSecretOrder(dealt(true), [0, 2, 1]));
   expect(canSwapSecretOrder(locked)).toBe(false);
   const first = revealSecretOrderNumber(locked, 0);
   expect(canSwapSecretOrder(first)).toBe(true);
@@ -117,4 +147,32 @@ test('ORD-04: cópias de segurança só aceitam estados que podem ser retomados'
   expect(isSecretOrderRound({ ...ordering, order: [0, 1, 1] })).toBe(false);
   expect(isSecretOrderRound({ ...revealing, swapped: true })).toBe(false);
   expect(isSecretOrderRound({ ...finished, revealed: 1 })).toBe(false);
+});
+
+test('ORD-03.2: troca desligada ou ausente não pode alterar a ordem', () => {
+  const first = revealSecretOrderNumber(confirmSecretOrder(dealt()), 0);
+  const legacy = { ...first };
+  delete legacy.allowSwap;
+  for (const round of [first, legacy]) {
+    expect(canSwapSecretOrder(round)).toBe(false);
+    expect(swapSecretOrder(round, 1, 2)).toBe(round);
+    expect(isSecretOrderRound(round)).toBe(true);
+  }
+});
+
+test('ORD-04.2: valida a opção e mantém rodadas antigas que já fizeram uma troca', () => {
+  const first = revealSecretOrderNumber(confirmSecretOrder(dealt(true)), 0);
+  const swapped = swapSecretOrder(first, 1, 2);
+  expect(swapped.swapped).toBe(true);
+  const legacy = { ...swapped };
+  delete legacy.allowSwap;
+  expect(isSecretOrderRound(JSON.parse(JSON.stringify(legacy)))).toBe(true);
+  expect(isSecretOrderRound(finish(legacy))).toBe(true);
+  expect(canSwapSecretOrder(legacy)).toBe(false);
+  for (const allowSwap of [true, false]) {
+    expect(isSecretOrderRound({ ...first, allowSwap })).toBe(true);
+  }
+  for (const allowSwap of [null, 'true', 1, {}]) {
+    expect(isSecretOrderRound({ ...first, allowSwap })).toBe(false);
+  }
 });

@@ -302,6 +302,13 @@
       "when": 1798583316025,
       "tag": "0042_dicionario",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "6",
+      "when": 1798656000000,
+      "tag": "0043_fodinha_2",
+      "breakpoints": true
     }
   ]
 }

@@ -238,7 +238,7 @@ test.describe('Presets (RF-10)', () => {
     await expect(page.getByRole('checkbox', { name: 'Impostor', exact: true })).toBeVisible();
     await expect(page.getByRole('checkbox', { name: 'Partida livre', exact: true })).toHaveCount(0);
     for (const checkbox of await page.getByRole('checkbox').all()) {
-      await checkbox.click();
+      if (await checkbox.isChecked()) await checkbox.click();
       await expect(checkbox).not.toBeChecked();
     }
     await openHome(page);

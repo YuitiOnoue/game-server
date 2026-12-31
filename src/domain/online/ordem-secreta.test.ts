@@ -22,7 +22,7 @@ const jogadores = [
 
 function distribuir(): SecretOrderRound {
   return {
-    ...createSecretOrder(jogadores, 'Sons da cidade', seededRandom(27))!,
+    ...createSecretOrder(jogadores, 'Sons da cidade', seededRandom(27), true)!,
     online: { roomCode: codigo, seen: [] },
   };
 }
@@ -98,4 +98,67 @@ test('ORD-05: vê a ordem, o prefixo revelado, a troca e o resultado sem expor n
   expect(result?.fase.tipo).toBe('fim');
   expect(lerTelaConvidado(result)).toEqual(result);
   expect(JSON.stringify(result)).toEqual(expect.stringContaining('"venceu"'));
+});
+
+test('ORD-05.3, RF-01.15: a cor acompanha o ID na ordem, na troca e no resultado', () => {
+  const ordering = jogadores.reduce((state, { id }) => confirmar(state, id), distribuir());
+  const proposed = setSecretOrder(ordering, [1, 0, 2]);
+  const cores = { 10: 0, 20: 9, 30: 2 };
+  const tela = telaOrdemSecreta(rodada, proposed, 30, cores);
+  expect(tela?.fase).toEqual({
+    tipo: 'ordenar',
+    numero: proposed.players[2].number,
+    ordem: [
+      { id: 20, nome: 'Bia', cor: 9 },
+      { id: 10, nome: 'Ana', cor: 0 },
+      { id: 30, nome: 'Caio', cor: 2 },
+    ],
+  });
+  expect(lerTelaConvidado(tela)).toEqual(tela);
+
+  const first = revealSecretOrderNumber(confirmSecretOrder(proposed), 0);
+  const swapped = swapSecretOrder(first, 1, 2);
+  const revealed = telaOrdemSecreta(rodada, swapped, 30, cores);
+  expect(revealed?.fase).toEqual({
+    tipo: 'revelar',
+    numero: swapped.players[2].number,
+    ordem: [
+      { id: 20, nome: 'Bia', cor: 9, numero: swapped.players[1].number },
+      { id: 30, nome: 'Caio', cor: 2 },
+      { id: 10, nome: 'Ana', cor: 0 },
+    ],
+  });
+  expect(lerTelaConvidado(revealed)).toEqual(revealed);
+
+  const finished = revealSecretOrderNumber(revealSecretOrderNumber(swapped, 1), 2);
+  const result = telaOrdemSecreta(rodada, finished, 30, cores);
+  expect(result?.fase).toMatchObject({
+    tipo: 'fim',
+    ordem: [
+      { id: 20, nome: 'Bia', cor: 9, numero: swapped.players[1].number },
+      { id: 30, nome: 'Caio', cor: 2, numero: swapped.players[2].number },
+      { id: 10, nome: 'Ana', cor: 0, numero: swapped.players[0].number },
+    ],
+  });
+  expect(lerTelaConvidado(result)).toEqual(result);
+});
+
+test('RF-01.15: cor ausente ou inválida não descarta o nome nem o número revelado', () => {
+  const ordering = jogadores.reduce((state, { id }) => confirmar(state, id), distribuir());
+  const revealing = revealSecretOrderNumber(confirmSecretOrder(ordering), 0);
+  const antiga = telaOrdemSecreta(rodada, revealing, 30);
+  if (!antiga || antiga.fase.tipo !== 'revelar') throw new Error('Tela de revelação esperada');
+  expect(lerTelaConvidado(antiga)).toEqual(antiga);
+  expect(telaOrdemSecreta(rodada, revealing, 30, { 10: -1, 20: NaN })).toEqual(antiga);
+
+  for (const cor of [undefined, null, -1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '0']) {
+    const mensagem = {
+      ...antiga,
+      fase: {
+        ...antiga.fase,
+        ordem: antiga.fase.ordem.map((nome) => ({ ...nome, cor })),
+      },
+    };
+    expect(lerTelaConvidado(mensagem)).toEqual(antiga);
+  }
 });

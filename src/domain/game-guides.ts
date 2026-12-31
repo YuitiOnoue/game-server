@@ -81,7 +81,7 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
   'ordem-secreta': {
     name: 'Ordem Secreta',
     summary:
-      'Cada jogador vê seu número em segredo no próprio celular ou no do host. Deem dicas em voz alta e organizem os nomes do menor número para o maior. Depois de revelar o primeiro, o grupo pode trocar dois nomes ainda ocultos uma vez.',
+      'Cada jogador vê seu número em segredo no próprio celular ou no do host. Deem dicas em voz alta e organizem os nomes do menor número para o maior. Se a opção de troca estiver ligada, depois de revelar o primeiro, o grupo pode trocar dois nomes ainda ocultos uma vez.',
     oneDevice:
       'Cada jogador recebe um número secreto e dá uma dica em voz alta. O grupo tenta pôr os nomes em ordem do menor número para o maior.',
   },
