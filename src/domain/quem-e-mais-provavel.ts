@@ -120,6 +120,10 @@ function drawNext(game: MostLikelyGame, now: number, random: Random): MostLikely
   };
 }
 
+function validParticipant(id: number, connectedIds: readonly number[]): boolean {
+  return Number.isSafeInteger(id) && id > 0 && connectedIds.includes(id);
+}
+
 /** QMP-01: one distinct connected participant per device; the host validates connections. */
 export function createMostLikelyGame(
   id: string,
@@ -132,16 +136,16 @@ export function createMostLikelyGame(
   random: Random = Math.random,
 ): MostLikelyGame | null {
   const bank = uniqueMostLikelyQuestions(questions);
+  const rosterBytes = bytesUtf8(JSON.stringify(players.map(({ id, name }) => ({ id, name }))));
   if (
     !id ||
     id.length > 128 ||
     !roomCode ||
     players.length < MIN_MOST_LIKELY_PLAYERS ||
     players.length > MAX_MOST_LIKELY_PLAYERS ||
-    bytesUtf8(JSON.stringify(players.map(({ id, name }) => ({ id, name })))) >
-      MAX_MOST_LIKELY_ROSTER_BYTES ||
+    rosterBytes > MAX_MOST_LIKELY_ROSTER_BYTES ||
     new Set(players.map((p) => p.id)).size !== players.length ||
-    players.some((p) => !Number.isSafeInteger(p.id) || p.id <= 0 || !connectedIds.includes(p.id)) ||
+    players.some((p) => !validParticipant(p.id, connectedIds)) ||
     !MOST_LIKELY_COUNTS.includes(config.count) ||
     !MOST_LIKELY_TIMERS.includes(config.seconds) ||
     (config.resultMode !== 'open' && config.resultMode !== 'hidden') ||
@@ -193,11 +197,13 @@ export function contributeMostLikelyQuestion(
 }
 
 /** QMP-02: suggestions are never automatically queued or revealed as player submissions. */
-export function mostLikelySuggestions(game: MostLikelyGame, random: Random = Math.random): string[] {
+export function mostLikelySuggestions(
+  game: MostLikelyGame,
+  random: Random = Math.random,
+): string[] {
   const pending = new Set(game.contributions.map(mostLikelyQuestionKey));
-  const available = unusedQuestions(game, game.bank).filter(
-    (q) => !pending.has(mostLikelyQuestionKey(q)),
-  );
+  const unused = unusedQuestions(game, game.bank);
+  const available = unused.filter((q) => !pending.has(mostLikelyQuestionKey(q)));
   return shuffle(available, random).slice(0, 5);
 }
 

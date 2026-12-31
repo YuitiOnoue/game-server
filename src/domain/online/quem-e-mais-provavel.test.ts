@@ -6,10 +6,14 @@ import {
   MAX_MOST_LIKELY_PLAYERS,
   voteMostLikely,
 } from '../quem-e-mais-provavel';
+import { aoReceberTela, continuaSemHost, momentoDaTela } from './jogada';
+import { lerTelaConvidado } from './lobby';
 import { bytesUtf8, MAX_BYTES_HOST } from './protocolo';
 import {
+  lerTelaMostLikely,
   mostLikelyMessage,
   readMostLikelyMessage,
+  readMostLikelyReply,
   receiveMostLikely,
   telaMostLikely,
 } from './quem-e-mais-provavel';
@@ -51,7 +55,7 @@ test('QMP-03: host validates room, match, round, membership and authenticated vo
   expect(telaMostLikely(next, 2)?.confirmed).toBe(true);
 });
 
-test('QMP-02: suggestions and writing have private replies and do not replace the active question', () => {
+test('QMP-02: private replies do not replace the active question', () => {
   const game = start();
   const request = mostLikelyMessage(game.id, { kind: 'suggestions', requestId: 1 });
   const suggestions = receiveMostLikely(game, room, 2, request, random);
@@ -105,13 +109,12 @@ test('QMP-05: long matches fit the room envelope and every result is accessible 
         expect(reply.view.results[0]).not.toHaveProperty('scorers');
       }
     }
-    expect(
-      receiveMostLikely(game, room, 2, mostLikelyMessage(game.id, { kind: 'page', page: 40 })).reply,
-    ).toBeNull();
+    const invalid = mostLikelyMessage(game.id, { kind: 'page', page: 40 });
+    expect(receiveMostLikely(game, room, 2, invalid).reply).toBeNull();
   }
 });
 
-test('QMP-05: active match rejects requests for historical pages and finished match rejects writing', () => {
+test('QMP-05: only finished matches allow pages; writing stops at the end', () => {
   const game = start('hidden');
   expect(
     receiveMostLikely(game, room, 2, mostLikelyMessage(game.id, { kind: 'page', page: 0 })).reply,
@@ -124,4 +127,70 @@ test('QMP-05: active match rejects requests for historical pages and finished ma
       mostLikelyMessage(game.id, { kind: 'write', requestId: 1, text: 'cantar' }),
     ).reply,
   ).toBeNull();
+});
+
+test('QMP-03: guest reconstructs public fields and never retains hidden details', () => {
+  const game = start('hidden');
+  const result = players.reduce(
+    (state, p) => voteMostLikely(state, game.id, game.round, p.id, 1),
+    game,
+  );
+  const view = telaMostLikely(result, 2)!;
+  expect(lerTelaMostLikely(JSON.parse(JSON.stringify(view)))).toEqual(view);
+  const received = {
+    ...view,
+    votes: [{ voter: 2, choice: 1 }],
+    scores: result.scores,
+    results: [{ ...view.results[0], totals: [{ id: 1, votes: 25 }], scorers: [2] }],
+  };
+  const parsed = lerTelaMostLikely(received);
+  expect(parsed).toEqual(view);
+  expect(parsed).not.toHaveProperty('votes');
+  expect(parsed?.scores).toBeUndefined();
+  expect(lerTelaMostLikely({ ...view, results: [view.results[0], view.results[0]] })).toBeNull();
+});
+
+test('QMP-05: reader preserves open results and rejects invalid result pages', () => {
+  const game = start();
+  const result = players.reduce(
+    (state, p) => voteMostLikely(state, game.id, game.round, p.id, 1),
+    game,
+  );
+  const view = telaMostLikely(endMostLikely(result), 2)!;
+  expect(lerTelaMostLikely(view)).toEqual(view);
+  expect(lerTelaMostLikely({ ...view, resultPage: 1 })).toBeNull();
+  expect(lerTelaMostLikely({ ...view, scores: [] })).toBeNull();
+  expect(readMostLikelyReply({ kind: 'view', view })).toEqual({ kind: 'view', view });
+});
+
+test('QMP-02: validates private responses without retaining unexpected fields', () => {
+  const reply = {
+    kind: 'suggestions',
+    gameId: 'game',
+    requestId: 1,
+    questions: ['cantar'],
+    votes: [],
+  };
+  expect(readMostLikelyReply(reply)).toEqual({
+    kind: 'suggestions',
+    gameId: 'game',
+    requestId: 1,
+    questions: ['Quem é mais provável de cantar?'],
+  });
+  expect(readMostLikelyReply({ ...reply, questions: ['cantar', 'cantar'] })).toBeNull();
+});
+
+test('QMP-04: reconnect resends a pending vote only for the same match and round', () => {
+  const game = start();
+  const view = telaMostLikely(game, 2)!;
+  expect(lerTelaConvidado(view)).toEqual(view);
+  expect(continuaSemHost(view)).toBe(true);
+  const momento = momentoDaTela(view)!;
+  const dados = mostLikelyMessage(game.id, { kind: 'vote', round: game.round, choice: 1 });
+  const saved = { momento, dados, em: 0 };
+  expect(aoReceberTela(saved, view)).toBe('reenviar');
+  const confirmed = receiveMostLikely(game, room, 2, dados).game;
+  expect(aoReceberTela(saved, telaMostLikely(confirmed, 2)!)).toBe('largar');
+  expect(aoReceberTela(saved, { ...view, id: 'other' })).toBe('largar');
+  expect(aoReceberTela(saved, { ...view, round: view.round + 1 })).toBe('largar');
 });

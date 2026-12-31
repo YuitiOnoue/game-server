@@ -53,4 +53,4 @@ Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu
 
 ## Itens em aberto
 
-- Integrar o adaptador de mensagens à sala e às telas, incluindo navegação das páginas do resumo, armazenamento local e histórico; validar o fluxo completo e o compartilhamento nos aparelhos.
+- Ligar o adaptador de mensagens e o leitor das telas ao transporte da sala e à interface, incluindo respostas privadas e navegação das páginas do resumo; armazenamento local e histórico; validar a reconexão real, o fluxo completo e o compartilhamento nos aparelhos.
