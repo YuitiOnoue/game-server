@@ -63,7 +63,9 @@ export function InAppNotice({
         styles.overlay,
         {
           opacity: progress,
-          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }],
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) },
+          ],
         },
       ]}>
       <Card style={[styles.card, { borderColor: theme.border }]}>

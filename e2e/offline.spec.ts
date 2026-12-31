@@ -81,7 +81,10 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
 
     const original = readFileSync(SW, 'utf8');
     try {
-      writeFileSync(SW, original.replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-manual"'));
+      writeFileSync(
+        SW,
+        original.replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-manual"'),
+      );
       await search.click();
       await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeVisible({
         timeout: 30_000,

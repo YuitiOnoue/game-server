@@ -1,5 +1,5 @@
-import { Link, useLocalSearchParams } from 'expo-router';
 import Constants from 'expo-constants';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';

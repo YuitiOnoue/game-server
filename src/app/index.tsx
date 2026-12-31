@@ -1,6 +1,6 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -64,6 +64,7 @@ export default function HomeScreen() {
   );
   const db = useDatabase();
   const temporary = useTemporaryDatabase();
+  const pathname = usePathname();
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
 
@@ -154,10 +155,12 @@ export default function HomeScreen() {
             </Pressable>
           )}
         </ScrollView>
-        <WebUpdateBanner
-          actionLabel={temporary ? 'Ver atualização' : 'Instalar nova versão'}
-          onUpdate={() => (temporary ? router.push('/novidades') : applyWebUpdate())}
-        />
+        {pathname === '/' && (
+          <WebUpdateBanner
+            actionLabel={temporary ? 'Ver atualização' : 'Instalar nova versão'}
+            onUpdate={() => (temporary ? router.push('/novidades') : applyWebUpdate())}
+          />
+        )}
       </SafeAreaView>
     </ThemedView>
   );
