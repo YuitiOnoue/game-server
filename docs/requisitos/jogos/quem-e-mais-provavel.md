@@ -1,0 +1,52 @@
+# Quem é mais provável?
+
+> Prefixo: QMP · Fase e status: [registro de IDs](../README.md#registro-de-ids)
+> Utilitários usados: RF-04, RF-09, RF-10, RF-14, RF-15.
+
+## Resumo do jogo
+
+Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa do grupo a cada pergunta. O resultado mostra apenas os totais; a pontuação é opcional.
+
+## Requisitos
+
+### QMP-01 — Configuração
+
+- Pelo menos três jogadores, cada um com um aparelho conectado, inclusive o host. Participantes fixos até o fim; quem chega depois joga a próxima partida. A sala tem um jogo online por vez (FRA-01.4).
+- Escolher categorias, 5, 10, 15, 20 ou perguntas ilimitadas (padrão 10), pontuação (desligada por padrão) e timer opcional (desligado por padrão).
+
+### QMP-02 — Perguntas
+
+- Banco inicial de 100 perguntas originais em PT-BR, em seis categorias; banco permanente editável pelo host, com criação, edição e exclusão de perguntas próprias.
+- Todos podem escrever perguntas durante a partida, sem interromper a votação nem o timer. O diálogo oferece cinco sugestões aleatórias distintas, se disponíveis, permite sortear outras e editar antes do envio. Enviar não encerra o diálogo. Perguntas inválidas ou repetidas não entram na fila.
+- As contribuições são anônimas para o grupo, e o sorteio da próxima pergunta dá prioridade às contribuições inéditas. Se não houver nenhuma, sorteia do banco selecionado, sem repetir perguntas. A pergunta em andamento nunca é trocada por uma contribuição.
+- Ao encerrar, o host pode selecionar contribuições para o banco permanente, sem salvar automaticamente.
+
+### QMP-03 — Votação e apuração
+
+- Um voto confirmado por participante e por pergunta, inclusive em si mesmo. O host valida a identidade, a partida e a pergunta. Antes de todos confirmarem, só aparece o progresso; nenhum convidado recebe votos individuais ou totais parciais.
+- Todos recebem os totais agregados, inclusive zero votos, e os mais votados em destaque. Em empate, todos os líderes aparecem.
+- Com pontuação, quem vota em qualquer um dos mais votados ganha um ponto. O placar é próprio do jogo, com empate permitido. Ambos os modos ficam fora do ranking geral (RF-02.3).
+
+### QMP-04 — Andamento
+
+- Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. Sem perguntas inéditas disponíveis, o jogo termina.
+- Em desconexão, aguardar reconexão do mesmo participante, sem repetir votos. O host pode pular a pergunta ou encerrar. Não há passa e repassa. A retomada preserva a partida na mesma sala, enquanto disponível.
+
+### QMP-05 — Resultado e histórico
+
+- Guardar resumo de cada pergunta concluída, totais agregados, mais votados e, quando habilitado, placar final. Não guardar quem votou em quem no histórico. Registrar uma única partida; sem perguntas concluídas, não há histórico.
+- Compartilhar imagem no host, convidado e histórico, com a moldura compartilhada de FRA-05.4. Sem votos individuais; alternativa de download ou texto conforme plataforma.
+
+## Fluxo de telas
+
+Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu. Banco de perguntas T6 e edição T3. Convidado segue o template da sala; escrita usa diálogo sem interromper a partida. Histórico T6. Aplicar o [guia de interface](../../interface.md).
+
+## Regras confirmadas
+
+- 2026-12-31 (Yuiti) — Somente online, um aparelho por jogador, voto em si mesmo, pontuação e timer opcionais, banco permanente editável, histórico agregado e espera pela reconexão com opção de pular.
+- 2026-12-31 (Yuiti) — Detalhes de configuração, critérios de interface, pontuação e compartilhamento de imagem aprovados.
+- 2026-12-31 (Yuiti) — Escrita disponível durante a partida, cinco sugestões editáveis com novo sorteio, contribuições prioritárias, anônimas, envio independente da votação e salvamento seletivo pelo host.
+
+## Itens em aberto
+
+- Integração do domínio à sala, armazenamento local, telas e histórico; validar o fluxo completo e o compartilhamento nos aparelhos.
