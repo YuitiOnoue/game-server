@@ -1,7 +1,11 @@
+import { MAX_CONVIDADOS, bytesUtf8 } from './online/protocolo';
 import { shuffle, type Random } from './random';
 
 export const MOST_LIKELY = 'Quem é mais provável?';
 export const MIN_MOST_LIKELY_PLAYERS = 3;
+export const MAX_MOST_LIKELY_PLAYERS = MAX_CONVIDADOS + 1;
+/** Folga para resultado, placar e envelope da sala (RF-14.13). */
+const MAX_MOST_LIKELY_ROSTER_BYTES = 8 * 1024;
 export const MAX_MOST_LIKELY_QUESTION_LENGTH = 200;
 export const MOST_LIKELY_COUNTS = [5, 10, 15, 20, 0] as const;
 export const MOST_LIKELY_TIMERS = [0, 15, 30, 60, 90] as const;
@@ -24,11 +28,10 @@ type MostLikelyLeaders = {
   question: string;
   leaders: number[];
 };
-export type MostLikelyResult = MostLikelyLeaders &
-  (
-    | { mode: 'open'; totals: { id: number; votes: number }[]; scorers: number[] }
-    | { mode: 'hidden' }
-  );
+type MostLikelyDetails =
+  | { mode: 'open'; totals: { id: number; votes: number }[]; scorers: number[] }
+  | { mode: 'hidden' };
+export type MostLikelyResult = MostLikelyLeaders & MostLikelyDetails;
 type Score = { id: number; points: number };
 
 export type MostLikelyGame = {
@@ -131,10 +134,14 @@ export function createMostLikelyGame(
   const bank = uniqueMostLikelyQuestions(questions);
   if (
     !id ||
+    id.length > 128 ||
     !roomCode ||
     players.length < MIN_MOST_LIKELY_PLAYERS ||
+    players.length > MAX_MOST_LIKELY_PLAYERS ||
+    bytesUtf8(JSON.stringify(players.map(({ id, name }) => ({ id, name })))) >
+      MAX_MOST_LIKELY_ROSTER_BYTES ||
     new Set(players.map((p) => p.id)).size !== players.length ||
-    players.some((p) => !Number.isSafeInteger(p.id) || !connectedIds.includes(p.id)) ||
+    players.some((p) => !Number.isSafeInteger(p.id) || p.id <= 0 || !connectedIds.includes(p.id)) ||
     !MOST_LIKELY_COUNTS.includes(config.count) ||
     !MOST_LIKELY_TIMERS.includes(config.seconds) ||
     (config.resultMode !== 'open' && config.resultMode !== 'hidden') ||
@@ -147,7 +154,7 @@ export function createMostLikelyGame(
     {
       id,
       roomCode,
-      players: players.map((p) => ({ ...p })),
+      players: players.map(({ id, name }) => ({ id, name })),
       config: { ...config },
       bank,
       contributions: [],
@@ -172,11 +179,8 @@ export function contributeMostLikelyQuestion(
   playerId: number,
   raw: string,
 ): MostLikelyGame {
-  if (
-    game.id !== gameId ||
-    game.phase === 'finished' ||
-    !game.players.some((p) => p.id === playerId)
-  ) {
+  const participant = game.players.some((p) => p.id === playerId);
+  if (game.id !== gameId || game.phase === 'finished' || !participant) {
     return game;
   }
   const question = cleanMostLikelyQuestion(raw);
@@ -276,8 +280,11 @@ export function mostLikelySecondsLeft(game: MostLikelyGame, now: number): number
 }
 
 /** QMP-03: shared host/guest display, history and sharing never expose hidden round details. */
-function visibleResults(game: MostLikelyGame): MostLikelyResult[] {
-  return game.results.map((result) => {
+function visibleResults(
+  game: MostLikelyGame,
+  results: readonly MostLikelyResult[] = game.results,
+): MostLikelyResult[] {
+  return results.map((result) => {
     const base = {
       round: result.round,
       question: result.question,
@@ -301,14 +308,24 @@ export function mostLikelyVisibleScores(game: MostLikelyGame): Score[] | undefin
     : undefined;
 }
 
-/** QMP-03: explicit allowlist for a guest; never send raw votes, queue or bank. */
-export function mostLikelyGuestView(game: MostLikelyGame, playerId: number) {
+/**
+ * QMP-03 e QMP-05: a tela ativa contém só o resultado atual. No fim, uma pergunta por
+ * página, solicitada pelo convidado. O histórico local continua completo.
+ */
+export function mostLikelyGuestView(game: MostLikelyGame, playerId: number, page = 0) {
   if (!game.players.some((p) => p.id === playerId)) return null;
+  if (!Number.isSafeInteger(page) || page < 0) return null;
+  if (game.phase !== 'finished' && page !== 0) return null;
+  if (page >= Math.max(1, game.results.length)) return null;
+  const results =
+    game.phase === 'finished'
+      ? game.results.slice(page, page + 1)
+      : game.results.filter((result) => result.round === game.round);
   return {
     id: game.id,
     round: game.round,
     phase: game.phase,
-    players: game.players.map((p) => ({ ...p })),
+    players: game.players.map(({ id, name }) => ({ id, name })),
     question: game.question,
     deadline: game.deadline,
     count: game.config.count,
@@ -320,7 +337,9 @@ export function mostLikelyGuestView(game: MostLikelyGame, playerId: number) {
         : game.results.some((result) => result.round === game.round)
           ? game.players.length
           : 0,
-    results: visibleResults(game),
+    resultCount: game.results.length,
+    resultPage: game.phase === 'finished' ? page : undefined,
+    results: visibleResults(game, results),
     scores: mostLikelyVisibleScores(game),
   };
 }
@@ -330,7 +349,7 @@ export function mostLikelySummary(game: MostLikelyGame) {
   if (game.phase !== 'finished' || !game.results.length) return null;
   return {
     resultMode: game.config.resultMode,
-    players: game.players.map((p) => ({ ...p })),
+    players: game.players.map(({ id, name }) => ({ id, name })),
     results: visibleResults(game),
     scores: game.scores.map(({ id, points }) => ({ id, points })),
   };

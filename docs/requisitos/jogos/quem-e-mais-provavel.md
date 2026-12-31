@@ -24,7 +24,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 ### QMP-03 — Votação e apuração
 
 - Um voto confirmado por participante e por pergunta, inclusive em si mesmo. O host valida a identidade, a partida e a pergunta. Antes de todos confirmarem, só aparece o progresso; nenhum convidado recebe votos individuais ou totais parciais.
-- Após todos votarem, mostrar os mais votados nos dois modos, inclusive todos os empatados. Resultado aberto: totais agregados (inclusive zero), quem ganhou ponto e placar parcial. Resultado oculto: somente os mais votados; não guardar os totais nem os IDs de quem pontuou por pergunta e não enviar ou mostrar o placar parcial. Nunca divulgar votos individuais.
+- Após todos votarem, mostrar os mais votados nos dois modos, inclusive todos os empatados. Resultado aberto: totais agregados (inclusive zero), quem ganhou ponto e placar parcial. Resultado oculto: somente os mais votados; não guardar os totais nem os IDs de quem pontuou por pergunta e não enviar ou mostrar o placar parcial. Nunca divulgar a lista de votos individuais. Na configuração, explicar que o modo aberto mostra quem pontuou e, com um único mais votado, permite deduzir o voto dessas pessoas. No oculto, o placar final pode revelar quem pontuou se houver somente uma pergunta concluída.
 - Quem vota em qualquer um dos mais votados ganha um ponto, inclusive em empate. O placar final é obrigatório nos dois modos, com empate permitido. Ambos ficam fora do ranking geral (RF-02.3).
 
 ### QMP-04 — Andamento
@@ -35,6 +35,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 ### QMP-05 — Resultado e histórico
 
 - Guardar resumo de cada pergunta concluída e os mais votados, com totais e quem pontuou apenas no modo aberto. Guardar placar final nos dois modos. Não guardar quem votou em quem no histórico nem revelar detalhes ocultos na consulta ou imagem. Registrar uma única partida; sem perguntas concluídas, não há histórico.
+- Na sala, enviar somente o resultado atual durante a partida; no fim, enviar o placar e uma pergunta por página sob demanda, respeitando o limite de mensagens (RF-14.13). O resumo local permanece completo; não transmitir votos individuais ou detalhes ocultos.
 - Compartilhar imagem no host, convidado e histórico, com a moldura compartilhada de FRA-05.4. Sem votos individuais; alternativa de download ou texto conforme plataforma.
 
 ## Fluxo de telas
@@ -52,4 +53,4 @@ Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu
 
 ## Itens em aberto
 
-- Integração do domínio à sala, armazenamento local, telas e histórico; validar o fluxo completo e o compartilhamento nos aparelhos.
+- Integrar o adaptador de mensagens à sala e às telas, incluindo navegação das páginas do resumo, armazenamento local e histórico; validar o fluxo completo e o compartilhamento nos aparelhos.

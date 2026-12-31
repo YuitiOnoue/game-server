@@ -1,3 +1,3 @@
 tipo: feat
 
-- Novo jogo online: Quem é mais provável?
+- Preparação das regras de Quem é mais provável?, ainda em desenvolvimento.

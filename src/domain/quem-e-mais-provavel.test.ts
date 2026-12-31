@@ -4,6 +4,7 @@ import {
   contributeMostLikelyQuestion,
   createMostLikelyGame,
   DEFAULT_MOST_LIKELY_CONFIG,
+  MAX_MOST_LIKELY_PLAYERS,
   endMostLikely,
   mostLikelyGuestView,
   mostLikelySecondsLeft,
@@ -247,4 +248,43 @@ test('QMP-04: serializable state preserves contributions and vote confirmation o
   expect(voteMostLikely(resumed, game.id, game.round, 2, 3)).toBe(resumed);
   expect(resumed.contributions).toEqual(game.contributions);
   expect(mostLikelyGuestView(resumed, 1)).not.toHaveProperty('votes');
+});
+
+test('QMP-05: guest history is paged only at the end, without losing the local summary', () => {
+  let game = start({ resultMode: 'hidden' });
+  for (let i = 0; i < 3; i++) {
+    const { id, round } = game;
+    game = ids.reduce((state, player) => voteMostLikely(state, id, round, player, 1), game);
+    expect(mostLikelyGuestView(game, 1)?.results).toEqual([game.results[i]]);
+    expect(mostLikelyGuestView(game, 1)?.scores).toBeUndefined();
+    expect(mostLikelyGuestView(game, 1, 1)).toBeNull();
+    game = advanceMostLikely(game, round, 1000, random);
+    expect(mostLikelyGuestView(game, 1)?.results).toEqual([]);
+  }
+  const finished = endMostLikely(game);
+  expect(mostLikelyGuestView(finished, 1)?.resultCount).toBe(3);
+  expect(mostLikelyGuestView(finished, 1, 2)?.results).toEqual([finished.results[2]]);
+  expect(mostLikelyGuestView(finished, 1, 3)).toBeNull();
+  expect(mostLikelyGuestView(finished, 1, -1)).toBeNull();
+  expect(mostLikelySummary(finished)?.results).toEqual(finished.results);
+});
+
+test('QMP-01: enforces room capacity and leaves room for the guest message', () => {
+  const roster = Array.from({ length: MAX_MOST_LIKELY_PLAYERS + 1 }, (_, i) => ({
+    id: i + 1,
+    name: 'Jogador ' + (i + 1),
+  }));
+  const create = (list: typeof roster) =>
+    createMostLikelyGame(
+      'game',
+      'ABCDE',
+      list,
+      list.map((p) => p.id),
+      DEFAULT_MOST_LIKELY_CONFIG,
+      bank,
+      0,
+    );
+  expect(create(roster)).toBeNull();
+  expect(create(roster.slice(1))).not.toBeNull();
+  expect(create(players.map((p) => ({ ...p, name: 'é'.repeat(2000) })))).toBeNull();
 });
