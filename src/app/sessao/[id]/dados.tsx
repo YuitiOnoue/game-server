@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Fragment, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
@@ -109,6 +109,10 @@ export default function DiceScreen() {
   const sessionId = Number(id);
   const params = { id: String(sessionId) };
 
+  // Em tela estreita, o nome do dado fica menor para aparecer inteiro.
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 360;
+
   const dice = useSessionDice(db, sessionId);
   const colors = usePlayerColors(sessionId);
 
@@ -171,7 +175,10 @@ export default function DiceScreen() {
               <View style={styles.row}>
                 <View style={styles.info}>
                   <View style={styles.titleRow}>
-                    <ThemedText type="subtitle" style={styles.label} numberOfLines={1}>
+                    <ThemedText
+                      type="subtitle"
+                      style={[styles.label, narrow && styles.labelNarrow]}
+                      numberOfLines={2}>
                       {die.label}
                     </ThemedText>
                     {isCustom && (
@@ -211,6 +218,7 @@ export default function DiceScreen() {
                   </ThemedText>
                 </View>
                 <Stepper
+                  compact={narrow}
                   value={selection[die.key] ?? 0}
                   min={0}
                   max={MAX_DICE_PER_TYPE}
@@ -323,6 +331,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: 24,
     lineHeight: 30,
+  },
+  labelNarrow: {
+    fontSize: 18,
+    lineHeight: 24,
   },
   actions: {
     marginTop: Spacing.three,

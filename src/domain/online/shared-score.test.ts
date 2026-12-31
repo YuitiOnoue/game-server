@@ -2,7 +2,7 @@ import { applyAction, createMatch } from '../match';
 import { FREE_MATCH_CONFIG } from '../preset';
 import type { MatchConfig } from '../match';
 import { lerTelaConvidado } from './lobby';
-import { sharedMatchView } from './shared-score';
+import { pintarPlacar, sharedMatchView, type SharedScoreView } from './shared-score';
 
 it('mostra vez, pontos e tempo sem transportar o estado interno da partida (RF-14.14)', () => {
   const created = createMatch({ config: FREE_MATCH_CONFIG, players: [1, 2], teams: [] });
@@ -31,6 +31,21 @@ it('mostra vez, pontos e tempo sem transportar o estado interno da partida (RF-1
     remainingMs: 600,
     endsAt: null,
   });
+});
+
+it('põe a cor de cada jogador no placar, e a do time fica por conta da chave (RF-01.15)', () => {
+  const view: SharedScoreView = {
+    tela: 'impostor-placar',
+    scores: [
+      { key: '1', name: 'Ana', points: 2 },
+      { key: 'p:2', name: 'Bia', points: 1 },
+      { key: 't:0', name: 'Time 1', points: 0 },
+      { key: 'p:9', name: 'Saiu', points: 0 },
+    ],
+  };
+  const pintada = pintarPlacar(view, (id) => ({ 0: 7, 1: 3, 2: 4 })[id]);
+  expect(pintada.scores.map(({ cor }) => cor)).toEqual([3, 4, undefined, undefined]);
+  expect(lerTelaConvidado(pintada)).toEqual(pintada);
 });
 
 it('aceita as projeções públicas e descarta campos que não são do placar', () => {

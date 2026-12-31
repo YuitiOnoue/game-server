@@ -253,6 +253,23 @@ test.describe('Resumo por tipo de dado (RF-06.10)', () => {
 });
 
 test.describe('Dado de jogadores', () => {
+  test('em tela de 320 px, o nome dos dados aparece inteiro, sem partir (RNF-06)', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openHome(page);
+    await createSession(page, 'Noite de jogos', ['Ana', 'Bia']);
+    await openMenuTab(page, 'Ferramentas');
+    await button(page, 'Dados e moeda').click();
+    for (const name of ['Jogadores', 'Moeda', 'Número']) {
+      const [lines, cut] = await visibleText(page, new RegExp(`^${name}$`)).evaluate((el) => [
+        Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)),
+        el.scrollWidth > el.clientWidth + 1,
+      ]);
+      expect([lines, cut], name).toEqual([1, false]);
+    }
+  });
+
   test('sorteia um jogador da sessão e acompanha a lista de jogadores', async ({ page }) => {
     await openHome(page);
     await createSession(page, 'Noite de jogos', ['Ana', 'Bia', 'Caio']);

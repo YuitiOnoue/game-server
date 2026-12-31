@@ -2,10 +2,9 @@ import { Fragment } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-/** A cor acompanha o nome como pista visual (RF-01.15). */
+/** Ficha na cor da pessoa, ao lado do nome (RF-01.15); `dot` é a menor, para opções e frases. */
 export function PlayerColorMark({
   color,
   dot = false,
@@ -21,7 +20,7 @@ export function PlayerColorMark({
       aria-hidden
       testID="player-color-mark"
       style={[
-        dot ? styles.dot : styles.bar,
+        dot ? styles.dot : styles.mark,
         { backgroundColor: color ?? theme.textSecondary },
         outline && { borderColor: outline, borderWidth: 1 },
       ]}
@@ -63,6 +62,6 @@ export function InlinePlayerNames({
 }
 
 const styles = StyleSheet.create({
-  bar: { width: Spacing.one, height: 20, borderRadius: Spacing.half },
+  mark: { width: 14, height: 14, borderRadius: 7 },
   dot: { width: 10, height: 10, borderRadius: 5 },
 });

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SecretOrderNumber } from '@/components/ordem-secreta/distribution';
+import { Notice } from '@/components/notice';
 import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
@@ -61,15 +62,19 @@ export function OrdemSecretaConvidado({
         </>
       ) : (
         <>
-          <ThemedText type="subtitle" accessibilityRole="header" accessibilityLiveRegion="polite">
-            {fase.tipo === 'fim'
-              ? fase.venceu
-                ? 'O grupo venceu'
-                : 'O grupo perdeu'
-              : fase.tipo === 'ordenar'
-                ? 'Ordem proposta'
-                : 'Revelação dos números'}
-          </ThemedText>
+          {fase.tipo === 'fim' && fase.venceu ? (
+            <View accessibilityRole="header" accessibilityLiveRegion="polite">
+              <Notice tone="success" text="O grupo venceu" />
+            </View>
+          ) : (
+            <ThemedText type="subtitle" accessibilityRole="header" accessibilityLiveRegion="polite">
+              {fase.tipo === 'fim'
+                ? 'O grupo perdeu'
+                : fase.tipo === 'ordenar'
+                  ? 'Ordem proposta'
+                  : 'Revelação dos números'}
+            </ThemedText>
+          )}
           <View style={styles.ordem}>
             {fase.ordem.map(({ id, nome, cor, numero }, posicao) => (
               <View

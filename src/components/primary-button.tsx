@@ -96,7 +96,9 @@ export function PrimaryButton({
             importantForAccessibility="no-hide-descendants"
           />
         )}
-        {markerColor && <PlayerColorMark dot color={markerColor} outline={colors.fg} />}
+        {markerColor && (
+          <PlayerColorMark dot={size === 'medium'} color={markerColor} outline={colors.fg} />
+        )}
         <View style={styles.texts}>
           <ThemedText
             type="subtitle"

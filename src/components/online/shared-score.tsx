@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { initialOf, PlayerPawn } from '@/components/player-pawns';
 import { ThemedText } from '@/components/themed-text';
 import { TimerReadout } from '@/components/timer-readout';
-import { Radius, Spacing } from '@/constants/theme';
+import { PlayerColors, Radius, Spacing } from '@/constants/theme';
 import type { PublicScore, SharedScoreView } from '@/domain/online/shared-score';
 import { formatRemaining } from '@/domain/timer';
 import { useTicker } from '@/hooks/use-app-lifecycle';
+import { pieceColors } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 type MatchView = Extract<SharedScoreView, { tela: 'partida-compartilhada' }>;
@@ -30,15 +32,33 @@ function GuestClock({ timer }: { timer: SharedTimer }) {
   );
 }
 
-/** De quem é a vez. No aparelho de quem joga, vira um aviso grande e colorido. */
-function Turn({ view: { turn, turnOwner, next }, nome }: { view: MatchView; nome?: string }) {
-  const theme = useTheme();
+/** No peão do placar: a inicial da pessoa ou o número do time, como no celular do host. */
+function pawnOf({ key, name, cor }: PublicScore) {
+  if (!key.startsWith('t:')) return { symbol: initialOf(name), slot: cor };
+  const team = Number(key.slice(2));
+  return { symbol: `${team + 1}`, slot: team };
+}
+
+/** De quem é a vez. No aparelho de quem joga, vira um painel grande na cor dele ou do time. */
+function Turn({
+  view: { turn, turnOwner, next, scores, ownKey },
+  nome,
+}: {
+  view: MatchView;
+  nome?: string;
+}) {
   const own = turnOwner === 'you' || turnOwner === 'team';
+  const ownScore = scores.find(({ key }) => key === ownKey);
+  const panel = pieceColors(ownScore && pawnOf(ownScore).slot);
   return (
-    <View style={[styles.turn, own && [styles.ownTurn, { backgroundColor: theme.accent }]]}>
+    <View
+      style={[
+        styles.turn,
+        own && [styles.ownTurn, { backgroundColor: panel.bg, borderBottomColor: panel.edge }],
+      ]}>
       <ThemedText
         type={own ? 'title' : 'subtitle'}
-        style={[styles.center, own && { color: theme.onAccent }]}
+        style={[styles.center, own && styles.onTurn]}
         accessibilityLiveRegion="polite">
         {turnOwner === 'you'
           ? nome === undefined
@@ -49,7 +69,7 @@ function Turn({ view: { turn, turnOwner, next }, nome }: { view: MatchView; nome
             : `Vez de ${turn}`}
       </ThemedText>
       {next && (
-        <ThemedText style={[styles.next, own && { color: theme.onAccent }]}>
+        <ThemedText style={[styles.next, own && styles.onTurn]}>
           {next.owner === 'you'
             ? 'Você é o próximo'
             : next.owner === 'team'
@@ -66,7 +86,8 @@ export function ScoreRows({ scores, ownKey }: { scores: PublicScore[]; ownKey?: 
   const theme = useTheme();
   return (
     <View>
-      {scores.map(({ key, name, points }) => {
+      {scores.map((score) => {
+        const { key, name, points } = score;
         const own = key === ownKey;
         const ownLabel = key.startsWith('t:') ? 'Seu time' : 'Você';
         return (
@@ -75,6 +96,7 @@ export function ScoreRows({ scores, ownKey }: { scores: PublicScore[]; ownKey?: 
             style={[styles.row, own && { backgroundColor: theme.accentSoft }]}
             accessible
             accessibilityLabel={`Pontos de ${name}${own ? ` (${ownLabel.toLowerCase()})` : ''}: ${points}`}>
+            <PlayerPawn {...pawnOf(score)} size={32} />
             <View style={styles.name}>
               <ThemedText style={[styles.nameText, own && { color: theme.onAccentSoft }]}>
                 {name}
@@ -122,7 +144,8 @@ const styles = StyleSheet.create({
   content: { width: '100%', gap: Spacing.three },
   center: { textAlign: 'center' },
   turn: { gap: Spacing.one },
-  ownTurn: { padding: Spacing.three, borderRadius: Radius.card },
+  ownTurn: { padding: Spacing.three, borderRadius: Radius.panel, borderBottomWidth: 7 },
+  onTurn: { color: PlayerColors.onFill },
   next: { fontSize: 20, lineHeight: 28, textAlign: 'center' },
   row: {
     flexDirection: 'row',
