@@ -46,15 +46,16 @@ export type MostLikelyGame = {
 };
 
 const PREFIX = 'Quem é mais provável de ';
-const PREFIX_PATTERN = /^quem\s+[eé]\s+mais\s+prov[aá]vel\s+de\s+/i;
+const PREFIX_PATTERN = /^quem\s+[eé]\s+mais\s+prov[aá]vel\s+de(?:\s+|$)/i;
 
 /** QMP-02: accept either the full question or its editable completion. */
 export function cleanMostLikelyQuestion(raw: string): string | null {
   const content = raw
     .trim()
     .replace(/\s+/g, ' ')
-    .replace(PREFIX_PATTERN, '')
     .replace(/\?+$/, '')
+    .trim()
+    .replace(PREFIX_PATTERN, '')
     .trim();
   if (!content || !/[\p{L}\p{N}]/u.test(content)) return null;
   const question = PREFIX + content.charAt(0).toLocaleLowerCase('pt-BR') + content.slice(1) + '?';
@@ -95,11 +96,7 @@ function finish(game: MostLikelyGame): MostLikelyGame {
 }
 
 /** QMP-02: player contributions always take precedence over the selected bank. */
-function drawNext(
-  game: MostLikelyGame,
-  now: number,
-  random: Random,
-): MostLikelyGame {
+function drawNext(game: MostLikelyGame, now: number, random: Random): MostLikelyGame {
   if (game.config.count !== 0 && game.results.length >= game.config.count) return finish(game);
   const priority = unusedQuestions(game, game.contributions);
   const pool = priority.length ? priority : unusedQuestions(game, game.bank);
@@ -188,10 +185,7 @@ export function contributeMostLikelyQuestion(
 }
 
 /** QMP-02: suggestions are never automatically queued or revealed as player submissions. */
-export function mostLikelySuggestions(
-  game: MostLikelyGame,
-  random: Random = Math.random,
-): string[] {
+export function mostLikelySuggestions(game: MostLikelyGame, random: Random = Math.random): string[] {
   const pending = new Set(game.contributions.map(mostLikelyQuestionKey));
   const available = unusedQuestions(game, game.bank).filter(
     (q) => !pending.has(mostLikelyQuestionKey(q)),
@@ -285,7 +279,12 @@ export function mostLikelyGuestView(game: MostLikelyGame, playerId: number) {
     deadline: game.deadline,
     count: game.config.count,
     confirmed: game.phase === 'voting' && game.votes.some((v) => v.voter === playerId),
-    confirmedCount: game.phase === 'voting' ? game.votes.length : game.players.length,
+    confirmedCount:
+      game.phase === 'voting'
+        ? game.votes.length
+        : game.results.some((result) => result.round === game.round)
+          ? game.players.length
+          : 0,
     results: game.results,
     scores: game.config.scored ? game.scores : undefined,
   };

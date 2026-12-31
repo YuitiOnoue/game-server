@@ -1,4 +1,4 @@
-import { cleanMostLikelyQuestion } from './quem-e-mais-provavel';
+import { uniqueMostLikelyQuestions } from './quem-e-mais-provavel';
 
 export const MOST_LIKELY_QUESTION_BANK = {
   'Engraçadas': [
@@ -126,7 +126,8 @@ export function mostLikelyQuestionBank(
   categories: readonly MostLikelyCategory[],
   custom: readonly string[] = [],
 ): string[] {
-  return [...categories.flatMap((category) => MOST_LIKELY_QUESTION_BANK[category]), ...custom]
-    .map(cleanMostLikelyQuestion)
-    .filter((question): question is string => question !== null);
+  return uniqueMostLikelyQuestions([
+    ...categories.flatMap<string>((category) => MOST_LIKELY_QUESTION_BANK[category]),
+    ...custom,
+  ]);
 }

@@ -69,6 +69,7 @@ test('QMP-02: factory bank has 100 unique, valid Portuguese questions', () => {
   );
   expect(uniqueMostLikelyQuestions(['rir na FESTA', 'Rir na fésta?'])).toHaveLength(1);
   expect(cleanMostLikelyQuestion('???')).toBeNull();
+  expect(cleanMostLikelyQuestion('Quem é mais provável de?')).toBeNull();
   expect(cleanMostLikelyQuestion('x'.repeat(201))).toBeNull();
 });
 
@@ -155,7 +156,9 @@ test('QMP-04: expiry does not close voting; skip does not create points or a par
   expect(next.votes).toEqual([]);
   expect(next.scores.map((p) => p.points)).toEqual([0, 0, 0]);
   expect(voteMostLikely(next, game.id, game.round, 2, 2)).toBe(next);
-  expect(mostLikelySummary(endMostLikely(one))).toBeNull();
+  const ended = endMostLikely(one);
+  expect(mostLikelySummary(ended)).toBeNull();
+  expect(mostLikelyGuestView(ended, 2)?.confirmedCount).toBe(0);
 });
 
 test('QMP-04: finite count uses completed questions; unlimited ends at exhaustion', () => {
@@ -183,4 +186,15 @@ test('QMP-05: only explicitly selected contributions are saved after finishing',
   ]);
   expect(saveMostLikelyContributions(finished, ['Virar famóso'], ['virar famoso'])).toHaveLength(1);
   expect(contributeMostLikelyQuestion(finished, game.id, 1, 'mais uma')).toBe(finished);
+});
+
+test('QMP-04: serializable state preserves contributions and vote confirmation on resume', () => {
+  let game = start();
+  game = contributeMostLikelyQuestion(game, game.id, 1, 'virar famoso');
+  game = voteMostLikely(game, game.id, game.round, 2, 1);
+  const resumed: typeof game = JSON.parse(JSON.stringify(game));
+  expect(mostLikelyGuestView(resumed, 2)?.confirmed).toBe(true);
+  expect(voteMostLikely(resumed, game.id, game.round, 2, 3)).toBe(resumed);
+  expect(resumed.contributions).toEqual(game.contributions);
+  expect(mostLikelyGuestView(resumed, 1)).not.toHaveProperty('votes');
 });
