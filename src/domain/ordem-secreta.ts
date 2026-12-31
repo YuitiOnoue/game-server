@@ -78,6 +78,17 @@ export function pendingSecretOrderPlayers(round: SecretOrderRound): SecretOrderR
     : round.players.slice(round.dealt);
 }
 
+/** ORD-05.3: somente o host da sala da rodada pode rever seu próprio número já confirmado. */
+export function secretOrderHostReviewNumber(
+  round: SecretOrderRound,
+  hostId: number | undefined,
+): number | undefined {
+  if (hostId === undefined || round.phase === 'fim' || !round.online?.seen.includes(hostId)) {
+    return undefined;
+  }
+  return round.players.find(({ id }) => id === hostId)?.number;
+}
+
 /** ORD-02: no passa e repassa, recebe a confirmação de quem está com o celular. */
 export function confirmSecretOrderNumber(
   round: SecretOrderRound,

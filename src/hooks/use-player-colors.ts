@@ -10,6 +10,14 @@ export function usePlayerPalette() {
   return (index: number) => palette[index % palette.length];
 }
 
+/** Cor cheia de uma peça do jogador ou time, com letra branca por cima. Sem posição, é neutra. */
+export function pieceColors(slot?: number) {
+  const { fill, fillEdge, neutralFill, neutralEdge } = PlayerColors;
+  return slot === undefined
+    ? { bg: neutralFill, edge: neutralEdge }
+    : { bg: fill[slot % fill.length], edge: fillEdge[slot % fill.length] };
+}
+
 export type PlayerColorMap = Readonly<Partial<Record<number, string>>>;
 export type PlayerColorSlots = Readonly<Partial<Record<number, number>>>;
 
