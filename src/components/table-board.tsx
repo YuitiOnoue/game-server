@@ -5,7 +5,7 @@ import { PrimaryButton } from './primary-button';
 import { Stepper } from './stepper';
 import { TextField } from './text-field';
 import { IconButton } from './icon-button';
-import { PlayerColorMark } from './player-color-mark';
+import { InlinePlayerNames, PlayerColorMark } from './player-color-mark';
 import { ThemedText } from './themed-text';
 import { Card } from '@/components/card';
 import { Spacing } from '@/constants/theme';
@@ -165,7 +165,12 @@ export function TableRoundsDialog({
             }),
           )}
           {r.eliminated.length > 0 && (
-            <ThemedText>Eliminados · {r.eliminated.map(label).join(', ')}</ThemedText>
+            <ThemedText testID="table-round-eliminated">
+              Eliminados ·{' '}
+              <InlinePlayerNames
+                names={r.eliminated.map((k) => ({ name: label(k), color: color(k) }))}
+              />
+            </ThemedText>
           )}
         </View>
       ))}

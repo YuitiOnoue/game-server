@@ -75,6 +75,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const ana = history.getByText('Ana · Vidas 0 (-5)', { exact: true });
     const anaMark = ana.locator('..').getByTestId('player-color-mark');
     await expect(anaMark).toHaveCSS('background-color', blue);
+    const eliminated = history.getByTestId('table-round-eliminated');
+    await expect(eliminated).toContainText('Eliminados ·');
+    await expect(eliminated).toContainText('Ana');
+    const dot = eliminated.getByTestId('inline-player-color-mark');
+    await expect(dot).toHaveCount(1);
+    await expect(dot).toHaveCSS('color', blue);
     await history.getByRole('button', { name: 'Voltar', exact: true }).click();
 
     await page.goBack();
