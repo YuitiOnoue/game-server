@@ -289,3 +289,74 @@ test('ORD-05: só repete a rodada online quando há convidado conectado', async 
   await repetir.click();
   await expect(button(caio, 'Segure para ver seu número')).toBeVisible();
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`RF-01.15: cores online (${colorScheme})`, async ({ page, newContext, baseURL }) => {
+    test.setTimeout(120_000);
+    await page.emulateMedia({ colorScheme });
+    const codigo = await abrirSala(page);
+    const bia = await (await newContext({ baseURL, colorScheme })).newPage();
+    await entrar(bia, codigo, 'Bia');
+    await comecar(page);
+
+    const biaNumero = await verNumero(bia);
+    await button(bia, 'Já vi meu número').click();
+    const anaNumero = await verNumero(page);
+    await swipe(page);
+    await expect(page.getByRole('heading', { name: 'Caio', exact: true })).toBeVisible();
+    const caioNumero = await verNumero(page);
+    await swipe(page);
+    await expect(visibleText(bia, 'Ordem proposta')).toBeVisible();
+
+    const [azul, laranja, verde] =
+      colorScheme === 'light'
+        ? ['rgb(37, 125, 224)', 'rgb(244, 114, 48)', 'rgb(0, 184, 148)']
+        : ['rgb(51, 140, 237)', 'rgb(231, 102, 36)', 'rgb(0, 168, 136)'];
+    // Mover Caio não muda sua cor nem expõe seu número.
+    await posicao(page, 'Caio').focus();
+    await page.keyboard.press('ArrowUp');
+    const ordem = [
+      { nome: 'Ana', numero: anaNumero, cor: azul },
+      { nome: 'Caio', numero: caioNumero, cor: verde },
+      { nome: 'Bia', numero: biaNumero, cor: laranja },
+    ];
+    for (const [index, { nome, cor }] of ordem.entries()) {
+      const label = `${index + 1}º ${nome}: Oculto`;
+      await expect(posicao(page, nome).locator('..').getByTestId('player-color-mark')).toHaveCSS(
+        'background-color',
+        cor,
+      );
+      await expect(bia.getByLabel(label).getByTestId('player-color-mark')).toHaveCSS(
+        'background-color',
+        cor,
+      );
+    }
+
+    await button(page, 'Confirmar ordem').click();
+    const revelar = button(page, 'Revelar próximo número');
+    await revelar.click();
+    await expect(visibleText(bia, 'Revelação dos números')).toBeVisible();
+    for (const [index, { nome, numero, cor }] of ordem.entries()) {
+      const label = `${index + 1}º ${nome}: ${index === 0 ? numero : 'Oculto'}`;
+      for (const aparelho of [page, bia]) {
+        await expect(aparelho.getByLabel(label).getByTestId('player-color-mark')).toHaveCSS(
+          'background-color',
+          cor,
+        );
+      }
+    }
+
+    await revelar.click();
+    await revelar.click();
+    await expect(bia.getByRole('heading', { name: /^O grupo (venceu|perdeu)$/ })).toBeVisible();
+    for (const [index, { nome, numero, cor }] of ordem.entries()) {
+      const label = `${index + 1}º ${nome}: ${numero}`;
+      for (const aparelho of [page, bia]) {
+        await expect(aparelho.getByLabel(label).getByTestId('player-color-mark')).toHaveCSS(
+          'background-color',
+          cor,
+        );
+      }
+    }
+  });
+}
