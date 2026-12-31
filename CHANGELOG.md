@@ -2,6 +2,25 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.41.0
+
+- Base pronta para o novo visual do app.
+- Visual novo: letra arredondada, botões em forma de ficha e fundo azul claro.
+- Local secreto começa com votação fechada na Partida online.
+- Menus em cartas de baralho, com um dado e fichas na tela inicial.
+- A vez aparece num painel na cor do jogador, e o placar tem peões coloridos.
+- Na Ordem Secreta online, o host pode rever seu próprio número.
+- Ordem Secreta online mostra as cores dos jogadores nos aparelhos.
+- Ao sair da sala online, veja como voltar ou vá à tela inicial.
+- Na Ordem Secreta, escolha se o grupo pode trocar dois nomes.
+- Fodinha 2 vira preset de exemplo; Partida livre fica mais simples.
+- Partidas com componentes ganham cores e acesso às rodadas pelo topo sem placar.
+- Fechar rodada com componentes usa os cartões de resultado da Fodinha.
+- Escolha o jogo em cartas com ícone na Partida offline e na online.
+- Na aba Jogar, jogadores e times num bloco só, um time ao lado do outro.
+- O botão da tela inicial, ao sair da sala, usa o ícone das outras telas.
+- Fichas coloridas ao lado dos nomes e placar com peões no celular dos convidados.
+
 ## 0.40.0
 
 - Mímica na Partida online: cada um no próprio celular, com 56 ações novas.
