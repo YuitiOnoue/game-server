@@ -97,7 +97,7 @@ export function applyWebUpdate() {
     window.location.reload();
     return;
   }
-  if (!waiting || applying) return;
+  if (!waiting || applying || checking) return;
   applying = true;
   applyBlocked = false;
   emit();
@@ -106,23 +106,27 @@ export function applyWebUpdate() {
     if (!worker) return;
     updateRequested = true;
     await releaseOldVersion();
-    worker.postMessage('atualizar');
     // Mantenha a trava até a troca de controlador ou até o limite de segurança.
-    await new Promise<void>((resolve) => {
+    await new Promise<void>((resolve, reject) => {
       const container = navigator.serviceWorker;
       const finish = () => {
         clearTimeout(timer);
         container.removeEventListener('controllerchange', finish);
         resolve();
       };
-      const timer = setTimeout(finish, 10_000);
+      const timer = setTimeout(() => {
+        container.removeEventListener('controllerchange', finish);
+        reject(new Error('A ativação da atualização não foi confirmada.'));
+      }, 10_000);
       container.addEventListener('controllerchange', finish);
+      worker.postMessage('atualizar');
     });
   })
     .then((allowed) => {
       applyBlocked = !allowed;
     })
     .catch(() => {
+      updateRequested = false;
       applyBlocked = true;
     })
     .finally(() => {
@@ -210,11 +214,9 @@ export function requestWebUpdate(): Promise<WebUpdateCheck> {
     setCheckStatus('checking');
     checking = findWebUpdate()
       .then((status) => {
+        checking = null;
         setCheckStatus(status);
         return status;
-      })
-      .finally(() => {
-        checking = null;
       });
   }
   return checking;
@@ -266,8 +268,9 @@ export function useWebUpdateTyping(): boolean {
  */
 export function useGuestWebUpdate(idle: boolean, screen: unknown): boolean {
   const available = useWebUpdateAvailable() && !hasTemporaryDatabase();
+  const status = useWebUpdateCheckStatus();
   useEffect(() => {
-    if (!available || !idle || isTyping()) return;
+    if (!available || !idle || status === 'checking' || status === 'preparing' || isTyping()) return;
     let cancelled = false;
     void isAppOpenInOtherTab().then((open) => {
       if (!open && !cancelled && !isTyping()) applyWebUpdate();
@@ -275,7 +278,7 @@ export function useGuestWebUpdate(idle: boolean, screen: unknown): boolean {
     return () => {
       cancelled = true;
     };
-  }, [available, idle, screen]);
+  }, [available, idle, screen, status]);
   return available;
 }
 

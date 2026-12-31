@@ -10,13 +10,7 @@ import {
 } from '@/hooks/use-web-app';
 
 /** RF-15.8: o aviso pertence à versão, não à montagem de uma tela. */
-export function WebUpdateBanner({
-  onUpdate,
-  top,
-}: {
-  onUpdate?: () => void;
-  top?: number;
-}) {
+export function WebUpdateBanner({ onUpdate }: { onUpdate?: () => void }) {
   const id = useWebUpdateNotice();
   const status = useWebUpdateCheckStatus();
   const applying = useWebUpdateApplying();
@@ -33,7 +27,6 @@ export function WebUpdateBanner({
       title="Nova versão disponível!"
       message="A atualização está pronta."
       action={action}
-      top={top}
       onDismiss={dismiss}
     />
   );

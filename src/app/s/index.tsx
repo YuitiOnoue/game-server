@@ -8,6 +8,7 @@ import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { useWebUpdateProtection } from '@/hooks/use-web-app';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { normalizarCodigo } from '@/domain/online/protocolo';
@@ -15,6 +16,7 @@ import { normalizarCodigo } from '@/domain/online/protocolo';
 /** Entrar na sala online digitando o código (RF-14.3), sem o QR code. */
 export default function EntrarNaSalaScreen() {
   const [texto, setTexto] = useState('');
+  useWebUpdateProtection(texto.length > 0);
   const codigo = normalizarCodigo(texto);
   const entrar = () => {
     if (codigo) router.push({ pathname: '/s/[codigo]', params: { codigo } });

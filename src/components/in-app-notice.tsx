@@ -17,13 +17,11 @@ export function InAppNotice({
   title,
   message,
   action,
-  top = Spacing.two,
   onDismiss,
 }: {
   title: string;
   message: string;
   action?: { label: string; icon: ButtonIconName; onPress: () => void };
-  top?: number;
   onDismiss: () => void;
 }) {
   const theme = useTheme();
@@ -65,7 +63,6 @@ export function InAppNotice({
       style={[
         styles.overlay,
         {
-          top,
           opacity: progress,
           transform: [
             { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) },
@@ -104,6 +101,7 @@ export function InAppNotice({
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
+    top: Spacing.two,
     left: Spacing.three,
     right: Spacing.three,
     zIndex: 10,

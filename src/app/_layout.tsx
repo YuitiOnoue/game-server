@@ -1,6 +1,6 @@
-import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, usePathname } from 'expo-router';
+import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, router, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { DatabaseProvider, useDatabase, useTemporaryDatabase } from '@/components/database-provider';
@@ -132,10 +132,12 @@ function Navigation() {
           if (!route.name.startsWith('sessao/[id]/') || route.name === 'sessao/[id]/index') {
             return (
               <ScreenErrorBoundary>
-                {['novidades', 'sessoes', 'arquivadas/index'].includes(route.name) &&
-                isSafeHostUpdateRoute(pathname) &&
-                pathname !== '/' ? (
-                  <HostUpdateScreen>{children}</HostUpdateScreen>
+                {['novidades', 'sessoes', 'arquivadas/index'].includes(route.name) ? (
+                  <HostUpdateScreen
+                    active={pathname === '/' + route.name.replace('/index', '')}
+                    novidades={route.name === 'novidades'}>
+                    {children}
+                  </HostUpdateScreen>
                 ) : (
                   children
                 )}
@@ -247,12 +249,26 @@ function Navigation() {
   );
 }
 
-function HostUpdateScreen({ children }: { children: React.ReactNode }) {
+function HostUpdateScreen({
+  children,
+  active,
+  novidades,
+}: {
+  children: ReactNode;
+  active: boolean;
+  novidades: boolean;
+}) {
   const temporary = useTemporaryDatabase();
   return (
     <View style={styles.loading}>
       {children}
-      <WebUpdateBanner onUpdate={temporary ? undefined : applyWebUpdate} />
+      {active && (
+        <WebUpdateBanner
+          onUpdate={
+            novidades ? (temporary ? undefined : applyWebUpdate) : () => router.push('/novidades')
+          }
+        />
+      )}
     </View>
   );
 }

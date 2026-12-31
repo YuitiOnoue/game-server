@@ -304,6 +304,7 @@ function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
   useEffect(checkWebUpdate, []);
   const blocked = useWebUpdateBlocked();
   const applying = useWebUpdateApplying();
+  const status = useWebUpdateCheckStatus();
   return (
     <View accessibilityRole="alert" style={styles.desatualizado}>
       <ThemedText type="subtitle">Esta página está desatualizada</ThemedText>
@@ -319,7 +320,7 @@ function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
         <PrimaryButton
           label="Atualizar"
           icon={ACTION_ICONS.atualizar}
-          disabled={applying}
+          disabled={applying || status === 'checking' || status === 'preparing'}
           onPress={applyWebUpdate}
         />
       )}
