@@ -31,6 +31,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 
 - Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. No dinâmico, o host decide quando encerrar; sem perguntas inéditas disponíveis, o jogo termina.
 - Em desconexão, aguardar reconexão do mesmo participante, sem repetir votos. O host pode pular a pergunta ou encerrar. Não há passa e repassa. A retomada preserva a partida na mesma sala, enquanto disponível.
+- Ao sincronizar a tela do convidado, o host envia o tempo restante do cronômetro, em milissegundos.
 
 ### QMP-05 — Resultado e histórico
 

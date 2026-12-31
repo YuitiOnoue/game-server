@@ -38,8 +38,8 @@ export type MostLikelyReply =
   | { kind: 'suggestions'; gameId: string; requestId: number; questions: string[] }
   | { kind: 'written'; gameId: string; requestId: number; accepted: boolean };
 
-export function telaMostLikely(game: MostLikelyGame, playerId: number, page = 0) {
-  const view = mostLikelyGuestView(game, playerId, page);
+export function telaMostLikely(game: MostLikelyGame, playerId: number, page = 0, now = Date.now()) {
+  const view = mostLikelyGuestView(game, playerId, page, now);
   if (!view) return null;
   const tela: TelaMostLikely = { tela: 'quem-e-mais-provavel', ...view };
   return bytesUtf8(JSON.stringify(tela)) <= MAX_MOST_LIKELY_VIEW_BYTES ? tela : null;
@@ -221,7 +221,7 @@ function readResult(
 /** QMP-03 e QMP-05: o convidado só interpreta campos públicos e uma página por mensagem. */
 export function lerTelaMostLikely(data: unknown): TelaMostLikely | null {
   if (!objeto(data) || data.tela !== 'quem-e-mais-provavel') return null;
-  const { id, round, phase, question, deadline, count, resultMode } = data;
+  const { id, round, phase, question, remainingMs, count, resultMode } = data;
   const { confirmed, confirmedCount, resultCount, resultPage } = data;
   if (
     typeof id !== 'string' ||
@@ -231,7 +231,7 @@ export function lerTelaMostLikely(data: unknown): TelaMostLikely | null {
     (phase !== 'voting' && phase !== 'result' && phase !== 'finished') ||
     typeof question !== 'string' ||
     question.length > MAX_MOST_LIKELY_QUESTION_LENGTH ||
-    (deadline !== null && !natural(deadline)) ||
+    (remainingMs !== null && (phase !== 'voting' || !natural(remainingMs))) ||
     (count !== 0 && count !== 5 && count !== 10 && count !== 15 && count !== 20) ||
     (resultMode !== 'open' && resultMode !== 'hidden') ||
     typeof confirmed !== 'boolean' ||
@@ -271,7 +271,7 @@ export function lerTelaMostLikely(data: unknown): TelaMostLikely | null {
     phase,
     players,
     question,
-    deadline,
+    remainingMs,
     count,
     resultMode,
     confirmed,

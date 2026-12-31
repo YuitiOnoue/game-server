@@ -5,6 +5,7 @@ import {
   endMostLikely,
   MAX_MOST_LIKELY_PLAYERS,
   voteMostLikely,
+  type MostLikelyConfig,
 } from '../quem-e-mais-provavel';
 import { aoReceberTela, continuaSemHost, momentoDaTela } from './jogada';
 import { lerTelaConvidado } from './lobby';
@@ -26,13 +27,13 @@ const players = Array.from({ length: MAX_MOST_LIKELY_PLAYERS }, (_, index) => ({
 const bank = Array.from({ length: 40 }, (_, index) => 'inventar a brincadeira ' + index);
 const room = 'ABCDE';
 
-function start(resultMode: 'open' | 'hidden' = 'open') {
+function start(resultMode: 'open' | 'hidden' = 'open', seconds: MostLikelyConfig['seconds'] = 0) {
   return createMostLikelyGame(
     'game',
     room,
     players,
     players.map((p) => p.id),
-    { ...DEFAULT_MOST_LIKELY_CONFIG, resultMode },
+    { ...DEFAULT_MOST_LIKELY_CONFIG, resultMode, seconds },
     bank,
     0,
     random,
@@ -178,6 +179,18 @@ test('QMP-02: validates private responses without retaining unexpected fields', 
     questions: ['Quem é mais provável de cantar?'],
   });
   expect(readMostLikelyReply({ ...reply, questions: ['cantar', 'cantar'] })).toBeNull();
+});
+
+test('QMP-04: guest receives the time remaining when the host sends the view', () => {
+  const game = start('open', 15);
+  const view = telaMostLikely(game, 2, 0, 5_123)!;
+  expect(view.remainingMs).toBe(9_877);
+  expect(view).not.toHaveProperty('deadline');
+  expect(lerTelaConvidado(JSON.parse(JSON.stringify(view)))).toEqual(view);
+  expect(lerTelaMostLikely({ ...view, remainingMs: -1 })).toBeNull();
+  expect(telaMostLikely(game, 2, 0, 16_000)?.remainingMs).toBe(0);
+  expect(telaMostLikely(start(), 2)?.remainingMs).toBeNull();
+  expect(telaMostLikely(endMostLikely(game), 2)?.remainingMs).toBeNull();
 });
 
 test('QMP-04: reconnect resends a pending vote only for the same match and round', () => {

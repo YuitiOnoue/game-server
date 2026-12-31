@@ -29,8 +29,7 @@ type MostLikelyLeaders = {
   leaders: number[];
 };
 type MostLikelyDetails =
-  | { mode: 'open'; totals: { id: number; votes: number }[]; scorers: number[] }
-  | { mode: 'hidden' };
+  { mode: 'open'; totals: { id: number; votes: number }[]; scorers: number[] } | { mode: 'hidden' };
 export type MostLikelyResult = MostLikelyLeaders & MostLikelyDetails;
 type Score = { id: number; points: number };
 
@@ -278,11 +277,16 @@ export function endMostLikely(game: MostLikelyGame): MostLikelyGame {
   return game.phase === 'finished' ? game : finish(game);
 }
 
+function mostLikelyRemainingMs(game: MostLikelyGame, now: number): number | null {
+  return game.phase === 'voting' && game.deadline !== null
+    ? Math.max(0, Math.ceil(game.deadline - now))
+    : null;
+}
+
 /** QMP-04: expiry informs the group but never submits votes or closes a question. */
 export function mostLikelySecondsLeft(game: MostLikelyGame, now: number): number | null {
-  return game.phase === 'voting' && game.deadline !== null
-    ? Math.max(0, Math.ceil((game.deadline - now) / 1000))
-    : null;
+  const remainingMs = mostLikelyRemainingMs(game, now);
+  return remainingMs === null ? null : Math.ceil(remainingMs / 1000);
 }
 
 /** QMP-03: shared host/guest display, history and sharing never expose hidden round details. */
@@ -318,7 +322,12 @@ export function mostLikelyVisibleScores(game: MostLikelyGame): Score[] | undefin
  * QMP-03 e QMP-05: a tela ativa contém só o resultado atual. No fim, uma pergunta por
  * página, solicitada pelo convidado. O histórico local continua completo.
  */
-export function mostLikelyGuestView(game: MostLikelyGame, playerId: number, page = 0) {
+export function mostLikelyGuestView(
+  game: MostLikelyGame,
+  playerId: number,
+  page = 0,
+  now = Date.now(),
+) {
   if (!game.players.some((p) => p.id === playerId)) return null;
   if (!Number.isSafeInteger(page) || page < 0) return null;
   if (game.phase !== 'finished' && page !== 0) return null;
@@ -333,7 +342,7 @@ export function mostLikelyGuestView(game: MostLikelyGame, playerId: number, page
     phase: game.phase,
     players: game.players.map(({ id, name }) => ({ id, name })),
     question: game.question,
-    deadline: game.deadline,
+    remainingMs: mostLikelyRemainingMs(game, now),
     count: game.config.count,
     resultMode: game.config.resultMode,
     confirmed: game.phase === 'voting' && game.votes.some((v) => v.voter === playerId),
