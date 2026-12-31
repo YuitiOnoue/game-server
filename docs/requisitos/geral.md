@@ -110,7 +110,8 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
    │  ├─ "Partida offline" ──► [Partida offline] (já no último jogo da sessão; Partida livre, preset ou jogo pronto) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
    │  │   jogo que já tem partida em andamento: "Continuar <jogo>" ──► [Partida]
-   │  │   Partida livre ou preset ──► "Personalizar mesa" ──► "Adicionar componente" / "Usar exemplo" (RF-21)
+   │  │   Partida livre ou preset ──► "Personalizar mesa" (componentes só em preset que já os tenha, RF-21.1)
+   │  │   Fodinha 2 (preset, visibilidade em Presets) ──► [Partida] com componentes (RF-21.6)
    │  │   Partida livre: "Salvar como preset" (RF-10.10) abre o diálogo de nome e, ao confirmar, seleciona o novo preset
    │  │   preset mudado na tela: "Salvar no preset" (RF-10.11) atualiza o preset e continua na mesma tela
    │  │   na partida: atalhos dos utilitários selecionados, incluindo "Campainha" ──► [Utilitário]; "Ajustes" ──► [Ajustes da partida]
@@ -163,7 +164,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    │  ├─ "Palavras" ──► [Palavras] (categoria, proibidas) ──► "Sortear palavra" ──► "Segure para ver a palavra" ──► "Deslize para a próxima palavra"
    │  │     com a sala online: "De quem é a vez" ──► "Sortear palavra" ──► a palavra abre no aparelho da pessoa ──► "Passar a vez" ("Mostrar neste celular" traz para o host)
    │  │   "Escritas pelo grupo" ──► "Escrever palavras" ──► passar o celular e guardar as palavras de cada jogador ──► "Sortear palavra" ──► "Nova rodada de palavras" quando o banco esgotar
-   │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: Partida livre, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir")
+   │  ├─ "Presets" ──► [Lista de presets] ──► "Novo preset" (tipo: Partida livre, Impostor ou Fodinha) / tocar num preset ──► [Editar preset] ("Duplicar", "Excluir"; "Personalizar mesa" ──► "Adicionar componente" / "Usar exemplo", RF-21)
    │  │                 │                                          └─ "Compartilhar por QR code" ──► [QR code do preset]
    │  │                 └─ "Importar por QR code" ──► [Câmera] ──► [Editar preset] (o importado)
    │  └─ "Dicionário" ──► [Categorias] ──► tocar numa categoria ──► [Palavras da categoria] ──► tocar numa palavra ──► [Editar palavra]
@@ -200,7 +201,7 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 [Sala do convidado] ──► "Esta página está desatualizada" ──► atualiza sozinha, ou "Atualizar" ──► [Sala do convidado]
 [Sala do convidado] ──► "Quer assumir a sala?" ──► "Aceitar" ──► [Menu principal], agora como host
 [Sala do convidado] ──► "Aguardando o host" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
-[Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
+[Sala do convidado] ──► seta "Sair da sala" ──► confirmação com aviso de como voltar ──► "Sair" ──► "Você saiu da sala" ──► "Ir para a tela inicial" ──► [Tela inicial]
 ```
 
 

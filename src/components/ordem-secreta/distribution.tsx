@@ -37,16 +37,32 @@ export function SecretOrderNumber({
   );
 }
 
+/** ORD-05.3: rever não confirma nem altera a rodada. Cada montagem começa coberta. */
+export function SecretOrderNumberReview({ number }: { number: number }) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <SecretOrderNumber
+      number={number}
+      visible={visible}
+      onChange={setVisible}
+      note="Use para lembrar sua dica."
+      seen
+    />
+  );
+}
+
 /** ORD-02, ORD-05: o cartão privado só abre no host para quem usa este aparelho. */
 export function SecretOrderDistribution({
   round,
   colors,
   room,
+  hostNumber,
   onConfirm,
 }: {
   round: SecretOrderRound;
   colors: PlayerColorMap;
   room: SalaDoJogo | null;
+  hostNumber?: number;
   onConfirm: (playerId: number) => void;
 }) {
   const pending = pendingSecretOrderPlayers(round);
@@ -67,6 +83,9 @@ export function SecretOrderDistribution({
         </ThemedText>
         <ThemedText>Quem está na sala confirma no próprio celular.</ThemedText>
         {progress}
+        {hostNumber !== undefined && (
+          <SecretOrderNumberReview key={hostNumber} number={hostNumber} />
+        )}
       </ScrollView>
     );
   }

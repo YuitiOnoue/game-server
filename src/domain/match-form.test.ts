@@ -3,6 +3,8 @@ import {
   DEFAULT_MATCH_TIMER,
   endValueOf,
   formFromConfig,
+  freeMatchForm,
+  formError,
   matchFormSnapshot,
   matchSummary,
   sameRules,
@@ -120,4 +122,16 @@ describe('resumo das regras (RF-10.16)', () => {
     expect(sameRules(form, { ...form, timer: { ...form.timer, seconds: 10 } })).toBe(true);
     expect(sameRules(form, { ...form, order: 'shuffle' })).toBe(false);
   });
+});
+
+test('RF-10.16: retoma regras da Partida livre sem a mesa antiga', () => {
+  const legacy = EXAMPLE_PRESETS.find((preset) => preset.name === 'Fodinha 2')!.config;
+  const form = freeMatchForm(legacy)!;
+  expect(form.table).toBeUndefined();
+  expect(formError(form)).toBeNull();
+  expect(configFromForm(form).table).toBeUndefined();
+  expect(form.turnUnit).toBe('none');
+  expect(form.order).toBe(legacy.order);
+  expect(legacy.match.table?.components).toHaveLength(3);
+  expect(formFromConfig(legacy.match, legacy.order).table).toEqual(legacy.match.table);
 });

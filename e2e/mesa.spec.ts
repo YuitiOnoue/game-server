@@ -1,20 +1,34 @@
 import { test, expect } from './fixtures';
-import { openHome, createSession, OFFLINE, openRules, undoMove } from './helpers';
+import {
+  openHome,
+  createSession,
+  OFFLINE,
+  openAppList,
+  openMenuTab,
+  openRules,
+  undoMove,
+} from './helpers';
+import { openTablePreset, startTablePreset } from './mesa-helpers';
 
 test.beforeEach(async ({ page }) => {
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bia', 'Caio']);
-  await page.getByRole('button', { name: OFFLINE }).click();
-  await openRules(page);
 });
 test('RF-21 · exemplo, preset, prévia, cancelamento e desfazer', async ({ page }) => {
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true }).filter({ visible: true });
-  await button('Usar exemplo').click();
-  await button('Usar Fodinha').click();
-  await button('Salvar como preset').click();
-  await page.getByLabel('Nome do preset').fill('Baralho da turma');
-  await button('Criar preset').click();
+  await openAppList(page, 'Presets');
+  const example = page.getByRole('checkbox', { name: 'Fodinha 2', exact: true });
+  await expect(example).not.toBeChecked();
+  await example.click();
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(OFFLINE).click();
+  await page.getByRole('radio', { name: 'Fodinha 2', exact: true }).click();
+  await openRules(page);
+  await expect(page.getByText('Componentes da mesa', { exact: true })).toBeVisible();
+  await expect(button('Usar exemplo')).toHaveCount(0);
+  await expect(page.getByLabel('Nome do jogo')).toHaveValue('Fodinha 2');
   await button('Começar partida').click();
   await button('Rodadas').click();
   await expect(page.getByRole('alert', { name: 'Rodadas' })).toContainText(
@@ -52,6 +66,7 @@ test('RF-21 · exemplo, preset, prévia, cancelamento e desfazer', async ({ page
 test('RF-21 · mesa sem placar, contador próprio e retomada', async ({ page }) => {
   const button = (name: string) =>
     page.getByRole('button', { name, exact: true }).filter({ visible: true });
+  await openTablePreset(page, 'Banco da turma');
   await page.getByRole('radio', { name: 'Sem turno', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Usar placar' }).click();
   await button('Adicionar componente').click();
@@ -59,7 +74,7 @@ test('RF-21 · mesa sem placar, contador próprio e retomada', async ({ page }) 
   await page.getByRole('radio', { name: 'Mesa', exact: true }).click();
   await page.getByLabel('Passo', { exact: true }).fill('3');
   await button('Adicionar à mesa').click();
-  await button('Começar partida').click();
+  await startTablePreset(page, 'Banco da turma');
   await button('Aumentar banco de Mesa').click();
   await expect(page.getByLabel('banco de Mesa: 3', { exact: true })).toBeVisible();
   await page.reload();
@@ -74,6 +89,7 @@ test('RF-21 · monta do zero, elimina ao zerar e desfaz empate simultâneo', asy
       .getByRole('radiogroup', { name: group, exact: true })
       .getByRole('radio', { name, exact: true })
       .click();
+  await openTablePreset(page, 'Energia da turma');
   await choice('Unidade do turno', 'Sem turno');
   await page.getByRole('checkbox', { name: 'Usar placar' }).click();
   for (const name of ['Energia', 'Previsão', 'Resultado real']) {
@@ -91,7 +107,7 @@ test('RF-21 · monta do zero, elimina ao zerar e desfaz empate simultâneo', asy
   await choice('Descontar de', 'Energia');
   await click('Salvar regra');
   await choice('Eliminar ao zerar', 'Energia');
-  await click('Começar partida');
+  await startTablePreset(page, 'Energia da turma');
   for (const player of ['Ana', 'Bia', 'Caio']) await click('Aumentar previsão de ' + player);
   await click('Fechar rodada');
   await click('Confirmar resultados');
@@ -102,9 +118,9 @@ test('RF-21 · monta do zero, elimina ao zerar e desfaz empate simultâneo', asy
 });
 
 test('RF-21 · impede iniciar uma mesa sem nenhum recurso', async ({ page }) => {
+  await openTablePreset(page, 'Mesa vazia');
   await page.getByRole('radio', { name: 'Sem turno', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Dados e moeda', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Usar placar' }).click();
   await expect(page.getByText('Escolha pelo menos um componente.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Começar partida', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Criar preset', exact: true })).toBeDisabled();
 });

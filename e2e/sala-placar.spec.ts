@@ -1,7 +1,15 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { OFFLINE, createSession, openHome, openMenuTab, openRules, visibleText } from './helpers';
+import {
+  OFFLINE,
+  createSession,
+  openAppList,
+  openHome,
+  openMenuTab,
+  openRules,
+  visibleText,
+} from './helpers';
 
 const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true }).filter({ visible: true });
@@ -137,6 +145,11 @@ test('RF-14.14: reconhece quem participa de uma mesa sem placar na espera', asyn
 }) => {
   await openHome(page);
   await createSession(page, 'Mesa', ['Ana', 'Bia']);
+  await openAppList(page, 'Presets');
+  const example = page.getByRole('checkbox', { name: 'Fodinha 2', exact: true });
+  await expect(example).not.toBeChecked();
+  await example.click();
+  await page.goBack();
   await openMenuTab(page, 'Sessão');
   await button(page, 'Sala online').click();
   await page.getByRole('radio', { name: 'Ana', exact: true }).click();
@@ -150,9 +163,7 @@ test('RF-14.14: reconhece quem participa de uma mesa sem placar na espera', asyn
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, OFFLINE).click();
-  await openRules(page);
-  await page.getByRole('radio', { name: 'Sem turno', exact: true }).click();
-  await page.getByRole('checkbox', { name: 'Usar placar' }).click();
+  await page.getByRole('radio', { name: 'Fodinha 2', exact: true }).click();
   await button(page, 'Começar partida').click();
 
   await expect(

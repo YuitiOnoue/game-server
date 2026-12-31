@@ -208,9 +208,11 @@ function DifferenceEditor({ table, save, cancel }: EditorProps) {
 export function TableEditor({
   form,
   onChange,
+  allowExample = true,
 }: {
   form: MatchForm;
   onChange: (f: MatchForm) => void;
+  allowExample?: boolean;
 }) {
   const t = form.table ?? emptyTable;
   const [modal, show] = useState<'score' | 'add' | 'example' | 'rule' | 'remove' | 'edit' | null>(
@@ -252,13 +254,15 @@ export function TableEditor({
   const error = formError(form);
   return (
     <View style={gap}>
-      <PrimaryButton
-        label="Usar exemplo"
-        icon="cards-outline"
-        variant="secondary"
-        size="medium"
-        onPress={() => show('example')}
-      />
+      {allowExample && (
+        <PrimaryButton
+          label="Usar exemplo"
+          icon="cards-outline"
+          variant="secondary"
+          size="medium"
+          onPress={() => show('example')}
+        />
+      )}
       <CheckboxRow
         label="Usar placar"
         checked={t.score}
@@ -401,7 +405,7 @@ export function TableEditor({
           onCancel={cancel}
         />
       )}
-      {modal === 'example' && (
+      {allowExample && modal === 'example' && (
         <ConfirmDialog
           visible
           title="Usar exemplo"

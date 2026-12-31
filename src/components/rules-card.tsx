@@ -13,6 +13,7 @@ type RulesCardProps = {
   onChange: (form: MatchForm) => void;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  tableEditor?: 'preset' | 'components' | 'none';
   /** De onde vieram as regras. */
   note?: string;
   /** Até onde valem os ajustes; aparece com as regras abertas. */
@@ -27,6 +28,7 @@ export function RulesCard({
   onChange,
   open,
   onOpenChange,
+  tableEditor = 'preset',
   note,
   hint,
   onReset,
@@ -74,7 +76,7 @@ export function RulesCard({
           </ThemedText>
         )}
       </Card>
-      {expanded && <MatchConfigForm value={value} onChange={onChange} />}
+      {expanded && <MatchConfigForm value={value} onChange={onChange} tableEditor={tableEditor} />}
     </>
   );
 }
