@@ -6,6 +6,7 @@ import {
   isSecretOrderRound,
   MAX_SECRET_ORDER_THEME_LENGTH,
   revealSecretOrderNumber,
+  secretOrderHostReviewNumber,
   secretOrderWon,
   setSecretOrder,
   swapSecretOrder,
@@ -68,6 +69,29 @@ test('ORD-02: só confirma quem está com o celular e exige passar por todos', (
   expect(second.dealt).toBe(1);
   expect(confirmSecretOrderNumber(second, players[0].id)).toBe(second);
   expect(dealt().phase).toBe('ordenar');
+});
+
+test('ORD-05.3: só o host confirmado revê seu número na sala, até o resultado', () => {
+  const initial: SecretOrderRound = { ...start(), online: { roomCode: 'ABCDE', seen: [] } };
+  const hostId = players[0].id;
+  expect(secretOrderHostReviewNumber(initial, hostId)).toBeUndefined();
+
+  const guest = confirmSecretOrderNumber(initial, players[1].id);
+  expect(secretOrderHostReviewNumber(guest, hostId)).toBeUndefined();
+  const waiting = confirmSecretOrderNumber(guest, hostId);
+  expect(secretOrderHostReviewNumber(waiting, hostId)).toBe(5);
+  expect(secretOrderHostReviewNumber(waiting, players[2].id)).toBeUndefined();
+  expect(secretOrderHostReviewNumber(waiting, undefined)).toBeUndefined();
+  expect(secretOrderHostReviewNumber(waiting, 999)).toBeUndefined();
+
+  const ordering = confirmSecretOrderNumber(waiting, players[2].id);
+  const revealing = confirmSecretOrder(ordering);
+  for (const round of [ordering, revealing, revealSecretOrderNumber(revealing, 0)]) {
+    expect(secretOrderHostReviewNumber(round, hostId)).toBe(5);
+    expect(secretOrderHostReviewNumber(round, undefined)).toBeUndefined();
+  }
+  expect(secretOrderHostReviewNumber(finish(revealing), hostId)).toBeUndefined();
+  expect(secretOrderHostReviewNumber(dealt(), hostId)).toBeUndefined();
 });
 
 test('ORD-03: rejeita ordens inválidas e mantém a ordem depois de confirmar', () => {

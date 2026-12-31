@@ -48,6 +48,7 @@ test('ORD-01 a ORD-04: distribui em segredo, retoma e termina a rodada offline',
     }
   }
   expect(new Set(drawn.map(({ number }) => number)).size).toBe(players.length);
+  await expect(button(page, 'Segure para ver seu número')).toHaveCount(0);
 
   // Leva o menor número para o primeiro lugar e inverte os demais antes da troca.
   const [first, second, third] = drawn.sort((a, b) => a.number - b.number);
@@ -67,6 +68,7 @@ test('ORD-01 a ORD-04: distribui em segredo, retoma e termina a rodada offline',
   await context.setOffline(true);
   await button(page, 'Confirmar ordem').click();
   const reveal = button(page, 'Revelar próximo número');
+  await expect(button(page, 'Segure para ver seu número')).toHaveCount(0);
   await expect(button(page, 'Trocar dois nomes')).toHaveCount(0);
   await expect(page.getByLabel(`1º ${first.player}: Oculto`)).toBeVisible();
   await reveal.click();

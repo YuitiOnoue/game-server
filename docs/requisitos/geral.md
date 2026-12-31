@@ -199,7 +199,7 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 [Sala do convidado] ──► "Esta página está desatualizada" ──► atualiza sozinha, ou "Atualizar" ──► [Sala do convidado]
 [Sala do convidado] ──► "Quer assumir a sala?" ──► "Aceitar" ──► [Menu principal], agora como host
 [Sala do convidado] ──► "Aguardando o host" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
-[Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
+[Sala do convidado] ──► seta "Sair da sala" ──► confirmação com aviso de como voltar ──► "Sair" ──► "Você saiu da sala" ──► "Ir para a tela inicial" ──► [Tela inicial]
 ```
 
 
@@ -208,4 +208,4 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 Itens que valem para o app todo. Os de uma funcionalidade ficam no arquivo dela.
 
 1. **Identidade.** Confirmar o nome para a publicação. Ícone, cores e temas seguem RNF-11.
-2. **Visual “Peças”.** Etapas que faltam, um PR por vez: Partida; escolha do jogo; acabamento (convidado, resultados, modo escuro, celular pequeno). Cada etapa mede a abertura e a troca de telas antes e depois, e atualiza o [guia de interface](../interface.md) e o RNF-11.
+2. **Visual “Peças”.** Etapas que faltam, um PR por vez: escolha do jogo; acabamento (convidado, resultados, modo escuro, celular pequeno). Cada etapa mede a abertura e a troca de telas antes e depois, e atualiza o [guia de interface](../interface.md) e o RNF-11.
