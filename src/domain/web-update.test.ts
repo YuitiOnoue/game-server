@@ -43,7 +43,9 @@ describe('RF-15.8: estado de atualizações web', () => {
     expect(isSafeHostUpdateRoute('/')).toBe(true);
     expect(isSafeHostUpdateRoute('/novidades')).toBe(true);
     expect(isSafeHostUpdateRoute('/sessoes')).toBe(true);
+    expect(isSafeHostUpdateRoute('/ajustes')).toBe(true);
     expect(isSafeHostUpdateRoute('/sessao/1/partida')).toBe(false);
     expect(isSafeHostUpdateRoute('/sessao/nova')).toBe(false);
+    expect(isSafeHostUpdateRoute('/feedback')).toBe(false);
   });
 });

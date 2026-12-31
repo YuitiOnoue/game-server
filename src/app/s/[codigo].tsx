@@ -59,6 +59,7 @@ import { mensagemStop } from '@/domain/online/stop';
 import { mensagemEscritas, mensagemProxima } from '@/domain/online/palavras';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
+import { UPDATE_BLOCKED_MESSAGE } from '@/domain/web-update';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
 import {
   applyWebUpdate,
@@ -231,9 +232,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         {avisoDeVersao && (
           <View style={styles.aviso}>
             <Notice text="Nova versão disponível." />
-            {blockedUpdate && (
-              <Notice text="Não foi possível atualizar agora. Encerre a partida ou edição nas outras abas e tente novamente." />
-            )}
+            {blockedUpdate && <Notice text={UPDATE_BLOCKED_MESSAGE} />}
             <PrimaryButton
               label="Atualizar"
               icon={ACTION_ICONS.atualizar}
@@ -313,9 +312,7 @@ function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
           ? 'Atualize para ver o que o host abriu.'
           : 'Ela se atualiza sozinha quando a versão nova chegar. Se demorar, feche todas as abas do app neste navegador e abra o link da sala de novo.'}
       </ThemedText>
-      {blocked && (
-        <Notice text="Não foi possível atualizar agora. Encerre a partida ou edição nas outras abas e tente novamente." />
-      )}
+      {blocked && <Notice text={UPDATE_BLOCKED_MESSAGE} />}
       {versaoNova && (
         <PrimaryButton
           label="Atualizar"

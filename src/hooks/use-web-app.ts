@@ -144,11 +144,19 @@ export function useWebUpdateProtection(protectedScreen: boolean) {
 }
 
 export function useWebUpdateBlocked(): boolean {
-  return useSyncExternalStore(subscribe, () => applyBlocked, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => applyBlocked,
+    () => false,
+  );
 }
 
 export function useWebUpdateApplying(): boolean {
-  return useSyncExternalStore(subscribe, () => applying, () => false);
+  return useSyncExternalStore(
+    subscribe,
+    () => applying,
+    () => false,
+  );
 }
 
 /** RF-15.8: a consulta manual e a automática compartilham a mesma operação. */
@@ -212,12 +220,11 @@ export function useWebUpdateCheckStatus() {
 export function requestWebUpdate(): Promise<WebUpdateCheck> {
   if (!checking) {
     setCheckStatus('checking');
-    checking = findWebUpdate()
-      .then((status) => {
-        checking = null;
-        setCheckStatus(status);
-        return status;
-      });
+    checking = findWebUpdate().then((status) => {
+      checking = null;
+      setCheckStatus(status);
+      return status;
+    });
   }
   return checking;
 }
@@ -245,12 +252,16 @@ function isTyping(): boolean {
   );
 }
 
+const typingListeners = new Set<() => void>();
+
 function subscribeTyping(listener: () => void) {
   if (typeof document === 'undefined') return () => {};
+  typingListeners.add(listener);
   document.addEventListener('input', listener);
   document.addEventListener('focusin', listener);
   document.addEventListener('focusout', listener);
   return () => {
+    typingListeners.delete(listener);
     document.removeEventListener('input', listener);
     document.removeEventListener('focusin', listener);
     document.removeEventListener('focusout', listener);
@@ -258,6 +269,8 @@ function subscribeTyping(listener: () => void) {
 }
 
 export function useWebUpdateTyping(): boolean {
+  // Ao enviar com Enter, o campo sai da tela sem disparar evento: confere depois de cada mudança.
+  useEffect(() => typingListeners.forEach((listener) => listener()));
   return useSyncExternalStore(subscribeTyping, isTyping, () => false);
 }
 
@@ -270,7 +283,8 @@ export function useGuestWebUpdate(idle: boolean, screen: unknown): boolean {
   const available = useWebUpdateAvailable() && !hasTemporaryDatabase();
   const status = useWebUpdateCheckStatus();
   useEffect(() => {
-    if (!available || !idle || status === 'checking' || status === 'preparing' || isTyping()) return;
+    if (!available || !idle || status === 'checking' || status === 'preparing' || isTyping())
+      return;
     let cancelled = false;
     void isAppOpenInOtherTab().then((open) => {
       if (!open && !cancelled && !isTyping()) applyWebUpdate();

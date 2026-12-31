@@ -42,7 +42,11 @@ export function updateCheckMessage(
   }
 }
 
-/** Só rotas de consulta, sem formulário nem partida, permitem avisos no host. */
+/** Outra aba do app está numa tela que perderia algo ao recarregar. */
+export const UPDATE_BLOCKED_MESSAGE =
+  'Não foi possível atualizar agora. Feche as outras abas do app ou volte nelas à tela inicial e tente novamente.';
+
+/** Só rotas de consulta, sem formulário nem partida, deixam outra aba atualizar o app. */
 export function isSafeHostUpdateRoute(pathname: string): boolean {
-  return ['/', '/novidades', '/sessoes', '/arquivadas'].includes(pathname);
+  return ['/', '/novidades', '/sessoes', '/arquivadas', '/ajustes'].includes(pathname);
 }

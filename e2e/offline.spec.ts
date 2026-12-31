@@ -369,13 +369,53 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       await publish(page, original, 'protegida');
       const update = page.getByRole('button', { name: 'Atualizar', exact: true });
       await update.click({ timeout: 30_000 });
-      await expect(page.getByText(/Encerre a partida ou edição nas outras abas/)).toBeVisible();
+      await expect(page.getByText(/Feche as outras abas do app/)).toBeVisible();
       expect(host.url()).toBe(hostUrl);
       expect(await waitingWorker(page)).toBe(true);
       const before = sala.connections();
       await host.close();
       await update.click();
       await expect.poll(sala.connections, { timeout: 30_000 }).toBeGreaterThan(before);
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('o convidado que entra com Enter pode atualizar na espera (RF-15.8)', async ({ page }) => {
+    const sala = await openGuest(page);
+    const original = readFileSync(SW, 'utf8');
+    try {
+      sala.tela({ tela: 'nome', jogadores: [] });
+      const name = page.getByLabel('Seu nome');
+      const update = page.getByRole('button', { name: 'Atualizar', exact: true });
+      await publish(page, original, 'enter');
+      await expect(update).toBeVisible({ timeout: 30_000 });
+      await name.fill('Bia');
+      await expect(update).toHaveCount(0);
+      // O campo sai da tela ainda com o foco, como ao enviar pelo teclado.
+      sala.tela({ tela: 'espera', nome: 'Bia' });
+      await expect(name).toHaveCount(0);
+      await expect(update).toBeVisible();
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('o aviso na lista de sessões atualiza com um toque (RF-15.8)', async ({ page }) => {
+    await openWeb(page);
+    // Só a página que abre do cache conta como versão anterior.
+    await page.reload();
+    await createSession(page, 'Mesa da lista', ['Ana']);
+    await leaveSession(page);
+    await page.getByRole('button', { name: 'Retomar sessão' }).click();
+    await expect(visibleText(page, 'Mesa da lista')).toBeVisible();
+    const original = readFileSync(SW, 'utf8');
+    try {
+      await publish(page, original, 'lista');
+      await page.getByRole('button', { name: 'Atualizar pelo aviso' }).click({ timeout: 30_000 });
+      await expect
+        .poll(() => cacheNames(page).catch(() => []), { timeout: 30_000 })
+        .toEqual([expect.stringMatching(/-lista$/)]);
     } finally {
       writeFileSync(SW, original);
     }

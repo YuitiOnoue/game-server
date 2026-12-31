@@ -9,6 +9,7 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getSetting, INSTALL_HINT_DISMISSED, setSetting } from '@/db/settings-repository';
 import { shouldSuggestInstall } from '@/domain/web-install';
+import { UPDATE_BLOCKED_MESSAGE } from '@/domain/web-update';
 import {
   applyWebUpdate,
   readBrowserInfo,
@@ -80,9 +81,7 @@ export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }
       {updateAvailable && (
         <View style={styles.block}>
           <Notice text="Nova versão disponível." />
-          {blocked && (
-            <Notice text="Não foi possível atualizar agora. Encerre a partida ou edição nas outras abas e tente novamente." />
-          )}
+          {blocked && <Notice text={UPDATE_BLOCKED_MESSAGE} />}
           <PrimaryButton
             label="Atualizar"
             icon={ACTION_ICONS.atualizar}

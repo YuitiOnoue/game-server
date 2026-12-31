@@ -1,9 +1,21 @@
-import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, router, usePathname } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Link,
+  Stack,
+  ThemeProvider,
+  router,
+  usePathname,
+} from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { DatabaseProvider, useDatabase, useTemporaryDatabase } from '@/components/database-provider';
+import {
+  DatabaseProvider,
+  useDatabase,
+  useTemporaryDatabase,
+} from '@/components/database-provider';
 import { WebUpdateBanner } from '@/components/web-update-banner';
 import { ScreenErrorBoundary } from '@/components/error-screen';
 import { SessionRouteGuard } from '@/components/session-route-guard';
@@ -265,7 +277,13 @@ function HostUpdateScreen({
       {active && (
         <WebUpdateBanner
           onUpdate={
-            novidades ? (temporary ? undefined : applyWebUpdate) : () => router.push('/novidades')
+            novidades && temporary
+              ? undefined
+              : () => {
+                  // Novidades mostra a confirmação da aba temporária e o motivo, se não atualizar.
+                  if (!novidades) router.push('/novidades');
+                  if (!temporary) applyWebUpdate();
+                }
           }
         />
       )}
