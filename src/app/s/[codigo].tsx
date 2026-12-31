@@ -42,6 +42,7 @@ import { QseConvidado, QseRodape } from '@/components/online/qse-convidado';
 import { StopConvidado } from '@/components/online/stop-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { WebUpdateBanner } from '@/components/web-update-banner';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
@@ -58,8 +59,18 @@ import { mensagemStop } from '@/domain/online/stop';
 import { mensagemEscritas, mensagemProxima } from '@/domain/online/palavras';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
+import { UPDATE_BLOCKED_MESSAGE } from '@/domain/web-update';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
-import { applyWebUpdate, checkWebUpdate, useGuestWebUpdate } from '@/hooks/use-web-app';
+import {
+  applyWebUpdate,
+  checkWebUpdate,
+  useGuestWebUpdate,
+  useWebUpdateApplying,
+  useWebUpdateBlocked,
+  useWebUpdateCheckStatus,
+  useWebUpdateProtection,
+  useWebUpdateTyping,
+} from '@/hooks/use-web-app';
 import type { EstadoConvidado, SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
 
 const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
@@ -111,8 +122,15 @@ export default function ConvidadoScreen() {
 function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const { estado, sala, entrarDeNovo } = useSalaConvidado(codigo);
   useEntrarComo(nome, estado, sala);
-  const versaoNova = useGuestWebUpdate(podeRecarregar(estado), estado);
+  const versaoNova = useGuestWebUpdate(estado.fase === 'desatualizado', estado);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
+  const typing = useWebUpdateTyping();
+  const safeUpdate = podeAvisarAtualizacao(estado) && !confirmarSaida && !typing;
+  useWebUpdateProtection(!safeUpdate && estado.fase !== 'desatualizado' && estado.fase !== 'fim');
+  const blockedUpdate = useWebUpdateBlocked();
+  const applyingUpdate = useWebUpdateApplying();
+  const updateStatus = useWebUpdateCheckStatus();
+  const updateBusy = applyingUpdate || updateStatus === 'checking' || updateStatus === 'preparing';
   // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
   const [alerta, setAlerta] = useState<TimerAlert>({ sound: false, vibrate: true });
   const [configurando, setConfigurando] = useState(false);
@@ -153,6 +171,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const aviso = textoDoAviso(estado, jogo);
   const dono = 'dono' in estado ? estado.dono : null;
   const comoSeJoga = tela && jogoDaTela(tela);
+  const avisoDeVersao = versaoNova && safeUpdate;
   const nomeDoDono = dono && <DonoDoAparelho nome={dono.nome} slot={dono.cor} />;
 
   return (
@@ -210,6 +229,18 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
         )}
         {estado.fase === 'desatualizado' && <Desatualizado versaoNova={versaoNova} />}
+        {avisoDeVersao && (
+          <View style={styles.aviso}>
+            <Notice text="Nova versão disponível." />
+            {blockedUpdate && <Notice text={UPDATE_BLOCKED_MESSAGE} />}
+            <PrimaryButton
+              label="Atualizar"
+              icon={ACTION_ICONS.atualizar}
+              disabled={updateBusy}
+              onPress={applyWebUpdate}
+            />
+          </View>
+        )}
         {estado.fase === 'saindo' && (
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
@@ -252,23 +283,27 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         scores={placar ?? []}
         fechar={() => setVendoPlacar(false)}
       />
+      {avisoDeVersao && <WebUpdateBanner onUpdate={applyWebUpdate} />}
     </ThemedView>
   );
 }
 
-/**
- * RF-15.8: telas em que a página pode recarregar sozinha na versão nova. Num jogo, a pessoa perderia
- * o que está fazendo; depois do fim ou da saída, recarregar entraria na sala de novo.
- */
-function podeRecarregar(estado: EstadoConvidado): boolean {
-  if (estado.fase === 'fim' || estado.fase === 'saindo') return false;
-  if (!('tela' in estado) || !estado.tela) return true;
-  return ['nome', 'espera', 'impostor-placar'].includes(estado.tela.tela);
+/** RF-15.8: escolha de nome e espera sem partida nem jogada pendente. */
+function podeAvisarAtualizacao(estado: EstadoConvidado): boolean {
+  return (
+    estado.fase === 'tela' &&
+    !estado.guardada &&
+    (estado.tela.tela === 'nome' ||
+      (estado.tela.tela === 'espera' && !estado.tela.jogo && !estado.tela.andamento))
+  );
 }
 
 /** RF-14.18: o host abriu um jogo ou ferramenta que esta versão da página não conhece. */
 function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
   useEffect(checkWebUpdate, []);
+  const blocked = useWebUpdateBlocked();
+  const applying = useWebUpdateApplying();
+  const status = useWebUpdateCheckStatus();
   return (
     <View accessibilityRole="alert" style={styles.desatualizado}>
       <ThemedText type="subtitle">Esta página está desatualizada</ThemedText>
@@ -277,8 +312,14 @@ function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
           ? 'Atualize para ver o que o host abriu.'
           : 'Ela se atualiza sozinha quando a versão nova chegar. Se demorar, feche todas as abas do app neste navegador e abra o link da sala de novo.'}
       </ThemedText>
+      {blocked && <Notice text={UPDATE_BLOCKED_MESSAGE} />}
       {versaoNova && (
-        <PrimaryButton label="Atualizar" icon={ACTION_ICONS.atualizar} onPress={applyWebUpdate} />
+        <PrimaryButton
+          label="Atualizar"
+          icon={ACTION_ICONS.atualizar}
+          disabled={applying || status === 'checking' || status === 'preparing'}
+          onPress={applyWebUpdate}
+        />
       )}
     </View>
   );

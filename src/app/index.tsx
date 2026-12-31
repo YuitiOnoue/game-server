@@ -1,11 +1,11 @@
 import * as Application from 'expo-application';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useDatabase } from '@/components/database-provider';
+import { useDatabase, useTemporaryDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { HomePieces } from '@/components/home-pieces';
 import { ListRow } from '@/components/list-row';
@@ -13,6 +13,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebAppNotices } from '@/components/web-app-notices';
+import { WebUpdateBanner } from '@/components/web-update-banner';
+import { applyWebUpdate } from '@/hooks/use-web-app';
 import { CHANGELOG } from '@/constants/changelog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -61,6 +63,8 @@ export default function HomeScreen() {
     () => FOOTNOTES[0],
   );
   const db = useDatabase();
+  const temporary = useTemporaryDatabase();
+  const pathname = usePathname();
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
 
@@ -88,69 +92,76 @@ export default function HomeScreen() {
             onPress={() => router.push('/ajustes')}
           />
         </View>
-        {/* Rola em tela baixa: o título nunca fica cortado nem atrás dos botões. */}
-        <ScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}>
-          <ThemedView style={styles.hero}>
-            <HomePieces />
-            <ThemedText type="title" style={styles.title}>
-              Auxiliar de Jogos
-            </ThemedText>
-            <ThemedView style={styles.intro}>
-              <ThemedText themeColor="textSecondary" style={styles.center}>
-                Times, dados, roleta e jogos pra sua mesa*
+        <View style={styles.scroll}>
+          {/* Rola em tela baixa: o título nunca fica cortado nem atrás dos botões. */}
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}>
+            <ThemedView style={styles.hero}>
+              <HomePieces />
+              <ThemedText type="title" style={styles.title}>
+                Auxiliar de Jogos
               </ThemedText>
-              <ThemedText themeColor="textSecondary" style={styles.footnote}>
-                *{footnote}
-              </ThemedText>
+              <ThemedView style={styles.intro}>
+                <ThemedText themeColor="textSecondary" style={styles.center}>
+                  Times, dados, roleta e jogos pra sua mesa*
+                </ThemedText>
+                <ThemedText themeColor="textSecondary" style={styles.footnote}>
+                  *{footnote}
+                </ThemedText>
+              </ThemedView>
             </ThemedView>
-          </ThemedView>
 
-          {/* Versão web: versão nova e aviso do iPhone (RF-15.7, RF-15.8). */}
-          <WebAppNotices />
+            {/* Versão web: versão nova e aviso do iPhone (RF-15.7, RF-15.8). */}
+            <WebAppNotices />
 
-          <ThemedView style={styles.actions}>
-            <PrimaryButton
-              label="Nova sessão"
-              icon="plus-circle-outline"
-              onPress={() => router.push('/sessao/nova')}
-            />
-            {/* "Retomar sessão" só aparece se houver sessões abertas (§8). */}
-            {hasOpenSessions && (
+            <ThemedView style={styles.actions}>
               <PrimaryButton
-                label="Retomar sessão"
-                icon="play-circle-outline"
-                variant="secondary"
-                onPress={() => router.push('/sessoes')}
+                label="Nova sessão"
+                icon="plus-circle-outline"
+                onPress={() => router.push('/sessao/nova')}
               />
-            )}
-            <ListRow
-              title="Sessões arquivadas"
-              icon="archive-outline"
-              variant="plain"
-              onPress={() => router.push('/arquivadas')}
-            />
-          </ThemedView>
+              {/* "Retomar sessão" só aparece se houver sessões abertas (§8). */}
+              {hasOpenSessions && (
+                <PrimaryButton
+                  label="Retomar sessão"
+                  icon="play-circle-outline"
+                  variant="secondary"
+                  onPress={() => router.push('/sessoes')}
+                />
+              )}
+              <ListRow
+                title="Sessões arquivadas"
+                icon="archive-outline"
+                variant="plain"
+                onPress={() => router.push('/arquivadas')}
+              />
+            </ThemedView>
 
-          {/* Tocar na versão abre as Novidades (RNF-10). */}
-          {appVersion && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Novidades da versão ${appVersion}`}
-              hitSlop={Spacing.three}
-              onPress={() => router.push('/novidades')}
-              style={({ pressed }) => [styles.version, pressed && styles.pressed]}>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-                {appVersion}
-              </ThemedText>
-              <ThemedText type="smallBold" themeColor="onAccentSoft" style={styles.center}>
-                Novidades
-              </ThemedText>
-            </Pressable>
+            {/* Tocar na versão abre as Novidades (RNF-10). */}
+            {appVersion && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Novidades da versão ${appVersion}`}
+                hitSlop={Spacing.three}
+                onPress={() => router.push('/novidades')}
+                style={({ pressed }) => [styles.version, pressed && styles.pressed]}>
+                <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+                  {appVersion}
+                </ThemedText>
+                <ThemedText type="smallBold" themeColor="onAccentSoft" style={styles.center}>
+                  Novidades
+                </ThemedText>
+              </Pressable>
+            )}
+          </ScrollView>
+          {pathname === '/' && (
+            <WebUpdateBanner
+              onUpdate={() => (temporary ? router.push('/novidades') : applyWebUpdate())}
+            />
           )}
-        </ScrollView>
+        </View>
       </SafeAreaView>
     </ThemedView>
   );
