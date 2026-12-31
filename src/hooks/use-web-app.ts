@@ -3,7 +3,9 @@ import { Platform } from 'react-native';
 
 import { isAppOpenInOtherTab } from '@/db/single-tab';
 import { hasTemporaryDatabase, releaseOldVersion } from '@/db/temporary-mode';
+import { createUpdateNoticeState, type WebUpdateCheck } from '@/domain/web-update';
 import type { BrowserInfo } from '@/domain/web-install';
+import { holdUpdateProtection, withUpdatePermission } from '@/utils/web-update-protection';
 
 /**
  * Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8). O service worker (`/sw.js`)
@@ -16,13 +18,19 @@ let reloadPending = false;
 let updateRequested = false;
 let checking: Promise<WebUpdateCheck> | null = null;
 let checkStatus: WebUpdateCheck | 'idle' | 'checking' = 'idle';
-let notifiedWorker: ServiceWorker | null = null;
-let notifiedReload = false;
+const notices = createUpdateNoticeState<ServiceWorker>();
+let applyBlocked = false;
+let applying = false;
 const listeners = new Set<() => void>();
+
+function emit() {
+  listeners.forEach((listener) => listener());
+}
 
 function setWaiting(worker: ServiceWorker | null) {
   waiting = worker;
-  listeners.forEach((listener) => listener());
+  notices.setPending(worker, reloadPending);
+  emit();
 }
 
 function watch(worker: ServiceWorker | null) {
@@ -89,22 +97,64 @@ export function applyWebUpdate() {
     window.location.reload();
     return;
   }
-  if (waiting) {
+  if (!waiting || applying) return;
+  applying = true;
+  applyBlocked = false;
+  emit();
+  void withUpdatePermission(async () => {
     const worker = waiting;
+    if (!worker) return;
     updateRequested = true;
-    void releaseOldVersion().then(() => worker.postMessage('atualizar'));
-  }
+    await releaseOldVersion();
+    worker.postMessage('atualizar');
+    // Mantenha a trava até a troca de controlador ou até o limite de segurança.
+    await new Promise<void>((resolve) => {
+      const container = navigator.serviceWorker;
+      const finish = () => {
+        clearTimeout(timer);
+        container.removeEventListener('controllerchange', finish);
+        resolve();
+      };
+      const timer = setTimeout(finish, 10_000);
+      container.addEventListener('controllerchange', finish);
+    });
+  })
+    .then((allowed) => {
+      applyBlocked = !allowed;
+    })
+    .catch(() => {
+      applyBlocked = true;
+    })
+    .finally(() => {
+      applying = false;
+      emit();
+    });
+}
+
+/** RF-15.8: telas com jogo, edição ou dados não confirmados impedem ativar outra aba. */
+export function useWebUpdateProtection(protectedScreen: boolean) {
+  useEffect(() => {
+    if (!protectedScreen || !isWebUpdateSupported()) return;
+    return holdUpdateProtection();
+  }, [protectedScreen]);
+}
+
+export function useWebUpdateBlocked(): boolean {
+  return useSyncExternalStore(subscribe, () => applyBlocked, () => false);
+}
+
+export function useWebUpdateApplying(): boolean {
+  return useSyncExternalStore(subscribe, () => applying, () => false);
 }
 
 /** RF-15.8: a consulta manual e a automática compartilham a mesma operação. */
-export type WebUpdateCheck = 'available' | 'preparing' | 'current' | 'offline' | 'error';
+export type { WebUpdateCheck } from '@/domain/web-update';
 
 export function isWebUpdateSupported(): boolean {
   return Platform.OS === 'web' && !__DEV__;
 }
 
 async function findWebUpdate(): Promise<WebUpdateCheck> {
-  if (waiting || reloadPending) return 'available';
   if (!isWebUpdateSupported() || !('serviceWorker' in navigator)) return 'error';
   if (!navigator.onLine) return 'offline';
   try {
@@ -114,11 +164,11 @@ async function findWebUpdate(): Promise<WebUpdateCheck> {
     if (registration.waiting && navigator.serviceWorker.controller) {
       setWaiting(registration.waiting);
     }
-    if (waiting || reloadPending) return 'available';
     const installing = registration.installing;
-    if (!installing) return 'current';
-    setCheckStatus('preparing');
-    await waitForInstallation(installing);
+    if (installing) {
+      setCheckStatus('preparing');
+      await waitForInstallation(installing);
+    }
     if (waiting || reloadPending) return 'available';
     return 'current';
   } catch {
@@ -175,24 +225,38 @@ export function checkWebUpdate() {
   void requestWebUpdate();
 }
 
-/** Um aviso transitório por atualização pronta, sem descartar a ação persistente. */
-export function claimWebUpdateNotice(): boolean {
-  if (waiting && waiting !== notifiedWorker) {
-    notifiedWorker = waiting;
-    return true;
-  }
-  if (reloadPending && !notifiedReload) {
-    notifiedReload = true;
-    return true;
-  }
-  return false;
+/** Identidade da atualização pronta, até o aviso ser fechado ou expirar. */
+export function useWebUpdateNotice(): number {
+  return useSyncExternalStore(subscribe, notices.getVisible, () => 0);
+}
+
+export function dismissWebUpdateNotice(id: number) {
+  notices.dismiss(id);
+  emit();
 }
 
 /** Recarregar agora apagaria um texto que a pessoa está digitando? */
 function isTyping(): boolean {
+  if (typeof document === 'undefined') return false;
   return [...document.querySelectorAll<HTMLInputElement>('input, textarea')].some(
     (field) => field.value !== '' || field === document.activeElement,
   );
+}
+
+function subscribeTyping(listener: () => void) {
+  if (typeof document === 'undefined') return () => {};
+  document.addEventListener('input', listener);
+  document.addEventListener('focusin', listener);
+  document.addEventListener('focusout', listener);
+  return () => {
+    document.removeEventListener('input', listener);
+    document.removeEventListener('focusin', listener);
+    document.removeEventListener('focusout', listener);
+  };
+}
+
+export function useWebUpdateTyping(): boolean {
+  return useSyncExternalStore(subscribeTyping, isTyping, () => false);
 }
 
 /**

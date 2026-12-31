@@ -9,7 +9,14 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getSetting, INSTALL_HINT_DISMISSED, setSetting } from '@/db/settings-repository';
 import { shouldSuggestInstall } from '@/domain/web-install';
-import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/use-web-app';
+import {
+  applyWebUpdate,
+  readBrowserInfo,
+  useWebUpdateApplying,
+  useWebUpdateAvailable,
+  useWebUpdateBlocked,
+  useWebUpdateCheckStatus,
+} from '@/hooks/use-web-app';
 import { downloadBackup } from '@/utils/download-backup';
 
 /**
@@ -21,6 +28,9 @@ export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }
   const db = useDatabase();
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
+  const blocked = useWebUpdateBlocked();
+  const applying = useWebUpdateApplying();
+  const status = useWebUpdateCheckStatus();
   const [pending, setPending] = useState<'retry' | 'update' | null>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ text: string; failed?: boolean } | null>(
     null,
@@ -70,9 +80,13 @@ export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }
       {updateAvailable && (
         <View style={styles.block}>
           <Notice text="Nova versão disponível." />
+          {blocked && (
+            <Notice text="Não foi possível atualizar agora. Encerre a partida ou edição nas outras abas e tente novamente." />
+          )}
           <PrimaryButton
             label="Atualizar"
             icon={ACTION_ICONS.atualizar}
+            disabled={applying || status === 'checking' || status === 'preparing'}
             onPress={() => (temporary ? openConfirmation('update') : applyWebUpdate())}
           />
         </View>

@@ -85,7 +85,7 @@ Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placa
 - **Corpo:** cada item é uma **linha** (`ListRow`: nome, detalhe em cinza, seta ›), não um botão colorido. Item que não pode ser escolhido fica apagado, sem a seta, com o motivo no detalhe. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.
 - **Rodapé fixo:** só quando a lista permite criar: **Novo …** em `primary` com o ícone de criar; outras ações (Importar, Compartilhar) em `secondary`. Tela só de consulta não tem rodapé.
 
-Em Novidades na web, o cartão acima do histórico mostra a versão ou build em uso, o botão **Buscar atualizações** e o retorno da consulta (RF-15.8). O aviso transitório de nova versão é um cartão sobreposto no topo, no host (tela inicial) e no convidado (espera sem jogo). Dura 4 segundos, pode ser dispensado e não remove a ação persistente. Não usa diálogo nem bloqueia o restante da tela; respeita a preferência de movimento reduzido.
+Em Novidades na web, o cartão acima do histórico mostra a versão ou build em uso, o botão **Buscar atualizações** e o retorno da consulta (RF-15.8). O aviso transitório de nova versão é um cartão sobreposto no topo, no host (tela inicial, Novidades e listas de sessões) e no convidado (escolha de nome sem edição ou espera sem jogo). Dura 4 segundos, pode ser dispensado e não remove a ação persistente. Não usa diálogo nem bloqueia o restante da tela; respeita a preferência de movimento reduzido.
 
 Na web de desenvolvimento, a faixa amarela mostra **DEV**, o commit curto e o atalho **Novidades**. O primeiro cartão de Novidades reúne o link para o commit no GitHub e as mudanças que ainda não entraram no histórico de versões (RF-15.10).
 

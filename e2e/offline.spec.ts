@@ -130,7 +130,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       await expect(page.getByText('Nova versão disponível.')).toBeVisible({ timeout: 30_000 });
       await Promise.all([
         page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
-        page.getByRole('button', { name: 'Atualizar' }).click(),
+        page.getByRole('button', { name: 'Atualizar', exact: true }).click(),
       ]);
       await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
       await expect(page.getByText('Nova versão disponível.')).toHaveCount(0);

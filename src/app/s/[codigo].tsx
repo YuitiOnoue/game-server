@@ -60,7 +60,16 @@ import { mensagemEscritas, mensagemProxima } from '@/domain/online/palavras';
 import { normalizarCodigo } from '@/domain/online/protocolo';
 import type { TimerAlert } from '@/domain/timer';
 import { useSalaConvidado } from '@/hooks/use-sala-convidado';
-import { applyWebUpdate, checkWebUpdate, useGuestWebUpdate } from '@/hooks/use-web-app';
+import {
+  applyWebUpdate,
+  checkWebUpdate,
+  useGuestWebUpdate,
+  useWebUpdateApplying,
+  useWebUpdateBlocked,
+  useWebUpdateCheckStatus,
+  useWebUpdateProtection,
+  useWebUpdateTyping,
+} from '@/hooks/use-web-app';
 import type { EstadoConvidado, SalaConvidado, FimConvidado } from '@/utils/sala-convidado';
 
 const FINS: Record<FimConvidado, { titulo: string; texto: string }> = {
@@ -114,6 +123,13 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   useEntrarComo(nome, estado, sala);
   const versaoNova = useGuestWebUpdate(estado.fase === 'desatualizado', estado);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
+  const typing = useWebUpdateTyping();
+  const safeUpdate = podeAvisarAtualizacao(estado) && !confirmarSaida && !typing;
+  useWebUpdateProtection(!safeUpdate && estado.fase !== 'desatualizado' && estado.fase !== 'fim');
+  const blockedUpdate = useWebUpdateBlocked();
+  const applyingUpdate = useWebUpdateApplying();
+  const updateStatus = useWebUpdateCheckStatus();
+  const updateBusy = applyingUpdate || updateStatus === 'checking' || updateStatus === 'preparing';
   // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
   const [alerta, setAlerta] = useState<TimerAlert>({ sound: false, vibrate: true });
   const [configurando, setConfigurando] = useState(false);
@@ -154,7 +170,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const aviso = textoDoAviso(estado, jogo);
   const dono = 'dono' in estado ? estado.dono : null;
   const comoSeJoga = tela && jogoDaTela(tela);
-  const avisoDeVersao = versaoNova && podeAvisarAtualizacao(estado) && !confirmarSaida;
+  const avisoDeVersao = versaoNova && safeUpdate;
   const nomeDoDono = dono && <DonoDoAparelho nome={dono.nome} slot={dono.cor} />;
 
   return (
@@ -215,9 +231,13 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         {avisoDeVersao && (
           <View style={styles.aviso}>
             <Notice text="Nova versão disponível." />
+            {blockedUpdate && (
+              <Notice text="Não foi possível atualizar agora. Encerre a partida ou edição nas outras abas e tente novamente." />
+            )}
             <PrimaryButton
               label="Atualizar"
               icon={ACTION_ICONS.atualizar}
+              disabled={updateBusy}
               onPress={applyWebUpdate}
             />
           </View>
@@ -269,20 +289,21 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   );
 }
 
-/** RF-15.8: somente a espera sem jogo nem ação pendente é segura para uma atualização opcional. */
+/** RF-15.8: escolha de nome e espera sem partida nem jogada pendente. */
 function podeAvisarAtualizacao(estado: EstadoConvidado): boolean {
   return (
     estado.fase === 'tela' &&
     !estado.guardada &&
-    estado.tela.tela === 'espera' &&
-    !estado.tela.jogo &&
-    !estado.tela.andamento
+    (estado.tela.tela === 'nome' ||
+      (estado.tela.tela === 'espera' && !estado.tela.jogo && !estado.tela.andamento))
   );
 }
 
 /** RF-14.18: o host abriu um jogo ou ferramenta que esta versão da página não conhece. */
 function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
   useEffect(checkWebUpdate, []);
+  const blocked = useWebUpdateBlocked();
+  const applying = useWebUpdateApplying();
   return (
     <View accessibilityRole="alert" style={styles.desatualizado}>
       <ThemedText type="subtitle">Esta página está desatualizada</ThemedText>
@@ -291,8 +312,16 @@ function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
           ? 'Atualize para ver o que o host abriu.'
           : 'Ela se atualiza sozinha quando a versão nova chegar. Se demorar, feche todas as abas do app neste navegador e abra o link da sala de novo.'}
       </ThemedText>
+      {blocked && (
+        <Notice text="Não foi possível atualizar agora. Encerre a partida ou edição nas outras abas e tente novamente." />
+      )}
       {versaoNova && (
-        <PrimaryButton label="Atualizar" icon={ACTION_ICONS.atualizar} onPress={applyWebUpdate} />
+        <PrimaryButton
+          label="Atualizar"
+          icon={ACTION_ICONS.atualizar}
+          disabled={applying}
+          onPress={applyWebUpdate}
+        />
       )}
     </View>
   );

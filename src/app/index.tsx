@@ -157,7 +157,7 @@ export default function HomeScreen() {
         </ScrollView>
         {pathname === '/' && (
           <WebUpdateBanner
-            actionLabel={temporary ? 'Ver atualização' : 'Instalar nova versão'}
+            top={Spacing.two + 56}
             onUpdate={() => (temporary ? router.push('/novidades') : applyWebUpdate())}
           />
         )}

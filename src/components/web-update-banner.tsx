@@ -1,32 +1,39 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 
 import { InAppNotice } from '@/components/in-app-notice';
 import { ACTION_ICONS } from '@/constants/icons';
-import { claimWebUpdateNotice, useWebUpdateAvailable } from '@/hooks/use-web-app';
+import {
+  dismissWebUpdateNotice,
+  useWebUpdateApplying,
+  useWebUpdateCheckStatus,
+  useWebUpdateNotice,
+} from '@/hooks/use-web-app';
 
-/** RF-15.8: mostrar somente em telas seguras, uma vez por versão pronta nesta abertura. */
+/** RF-15.8: o aviso pertence à versão, não à montagem de uma tela. */
 export function WebUpdateBanner({
   onUpdate,
-  actionLabel = 'Instalar nova versão',
+  top,
 }: {
-  onUpdate: () => void;
-  actionLabel?: string;
+  onUpdate?: () => void;
+  top?: number;
 }) {
-  const available = useWebUpdateAvailable();
-  const [visible, setVisible] = useState(false);
-  const dismiss = useCallback(() => setVisible(false), []);
+  const id = useWebUpdateNotice();
+  const status = useWebUpdateCheckStatus();
+  const applying = useWebUpdateApplying();
+  const dismiss = useCallback(() => dismissWebUpdateNotice(id), [id]);
 
-  useEffect(() => {
-    if (!available) setVisible(false);
-    else if (claimWebUpdateNotice()) setVisible(true);
-  }, [available]);
-
-  if (!available || !visible) return null;
+  if (!id) return null;
+  const action =
+    onUpdate && !applying && status !== 'checking' && status !== 'preparing'
+      ? { label: 'Atualizar', icon: ACTION_ICONS.atualizar, onPress: onUpdate }
+      : undefined;
   return (
     <InAppNotice
+      key={id}
       title="Nova versão disponível!"
       message="A atualização está pronta."
-      action={{ label: actionLabel, icon: ACTION_ICONS.atualizar, onPress: onUpdate }}
+      action={action}
+      top={top}
       onDismiss={dismiss}
     />
   );

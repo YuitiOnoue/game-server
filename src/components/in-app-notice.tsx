@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -17,15 +17,17 @@ export function InAppNotice({
   title,
   message,
   action,
+  top = Spacing.two,
   onDismiss,
 }: {
   title: string;
   message: string;
   action?: { label: string; icon: ButtonIconName; onPress: () => void };
+  top?: number;
   onDismiss: () => void;
 }) {
   const theme = useTheme();
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
   useEffect(() => {
     const reduced =
       Platform.OS === 'web' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -59,9 +61,11 @@ export function InAppNotice({
   return (
     <Animated.View
       pointerEvents="box-none"
+      testID="in-app-notice"
       style={[
         styles.overlay,
         {
+          top,
           opacity: progress,
           transform: [
             { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) },
@@ -84,6 +88,7 @@ export function InAppNotice({
           <PrimaryButton
             size="medium"
             label={action.label}
+            accessibilityLabel={`${action.label} pelo aviso`}
             icon={action.icon}
             onPress={() => {
               onDismiss();
@@ -99,7 +104,6 @@ export function InAppNotice({
 const styles = StyleSheet.create({
   overlay: {
     position: 'absolute',
-    top: Spacing.two,
     left: Spacing.three,
     right: Spacing.three,
     zIndex: 10,

@@ -11,8 +11,8 @@ import {
   requestWebUpdate,
   useWebUpdateAvailable,
   useWebUpdateCheckStatus,
-  type WebUpdateCheck,
 } from '@/hooks/use-web-app';
+import { updateCheckMessage } from '@/domain/web-update';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHANGELOG, DEV_CHANGELOG } from '@/constants/changelog';
@@ -92,17 +92,10 @@ export default function WhatsNewScreen() {
   );
 }
 
-const CHECK_MESSAGES: Record<WebUpdateCheck, string> = {
-  available: 'Nova versão disponível.',
-  preparing: 'Nova versão encontrada. Preparando a atualização…',
-  current: 'Você está na versão mais recente.',
-  offline: 'Conecte-se à internet para buscar atualizações.',
-  error: 'Não foi possível buscar atualizações. Tente novamente.',
-};
-
 function UpdateCard() {
   const available = useWebUpdateAvailable();
   const status = useWebUpdateCheckStatus();
+  const message = updateCheckMessage(status, available);
 
   return (
     <Card>
@@ -111,15 +104,7 @@ function UpdateCard() {
           ? `Build DEV · ${DEV_CHANGELOG.commit.slice(0, 7)}`
           : `Versão em uso: ${Constants.expoConfig?.version ?? '—'}`}
       </ThemedText>
-      {!available && (
-        <ThemedText accessibilityLiveRegion="polite">
-          {status === 'idle'
-            ? 'Verifique se existe uma nova versão.'
-            : status === 'checking'
-              ? 'Buscando atualizações…'
-              : CHECK_MESSAGES[status]}
-        </ThemedText>
-      )}
+      {message && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
       <PrimaryButton
         label="Buscar atualizações"
         icon={ACTION_ICONS.atualizar}

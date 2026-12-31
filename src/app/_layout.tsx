@@ -1,9 +1,10 @@
 import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { DatabaseProvider, useDatabase } from '@/components/database-provider';
+import { DatabaseProvider, useDatabase, useTemporaryDatabase } from '@/components/database-provider';
+import { WebUpdateBanner } from '@/components/web-update-banner';
 import { ScreenErrorBoundary } from '@/components/error-screen';
 import { SessionRouteGuard } from '@/components/session-route-guard';
 import { ThemePreferenceProvider } from '@/components/theme-preference-provider';
@@ -21,7 +22,8 @@ import { useStopOnline } from '@/hooks/use-stop-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
 import { useFuncoesOnline } from '@/hooks/use-funcoes-online';
 import { useQseOnline } from '@/hooks/use-qse-online';
-import { registerWebApp } from '@/hooks/use-web-app';
+import { applyWebUpdate, registerWebApp, useWebUpdateProtection } from '@/hooks/use-web-app';
+import { isSafeHostUpdateRoute } from '@/domain/web-update';
 import { loadAppFont } from '@/utils/load-font';
 import { setErrorRoute, startErrorReporting } from '@/utils/error-reporter';
 
@@ -97,6 +99,8 @@ export default function RootLayout() {
 
 function HostNavigation() {
   const db = useDatabase();
+  const pathname = usePathname();
+  useWebUpdateProtection(!isSafeHostUpdateRoute(pathname));
   useEsperaOnline(db);
   useQseOnline(db);
   useFuncoesOnline(db);
@@ -113,6 +117,7 @@ function HostNavigation() {
 /** Navegação nas cores do tema escolhido (RNF-11). */
 function Navigation() {
   const colorScheme = useColorScheme();
+  const pathname = usePathname();
   return (
     <ThemeProvider value={NAVIGATION_THEMES[colorScheme]}>
       <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
@@ -125,7 +130,17 @@ function Navigation() {
         screenOptions={{ headerShadowVisible: false }}
         screenLayout={({ route, children }) => {
           if (!route.name.startsWith('sessao/[id]/') || route.name === 'sessao/[id]/index') {
-            return <ScreenErrorBoundary>{children}</ScreenErrorBoundary>;
+            return (
+              <ScreenErrorBoundary>
+                {['novidades', 'sessoes', 'arquivadas/index'].includes(route.name) &&
+                isSafeHostUpdateRoute(pathname) &&
+                pathname !== '/' ? (
+                  <HostUpdateScreen>{children}</HostUpdateScreen>
+                ) : (
+                  children
+                )}
+              </ScreenErrorBoundary>
+            );
           }
           return (
             <SessionRouteGuard id={(route.params as { id?: unknown } | undefined)?.id}>
@@ -229,6 +244,16 @@ function Navigation() {
         <Stack.Screen name="arquivadas/[id]" options={{ title: 'Sessão arquivada' }} />
       </Stack>
     </ThemeProvider>
+  );
+}
+
+function HostUpdateScreen({ children }: { children: React.ReactNode }) {
+  const temporary = useTemporaryDatabase();
+  return (
+    <View style={styles.loading}>
+      {children}
+      <WebUpdateBanner onUpdate={temporary ? undefined : applyWebUpdate} />
+    </View>
   );
 }
 
