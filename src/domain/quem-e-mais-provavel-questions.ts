@@ -1,7 +1,7 @@
 import { uniqueMostLikelyQuestions } from './quem-e-mais-provavel';
 
 export const MOST_LIKELY_QUESTION_BANK = {
-  'Engraçadas': [
+  Engraçadas: [
     'rir numa hora errada',
     'contar uma piada sem graça',
     'inventar uma desculpa absurda',
@@ -20,7 +20,7 @@ export const MOST_LIKELY_QUESTION_BANK = {
     'falar sozinho no elevador',
     'participar de um concurso de caretas',
   ],
-  'Cotidiano': [
+  Cotidiano: [
     'esquecer onde deixou o celular',
     'comprar algo sem precisar',
     'chegar cedo demais',
@@ -39,7 +39,7 @@ export const MOST_LIKELY_QUESTION_BANK = {
     'guardar uma caixa porque pode precisar',
     'terminar um livro em um dia',
   ],
-  'Viagens': [
+  Viagens: [
     'perder o voo',
     'organizar uma viagem surpresa',
     'fazer amizade no aeroporto',
@@ -58,7 +58,7 @@ export const MOST_LIKELY_QUESTION_BANK = {
     'levar um guia de viagem impresso',
     'voltar com a mala cheia de presentes',
   ],
-  'Festas': [
+  Festas: [
     'ser o último a ir embora',
     'ser o primeiro a dançar',
     'cantar no karaokê',
@@ -77,7 +77,7 @@ export const MOST_LIKELY_QUESTION_BANK = {
     'planejar a próxima festa',
     'decorar a sala em cinco minutos',
   ],
-  'Personalidade': [
+  Personalidade: [
     'organizar uma surpresa',
     'guardar um segredo por anos',
     'adotar cinco cachorros',
@@ -113,6 +113,94 @@ export const MOST_LIKELY_QUESTION_BANK = {
     'aprender a linguagem dos golfinhos',
     'liderar uma expedição imaginária',
   ],
+  Amizades: [
+    'cancelar um rolê na última hora',
+    'sumir do grupo e voltar como se nada tivesse acontecido',
+    'defender um amigo mesmo quando ele está errado',
+    'sentir ciúmes de um amigo',
+    'esquecer de responder mensagens',
+    'emprestar algo e esquecer de pedir de volta',
+    'lembrar uma história vergonhosa de um amigo',
+    'ser o primeiro a pedir desculpas',
+    'conhecer todos os amigos dos amigos',
+    'transformar qualquer conversa em fofoca',
+    'mandar um áudio de dez minutos',
+    'combinar um rolê e dormir antes de sair',
+    'dar um apelido que pega no grupo',
+    'perceber quando alguém precisa conversar',
+    'guardar um presente de amizade por anos',
+    'aparecer de surpresa na casa de um amigo',
+    'criar um grupo novo para cada encontro',
+    'fazer as pazes depois de uma discussão',
+    'lembrar das piadas internas do grupo',
+    'esquecer de devolver uma roupa emprestada',
+  ],
+  Polêmicas: [
+    'criar uma discussão por besteira',
+    'ser hipócrita sem perceber',
+    'contar um segredo que prometeu guardar',
+    'querer ter razão a qualquer custo',
+    'mudar de opinião para evitar uma discussão',
+    'julgar um filme sem ter assistido',
+    'defender uma opinião impopular',
+    'fazer uma promessa e não cumprir',
+    'interromper uma conversa para corrigir alguém',
+    'discutir com alguém por causa de comida',
+    'dar um conselho que nunca segue',
+    'culpar outra pessoa por um erro próprio',
+    'reclamar de uma regra que ajudou a criar',
+    'comprar uma briga que não era sua',
+    'exagerar para ganhar uma discussão',
+    'preferir ficar em silêncio a admitir um erro',
+    'mudar as regras no meio de um jogo',
+    'criticar algo e depois fazer igual',
+    'levar uma brincadeira a sério demais',
+    'transformar uma votação simples em debate',
+  ],
+  'Sem filtro': [
+    'fingir que não viu uma mensagem',
+    'mandar uma mensagem e se arrepender imediatamente',
+    'investigar o perfil de alguém nas redes sociais',
+    'responder uma mensagem no grupo errado',
+    'fazer uma pergunta indiscreta sem perceber',
+    'dar uma opinião sem ninguém pedir',
+    'falar o que todo mundo está pensando',
+    'revelar uma surpresa sem querer',
+    'enviar um print para a pessoa errada',
+    'rir de uma situação constrangedora',
+    'sair de um grupo sem se despedir',
+    'apagar uma mensagem antes de alguém ler',
+    'inventar uma história para impressionar alguém',
+    'fazer uma crítica direta demais',
+    'mudar de assunto quando fica sem graça',
+    'contar uma história pessoal a um desconhecido',
+    'fazer um comentário inconveniente na mesa',
+    'deixar escapar algo que ouviu por acaso',
+    'falar alto sobre um assunto particular',
+    'criar uma situação embaraçosa sem perceber',
+  ],
+  'Vida adulta': [
+    'gastar o salário em um fim de semana',
+    'largar tudo e mudar de país',
+    'inventar uma desculpa para faltar ao trabalho',
+    'comprar algo caro por impulso',
+    'esquecer de pagar uma conta',
+    'começar a economizar e desistir na mesma semana',
+    'ter uma planilha para cada despesa',
+    'fazer uma reunião sem saber o assunto',
+    'transformar um hobby em renda extra',
+    'mudar de profissão de repente',
+    'comprar uma passagem sem conferir as férias',
+    'fazer compras de mercado com fome',
+    'chegar atrasado a uma reunião online',
+    'esquecer uma assinatura que continua pagando',
+    'pedir férias para ficar em casa',
+    'montar um móvel sem ler o manual',
+    'marcar dois compromissos no mesmo horário',
+    'passar o domingo preparando a semana',
+    'ter uma coleção de coisas que ainda vai consertar',
+    'fazer um orçamento e gastar o dobro',
+  ],
 } as const;
 
 export type MostLikelyCategory = keyof typeof MOST_LIKELY_QUESTION_BANK;
@@ -120,6 +208,10 @@ export type MostLikelyCategory = keyof typeof MOST_LIKELY_QUESTION_BANK;
 export const MOST_LIKELY_CATEGORIES = Object.keys(
   MOST_LIKELY_QUESTION_BANK,
 ) as MostLikelyCategory[];
+
+export const DEFAULT_MOST_LIKELY_CATEGORIES = MOST_LIKELY_CATEGORIES.filter(
+  (category) => category !== 'Polêmicas' && category !== 'Sem filtro',
+);
 
 /** QMP-02: selected factory categories plus the selected custom questions. */
 export function mostLikelyQuestionBank(

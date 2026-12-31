@@ -5,18 +5,18 @@
 
 ## Resumo do jogo
 
-Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa do grupo a cada pergunta. O resultado mostra apenas os totais; a pontuação é opcional.
+Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa do grupo a cada pergunta. O resultado pode ser aberto ou oculto; o placar final é obrigatório.
 
 ## Requisitos
 
 ### QMP-01 — Configuração
 
 - Pelo menos três jogadores, cada um com um aparelho conectado, inclusive o host. Participantes fixos até o fim; quem chega depois joga a próxima partida. A sala tem um jogo online por vez (FRA-01.4).
-- Escolher categorias, 5, 10, 15, 20 ou perguntas ilimitadas (padrão 10), pontuação (desligada por padrão) e timer opcional (desligado por padrão).
+- Escolher categorias, duração dinâmica (padrão) ou 5, 10, 15, 20 perguntas concluídas, resultado aberto (padrão) ou oculto, e timer opcional (desligado por padrão).
 
 ### QMP-02 — Perguntas
 
-- Banco inicial de 100 perguntas originais em PT-BR, em seis categorias; banco permanente editável pelo host, com criação, edição e exclusão de perguntas próprias.
+- Banco inicial de 180 perguntas originais em PT-BR: Engraçadas (17), Cotidiano (17), Viagens (17), Festas (17), Personalidade (16), Situações hipotéticas (16), Amizades (20), Polêmicas (20), Sem filtro (20) e Vida adulta (20). Todas configuráveis; Polêmicas e Sem filtro desativadas por padrão. Banco permanente editável pelo host, com criação, edição e exclusão de perguntas próprias.
 - Todos podem escrever perguntas durante a partida, sem interromper a votação nem o timer. O diálogo oferece cinco sugestões aleatórias distintas, se disponíveis, permite sortear outras e editar antes do envio. Enviar não encerra o diálogo. Perguntas inválidas ou repetidas não entram na fila.
 - As contribuições são anônimas para o grupo, e o sorteio da próxima pergunta dá prioridade às contribuições inéditas. Se não houver nenhuma, sorteia do banco selecionado, sem repetir perguntas. A pergunta em andamento nunca é trocada por uma contribuição.
 - Ao encerrar, o host pode selecionar contribuições para o banco permanente, sem salvar automaticamente.
@@ -24,17 +24,17 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 ### QMP-03 — Votação e apuração
 
 - Um voto confirmado por participante e por pergunta, inclusive em si mesmo. O host valida a identidade, a partida e a pergunta. Antes de todos confirmarem, só aparece o progresso; nenhum convidado recebe votos individuais ou totais parciais.
-- Todos recebem os totais agregados, inclusive zero votos, e os mais votados em destaque. Em empate, todos os líderes aparecem.
-- Com pontuação, quem vota em qualquer um dos mais votados ganha um ponto. O placar é próprio do jogo, com empate permitido. Ambos os modos ficam fora do ranking geral (RF-02.3).
+- Após todos votarem, mostrar os mais votados nos dois modos, inclusive todos os empatados. Resultado aberto: totais agregados (inclusive zero), quem ganhou ponto e placar parcial. Resultado oculto: somente os mais votados; não guardar os totais nem os IDs de quem pontuou por pergunta e não enviar ou mostrar o placar parcial. Nunca divulgar votos individuais.
+- Quem vota em qualquer um dos mais votados ganha um ponto, inclusive em empate. O placar final é obrigatório nos dois modos, com empate permitido. Ambos ficam fora do ranking geral (RF-02.3).
 
 ### QMP-04 — Andamento
 
-- Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. Sem perguntas inéditas disponíveis, o jogo termina.
+- Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. No dinâmico, o host decide quando encerrar; sem perguntas inéditas disponíveis, o jogo termina.
 - Em desconexão, aguardar reconexão do mesmo participante, sem repetir votos. O host pode pular a pergunta ou encerrar. Não há passa e repassa. A retomada preserva a partida na mesma sala, enquanto disponível.
 
 ### QMP-05 — Resultado e histórico
 
-- Guardar resumo de cada pergunta concluída, totais agregados, mais votados e, quando habilitado, placar final. Não guardar quem votou em quem no histórico. Registrar uma única partida; sem perguntas concluídas, não há histórico.
+- Guardar resumo de cada pergunta concluída e os mais votados, com totais e quem pontuou apenas no modo aberto. Guardar placar final nos dois modos. Não guardar quem votou em quem no histórico nem revelar detalhes ocultos na consulta ou imagem. Registrar uma única partida; sem perguntas concluídas, não há histórico.
 - Compartilhar imagem no host, convidado e histórico, com a moldura compartilhada de FRA-05.4. Sem votos individuais; alternativa de download ou texto conforme plataforma.
 
 ## Fluxo de telas
@@ -43,9 +43,12 @@ Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu
 
 ## Regras confirmadas
 
-- 2026-12-31 (Yuiti) — Somente online, um aparelho por jogador, voto em si mesmo, pontuação e timer opcionais, banco permanente editável, histórico agregado e espera pela reconexão com opção de pular.
+- 2026-12-31 (Yuiti) — Somente online, um aparelho por jogador, voto em si mesmo, timer opcional, banco permanente editável, histórico agregado e espera pela reconexão com opção de pular.
 - 2026-12-31 (Yuiti) — Detalhes de configuração, critérios de interface, pontuação e compartilhamento de imagem aprovados.
 - 2026-12-31 (Yuiti) — Escrita disponível durante a partida, cinco sugestões editáveis com novo sorteio, contribuições prioritárias, anônimas, envio independente da votação e salvamento seletivo pelo host.
+
+- 2026-12-31 (Yuiti) — Duração dinâmica por padrão, pontuação por voto em qualquer pessoa mais votada, placar final obrigatório. Resultado aberto ou oculto, com mais votados nos dois modos e totais, quem pontuou e placar parcial somente no aberto. Histórico e imagem respeitam a configuração.
+- 2026-12-31 (Yuiti) — 180 perguntas em dez categorias, com Amizades, Polêmicas, Sem filtro e Vida adulta; as categorias Polêmicas e Sem filtro começam desativadas.
 
 ## Itens em aberto
 

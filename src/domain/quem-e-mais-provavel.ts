@@ -9,22 +9,26 @@ export const MOST_LIKELY_TIMERS = [0, 15, 30, 60, 90] as const;
 export type MostLikelyPlayer = { id: number; name: string };
 export type MostLikelyConfig = {
   count: (typeof MOST_LIKELY_COUNTS)[number];
-  scored: boolean;
+  resultMode: 'open' | 'hidden';
   seconds: (typeof MOST_LIKELY_TIMERS)[number];
 };
 export const DEFAULT_MOST_LIKELY_CONFIG: MostLikelyConfig = {
-  count: 10,
-  scored: false,
+  count: 0,
+  resultMode: 'open',
   seconds: 0,
 };
 
 type Vote = { voter: number; choice: number };
-export type MostLikelyResult = {
+type MostLikelyLeaders = {
   round: number;
   question: string;
-  totals: { id: number; votes: number }[];
   leaders: number[];
 };
+export type MostLikelyResult = MostLikelyLeaders &
+  (
+    | { mode: 'open'; totals: { id: number; votes: number }[]; scorers: number[] }
+    | { mode: 'hidden' }
+  );
 type Score = { id: number; points: number };
 
 export type MostLikelyGame = {
@@ -133,7 +137,7 @@ export function createMostLikelyGame(
     players.some((p) => !Number.isSafeInteger(p.id) || !connectedIds.includes(p.id)) ||
     !MOST_LIKELY_COUNTS.includes(config.count) ||
     !MOST_LIKELY_TIMERS.includes(config.seconds) ||
-    typeof config.scored !== 'boolean' ||
+    (config.resultMode !== 'open' && config.resultMode !== 'hidden') ||
     !Number.isFinite(now) ||
     !bank.length
   ) {
@@ -220,16 +224,20 @@ export function voteMostLikely(
   }));
   const highest = Math.max(...totals.map((p) => p.votes));
   const leaders = totals.filter((p) => p.votes === highest).map((p) => p.id);
-  const correct = new Set(votes.filter((v) => leaders.includes(v.choice)).map((v) => v.voter));
+  const scorers = votes.filter((v) => leaders.includes(v.choice)).map((v) => v.voter);
+  const base = { round, question: game.question, leaders };
+  // QMP-03: hidden rounds retain no per-round totals or scorer IDs.
+  const result: MostLikelyResult =
+    game.config.resultMode === 'open'
+      ? { ...base, mode: 'open', totals, scorers }
+      : { ...base, mode: 'hidden' };
   return {
     ...game,
     phase: 'result',
     deadline: null,
     votes: [],
-    results: [...game.results, { round, question: game.question, totals, leaders }],
-    scores: game.config.scored
-      ? game.scores.map((p) => ({ ...p, points: p.points + Number(correct.has(p.id)) }))
-      : game.scores,
+    results: [...game.results, result],
+    scores: game.scores.map((p) => ({ ...p, points: p.points + Number(scorers.includes(p.id)) })),
   };
 }
 
@@ -267,6 +275,32 @@ export function mostLikelySecondsLeft(game: MostLikelyGame, now: number): number
     : null;
 }
 
+/** QMP-03: shared host/guest display, history and sharing never expose hidden round details. */
+function visibleResults(game: MostLikelyGame): MostLikelyResult[] {
+  return game.results.map((result) => {
+    const base = {
+      round: result.round,
+      question: result.question,
+      leaders: [...result.leaders],
+    };
+    return game.config.resultMode === 'open' && result.mode === 'open'
+      ? {
+          ...base,
+          mode: 'open',
+          totals: result.totals.map((total) => ({ id: total.id, votes: total.votes })),
+          scorers: [...result.scorers],
+        }
+      : { ...base, mode: 'hidden' };
+  });
+}
+
+/** QMP-03: partial scores are only visible in open mode. */
+export function mostLikelyVisibleScores(game: MostLikelyGame): Score[] | undefined {
+  return game.config.resultMode === 'open' || game.phase === 'finished'
+    ? game.scores.map(({ id, points }) => ({ id, points }))
+    : undefined;
+}
+
 /** QMP-03: explicit allowlist for a guest; never send raw votes, queue or bank. */
 export function mostLikelyGuestView(game: MostLikelyGame, playerId: number) {
   if (!game.players.some((p) => p.id === playerId)) return null;
@@ -278,6 +312,7 @@ export function mostLikelyGuestView(game: MostLikelyGame, playerId: number) {
     question: game.question,
     deadline: game.deadline,
     count: game.config.count,
+    resultMode: game.config.resultMode,
     confirmed: game.phase === 'voting' && game.votes.some((v) => v.voter === playerId),
     confirmedCount:
       game.phase === 'voting'
@@ -285,18 +320,19 @@ export function mostLikelyGuestView(game: MostLikelyGame, playerId: number) {
         : game.results.some((result) => result.round === game.round)
           ? game.players.length
           : 0,
-    results: game.results,
-    scores: game.config.scored ? game.scores : undefined,
+    results: visibleResults(game),
+    scores: mostLikelyVisibleScores(game),
   };
 }
 
-/** QMP-05: history and sharing use aggregate results, not the saved game state. */
+/** QMP-05: only a finished match may be saved or shared, with mode-safe results. */
 export function mostLikelySummary(game: MostLikelyGame) {
-  if (!game.results.length) return null;
+  if (game.phase !== 'finished' || !game.results.length) return null;
   return {
+    resultMode: game.config.resultMode,
     players: game.players.map((p) => ({ ...p })),
-    results: game.results,
-    scores: game.config.scored ? game.scores : undefined,
+    results: visibleResults(game),
+    scores: game.scores.map(({ id, points }) => ({ id, points })),
   };
 }
 

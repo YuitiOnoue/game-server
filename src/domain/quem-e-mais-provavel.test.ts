@@ -16,7 +16,9 @@ import {
   type MostLikelyConfig,
 } from './quem-e-mais-provavel';
 import {
+  DEFAULT_MOST_LIKELY_CATEGORIES,
   MOST_LIKELY_CATEGORIES,
+  MOST_LIKELY_QUESTION_BANK,
   mostLikelyQuestionBank,
 } from './quem-e-mais-provavel-questions';
 
@@ -57,13 +59,23 @@ test('QMP-01: requires three distinct connected players and a valid configuratio
       0,
     ),
   ).toBeNull();
-  expect(start().config.scored).toBe(false);
+  expect(start().config.resultMode).toBe('open');
+  expect(start().config.count).toBe(0);
 });
 
-test('QMP-02: factory bank has 100 unique, valid Portuguese questions', () => {
+test('QMP-02: factory bank has 180 unique, valid Portuguese questions', () => {
   const questions = mostLikelyQuestionBank(MOST_LIKELY_CATEGORIES);
-  expect(questions).toHaveLength(100);
-  expect(uniqueMostLikelyQuestions(questions)).toHaveLength(100);
+  expect(questions).toHaveLength(180);
+  expect(uniqueMostLikelyQuestions(questions)).toHaveLength(180);
+  expect(MOST_LIKELY_CATEGORIES).toHaveLength(10);
+  expect(MOST_LIKELY_CATEGORIES).not.toContain('Relacionamentos');
+  expect(DEFAULT_MOST_LIKELY_CATEGORIES).toHaveLength(8);
+  expect(DEFAULT_MOST_LIKELY_CATEGORIES).not.toContain('Polêmicas');
+  expect(DEFAULT_MOST_LIKELY_CATEGORIES).not.toContain('Sem filtro');
+  expect(mostLikelyQuestionBank(DEFAULT_MOST_LIKELY_CATEGORIES)).toHaveLength(140);
+  for (const category of ['Amizades', 'Polêmicas', 'Sem filtro', 'Vida adulta'] as const) {
+    expect(MOST_LIKELY_QUESTION_BANK[category]).toHaveLength(20);
+  }
   expect(cleanMostLikelyQuestion('Quem é mais provável de PERDER o voo?')).toBe(
     'Quem é mais provável de pERDER o voo?',
   );
@@ -101,7 +113,7 @@ test('QMP-02: five suggestions are distinct and exclude used and pending questio
 });
 
 test('QMP-03: self-vote, stale and duplicate votes, secrecy and aggregate result', () => {
-  const game = start({ scored: true });
+  const game = start();
   const one = voteMostLikely(game, game.id, game.round, 1, 1);
   expect(one.phase).toBe('voting');
   expect(voteMostLikely(one, game.id, game.round, 1, 2)).toBe(one);
@@ -121,31 +133,69 @@ test('QMP-03: self-vote, stale and duplicate votes, secrecy and aggregate result
   const result = voteMostLikely(two, game.id, game.round, 3, 2);
   expect(result.phase).toBe('result');
   expect(result.votes).toEqual([]);
-  expect(result.results[0].totals).toEqual([
-    { id: 1, votes: 2 },
-    { id: 2, votes: 1 },
-    { id: 3, votes: 0 },
-  ]);
+  expect(result.results[0]).toMatchObject({
+    totals: [
+      { id: 1, votes: 2 },
+      { id: 2, votes: 1 },
+      { id: 3, votes: 0 },
+    ],
+    scorers: [1, 2],
+    mode: 'open',
+  });
   expect(result.scores.map((p) => p.points)).toEqual([1, 1, 0]);
   expect(voteMostLikely(result, game.id, game.round, 3, 1)).toBe(result);
-  expect(mostLikelySummary(result)).not.toHaveProperty('votes');
+  expect(mostLikelySummary(result)).toBeNull();
+  expect(mostLikelySummary(endMostLikely(result))).not.toHaveProperty('votes');
 });
 
-test('QMP-03: ties retain all leaders; points are optional', () => {
-  for (const scored of [true, false]) {
-    const game = start({ scored });
+test('QMP-03: ties retain all leaders and award a point in both modes', () => {
+  for (const resultMode of ['open', 'hidden'] as const) {
+    const game = start({ resultMode });
     const result = ids.reduce(
       (state, id) => voteMostLikely(state, game.id, game.round, id, id),
       game,
     );
     expect(result.results[0].leaders).toEqual(ids);
-    expect(result.scores.map((p) => p.points)).toEqual(scored ? [1, 1, 1] : [0, 0, 0]);
-    expect(mostLikelySummary(result)?.scores).toEqual(scored ? result.scores : undefined);
+    expect(result.scores.map((p) => p.points)).toEqual([1, 1, 1]);
+    expect(mostLikelySummary(endMostLikely(result))?.scores).toEqual(result.scores);
   }
 });
 
+test('QMP-03: hidden mode retains only leaders and hides scores until the end', () => {
+  const game = start({ resultMode: 'hidden' });
+  const one = voteMostLikely(game, game.id, game.round, 1, 2);
+  expect(mostLikelyGuestView(one, 1)?.scores).toBeUndefined();
+  const two = voteMostLikely(one, game.id, game.round, 2, 1);
+  const result = voteMostLikely(two, game.id, game.round, 3, 2);
+  const expected = {
+    round: 1,
+    question: game.question,
+    mode: 'hidden',
+    leaders: [2],
+  };
+  expect(result.results).toEqual([expected]);
+  expect(result.scores.map((p) => p.points)).toEqual([1, 0, 1]);
+  for (const player of players) {
+    const view = mostLikelyGuestView(result, player.id);
+    expect(view?.results).toEqual([expected]);
+    expect(view?.scores).toBeUndefined();
+    expect(view).not.toHaveProperty('votes');
+  }
+  expect(mostLikelySummary(result)).toBeNull();
+  const next = advanceMostLikely(result, result.round, 2000, random);
+  expect(mostLikelyGuestView(next, 2)?.scores).toBeUndefined();
+  const finished = endMostLikely(next);
+  expect(mostLikelyGuestView(finished, 2)?.scores).toEqual(result.scores);
+  expect(mostLikelySummary(finished)).toEqual({
+    resultMode: 'hidden',
+    players,
+    results: [expected],
+    scores: result.scores,
+  });
+});
+
 test('QMP-04: expiry does not close voting; skip does not create points or a partial result', () => {
-  const game = start({ seconds: 15, scored: true });
+  const game = start({ seconds: 15 });
   expect(mostLikelySecondsLeft(game, 1000)).toBe(15);
   expect(mostLikelySecondsLeft(game, 16000)).toBe(0);
   const one = voteMostLikely(game, game.id, game.round, 1, 2);
