@@ -62,8 +62,8 @@ Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Ad
 Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Timer por jogador e por time.
 
 - **Cabeçalho:** nome do jogo; à direita, com `GameHeader`, os ícones **Desfazer**, **Encerrar** em `danger` e, na ponta, o de consulta (Evolução do placar, Rodadas), quando existe. Desfazer e Encerrar sempre pedem confirmação. Sem nada para desfazer, o Desfazer fica apagado, no mesmo lugar; o Encerrar some quando o jogo acaba. A tela fica ligada (`KeepAwake`, RNF-07).
-- **Corpo:** de quem é a vez e o placar no topo, em letra grande; atalhos em grade de botões médios abaixo.
-- **Segredo na tela de cada um** (modo online): fica oculto e só aparece enquanto a pessoa segura, com `HoldToReveal`.
+- **Corpo:** de quem é a vez e o placar no topo, em letra grande. Na partida, a vez é um painel cheio na cor do jogador ou do time (`TurnBanner`), igual na tela de passar o celular; timer e regras do turno ficam num cartão logo abaixo; atalhos em grade de botões médios abaixo.
+- **Segredo na tela de cada um** (modo online): fica oculto e só aparece enquanto a pessoa segura, com `HoldToReveal`. Na Ordem Secreta, o cartão de revisão do host fica no corpo rolável, preservando o rodapé fixo (ORD-05.3).
 - **Rodapé fixo:** a jogada principal em `primary` grande (Passar a vez; Fechar rodada na Fodinha, no Impostor e na partida sem turno; Próximo). A resposta de uma pergunta do jogo (votação, eliminação, palpite) também fica aqui, não no meio do corpo. Encerrado o jogo, a jogada principal dá lugar à saída ("Voltar ao menu").
 - **Voltar** não pergunta quando o jogo fica salvo (Partida e os jogos com tela própria) e pergunta quando algo se perde (relógios).
 
@@ -95,11 +95,11 @@ Na web de desenvolvimento, a faixa amarela mostra **DEV**, o commit curto e o at
 
 ### Aparelho do convidado
 
-Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala. No fim da sala, o botão único volta para ela (“Entrar de novo”, “Usar aqui”) ou, se a sala acabou, não existe ou a pessoa saiu, é **Digitar o código**, que abre Entrar na sala *(2026-12-24)*.
+Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala. No fim da sala, a ação principal volta para ela (“Entrar de novo”, “Usar aqui”) ou, se a sala acabou, não existe ou a pessoa saiu, é **Digitar o código**, que abre Entrar na sala *(2026-12-24)*.
 
 - **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7); na espera, com partidas do Impostor encerradas, o ícone do placar, que abre numa janela (RF-14.14).
 - **Corpo:** no topo, à direita, o nome do jogador em letra pequena (`DonoDoAparelho`), igual em todas as telas *(2026-12-24)*. Abaixo, uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o que esperar. Quando é a vez da pessoa, o aviso ("Sua vez, <nome>!") é o maior texto da tela; o nome do jogo fica pequeno *(2026-12-24)*. Durante um jogo, o topo tem também, à esquerda, o nome dele e **"Como se joga"**, que abre o resumo recolhido (`ComoSeJoga`, RF-14.17). Na espera, o jogo que o host escolheu aparece num cartão, com o nome em letra grande e o resumo (`JogoEscolhido`). O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
-- **Ordem Secreta:** durante a distribuição, o cartão privado fica acima do botão **Já vi meu número**, ativo depois que o convidado soltar o cartão. Depois ficam a ordem proposta e os números que o host revelar (ORD-05).
+- **Ordem Secreta:** durante a distribuição, o cartão privado fica acima do botão **Já vi meu número**, ativo depois que o convidado soltar o cartão. Depois ficam a ordem proposta, com os marcadores de cor da sessão, e os números que o host revelar (ORD-05, RF-01.15).
 - **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**) e na própria vez no Quem sou eu? (**Passar a vez**). Fim da sala mostra o motivo e, quando dá para voltar, um botão só, exceto “Você saiu da sala”, que também oferece “Ir para a tela inicial” em `secondary` (RF-14.14).
 
 ### Passe o celular
@@ -181,8 +181,8 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Cores
 
 - O código usa só os tokens de `src/constants/theme.ts` (`accent`, `danger`, `warning`, `success`, …) e `PlayerColors` para as cores de jogador. Cor fixa no meio de uma tela não entra.
-- No placar e no diálogo de fechamento da rodada, uma faixa vertical ao lado do nome usa a cor de identificação do gráfico da evolução (RF-05.14). O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
-- As linhas e os cards usam faixa ao lado do nome. Chips, opções, resultados e nomes dentro de frases usam um ponto colorido. Na roleta de jogadores, a fatia usa o tom da cor que dá contraste ao texto branco. As cores dos botões, dos avisos e das pontuações mantêm seu significado (RF-01.15).
+- No placar, um peão (`PlayerPawn`) com a inicial do jogador ou o número do time fica ao lado do nome; no diálogo de fechamento da rodada, uma faixa vertical (RF-05.14). As cores seguem a ordem das do gráfico da evolução, e o peão usa o tom que dá contraste à letra branca. O nome mantém a cor de texto do tema, e os valores mostram quanto cada pessoa ou time ganhou ou perdeu.
+- As outras linhas e cards usam faixa ao lado do nome. Chips, opções, resultados e nomes dentro de frases usam um ponto colorido. Na roleta de jogadores, a fatia usa o tom da cor que dá contraste ao texto branco. As cores dos botões, dos avisos e das pontuações mantêm seu significado (RF-01.15).
 
 ## Cantos e cartões
 
