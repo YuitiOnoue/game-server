@@ -68,8 +68,8 @@ export function visibleText(page: Page, text: string | RegExp) {
   return page.getByText(text).filter({ visible: true });
 }
 
-/** Jogadores em peões na aba Jogar do menu da sessão (RF-01.13), com até 8 pessoas. */
-export function playerPawns(page: Page, count: number) {
+/** Jogadores na aba Jogar do menu da sessão, sem sorteio de times (RF-01.13). */
+export function playerList(page: Page, count: number) {
   return page.getByRole('list', { name: `Jogadores (${count})` }).filter({ visible: true });
 }
 

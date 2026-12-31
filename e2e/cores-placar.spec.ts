@@ -66,7 +66,9 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
 
   await page.getByRole('button', { name: 'Voltar ao menu', exact: true }).click();
   const drawnTeam = page.getByLabel(/^Time \d+: .*Ana/).filter({ visible: true });
-  await expect(drawnTeam.getByText('●', { exact: true }).first()).toBeVisible();
+  await expect(
+    drawnTeam.getByText('Ana', { exact: true }).locator('..').getByTestId('player-pawn'),
+  ).toHaveCSS('background-color', PAWN_BLUE);
   await page.getByRole('button', { name: OFFLINE, exact: true }).click();
   await openRules(page);
   await page.getByRole('radio', { name: 'Sem turno' }).click();

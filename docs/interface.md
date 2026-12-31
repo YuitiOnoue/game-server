@@ -36,7 +36,7 @@ Tela inicial e menu da sessão.
   - **Partida offline** e **Partida online** são cartas azuis, maiores e inclinadas, lado a lado;
   - ferramentas, listas do app e as telas da aba Sessão são cartas brancas (azul-acinzentadas no escuro) numa grade (`MenuCardGrid`): três por linha, duas em tela estreita, com letra aumentada ou na aba Sessão, quatro em tela larga.
 - **Ações** continuam em forma de ficha: “Continuar <jogo>” em `primary`, acima das cartas; sorteios, trocar e sair da sessão em `secondary`. Uma ação que encerra fica por último, em `danger`.
-- **Jogadores** na aba Jogar: até 8, em **peões** (`PlayerPawns`), um círculo na cor do jogador com a inicial e o nome embaixo; com mais, na lista compacta (`PlayerChips`) *(decidido em 2026-12-30)*.
+- **Jogadores** na aba Jogar: um cartão com o **peão** (um círculo na cor do jogador com a inicial) ao lado do nome, em duas colunas (`PlayerList`). Com sorteio de times, o mesmo cartão mostra um time ao lado do outro, dois por linha (`TeamColumns`). Em tela muito estreita ou com a letra do aparelho aumentada, vira uma coluna só *(decidido em 2026-12-30)*.
 - **Legenda de online:** depois dos botões ou das cartas a que se refere.
 - **Rodapé:** abas do menu da sessão.
 
