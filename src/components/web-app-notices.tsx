@@ -9,7 +9,15 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getSetting, INSTALL_HINT_DISMISSED, setSetting } from '@/db/settings-repository';
 import { shouldSuggestInstall } from '@/domain/web-install';
-import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/use-web-app';
+import { UPDATE_BLOCKED_MESSAGE } from '@/domain/web-update';
+import {
+  applyWebUpdate,
+  readBrowserInfo,
+  useWebUpdateApplying,
+  useWebUpdateAvailable,
+  useWebUpdateBlocked,
+  useWebUpdateCheckStatus,
+} from '@/hooks/use-web-app';
 import { downloadBackup } from '@/utils/download-backup';
 
 /**
@@ -17,10 +25,13 @@ import { downloadBackup } from '@/utils/download-backup';
  * versão nova pronta (RF-15.8) e, no Safari do iPhone, sugestão de adicionar à Tela de Início
  * (RF-15.7). Fora da web, não mostra nada.
  */
-export function WebAppNotices() {
+export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }) {
   const db = useDatabase();
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
+  const blocked = useWebUpdateBlocked();
+  const applying = useWebUpdateApplying();
+  const status = useWebUpdateCheckStatus();
   const [pending, setPending] = useState<'retry' | 'update' | null>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ text: string; failed?: boolean } | null>(
     null,
@@ -29,13 +40,14 @@ export function WebAppNotices() {
     const browser = readBrowserInfo();
     return (
       // Sem salvar, o "Entendi" não ficaria guardado e instalar não resolve o aviso de cima.
+      !updatesOnly &&
       !temporary &&
       browser !== null &&
       shouldSuggestInstall(browser, !!getSetting(db, INSTALL_HINT_DISMISSED))
     );
   });
 
-  if (!temporary && !updateAvailable && !suggestInstall) return null;
+  if (!updateAvailable && (updatesOnly || (!temporary && !suggestInstall))) return null;
 
   const openConfirmation = (action: 'retry' | 'update') => {
     setBackupFeedback(null);
@@ -55,7 +67,7 @@ export function WebAppNotices() {
 
   return (
     <View style={styles.container}>
-      {temporary && (
+      {!updatesOnly && temporary && (
         <View style={styles.block}>
           <Notice text="Este navegador não deixou abrir os dados salvos. Nesta aba, tudo some ao fechar ou recarregar a página." />
           <PrimaryButton
@@ -69,14 +81,16 @@ export function WebAppNotices() {
       {updateAvailable && (
         <View style={styles.block}>
           <Notice text="Nova versão disponível." />
+          {blocked && <Notice text={UPDATE_BLOCKED_MESSAGE} />}
           <PrimaryButton
             label="Atualizar"
             icon={ACTION_ICONS.atualizar}
+            disabled={applying || status === 'checking' || status === 'preparing'}
             onPress={() => (temporary ? openConfirmation('update') : applyWebUpdate())}
           />
         </View>
       )}
-      {suggestInstall && (
+      {!updatesOnly && suggestInstall && (
         <View style={styles.block}>
           <Notice text="Para não perder os dados, toque em Compartilhar e depois em Adicionar à Tela de Início." />
           <PrimaryButton

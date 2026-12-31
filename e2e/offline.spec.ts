@@ -64,6 +64,79 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
 
   const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 
+  test('busca manual em Novidades identifica a versão atual e uma atualização (RF-15.8)', async ({
+    page,
+    context,
+  }) => {
+    await openWeb(page);
+    await page.reload();
+    await page.getByRole('button', { name: /^Novidades da versão/ }).click();
+    const search = page.getByRole('button', { name: 'Buscar atualizações' });
+    await search.click();
+    await expect(page.getByText('Você está na versão mais recente.')).toBeVisible();
+    await context.setOffline(true);
+    await search.click();
+    await expect(page.getByText('Conecte-se à internet para buscar atualizações.')).toBeVisible();
+    await context.setOffline(false);
+
+    const original = readFileSync(SW, 'utf8');
+    try {
+      writeFileSync(
+        SW,
+        original.replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-manual"'),
+      );
+      await search.click();
+      await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeEnabled({
+        timeout: 30_000,
+      });
+
+      // Mesmo com a versão anterior pronta, a busca deve baixar a mais recente.
+      writeFileSync(
+        SW,
+        original.replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-manual-mais-nova"'),
+      );
+      await search.click();
+      await expect
+        .poll(() => cacheNames(page), { timeout: 30_000 })
+        .toContainEqual(expect.stringMatching(/-manual-mais-nova$/));
+      await expect(search).toBeEnabled();
+
+      // Simula falha da consulta sem remover a atualização já baixada.
+      await page.evaluate(() => {
+        ServiceWorkerRegistration.prototype.update = () => Promise.reject(new Error('Falha'));
+      });
+      await search.click();
+      await expect(
+        page.getByText('Não foi possível buscar atualizações. Tente novamente.'),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeVisible();
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('aviso do host fecha no X e expira sem perder a atualização (RF-15.8)', async ({ page }) => {
+    await openWeb(page);
+    await page.reload();
+    const original = readFileSync(SW, 'utf8');
+    const banner = page.getByTestId('in-app-notice');
+    try {
+      await publish(page, original, 'aviso');
+      await expect(banner).toBeVisible({ timeout: 30_000 });
+      await page.getByRole('button', { name: 'Ajustes', exact: true }).click({ trial: true });
+      await banner.getByRole('button', { name: 'Dispensar notificação' }).click();
+      await expect(banner).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeVisible();
+
+      await publish(page, original, 'aviso-mais-novo');
+      await expect(banner).toBeVisible({ timeout: 30_000 });
+      await expect(banner).toHaveCount(0, { timeout: 6_000 });
+      await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeVisible();
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
   test('tem manifesto com nome e ícones para instalar', async ({ page }) => {
     await openWeb(page);
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
@@ -100,7 +173,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       await expect(page.getByText('Nova versão disponível.')).toBeVisible({ timeout: 30_000 });
       await Promise.all([
         page.waitForEvent('framenavigated', { predicate: (frame) => frame === page.mainFrame() }),
-        page.getByRole('button', { name: 'Atualizar' }).click(),
+        page.getByRole('button', { name: 'Atualizar', exact: true }).click(),
       ]);
       await expect(page.getByText('Nova sessão')).toBeVisible({ timeout: 60_000 });
       await expect(page.getByText('Nova versão disponível.')).toHaveCount(0);
@@ -241,7 +314,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
   const FUTURE = { tela: 'jogo-do-futuro', nome: 'Bia' };
   const OUTDATED = 'Esta página está desatualizada';
 
-  test('o convidado troca de versão sozinho na espera, nunca no meio do jogo (RF-15.8)', async ({
+  test('o convidado escolhe atualizar na espera, nunca no meio do jogo (RF-15.8)', async ({
     page,
   }) => {
     const sala = await openGuest(page);
@@ -260,10 +333,89 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       expect(sala.connections()).toBe(before);
 
       sala.tela({ tela: 'espera', nome: 'Bia' });
+      await expect(page.getByText('Nova versão disponível!')).toBeVisible();
+      await expect(page.getByText('Nova versão disponível!')).toHaveCount(0, { timeout: 6_000 });
+      expect(sala.connections()).toBe(before);
+      await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
       await expect.poll(sala.connections, { timeout: 30_000 }).toBeGreaterThan(before);
       await expect
         .poll(() => cacheNames(page).catch(() => []))
         .toEqual([expect.stringMatching(/-convidado$/)]);
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('atividade em outra aba protege contra atualização opcional (RF-15.8)', async ({
+    page,
+    context,
+  }) => {
+    const host = await context.newPage();
+    await openWeb(host);
+    await createSession(host, 'Mesa protegida', ['Ana']);
+    const hostUrl = host.url();
+    const sala = await openGuest(page);
+    const original = readFileSync(SW, 'utf8');
+    try {
+      await expect
+        .poll(() =>
+          host.evaluate(async () =>
+            (await navigator.locks.query()).held?.some(
+              (lock) => lock.name === 'auxiliar-de-jogos:ativar-atualizacao',
+            ),
+          ),
+        )
+        .toBe(true);
+      await publish(page, original, 'protegida');
+      const update = page.getByRole('button', { name: 'Atualizar', exact: true });
+      await update.click({ timeout: 30_000 });
+      await expect(page.getByText(/Feche as outras abas do app/)).toBeVisible();
+      expect(host.url()).toBe(hostUrl);
+      expect(await waitingWorker(page)).toBe(true);
+      const before = sala.connections();
+      await host.close();
+      await update.click();
+      await expect.poll(sala.connections, { timeout: 30_000 }).toBeGreaterThan(before);
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('o convidado que entra com Enter pode atualizar na espera (RF-15.8)', async ({ page }) => {
+    const sala = await openGuest(page);
+    const original = readFileSync(SW, 'utf8');
+    try {
+      sala.tela({ tela: 'nome', jogadores: [] });
+      const name = page.getByLabel('Seu nome');
+      const update = page.getByRole('button', { name: 'Atualizar', exact: true });
+      await publish(page, original, 'enter');
+      await expect(update).toBeVisible({ timeout: 30_000 });
+      await name.fill('Bia');
+      await expect(update).toHaveCount(0);
+      // O campo sai da tela ainda com o foco, como ao enviar pelo teclado.
+      sala.tela({ tela: 'espera', nome: 'Bia' });
+      await expect(name).toHaveCount(0);
+      await expect(update).toBeVisible();
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
+  test('o aviso na lista de sessões atualiza com um toque (RF-15.8)', async ({ page }) => {
+    await openWeb(page);
+    // Só a página que abre do cache conta como versão anterior.
+    await page.reload();
+    await createSession(page, 'Mesa da lista', ['Ana']);
+    await leaveSession(page);
+    await page.getByRole('button', { name: 'Retomar sessão' }).click();
+    await expect(visibleText(page, 'Mesa da lista')).toBeVisible();
+    const original = readFileSync(SW, 'utf8');
+    try {
+      await publish(page, original, 'lista');
+      await page.getByRole('button', { name: 'Atualizar pelo aviso' }).click({ timeout: 30_000 });
+      await expect
+        .poll(() => cacheNames(page).catch(() => []), { timeout: 30_000 })
+        .toEqual([expect.stringMatching(/-lista$/)]);
     } finally {
       writeFileSync(SW, original);
     }
@@ -282,7 +434,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       await expect.poll(() => waitingWorker(page), { timeout: 30_000 }).toBe(true);
       sala.tela(FUTURE);
       await expect(page.getByText(OUTDATED)).toBeVisible();
-      await page.getByRole('button', { name: 'Atualizar' }).click();
+      await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
       await expect
         .poll(() => cacheNames(page).catch(() => []))
         .toEqual([expect.stringMatching(/-outra$/)]);

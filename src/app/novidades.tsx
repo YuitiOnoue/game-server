@@ -1,6 +1,18 @@
+import Constants from 'expo-constants';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
+import { PrimaryButton } from '@/components/primary-button';
+import { WebAppNotices } from '@/components/web-app-notices';
+import { ACTION_ICONS } from '@/constants/icons';
+import {
+  isWebUpdateSupported,
+  requestWebUpdate,
+  useWebUpdateAvailable,
+  useWebUpdateCheckStatus,
+} from '@/hooks/use-web-app';
+import { updateCheckMessage } from '@/domain/web-update';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHANGELOG, DEV_CHANGELOG } from '@/constants/changelog';
@@ -26,6 +38,7 @@ export default function WhatsNewScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
+        {isWebUpdateSupported() && <UpdateCard />}
         {entries.map(({ version, commit, items }) => {
           const isNew = !commit && isNewSince(version, desde ?? null);
           return (
@@ -76,6 +89,31 @@ export default function WhatsNewScreen() {
         })}
       </ScrollView>
     </ThemedView>
+  );
+}
+
+function UpdateCard() {
+  const available = useWebUpdateAvailable();
+  const status = useWebUpdateCheckStatus();
+  const message = updateCheckMessage(status, available);
+
+  return (
+    <Card>
+      <ThemedText type="subtitle">
+        {DEV_CHANGELOG
+          ? `Build DEV · ${DEV_CHANGELOG.commit.slice(0, 7)}`
+          : `Versão em uso: ${Constants.expoConfig?.version ?? '—'}`}
+      </ThemedText>
+      {message && <ThemedText accessibilityLiveRegion="polite">{message}</ThemedText>}
+      <PrimaryButton
+        label="Buscar atualizações"
+        icon={ACTION_ICONS.atualizar}
+        variant="secondary"
+        disabled={status === 'checking' || status === 'preparing'}
+        onPress={() => void requestWebUpdate()}
+      />
+      {available && <WebAppNotices updatesOnly />}
+    </Card>
   );
 }
 
