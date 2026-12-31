@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SecretOrderNumber } from '@/components/ordem-secreta/distribution';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ordinal } from '@/domain/placement';
 import { Spacing } from '@/constants/theme';
 import type { MensagemOrdemSecreta, TelaOrdemSecreta } from '@/domain/online/ordem-secreta';
+import { usePlayerPalette } from '@/hooks/use-player-colors';
 
 export function OrdemSecretaConvidado({
   tela: { rodada, tema, fase },
@@ -17,6 +19,7 @@ export function OrdemSecretaConvidado({
   conectado: boolean;
   enviar: (mensagem: MensagemOrdemSecreta) => void;
 }) {
+  const colorAt = usePlayerPalette();
   const [visivel, setVisivel] = useState(false);
   const [olhou, setOlhou] = useState(false);
   const [conexaoAnterior, setConexaoAnterior] = useState(conectado);
@@ -68,12 +71,13 @@ export function OrdemSecretaConvidado({
                 : 'Revelação dos números'}
           </ThemedText>
           <View style={styles.ordem}>
-            {fase.ordem.map(({ id, nome, numero }, posicao) => (
+            {fase.ordem.map(({ id, nome, cor, numero }, posicao) => (
               <View
                 key={id}
                 style={styles.linha}
                 accessible
                 accessibilityLabel={`${ordinal(posicao + 1)} ${nome}: ${numero ?? 'Oculto'}`}>
+                <PlayerColorMark color={cor === undefined ? undefined : colorAt(cor)} />
                 <ThemedText style={styles.nome}>{`${ordinal(posicao + 1)} ${nome}`}</ThemedText>
                 {numero !== undefined && (
                   <ThemedText type="smallBold" accessibilityLiveRegion="polite">

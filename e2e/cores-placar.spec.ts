@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test';
+
 import { expect, test } from './fixtures';
 import {
   OFFLINE,
@@ -8,6 +10,11 @@ import {
   openRules,
   visibleText,
 } from './helpers';
+
+/** Peão ao lado do nome no placar da partida. */
+const scorePawn = (name: Locator) => name.locator('../..').getByTestId('player-pawn');
+const PAWN_BLUE = 'rgb(29, 78, 216)';
+const PAWN_ORANGE = 'rgb(194, 65, 12)';
 
 test('repete a cor do jogador na sessão, no sorteio e na partida após reordenar (RF-01.15)', async ({
   page,
@@ -28,9 +35,8 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
 
   // No menu, a cor é a do peão, no tom que dá contraste à inicial branca.
   const anaPawn = () => visibleText(page, /^Ana$/).locator('..').getByTestId('player-pawn');
-  const pawnBlue = 'rgb(29, 78, 216)';
   const anaColor = () => visibleText(page, /^Ana$/).locator('..').getByTestId('player-color-mark');
-  await expect(anaPawn()).toHaveCSS('background-color', pawnBlue);
+  await expect(anaPawn()).toHaveCSS('background-color', PAWN_BLUE);
   await openMenuTab(page, 'Sessão');
   await page.getByRole('button', { name: 'Jogadores', exact: true }).click();
   await page.getByRole('button', { name: 'Mover Ana para baixo' }).click();
@@ -38,7 +44,7 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   await expect(rowColor('Bruno')).toHaveCSS('background-color', orange);
   await page.goBack();
   await openMenuTab(page, 'Jogar');
-  await expect(anaPawn()).toHaveCSS('background-color', pawnBlue);
+  await expect(anaPawn()).toHaveCSS('background-color', PAWN_BLUE);
 
   await page.getByRole('button', { name: 'Sortear times', exact: true }).click();
   const member = page.getByRole('checkbox', { name: 'Sempre juntos: Ana' });
@@ -65,7 +71,7 @@ test('repete a cor do jogador na sessão, no sorteio e na partida após reordena
   await openRules(page);
   await page.getByRole('radio', { name: 'Sem turno' }).click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
-  await expect(visibleText(page, /^Ana$/).locator('..')).toHaveCSS('border-left-color', blue);
+  await expect(scorePawn(visibleText(page, /^Ana$/))).toHaveCSS('background-color', PAWN_BLUE);
 });
 
 test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores (RF-05.14)', async ({
@@ -91,15 +97,15 @@ test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores 
   await page.getByRole('button', { name: 'Começar partida' }).click();
 
   const blue = 'rgb(37, 125, 224)';
-  await expect(visibleText(page, /^Ana$/).locator('..')).toHaveCSS('border-left-color', blue);
-  await expect(visibleText(page, /^Hugo$/).locator('..')).toHaveCSS(
-    'border-left-color',
-    'rgb(236, 70, 71)',
+  await expect(scorePawn(visibleText(page, /^Ana$/))).toHaveCSS('background-color', PAWN_BLUE);
+  await expect(scorePawn(visibleText(page, /^Hugo$/))).toHaveCSS(
+    'background-color',
+    'rgb(185, 28, 28)',
   );
   const iara = visibleText(page, /^Iara$/);
   await expect(iara).toHaveCSS('color', 'rgb(16, 35, 61)');
-  await expect(iara.locator('..')).toHaveCSS('border-left-color', blue);
-  await expect(iara.locator('..')).toHaveCSS('border-left-width', '4px');
+  await expect(scorePawn(iara)).toHaveCSS('background-color', PAWN_BLUE);
+  await expect(scorePawn(iara)).toHaveText('I');
   await page.getByRole('button', { name: 'Dar 1 ponto a Iara' }).click();
 
   await page.getByRole('button', { name: 'Fechar rodada', exact: true }).click();
@@ -112,8 +118,8 @@ test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores 
 
   await page.getByRole('button', { name: 'Encerrar partida', exact: true }).click();
   await page.getByRole('button', { name: 'Encerrar', exact: true }).click();
-  await expect(visibleText(page, /^1º Iara$/).locator('..')).toHaveCSS('border-left-color', blue);
-  await expect(visibleText(page, /^2º Ana$/).locator('..')).toHaveCSS('border-left-color', blue);
+  await expect(scorePawn(visibleText(page, /^1º Iara$/))).toHaveCSS('background-color', PAWN_BLUE);
+  await expect(scorePawn(visibleText(page, /^2º Ana$/))).toHaveCSS('background-color', PAWN_BLUE);
   await page.getByRole('button', { name: 'Ver evolução do placar' }).click();
 
   const lines = page.getByLabel(/^Gráfico da evolução do placar/).locator('polyline');
@@ -150,8 +156,9 @@ test('mantém as cores dos times no tema escuro e no diálogo estreito (RF-05.14
   const orange = 'rgb(231, 102, 36)';
   const time1 = visibleText(page, /^Time 1$/);
   await expect(time1).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(time1.locator('..')).toHaveCSS('border-left-color', blue);
-  await expect(visibleText(page, /^Time 2$/).locator('..')).toHaveCSS('border-left-color', orange);
+  await expect(scorePawn(time1)).toHaveCSS('background-color', PAWN_BLUE);
+  await expect(scorePawn(time1)).toHaveText('1');
+  await expect(scorePawn(visibleText(page, /^Time 2$/))).toHaveCSS('background-color', PAWN_ORANGE);
 
   await page.getByRole('button', { name: 'Fechar rodada', exact: true }).click();
   const dialog = page.getByRole('alert', { name: 'Fechar a rodada 1?' });
@@ -179,16 +186,53 @@ test('a cor acompanha a vez atual e o passe do celular (RF-01.15)', async ({ pag
   await createSession(page, 'Noite', ['Ana', 'Bruno']);
   await visibleText(page, 'Partida offline').click();
   await page.getByRole('button', { name: 'Começar partida' }).click();
-  await expect(
-    page.getByLabel('Vez de Ana').locator('..').getByTestId('player-color-mark'),
-  ).toHaveCSS('background-color', 'rgb(37, 125, 224)');
+  const banner = page.getByTestId('turn-banner').filter({ hasText: 'Vez de', visible: true });
+  await expect(banner).toHaveText('Vez deAnaPróximo: Bruno');
+  await expect(banner).toHaveCSS('background-color', PAWN_BLUE);
   await page.getByRole('button', { name: 'Passar a vez' }).click();
-  await expect(visibleText(page, 'Passe o celular para')).toBeVisible();
-  await expect(
-    visibleText(page, 'Passe o celular para').locator('..').getByTestId('player-color-mark'),
-  ).toHaveCSS('background-color', 'rgb(244, 114, 48)');
+  const handoff = visibleText(page, 'Passe o celular para').locator('..');
+  await expect(handoff).toHaveText('Passe o celular paraBruno');
+  await expect(handoff).toHaveCSS('background-color', PAWN_ORANGE);
   await page.getByRole('button', { name: 'Pronto' }).click();
-  await expect(
-    page.getByLabel('Vez de Bruno').locator('..').getByTestId('player-color-mark'),
-  ).toHaveCSS('background-color', 'rgb(244, 114, 48)');
+  await expect(banner).toHaveText('Vez deBrunoPróximo: Ana');
+  await expect(banner).toHaveCSS('background-color', PAWN_ORANGE);
+});
+
+test('o nome da vez cabe no painel em celular pequeno (RF-05.14)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openHome(page);
+  await createSession(page, 'Noite', ['WWWWWWWWWW', 'Maximiliano Bartolomeu']);
+  await visibleText(page, 'Partida offline').click();
+  await page.getByRole('button', { name: 'Começar partida' }).click();
+  for (const name of ['WWWWWWWWWW', 'Maximiliano Bartolomeu']) {
+    const title = page.getByLabel(`Vez de ${name}`);
+    await expect(title).toBeVisible();
+    // Cada palavra fica inteira na sua linha.
+    const lines = await title.evaluate(
+      (el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight),
+    );
+    expect(Math.round(lines)).toBeLessThanOrEqual(name.split(' ').length);
+    if (name.startsWith('W')) {
+      await page.getByRole('button', { name: 'Passar a vez' }).click();
+      await page.getByRole('button', { name: 'Pronto' }).click();
+    }
+  }
+});
+
+test('nome de dez letras fica na linha dos botões em 360 px (RF-05.15)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await openHome(page);
+  await createSession(page, 'Noite', ['Mariana', 'Wellington']);
+  await visibleText(page, 'Partida offline').click();
+  await page.getByRole('button', { name: 'Começar partida' }).click();
+  for (const name of ['Mariana', 'Wellington']) {
+    const button = page.getByRole('button', { name: `Dar 1 ponto a ${name}`, exact: true });
+    const nameBox = (await visibleText(page, new RegExp(`^${name}$`))
+      .last()
+      .boundingBox())!;
+    const buttonBox = (await button.boundingBox())!;
+    const middle = nameBox.y + nameBox.height / 2;
+    expect(middle).toBeGreaterThan(buttonBox.y);
+    expect(middle).toBeLessThan(buttonBox.y + buttonBox.height);
+  }
 });
