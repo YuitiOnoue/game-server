@@ -136,9 +136,12 @@ test('RF-21.4: placar por time mantém cores e Rodadas no cartão', async ({ pag
   await button(page, 'Fechar rodada').click();
   await button(page, 'Rodadas').click();
   const history = page.getByRole('alert', { name: 'Rodadas' });
-  const anaMark = history.getByText(/^Ana · Fichas/).locator('..').getByTestId('player-color-mark');
-  const teamMark = history.getByText(/^Time 1 · Bônus/).locator('..').getByTestId('player-color-mark');
-  const tableMark = history.getByText(/^Mesa · Banco/).locator('..').getByTestId('player-color-mark');
+  const ana = history.getByText(/^Ana · Fichas/);
+  const team = history.getByText(/^Time 1 · Bônus/);
+  const table = history.getByText(/^Mesa · Banco/);
+  const anaMark = ana.locator('..').getByTestId('player-color-mark');
+  const teamMark = team.locator('..').getByTestId('player-color-mark');
+  const tableMark = table.locator('..').getByTestId('player-color-mark');
   await expect(anaMark).toHaveCSS('background-color', 'rgb(37, 125, 224)');
   await expect(teamMark).toHaveCSS('background-color', 'rgb(37, 125, 224)');
   await expect(tableMark).toHaveCount(0);
