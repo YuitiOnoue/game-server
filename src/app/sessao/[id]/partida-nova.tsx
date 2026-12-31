@@ -8,6 +8,7 @@ import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { FodinhaConfigFields } from '@/components/fodinha-config-fields';
 import { RolesSetup } from '@/components/funcoes-setup';
+import { GamePicker } from '@/components/game-picker';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { Top5Setup } from '@/components/meu-top-5-setup';
@@ -18,12 +19,12 @@ import { QseSetupFields, QseStartButton, useQseSetup } from '@/components/qse-se
 import { useRoomAction } from '@/components/room-action';
 import { RoomStatus } from '@/components/room-status';
 import { RulesCard } from '@/components/rules-card';
-import { SegmentedControl } from '@/components/segmented-control';
 import { SetupFooter, SetupScreen } from '@/components/setup-screen';
 import { StopSetup } from '@/components/stop-setup';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { GAME_ICONS, presetIcon } from '@/constants/game-icons';
 import { ACTION_ICONS } from '@/constants/icons';
 import { fodinhaGameQuery, startFodinha } from '@/db/fodinha-repository';
 import { activeImpostorGameQuery } from '@/db/impostor-repository';
@@ -567,81 +568,68 @@ export default function NewMatchScreen() {
   }, [chosen, roomCode, sessionId]);
   useEffect(() => () => salaHost.definirEscolhido(sessionId, null), [sessionId]);
 
+  /** Explicação curta do jogo escolhido, quando a configuração dele não começa por ela. */
+  const intro = isPhraseGame
+    ? gameSummary('adivinhe-a-frase')
+    : isQse
+      ? activeQse
+        ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
+        : `${gameSummary('quem-sou-eu', !online)} O 1º lugar conta como vitória no ranking.`
+      : isSecretOrder
+        ? activeSecretOrder
+          ? 'Já tem uma rodada de Ordem Secreta em andamento nesta sessão.'
+          : gameSummary('ordem-secreta', !online)
+        : isFodinha
+          ? activeFodinha
+            ? 'Já tem uma Fodinha em andamento nesta sessão.'
+            : 'Anote vidas e apostas. O app soma as apostas, registra as rodadas e pode descontar vidas ao fechar cada uma. A mesa decide as outras regras. Sem placar nem ranking.'
+          : impostorPreset
+            ? `${secretPlace ? `${gameSummary('local-secreto', !online)} ` : ''}Este preset usa os pontos do Impostor. Os ajustes só valem nesta partida, a menos que você toque em “Salvar no preset”.`
+            : presetId === IMPOSTOR
+              ? `${gameSummary('impostor', !online)} O Impostor tem pontos próprios e não entra no ranking.`
+              : null;
+  /** Partida livre ou preset de placar. */
+  const isMatch = !intro && !OWN_INTRO.has(presetId);
+
   return (
     <ThemedView style={styles.container}>
       <SetupScreen
         header={
           <>
             {online && <RoomStatus room={phraseRoom} playerIds={players.map((p) => p.id)} />}
-            <Card>
-              <ThemedText type="smallBold">Jogo</ThemedText>
-              <SegmentedControl
-                options={options}
-                value={presetId === NONE ? undefined : presetId}
-                onChange={choosePreset}
-                accessibilityLabel="Jogo"
-                label="Começar de"
-                wrap
-                onlineLegend="Também tem na Partida online"
-              />
-              {OWN_INTRO.has(presetId) ? null : isPhraseGame ? (
+            <GamePicker
+              options={options.map((option) => {
+                const preset = presetList.find((p) => p.id === option.value);
+                return {
+                  ...option,
+                  icon: preset ? presetIcon(preset) : (GAME_ICONS[option.value] ?? 'cards-outline'),
+                };
+              })}
+              value={presetId === NONE ? undefined : presetId}
+              onChange={choosePreset}
+            />
+            {intro && <ThemedText>{intro}</ThemedText>}
+            {isFodinha && !activeFodinha && (
+              <Card>
+                <FodinhaConfigFields value={fodinha} onChange={setFodinha} />
+              </Card>
+            )}
+            {isMatch && (
+              <Card>
+                <FieldLabel>Nome do jogo (opcional)</FieldLabel>
+                <TextField
+                  value={gameName}
+                  onChangeText={setGameName}
+                  maxLength={MAX_PRESET_NAME}
+                  accessibilityLabel="Nome do jogo (opcional)"
+                />
                 <ThemedText type="small" themeColor="textSecondary">
-                  {gameSummary('adivinhe-a-frase')}
+                  {config.table?.score === false
+                    ? 'Sem placar, a partida fica fora do ranking.'
+                    : 'Cada nome tem seu próprio ranking na sessão.'}
                 </ThemedText>
-              ) : isQse ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {activeQse
-                    ? 'Já tem um Quem sou eu? em andamento nesta sessão.'
-                    : `${gameSummary('quem-sou-eu', !online)} O 1º lugar conta como vitória no ranking.`}
-                </ThemedText>
-              ) : isSecretOrder ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {activeSecretOrder
-                    ? 'Já tem uma rodada de Ordem Secreta em andamento nesta sessão.'
-                    : gameSummary('ordem-secreta', !online)}
-                </ThemedText>
-              ) : isFodinha ? (
-                <>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    Anote vidas e apostas. O app soma as apostas, registra as rodadas e pode
-                    descontar vidas ao fechar cada uma. A mesa decide as outras regras. Sem placar
-                    nem ranking.
-                  </ThemedText>
-                  {activeFodinha ? (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      Já tem uma Fodinha em andamento nesta sessão.
-                    </ThemedText>
-                  ) : (
-                    <FodinhaConfigFields value={fodinha} onChange={setFodinha} />
-                  )}
-                </>
-              ) : impostorPreset ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {secretPlace && `${gameSummary('local-secreto', !online)} `}
-                  Este preset usa os pontos do Impostor. Os ajustes só valem nesta partida, a menos
-                  que você toque em “Salvar no preset”.
-                </ThemedText>
-              ) : presetId === IMPOSTOR ? (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {`${gameSummary('impostor', !online)} O Impostor tem pontos próprios e não entra no ranking.`}
-                </ThemedText>
-              ) : (
-                <>
-                  <FieldLabel>Nome do jogo (opcional)</FieldLabel>
-                  <TextField
-                    value={gameName}
-                    onChangeText={setGameName}
-                    maxLength={MAX_PRESET_NAME}
-                    accessibilityLabel="Nome do jogo (opcional)"
-                  />
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {config.table?.score === false
-                      ? 'Sem placar, a partida fica fora do ranking.'
-                      : 'Cada nome tem seu próprio ranking na sessão.'}
-                  </ThemedText>
-                </>
-              )}
-            </Card>
+              </Card>
+            )}
           </>
         }
         footer={phraseRoom && continuing ? null : roomAction}>
