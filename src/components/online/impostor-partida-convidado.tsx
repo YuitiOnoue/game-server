@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { RoleReview } from '@/components/impostor/role-review';
 import { PossibleWords } from '@/components/impostor/word-list';
@@ -30,7 +31,6 @@ export function RodadaConvidado({
   papel,
   enviar,
 }: Tela<'impostor-rodada'> & Envio & { papel: PapelVisto | null }) {
-  const theme = useTheme();
   const [confirmar, setConfirmar] = useState(false);
   const { comeca, palavras } = tela;
   return (
@@ -49,12 +49,12 @@ export function RodadaConvidado({
         </ThemedText>
       ) : (
         comeca && (
-          <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+          <Card style={styles.centered}>
             <ThemedText themeColor="textSecondary">Quem começa</ThemedText>
             <ThemedText type="subtitle" accessibilityLabel={`Quem começa: ${comeca.name}`}>
               <NomeConvidado nome={comeca.name} slot={comeca.cor} />
             </ThemedText>
-          </View>
+          </Card>
         )
       )}
       {tela.timer && <TimerConvidado timer={tela.timer} />}
@@ -271,7 +271,7 @@ export function ResultadoConvidado({ tela }: Tela<'impostor-resultado'>) {
           {tela.motivo}
         </ThemedText>
       </View>
-      <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      <Card style={styles.centered}>
         <ThemedText type="smallBold">Palavra</ThemedText>
         <ThemedText
           type="subtitle"
@@ -279,7 +279,7 @@ export function ResultadoConvidado({ tela }: Tela<'impostor-resultado'>) {
           accessibilityLabel={`Palavra: ${tela.palavra}`}>
           {tela.palavra}
         </ThemedText>
-      </View>
+      </Card>
       <Jogadores titulo={plural ? 'Impostores' : 'Impostor'} jogadores={tela.impostores} />
     </>
   );
@@ -287,21 +287,23 @@ export function ResultadoConvidado({ tela }: Tela<'impostor-resultado'>) {
 
 function Jogadores({ titulo, jogadores }: { titulo: string; jogadores: JogadorLobby[] }) {
   const colorAt = usePlayerPalette();
-  const theme = useTheme();
   return (
-    <View style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+    <Card style={styles.centered}>
       <ThemedText type="smallBold">{titulo}</ThemedText>
       <PlayerChips
         names={jogadores.map((j) => j.name)}
         colors={jogadores.map((j) => (j.cor === undefined ? undefined : colorAt(j.cor)))}
       />
-    </View>
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   center: {
     textAlign: 'center',
+  },
+  centered: {
+    alignItems: 'center',
   },
   card: {
     padding: Spacing.three,

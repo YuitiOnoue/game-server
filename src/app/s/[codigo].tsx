@@ -638,7 +638,7 @@ function Fim({
         {saiu && (
           <PrimaryButton
             label="Ir para a tela inicial"
-            icon="home-outline"
+            icon={ACTION_ICONS.voltarAoMenu}
             variant="secondary"
             onPress={() => router.dismissTo('/')}
           />

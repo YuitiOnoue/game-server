@@ -81,11 +81,12 @@ export const Colors = {
  * Cores de jogador (RNF-11): o mesmo conjunto de 8 matizes, na mesma ordem, em todo o
  * app (azul, laranja, verde-água, âmbar, rosa, verde, roxo, vermelho), escolhido para
  * continuar distinguível por quem tem daltonismo.
- * - `fill`: fundo com texto branco por cima (roleta, dedos na tela), contraste ≥ 4,5:1.
- * - `line`: faixas do placar e do fechamento da rodada, e linhas do gráfico, um tom por modo.
+ * - `fill`: fundo com texto branco por cima (peões, vez atual, roleta, dedos na tela, campainha),
+ *   contraste ≥ 4,5:1.
+ * - `line`: faixas e pontos ao lado do nome e linhas do gráfico, um tom por modo.
  */
 export const PlayerColors = {
-  /** Tom cheio, com contraste para letra branca: peões, vez atual, roleta e campainha. */
+  /** Tom cheio para quem não tem cor de jogador. */
   neutralFill: '#4B5563',
   neutralEdge: '#343C47',
   onFill: '#ffffff',
