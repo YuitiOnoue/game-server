@@ -33,7 +33,7 @@ import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from 
 import { DEFAULT_SCORING } from './scoring';
 import { MIN_ROLES_PLAYERS } from './secret-roles';
 import { MIN_STOP_PLAYERS } from './stop';
-import { validTable } from './table';
+import { cardExample, validTable } from './table';
 import { ORDER_VIEWS } from './turns';
 
 /** Utilitários que podem aparecer como atalho na tela da partida (RF-10.1). */
@@ -334,7 +334,7 @@ export function presetForGame<T extends { name: string }>(
 }
 
 /** Presets de exemplo que já vêm no app (RF-10.6). */
-export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
+export const EXAMPLE_PRESETS: { name: string; config: PresetConfig; hidden?: boolean }[] = [
   {
     name: 'Truco',
     config: {
@@ -438,6 +438,15 @@ export const EXAMPLE_PRESETS: { name: string; config: PresetConfig }[] = [
         points: { innocents: 1, impostors: 2 },
         wordList: true,
       },
+    },
+  },
+  {
+    name: 'Fodinha 2',
+    hidden: true,
+    config: {
+      match: { ...DEFAULT_MATCH_CONFIG, turnUnit: 'none', shortcuts: [], table: cardExample },
+      order: 'list',
+      weights: DEFAULT_WEIGHTS,
     },
   },
 ];

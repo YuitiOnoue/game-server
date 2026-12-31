@@ -1,6 +1,11 @@
 import { tableError, type TableConfig } from './table';
 import type { MatchConfig, MatchSettingsChange } from './match';
-import type { StartOrder, UtilityShortcut } from './preset';
+import {
+  normalizePresetConfig,
+  type FreeMatchRules,
+  type StartOrder,
+  type UtilityShortcut,
+} from './preset';
 import type { ScoreBy, TieBreak, WinCondition } from './scoring';
 import type { MatchTimer } from './timer';
 import { DEFAULT_ORDER_VIEW, hasTurns, type OrderView, type TurnUnit } from './turns';
@@ -78,6 +83,13 @@ export function formFromConfig(match: MatchConfig, order: StartOrder): MatchForm
     shortcuts: match.shortcuts ?? [],
     groupWords: match.groupWords,
   };
+}
+
+/** RF-10.16, RF-21.1: a Partida livre retoma as regras, sem componentes de mesas antigas. */
+export function freeMatchForm(rules: FreeMatchRules | null | undefined): MatchForm | null {
+  if (!rules) return null;
+  const { match, order } = normalizePresetConfig(rules);
+  return formFromConfig({ ...match, table: undefined }, order);
 }
 
 /** Meta digitada é válida? (1 a 9999; não se aplica ao fim manual). */
