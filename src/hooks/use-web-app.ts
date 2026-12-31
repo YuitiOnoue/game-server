@@ -14,6 +14,9 @@ import type { BrowserInfo } from '@/domain/web-install';
 let waiting: ServiceWorker | null = null;
 let reloadPending = false;
 let updateRequested = false;
+let checking: Promise<WebUpdateCheck> | null = null;
+let notifiedWorker: ServiceWorker | null = null;
+let notifiedReload = false;
 const listeners = new Set<() => void>();
 
 function setWaiting(worker: ServiceWorker | null) {
@@ -56,7 +59,7 @@ export function registerWebApp() {
       registration.addEventListener('updatefound', () => watch(registration.installing));
       // Com o app instalado, a página pode ficar dias aberta: procura versão nova ao voltar a ela.
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') registration.update().catch(() => {});
+        if (document.visibilityState === 'visible') checkWebUpdate();
       });
     })
     .catch(() => {
@@ -91,13 +94,54 @@ export function applyWebUpdate() {
   }
 }
 
-/** Procura uma versão nova agora, sem esperar a página voltar a aparecer. */
+/** RF-15.8: a consulta manual e a automática compartilham a mesma operação. */
+export type WebUpdateCheck = 'available' | 'preparing' | 'current' | 'offline' | 'error';
+
+export function isWebUpdateSupported(): boolean {
+  return Platform.OS === 'web' && !__DEV__;
+}
+
+async function findWebUpdate(): Promise<WebUpdateCheck> {
+  if (waiting || reloadPending) return 'available';
+  if (!isWebUpdateSupported() || !('serviceWorker' in navigator)) return 'error';
+  if (!navigator.onLine) return 'offline';
+  try {
+    const registration = await navigator.serviceWorker.getRegistration();
+    if (!registration) return 'error';
+    await registration.update();
+    if (registration.waiting && navigator.serviceWorker.controller) {
+      setWaiting(registration.waiting);
+    }
+    if (waiting || reloadPending) return 'available';
+    return registration.installing ? 'preparing' : 'current';
+  } catch {
+    return navigator.onLine ? 'error' : 'offline';
+  }
+}
+
+export function requestWebUpdate(): Promise<WebUpdateCheck> {
+  checking ??= findWebUpdate().finally(() => {
+    checking = null;
+  });
+  return checking;
+}
+
+/** Consulta automática, inclusive no fluxo de incompatibilidade do convidado (RF-14.18). */
 export function checkWebUpdate() {
-  if (Platform.OS !== 'web' || !('serviceWorker' in navigator)) return;
-  navigator.serviceWorker
-    .getRegistration()
-    .then((registration) => registration?.update())
-    .catch(() => {});
+  void requestWebUpdate();
+}
+
+/** Um aviso transitório por atualização pronta, sem descartar a ação persistente. */
+export function claimWebUpdateNotice(): boolean {
+  if (waiting && waiting !== notifiedWorker) {
+    notifiedWorker = waiting;
+    return true;
+  }
+  if (reloadPending && !notifiedReload) {
+    notifiedReload = true;
+    return true;
+  }
+  return false;
 }
 
 /** Recarregar agora apagaria um texto que a pessoa está digitando? */

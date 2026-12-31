@@ -1,6 +1,18 @@
 import { Link, useLocalSearchParams } from 'expo-router';
+import Constants from 'expo-constants';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Card } from '@/components/card';
+import { PrimaryButton } from '@/components/primary-button';
+import { WebAppNotices } from '@/components/web-app-notices';
+import { ACTION_ICONS } from '@/constants/icons';
+import {
+  isWebUpdateSupported,
+  requestWebUpdate,
+  useWebUpdateAvailable,
+  type WebUpdateCheck,
+} from '@/hooks/use-web-app';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { CHANGELOG, DEV_CHANGELOG } from '@/constants/changelog';
@@ -26,6 +38,7 @@ export default function WhatsNewScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={[styles.content, bottomInset]}>
+        {isWebUpdateSupported() && <UpdateCard />}
         {entries.map(({ version, commit, items }) => {
           const isNew = !commit && isNewSince(version, desde ?? null);
           return (
@@ -76,6 +89,51 @@ export default function WhatsNewScreen() {
         })}
       </ScrollView>
     </ThemedView>
+  );
+}
+
+const CHECK_MESSAGES: Record<WebUpdateCheck, string> = {
+  available: 'Nova versão disponível.',
+  preparing: 'Nova versão encontrada. Preparando a atualização…',
+  current: 'Você está na versão mais recente.',
+  offline: 'Conecte-se à internet para buscar atualizações.',
+  error: 'Não foi possível buscar atualizações. Tente novamente.',
+};
+
+function UpdateCard() {
+  const available = useWebUpdateAvailable();
+  const [status, setStatus] = useState<WebUpdateCheck | 'idle' | 'checking'>('idle');
+
+  async function search() {
+    setStatus('checking');
+    setStatus(await requestWebUpdate());
+  }
+
+  return (
+    <Card>
+      <ThemedText type="subtitle">
+        {DEV_CHANGELOG
+          ? `Build DEV · ${DEV_CHANGELOG.commit.slice(0, 7)}`
+          : `Versão em uso: ${Constants.expoConfig?.version ?? '—'}`}
+      </ThemedText>
+      {!available && (
+        <ThemedText accessibilityLiveRegion="polite">
+          {status === 'idle'
+            ? 'Verifique se existe uma nova versão.'
+            : status === 'checking'
+              ? 'Buscando atualizações…'
+              : CHECK_MESSAGES[status]}
+        </ThemedText>
+      )}
+      <PrimaryButton
+        label="Buscar atualizações"
+        icon={ACTION_ICONS.atualizar}
+        variant="secondary"
+        disabled={status === 'checking'}
+        onPress={() => void search()}
+      />
+      {available && <WebAppNotices updatesOnly />}
+    </Card>
   );
 }
 

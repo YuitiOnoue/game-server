@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { InAppNotice } from '@/components/in-app-notice';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase, useTemporaryDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
@@ -9,7 +10,12 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getSetting, INSTALL_HINT_DISMISSED, setSetting } from '@/db/settings-repository';
 import { shouldSuggestInstall } from '@/domain/web-install';
-import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/use-web-app';
+import {
+  applyWebUpdate,
+  claimWebUpdateNotice,
+  readBrowserInfo,
+  useWebUpdateAvailable,
+} from '@/hooks/use-web-app';
 import { downloadBackup } from '@/utils/download-backup';
 
 /**
@@ -17,10 +23,15 @@ import { downloadBackup } from '@/utils/download-backup';
  * versão nova pronta (RF-15.8) e, no Safari do iPhone, sugestão de adicionar à Tela de Início
  * (RF-15.7). Fora da web, não mostra nada.
  */
-export function WebAppNotices() {
+export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }) {
   const db = useDatabase();
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
+  const [noticeVisible, setNoticeVisible] = useState(false);
+  useEffect(() => {
+    if (!updatesOnly && updateAvailable && claimWebUpdateNotice()) setNoticeVisible(true);
+    if (!updateAvailable) setNoticeVisible(false);
+  }, [updateAvailable, updatesOnly]);
   const [pending, setPending] = useState<'retry' | 'update' | null>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ text: string; failed?: boolean } | null>(
     null,
@@ -29,13 +40,14 @@ export function WebAppNotices() {
     const browser = readBrowserInfo();
     return (
       // Sem salvar, o "Entendi" não ficaria guardado e instalar não resolve o aviso de cima.
+      !updatesOnly &&
       !temporary &&
       browser !== null &&
       shouldSuggestInstall(browser, !!getSetting(db, INSTALL_HINT_DISMISSED))
     );
   });
 
-  if (!temporary && !updateAvailable && !suggestInstall) return null;
+  if (!updateAvailable && (updatesOnly || (!temporary && !suggestInstall))) return null;
 
   const openConfirmation = (action: 'retry' | 'update') => {
     setBackupFeedback(null);
@@ -55,7 +67,7 @@ export function WebAppNotices() {
 
   return (
     <View style={styles.container}>
-      {temporary && (
+      {!updatesOnly && temporary && (
         <View style={styles.block}>
           <Notice text="Este navegador não deixou abrir os dados salvos. Nesta aba, tudo some ao fechar ou recarregar a página." />
           <PrimaryButton
@@ -76,7 +88,7 @@ export function WebAppNotices() {
           />
         </View>
       )}
-      {suggestInstall && (
+      {!updatesOnly && suggestInstall && (
         <View style={styles.block}>
           <Notice text="Para não perder os dados, toque em Compartilhar e depois em Adicionar à Tela de Início." />
           <PrimaryButton
@@ -89,6 +101,13 @@ export function WebAppNotices() {
             }}
           />
         </View>
+      )}
+      {!updatesOnly && updateAvailable && noticeVisible && (
+        <InAppNotice
+          title="Nova versão disponível!"
+          message="A atualização está pronta."
+          onDismiss={() => setNoticeVisible(false)}
+        />
       )}
       {pending && (
         <ConfirmDialog
