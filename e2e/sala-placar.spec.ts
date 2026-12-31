@@ -55,6 +55,15 @@ test('acompanha vez, pontos e cronômetro da partida do host ao recarregar (RF-1
 
   await button(page, 'Passar a vez').click();
   await expect(guest.getByText('Sua vez, Bia!', { exact: true })).toBeVisible();
+  // A vez é um painel na cor da Bia, e o placar tem o peão de cada um, como no host (RF-05.14).
+  await expect(guest.getByText('Sua vez, Bia!', { exact: true }).locator('..')).toHaveCSS(
+    'background-color',
+    'rgb(194, 65, 12)',
+  );
+  await expect(guest.getByLabel('Pontos de Ana: 1').getByTestId('player-pawn')).toHaveCSS(
+    'background-color',
+    'rgb(29, 78, 216)',
+  );
   await expect(guest.getByText('Próximo: Ana', { exact: true })).toBeVisible();
   await guest.reload();
   await expect(guest.getByText('Sua vez, Bia!', { exact: true })).toBeVisible();

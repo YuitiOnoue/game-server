@@ -152,7 +152,7 @@ export function PedidoRodape({
           variant="warning"
           size="medium"
           onPress={cancelar}
-          style={styles.metade}
+          style={styles.cancelar}
         />
         <PrimaryButton
           label={`${acao === 'rolar' ? 'Rolar' : 'Girar'} por ${nome}`}
@@ -171,6 +171,8 @@ export function PedidoRodape({
 const styles = StyleSheet.create({
   // Divide a linha pelo tamanho do texto: no meio a meio, o mais longo quebraria em 360 px.
   metade: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  // Uma palavra só: não encolhe, para não partir em 320 px.
+  cancelar: { flexGrow: 1 },
   linha: { flexDirection: 'row', gap: Spacing.two },
   centro: { textAlign: 'center' },
   aguardando: { gap: Spacing.three, alignItems: 'center' },

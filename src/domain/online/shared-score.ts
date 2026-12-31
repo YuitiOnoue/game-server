@@ -9,7 +9,8 @@ import { lerSorteio, type TelaTimes } from './ferramentas';
 import { corDoLobby } from './impostor';
 import { lerJogoEscolhido } from './jogo-da-tela';
 
-export type PublicScore = { key: string; name: string; points: number };
+/** `cor` é a posição da cor do jogador (RF-01.15); a do time sai da chave. */
+export type PublicScore = { key: string; name: string; points: number; cor?: number };
 
 /** De quem é a vez para quem vê a tela: dele mesmo, do time inteiro dele ou de outra pessoa. */
 export type TurnOwner = 'you' | 'team' | 'other';
@@ -102,6 +103,19 @@ export function sharedMatchView(
   };
 }
 
+/** Põe a cor de cada jogador no placar que vai para os aparelhos (RF-01.15). */
+export function pintarPlacar<T extends SharedScoreView>(
+  tela: T,
+  corDe: (id: PlayerId) => number | undefined,
+): T {
+  const scores = tela.scores.map((score) =>
+    score.key.startsWith('t:')
+      ? score
+      : { ...score, ...corDoLobby(corDe(Number(score.key.replace('p:', '')))) },
+  );
+  return { ...tela, scores };
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -118,7 +132,12 @@ function readScores(value: unknown): PublicScore[] | null {
       !Number.isFinite(score.points)
     )
       return null;
-    scores.push({ key: score.key, name: score.name, points: score.points });
+    scores.push({
+      key: score.key,
+      name: score.name,
+      points: score.points,
+      ...corDoLobby(score.cor),
+    });
   }
   return scores;
 }

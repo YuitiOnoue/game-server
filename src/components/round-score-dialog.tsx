@@ -3,6 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { IconButton } from '@/components/icon-button';
+import { PlayerColorMark } from '@/components/player-color-mark';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
@@ -82,18 +83,16 @@ export function RoundScoreDialog({
           return (
             <View key={key} style={[styles.entry, { borderColor: theme.border }]}>
               <View style={[styles.row, narrow && styles.wrap]}>
-                <View
-                  style={[
-                    narrow ? styles.full : styles.name,
-                    styles.scoreName,
-                    { borderLeftColor: colors[key] },
-                  ]}>
-                  <ThemedText type="smallBold" style={styles.player}>
-                    {name}
-                  </ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {sums[key]} {Math.abs(sums[key]) === 1 ? 'pt' : 'pts'}
-                  </ThemedText>
+                <View style={[styles.scoreName, narrow ? styles.full : styles.name]}>
+                  <PlayerColorMark color={colors[key]} />
+                  <View style={[styles.name, narrow && styles.nameRow]}>
+                    <ThemedText type="smallBold" style={styles.player}>
+                      {name}
+                    </ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      {sums[key]} {Math.abs(sums[key]) === 1 ? 'pt' : 'pts'}
+                    </ThemedText>
+                  </View>
                 </View>
                 <View style={styles.controls}>
                   <IconButton
@@ -157,9 +156,10 @@ const styles = StyleSheet.create({
     gap: Spacing.one,
   },
   wrap: { flexWrap: 'wrap' },
-  full: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
+  full: { width: '100%' },
+  nameRow: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.two },
   name: { flex: 1 },
-  scoreName: { borderLeftWidth: Spacing.one, paddingLeft: Spacing.two },
+  scoreName: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   player: { flexShrink: 1 },
   heading: { width: 156, textAlign: 'center' },
   controls: { width: 156, flexDirection: 'row', alignItems: 'center', gap: Spacing.one },

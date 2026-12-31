@@ -115,7 +115,10 @@ test('mantém as cores nas linhas, no diálogo e no gráfico com nove jogadores 
   const iaraAjuste = dialog.getByText('Iara', { exact: true });
   await iaraAjuste.scrollIntoViewIfNeeded();
   await expect(iaraAjuste).toBeInViewport();
-  await expect(iaraAjuste.locator('..')).toHaveCSS('border-left-color', blue);
+  await expect(iaraAjuste.locator('../..').getByTestId('player-color-mark')).toHaveCSS(
+    'background-color',
+    blue,
+  );
   await page.getByRole('button', { name: 'Confirmar e fechar' }).click();
 
   await page.getByRole('button', { name: 'Encerrar partida', exact: true }).click();
@@ -166,9 +169,13 @@ test('mantém as cores dos times no tema escuro e no diálogo estreito (RF-05.14
   const dialog = page.getByRole('alert', { name: 'Fechar a rodada 1?' });
   const time1Ajuste = dialog.getByText('Time 1', { exact: true });
   await expect(time1Ajuste).toHaveCSS('color', 'rgb(255, 255, 255)');
-  await expect(time1Ajuste.locator('..')).toHaveCSS('border-left-color', blue);
-  await expect(dialog.getByText('Time 2', { exact: true }).locator('..')).toHaveCSS(
-    'border-left-color',
+  await expect(time1Ajuste.locator('../..').getByTestId('player-color-mark')).toHaveCSS(
+    'background-color',
+    blue,
+  );
+  const time2Ajuste = dialog.getByText('Time 2', { exact: true });
+  await expect(time2Ajuste.locator('../..').getByTestId('player-color-mark')).toHaveCSS(
+    'background-color',
     orange,
   );
   await dialog.getByRole('button', { name: 'Aumentar ajuste de Time 2' }).click();

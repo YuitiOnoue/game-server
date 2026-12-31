@@ -129,6 +129,7 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+    paddingHorizontal: Spacing.one,
   },
   // Duas colunas; o gap entre elas fica dentro dos 4% que sobram.
   half: {

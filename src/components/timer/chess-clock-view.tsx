@@ -1,6 +1,6 @@
 import { usePreventRemove } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { PrimaryButton } from '@/components/primary-button';
@@ -79,6 +79,10 @@ export function ChessClockView({
   // A seta do topo e o voltar do Android também levam para a configuração (RF-04.14).
   usePreventRemove(true, requestBack);
 
+  // Três botões na linha: em tela estreita, o ícone vai para cima e a palavra não parte.
+  const { width, fontScale } = useWindowDimensions();
+  const iconPosition = width / fontScale < 390 ? 'top' : 'left';
+
   const side = (index: ChessSide) => (
     <ChessSideButton
       clock={clock}
@@ -99,6 +103,7 @@ export function ChessClockView({
             icon={running ? 'pause' : 'play'}
             variant="secondary"
             size="medium"
+            iconPosition={iconPosition}
             style={styles.barButton}
             onPress={() =>
               onChange(
@@ -112,6 +117,7 @@ export function ChessClockView({
           icon="restart"
           variant="warning"
           size="medium"
+          iconPosition={iconPosition}
           style={styles.barButton}
           onPress={() =>
             started ? setConfirm('restart') : onChange(createChessClock(clock.control))
@@ -122,6 +128,7 @@ export function ChessClockView({
           icon="arrow-left"
           variant="secondary"
           size="medium"
+          iconPosition={iconPosition}
           style={styles.barButton}
           accessibilityLabel={`Voltar para a configuração (${formatTimeControl(clock.control)})`}
           onPress={requestBack}

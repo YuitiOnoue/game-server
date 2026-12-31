@@ -521,7 +521,6 @@ function Entrada({
           key={j.id}
           label={j.name}
           markerColor={j.cor === undefined ? theme.textSecondary : colorAt(j.cor)}
-          icon="account"
           variant="secondary"
           onPress={() => sala.enviar({ acao: 'sou', jogador: j.id })}
         />

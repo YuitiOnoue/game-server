@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   },
   mark: {
     padding: Spacing.half,
-    borderRadius: Spacing.one,
+    borderRadius: Radius.pill,
   },
   rowName: {
     flexShrink: 1,

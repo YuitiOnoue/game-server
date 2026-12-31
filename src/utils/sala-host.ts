@@ -30,6 +30,7 @@ import type { GuidedGame } from '@/domain/game-guides';
 import type { Andamento } from '@/domain/online/espera';
 import { cabeNaSala, telaTimes, type TelaTimes } from '@/domain/online/ferramentas';
 import { comCores, ehTelaImpostor } from '@/domain/online/impostor';
+import { pintarPlacar } from '@/domain/online/shared-score';
 import { dividir } from '@/domain/online/passar-host';
 import {
   FECHAMENTO,
@@ -666,7 +667,11 @@ export class SalaHost {
       telaDoLobby(lobby, aparelho, this.convidados());
     const corDoJogador = (id: number | undefined) => this.jogadores.find((j) => j.id === id)?.cor;
     const pintada = this.comAndamento(
-      ehTelaImpostor(tela) ? comCores(tela, corDoJogador) : tela,
+      tela.tela === 'partida-compartilhada' || tela.tela === 'impostor-placar'
+        ? pintarPlacar(tela, corDoJogador)
+        : ehTelaImpostor(tela)
+          ? comCores(tela, corDoJogador)
+          : tela,
       jogador,
     );
     const dono = this.jogadores.find((j) => j.id === jogador);
