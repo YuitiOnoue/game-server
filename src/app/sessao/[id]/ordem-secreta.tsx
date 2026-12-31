@@ -162,6 +162,7 @@ export default function OrdemSecretaScreen() {
               }
             }
             const next = startSecretOrderRound(db, sessionId, state.theme, {
+              allowSwap: state.allowSwap === true,
               roomCode: sameRoom ? room.codigo : undefined,
             });
             if (next !== null) {

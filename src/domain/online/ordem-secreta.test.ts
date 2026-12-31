@@ -22,7 +22,7 @@ const jogadores = [
 
 function distribuir(): SecretOrderRound {
   return {
-    ...createSecretOrder(jogadores, 'Sons da cidade', seededRandom(27))!,
+    ...createSecretOrder(jogadores, 'Sons da cidade', seededRandom(27), true)!,
     online: { roomCode: codigo, seen: [] },
   };
 }

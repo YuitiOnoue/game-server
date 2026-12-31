@@ -23,6 +23,9 @@ test('ORD-01 a ORD-04: distribui em segredo, retoma e termina a rodada offline',
   const theme = 'Sons da cidade, do mais discreto ao mais alto';
   await button(page, theme).click();
   await expect(page.getByRole('textbox', { name: 'Tema' })).toHaveValue(theme);
+  const swapOption = page.getByRole('checkbox', { name: 'Permitir trocar dois nomes' });
+  await expect(swapOption).not.toBeChecked();
+  await swapOption.check();
   await button(page, 'Começar Ordem Secreta').click();
 
   const openNumber = button(page, /^Seu número é \d+$/);
@@ -83,7 +86,15 @@ test('ORD-01 a ORD-04: distribui em segredo, retoma e termina a rodada offline',
   await context.setOffline(false);
 
   await button(page, 'Jogar de novo').click();
-  await expect(page.getByRole('heading', { name: 'Ana', exact: true })).toBeVisible();
+  for (const player of players) {
+    await expect(page.getByRole('heading', { name: player, exact: true })).toBeVisible();
+    await hold(page);
+    await page.mouse.up();
+    await swipe(page);
+  }
+  await button(page, 'Confirmar ordem').click();
+  await reveal.click();
+  await expect(button(page, 'Trocar dois nomes')).toBeVisible();
   await button(page, 'Encerrar rodada').click();
   await page.getByRole('alert').getByRole('button', { name: 'Encerrar', exact: true }).click();
   await expect(button(page, 'Continuar Ordem Secreta')).toHaveCount(0);
@@ -109,6 +120,8 @@ test('ORD-03: acompanha o arraste e a revelação fora da área visível', async
   await button(page, OFFLINE).click();
   await gameOption(page).click();
   await page.getByRole('textbox', { name: 'Tema' }).fill('Sons, do mais baixo ao mais alto');
+  const swapOption = page.getByRole('checkbox', { name: 'Permitir trocar dois nomes' });
+  await expect(swapOption).not.toBeChecked();
   await button(page, 'Começar Ordem Secreta').click();
   for (const name of names) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -151,11 +164,13 @@ test('ORD-03: acompanha o arraste e a revelação fora da área visível', async
   await expect(tenth).not.toBeInViewport({ ratio: 0.9 });
   const reveal = button(page, 'Revelar próximo número');
   for (let i = 1; i < names.length; i++) {
+    await expect(button(page, 'Trocar dois nomes')).toHaveCount(0);
     await reveal.click();
     await expect(page.getByLabel(new RegExp(`^${i}º Pessoa \\d+: \\d+$`))).toBeInViewport({
       ratio: 0.9,
     });
   }
+  await expect(button(page, 'Trocar dois nomes')).toHaveCount(0);
   await reveal.click();
   await expect(visibleText(page, /^Último número: Pessoa 12, \d+$/)).toBeInViewport();
 });

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
+import { CheckboxRow } from '@/components/checkbox-row';
 import { FieldLabel } from '@/components/field-label';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
@@ -11,9 +12,13 @@ import { MAX_SECRET_ORDER_THEME_LENGTH, SECRET_ORDER_THEMES } from '@/domain/ord
 export function SecretOrderTheme({
   value,
   onChange,
+  allowSwap,
+  onAllowSwapChange,
 }: {
   value: string;
   onChange: (theme: string) => void;
+  allowSwap: boolean;
+  onAllowSwapChange: (checked: boolean) => void;
 }) {
   return (
     <View style={styles.fields}>
@@ -38,6 +43,14 @@ export function SecretOrderTheme({
           onPress={() => onChange(theme)}
         />
       ))}
+      <CheckboxRow
+        label="Permitir trocar dois nomes"
+        checked={allowSwap}
+        onChange={onAllowSwapChange}
+      />
+      <ThemedText type="small" themeColor="textSecondary">
+        Depois da primeira revelação, o grupo pode trocar dois nomes ainda ocultos, uma vez.
+      </ThemedText>
     </View>
   );
 }

@@ -1,10 +1,12 @@
 /** @jest-environment node */
 import { confirmarOrdemPelaSala } from '../../domain/online/ordem-secreta';
 import {
+  canSwapSecretOrder,
   confirmSecretOrder,
   confirmSecretOrderNumber,
   revealSecretOrderNumber,
   setSecretOrder,
+  swapSecretOrder,
   type SecretOrderRound,
 } from '../../domain/ordem-secreta';
 import { seededRandom } from '../../domain/random';
@@ -23,12 +25,13 @@ import { createTestDatabase } from '../testing/test-database';
 
 const theme = 'Sons, do mais baixo ao mais alto';
 
-function start(roomCode?: string) {
+function start(roomCode?: string, allowSwap?: boolean) {
   const db = createTestDatabase();
   const sessionId = createSession(db, 'Mesa', ['Ana', 'Bia', 'Caio']);
   const roundId = startSecretOrderRound(db, sessionId, theme, {
     random: seededRandom(27),
     roomCode,
+    allowSwap,
   })!;
   const change = (action: (state: SecretOrderRound) => SecretOrderRound) =>
     updateSecretOrderRound(db, sessionId, roundId, action);
@@ -134,4 +137,41 @@ test('ORD-05: a rodada mista mantém as confirmações e registra o resultado um
   change((state) => revealSecretOrderNumber(state, 2));
   expect(loadHistory(db, sessionId)).toHaveLength(1);
   expect(hasRunningGame(db, sessionId)).toBe(false);
+});
+
+test.each([true, false])('ORD-04.2: restaura a opção de troca %s na rodada', (allowSwap) => {
+  const { db, sessionId, roundId, change, round } = start('ABCDE', allowSwap);
+  expect(round().state.allowSwap).toBe(allowSwap);
+  expect(startSecretOrderRound(db, sessionId, theme, { allowSwap: !allowSwap })).toBe(roundId);
+  expect(round().state.allowSwap).toBe(allowSwap);
+  for (const player of round().state.players) {
+    change((state) => confirmSecretOrderNumber(state, player.id));
+  }
+  change(confirmSecretOrder);
+  change((state) => revealSecretOrderNumber(state, 0));
+  const restored = createTestDatabase();
+  restoreBackup(restored, parseBackup(JSON.stringify(createBackup(db, null))));
+  const saved = activeSecretOrderQuery(restored, sessionId).get()!;
+  expect(saved.state).toEqual(round().state);
+  expect(canSwapSecretOrder(saved.state)).toBe(allowSwap);
+});
+
+test('ORD-04.2: restaura uma rodada antiga que já trocou nomes', () => {
+  const { db, sessionId, change, round } = start(undefined, true);
+  for (const player of round().state.players) {
+    change((state) => confirmSecretOrderNumber(state, player.id));
+  }
+  change(confirmSecretOrder);
+  change((state) => revealSecretOrderNumber(state, 0));
+  change((state) => {
+    const legacy = { ...swapSecretOrder(state, 1, 2) };
+    delete legacy.allowSwap;
+    return legacy;
+  });
+  const saved = round();
+  expect(saved.state.swapped).toBe(true);
+  const restored = createTestDatabase();
+  restoreBackup(restored, parseBackup(JSON.stringify(createBackup(db, null))));
+  expect(activeSecretOrderQuery(restored, sessionId).get()).toEqual(saved);
+  expect(canSwapSecretOrder(saved.state)).toBe(false);
 });
