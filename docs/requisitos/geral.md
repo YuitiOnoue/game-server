@@ -199,7 +199,7 @@ Endereço /s ──► [Entrar na sala]: código ──► "Entrar" ──► [S
 [Sala do convidado] ──► "Esta página está desatualizada" ──► atualiza sozinha, ou "Atualizar" ──► [Sala do convidado]
 [Sala do convidado] ──► "Quer assumir a sala?" ──► "Aceitar" ──► [Menu principal], agora como host
 [Sala do convidado] ──► "Aguardando o host" ──► "Editar nome" ──► diálogo do nome ──► "Salvar"
-[Sala do convidado] ──► seta "Sair da sala" ──► "Sair" ──► "Você saiu da sala"
+[Sala do convidado] ──► seta "Sair da sala" ──► confirmação com aviso de como voltar ──► "Sair" ──► "Você saiu da sala" ──► "Ir para a tela inicial" ──► [Tela inicial]
 ```
 
 

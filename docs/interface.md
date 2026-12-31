@@ -95,12 +95,12 @@ Na web de desenvolvimento, a faixa amarela mostra **DEV**, o commit curto e o at
 
 ### Aparelho do convidado
 
-Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala. No fim da sala, o botão único volta para ela (“Entrar de novo”, “Usar aqui”) ou, se a sala acabou, não existe ou a pessoa saiu, é **Digitar o código**, que abre Entrar na sala *(2026-12-24)*.
+Telas do modo online no celular de cada convidado (RF-14.14): Sala do convidado e Entrar na sala. No fim da sala, a ação principal volta para ela (“Entrar de novo”, “Usar aqui”) ou, se a sala acabou, não existe ou a pessoa saiu, é **Digitar o código**, que abre Entrar na sala *(2026-12-24)*.
 
 - **Cabeçalho:** "Sala" e o código; na Campainha online, também o ícone de configurar (RF-19.7); na espera, com partidas do Impostor encerradas, o ícone do placar, que abre numa janela (RF-14.14).
 - **Corpo:** no topo, à direita, o nome do jogador em letra pequena (`DonoDoAparelho`), igual em todas as telas *(2026-12-24)*. Abaixo, uma coisa por vez, em letra grande: “Quem é você?” com os nomes livres como botões `secondary` e, abaixo, o campo “Seu nome” com o botão “Entrar” para um nome novo (e a mensagem de erro se o nome se repetir), ou o que esperar. Quando é a vez da pessoa, o aviso ("Sua vez, <nome>!") é o maior texto da tela; o nome do jogo fica pequeno *(2026-12-24)*. Durante um jogo, o topo tem também, à esquerda, o nome dele e **"Como se joga"**, que abre o resumo recolhido (`ComoSeJoga`, RF-14.17). Na espera, o jogo que o host escolheu aparece num cartão, com o nome em letra grande e o resumo (`JogoEscolhido`). O convite para ser o host traz “Aceitar” (`primary`) e “Recusar” (`secondary`). Esperando a rede ou o host, um indicador girando e o aviso.
 - **Ordem Secreta:** durante a distribuição, o cartão privado fica acima do botão **Já vi meu número**, ativo depois que o convidado soltar o cartão. Depois ficam a ordem proposta, com os marcadores de cor da sessão, e os números que o host revelar (ORD-05, RF-01.15).
-- **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**) e na própria vez no Quem sou eu? (**Passar a vez**). Fim da sala (encerrada, desligado) mostra o motivo e, quando dá para voltar, um botão só.
+- **Rodapé:** nenhum, exceto em Entrar na sala (T3, botão **Entrar**) e na própria vez no Quem sou eu? (**Passar a vez**). Fim da sala mostra o motivo e, quando dá para voltar, um botão só, exceto “Você saiu da sala”, que também oferece “Ir para a tela inicial” em `secondary` (RF-14.14).
 
 ### Passe o celular
 
@@ -169,7 +169,7 @@ Interrompe qualquer template: o nome do jogador em destaque, deslizar para revel
 ## Voltar
 
 - A seta do cabeçalho é o único voltar genérico. Botão de saída no rodapé só existe quando leva a outro lugar e diz qual (ex.: "Voltar ao menu").
-- Nas telas do convidado online, a seta se chama “Sair da sala” e pede confirmação. O convidado volta digitando o código, pelo link da sala ou pelo QR code (RF-14.4).
+- Nas telas do convidado online, a seta se chama “Sair da sala” e pede confirmação, avisando como entrar de novo. Só após sair há a opção “Ir para a tela inicial”, sem deixar a sala na pilha (RF-14.4, RF-14.14).
 - O menu da sessão é a exceção: não tem seta, e quem quer ir à tela inicial usa "Sair da sessão" na aba Sessão (RF-01.14).
 - Pergunta antes de sair quando algo se perde: formulário com mudança, relógio rodando, voltar do Android no menu da sessão (RF-01.14).
 

@@ -233,6 +233,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
       <ConfirmDialog
         visible={confirmarSaida}
         title="Sair da sala?"
+        message="Para entrar de novo, você vai precisar abrir o link da sala, ler o QR code ou digitar o código."
         confirmLabel="Sair"
         onConfirm={() => {
           setConfirmarSaida(false);
@@ -632,6 +633,14 @@ function Fim({
             label={acao.label}
             icon={ACTION_ICONS.tentarDeNovo}
             onPress={acao.onPress}
+          />
+        )}
+        {saiu && (
+          <PrimaryButton
+            label="Ir para a tela inicial"
+            icon="home-outline"
+            variant="secondary"
+            onPress={() => router.dismissTo('/')}
           />
         )}
       </View>
