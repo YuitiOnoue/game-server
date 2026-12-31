@@ -1,47 +1,113 @@
-import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { HeaderIconButton } from '@/components/header-icon-button';
+import { PrimaryButton, type ButtonIconName } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ACTION_ICONS } from '@/constants/icons';
-import { Spacing } from '@/constants/theme';
+import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 export const IN_APP_NOTICE_DURATION = 4000;
+const ANIMATION_DURATION = 150;
 
-/** Aviso interno não modal. A ação permanente continua disponível após dispensar. */
+/** Notificação interna reutilizável, sobreposta ao topo e sem bloquear o restante da tela. */
 export function InAppNotice({
   title,
   message,
+  action,
   onDismiss,
 }: {
   title: string;
   message: string;
+  action?: { label: string; icon: ButtonIconName; onPress: () => void };
   onDismiss: () => void;
 }) {
+  const theme = useTheme();
+  const progress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    const reduced =
+      Platform.OS === 'web' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) progress.setValue(1);
+    else {
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: ANIMATION_DURATION,
+        useNativeDriver: false,
+        isInteraction: false,
+      }).start();
+    }
+    const exit = reduced
+      ? null
+      : setTimeout(() => {
+          Animated.timing(progress, {
+            toValue: 0,
+            duration: ANIMATION_DURATION,
+            useNativeDriver: false,
+            isInteraction: false,
+          }).start();
+        }, IN_APP_NOTICE_DURATION - ANIMATION_DURATION);
     const timer = setTimeout(onDismiss, IN_APP_NOTICE_DURATION);
-    return () => clearTimeout(timer);
-  }, [onDismiss]);
+    return () => {
+      if (exit !== null) clearTimeout(exit);
+      clearTimeout(timer);
+      progress.stopAnimation();
+    };
+  }, [onDismiss, progress]);
 
   return (
-    <Card>
-      <View style={styles.row}>
-        <View style={styles.text} accessibilityLiveRegion="polite">
-          <ThemedText type="subtitle">{title}</ThemedText>
-          <ThemedText>{message}</ThemedText>
+    <Animated.View
+      pointerEvents="box-none"
+      style={[
+        styles.overlay,
+        {
+          opacity: progress,
+          transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }],
+        },
+      ]}>
+      <Card style={[styles.card, { borderColor: theme.border }]}>
+        <View style={styles.row}>
+          <View style={styles.text} accessibilityLiveRegion="polite">
+            <ThemedText type="subtitle">{title}</ThemedText>
+            <ThemedText>{message}</ThemedText>
+          </View>
+          <HeaderIconButton
+            icon={ACTION_ICONS.cancelar}
+            accessibilityLabel="Dispensar notificação"
+            onPress={onDismiss}
+          />
         </View>
-        <HeaderIconButton
-          icon={ACTION_ICONS.cancelar}
-          accessibilityLabel="Dispensar notificação"
-          onPress={onDismiss}
-        />
-      </View>
-    </Card>
+        {action && (
+          <PrimaryButton
+            size="medium"
+            label={action.label}
+            icon={action.icon}
+            onPress={() => {
+              onDismiss();
+              action.onPress();
+            }}
+          />
+        )}
+      </Card>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  overlay: {
+    position: 'absolute',
+    top: Spacing.two,
+    left: Spacing.three,
+    right: Spacing.three,
+    zIndex: 10,
+    alignItems: 'center',
+  },
+  card: {
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    borderWidth: 1,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',

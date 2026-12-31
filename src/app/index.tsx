@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { useDatabase } from '@/components/database-provider';
+import { useDatabase, useTemporaryDatabase } from '@/components/database-provider';
 import { HeaderIconButton } from '@/components/header-icon-button';
 import { HomePieces } from '@/components/home-pieces';
 import { ListRow } from '@/components/list-row';
@@ -13,6 +13,8 @@ import { PrimaryButton } from '@/components/primary-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WebAppNotices } from '@/components/web-app-notices';
+import { WebUpdateBanner } from '@/components/web-update-banner';
+import { applyWebUpdate } from '@/hooks/use-web-app';
 import { CHANGELOG } from '@/constants/changelog';
 import { ACTION_ICONS } from '@/constants/icons';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
@@ -61,6 +63,7 @@ export default function HomeScreen() {
     () => FOOTNOTES[0],
   );
   const db = useDatabase();
+  const temporary = useTemporaryDatabase();
   const data = useDbQuery(() => openSessionCountQuery(db).all(), [sessions]);
   const hasOpenSessions = (data[0]?.total ?? 0) > 0;
 
@@ -151,6 +154,10 @@ export default function HomeScreen() {
             </Pressable>
           )}
         </ScrollView>
+        <WebUpdateBanner
+          actionLabel={temporary ? 'Ver atualização' : 'Instalar nova versão'}
+          onUpdate={() => (temporary ? router.push('/novidades') : applyWebUpdate())}
+        />
       </SafeAreaView>
     </ThemedView>
   );

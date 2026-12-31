@@ -15,6 +15,7 @@ let waiting: ServiceWorker | null = null;
 let reloadPending = false;
 let updateRequested = false;
 let checking: Promise<WebUpdateCheck> | null = null;
+let checkStatus: WebUpdateCheck | 'idle' | 'checking' = 'idle';
 let notifiedWorker: ServiceWorker | null = null;
 let notifiedReload = false;
 const listeners = new Set<() => void>();
@@ -29,6 +30,7 @@ function watch(worker: ServiceWorker | null) {
   const check = () => {
     // Só é "versão nova" se já havia uma versão controlando a página (não na primeira visita).
     if (worker.state === 'installed' && navigator.serviceWorker.controller) setWaiting(worker);
+    if (worker.state === 'redundant' && waiting === worker) setWaiting(null);
   };
   check();
   worker.addEventListener('statechange', check);
@@ -113,16 +115,58 @@ async function findWebUpdate(): Promise<WebUpdateCheck> {
       setWaiting(registration.waiting);
     }
     if (waiting || reloadPending) return 'available';
-    return registration.installing ? 'preparing' : 'current';
+    const installing = registration.installing;
+    if (!installing) return 'current';
+    setCheckStatus('preparing');
+    await waitForInstallation(installing);
+    if (waiting || reloadPending) return 'available';
+    return 'current';
   } catch {
     return navigator.onLine ? 'error' : 'offline';
   }
 }
 
-export function requestWebUpdate(): Promise<WebUpdateCheck> {
-  checking ??= findWebUpdate().finally(() => {
-    checking = null;
+function waitForInstallation(worker: ServiceWorker): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const check = () => {
+      if (!['installed', 'activated', 'redundant'].includes(worker.state)) return;
+      worker.removeEventListener('statechange', check);
+      if (worker.state === 'redundant') reject(new Error('Instalação da versão interrompida.'));
+      else {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) setWaiting(worker);
+        resolve();
+      }
+    };
+    worker.addEventListener('statechange', check);
+    check();
   });
+}
+
+function setCheckStatus(status: typeof checkStatus) {
+  checkStatus = status;
+  listeners.forEach((listener) => listener());
+}
+
+export function useWebUpdateCheckStatus() {
+  return useSyncExternalStore(
+    subscribe,
+    () => checkStatus,
+    () => 'idle' as const,
+  );
+}
+
+export function requestWebUpdate(): Promise<WebUpdateCheck> {
+  if (!checking) {
+    setCheckStatus('checking');
+    checking = findWebUpdate()
+      .then((status) => {
+        setCheckStatus(status);
+        return status;
+      })
+      .finally(() => {
+        checking = null;
+      });
+  }
   return checking;
 }
 
@@ -152,10 +196,9 @@ function isTyping(): boolean {
 }
 
 /**
- * Página do convidado (RF-15.8): troca para a versão nova sozinha, porque quem entra pelo link não
- * passa pelo aviso da tela inicial. Só com `idle` (nada a perder na tela) e sem o app aberto em
- * outra aba, que recarregaria junto. `screen` muda a cada tela e faz tentar de novo. Devolve se há
- * versão nova que a pessoa pode aplicar com `applyWebUpdate`.
+ * RF-14.18: troca automática apenas por incompatibilidade de versão no convidado e sem o app
+ * aberto em outra aba, que recarregaria junto. Atualizações opcionais exigem ação da pessoa.
+ * `screen` muda a cada tela e faz tentar de novo. Devolve se há uma versão pronta.
  */
 export function useGuestWebUpdate(idle: boolean, screen: unknown): boolean {
   const available = useWebUpdateAvailable() && !hasTemporaryDatabase();

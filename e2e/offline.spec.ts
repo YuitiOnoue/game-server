@@ -64,6 +64,33 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
 
   const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 
+  test('busca manual em Novidades identifica a versão atual e uma atualização (RF-15.8)', async ({
+    page,
+    context,
+  }) => {
+    await openWeb(page);
+    await page.reload();
+    await page.getByRole('button', { name: /^Novidades da versão/ }).click();
+    const search = page.getByRole('button', { name: 'Buscar atualizações' });
+    await search.click();
+    await expect(page.getByText('Você está na versão mais recente.')).toBeVisible();
+    await context.setOffline(true);
+    await search.click();
+    await expect(page.getByText('Conecte-se à internet para buscar atualizações.')).toBeVisible();
+    await context.setOffline(false);
+
+    const original = readFileSync(SW, 'utf8');
+    try {
+      writeFileSync(SW, original.replace(/const VERSION = "([^"]+)"/, 'const VERSION = "$1-manual"'));
+      await search.click();
+      await expect(page.getByRole('button', { name: 'Atualizar', exact: true })).toBeVisible({
+        timeout: 30_000,
+      });
+    } finally {
+      writeFileSync(SW, original);
+    }
+  });
+
   test('tem manifesto com nome e ícones para instalar', async ({ page }) => {
     await openWeb(page);
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
@@ -241,7 +268,7 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
   const FUTURE = { tela: 'jogo-do-futuro', nome: 'Bia' };
   const OUTDATED = 'Esta página está desatualizada';
 
-  test('o convidado troca de versão sozinho na espera, nunca no meio do jogo (RF-15.8)', async ({
+  test('o convidado escolhe atualizar na espera, nunca no meio do jogo (RF-15.8)', async ({
     page,
   }) => {
     const sala = await openGuest(page);
@@ -260,6 +287,10 @@ test.describe('Versão web instalável e offline (RF-15.4, RF-15.5, RF-15.8)', (
       expect(sala.connections()).toBe(before);
 
       sala.tela({ tela: 'espera', nome: 'Bia' });
+      await expect(page.getByText('Nova versão disponível!')).toBeVisible();
+      await expect(page.getByText('Nova versão disponível!')).toHaveCount(0, { timeout: 6_000 });
+      expect(sala.connections()).toBe(before);
+      await page.getByRole('button', { name: 'Atualizar', exact: true }).click();
       await expect.poll(sala.connections, { timeout: 30_000 }).toBeGreaterThan(before);
       await expect
         .poll(() => cacheNames(page).catch(() => []))

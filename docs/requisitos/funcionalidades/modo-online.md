@@ -73,7 +73,7 @@ Modo opcional em que cada jogador usa o próprio aparelho para ver os segredos e
 ## Regras confirmadas
 
 - 2026-12-29 (Yuiti). A confirmação de saída explica como voltar à sala, e quem sai pode escolher digitar o código ou ir à tela inicial, sem reabrir a sala pelo voltar do navegador (RF-14.4, RF-14.14).
-- 2026-12-25 (Yuiti). A página do convidado se atualiza sozinha ao abrir o link da sala e avisa quando recebe um jogo que não conhece (RF-14.18, RF-15.8).
+- 2026-12-25 (Yuiti). A página do convidado se atualiza sozinha quando recebe um jogo que não conhece (RF-14.18). As atualizações opcionais seguem RF-15.8 (aviso interno e ação explícita).
 - 2026-12-24 (Yuiti, #320). O convidado vê o jogo que o host marcou na Partida online antes de ele começar, inclusive o que já vem marcado ao abrir a tela, com um resumo que fica recolhido durante o jogo (RF-14.17).
 - 2026-12-25 (Yuiti). O Local secreto aparece para o convidado com o próprio nome e descrição, e não como Impostor (RF-14.17).
 - 2026-12-24 (Yuiti). Nas salas online, o aviso da vez chama a pessoa pelo nome: "Sua vez, <nome>!", em todos os jogos (RF-14.14).

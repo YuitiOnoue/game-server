@@ -42,6 +42,7 @@ import { QseConvidado, QseRodape } from '@/components/online/qse-convidado';
 import { StopConvidado } from '@/components/online/stop-convidado';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { WebUpdateBanner } from '@/components/web-update-banner';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
 import { mensagemCampainha } from '@/domain/online/campainha';
@@ -111,7 +112,7 @@ export default function ConvidadoScreen() {
 function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const { estado, sala, entrarDeNovo } = useSalaConvidado(codigo);
   useEntrarComo(nome, estado, sala);
-  const versaoNova = useGuestWebUpdate(podeRecarregar(estado), estado);
+  const versaoNova = useGuestWebUpdate(estado.fase === 'desatualizado', estado);
   const [confirmarSaida, setConfirmarSaida] = useState(false);
   // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
   const [alerta, setAlerta] = useState<TimerAlert>({ sound: false, vibrate: true });
@@ -153,6 +154,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const aviso = textoDoAviso(estado, jogo);
   const dono = 'dono' in estado ? estado.dono : null;
   const comoSeJoga = tela && jogoDaTela(tela);
+  const avisoDeVersao = versaoNova && podeAvisarAtualizacao(estado) && !confirmarSaida;
   const nomeDoDono = dono && <DonoDoAparelho nome={dono.nome} slot={dono.cor} />;
 
   return (
@@ -210,6 +212,16 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
           <Carregando texto="Sem conexão. Tentando de novo…" alerta />
         )}
         {estado.fase === 'desatualizado' && <Desatualizado versaoNova={versaoNova} />}
+        {avisoDeVersao && (
+          <View style={styles.aviso}>
+            <Notice text="Nova versão disponível." />
+            <PrimaryButton
+              label="Atualizar"
+              icon={ACTION_ICONS.atualizar}
+              onPress={applyWebUpdate}
+            />
+          </View>
+        )}
         {estado.fase === 'saindo' && (
           <Carregando texto="Mantenha esta página aberta até a saída ser confirmada." alerta />
         )}
@@ -252,18 +264,20 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
         scores={placar ?? []}
         fechar={() => setVendoPlacar(false)}
       />
+      {avisoDeVersao && <WebUpdateBanner onUpdate={applyWebUpdate} />}
     </ThemedView>
   );
 }
 
-/**
- * RF-15.8: telas em que a página pode recarregar sozinha na versão nova. Num jogo, a pessoa perderia
- * o que está fazendo; depois do fim ou da saída, recarregar entraria na sala de novo.
- */
-function podeRecarregar(estado: EstadoConvidado): boolean {
-  if (estado.fase === 'fim' || estado.fase === 'saindo') return false;
-  if (!('tela' in estado) || !estado.tela) return true;
-  return ['nome', 'espera', 'impostor-placar'].includes(estado.tela.tela);
+/** RF-15.8: somente a espera sem jogo nem ação pendente é segura para uma atualização opcional. */
+function podeAvisarAtualizacao(estado: EstadoConvidado): boolean {
+  return (
+    estado.fase === 'tela' &&
+    !estado.guardada &&
+    estado.tela.tela === 'espera' &&
+    !estado.tela.jogo &&
+    !estado.tela.andamento
+  );
 }
 
 /** RF-14.18: o host abriu um jogo ou ferramenta que esta versão da página não conhece. */

@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { InAppNotice } from '@/components/in-app-notice';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useDatabase, useTemporaryDatabase } from '@/components/database-provider';
 import { Notice } from '@/components/notice';
@@ -10,12 +9,7 @@ import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { getSetting, INSTALL_HINT_DISMISSED, setSetting } from '@/db/settings-repository';
 import { shouldSuggestInstall } from '@/domain/web-install';
-import {
-  applyWebUpdate,
-  claimWebUpdateNotice,
-  readBrowserInfo,
-  useWebUpdateAvailable,
-} from '@/hooks/use-web-app';
+import { applyWebUpdate, readBrowserInfo, useWebUpdateAvailable } from '@/hooks/use-web-app';
 import { downloadBackup } from '@/utils/download-backup';
 
 /**
@@ -27,11 +21,6 @@ export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }
   const db = useDatabase();
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
-  const [noticeVisible, setNoticeVisible] = useState(false);
-  useEffect(() => {
-    if (!updatesOnly && updateAvailable && claimWebUpdateNotice()) setNoticeVisible(true);
-    if (!updateAvailable) setNoticeVisible(false);
-  }, [updateAvailable, updatesOnly]);
   const [pending, setPending] = useState<'retry' | 'update' | null>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ text: string; failed?: boolean } | null>(
     null,
@@ -101,13 +90,6 @@ export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }
             }}
           />
         </View>
-      )}
-      {!updatesOnly && updateAvailable && noticeVisible && (
-        <InAppNotice
-          title="Nova versão disponível!"
-          message="A atualização está pronta."
-          onDismiss={() => setNoticeVisible(false)}
-        />
       )}
       {pending && (
         <ConfirmDialog

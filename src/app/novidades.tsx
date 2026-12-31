@@ -1,6 +1,5 @@
 import { Link, useLocalSearchParams } from 'expo-router';
 import Constants from 'expo-constants';
-import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
@@ -11,6 +10,7 @@ import {
   isWebUpdateSupported,
   requestWebUpdate,
   useWebUpdateAvailable,
+  useWebUpdateCheckStatus,
   type WebUpdateCheck,
 } from '@/hooks/use-web-app';
 import { ThemedText } from '@/components/themed-text';
@@ -102,12 +102,7 @@ const CHECK_MESSAGES: Record<WebUpdateCheck, string> = {
 
 function UpdateCard() {
   const available = useWebUpdateAvailable();
-  const [status, setStatus] = useState<WebUpdateCheck | 'idle' | 'checking'>('idle');
-
-  async function search() {
-    setStatus('checking');
-    setStatus(await requestWebUpdate());
-  }
+  const status = useWebUpdateCheckStatus();
 
   return (
     <Card>
@@ -129,8 +124,8 @@ function UpdateCard() {
         label="Buscar atualizações"
         icon={ACTION_ICONS.atualizar}
         variant="secondary"
-        disabled={status === 'checking'}
-        onPress={() => void search()}
+        disabled={status === 'checking' || status === 'preparing'}
+        onPress={() => void requestWebUpdate()}
       />
       {available && <WebAppNotices updatesOnly />}
     </Card>
