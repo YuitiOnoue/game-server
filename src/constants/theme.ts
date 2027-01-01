@@ -83,7 +83,7 @@ export const Colors = {
  * continuar distinguível por quem tem daltonismo.
  * - `fill`: fundo com texto branco por cima (peões, vez atual, roleta, dedos na tela, campainha),
  *   contraste ≥ 4,5:1.
- * - `line`: faixas e pontos ao lado do nome e linhas do gráfico, um tom por modo.
+ * - `line`: fichas ao lado do nome e linhas do gráfico, um tom por modo.
  */
 export const PlayerColors = {
   /** Tom cheio para quem não tem cor de jogador. */

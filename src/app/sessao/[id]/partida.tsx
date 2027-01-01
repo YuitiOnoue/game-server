@@ -955,9 +955,6 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.two,
   },
-  grow: {
-    flex: 1,
-  },
   wrapRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
