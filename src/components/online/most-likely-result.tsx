@@ -41,7 +41,10 @@ export function MostLikelyShare({
   const name = (id: number) => players.find((p) => p.id === id)?.name ?? 'Jogador';
   const placement = [...scores]
     .sort((a, b) => b.points - a.points)
-    .map(({ id, points }) => ({ player: { name: name(id) }, points }));
+    .map(({ id, points }) => ({
+      player: players.find((p) => p.id === id) ?? { name: name(id) },
+      points,
+    }));
   const items = results.slice(0, MOST_LIKELY_IMAGE_QUESTIONS).map((result) => {
     const leaders = `Mais votados: ${result.leaders.map(name).join(', ')}`;
     const details =

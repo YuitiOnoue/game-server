@@ -81,9 +81,12 @@ export function ResultImage({
             <Line style={styles.highlightLabel}>Placar final</Line>
             <View style={styles.scoreboard}>
               {scores.map(({ player, points }, index) => (
-                <Text key={index} style={styles.score} numberOfLines={1}>
-                  {player.name} · {points}
-                </Text>
+                <View key={index} style={styles.score}>
+                  <Line style={styles.scoreName} numberOfLines={1}>
+                    <Name player={player} />
+                  </Line>
+                  <Line style={styles.small}>{points}</Line>
+                </View>
               ))}
             </View>
           </View>
@@ -96,7 +99,9 @@ export function ResultImage({
                 <Name player={from} /> escreveu para <Name player={to} />
               </Line>
             )}
-            <Line style={styles.small}>{detail}</Line>
+            <Line style={styles.small} numberOfLines={scores ? 8 : undefined}>
+              {detail}
+            </Line>
           </View>
         ))}
         {total > count && (
@@ -133,9 +138,17 @@ function AppIcon() {
 }
 
 /** O tamanho da letra do aparelho não pode mudar a imagem. */
-function Line({ style, children }: { style: object; children: ReactNode }) {
+function Line({
+  style,
+  children,
+  numberOfLines,
+}: {
+  style: object;
+  children: ReactNode;
+  numberOfLines?: number;
+}) {
   return (
-    <Text allowFontScaling={false} style={[styles.text, style]}>
+    <Text allowFontScaling={false} style={[styles.text, style]} numberOfLines={numberOfLines}>
       {children}
     </Text>
   );
@@ -158,7 +171,8 @@ function Name({ player: { name, cor } }: { player: ImagePlayer }) {
 
 const styles = StyleSheet.create({
   scoreboard: { flexDirection: 'row', flexWrap: 'wrap' },
-  score: { width: '50%', paddingRight: Spacing.one, color: ResultImageColors.text, fontSize: 12 },
+  score: { width: '50%', flexDirection: 'row', gap: Spacing.one, paddingRight: Spacing.two },
+  scoreName: { flex: 1, fontSize: 10, lineHeight: 14 },
   offscreen: { position: 'absolute', top: 0, left: -10_000, width: RESULT_IMAGE_WIDTH },
   image: {
     width: RESULT_IMAGE_WIDTH,
