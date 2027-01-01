@@ -163,6 +163,7 @@ export default function OrdemSecretaScreen() {
             }
             const next = startSecretOrderRound(db, sessionId, state.theme, {
               allowSwap: state.allowSwap === true,
+              shuffleOrder: state.shuffleOrder === true,
               roomCode: sameRoom ? room.codigo : undefined,
             });
             if (next !== null) {

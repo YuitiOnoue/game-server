@@ -25,6 +25,8 @@ export type SecretOrderRound = {
   swapped: boolean;
   /** ORD-01.2: ausente em rodadas antigas, que seguem sem troca. */
   allowSwap?: boolean;
+  /** ORD-05.1: guarda a escolha para sortear novamente ao repetir na sala. */
+  shuffleOrder?: boolean;
   /** ORD-05: sala da rodada e quem já confirmou o número, em qualquer ordem. */
   online?: { roomCode: string; seen: number[] };
 };
@@ -46,7 +48,7 @@ export function createSecretOrder(
   players: readonly Player[],
   rawTheme: string,
   random: Random = Math.random,
-  allowSwap = false,
+  { allowSwap = false, shuffleOrder = false }: { allowSwap?: boolean; shuffleOrder?: boolean } = {},
 ): SecretOrderRound | null {
   const theme = cleanSecretOrderTheme(rawTheme);
   if (
@@ -62,15 +64,17 @@ export function createSecretOrder(
     Array.from({ length: MAX_SECRET_ORDER_PLAYERS }, (_, index) => index + 1),
     random,
   );
+  const order = players.map((_, index) => index);
   return {
     theme,
     players: players.map(({ id, name }, index) => ({ id, name, number: numbers[index] })),
-    order: players.map((_, index) => index),
+    order: shuffleOrder ? shuffle(order, random) : order,
     phase: 'distribuir',
     dealt: 0,
     revealed: 0,
     swapped: false,
     allowSwap,
+    ...(shuffleOrder && { shuffleOrder }),
   };
 }
 
@@ -188,8 +192,18 @@ export function secretOrderResultLabel(won: boolean): string {
 /** A cópia de segurança precisa guardar uma etapa que a tela consiga retomar. */
 export function isSecretOrderRound(value: unknown): value is SecretOrderRound {
   if (typeof value !== 'object' || value === null) return false;
-  const { theme, players, order, phase, dealt, revealed, swapped, online, allowSwap } =
-    value as Partial<SecretOrderRound>;
+  const {
+    theme,
+    players,
+    order,
+    phase,
+    dealt,
+    revealed,
+    swapped,
+    online,
+    allowSwap,
+    shuffleOrder,
+  } = value as Partial<SecretOrderRound>;
   if (
     typeof theme !== 'string' ||
     !cleanSecretOrderTheme(theme) ||
@@ -215,7 +229,8 @@ export function isSecretOrderRound(value: unknown): value is SecretOrderRound {
     typeof revealed !== 'number' ||
     !Number.isInteger(revealed) ||
     typeof swapped !== 'boolean' ||
-    (allowSwap !== undefined && typeof allowSwap !== 'boolean')
+    (allowSwap !== undefined && typeof allowSwap !== 'boolean') ||
+    (shuffleOrder !== undefined && typeof shuffleOrder !== 'boolean')
   ) {
     return false;
   }

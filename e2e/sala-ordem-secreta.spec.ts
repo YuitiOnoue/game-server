@@ -37,7 +37,7 @@ async function entrar(page: Page, codigo: string, nome: string) {
   await expect(visibleText(page, 'Aguardando o host')).toBeVisible();
 }
 
-async function comecar(page: Page, allowSwap = false) {
+async function comecar(page: Page, { allowSwap = false, shuffleOrder = false } = {}) {
   await page.goBack();
   await openMenuTab(page, 'Jogar');
   await button(page, ONLINE).click();
@@ -46,6 +46,9 @@ async function comecar(page: Page, allowSwap = false) {
   const swapOption = page.getByRole('checkbox', { name: 'Permitir trocar dois nomes' });
   await expect(swapOption).not.toBeChecked();
   if (allowSwap) await swapOption.check();
+  const shuffleOption = page.getByRole('checkbox', { name: 'Ordem inicial aleatória' });
+  await expect(shuffleOption).not.toBeChecked();
+  if (shuffleOrder) await shuffleOption.check();
   await button(page, 'Começar Ordem Secreta').click();
 }
 
@@ -58,7 +61,7 @@ test('ORD-05: distribuição mista, reconexão, troca e resultado aparecem nos a
   const codigo = await abrirSala(page);
   const bia = await (await newContext({ baseURL })).newPage();
   await entrar(bia, codigo, 'Bia');
-  await comecar(page, true);
+  await comecar(page, { allowSwap: true });
 
   // Bia vê seu número e recarrega antes de confirmar. Caio ainda está sem aparelho.
   const biaNumero = await verNumero(bia);
@@ -148,6 +151,39 @@ test('ORD-05: distribuição mista, reconexão, troca e resultado aparecem nos a
   await openMenuTab(page, 'Sessão');
   await button(page, 'Histórico de partidas').click();
   await expect(page.getByLabel(/^Ordem Secreta, .*O grupo venceu\.$/)).toHaveCount(1);
+});
+
+test('ORD-05.1: host e convidado veem a mesma ordem inicial ao retomar', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  const nomes = ['Ana', 'Bia', 'Caio'];
+  const codigo = await abrirSala(page, nomes);
+  const bia = await (await newContext({ baseURL })).newPage();
+  await entrar(bia, codigo, 'Bia');
+  await comecar(page, { shuffleOrder: true });
+
+  await verNumero(bia);
+  await button(bia, 'Já vi meu número').click();
+  for (const nome of ['Ana', 'Caio']) {
+    await expect(page.getByRole('heading', { name: nome, exact: true })).toBeVisible();
+    await verNumero(page);
+    await swipe(page);
+  }
+  await expect(visibleText(bia, 'Ordem proposta')).toBeVisible();
+  const labels = await Promise.all(
+    nomes.map((nome) => posicao(page, nome).getAttribute('aria-label')),
+  );
+
+  await page.reload();
+  for (const [index, nome] of nomes.entries()) {
+    const lugar = labels[index]?.match(/\d+º/)?.[0];
+    await expect(posicao(page, nome)).toHaveAccessibleName(`${nome}, ${lugar} lugar`);
+    await expect(bia.getByLabel(`${lugar} ${nome}: Oculto`)).toBeVisible();
+  }
+  await button(page, 'Confirmar ordem').click();
+  await expect(button(page, 'Revelar próximo número')).toBeVisible();
 });
 
 test('ORD-05: sala fechada mantém sorteio e confirmações no passa e repassa', async ({

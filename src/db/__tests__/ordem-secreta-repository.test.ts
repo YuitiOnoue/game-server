@@ -96,6 +96,23 @@ test('ORD-04.2: cópia de segurança restaura a distribuição sem sortear de no
   expect(activeSecretOrderQuery(restored, sessionId).get()).toEqual(saved);
 });
 
+test('ORD-05.1: mantém a ordem inicial sorteada na rodada online e na cópia de segurança', () => {
+  const db = createTestDatabase();
+  const sessionId = createSession(db, 'Mesa', ['Ana', 'Bia', 'Caio']);
+  const roundId = startSecretOrderRound(db, sessionId, theme, {
+    random: () => 0,
+    roomCode: 'ABCDE',
+    shuffleOrder: true,
+  });
+  expect(startSecretOrderRound(db, sessionId, theme)).toBe(roundId);
+  const restored = createTestDatabase();
+  restoreBackup(restored, parseBackup(JSON.stringify(createBackup(db, null))));
+  expect(activeSecretOrderQuery(restored, sessionId).get()?.state).toMatchObject({
+    order: [1, 2, 0],
+    shuffleOrder: true,
+  });
+});
+
 test('ORD-04.1 e ORD-05: o histórico e as confirmações acompanham a sessão com novos IDs', () => {
   const game = start('ABCDE');
   revealAll(game);

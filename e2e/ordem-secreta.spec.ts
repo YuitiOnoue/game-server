@@ -25,6 +25,7 @@ test('ORD-01 a ORD-04: distribui em segredo, retoma e termina a rodada offline',
   await expect(page.getByRole('textbox', { name: 'Tema' })).toHaveValue(theme);
   const swapOption = page.getByRole('checkbox', { name: 'Permitir trocar dois nomes' });
   await expect(swapOption).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Ordem inicial aleatória' })).toHaveCount(0);
   await swapOption.check();
   await button(page, 'Começar Ordem Secreta').click();
 
