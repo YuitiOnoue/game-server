@@ -32,7 +32,8 @@ Cada pessoa recebe um número secreto e dá uma dica falada na escala escolhida 
 
 ### ORD-05 — Modo online
 
-- ORD-05.1 Na **Partida online**, o host escolhe o tema e começa com a sala aberta e pelo menos um convidado conectado (RF-14.16). **Jogar de novo** na mesma sala mantém essa regra. Quem entra com um nome novo depois do sorteio joga na rodada seguinte. A rodada em andamento ocupa a sala (FRA-01.4).
+- ORD-05.1 Na **Partida online**, o host escolhe o tema e começa com a sala aberta e pelo menos um convidado conectado (RF-14.16). Quem entra com um nome novo depois do sorteio joga na rodada seguinte. A rodada em andamento ocupa a sala (FRA-01.4).
+  - A opção **Ordem inicial aleatória** começa desligada. Ligada, sorteia a ordem inicial dos nomes que o host pode ajustar na ordenação (ORD-03.1). O jogo guarda a ordem ao retomar a rodada. **Jogar de novo** na mesma sala ainda exige um convidado conectado, mantém a opção e faz um novo sorteio se ela estiver ligada.
 - ORD-05.2 Cada convidado segura o cartão para ver o próprio número, solta para cobrir e toca em **Já vi meu número**. O host vê o progresso e os nomes que faltam. Quem estiver sem aparelho conectado vê em um cartão privado e confirma no celular do host. A ordenação abre quando todos confirmarem.
 - ORD-05.3 O host ordena, revela e pode fazer a troca de ORD-03.2 se a opção estiver ligada. Para os convidados, aparecem o tema, a ordem proposta, os números já revelados e o resultado enquanto o host está na tela dele. O convidado pode rever o próprio número em um cartão coberto até o resultado. O host que participa da rodada também pode rever apenas o próprio número já confirmado, enquanto aguarda as confirmações dos convidados, na ordenação e na revelação. O cartão segue ORD-02.1, não altera a rodada e some no resultado, no passa e repassa e se a sala fechar.
   - Na ordem proposta, na revelação e no resultado, os nomes no aparelho do convidado têm o marcador da cor do jogador na sessão (RF-01.15). Sem cor válida recebida, o marcador é neutro; o rótulo acessível e o sigilo dos números ocultos permanecem (RF-14.8).
@@ -44,7 +45,7 @@ Cada pessoa recebe um número secreto e dá uma dica falada na escala escolhida 
 [Aba Jogar] → [Partida offline · Ordem Secreta · Tema e opção de troca] → [Passe o celular]
   → [Ordenar nomes] → [Revelar números (troca se habilitada)]
   → [Resultado do grupo] → Jogar de novo / Voltar ao menu
-[Aba Jogar] → [Partida online · Ordem Secreta · Tema e opção de troca] → [Distribuir e acompanhar as confirmações]
+[Aba Jogar] → [Partida online · Ordem Secreta · Tema, troca e ordem inicial] → [Distribuir e acompanhar as confirmações]
   → [Ordenar nomes] → [Revelar números (troca se habilitada)] → [Resultado do grupo]
 [Convidado na sala] → [Número próprio e confirmação] → [Ordem proposta] → [Revelação e resultado]
 ```

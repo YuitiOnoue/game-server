@@ -21,12 +21,9 @@ const players = [
 ];
 
 function start(allowSwap = false) {
-  const round = createSecretOrder(
-    players,
-    'Ruídos, do mais baixo ao mais alto',
-    seededRandom(8),
+  const round = createSecretOrder(players, 'Ruídos, do mais baixo ao mais alto', seededRandom(8), {
     allowSwap,
-  )!;
+  })!;
   return { ...round, players: round.players.map((p, i) => ({ ...p, number: [5, 40, 90][i] })) };
 }
 
@@ -59,6 +56,17 @@ test('ORD-01: exige tema e pelo menos três participantes distintos', () => {
   expect(createSecretOrder([players[0], players[0], players[1]], 'Tema')).toBeNull();
   expect(createSecretOrder(players, '  ')).toBeNull();
   expect(createSecretOrder(players, 'x'.repeat(MAX_SECRET_ORDER_THEME_LENGTH + 1))).toBeNull();
+});
+
+test('ORD-05.1: embaralha só a ordem inicial e guarda a escolha da rodada', () => {
+  const regular = createSecretOrder(players, 'Tema', () => 0)!;
+  const shuffled = createSecretOrder(players, 'Tema', () => 0, { shuffleOrder: true })!;
+  expect(regular.order).toEqual([0, 1, 2]);
+  expect(shuffled.order).toEqual([1, 2, 0]);
+  expect(shuffled.players).toEqual(regular.players);
+  expect(shuffled.shuffleOrder).toBe(true);
+  expect(isSecretOrderRound(JSON.parse(JSON.stringify(shuffled)))).toBe(true);
+  expect(isSecretOrderRound({ ...shuffled, shuffleOrder: 'true' })).toBe(false);
 });
 
 test('ORD-02: só confirma quem está com o celular e exige passar por todos', () => {

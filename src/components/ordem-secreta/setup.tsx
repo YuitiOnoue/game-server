@@ -14,11 +14,15 @@ export function SecretOrderTheme({
   onChange,
   allowSwap,
   onAllowSwapChange,
+  shuffleOrder,
+  onShuffleOrderChange,
 }: {
   value: string;
   onChange: (theme: string) => void;
   allowSwap: boolean;
   onAllowSwapChange: (checked: boolean) => void;
+  shuffleOrder: boolean;
+  onShuffleOrderChange?: (checked: boolean) => void;
 }) {
   return (
     <View style={styles.fields}>
@@ -51,6 +55,18 @@ export function SecretOrderTheme({
       <ThemedText type="small" themeColor="textSecondary">
         Depois da primeira revelação, o grupo pode trocar dois nomes ainda ocultos, uma vez.
       </ThemedText>
+      {onShuffleOrderChange && (
+        <>
+          <CheckboxRow
+            label="Ordem inicial aleatória"
+            checked={shuffleOrder}
+            onChange={onShuffleOrderChange}
+          />
+          <ThemedText type="small" themeColor="textSecondary">
+            Embaralha os nomes no início. Você ainda pode ajustar a ordem antes de confirmar.
+          </ThemedText>
+        </>
+      )}
     </View>
   );
 }
