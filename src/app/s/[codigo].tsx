@@ -65,9 +65,8 @@ import {
   applyWebUpdate,
   checkWebUpdate,
   useGuestWebUpdate,
-  useWebUpdateApplying,
   useWebUpdateBlocked,
-  useWebUpdateCheckStatus,
+  useWebUpdateBusy,
   useWebUpdateProtection,
   useWebUpdateTyping,
 } from '@/hooks/use-web-app';
@@ -128,9 +127,7 @@ function Convidado({ codigo, nome }: { codigo: string; nome?: string }) {
   const safeUpdate = podeAvisarAtualizacao(estado) && !confirmarSaida && !typing;
   useWebUpdateProtection(!safeUpdate && estado.fase !== 'desatualizado' && estado.fase !== 'fim');
   const blockedUpdate = useWebUpdateBlocked();
-  const applyingUpdate = useWebUpdateApplying();
-  const updateStatus = useWebUpdateCheckStatus();
-  const updateBusy = applyingUpdate || updateStatus === 'checking' || updateStatus === 'preparing';
+  const updateBusy = useWebUpdateBusy();
   // RF-19.7: vale enquanto a página estiver aberta. O convidado não tem banco para guardar.
   const [alerta, setAlerta] = useState<TimerAlert>({ sound: false, vibrate: true });
   const [configurando, setConfigurando] = useState(false);
@@ -302,8 +299,7 @@ function podeAvisarAtualizacao(estado: EstadoConvidado): boolean {
 function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
   useEffect(checkWebUpdate, []);
   const blocked = useWebUpdateBlocked();
-  const applying = useWebUpdateApplying();
-  const status = useWebUpdateCheckStatus();
+  const busy = useWebUpdateBusy();
   return (
     <View accessibilityRole="alert" style={styles.desatualizado}>
       <ThemedText type="subtitle">Esta página está desatualizada</ThemedText>
@@ -317,7 +313,7 @@ function Desatualizado({ versaoNova }: { versaoNova: boolean }) {
         <PrimaryButton
           label="Atualizar"
           icon={ACTION_ICONS.atualizar}
-          disabled={applying || status === 'checking' || status === 'preparing'}
+          disabled={busy}
           onPress={applyWebUpdate}
         />
       )}

@@ -35,7 +35,7 @@ export function QseHoldRow({
   const seen = useSecretSeen(visible, label, `qse:${name}`);
   const covered = coveredColors(theme, seen);
   const textColor = visible ? theme.text : covered.color;
-  // Sobre o azul, a faixa da cor do jogador ganha um contorno claro.
+  // Sobre o azul, a ficha da cor do jogador ganha um contorno claro.
   const fresh = !visible && !seen;
   return (
     <HoldToReveal

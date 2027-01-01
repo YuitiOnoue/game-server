@@ -13,10 +13,9 @@ import { UPDATE_BLOCKED_MESSAGE } from '@/domain/web-update';
 import {
   applyWebUpdate,
   readBrowserInfo,
-  useWebUpdateApplying,
   useWebUpdateAvailable,
   useWebUpdateBlocked,
-  useWebUpdateCheckStatus,
+  useWebUpdateBusy,
 } from '@/hooks/use-web-app';
 import { downloadBackup } from '@/utils/download-backup';
 
@@ -30,8 +29,7 @@ export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }
   const temporary = useTemporaryDatabase();
   const updateAvailable = useWebUpdateAvailable();
   const blocked = useWebUpdateBlocked();
-  const applying = useWebUpdateApplying();
-  const status = useWebUpdateCheckStatus();
+  const busy = useWebUpdateBusy();
   const [pending, setPending] = useState<'retry' | 'update' | null>(null);
   const [backupFeedback, setBackupFeedback] = useState<{ text: string; failed?: boolean } | null>(
     null,
@@ -85,7 +83,7 @@ export function WebAppNotices({ updatesOnly = false }: { updatesOnly?: boolean }
           <PrimaryButton
             label="Atualizar"
             icon={ACTION_ICONS.atualizar}
-            disabled={applying || status === 'checking' || status === 'preparing'}
+            disabled={busy}
             onPress={() => (temporary ? openConfirmation('update') : applyWebUpdate())}
           />
         </View>

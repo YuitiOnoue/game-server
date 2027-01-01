@@ -151,16 +151,14 @@ export function useWebUpdateBlocked(): boolean {
   );
 }
 
-export function useWebUpdateApplying(): boolean {
+/** Buscando, preparando ou aplicando uma versão: o botão Atualizar espera (RF-15.8). */
+export function useWebUpdateBusy(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => applying,
+    () => applying || checkStatus === 'checking' || checkStatus === 'preparing',
     () => false,
   );
 }
-
-/** RF-15.8: a consulta manual e a automática compartilham a mesma operação. */
-export type { WebUpdateCheck } from '@/domain/web-update';
 
 export function isWebUpdateSupported(): boolean {
   return Platform.OS === 'web' && !__DEV__;
@@ -206,7 +204,7 @@ function waitForInstallation(worker: ServiceWorker): Promise<void> {
 
 function setCheckStatus(status: typeof checkStatus) {
   checkStatus = status;
-  listeners.forEach((listener) => listener());
+  emit();
 }
 
 export function useWebUpdateCheckStatus() {
@@ -217,6 +215,7 @@ export function useWebUpdateCheckStatus() {
   );
 }
 
+/** RF-15.8: a consulta manual e a automática compartilham a mesma operação. */
 export function requestWebUpdate(): Promise<WebUpdateCheck> {
   if (!checking) {
     setCheckStatus('checking');

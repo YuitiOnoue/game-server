@@ -22,7 +22,7 @@ export function RoundResultCard({
   return (
     <View
       testID="round-result-card"
-      style={[styles.card, { backgroundColor: theme.backgroundElement }]}>
+      style={[styles.card, { backgroundColor: theme.backgroundSelected }]}>
       <View style={styles.header}>
         {showMark && <PlayerColorMark color={color} />}
         <ThemedText type="smallBold" style={styles.name}>
