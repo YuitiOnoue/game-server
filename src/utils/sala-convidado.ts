@@ -30,6 +30,8 @@ import {
   chaveValida,
   lerMensagemDaSala,
 } from '@/domain/online/protocolo';
+import { objeto } from '@/domain/online/validacao';
+import { readMostLikelyReply, type MostLikelyReply } from '@/domain/online/quem-e-mais-provavel';
 
 import { SalaTimers } from './sala-timers';
 
@@ -116,6 +118,7 @@ export class SalaConvidado {
   private atrasada = false;
   private avisoJogada: ReturnType<typeof setTimeout> | null = null;
   private aoReceberParte: ((parte: ParteSessao) => void) | null = null;
+  private readonly respostasMostLikely = new Set<(reply: MostLikelyReply) => void>();
 
   constructor(
     private readonly codigo: string,
@@ -141,6 +144,13 @@ export class SalaConvidado {
   };
 
   getSnapshot = () => this.estado;
+
+  ouvirMostLikely = (listener: (reply: MostLikelyReply) => void) => {
+    this.respostasMostLikely.add(listener);
+    return () => {
+      this.respostasMostLikely.delete(listener);
+    };
+  };
 
   private definir(estado: EstadoConvidado) {
     this.estado = estado;
@@ -207,6 +217,13 @@ export class SalaConvidado {
    */
   jogar(dados: Record<string, unknown>): void {
     if (dados.acao === 'impostor-vi') this.guardarPapel();
+    // QMP-02: perguntas e pedidos auxiliares têm resposta própria, fora do voto guardado.
+    if (
+      dados.acao === 'quem-e-mais-provavel' &&
+      (!objeto(dados.action) || dados.action.kind !== 'vote')
+    ) {
+      return this.enviar(dados);
+    }
     const momento = momentoDaTela(this.tela);
     if (momento === null) return this.enviar(dados);
     this.largarJogada();
@@ -339,6 +356,15 @@ export class SalaConvidado {
       } else if (m.t === 'host') {
         this.aoMudarHost(m.conectado);
       } else if (m.t === 'dados') {
+        if (this.tela?.tela === 'quem-e-mais-provavel') {
+          const reply = readMostLikelyReply(m.dados);
+          if (reply) {
+            const id = reply.kind === 'view' ? reply.view.id : reply.gameId;
+            if (id === this.tela.id)
+              for (const listener of this.respostasMostLikely) listener(reply);
+            return;
+          }
+        }
         const parte = lerParte(m.dados);
         if (parte) {
           this.aoReceberParte?.(parte);

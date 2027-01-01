@@ -12,8 +12,8 @@ import { nameKey } from './session';
 export type RemovalImpact = {
   /** De quantas partidas em andamento a pessoa sai. */
   leaves: number;
-  /** Adivinhe a frase espera por todos (FRA-01.3): sem a pessoa, não anda. */
-  blocksPhrase: boolean;
+  /** Jogos que esperam por todos (FRA-01.3, QMP-04): sem a pessoa, não andam. */
+  blocks: string[];
 };
 
 /** Mensagem da confirmação "Remover Caio?": o que se perde. */
@@ -21,7 +21,7 @@ export function removalMessage(name: string, impact: RemovalImpact, hasDevice: b
   const parts: string[] = [];
   if (impact.leaves === 1) parts.push(`${name} sai da partida em andamento.`);
   if (impact.leaves > 1) parts.push(`${name} sai das partidas em andamento.`);
-  if (impact.blocksPhrase) parts.push(`Adivinhe a frase não continua sem ${name}.`);
+  for (const game of impact.blocks) parts.push(`${game} não continua sem ${name}.`);
   if (parts.length === 0) parts.push('O jogo em andamento continua como está.');
   if (hasDevice) parts.push(`O celular de ${name} é desconectado da sala.`);
   return parts.join(' ');

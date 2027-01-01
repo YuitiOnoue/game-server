@@ -12,6 +12,7 @@ import { GamePicker } from '@/components/game-picker';
 import { openImpostorGame } from '@/components/impostor/navigation';
 import { ImpostorSetup } from '@/components/impostor/setup';
 import { Top5Setup } from '@/components/meu-top-5-setup';
+import { MostLikelySetup } from '@/components/most-likely-setup';
 import { SecretOrderTheme } from '@/components/ordem-secreta/setup';
 import { ForbiddenSetup } from '@/components/palavra-proibida-setup';
 import { PrimaryButton } from '@/components/primary-button';
@@ -35,6 +36,7 @@ import {
   startMatch,
 } from '@/db/matches-repository';
 import { phraseGameQuery, startPhraseGame } from '@/db/phrase-game-repository';
+import { activeMostLikely } from '@/db/quem-e-mais-provavel-repository';
 import { activeSecretOrderQuery, startSecretOrderRound } from '@/db/ordem-secreta-repository';
 import { createPreset, listPresets, updatePreset, hiddenGames } from '@/db/presets-repository';
 import { qseGameQuery } from '@/db/qse-repository';
@@ -43,6 +45,7 @@ import {
   fodinhaGames,
   impostorGames,
   matches,
+  mostLikelyGames,
   phraseGames,
   players as playersTable,
   presets as presetsTable,
@@ -61,6 +64,7 @@ import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { activeMatchLabel, continueLabel, findSameGame } from '@/domain/active-matches';
 import { ADIVINHE_A_FRASE, MIN_PHRASE_PLAYERS } from '@/domain/adivinhe-a-frase';
+import { MOST_LIKELY } from '@/domain/quem-e-mais-provavel';
 import { isSecretPlace } from '@/domain/impostor';
 import { gameSummary, guidedGameOf } from '@/domain/game-guides';
 import { MIME_GAME_NAME } from '@/domain/palavra-proibida';
@@ -85,6 +89,7 @@ import {
   FORBIDDEN_WORD,
   MIME_GAME,
   MY_TOP_5,
+  MOST_LIKELY_GAME,
   PHRASE_GAME,
   SECRET_ORDER_GAME,
   SECRET_ROLES,
@@ -113,6 +118,7 @@ const OWN_INTRO: ReadonlySet<number> = new Set([
   FORBIDDEN_WORD,
   SECRET_ROLES,
   MY_TOP_5,
+  MOST_LIKELY_GAME,
   MIME_GAME,
 ]);
 
@@ -190,6 +196,12 @@ export default function NewMatchScreen() {
     sessionId,
   );
   const activeTop5 = activeMatches.find((match) => match.state.top5);
+  const activeLikely = useDbQuery(
+    () => activeMostLikely(db, sessionId),
+    [mostLikelyGames],
+    sessionId,
+  );
+  const likelyInRoom = !!phraseRoom && activeLikely?.state.roomCode === phraseRoom.codigo;
   // Palavra proibida ou Mímica: as duas usam a sala do mesmo jeito.
   const activeForbidden = activeMatches.find((match) => inRoom(match.state.proibida));
   const forbiddenOption = activeForbidden?.state.proibida?.config.mime ? MIME_GAME : FORBIDDEN_WORD;
@@ -217,6 +229,7 @@ export default function NewMatchScreen() {
   ).map((option) =>
     // Com a partida em andamento, dá para continuar mesmo que alguém tenha saído da sessão.
     (option.value === PHRASE_GAME && continuePhrase) ||
+    (option.value === MOST_LIKELY_GAME && activeLikely) ||
     (option.value === SECRET_ORDER_GAME && activeSecretOrder)
       ? { value: option.value, label: option.label }
       : option,
@@ -459,9 +472,11 @@ export default function NewMatchScreen() {
   const isImpostor = presetId === IMPOSTOR || !!impostorPreset;
   const otherOnline = !online
     ? null
-    : activeOnlineSecretOrder && !isSecretOrder
-      ? { name: SECRET_ORDER, open: openSecretOrder }
-      : otherOnlineGame();
+    : likelyInRoom && presetId !== MOST_LIKELY_GAME
+      ? { name: MOST_LIKELY, open: () => openMostLikely(activeLikely!.id) }
+      : activeOnlineSecretOrder && !isSecretOrder
+        ? { name: SECRET_ORDER, open: openSecretOrder }
+        : otherOnlineGame();
 
   function otherOnlineGame() {
     return activeOnlineImpostor && !isImpostor
@@ -489,6 +504,7 @@ export default function NewMatchScreen() {
                     presetId === FORBIDDEN_WORD ||
                     presetId === MIME_GAME ||
                     presetId === STOP ||
+                    presetId === MOST_LIKELY_GAME ||
                     isSecretOrder) &&
                   inRoom(activeQse?.state) &&
                   activeQse?.state.phase !== 'fim'
@@ -520,6 +536,13 @@ export default function NewMatchScreen() {
       rememberGame();
       router.replace({ pathname, params: { id: String(sessionId), matchId: String(matchId) } });
     };
+  function openMostLikely(matchId: number) {
+    saveLastGame(db, sessionId, MOST_LIKELY_GAME);
+    router.replace({
+      pathname: '/sessao/[id]/quem-e-mais-provavel',
+      params: { id: String(sessionId), matchId: String(matchId) },
+    });
+  }
   const openRoles = () =>
     router.replace({ pathname: '/sessao/[id]/funcoes', params: { id: String(sessionId) } });
 
@@ -548,6 +571,7 @@ export default function NewMatchScreen() {
   const roomAction = useRoomAction(sessionId, online);
   /** O botão é de continuar uma partida, que não depende de quem está na sala agora. */
   const continuing =
+    (presetId === MOST_LIKELY_GAME && !!activeLikely) ||
     !!otherMode ||
     !!otherOnline ||
     !!running ||
@@ -693,6 +717,8 @@ export default function NewMatchScreen() {
           />
         ) : presetId === MY_TOP_5 ? (
           <Top5Setup sessionId={sessionId} onStarted={openMatch('/sessao/[id]/meu-top-5')} />
+        ) : presetId === MOST_LIKELY_GAME ? (
+          <MostLikelySetup sessionId={sessionId} onStarted={openMostLikely} />
         ) : presetId === SECRET_ROLES ? (
           rolesActive ? (
             <SetupFooter>

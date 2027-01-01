@@ -6,17 +6,27 @@ import { activeTop5 } from '@/db/meu-top-5-repository';
 import { activeSecretOrderQuery } from '@/db/ordem-secreta-repository';
 import { phraseGameQuery } from '@/db/phrase-game-repository';
 import { qseGameQuery } from '@/db/qse-repository';
-import { impostorGames, matches, phraseGames, qseGames, secretOrderRounds } from '@/db/schema';
+import { activeMostLikely } from '@/db/quem-e-mais-provavel-repository';
+import {
+  impostorGames,
+  matches,
+  mostLikelyGames,
+  phraseGames,
+  qseGames,
+  secretOrderRounds,
+} from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useDbQuery } from '@/db/use-db-query';
 import { jogadoresVinculados, situacao } from '@/domain/online/lobby';
 import { inRoom } from '@/domain/online/one-device';
 import { SECRET_ORDER } from '@/domain/ordem-secreta';
 import type { QsePhase } from '@/domain/quem-sou-eu';
+import { MOST_LIKELY } from '@/domain/quem-e-mais-provavel';
 import { useSalaHost } from '@/hooks/use-sala-host';
 
 /** Jogos com prioridade na sala, aos quais os outros cedem (FRA-01.4). */
 function jogoQueOcupa(db: AppDatabase, sessionId: number, codigo: string | null): string | null {
+  if (codigo && activeMostLikely(db, sessionId)?.state.roomCode === codigo) return MOST_LIKELY;
   if (
     codigo !== null &&
     activeSecretOrderQuery(db, sessionId).get()?.state.online?.roomCode === codigo
@@ -32,7 +42,7 @@ function jogoQueOcupa(db: AppDatabase, sessionId: number, codigo: string | null)
 export function useSalaOcupada(db: AppDatabase, sessionId: number | null, codigo: string | null) {
   return useDbQuery(
     () => sessionId !== null && jogoQueOcupa(db, sessionId, codigo) !== null,
-    [impostorGames, matches, phraseGames, secretOrderRounds],
+    [impostorGames, matches, mostLikelyGames, phraseGames, secretOrderRounds],
     `${sessionId}:${codigo}`,
   );
 }
@@ -83,7 +93,7 @@ export function useOcupacaoDaSala(
       if (proibida) return proibida.gameName ?? 'Palavra proibida';
       return partidas.some((row) => inRoom(row.state.stop)) ? 'Stop' : null;
     },
-    [impostorGames, matches, phraseGames, secretOrderRounds],
+    [impostorGames, matches, mostLikelyGames, phraseGames, secretOrderRounds],
     `${sessionId}:${codigo}`,
   );
   return {

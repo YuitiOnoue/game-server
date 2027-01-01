@@ -33,12 +33,13 @@ export function CheckboxRow({ label, markerColor, checked, onChange }: CheckboxR
         {checked && <ThemedText style={{ color: theme.onAccent }}>✓</ThemedText>}
       </View>
       {markerColor && <PlayerColorMark dot color={markerColor} />}
-      <ThemedText>{label}</ThemedText>
+      <ThemedText style={styles.label}>{label}</ThemedText>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  label: { flexShrink: 1 },
   row: {
     minHeight: 44,
     flexDirection: 'row',

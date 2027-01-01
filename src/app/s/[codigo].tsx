@@ -28,6 +28,7 @@ import {
 } from '@/components/online/palavras-convidado';
 import { PhraseTurn } from '@/components/online/phrase-turn';
 import { Top5Turn } from '@/components/online/top5-turn';
+import { MostLikelyGuest } from '@/components/online/most-likely-guest';
 import {
   DadosConvidado,
   PersonagensConvidado,
@@ -380,6 +381,9 @@ function Tela({
   }
   if (tela.tela === 'meu-top-5') {
     return <Top5Turn view={tela} send={(action) => sala.jogar(top5Message(tela, action))} />;
+  }
+  if (tela.tela === 'quem-e-mais-provavel') {
+    return <MostLikelyGuest key={tela.id} view={tela} sala={sala} conectado={conectado} />;
   }
   if (tela.tela === 'adivinhe-a-frase-perolas') {
     return (

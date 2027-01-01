@@ -9,6 +9,7 @@ import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibid
 import { isTop5Order, isTop5Seconds, TOP5_BONUSES, TOP5_RECIPIENTS } from '../domain/meu-top-5';
 import { ORDER_VIEWS } from '../domain/turns';
 import { isSecretOrderRound } from '../domain/ordem-secreta';
+import { MOST_LIKELY_COUNTS, MOST_LIKELY_TIMERS } from '../domain/quem-e-mais-provavel';
 
 type Check = (value: unknown) => boolean;
 type Row = Record<string, unknown>;
@@ -49,6 +50,37 @@ const shape =
 
 const ints = array(int);
 const strings = array(str);
+const mostLikelyResult: Check = (v) =>
+  isPlainObject(v) &&
+  shape({ round: int, question: str, leaders: ints })(v) &&
+  (v.mode === 'hidden'
+    ? v.totals === undefined && v.scorers === undefined
+    : v.mode === 'open' && array(shape({ id: int, votes: int }))(v.totals) && ints(v.scorers));
+const mostLikelyGame: Check = (v) =>
+  isPlainObject(v) &&
+  shape({
+    id: str,
+    roomCode: str,
+    players: array(shape({ id: int, name: str, cor: optional(int) })),
+    config: shape({
+      count: oneOf(...MOST_LIKELY_COUNTS),
+      resultMode: oneOf('open', 'hidden'),
+      seconds: oneOf(...MOST_LIKELY_TIMERS),
+    }),
+    bank: strings,
+    contributions: strings,
+    pendingContributionAuthors: optional(record(int)),
+    used: strings,
+    phase: oneOf('voting', 'result', 'finished'),
+    round: int,
+    question: str,
+    deadline: nullable(num),
+    votes: array(shape({ voter: int, choice: int })),
+    results: array(mostLikelyResult),
+    scores: array(shape({ id: int, points: int })),
+  })(v) &&
+  (v.phase === 'voting' || (v.votes as unknown[]).length === 0) &&
+  (v.results as Row[]).every((result) => result.mode === (v.config as Row).resultMode);
 const teams = array(ints);
 const namedPlayer = shape({ playerId: int, name: str });
 const alert = shape({ vibrate: bool, sound: bool });
@@ -524,6 +556,7 @@ const validators: Readonly<Record<string, Readonly<Record<string, Check>>>> = {
     }),
   },
   phrase_results: { players: phrasePlayers, pearls: phrasePearls },
+  most_likely_games: { state: mostLikelyGame },
   role_lists: { config: rolesConfig },
   role_games: { state: rolesState },
   secret_order_rounds: { state: isSecretOrderRound },

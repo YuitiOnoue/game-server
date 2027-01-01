@@ -42,6 +42,7 @@ import {
   fodinhaGames,
   impostorGames,
   matches,
+  mostLikelyGames,
   players as playersTable,
   qseGames,
   roleGames,
@@ -51,6 +52,7 @@ import {
 import { useDbQuery } from '@/db/use-db-query';
 import { useLastDraw } from '@/db/use-last-draw';
 import { continueLabel } from '@/domain/active-matches';
+import { activeMostLikely } from '@/db/quem-e-mais-provavel-repository';
 import { MIN_TEAMS } from '@/domain/teams';
 import type { MatchMode } from '@/domain/preset';
 import { rolesDealt } from '@/domain/secret-roles';
@@ -88,6 +90,11 @@ export default function SessionMenuScreen() {
   const activeMatches = useDbQuery(
     () => activeMatchesQuery(db, sessionId).all(),
     [matches],
+    sessionId,
+  );
+  const activeLikely = useDbQuery(
+    () => activeMostLikely(db, sessionId),
+    [mostLikelyGames],
     sessionId,
   );
   const activeImpostor = useDbQuery(
@@ -247,6 +254,18 @@ export default function SessionMenuScreen() {
             )}
 
             <View style={styles.menu}>
+              {activeLikely && (
+                <PrimaryButton
+                  label="Continuar Quem é mais provável?"
+                  icon="play-circle-outline"
+                  onPress={() =>
+                    router.push({
+                      pathname: '/sessao/[id]/quem-e-mais-provavel',
+                      params: { id: String(sessionId), matchId: String(activeLikely.id) },
+                    })
+                  }
+                />
+              )}
               {/* Partidas em andamento (RF-01.3): várias ao mesmo tempo, uma por jogo. */}
               {activeMatches.map((match) => (
                 <PrimaryButton

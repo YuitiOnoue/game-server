@@ -22,6 +22,7 @@ import type { FreeMatchRules, PresetConfig } from '../domain/preset';
 import type { RolesConfig, RolesState } from '../domain/secret-roles';
 import type { QseResultRow } from '../domain/qse-result';
 import type { QseState } from '../domain/quem-sou-eu';
+import type { MostLikelyGame } from '../domain/quem-e-mais-provavel';
 import type { ChessClock } from '../domain/chess-clock';
 import type { PlayerClock, TimerSettings } from '../domain/timer';
 import type { WheelSource } from '../domain/wheel';
@@ -665,6 +666,37 @@ export const phraseResults = sqliteTable(
   },
   (table) => [index('phrase_results_session_idx').on(table.sessionId)],
 );
+
+/** QMP-04 e QMP-05: partida em andamento ou resumo no histórico local. */
+export const mostLikelyGames = sqliteTable(
+  'most_likely_games',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    sessionId: integer('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    hostId: integer('host_id').notNull(),
+    state: text('state', { mode: 'json' }).$type<MostLikelyGame>().notNull(),
+    finishedAt: integer('finished_at', { mode: 'timestamp_ms' }),
+  },
+  (table) => [
+    index('most_likely_games_session_idx').on(table.sessionId),
+    uniqueIndex('most_likely_games_active_unique')
+      .on(table.sessionId)
+      .where(sql`${table.finishedAt} IS NULL`),
+    check(
+      'most_likely_games_finished',
+      sql`(${table.finishedAt} IS NOT NULL) = (json_extract(${table.state}, '$.phase') = 'finished')`,
+    ),
+  ],
+);
+
+/** QMP-02: perguntas do banco permanente, disponíveis em todas as sessões do host. */
+export const mostLikelyQuestions = sqliteTable('most_likely_questions', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  text: text('text').notNull(),
+  key: text('key').notNull().unique(),
+});
 
 /** Listas de funções secretas salvas, globais como as da roleta (RF-07.4). */
 export const roleLists = sqliteTable('role_lists', {

@@ -335,6 +335,7 @@ describe('Partida offline e online (RF-10.14)', () => {
       'Ordem Secreta',
       'Adivinhe a frase',
       'Meu top 5',
+      'Quem é mais provável?',
       'Mímica',
     ]);
   });
