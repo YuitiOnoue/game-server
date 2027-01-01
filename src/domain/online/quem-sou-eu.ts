@@ -41,14 +41,16 @@ export type TelaQse = {
   cor?: number;
   fase:
     /**
-     * QSE-07.3: `alvo` é para quem o dono do aparelho escreve, ou `null` se já enviou; `passo` é o
-     * lugar dele na roda, e `faltam`, quem ainda não escreveu. `escolhidos` são os personagens já
-     * enviados (QSE-02.3); ausente com a opção desligada e em host com app anterior.
+     * QSE-07.3: `alvo` é para quem o dono do aparelho escreve, ou `null` se já enviou.
+     * Na `surpresa`, o alvo tem um nome genérico para que convidados com app anterior também
+     * possam escrever. `passo` é o lugar do autor na roda e `faltam`, quem ainda não escreveu.
+     * `escolhidos` são os personagens já enviados (QSE-02.3), se o host os mostra.
      */
     | {
         tipo: 'escrever';
         passo: number;
         alvo: JogadorLobby | null;
+        surpresa?: true;
         faltam: JogadorLobby[];
         escolhidos?: NaRoda[];
       }
@@ -77,6 +79,9 @@ export type TelaQse = {
 };
 
 type Cores = Readonly<Partial<Record<number, number>>>;
+
+/** Alvo de apresentação: o destinatário sorteado fica só no estado do host (QSE-01.7). */
+const ALVO_SURPRESA: JogadorLobby = { id: 0, name: 'essa pessoa' };
 
 /**
  * QSE-07.10: timer da vez para os aparelhos. `estado` é o que está na tela do host; sem ele (tela
@@ -134,13 +139,15 @@ export function telaQse(
 
   if (state.phase === 'escrever') {
     const par = writingPair(state, jogador);
+    const surpresa = par !== null && state.assignment?.mode === 'hidden';
     const escolhidos = writtenCharacters(state, [jogador]);
     return {
       ...base,
       fase: {
         tipo: 'escrever',
         passo: state.players.indexOf(dono),
-        alvo: par && pintar(par.target),
+        alvo: par && (surpresa ? ALVO_SURPRESA : pintar(par.target)),
+        ...(surpresa && { surpresa: true }),
         faltam: pendingWriters(state).map(pintar),
         ...(escolhidos && {
           escolhidos: escolhidos.map(({ player, character }) => ({
@@ -325,6 +332,7 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
         tipo: 'escrever',
         passo: fase.passo,
         alvo,
+        ...(alvo && fase.surpresa === true && { surpresa: true }),
         faltam,
         ...(escolhidos && { escolhidos }),
       },

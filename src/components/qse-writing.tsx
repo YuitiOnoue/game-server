@@ -6,7 +6,8 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Textos da escrita (QSE-02.2), iguais no passa e repassa e no aparelho do convidado. */
-export const qseFieldLabel = (target: string) => `Quem ${target} vai ser?`;
+export const qseFieldLabel = (target?: string) =>
+  target === undefined ? 'Qual personagem você escolhe?' : `Quem ${target} vai ser?`;
 export const QSE_FIELD_PLACEHOLDER = 'Pessoa real ou personagem';
 export const QSE_FIELD_HELP = 'Escolha alguém que todo mundo conheça.';
 

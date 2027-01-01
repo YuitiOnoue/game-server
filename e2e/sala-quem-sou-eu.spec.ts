@@ -28,6 +28,33 @@ const entrar = async (
   return guest;
 };
 
+test('QSE-01.7: o convidado escreve sem saber o destinatário na Surpresa', async ({
+  page,
+  newContext,
+  baseURL,
+}) => {
+  await openHome(page);
+  await createSession(page, 'Noite', ['Ana', 'Bia', 'Caio']);
+  await openMenuTab(page, 'Sessão');
+  await button(page, 'Sala online').click();
+  await page.getByRole('radio', { name: 'Ana', exact: true }).click();
+  await button(page, 'Abrir sala').click();
+  const code = (await visibleText(page, /^[2-9A-HJ-NP-Z]{5}$/).textContent())!;
+  const bia = await entrar(newContext, baseURL, code, 'Bia');
+  await page.goBack();
+  await openMenuTab(page, 'Jogar');
+  await button(page, ONLINE).click();
+  await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
+  await expect(page.getByRole('radio', { name: 'Surpresa' })).toBeChecked();
+  await button(page, 'Começar Quem sou eu?').click();
+
+  await bia.getByRole('textbox', { name: 'Qual personagem você escolhe?' }).fill('Saci');
+  await button(bia, 'Salvar personagem').click();
+  await expect(bia.getByText('Personagem enviado')).toBeVisible();
+  await expect(bia.getByLabel('Faltam: Ana, Caio')).toBeVisible();
+  await expect(bia.getByText('Já escolhidos')).toHaveCount(0);
+});
+
 test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', async ({
   page,
   newContext,
@@ -58,6 +85,7 @@ test('QSE-07: cada celular mostra os personagens dos outros, nunca o do dono', a
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await page.getByRole('radio', { name: 'Ordem da sala' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-07.3: Bia escreve no próprio aparelho antes de Ana, no do host. Caio está sem aparelho.
@@ -269,6 +297,7 @@ test('QSE-07.3: os convidados escrevem ao mesmo tempo, fora da ordem da roda', a
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await page.getByRole('radio', { name: 'Ordem da sala' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   // Os dois têm o campo aberto; Caio, o último da roda, envia primeiro.
@@ -327,6 +356,7 @@ test('QSE-02.3: esconde na espera o personagem de quem escreveu no celular do ho
   await button(page, ONLINE).click();
   await page.getByRole('radio', { name: 'Quem sou eu?', exact: true }).click();
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await page.getByRole('radio', { name: 'Ordem da sala' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   const campoCaio = bia.getByRole('textbox', { name: 'Quem Caio vai ser?' });

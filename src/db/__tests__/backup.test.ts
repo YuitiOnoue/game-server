@@ -464,6 +464,11 @@ describe('cópia de segurança (RF-15.9)', () => {
       { ...state, turnSeconds: '90' },
       { ...state, showWritten: 'sim' },
       { ...state, times: { 1: 'x' } },
+      { ...state, assignment: { mode: 'hidden', circle: [] } },
+      {
+        ...state,
+        assignment: { mode: 'random', circle: state.players.map(() => state.players[0].id) },
+      },
     ];
     for (const column of ['state', 'previous']) {
       for (const invalid of invalidStates) {
@@ -473,6 +478,22 @@ describe('cópia de segurança (RF-15.9)', () => {
         expect(exported(db).tabelas).toEqual(before);
       }
     }
+  });
+
+  it('restaura o sorteio de destinatários do Quem sou eu? (QSE-01.7)', () => {
+    const db = createTestDatabase();
+    const sessionId = seed(db);
+    const state = createQse({
+      players: sessionPlayersQuery(db, sessionId).all(),
+      source: 'jogadores',
+      turnSeconds: null,
+      recipient: 'random',
+    });
+    db.insert(schema.qseGames).values({ sessionId, state, previous: null }).run();
+
+    const restored = createTestDatabase();
+    restoreBackup(restored, parseBackup(JSON.stringify(exported(db))));
+    expect(restored.select().from(schema.qseGames).get()?.state).toEqual(state);
   });
 
   it('não muda nada se a gravação falhar no meio', () => {

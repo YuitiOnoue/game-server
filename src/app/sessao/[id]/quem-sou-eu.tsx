@@ -145,6 +145,10 @@ export default function QuemSouEuScreen() {
           onRepeat={() => {
             setLast({
               lastSource: game.state.source,
+              lastRecipient:
+                game.state.source === 'jogadores'
+                  ? (game.state.assignment?.mode ?? 'order')
+                  : undefined,
               lastFinish: game.state.finish,
               lastTurnSeconds: game.state.turnSeconds,
               oneDevice: !!game.state.oneDevice,
@@ -217,7 +221,7 @@ function Topo({ sessionId, state, previous }: Pick<FaseProps, 'sessionId' | 'sta
 }
 
 /**
- * QSE-02: cada um escreve, em segredo, o personagem do seguinte. No passa e repassa, um por vez.
+ * QSE-02: cada um escreve um personagem em segredo. No passa e repassa, um por vez.
  * Com a sala, quem tem aparelho escreve nele, todos ao mesmo tempo, e este celular só passa por
  * quem não tem (QSE-07.3).
  */
@@ -321,6 +325,8 @@ function EscreverAqui({
   const [texto, setTexto] = useState('');
   const pair = writingPair(state, writerId);
   if (!pair) return null;
+  const target = state.assignment?.mode === 'hidden' ? null : pair.target;
+  const label = qseFieldLabel(target?.name);
 
   const salvar = () => {
     if (!texto.trim()) return;
@@ -337,7 +343,9 @@ function EscreverAqui({
         fallback: temAparelho,
         name: pair.writer.name,
         color: colors[pair.writer.id],
-        note: `Escolha em segredo. ${pair.target.name}, nada de espiar!`,
+        note: state.assignment
+          ? 'Escolha em segredo.'
+          : `Escolha em segredo. ${pair.target.name}, nada de espiar!`,
       }}
       footer={
         <PrimaryButton
@@ -351,13 +359,13 @@ function EscreverAqui({
         {pair.writer.name}, escreva em segredo
       </ThemedText>
       <View style={styles.nameRow}>
-        <PlayerColorMark color={colors[pair.target.id]} />
+        {target && <PlayerColorMark color={colors[target.id]} />}
         <ThemedText type="subtitle" style={styles.shrink}>
-          {qseFieldLabel(pair.target.name)}
+          {label}
         </ThemedText>
       </View>
       <TextField
-        accessibilityLabel={qseFieldLabel(pair.target.name)}
+        accessibilityLabel={label}
         placeholder={QSE_FIELD_PLACEHOLDER}
         value={texto}
         onChangeText={setTexto}

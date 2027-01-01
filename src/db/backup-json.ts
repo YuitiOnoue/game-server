@@ -402,9 +402,27 @@ const qseState: Check = (value) => {
     int(turn) &&
     turn >= 0 &&
     turn < players.length &&
-    qseShape(value)
+    qseShape(value) &&
+    validQseAssignment(value.assignment, players)
   );
 };
+
+function validQseAssignment(assignment: unknown, players: unknown[]): boolean {
+  if (assignment === undefined) return true;
+  if (
+    !isPlainObject(assignment) ||
+    !oneOf('hidden', 'random')(assignment.mode) ||
+    !Array.isArray(assignment.circle)
+  ) {
+    return false;
+  }
+  const circle = new Set<unknown>(assignment.circle);
+  return (
+    assignment.circle.length === players.length &&
+    circle.size === players.length &&
+    players.every((player) => isPlainObject(player) && circle.has(player.id))
+  );
+}
 
 const presetConfig: Check = (value) => {
   if (!isPlainObject(value) || !order(value.order)) return false;
