@@ -126,7 +126,7 @@ function update(
   });
 }
 
-/** QSE-02.2: personagem que `writerId` escreveu para o seguinte da roda. */
+/** QSE-02.2: personagem que `writerId` escreveu para o seu destinatário (QSE-01.7). */
 export function writeQseCharacter(
   db: Database,
   sessionId: number,

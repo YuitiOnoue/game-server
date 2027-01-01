@@ -95,11 +95,12 @@ Com a [sala online](../funcionalidades/modo-online.md) aberta, o jogo é o mesmo
 - 2026-12-24 (Yuiti). Na sala online, todos escrevem os personagens ao mesmo tempo (QSE-07.3).
 - 2026-12-24 (Yuiti). A colocação sai da rodada do acerto, com desempate pelo tempo total (QSE-05.1).
 - 2026-12-24 (Yuiti). O jogo pode terminar com 3 acertos, e a rodada do terceiro vai até o fim (QSE-05.3).
-- 2026-12-24 (Yuiti). Quem escreve vê os personagens já escolhidos para os outros, sempre à vista, com o próprio escondido e a opção ligada por padrão (QSE-02.3).
+- 2026-12-24 (Yuiti). Quem escreve vê os personagens já escolhidos para os outros, sempre à vista, com o próprio escondido e a opção ligada por padrão (QSE-02.3), exceto na "Surpresa" (QSE-01.7).
 - 2026-12-24 (Yuiti). O tempo do timer por vez é editável, com padrão de 1 min, e "Escritos pelo grupo" e "3 acertarem" vêm marcados (QSE-01.2, QSE-01.4 e QSE-01.5).
 - 2026-12-24 (Yuiti). O convidado também vê o timer da vez, que começa sozinho quando o host passa a vez (QSE-04.10 e QSE-07.10).
 - 2026-12-24 (Yuiti). O convidado da vez pode passá-la no próprio celular (QSE-07.11), e a colocação final dele não tem a faixa verde de quem perdeu (QSE-05.1).
 - 2026-12-24 (Yuiti). Na colocação final, "Desfazer" fica no topo, e não no rodapé (QSE-06.2).
+- 2027-01-01 (Yuiti). O grupo escolhe para quem cada um escreve, com "Surpresa" como padrão. Nela, a lista "Já escolhidos" fica oculta para não entregar o sorteio, e um personagem pode se repetir sem aviso (QSE-01.6 e QSE-01.7).
 - 2026-12-24 (Yuiti). No passa e repassa, os personagens dos outros também ficam ocultos, como no modo online (QSE-04.9).
 - 2026-12-24 (Yuiti). No convidado, quem já acertou e quem ainda joga ficam na mesma lista, antes e durante o jogo, e segurar a linha mostra só aquele personagem (QSE-07.12; issue #358).
 - 2026-12-25 (Yuiti). No modo online, a lista de jogadores do host é igual à do convidado (QSE-07.7 e QSE-07.8).
