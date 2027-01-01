@@ -32,6 +32,7 @@ import { useProibidaOnline } from '@/hooks/use-proibida-online';
 import { useOrdemSecretaOnline } from '@/hooks/use-ordem-secreta-online';
 import { useStopOnline } from '@/hooks/use-stop-online';
 import { useTop5Online } from '@/hooks/use-top5-online';
+import { useMostLikelyOnline } from '@/hooks/use-most-likely-online';
 import { useFuncoesOnline } from '@/hooks/use-funcoes-online';
 import { useQseOnline } from '@/hooks/use-qse-online';
 import { applyWebUpdate, registerWebApp, useWebUpdateProtection } from '@/hooks/use-web-app';
@@ -119,6 +120,7 @@ function HostNavigation() {
   usePhraseGameOnline(db);
   useImpostorOnline(db);
   useTop5Online(db);
+  useMostLikelyOnline(db);
   useProibidaOnline(db);
   useStopOnline(db);
   useOrdemSecretaOnline(db);
@@ -197,6 +199,15 @@ function Navigation() {
         <Stack.Screen name="sessao/[id]/funcoes" options={{ title: 'Funções secretas' }} />
         <Stack.Screen name="sessao/[id]/stop" options={{ title: 'Stop' }} />
         <Stack.Screen name="sessao/[id]/meu-top-5" options={{ title: 'Meu top 5' }} />
+        <Stack.Screen
+          name="sessao/[id]/quem-e-mais-provavel"
+          options={{ title: 'Quem é mais provável?' }}
+        />
+        <Stack.Screen
+          name="sessao/[id]/perguntas-provaveis"
+          options={{ title: 'Banco de perguntas' }}
+        />
+        <Stack.Screen name="sessao/[id]/editar-pergunta-provavel" options={{ title: 'Pergunta' }} />
         <Stack.Screen name="sessao/[id]/palavras" options={{ title: 'Palavras' }} />
         <Stack.Screen name="sessao/[id]/palavra-proibida" options={{ title: 'Palavra proibida' }} />
         <Stack.Screen name="sessao/[id]/mimica" options={{ title: 'Mímica' }} />

@@ -7,6 +7,7 @@ import {
   IMPOSTOR,
   MIME_GAME,
   MY_TOP_5,
+  MOST_LIKELY_GAME,
   PHRASE_GAME,
   QUEM_SOU_EU,
   SECRET_ORDER_GAME,
@@ -28,6 +29,7 @@ export const GAME_ICONS: Readonly<Record<number, ButtonIconName | undefined>> = 
   [SECRET_ORDER_GAME]: 'sort-numeric-ascending',
   [PHRASE_GAME]: 'comment-quote-outline',
   [MY_TOP_5]: 'podium',
+  [MOST_LIKELY_GAME]: 'account-group-outline',
   [MIME_GAME]: 'human-handsup',
 };
 

@@ -159,7 +159,7 @@ function readPlayers(value: unknown): MostLikelyPlayer[] | null {
   for (const item of value) {
     if (!objeto(item) || !positive(item.id) || typeof item.name !== 'string') return null;
     if (players.some((p) => p.id === item.id)) return null;
-    players.push({ id: item.id, name: item.name });
+    players.push({ id: item.id, name: item.name, ...(natural(item.cor) && { cor: item.cor }) });
   }
   return players;
 }

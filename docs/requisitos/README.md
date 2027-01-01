@@ -163,7 +163,7 @@ Status possíveis: **Planejado**, **Em desenvolvimento**, **Implementado (em val
 | FRA-05 | Pérolas da partida (Adivinhe a frase) | [adivinhe-a-frase.md](jogos/adivinhe-a-frase.md) | 8 | Implementado (em validação) |
 | ORD-01 a ORD-04 | Jogo Ordem Secreta | [ordem-secreta.md](jogos/ordem-secreta.md) | — | Implementado (em validação) |
 | ORD-05 | Ordem Secreta no modo online | [ordem-secreta.md](jogos/ordem-secreta.md) | 8 | Implementado (em validação) |
-| QMP-01 a QMP-05 | Jogo Quem é mais provável? (online) | [quem-e-mais-provavel.md](jogos/quem-e-mais-provavel.md) | 8 | Em desenvolvimento |
+| QMP-01 a QMP-05 | Jogo Quem é mais provável? (online) | [quem-e-mais-provavel.md](jogos/quem-e-mais-provavel.md) | 8 | Implementado (em validação) |
 | RNF-01 a RNF-13 | Requisitos não funcionais | [geral.md](geral.md#5-requisitos-não-funcionais) | — | — |
 | RNF-07 | Tela ligada (wake lock) | [geral.md](geral.md#5-requisitos-não-funcionais) | 2 | Implementado (em validação) |
 | RNF-09 | Versão visível na tela inicial | [geral.md](geral.md#5-requisitos-não-funcionais) | — | Implementado (em validação) |

@@ -224,10 +224,10 @@ test('QMP-04: guest receives the time remaining when the host sends the view', (
   expect(telaMostLikely(endMostLikely(game), 2)?.remainingMs).toBeNull();
 });
 
-test('RF-14.18: o lobby ignora uma tela válida até a interface do jogo ser registrada', () => {
+test('RF-14.14: o lobby lê os campos públicos da tela de Quem é mais provável?', () => {
   const view = telaMostLikely(start(), 2)!;
   expect(lerTelaMostLikely(view)).toEqual(view);
-  expect(lerTelaConvidado(view)).toBeNull();
+  expect(lerTelaConvidado(view)).toEqual(view);
 });
 
 test('QMP-04: reconnect resends a pending vote only for the same match and round', () => {

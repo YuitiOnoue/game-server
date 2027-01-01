@@ -25,6 +25,7 @@ import type { DepartedPlayer } from '../domain/player-departure';
 import { deferFodinhaGuest } from '../domain/fodinha';
 import { fodinhaGames, playerColors, players, sessions } from './schema';
 import { assertSessionOpen } from './open-session';
+import { activeMostLikely, controlMostLikely } from './quem-e-mais-provavel-repository';
 import type { AppDatabase as Database } from './types';
 
 /**
@@ -328,10 +329,14 @@ export function removePlayer(db: Database, sessionId: number, playerId: number):
 
 /** Encerra a sessão: ela fica arquivada, somente para consulta (RF-01.5). */
 export function archiveSession(db: Database, sessionId: number): void {
-  db.update(sessions)
-    .set({ status: 'archived', archivedAt: new Date() })
-    .where(and(eq(sessions.id, sessionId), eq(sessions.status, 'open')))
-    .run();
+  db.transaction((tx) => {
+    const game = activeMostLikely(tx, sessionId);
+    if (game) controlMostLikely(tx, sessionId, game.id, game.state.round, 'end');
+    tx.update(sessions)
+      .set({ status: 'archived', archivedAt: new Date() })
+      .where(and(eq(sessions.id, sessionId), eq(sessions.status, 'open')))
+      .run();
+  });
 }
 
 /**

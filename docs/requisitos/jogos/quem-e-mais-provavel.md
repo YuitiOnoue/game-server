@@ -32,7 +32,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 
 - Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. No dinâmico, o host decide quando encerrar; sem perguntas inéditas disponíveis, o jogo termina.
 - Em desconexão, aguardar reconexão do mesmo participante, sem repetir votos. O host pode pular a pergunta ou encerrar. Não há passa e repassa. A retomada preserva a partida na mesma sala, enquanto disponível.
-- Ao sincronizar a tela do convidado, o host envia o tempo restante do cronômetro, em milissegundos.
+- Ao sincronizar a tela do convidado, o host envia o tempo restante do cronômetro, em milissegundos. Versões da página anteriores ao jogo mostram o aviso de atualização (RF-14.18).
 
 ### QMP-05 — Resultado e histórico
 
@@ -52,8 +52,3 @@ Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu
 - 2026-12-31 (Yuiti) — Duração dinâmica por padrão, pontuação por voto em qualquer pessoa mais votada, placar final obrigatório. Resultado aberto ou oculto, com mais votados nos dois modos e totais, quem pontuou e placar parcial somente no aberto. Histórico e imagem respeitam a configuração.
 - 2026-12-31 (Yuiti) — No resultado aberto, quem pontuou pode ter seu voto deduzido quando há uma única pessoa mais votada. Quem preferir ocultar esse detalhe escolhe o resultado oculto na configuração.
 - 2026-12-31 (Yuiti) — 180 perguntas em dez categorias, com Amizades, Polêmicas, Sem filtro e Vida adulta; as categorias Polêmicas e Sem filtro começam desativadas.
-
-## Itens em aberto
-
-- Ligar o adaptador de mensagens e o leitor das telas ao transporte da sala e à interface, incluindo respostas privadas e navegação das páginas do resumo; armazenamento local e histórico; validar a reconexão real, o fluxo completo e o compartilhamento nos aparelhos.
-- Registrar a tela no lobby junto com a interface do convidado para que versões anteriores mostrem o aviso de página desatualizada (RF-14.18).

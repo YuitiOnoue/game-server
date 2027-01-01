@@ -45,6 +45,7 @@ import m0040 from './0040_corrigir-sela.sql';
 import m0041 from './0041_ordem_secreta.sql';
 import m0042 from './0042_dicionario.sql';
 import m0043 from './0043_fodinha_2.sql';
+import m0044 from './0044_quem_e_mais_provavel.sql';
 
   export default {
     journal,
@@ -92,7 +93,8 @@ m0039,
 m0040,
 m0041,
 m0042,
-m0043
+m0043,
+m0044
     }
   }
   

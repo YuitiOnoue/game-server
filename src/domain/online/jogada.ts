@@ -4,10 +4,6 @@
  * chegou. TypeScript puro; a conexão fica em `src/utils/sala-convidado.ts`.
  */
 import type { TelaConvidado } from './lobby';
-import type { TelaMostLikely } from './quem-e-mais-provavel';
-
-// QMP-04: o reenvio pode ser testado antes de a tela do jogo ser registrada no lobby.
-type TelaDaJogada = TelaConvidado | TelaMostLikely;
 
 export type JogadaGuardada = {
   /** Decisão que a tela pedia quando a pessoa jogou (`momentoDaTela`). */
@@ -21,7 +17,7 @@ export type JogadaGuardada = {
 const ESPERA_MINIMA_MS = 1000;
 
 /** Decisão que a tela pede ao jogador. `null` se não pede nada que possa esperar o host. */
-export function momentoDaTela(tela: TelaDaJogada | null): string | null {
+export function momentoDaTela(tela: TelaConvidado | null): string | null {
   if (!tela) return null;
   switch (tela.tela) {
     case 'impostor-revelar':
@@ -105,7 +101,7 @@ export function podeJogarSemHost(tela: TelaConvidado): boolean {
 }
 
 /** Telas de um jogo com ações no aparelho: continuam abertas enquanto o host está fora. */
-export function continuaSemHost(tela: TelaDaJogada): boolean {
+export function continuaSemHost(tela: TelaConvidado): boolean {
   return (
     (tela.tela.startsWith('impostor-') && tela.tela !== 'impostor-placar') ||
     tela.tela.startsWith('adivinhe-a-frase') ||
@@ -128,7 +124,7 @@ export function continuaSemHost(tela: TelaDaJogada): boolean {
  */
 export function aoReceberTela(
   jogada: JogadaGuardada,
-  tela: TelaDaJogada,
+  tela: TelaConvidado,
 ): 'reenviar' | 'largar' | 'manter' {
   if (momentoDaTela(tela) === jogada.momento) return 'reenviar';
   // Sem jogador ligado ao aparelho, a jogada não é de mais ninguém.

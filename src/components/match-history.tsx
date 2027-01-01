@@ -94,7 +94,7 @@ function HistoryCard({ entry, colors }: { entry: HistoryEntry; colors: PlayerCol
   const theme = useTheme();
   const when = formatDateTime(entry.at);
   const label = `${entry.game}, ${when}. ${entry.result}.`;
-  const { pearlsId } = entry;
+  const { pearlsId, mostLikelyId } = entry;
   const content = (
     <>
       <View style={styles.header}>
@@ -133,27 +133,39 @@ function HistoryCard({ entry, colors }: { entry: HistoryEntry; colors: PlayerCol
     </>
   );
   const card = [styles.card, { backgroundColor: theme.backgroundElement }];
-  if (pearlsId === undefined) {
+  if (pearlsId === undefined && mostLikelyId === undefined) {
     return (
       <View accessible accessibilityLabel={label} style={card}>
         {content}
       </View>
     );
   }
+  const action = mostLikelyId === undefined ? 'Ver Pérolas da partida' : 'Ver resumo da partida';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label} Ver Pérolas da partida`}
+      accessibilityLabel={`${label} ${action}`}
       onPress={() =>
-        router.push({
-          pathname: '/sessao/[id]/adivinhe-a-frase-perolas',
-          params: { id: String(entry.sessionId), resultado: String(pearlsId) },
-        })
+        router.push(
+          mostLikelyId === undefined
+            ? {
+                pathname: '/sessao/[id]/adivinhe-a-frase-perolas',
+                params: { id: String(entry.sessionId), resultado: String(pearlsId) },
+              }
+            : {
+                pathname: '/sessao/[id]/quem-e-mais-provavel',
+                params: {
+                  id: String(entry.sessionId),
+                  matchId: String(mostLikelyId),
+                  historico: '1',
+                },
+              },
+        )
       }
       style={({ pressed }) => [card, pressed && styles.pressed]}>
       {content}
       <View style={styles.open}>
-        <ThemedText type="smallBold">Ver Pérolas da partida</ThemedText>
+        <ThemedText type="smallBold">{action}</ThemedText>
         <MaterialCommunityIcons name="chevron-right" size={28} color={theme.textSecondary} />
       </View>
     </Pressable>

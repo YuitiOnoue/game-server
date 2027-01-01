@@ -11,6 +11,7 @@ import type { AppDatabase } from '@/db/types';
 import { enderecoSala } from '@/constants/online';
 import {
   LOBBY_VAZIO,
+  aparelhoDe,
   soltar,
   vincular,
   comConectados,
@@ -438,6 +439,15 @@ export class SalaHost {
    */
   enviarComoHost(dados: unknown): void {
     this.mandar({ t: 'eco', dados });
+  }
+
+  /** Resposta privada a um pedido do aparelho ligado ao jogador (RF-14.8). */
+  responderJogador(sessionId: number, jogador: number, dados: unknown): void {
+    if (this.estado.fase !== 'aberta' || this.estado.sessionId !== sessionId) return;
+    const { lobby } = this.estado;
+    const aparelho = aparelhoDe(lobby, jogador);
+    if (aparelho && lobby.conectados.includes(aparelho))
+      this.mandar({ t: 'para', aparelho, dados });
   }
 
   /** O host voltou para o app: conecta na hora ou confere se a conexão funciona (RF-14.9). */

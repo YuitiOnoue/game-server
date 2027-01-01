@@ -11,7 +11,7 @@ export const MAX_MOST_LIKELY_PENDING_PER_PLAYER = 5;
 export const MOST_LIKELY_COUNTS = [5, 10, 15, 20, 0] as const;
 export const MOST_LIKELY_TIMERS = [0, 15, 30, 60, 90] as const;
 
-export type MostLikelyPlayer = { id: number; name: string };
+export type MostLikelyPlayer = { id: number; name: string; cor?: number };
 export type MostLikelyConfig = {
   count: (typeof MOST_LIKELY_COUNTS)[number];
   resultMode: 'open' | 'hidden';
@@ -144,7 +144,12 @@ export function createMostLikelyGame(
   random: Random = Math.random,
 ): MostLikelyGame | null {
   const bank = uniqueMostLikelyQuestions(questions);
-  const rosterBytes = bytesUtf8(JSON.stringify(players.map(({ id, name }) => ({ id, name }))));
+  const roster = players.map(({ id, name, cor }) => ({
+    id,
+    name,
+    ...(cor !== undefined && { cor }),
+  }));
+  const rosterBytes = bytesUtf8(JSON.stringify(roster));
   if (
     !id ||
     id.length > 128 ||
@@ -166,7 +171,7 @@ export function createMostLikelyGame(
     {
       id,
       roomCode,
-      players: players.map(({ id, name }) => ({ id, name })),
+      players: roster,
       config: { ...config },
       bank,
       contributions: [],
@@ -356,7 +361,11 @@ export function mostLikelyGuestView(
     id: game.id,
     round: game.round,
     phase: game.phase,
-    players: game.players.map(({ id, name }) => ({ id, name })),
+    players: game.players.map(({ id, name, cor }) => ({
+      id,
+      name,
+      ...(cor !== undefined && { cor }),
+    })),
     question: game.question,
     remainingMs: mostLikelyRemainingMs(game, now),
     count: game.config.count,
@@ -380,7 +389,11 @@ export function mostLikelySummary(game: MostLikelyGame) {
   if (game.phase !== 'finished' || !game.results.length) return null;
   return {
     resultMode: game.config.resultMode,
-    players: game.players.map(({ id, name }) => ({ id, name })),
+    players: game.players.map(({ id, name, cor }) => ({
+      id,
+      name,
+      ...(cor !== undefined && { cor }),
+    })),
     results: visibleResults(game),
     scores: game.scores.map(({ id, points }) => ({ id, points })),
   };

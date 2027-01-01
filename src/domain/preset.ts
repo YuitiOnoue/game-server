@@ -28,6 +28,7 @@ import { MIN_TOP5_PLAYERS } from './meu-top-5';
 import { MIME_GAME_NAME, MIN_FORBIDDEN_PLAYERS, MIN_SOLO_PLAYERS } from './palavra-proibida';
 import { missingPlayers } from './player-count';
 import { MIN_QSE_PLAYERS } from './quem-sou-eu';
+import { MIN_MOST_LIKELY_PLAYERS, MOST_LIKELY } from './quem-e-mais-provavel';
 import { MAX_SECRET_ORDER_PLAYERS, MIN_SECRET_ORDER_PLAYERS, SECRET_ORDER } from './ordem-secreta';
 import { DEFAULT_WEIGHTS, gameKey, normalizeWeights, type RankingWeights } from './ranking';
 import { DEFAULT_SCORING } from './scoring';
@@ -91,6 +92,7 @@ export const SECRET_ROLES = -7;
 export const MY_TOP_5 = -8;
 export const MIME_GAME = -9;
 export const SECRET_ORDER_GAME = -10;
+export const MOST_LIKELY_GAME = -11;
 const FREE_GAME = { value: CUSTOM, label: 'Partida livre' } as const;
 export const BUILT_IN_GAMES = [
   { value: IMPOSTOR, label: 'Impostor' },
@@ -127,6 +129,7 @@ const ONLINE_BUILT_INS: ReadonlySet<BuiltInGame> = new Set([
 const ONLINE_ONLY_GAMES = [
   { value: PHRASE_GAME, label: ADIVINHE_A_FRASE, min: MIN_PHRASE_PLAYERS },
   { value: MY_TOP_5, label: 'Meu top 5', min: MIN_TOP5_PLAYERS },
+  { value: MOST_LIKELY_GAME, label: MOST_LIKELY, min: MIN_MOST_LIKELY_PLAYERS },
   // MIM-06.1: "Sem times" começa com menos jogadores.
   { value: MIME_GAME, label: MIME_GAME_NAME, min: MIN_SOLO_PLAYERS },
 ] as const;

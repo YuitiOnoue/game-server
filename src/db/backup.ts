@@ -52,6 +52,8 @@ export const BACKUP_TABLES: readonly SQLiteTable[] = [
   schema.qseResults,
   schema.phraseGames,
   schema.phraseResults,
+  schema.mostLikelyGames,
+  schema.mostLikelyQuestions,
   schema.secretOrderRounds,
   schema.roleLists,
   schema.roleGames,

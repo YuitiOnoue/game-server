@@ -8,6 +8,7 @@ import {
   IMPOSTOR,
   MIME_GAME,
   MY_TOP_5,
+  MOST_LIKELY_GAME,
   PHRASE_GAME,
   QUEM_SOU_EU,
   SECRET_ROLES,
@@ -26,6 +27,7 @@ export type GuidedGame =
   | 'ordem-secreta'
   | 'adivinhe-a-frase'
   | 'meu-top-5'
+  | 'quem-e-mais-provavel'
   | 'mimica';
 
 type Guide = {
@@ -95,6 +97,11 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
     summary:
       'Cada um escreve 5 itens sobre o tema. Na sua vez, ordene em segredo a lista de outra pessoa. O grupo tenta adivinhar a ordem. Cada posição certa vale ponto, e ganha quem tiver mais.',
   },
+  'quem-e-mais-provavel': {
+    name: 'Quem é mais provável?',
+    summary:
+      'Todos votam em segredo numa pessoa do grupo. Quem votar em qualquer um dos mais votados ganha um ponto. Você também pode enviar perguntas durante a partida.',
+  },
   mimica: {
     name: 'Mímica',
     summary:
@@ -117,6 +124,7 @@ const BY_OPTION: Partial<Record<number, GuidedGame>> = {
   [SECRET_ORDER_GAME]: 'ordem-secreta',
   [PHRASE_GAME]: 'adivinhe-a-frase',
   [MY_TOP_5]: 'meu-top-5',
+  [MOST_LIKELY_GAME]: 'quem-e-mais-provavel',
   [MIME_GAME]: 'mimica',
 };
 

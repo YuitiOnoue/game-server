@@ -17,7 +17,8 @@ export type ResultImageContent = {
   highlights: { label: string; value: string; player: ImagePlayer }[];
   /** No lugar dos destaques, quando não há nenhum. */
   noHighlights: string;
-  items: { text: string; from: ImagePlayer; to: ImagePlayer; detail: string }[];
+  items: { text: string; from?: ImagePlayer; to?: ImagePlayer; detail: string }[];
+  scores?: { player: ImagePlayer; points: number }[];
   /** Todos os itens da partida, inclusive os que não estão em `items`. */
   total: number;
   more: (count: number) => string;
@@ -28,7 +29,7 @@ export type ResultImageContent = {
  * últimos itens até caber na altura máxima e avisa quando está pronta para virar imagem.
  */
 export function ResultImage({
-  content: { game, title, highlights, noHighlights, items, total, more },
+  content: { game, title, highlights, noHighlights, scores, items, total, more },
   onReady,
 }: {
   content: ResultImageContent;
@@ -75,12 +76,26 @@ export function ResultImage({
             ))}
           </View>
         )}
+        {scores && (
+          <View>
+            <Line style={styles.highlightLabel}>Placar final</Line>
+            <View style={styles.scoreboard}>
+              {scores.map(({ player, points }, index) => (
+                <Text key={index} style={styles.score} numberOfLines={1}>
+                  {player.name} · {points}
+                </Text>
+              ))}
+            </View>
+          </View>
+        )}
         {items.slice(0, count).map(({ text, from, to, detail }, index) => (
           <View key={index} style={styles.item}>
             <Line style={styles.itemText}>“{text}”</Line>
-            <Line style={styles.small}>
-              <Name player={from} /> escreveu para <Name player={to} />
-            </Line>
+            {from && to && (
+              <Line style={styles.small}>
+                <Name player={from} /> escreveu para <Name player={to} />
+              </Line>
+            )}
             <Line style={styles.small}>{detail}</Line>
           </View>
         ))}
@@ -142,6 +157,8 @@ function Name({ player: { name, cor } }: { player: ImagePlayer }) {
 }
 
 const styles = StyleSheet.create({
+  scoreboard: { flexDirection: 'row', flexWrap: 'wrap' },
+  score: { width: '50%', paddingRight: Spacing.one, color: ResultImageColors.text, fontSize: 12 },
   offscreen: { position: 'absolute', top: 0, left: -10_000, width: RESULT_IMAGE_WIDTH },
   image: {
     width: RESULT_IMAGE_WIDTH,

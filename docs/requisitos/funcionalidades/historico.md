@@ -7,7 +7,7 @@ Registro das partidas jogadas na sessão.
 
 ## RF-09 — Histórico de partidas
 - RF-09.1 **Uma linha por partida encerrada**, com data e hora, jogo, participantes e resultado.
-  - Entram as partidas de placar (com a colocação final, RF-05.9), o Impostor (lado vencedor, motivo, impostores e palavra), a Fodinha (RF-09.4), Adivinhe a frase (RF-09.5), o Quem sou eu? (RF-09.6) e os resultados de jogo fora do app (RF-02.10, com os times).
+  - Entram as partidas de placar (com a colocação final, RF-05.9), o Impostor (lado vencedor, motivo, impostores e palavra), a Fodinha (RF-09.4), Adivinhe a frase (RF-09.5), Quem é mais provável? (QMP-05), o Quem sou eu? (RF-09.6) e os resultados de jogo fora do app (RF-02.10, com os times).
   - Partida encerrada sem vencedor (RF-05.11), inclusive o Impostor encerrado pelo "Encerrar partida", aparece como **"Sem vencedor (interrompida)"**, com o placar ou as vidas de quando parou.
   - Partida sem nome de jogo aparece como **"Partida livre"**. Partidas em andamento não entram.
   - Quem saiu da sessão continua com o nome que tinha na partida.
@@ -23,7 +23,8 @@ Registro das partidas jogadas na sessão.
 ```
 [Menu principal] ──► aba "Sessão" ──► "Histórico de partidas" ──► [Histórico] (partidas da sessão, filtro "Jogo")
    ├─ com partida do Impostor: "Placar do Impostor" ──► [Placar do Impostor]
-   └─ partida de Adivinhe a frase ──► [Pérolas da partida]
+   ├─ partida de Adivinhe a frase ──► [Pérolas da partida]
+   └─ partida de Quem é mais provável? ──► [Resultado]
 ```
 
 ## Regras confirmadas
