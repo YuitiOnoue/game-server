@@ -6,6 +6,7 @@ import {
   DEFAULT_MOST_LIKELY_CONFIG,
   MAX_MOST_LIKELY_PLAYERS,
   endMostLikely,
+  mostLikelyCompletion,
   mostLikelyGuestView,
   mostLikelySecondsLeft,
   mostLikelySuggestions,
@@ -94,6 +95,15 @@ test.each([
 ])('QMP-02: normaliza a pergunta %s', (raw, expected) => {
   expect(cleanMostLikelyQuestion(raw)).toBe(expected);
   expect(cleanMostLikelyQuestion(expected)).toBe(expected);
+});
+
+test('QMP-02: the completion of a suggestion rebuilds the same question', () => {
+  expect(mostLikelyCompletion('Quem é mais provável de perder o voo?')).toBe('perder o voo');
+  const que = 'Quem é mais provável que perca o voo?';
+  expect(mostLikelyCompletion(que)).toBe(que);
+  for (const question of mostLikelyQuestionBank(MOST_LIKELY_CATEGORIES)) {
+    expect(cleanMostLikelyQuestion(mostLikelyCompletion(question))).toBe(question);
+  }
 });
 
 test('QMP-02: accepts contributions without changing an active question and prioritizes them', () => {

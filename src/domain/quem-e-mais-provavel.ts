@@ -76,6 +76,11 @@ export function cleanMostLikelyQuestion(raw: string): string | null {
   return question.length <= MAX_MOST_LIKELY_QUESTION_LENGTH ? question : null;
 }
 
+/** QMP-02: only the ending, as typed after "Quem é mais provável de…". Questions with "que" stay whole. */
+export function mostLikelyCompletion(question: string): string {
+  return question.replace(/^Quem é mais provável de (.+)\?$/, '$1');
+}
+
 /** QMP-02: duplicates ignore accents, case, whitespace and punctuation. */
 export function mostLikelyQuestionKey(question: string): string {
   return (cleanMostLikelyQuestion(question) ?? '')

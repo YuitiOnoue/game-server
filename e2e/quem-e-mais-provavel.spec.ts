@@ -70,13 +70,14 @@ for (const mode of ['Oculto', 'Aberto'] as const) {
     if (mode === 'Aberto') await page.getByRole('checkbox', { name: 'Usar cronômetro' }).click();
     await button(page, 'Começar Quem é mais provável?').click();
 
-    const suggestions = button(bruno, /^Quem é mais provável /);
+    const suggestions = bruno.getByTestId('most-likely-suggestions').getByRole('button');
     await expect(heading(bruno, 'Escreva uma pergunta para o grupo')).toBeVisible();
     await expect(suggestions).toHaveCount(5);
+    // O ícone do botão é um caractere da fonte de ícones.
+    const suggestion = (await suggestions.first().textContent())!.replace(/^\P{L}+/u, '');
+    expect(suggestion).not.toMatch(/^Quem é mais provável/);
     await suggestions.first().click();
-    await expect(bruno.getByRole('textbox', { name: 'Pergunta' })).toHaveValue(
-      /^Quem é mais provável /,
-    );
+    await expect(bruno.getByRole('textbox', { name: 'Pergunta' })).toHaveValue(suggestion);
     await button(bruno, 'Enviar pergunta').click();
     await expect(visibleText(bruno, 'Pergunta enviada. 1 de 3 já escreveram.')).toBeVisible();
     await bruno.reload();
@@ -87,11 +88,12 @@ for (const mode of ['Oculto', 'Aberto'] as const) {
       .getByRole('button', { name: 'Continuar', exact: true })
       .click();
     for (const device of [page, bruno, carla]) {
-      await expect(device.getByRole('heading', { name: /^Quem é mais provável / })).toBeVisible();
+      await expect(heading(device, `Quem é mais provável de ${suggestion}?`)).toBeVisible();
     }
     if (mode === 'Aberto') await expect(bruno.getByLabel(/^Tempo restante:/)).toBeVisible();
 
     await button(bruno, 'Escrever pergunta').click();
+    await expect(visibleText(bruno, 'Quem é mais provável de…')).toBeVisible();
     await bruno.getByRole('textbox', { name: 'Pergunta' }).fill('INVENTAR um jogo no espaço!');
     await button(bruno, 'Enviar pergunta').click();
     await expect(visibleText(bruno, 'Pergunta enviada.')).toBeInViewport();

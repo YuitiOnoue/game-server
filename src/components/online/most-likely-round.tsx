@@ -21,6 +21,7 @@ import type {
 } from '@/domain/online/quem-e-mais-provavel';
 import {
   cleanMostLikelyQuestion,
+  mostLikelyCompletion,
   MAX_MOST_LIKELY_QUESTION_LENGTH,
   type MostLikelyPlayer,
   type MostLikelyResult,
@@ -233,6 +234,7 @@ type QuestionWriter = ReturnType<typeof useQuestionWriter>;
 function QuestionField({ writer }: { writer: QuestionWriter }) {
   return (
     <>
+      <ThemedText>Quem é mais provável de…</ThemedText>
       <TextField
         accessibilityLabel="Pergunta"
         value={writer.text}
@@ -249,17 +251,19 @@ function QuestionField({ writer }: { writer: QuestionWriter }) {
 function QuestionSuggestions({ writer }: { writer: QuestionWriter }) {
   return (
     <>
-      {writer.suggestions.map((question) => (
-        <PrimaryButton
-          key={question}
-          label={question}
-          icon="text-box-outline"
-          size="medium"
-          variant="secondary"
-          disabled={writer.sending}
-          onPress={() => writer.change(question)}
-        />
-      ))}
+      <View testID="most-likely-suggestions" style={styles.suggestions}>
+        {writer.suggestions.map(mostLikelyCompletion).map((completion) => (
+          <PrimaryButton
+            key={completion}
+            label={completion}
+            icon="text-box-outline"
+            size="medium"
+            variant="secondary"
+            disabled={writer.sending}
+            onPress={() => writer.change(completion)}
+          />
+        ))}
+      </View>
       <PrimaryButton
         label="Sortear outras sugestões"
         size="medium"
@@ -292,7 +296,6 @@ export function MostLikelyWriting({ view, ...props }: QuestionProps & { view: Te
       />
       {!view.confirmed && (
         <>
-          <ThemedText>Quem é mais provável de…</ThemedText>
           <QuestionField writer={writer} />
           {!!writer.feedback && <Notice text={writer.feedback} />}
           <PrimaryButton
@@ -344,4 +347,5 @@ export function MostLikelyQuestionDialog(props: QuestionProps) {
 const styles = StyleSheet.create({
   score: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   playerName: { flex: 1 },
+  suggestions: { gap: Spacing.three },
 });
