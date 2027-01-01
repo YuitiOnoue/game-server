@@ -253,7 +253,6 @@ export function MostLikelyQuestionDialog({
           editable={!sending}
         />
         {!connected && <Notice text="Aguarde a conexão com o host para enviar." />}
-        {!!feedback && <Notice text={feedback} />}
         {suggestions.map((question) => (
           <PrimaryButton
             key={question}
@@ -276,6 +275,8 @@ export function MostLikelyQuestionDialog({
           onPress={suggest}
           icon="shuffle-variant"
         />
+        {/* Junto do botão de enviar: com as sugestões, o campo fica fora da tela. */}
+        {!!feedback && <Notice text={feedback} />}
       </ConfirmDialog>
     </>
   );

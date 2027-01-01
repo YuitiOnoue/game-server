@@ -256,8 +256,8 @@ describe('quem saiu volta com os pontos (RF-01.7)', () => {
 it('diz o que remover alguém muda nos jogos em andamento (RF-01.7)', () => {
   expect(removalImpact(db, sessionId, ids[0])).toBeNull();
   startMatch(db, sessionId, { config, players: ids.slice(0, 2), teams: [] });
-  expect(removalImpact(db, sessionId, ids[0])).toEqual({ leaves: 1, blocksPhrase: false });
-  expect(removalImpact(db, sessionId, ids[2])).toEqual({ leaves: 0, blocksPhrase: false });
+  expect(removalImpact(db, sessionId, ids[0])).toEqual({ leaves: 1, blocks: [] });
+  expect(removalImpact(db, sessionId, ids[2])).toEqual({ leaves: 0, blocks: [] });
   startFodinha(db, sessionId, 5);
-  expect(removalImpact(db, sessionId, ids[0])).toEqual({ leaves: 2, blocksPhrase: false });
+  expect(removalImpact(db, sessionId, ids[0])).toEqual({ leaves: 2, blocks: [] });
 });

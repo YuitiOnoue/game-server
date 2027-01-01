@@ -50,7 +50,7 @@ Dados e moeda, Roleta, Contadores, Dedos na tela, Campainha, Palavras, Timer (co
 
 ### T3. Formulário
 
-Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida, Lista de personagens, Enviar feedback. As telas de segredo do Impostor (Palavra secreta, Rodada de palavras) ficam de fora: nelas, sair esconde o segredo e não pergunta nada.
+Nova sessão, Dado personalizado, Contador, Lista da roleta, Preset, Palavra, Adicionar palavras, Ajustes da partida, Lista de personagens, Pergunta do Quem é mais provável?, Enviar feedback. As telas de segredo do Impostor (Palavra secreta, Rodada de palavras) ficam de fora: nelas, sair esconde o segredo e não pergunta nada.
 
 - **Cabeçalho:** o que se edita (ex.: "Dado personalizado"); sem ícones à direita.
 - **Corpo:** campos agrupados em cartões com `FieldLabel`; o erro aparece abaixo do campo. **Excluir** é o último item do corpo, em `danger` com ícone, só ao editar algo que já existe, sempre com confirmação.
@@ -69,17 +69,17 @@ Partida, os [jogos](requisitos/jogos/) com tela própria, Relógio de xadrez, Ti
 
 ### T5. Resultado
 
-Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas da partida.
+Resultado dos dados, Times, Resultado do Impostor, Colocação final, Pérolas da partida, resultado do Quem é mais provável?.
 
 - **Cabeçalho:** "Resultado" ou o nome do resultado. No resultado de um jogo que pode ser desfeito, o ícone **Desfazer**, com `UndoHeader` e confirmação, nunca um botão no rodapé. O placar ou a evolução do jogo também é um ícone ali (`consult`).
 - **Corpo:** o resultado numa faixa verde (`Notice` com `tone="success"`), em letra grande; detalhes abaixo. A cor é a mesma para qualquer lado que vença: vermelho e azul não indicam vencedor (RNF-11).
   - Na Ordem Secreta, o aviso da vitória coletiva usa a faixa verde. Se o grupo perder, o aviso usa o estilo informativo (ORD-04.1).
-- **Compartilhar como imagem** *(2026-12-24)*: botão `secondary` logo abaixo do destaque, com `ShareResultImage`, que usa a mesma moldura para qualquer jogo online. Hoje só nas Pérolas da partida.
+- **Compartilhar como imagem** *(2026-12-24)*: botão `secondary` logo abaixo do destaque, com `ShareResultImage`, que usa a mesma moldura para qualquer jogo online. Hoje nas Pérolas da partida e no Quem é mais provável?.
 - **Rodapé fixo:** repetir em `primary` (Rolar de novo, Sortear de novo) e uma saída com o destino no nome (ex.: "Voltar ao menu").
 
 ### T6. Lista e consulta
 
-Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placar, Presets, Dicionário, Categoria, Juntar perfis, Novidades.
+Sessões abertas, Sessões arquivadas, históricos, Rodadas, Evolução do placar, Presets, Dicionário, Categoria, Juntar perfis, Banco de perguntas, Novidades.
 
 - **Cabeçalho:** título da lista.
 - **Corpo:** cada item é uma **linha** (`ListRow`: nome, detalhe em cinza, seta ›), não um botão colorido. Item que não pode ser escolhido fica apagado, sem a seta, com o motivo no detalhe. Lista vazia mostra um aviso (`Notice`) que diz como criar o primeiro item.

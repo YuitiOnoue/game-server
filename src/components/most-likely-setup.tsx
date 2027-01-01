@@ -5,7 +5,6 @@ import { Card } from '@/components/card';
 import { CheckboxRow } from '@/components/checkbox-row';
 import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
-import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { SetupFooter } from '@/components/setup-screen';
@@ -192,7 +191,9 @@ export function MostLikelySetup({
       )}
       <SetupFooter>
         {!active && (blocked || failed) && (
-          <Notice text={blocked ?? 'A partida não pôde começar. Confira os jogadores e a sala.'} />
+          <ThemedText type="small" accessibilityRole="alert" themeColor="danger">
+            {blocked ?? 'A partida não pôde começar. Confira os jogadores e a sala.'}
+          </ThemedText>
         )}
         <PrimaryButton
           label={active ? 'Continuar Quem é mais provável?' : 'Começar Quem é mais provável?'}

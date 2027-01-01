@@ -45,6 +45,7 @@ for (const mode of ['Oculto', 'Aberto'] as const) {
     await openHome(page);
     await createSession(page, 'Perguntas', ['Ana', 'Bruno', 'Carla']);
     await button(page, OFFLINE).click();
+    await expect(radio(page, 'Partida livre')).toBeVisible();
     await expect(radio(page, 'Quem é mais provável?')).toHaveCount(0);
     await page.goBack();
     await openMenuTab(page, 'Sessão');
@@ -67,7 +68,7 @@ for (const mode of ['Oculto', 'Aberto'] as const) {
     await button(bruno, 'Escrever pergunta').click();
     await bruno.getByRole('textbox', { name: 'Pergunta' }).fill('INVENTAR um jogo no espaço!');
     await button(bruno, 'Enviar pergunta').click();
-    await expect(visibleText(bruno, 'Pergunta enviada.')).toBeVisible();
+    await expect(visibleText(bruno, 'Pergunta enviada.')).toBeInViewport();
     await expect(bruno.getByRole('textbox', { name: 'Pergunta' })).toBeVisible();
     await button(bruno, 'Fechar').click();
     await vote(bruno, 'Ana');
@@ -121,3 +122,39 @@ for (const mode of ['Oculto', 'Aberto'] as const) {
     await expect(button(page, 'Jogar de novo')).toHaveCount(0);
   });
 }
+
+test('QMP-02: cria, edita e exclui perguntas próprias no banco', async ({ page, baseURL }) => {
+  await openHome(page);
+  await createSession(page, 'Banco', ['Ana', 'Bruno', 'Carla']);
+  await page.goto(`${baseURL}${new URL(page.url()).pathname}/perguntas-provaveis`);
+  await expect(visibleText(page, /ainda não tem perguntas próprias/)).toBeVisible();
+
+  const field = page.getByRole('textbox', { name: 'Pergunta' }).filter({ visible: true });
+  await button(page, 'Nova pergunta').click();
+  await expect(button(page, 'Criar pergunta')).toBeDisabled();
+  await field.fill('PERDER o voo!');
+  await button(page, 'Criar pergunta').click();
+  await expect(button(page, 'Quem é mais provável de perder o voo?')).toBeVisible();
+
+  await button(page, 'Nova pergunta').click();
+  await field.fill('perder o vôo');
+  await button(page, 'Criar pergunta').click();
+  await expect(visibleText(page, /já existe no banco/)).toBeVisible();
+  await field.fill('chegar cedo');
+  await button(page, 'Criar pergunta').click();
+
+  await button(page, 'Quem é mais provável de chegar cedo?').click();
+  await field.fill('chegar tarde');
+  await button(page, 'Salvar').click();
+  await expect(button(page, 'Quem é mais provável de chegar tarde?')).toBeVisible();
+  await expect(button(page, 'Quem é mais provável de chegar cedo?')).toHaveCount(0);
+
+  await button(page, 'Quem é mais provável de chegar tarde?').click();
+  await button(page, 'Excluir pergunta').click();
+  await page
+    .getByRole('alert', { name: 'Excluir pergunta?' })
+    .getByRole('button', { name: 'Excluir', exact: true })
+    .click();
+  await expect(button(page, 'Quem é mais provável de chegar tarde?')).toHaveCount(0);
+  await expect(button(page, 'Quem é mais provável de perder o voo?')).toBeVisible();
+});

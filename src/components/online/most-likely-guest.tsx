@@ -133,7 +133,7 @@ function GuestResults({
         />
       ) : (
         <PrimaryButton
-          label={prepare && !slow ? 'Preparando imagem…' : 'Preparar compartilhamento'}
+          label={prepare && !slow ? 'Preparando imagem…' : 'Preparar imagem'}
           icon={ACTION_ICONS.compartilhar}
           variant="secondary"
           disabled={!conectado || (prepare && !slow)}

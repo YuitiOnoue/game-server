@@ -8,10 +8,10 @@ import { useDatabase } from '@/components/database-provider';
 import { FieldLabel } from '@/components/field-label';
 import { KeyboardAvoidingScreen } from '@/components/keyboard-avoiding-screen';
 import { NotFound } from '@/components/not-found';
-import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
 import { TextField } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
 import { ScreenContent, Spacing } from '@/constants/theme';
@@ -57,7 +57,11 @@ export default function EditMostLikelyQuestionScreen() {
                 setError(false);
               }}
             />
-            {error && <Notice text="Essa pergunta já existe no banco ou precisa ser ajustada." />}
+            {error && (
+              <ThemedText type="small" accessibilityRole="alert" themeColor="danger">
+                Essa pergunta já existe no banco.
+              </ThemedText>
+            )}
           </Card>
           {item && (
             <PrimaryButton
@@ -71,7 +75,7 @@ export default function EditMostLikelyQuestionScreen() {
         <ScreenFooter>
           <PrimaryButton
             label={item ? 'Salvar' : 'Criar pergunta'}
-            icon={ACTION_ICONS.salvar}
+            icon={item ? ACTION_ICONS.salvar : ACTION_ICONS.criar}
             disabled={!cleanMostLikelyQuestion(text)}
             onPress={() => {
               if (writeMostLikelyQuestion(db, text, item?.id)) leave(() => router.back());

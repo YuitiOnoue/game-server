@@ -31,7 +31,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 ### QMP-04 — Andamento
 
 - Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. No dinâmico, o host decide quando encerrar; sem perguntas inéditas disponíveis, o jogo termina.
-- Em desconexão, aguardar reconexão do mesmo participante, sem repetir votos. O host pode pular a pergunta ou encerrar. Não há passa e repassa. A retomada preserva a partida na mesma sala, enquanto disponível.
+- Em desconexão, aguardar reconexão do mesmo participante, sem repetir votos. O host pode pular a pergunta ou encerrar. Não há passa e repassa. Com a partida em andamento, remover um participante na tela Jogadores avisa que ela não continua sem a pessoa (RF-01.7). A retomada preserva a partida na mesma sala, enquanto disponível.
 - Ao sincronizar a tela do convidado, o host envia o tempo restante do cronômetro, em milissegundos. Versões da página anteriores ao jogo mostram o aviso de atualização (RF-14.18).
 
 ### QMP-05 — Resultado e histórico

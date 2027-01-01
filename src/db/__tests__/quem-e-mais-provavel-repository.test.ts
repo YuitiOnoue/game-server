@@ -3,6 +3,7 @@ import { mostLikelyMessage } from '../../domain/online/quem-e-mais-provavel';
 import { DEFAULT_MOST_LIKELY_CONFIG } from '../../domain/quem-e-mais-provavel';
 import { createBackup, parseBackup, restoreBackup } from '../backup';
 import { loadHistory } from '../history-repository';
+import { removalImpact } from '../player-removal';
 import {
   activeMostLikely,
   controlMostLikely,
@@ -83,4 +84,14 @@ test('QMP-05: encerrar sem perguntas concluídas não cria histórico', () => {
   controlMostLikely(db, sessionId, gameId, 1, 'end');
   expect(mostLikelyGameQuery(db, sessionId, gameId).get()).toBeUndefined();
   expect(loadHistory(db, sessionId)).toHaveLength(0);
+});
+
+test('QMP-04: remover um participante avisa que a partida não continua sem a pessoa (RF-01.7)', () => {
+  const { db, sessionId, players, gameId } = start();
+  expect(removalImpact(db, sessionId, players[1].id)).toEqual({
+    leaves: 0,
+    blocks: ['Quem é mais provável?'],
+  });
+  controlMostLikely(db, sessionId, gameId, 1, 'end');
+  expect(removalImpact(db, sessionId, players[1].id)).toBeNull();
 });

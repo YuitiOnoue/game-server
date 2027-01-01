@@ -91,6 +91,8 @@ test.each([
     'Quem é mais provável de perder o voo?'.normalize('NFD'),
     'Quem é mais provável de perder o voo?',
   ],
+  ['Quem é a pessoa mais provável de perder o voo?', 'Quem é mais provável de perder o voo?'],
+  ['Quem é mais provável de: perder o voo', 'Quem é mais provável de perder o voo?'],
   ['perder o voo!?.', 'Quem é mais provável de perder o voo?'],
   ['Quem é mais provável que perca o voo?', 'Quem é mais provável que perca o voo?'],
   ['ESQUECER o CPF.', 'Quem é mais provável de esquecer o CPF?'],

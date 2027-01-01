@@ -28,7 +28,9 @@ export default function MostLikelyBankScreen() {
         data={questions}
         keyExtractor={(q) => String(q.id)}
         contentContainerStyle={styles.content}
-        ListEmptyComponent={<Notice text="Você ainda não tem perguntas próprias." />}
+        ListEmptyComponent={
+          <Notice text="Você ainda não tem perguntas próprias. Toque em “Nova pergunta” para criar a primeira." />
+        }
         renderItem={({ item }) => <ListRow title={item.text} onPress={() => open(item.id)} />}
       />
       <ScreenFooter>

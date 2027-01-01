@@ -54,7 +54,8 @@ export type MostLikelyGame = {
   scores: Score[];
 };
 
-const PREFIX_PATTERN = /^quem [eé] (?:o )?mais prov[aá]vel(?: (de|que)(?: |$)|$)/i;
+const PREFIX_PATTERN =
+  /^quem [eé] (?:o |a |a pessoa )?mais prov[aá]vel(?:[:,]? (de|que)(?:[:,]? |[:,]?$)|$)/i;
 
 /** QMP-02: accept either the full question or its editable completion. */
 export function cleanMostLikelyQuestion(raw: string): string | null {
