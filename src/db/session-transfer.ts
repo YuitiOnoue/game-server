@@ -32,16 +32,22 @@ export const RUNNING_GAME_TABLES = [
   schema.impostorGames,
   schema.roleGames,
   schema.secretOrderRounds,
+  schema.mostLikelyGames,
   ...RUNNING_TABLES,
 ];
 
 export function hasRunningGame(db: Database, sessionId: number): boolean {
-  const { matches, impostorGames, roleGames } = schema;
+  const { matches, impostorGames, roleGames, mostLikelyGames } = schema;
   return (
     !!db
       .select({ id: matches.id })
       .from(matches)
       .where(and(eq(matches.sessionId, sessionId), eq(matches.status, 'playing')))
+      .get() ||
+    !!db
+      .select({ id: mostLikelyGames.id })
+      .from(mostLikelyGames)
+      .where(and(eq(mostLikelyGames.sessionId, sessionId), isNull(mostLikelyGames.finishedAt)))
       .get() ||
     !!db
       .select({ id: impostorGames.id })
@@ -100,6 +106,7 @@ export const TRANSFER_TABLES: readonly SQLiteTable[] = [
   schema.characterDrawSettings,
   schema.characterDraws,
   schema.phraseResults,
+  schema.mostLikelyGames,
   schema.qseResults,
   schema.secretOrderRounds,
   schema.roleGames,
@@ -115,6 +122,7 @@ export const NOT_TRANSFERRED: readonly SQLiteTable[] = [
   schema.presets,
   schema.dictionaryWords,
   schema.dictionaryDraws,
+  schema.mostLikelyQuestions,
   schema.appSettings,
   schema.characterLists,
   schema.roleLists,
@@ -147,6 +155,17 @@ export function exportSession(db: Database, sessionId: number): SessionPackage {
           and(
             eq(schema.secretOrderRounds.sessionId, sessionId),
             isNotNull(schema.secretOrderRounds.finishedAt),
+          ),
+        )
+        .all();
+    } else if (table === schema.mostLikelyGames) {
+      rows = db
+        .select()
+        .from(schema.mostLikelyGames)
+        .where(
+          and(
+            eq(schema.mostLikelyGames.sessionId, sessionId),
+            isNotNull(schema.mostLikelyGames.finishedAt),
           ),
         )
         .all();
@@ -209,6 +228,9 @@ export function importSession(
     of(schema.roleGames).some((g) => g.state.players.length > 0) ||
     of(schema.secretOrderRounds).some(
       (round) => !round.finishedAt || round.state.phase !== 'fim',
+    ) ||
+    of(schema.mostLikelyGames).some(
+      (game) => !game.finishedAt || game.state.phase !== 'finished',
     ) ||
     of(schema.teamDrawMembers).some((m) => !draws.has(m.drawId)) ||
     TRANSFER_TABLES.some((table) =>
@@ -347,6 +369,24 @@ export function importSession(
       ...own,
       players: remap.mapPhrasePlayers(r.players, player),
       pearls: remap.mapPearls(r.pearls, player),
+    }));
+    insert(schema.mostLikelyGames, (row) => ({
+      ...own,
+      hostId: player(row.hostId),
+      state: {
+        ...row.state,
+        contributions: [],
+        players: row.state.players.map((p) => ({ ...p, id: player(p.id) })),
+        scores: row.state.scores.map((p) => ({ ...p, id: player(p.id) })),
+        results: row.state.results.map((r) => ({
+          ...r,
+          leaders: r.leaders.map(player),
+          ...(r.mode === 'open' && {
+            totals: r.totals.map((p) => ({ ...p, id: player(p.id) })),
+            scorers: r.scorers.map(player),
+          }),
+        })),
+      },
     }));
 
     insert(schema.qseResults, (r) => ({

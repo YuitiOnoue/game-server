@@ -6,6 +6,7 @@ import {
   fodinhaHistoryEntry,
   impostorHistoryEntry,
   matchHistoryEntry,
+  mostLikelyHistoryEntry,
   phraseHistoryEntry,
   qseHistoryEntry,
   secretOrderHistoryEntry,
@@ -17,6 +18,7 @@ import {
   fodinhaResults,
   impostorGames,
   matches,
+  mostLikelyGames,
   phraseResults,
   players,
   qseResults,
@@ -33,6 +35,7 @@ export const HISTORY_TABLES = [
   phraseResults,
   qseResults,
   secretOrderRounds,
+  mostLikelyGames,
   players,
 ] as const;
 
@@ -118,6 +121,11 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
     .all();
 
   const qseRows = db.select().from(qseResults).where(inSession(qseResults.sessionId)).all();
+  const mostLikelyRows = db
+    .select()
+    .from(mostLikelyGames)
+    .where(and(inSession(mostLikelyGames.sessionId), isNotNull(mostLikelyGames.finishedAt)))
+    .all();
   const secretOrderRows = db
     .select()
     .from(secretOrderRounds)
@@ -132,6 +140,9 @@ export function loadHistory(db: Database, sessionId: number): HistoryEntry[] {
     ...externalRows.map((r) => externalHistoryEntry({ ...r, at: r.createdAt }, r)),
     ...fodinhaRows.map((r) => fodinhaHistoryEntry({ ...r, at: r.createdAt }, r)),
     ...phraseRows.map((r) => phraseHistoryEntry({ ...r, at: r.createdAt }, r)),
+    ...mostLikelyRows.flatMap((r) =>
+      r.finishedAt ? [mostLikelyHistoryEntry({ ...r, at: r.finishedAt }, r.state)] : [],
+    ),
     ...qseRows.map((r) => qseHistoryEntry({ ...r, at: r.createdAt }, r.placement)),
     ...secretOrderRows.flatMap((r) =>
       r.finishedAt ? [secretOrderHistoryEntry({ ...r, at: r.finishedAt }, r.state)] : [],

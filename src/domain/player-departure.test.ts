@@ -2,14 +2,14 @@ import { removalMessage, returnMessage } from './player-departure';
 
 describe('confirmação de remover (RF-01.7)', () => {
   it.each([
-    [{ leaves: 1, blocksPhrase: false }, false, 'Caio sai da partida em andamento.'],
+    [{ leaves: 1, blocks: [] }, false, 'Caio sai da partida em andamento.'],
     [
-      { leaves: 2, blocksPhrase: false },
+      { leaves: 2, blocks: [] },
       true,
       'Caio sai das partidas em andamento. O celular de Caio é desconectado da sala.',
     ],
-    [{ leaves: 0, blocksPhrase: true }, false, 'Adivinhe a frase não continua sem Caio.'],
-    [{ leaves: 0, blocksPhrase: false }, false, 'O jogo em andamento continua como está.'],
+    [{ leaves: 0, blocks: ['Adivinhe a frase'] }, false, 'Adivinhe a frase não continua sem Caio.'],
+    [{ leaves: 0, blocks: [] }, false, 'O jogo em andamento continua como está.'],
   ])('%j, com aparelho: %s', (impact, hasDevice, message) => {
     expect(removalMessage('Caio', impact, hasDevice)).toBe(message);
   });

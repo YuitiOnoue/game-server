@@ -17,7 +17,8 @@ export type ResultImageContent = {
   highlights: { label: string; value: string; player: ImagePlayer }[];
   /** No lugar dos destaques, quando não há nenhum. */
   noHighlights: string;
-  items: { text: string; from: ImagePlayer; to: ImagePlayer; detail: string }[];
+  items: { text: string; from?: ImagePlayer; to?: ImagePlayer; detail: string }[];
+  scores?: { player: ImagePlayer; points: number }[];
   /** Todos os itens da partida, inclusive os que não estão em `items`. */
   total: number;
   more: (count: number) => string;
@@ -28,7 +29,7 @@ export type ResultImageContent = {
  * últimos itens até caber na altura máxima e avisa quando está pronta para virar imagem.
  */
 export function ResultImage({
-  content: { game, title, highlights, noHighlights, items, total, more },
+  content: { game, title, highlights, noHighlights, scores, items, total, more },
   onReady,
 }: {
   content: ResultImageContent;
@@ -75,13 +76,32 @@ export function ResultImage({
             ))}
           </View>
         )}
+        {scores && (
+          <View>
+            <Line style={styles.highlightLabel}>Placar final</Line>
+            <View style={styles.scoreboard}>
+              {scores.map(({ player, points }, index) => (
+                <View key={index} style={styles.score}>
+                  <Line style={styles.scoreName} numberOfLines={1}>
+                    <Name player={player} />
+                  </Line>
+                  <Line style={styles.small}>{points}</Line>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
         {items.slice(0, count).map(({ text, from, to, detail }, index) => (
           <View key={index} style={styles.item}>
             <Line style={styles.itemText}>“{text}”</Line>
-            <Line style={styles.small}>
-              <Name player={from} /> escreveu para <Name player={to} />
+            {from && to && (
+              <Line style={styles.small}>
+                <Name player={from} /> escreveu para <Name player={to} />
+              </Line>
+            )}
+            <Line style={styles.small} numberOfLines={scores ? 8 : undefined}>
+              {detail}
             </Line>
-            <Line style={styles.small}>{detail}</Line>
           </View>
         ))}
         {total > count && (
@@ -118,9 +138,17 @@ function AppIcon() {
 }
 
 /** O tamanho da letra do aparelho não pode mudar a imagem. */
-function Line({ style, children }: { style: object; children: ReactNode }) {
+function Line({
+  style,
+  children,
+  numberOfLines,
+}: {
+  style: object;
+  children: ReactNode;
+  numberOfLines?: number;
+}) {
   return (
-    <Text allowFontScaling={false} style={[styles.text, style]}>
+    <Text allowFontScaling={false} style={[styles.text, style]} numberOfLines={numberOfLines}>
       {children}
     </Text>
   );
@@ -142,6 +170,9 @@ function Name({ player: { name, cor } }: { player: ImagePlayer }) {
 }
 
 const styles = StyleSheet.create({
+  scoreboard: { flexDirection: 'row', flexWrap: 'wrap' },
+  score: { width: '50%', flexDirection: 'row', gap: Spacing.one, paddingRight: Spacing.two },
+  scoreName: { flex: 1, fontSize: 10, lineHeight: 14 },
   offscreen: { position: 'absolute', top: 0, left: -10_000, width: RESULT_IMAGE_WIDTH },
   image: {
     width: RESULT_IMAGE_WIDTH,

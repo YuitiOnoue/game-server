@@ -249,7 +249,7 @@ export function Top5Clock({
 }) {
   const [end] = useState(() => endsAt ?? Date.now() + remainingMs);
   const [left, setLeft] = useState(() => Math.max(0, end - Date.now()));
-  useTicker(true, () => setLeft(Math.max(0, end - Date.now())));
+  useTicker(left > 0, () => setLeft(Math.max(0, end - Date.now())));
   return (
     <>
       <TimerReadout text={formatRemaining(left)} label="Tempo restante" expired={left === 0} />

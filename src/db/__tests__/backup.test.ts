@@ -132,12 +132,16 @@ describe('cópia de segurança (RF-15.9)', () => {
     const file = exported(source);
     file.banco = 41;
     delete file.tabelas.secret_order_rounds;
+    delete file.tabelas.most_likely_games;
+    delete file.tabelas.most_likely_questions;
 
     const target = createTestDatabase();
     restoreBackup(target, parseBackup(JSON.stringify(file)));
     const restored = exported(target);
     expect(restored.tabelas.sessions).toEqual(file.tabelas.sessions);
     expect(restored.tabelas.secret_order_rounds).toEqual([]);
+    expect(restored.tabelas.most_likely_games).toEqual([]);
+    expect(restored.tabelas.most_likely_questions).toEqual([]);
   });
 
   it('substitui tudo o que havia no aparelho, inclusive os presets de exemplo', () => {

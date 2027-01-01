@@ -4,7 +4,8 @@ import { activeImpostorGameQuery } from '@/db/impostor-repository';
 import { activeMatchesQuery } from '@/db/matches-repository';
 import { activeSecretOrderQuery } from '@/db/ordem-secreta-repository';
 import { qseGameQuery } from '@/db/qse-repository';
-import { impostorGames, matches, qseGames, secretOrderRounds } from '@/db/schema';
+import { activeMostLikely } from '@/db/quem-e-mais-provavel-repository';
+import { impostorGames, matches, mostLikelyGames, qseGames, secretOrderRounds } from '@/db/schema';
 import type { AppDatabase } from '@/db/types';
 import { useLastDraw } from '@/db/use-last-draw';
 import { useDbQuery } from '@/db/use-db-query';
@@ -25,6 +26,8 @@ function outrasPartidas(db: AppDatabase, sessionId: number, codigo: string): Pla
   if (qse && qse.phase !== 'fim' && inRoom(qse)) daSala.push(qse.players.map((p) => p.id));
   const ordem = activeSecretOrderQuery(db, sessionId).get()?.state;
   if (ordem?.online?.roomCode === codigo) daSala.push(ordem.players.map((p) => p.id));
+  const likely = activeMostLikely(db, sessionId)?.state;
+  if (likely?.roomCode === codigo) daSala.push(likely.players.map((p) => p.id));
   return daSala;
 }
 
@@ -41,7 +44,7 @@ export function useEsperaOnline(db: AppDatabase) {
             impostor: activeImpostorGameQuery(db, sessionId).get()?.state ?? null,
             outras: outrasPartidas(db, sessionId, codigo),
           },
-    [impostorGames, matches, qseGames, secretOrderRounds],
+    [impostorGames, matches, mostLikelyGames, qseGames, secretOrderRounds],
     `${sessionId}:${codigo}`,
   );
 

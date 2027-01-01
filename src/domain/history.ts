@@ -26,6 +26,7 @@ import {
   type ParticipantText,
 } from './participant-text';
 import { formatSeconds } from './timer';
+import { MOST_LIKELY, type MostLikelyGame } from './quem-e-mais-provavel';
 
 /** Nome do jogo de uma partida sem nome (a opção "Partida livre" da Partida offline). */
 export const FREE_MATCH_LABEL = 'Partida livre';
@@ -33,7 +34,14 @@ export const IMPOSTOR_LABEL = 'Impostor';
 export const FODINHA_LABEL = 'Fodinha';
 
 export type HistoryKind =
-  'match' | 'impostor' | 'fodinha' | 'external' | 'phrase' | 'qse' | 'ordem-secreta';
+  | 'match'
+  | 'impostor'
+  | 'fodinha'
+  | 'external'
+  | 'phrase'
+  | 'qse'
+  | 'ordem-secreta'
+  | 'quem-e-mais-provavel';
 
 export type HistoryEntry = {
   /** Único na lista, ex.: "match-12". */
@@ -55,6 +63,7 @@ export type HistoryEntry = {
   participants: string[];
   /** Resultado de Adivinhe a frase que abre "Pérolas da partida" (RF-09.5). */
   pearlsId?: number;
+  mostLikelyId?: number;
 };
 
 type Origin = { id: number; sessionId: number; at: Date };
@@ -307,6 +316,33 @@ export function phraseHistoryEntry(
     participantIds: players.map(({ id }) => id),
     participants: players.map(({ name }) => name),
     pearlsId: origin.id,
+  };
+}
+
+/** QMP-05: o histórico leva ao mesmo resumo que o host viu no fim da partida. */
+export function mostLikelyHistoryEntry(origin: Origin, game: MostLikelyGame): HistoryEntry {
+  const max = Math.max(...game.scores.map((score) => score.points));
+  const leaders = game.players.filter((p) =>
+    game.scores.some((s) => s.id === p.id && s.points === max),
+  );
+  return {
+    key: `quem-e-mais-provavel-${origin.id}`,
+    kind: 'quem-e-mais-provavel',
+    sessionId: origin.sessionId,
+    at: origin.at,
+    game: MOST_LIKELY,
+    result:
+      leaders.length === 1
+        ? `${leaders[0].name} venceu`
+        : `Empate: ${joinNames(leaders.map((p) => p.name))}`,
+    details: [
+      game.results.length === 1
+        ? '1 pergunta concluída'
+        : `${game.results.length} perguntas concluídas`,
+    ],
+    participantIds: game.players.map((p) => p.id),
+    participants: game.players.map((p) => p.name),
+    mostLikelyId: origin.id,
   };
 }
 
