@@ -97,7 +97,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
    ├─ engrenagem ──► [Ajustes]
    │  ├─ "Cópia de segurança" (só na versão web) ──► [Exportar / Importar] ──► "Importar": confirmação ──► [Tela inicial]
    │  └─ "Enviar feedback" ──► [Enviar feedback] (mensagem e contato opcional) ──► "Tela inicial"
-   └─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar)
+   └─ versão no rodapé ──► [Novidades] (abre sozinha uma vez depois de atualizar; na web, "Buscar atualizações", RF-15.8)
 
 [Qualquer tela que falhe] ──► "Algo deu errado" com o código do erro (RNF-13) ──► "Tentar de novo" ou "Tela inicial"
 
@@ -105,7 +105,7 @@ Telas que já existem no app. Cada jogo ou funcionalidade nova atualiza este map
 
 [Menu principal]   (abas embaixo: Jogar, Ferramentas e Sessão; abre em Jogar)
    ├─ sem seta no topo; voltar do Android ou do navegador ──► "Sair da sessão?" ──► [Tela inicial]
-   ├─ aba "Jogar" (card de jogadores e último sorteio de times, se houver)
+   ├─ aba "Jogar" (um card com os jogadores, separados por time quando há sorteio)
    │  ├─ card do último sorteio: "Informar resultado" ──► [vencedor ou empate] ──► "Sortear novos times?" ──► [Configurar sorteio]
    │  ├─ "Continuar <jogo>" (um por partida em andamento; sem nome, "Continuar partida") ──► [Partida]
    │  ├─ "Partida offline" ──► [Partida offline] (já no último jogo da sessão; Partida livre, preset ou jogo pronto) ──► [Partida] (vez, placar, desfazer, vitória) ──► [Menu principal]
