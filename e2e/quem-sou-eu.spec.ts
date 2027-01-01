@@ -25,6 +25,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
 
   await openQse(page);
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await page.getByRole('radio', { name: 'Ordem da sala' }).click();
   await button(page, 'Começar Quem sou eu?').click();
 
   // QSE-02: cada um escreve o personagem do seguinte.
@@ -137,6 +138,7 @@ test('Quem sou eu? com personagens escritos pelos jogadores, até o fim', async 
   // QSE-05.2: "Jogar de novo" volta para a escolha dos personagens.
   await button(page, 'Jogar de novo').click();
   await expect(button(page, 'Começar Quem sou eu?')).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Ordem da sala' })).toBeChecked();
   await page.goBack();
   await expect(button(page, OFFLINE)).toBeVisible();
   await expect(button(page, 'Continuar Quem sou eu?')).toHaveCount(0);
@@ -162,6 +164,7 @@ test('Quem sou eu? com personagens do dicionário e encerrar', async ({ page }) 
   // QSE-01.2: "Escritos pelo grupo" vem marcado.
   await expect(page.getByRole('radio', { name: 'Escritos pelo grupo' })).toBeChecked();
   await page.getByRole('radio', { name: 'Dicionário', exact: true }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Para quem você escreve' })).toHaveCount(0);
   await expect(page.getByRole('radio', { name: 'Personagens', exact: true })).toBeChecked();
   // QSE-01.4: vem ligado, com 1 min, e o tempo é editável.
   await expect(page.getByRole('checkbox', { name: 'Usar timer por vez' })).toBeChecked();
@@ -194,20 +197,23 @@ test('Quem sou eu? esconde o que está sendo escrito ao minimizar o app (QSE-02.
   await createSession(page, 'Noite', ['Ana', 'Bia']);
   await openQse(page);
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await expect(page.getByRole('radio', { name: 'Surpresa' })).toBeChecked();
   await button(page, 'Começar Quem sou eu?').click();
 
   await swipe(page);
-  await page.getByLabel('Quem Bia vai ser?').fill('Shrek');
+  const campo = page.getByRole('textbox', { name: 'Qual personagem você escolhe?' });
+  await campo.fill('Shrek');
+  await expect(page.getByText('Já escolhidos')).toHaveCount(0);
   await page.evaluate(() => {
     Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect(page.getByLabel('Quem Bia vai ser?')).toHaveCount(0);
-  await expect(visibleText(page, 'Escolha em segredo. Bia, nada de espiar!')).toBeVisible();
+  await expect(campo).toHaveCount(0);
+  await expect(visibleText(page, 'Escolha em segredo.')).toBeVisible();
 
   // Deslizar de novo volta com o texto.
   await swipe(page);
-  await expect(page.getByLabel('Quem Bia vai ser?')).toHaveValue('Shrek');
+  await expect(campo).toHaveValue('Shrek');
 });
 
 test('Quem sou eu? sem mostrar os personagens já escolhidos (QSE-02.3)', async ({ page }) => {
@@ -219,12 +225,13 @@ test('Quem sou eu? sem mostrar os personagens já escolhidos (QSE-02.3)', async 
   await page.getByRole('radio', { name: 'Dicionário', exact: true }).click();
   await expect(opcao).toHaveCount(0);
   await page.getByRole('radio', { name: 'Escritos pelo grupo' }).click();
+  await page.getByRole('radio', { name: 'Sorteado' }).click();
   await expect(opcao).toBeChecked();
   await opcao.click();
   await button(page, 'Começar Quem sou eu?').click();
 
   await swipe(page);
-  await expect(page.getByLabel('Quem Bia vai ser?')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /^Quem (Bia|Caio) vai ser\?$/ })).toBeVisible();
   await expect(page.getByText('Já escolhidos')).toHaveCount(0);
 });
 

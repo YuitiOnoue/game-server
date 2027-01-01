@@ -102,6 +102,24 @@ describe('Quem sou eu? (QSE)', () => {
     expect(s.characters).toEqual({ 1: 'Batman', 2: 'Shrek', 3: 'Saci' });
   });
 
+  it.each(['random', 'hidden'] as const)(
+    'QSE-01.7: %s sorteia um destinatário diferente para cada jogador',
+    (recipient) => {
+      let state = createQse(
+        { players, source: 'jogadores', turnSeconds: null, recipient },
+        () => 0.5,
+      );
+      expect(writingPair(state)).toEqual({ writer: ana, target: caio });
+      state = writeCharacter(state, 'Saci', caio.id);
+      expect(pendingWriters(state)).toEqual([ana, bia]);
+      state = writeCharacter(state, 'Elsa', ana.id);
+      state = writeCharacter(state, 'Shrek', bia.id);
+      expect(state.characters).toEqual({ [ana.id]: 'Shrek', [bia.id]: 'Saci', [caio.id]: 'Elsa' });
+      expect(revealing(state)).toEqual({ player: ana, character: 'Shrek' });
+      expect(currentQsePlayer(nextReveal(nextReveal(nextReveal(state))))).toEqual(ana);
+    },
+  );
+
   it('QSE-02.3: mostra os já escolhidos, menos os escondidos, só na escrita', () => {
     const novo = (showWritten?: boolean) =>
       createQse({ players, source: 'jogadores', turnSeconds: null, showWritten });

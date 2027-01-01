@@ -30,6 +30,9 @@ export function isQseTurnSeconds(value: unknown): value is QseTurnSeconds {
 /** De onde vêm os personagens (QSE-01.2). */
 export type QseSource = 'dicionario' | 'jogadores';
 
+/** QSE-01.7: destinatário na escrita pelo grupo. */
+export type QseRecipient = 'hidden' | 'random' | 'order';
+
 /**
  * Quando o jogo termina (QSE-01.5). `ultimo`: só falta um, que perde. `podio`: 3 acertaram e a
  * rodada acabou.
@@ -42,7 +45,7 @@ export const MIN_QSE_PODIUM_PLAYERS = 5;
 export type QsePlayer = { id: number; name: string };
 
 /**
- * `escrever`: cada um escreve o personagem do seguinte (QSE-02). `distribuir`: a mesa vê o
+ * `escrever`: cada um escreve um personagem (QSE-02). `distribuir`: a mesa vê o
  * personagem de cada um (QSE-03). `jogo`: as vezes (QSE-04). `fim`: a colocação (QSE-05).
  */
 export type QsePhase = 'escrever' | 'distribuir' | 'jogo' | 'fim';
@@ -73,6 +76,8 @@ export type QseState = {
   guessedRounds?: Record<number, number>;
   /** QSE-02.3: quem escreve vê os já escolhidos. Ausente nos jogos salvos antes dela: desligada. */
   showWritten?: boolean;
+  /** QSE-01.7: cada um escreve para o seguinte no círculo sorteado. Sem sorteio, vale a ordem da sessão. */
+  assignment?: { mode: Exclude<QseRecipient, 'order'>; circle: number[] };
 } & OneDevice;
 
 export function canOfferQse(playerCount: number): boolean {
@@ -91,19 +96,23 @@ export function cleanCharacter(text: string): string {
  * QSE-01.2: começa o jogo. Com personagens do dicionário, já vai para a distribuição;
  * com personagens escritos pelos jogadores, começa pela escrita.
  */
-export function createQse(options: {
-  players: readonly QsePlayer[];
-  source: QseSource;
-  turnSeconds: QseTurnSeconds;
-  finish?: QseFinish;
-  /** Só vale com `jogadores` (QSE-02.3). */
-  showWritten?: boolean;
-  /** Obrigatório com `dicionario`: um personagem por jogador, na ordem da roda. */
-  characters?: readonly string[];
-  /** Partida offline: só no celular do host (RF-14.16). */
-  oneDevice?: boolean;
-}): QseState {
-  const { players, source, turnSeconds } = options;
+export function createQse(
+  options: {
+    players: readonly QsePlayer[];
+    source: QseSource;
+    turnSeconds: QseTurnSeconds;
+    finish?: QseFinish;
+    /** Só vale com `jogadores` (QSE-02.3). */
+    showWritten?: boolean;
+    recipient?: QseRecipient;
+    /** Obrigatório com `dicionario`: um personagem por jogador, na ordem da roda. */
+    characters?: readonly string[];
+    /** Partida offline: só no celular do host (RF-14.16). */
+    oneDevice?: boolean;
+  },
+  random: Random = Math.random,
+): QseState {
+  const { players, source, turnSeconds, recipient = 'order' } = options;
   if (players.length < MIN_QSE_PLAYERS) throw new Error('Poucos jogadores para o Quem sou eu?');
   const characters: Record<number, string> = {};
   if (source === 'dicionario') {
@@ -123,7 +132,21 @@ export function createQse(options: {
     moves: 0,
     finish: options.finish === 'podio' && canOfferPodium(players.length) ? 'podio' : 'ultimo',
     ...(options.oneDevice ? { oneDevice: true } : {}),
-    ...(source === 'jogadores' && options.showWritten && { showWritten: true }),
+    ...(source === 'jogadores' &&
+      options.showWritten &&
+      recipient !== 'hidden' && {
+        showWritten: true,
+      }),
+    ...(source === 'jogadores' &&
+      recipient !== 'order' && {
+        assignment: {
+          mode: recipient,
+          circle: shuffle(
+            players.map(({ id }) => id),
+            random,
+          ),
+        },
+      }),
   };
 }
 
@@ -160,15 +183,18 @@ export function pickCharacters<T extends { id: number; text: string }>(
   };
 }
 
-/** QSE-02.1: para quem o jogador escreve, o seguinte na roda. */
-function targetOf(state: QseState, writer: number): QsePlayer {
-  return state.players[(writer + 1) % state.players.length];
+/** QSE-02.1: cada jogador tem um destinatário, sem mudar a ordem das vezes. */
+function targetIdOf(state: QseState, writer: number): number {
+  const circle = state.assignment?.circle;
+  if (!circle) return state.players[(writer + 1) % state.players.length].id;
+  const position = circle.indexOf(state.players[writer].id);
+  return circle[(position + 1) % circle.length];
 }
 
 /** Quem ainda não escreveu, na ordem da roda. */
 export function pendingWriters(state: QseState): QsePlayer[] {
   if (state.phase !== 'escrever') return [];
-  return state.players.filter((_, i) => !state.characters[targetOf(state, i).id]);
+  return state.players.filter((_, i) => !state.characters[targetIdOf(state, i)]);
 }
 
 /** QSE-02.1: para quem `writerId` ainda precisa escrever; sem ele, o primeiro que falta. */
@@ -177,7 +203,10 @@ export function writingPair(
   writerId = pendingWriters(state)[0]?.id,
 ): { writer: QsePlayer; target: QsePlayer } | null {
   const writer = pendingWriters(state).find(({ id }) => id === writerId);
-  return writer ? { writer, target: targetOf(state, state.players.indexOf(writer)) } : null;
+  if (!writer) return null;
+  const targetId = targetIdOf(state, state.players.indexOf(writer));
+  const target = state.players.find(({ id }) => id === targetId);
+  return target ? { writer, target } : null;
 }
 
 /**
@@ -204,7 +233,9 @@ export type QseWritten = { player: QsePlayer; character: string | null };
  * desligada.
  */
 export function writtenCharacters(state: QseState, hidden: readonly number[]): QseWritten[] | null {
-  if (state.phase !== 'escrever' || !state.showWritten) return null;
+  if (state.phase !== 'escrever' || !state.showWritten || state.assignment?.mode === 'hidden') {
+    return null;
+  }
   return state.players.flatMap((player): QseWritten[] => {
     if (hidden.includes(player.id)) return [{ player, character: null }];
     const character = state.characters[player.id];

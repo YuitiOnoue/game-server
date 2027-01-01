@@ -39,6 +39,34 @@ const novo = (): QseState =>
   });
 
 describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
+  it('QSE-01.7: surpresa permite escrever sem receber o alvo ou os personagens escolhidos', () => {
+    const state = createQse({
+      players,
+      source: 'jogadores',
+      turnSeconds: null,
+      recipient: 'hidden',
+      showWritten: true,
+    });
+    const escrita = writeCharacter(state, 'Shrek', CAIO);
+    const tela = telaQse(escrita, BIA);
+    expect(tela?.fase).toEqual({
+      tipo: 'escrever',
+      passo: 1,
+      alvo: null,
+      surpresa: true,
+      faltam: players.slice(0, 2),
+    });
+    expect(lerTelaConvidado(JSON.parse(JSON.stringify(tela)))).toEqual(tela);
+    expect(podeEscrever(escrita, BIA, 1)).toBe(true);
+    const enviado = telaQse(writeCharacter(escrita, 'Saci', BIA), BIA);
+    expect(enviado?.fase).toEqual({
+      tipo: 'escrever',
+      passo: 1,
+      alvo: null,
+      faltam: [players[0]],
+    });
+  });
+
   it('nunca envia ao jogador o próprio personagem antes de ele acertar', () => {
     const jogo = startQseTurns(novo());
     for (const state of [novo(), jogo, passQseTurn(jogo)]) {

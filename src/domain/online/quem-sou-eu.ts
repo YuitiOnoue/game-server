@@ -41,14 +41,16 @@ export type TelaQse = {
   cor?: number;
   fase:
     /**
-     * QSE-07.3: `alvo` é para quem o dono do aparelho escreve, ou `null` se já enviou; `passo` é o
-     * lugar dele na roda, e `faltam`, quem ainda não escreveu. `escolhidos` são os personagens já
+     * QSE-07.3: `alvo` é para quem o dono do aparelho escreve. `surpresa` permite escrever com
+     * `alvo` oculto. `passo` é o lugar dele na roda, e `faltam`, quem ainda não escreveu.
+     * `escolhidos` são os personagens já
      * enviados (QSE-02.3); ausente com a opção desligada e em host com app anterior.
      */
     | {
         tipo: 'escrever';
         passo: number;
         alvo: JogadorLobby | null;
+        surpresa?: true;
         faltam: JogadorLobby[];
         escolhidos?: NaRoda[];
       }
@@ -134,13 +136,15 @@ export function telaQse(
 
   if (state.phase === 'escrever') {
     const par = writingPair(state, jogador);
+    const surpresa = par !== null && state.assignment?.mode === 'hidden';
     const escolhidos = writtenCharacters(state, [jogador]);
     return {
       ...base,
       fase: {
         tipo: 'escrever',
         passo: state.players.indexOf(dono),
-        alvo: par && pintar(par.target),
+        alvo: par && !surpresa ? pintar(par.target) : null,
+        ...(surpresa && { surpresa: true }),
         faltam: pendingWriters(state).map(pintar),
         ...(escolhidos && {
           escolhidos: escolhidos.map(({ player, character }) => ({
@@ -325,6 +329,7 @@ export function lerTelaQse(dados: Record<string, unknown>): TelaQse | null {
         tipo: 'escrever',
         passo: fase.passo,
         alvo,
+        ...(alvo === null && fase.surpresa === true && { surpresa: true }),
         faltam,
         ...(escolhidos && { escolhidos }),
       },

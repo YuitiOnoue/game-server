@@ -39,12 +39,13 @@ export function QseConvidado({
   tela: TelaQse;
   enviar: (mensagem: MensagemQse) => void;
 }) {
+  const escrevendo = fase.tipo === 'escrever' && (fase.alvo !== null || fase.surpresa === true);
   return (
     <>
-      {fase.tipo === 'escrever' && fase.alvo && (
+      {fase.tipo === 'escrever' && escrevendo && (
         <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
       )}
-      {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
+      {fase.tipo === 'escrever' && !escrevendo && <Enviado faltam={fase.faltam} />}
       {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
       {fase.tipo === 'jogo' && (
         // Ao começar o jogo, ninguém continua segurando (QSE-07.6).
@@ -114,14 +115,14 @@ function Enviado({ faltam }: { faltam: JogadorLobby[] }) {
   );
 }
 
-/** QSE-07.3: escrever o personagem do seguinte sem passar o celular. */
+/** QSE-07.3: escrever um personagem sem passar o celular. */
 function Escrever({
   passo,
   alvo,
   enviar,
 }: {
   passo: number;
-  alvo: JogadorLobby;
+  alvo: JogadorLobby | null;
   enviar: (mensagem: MensagemQse) => void;
 }) {
   const [texto, setTexto] = useState('');
@@ -131,10 +132,16 @@ function Escrever({
   return (
     <>
       <ThemedText type="subtitle">
-        Quem <NomeConvidado nome={alvo.name} slot={alvo.cor} /> vai ser?
+        {alvo ? (
+          <>
+            Quem <NomeConvidado nome={alvo.name} slot={alvo.cor} /> vai ser?
+          </>
+        ) : (
+          qseFieldLabel()
+        )}
       </ThemedText>
       <TextField
-        accessibilityLabel={qseFieldLabel(alvo.name)}
+        accessibilityLabel={qseFieldLabel(alvo?.name)}
         placeholder={QSE_FIELD_PLACEHOLDER}
         value={texto}
         onChangeText={setTexto}
@@ -144,7 +151,8 @@ function Escrever({
         onSubmitEditing={salvar}
       />
       <ThemedText type="small" themeColor="textSecondary">
-        {QSE_FIELD_HELP} E nada de mostrar pra {alvo.name}!
+        {QSE_FIELD_HELP}
+        {alvo && ` E nada de mostrar pra ${alvo.name}!`}
       </ThemedText>
       <PrimaryButton
         label="Salvar personagem"

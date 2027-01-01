@@ -23,26 +23,28 @@ import {
   QSE_DEFAULT_CATEGORY,
   QSE_DEFAULT_TURN_SECONDS,
   type QseFinish,
+  type QseRecipient,
   type QseSource,
   type QseTurnSeconds,
 } from '@/domain/quem-sou-eu';
 
 /** Explicação curta do jogo. */
 /**
- * QSE-01: de onde vêm os personagens, o timer da vez e quando o jogo termina. Usado na
- * Partida offline, na online e no "Jogar de novo" do jogo, que mantém o `lastSource`,
- * o `lastFinish`, o `lastTurnSeconds` (QSE-05.2) e o `oneDevice`.
+ * QSE-01: origem dos personagens, destinatário, timer da vez e condição de fim.
+ * Usado na Partida offline, na online e no "Jogar de novo" (QSE-05.2).
  */
 export function useQseSetup(
   sessionId: number,
   {
     oneDevice,
     lastSource = 'jogadores',
+    lastRecipient = 'hidden',
     lastFinish = 'podio',
     lastTurnSeconds = QSE_DEFAULT_TURN_SECONDS,
   }: {
     oneDevice: boolean;
     lastSource?: QseSource;
+    lastRecipient?: QseRecipient;
     lastFinish?: QseFinish;
     lastTurnSeconds?: QseTurnSeconds;
   },
@@ -55,6 +57,7 @@ export function useQseSetup(
   );
   const categories = useWordCategories();
   const [source, setSource] = useState(lastSource);
+  const [recipient, setRecipient] = useState(lastRecipient);
   const [chosen, setChosen] = useState<string>();
   const [timerOn, setTimerOn] = useState(lastTurnSeconds !== null);
   /** Continua guardado com o timer desligado, para voltar igual ao ligar de novo. */
@@ -83,6 +86,7 @@ export function useQseSetup(
       finish,
       oneDevice,
       showWritten,
+      recipient,
     });
     setErro(
       result === 'poucosPersonagens'
@@ -99,12 +103,14 @@ export function useQseSetup(
     erro,
     finish,
     podium: canOfferPodium(players.length),
+    recipient,
     showWritten,
     source,
     timerOn,
     seconds,
     canStart: enough && (source !== 'dicionario' || category !== undefined),
     setSource,
+    setRecipient,
     setFinish,
     setShowWritten,
     setTimerOn,
@@ -120,7 +126,7 @@ export function useQseSetup(
 type QseSetup = ReturnType<typeof useQseSetup>;
 
 export function QseSetupFields({ setup }: { setup: QseSetup }) {
-  const { categories, category, enough, erro, finish, podium, source } = setup;
+  const { categories, category, enough, erro, finish, podium, recipient, source } = setup;
   return (
     <>
       {!enough && (
@@ -136,7 +142,7 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
           descriptions={{
             dicionario:
               'Cada jogador recebe um personagem diferente. Quando os inéditos acabam, a categoria recomeça.',
-            jogadores: 'Em segredo, escreva quem o próximo da roda vai ser.',
+            jogadores: 'Cada jogador escreve um personagem em segredo.',
           }}
           value={source}
           onChange={setup.setSource}
@@ -153,14 +159,43 @@ export function QseSetupFields({ setup }: { setup: QseSetup }) {
           ))}
         {source === 'jogadores' && (
           <>
-            <CheckboxRow
-              label="Mostrar os personagens já escolhidos"
-              checked={setup.showWritten}
-              onChange={setup.setShowWritten}
+            <SegmentedControl<QseRecipient>
+              label="Para quem você escreve"
+              accessibilityLabel="Para quem você escreve"
+              options={[
+                {
+                  value: 'hidden',
+                  label: 'Surpresa',
+                  description:
+                    'O app sorteia quem recebe cada personagem e só revela na distribuição.',
+                },
+                {
+                  value: 'random',
+                  label: 'Sorteado',
+                  description:
+                    'O app sorteia uma pessoa e mostra o nome dela enquanto você escreve.',
+                },
+                {
+                  value: 'order',
+                  label: 'Ordem da sala',
+                  description: 'Cada um escreve para o próximo da lista e vê o nome dele.',
+                },
+              ]}
+              value={recipient}
+              onChange={setup.setRecipient}
             />
-            <ThemedText type="small" themeColor="textSecondary">
-              Quem escreve vê os dos outros, para não repetir. O próprio fica escondido.
-            </ThemedText>
+            {recipient !== 'hidden' && (
+              <>
+                <CheckboxRow
+                  label="Mostrar os personagens já escolhidos"
+                  checked={setup.showWritten}
+                  onChange={setup.setShowWritten}
+                />
+                <ThemedText type="small" themeColor="textSecondary">
+                  Quem escreve vê os dos outros, para não repetir. O próprio fica escondido.
+                </ThemedText>
+              </>
+            )}
           </>
         )}
       </Card>

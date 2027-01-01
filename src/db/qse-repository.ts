@@ -11,6 +11,7 @@ import {
   writeCharacter,
   type QseFinish,
   type QsePlayer,
+  type QseRecipient,
   type QseSource,
   type QseState,
   type QseTurnSeconds,
@@ -68,6 +69,7 @@ export function startQse(
     finish?: QseFinish;
     oneDevice?: boolean;
     showWritten?: boolean;
+    recipient?: QseRecipient;
   },
   random: Random = Math.random,
 ): StartQseResult {
@@ -94,7 +96,7 @@ export function startQse(
           .run();
       }
     }
-    const state = createQse({ ...options, characters });
+    const state = createQse({ ...options, characters }, random);
     tx.insert(qseGames).values({ sessionId, state, previous: null }).onConflictDoNothing().run();
     return 'ok';
   });
