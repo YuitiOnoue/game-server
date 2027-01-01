@@ -100,7 +100,7 @@ export const GAME_GUIDES: Record<GuidedGame, Guide> = {
   'quem-e-mais-provavel': {
     name: 'Quem é mais provável?',
     summary:
-      'Todos votam em segredo numa pessoa do grupo. Quem votar em qualquer um dos mais votados ganha um ponto. Você também pode enviar perguntas durante a partida.',
+      'Cada um escreve uma pergunta ou usa uma das sugestões. Depois, a cada pergunta, todos votam em segredo numa pessoa do grupo. Quem votar em qualquer um dos mais votados ganha um ponto.',
   },
   mimica: {
     name: 'Mímica',

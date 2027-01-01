@@ -32,6 +32,7 @@ function start() {
   expect(startMostLikely(db, sessionId, { ...setup, connectedIds: [setup.hostId] })).toBeNull();
   const gameId = startMostLikely(db, sessionId, setup)!;
   expect(startMostLikely(db, sessionId, setup)).toBe(gameId);
+  expect(controlMostLikely(db, sessionId, gameId, 0, 'skip')?.phase).toBe('voting');
   return { db, sessionId, players, gameId };
 }
 

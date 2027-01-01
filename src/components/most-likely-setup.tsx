@@ -105,7 +105,7 @@ export function MostLikelySetup({
       {!active && (
         <>
           <Card>
-            <FieldLabel>Categorias</FieldLabel>
+            <FieldLabel>Categorias das sugestões</FieldLabel>
             {MOST_LIKELY_CATEGORIES.map((category) => (
               <CheckboxRow
                 key={category}

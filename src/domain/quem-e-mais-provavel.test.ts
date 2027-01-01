@@ -32,7 +32,7 @@ const ids = players.map((p) => p.id);
 const bank = ['perder o voo', 'rir na festa', 'fazer uma viagem', 'cozinhar', 'cantar', 'dançar'];
 const random = () => 0;
 
-function start(config: Partial<MostLikelyConfig> = {}) {
+function writing(config: Partial<MostLikelyConfig> = {}) {
   return createMostLikelyGame(
     'game-1',
     'ABCDE',
@@ -40,25 +40,20 @@ function start(config: Partial<MostLikelyConfig> = {}) {
     ids,
     { ...DEFAULT_MOST_LIKELY_CONFIG, ...config },
     bank,
-    1000,
-    random,
   )!;
+}
+
+/** Nobody wrote: the host moves on and the bank gives the question. */
+function start(config: Partial<MostLikelyConfig> = {}) {
+  return skipMostLikely(writing(config), 0, 1000, random);
 }
 
 test('QMP-01: requires three distinct connected players and a valid configuration', () => {
   expect(
-    createMostLikelyGame('g', 'ABCDE', players, [1, 2], DEFAULT_MOST_LIKELY_CONFIG, bank, 0),
+    createMostLikelyGame('g', 'ABCDE', players, [1, 2], DEFAULT_MOST_LIKELY_CONFIG, bank),
   ).toBeNull();
   expect(
-    createMostLikelyGame(
-      'g',
-      'ABCDE',
-      players.slice(0, 2),
-      ids,
-      DEFAULT_MOST_LIKELY_CONFIG,
-      bank,
-      0,
-    ),
+    createMostLikelyGame('g', 'ABCDE', players.slice(0, 2), ids, DEFAULT_MOST_LIKELY_CONFIG, bank),
   ).toBeNull();
   expect(start().config.resultMode).toBe('open');
   expect(start().config.count).toBe(0);
@@ -112,8 +107,49 @@ test('QMP-02: accepts contributions without changing an active question and prio
   const next = skipMostLikely(contributed, game.round, 2000, random);
   expect(next.question).toBe('Quem é mais provável de virar famoso?');
   expect(next.results).toHaveLength(0);
-  const fallback = skipMostLikely(next, next.round, 3000, random);
-  expect(fallback.question).toBe('Quem é mais provável de rir na festa?');
+  expect(skipMostLikely(next, next.round, 3000, random).phase).toBe('writing');
+});
+
+test('QMP-02: everyone writes one question before the vote and again when they run out', () => {
+  const write = (game: ReturnType<typeof writing>, id: number, text: string) =>
+    contributeMostLikelyQuestion(game, game.id, id, text, 1000, random);
+  let game = writing({ seconds: 15 });
+  expect(game).toMatchObject({ phase: 'writing', round: 0, question: '', deadline: null });
+  expect(voteMostLikely(game, game.id, 0, 1, 1)).toBe(game);
+  game = write(game, 1, 'virar famoso');
+  expect(write(game, 1, 'cair da cadeira')).toBe(game);
+  expect(write(game, 2, 'Virar famóso')).toBe(game);
+  expect(mostLikelyGuestView(game, 1)).toMatchObject({ confirmed: true, confirmedCount: 1 });
+  expect(mostLikelyGuestView(game, 2)).toMatchObject({ confirmed: false, question: '' });
+  game = write(game, 2, 'cair da cadeira');
+  expect(game.phase).toBe('writing');
+  game = write(game, 3, 'perder a chave');
+  expect(game).toMatchObject({ phase: 'voting', round: 1, deadline: 16000 });
+
+  for (let round = 1; round <= 3; round++) {
+    expect(game).toMatchObject({ phase: 'voting', round });
+    expect(game.contributions).toContain(game.question);
+    game = ids.reduce((state, id) => voteMostLikely(state, game.id, round, id, 1), game);
+    game = advanceMostLikely(game, round, 2000, random);
+  }
+  expect(game).toMatchObject({ phase: 'writing', round: 3, deadline: null });
+  expect(mostLikelyGuestView(game, 1)).toMatchObject({
+    confirmed: false,
+    confirmedCount: 0,
+    results: [],
+  });
+});
+
+test('QMP-04: the host may stop waiting for writers; the bank covers an empty queue', () => {
+  const game = writing();
+  const one = contributeMostLikelyQuestion(game, game.id, 2, 'virar famoso');
+  expect(skipMostLikely(one, 1, 1000, random)).toBe(one);
+  expect(skipMostLikely(one, 0, 1000, random).question).toBe(
+    'Quem é mais provável de virar famoso?',
+  );
+  expect(skipMostLikely(game, 0, 1000, random).question).toBe(
+    'Quem é mais provável de perder o voo?',
+  );
 });
 
 test('QMP-02: five suggestions are distinct and exclude used and pending questions', () => {
@@ -198,7 +234,9 @@ test('QMP-03: hidden mode retains only leaders and hides scores until the end', 
     expect(view).not.toHaveProperty('votes');
   }
   expect(mostLikelySummary(result)).toBeNull();
-  const next = advanceMostLikely(result, result.round, 2000, random);
+  const waiting = advanceMostLikely(result, result.round, 2000, random);
+  expect(mostLikelyGuestView(waiting, 2)?.scores).toBeUndefined();
+  const next = skipMostLikely(waiting, waiting.round, 2000, random);
   expect(mostLikelyGuestView(next, 2)?.scores).toBeUndefined();
   const finished = endMostLikely(next);
   expect(mostLikelyGuestView(finished, 2)?.scores).toEqual(result.scores);
@@ -216,7 +254,9 @@ test('QMP-04: expiry does not close voting; skip does not create points or a par
   expect(mostLikelySecondsLeft(game, 16000)).toBe(0);
   const one = voteMostLikely(game, game.id, game.round, 1, 2);
   expect(advanceMostLikely(one, one.round, 17000, random)).toBe(one);
-  const next = skipMostLikely(one, one.round, 17000, random);
+  const waiting = skipMostLikely(one, one.round, 17000, random);
+  expect(waiting.phase).toBe('writing');
+  const next = skipMostLikely(waiting, waiting.round, 17000, random);
   expect(next.round).toBe(2);
   expect(next.results).toEqual([]);
   expect(next.votes).toEqual([]);
@@ -227,13 +267,14 @@ test('QMP-04: expiry does not close voting; skip does not create points or a par
   expect(mostLikelyGuestView(ended, 2)?.confirmedCount).toBe(0);
 });
 
-test('QMP-04: finite count uses completed questions; unlimited ends at exhaustion', () => {
+test('QMP-04: finite count uses completed questions; unlimited ends when nobody writes and the bank is exhausted', () => {
   for (const count of [5, 0] as const) {
     let game = start({ count });
     while (game.phase === 'voting') {
       const { round, id } = game;
       game = ids.reduce((state, player) => voteMostLikely(state, id, round, player, 1), game);
       game = advanceMostLikely(game, round, 1000, random);
+      if (game.phase === 'writing') game = skipMostLikely(game, round, 1000, random);
     }
     expect(game.phase).toBe('finished');
     expect(game.results).toHaveLength(count || bank.length);
@@ -275,6 +316,7 @@ test('QMP-05: guest history is paged only at the end, without losing the local s
     expect(mostLikelyGuestView(game, 1, 1)).toBeNull();
     game = advanceMostLikely(game, round, 1000, random);
     expect(mostLikelyGuestView(game, 1)?.results).toEqual([]);
+    game = skipMostLikely(game, round, 1000, random);
   }
   const finished = endMostLikely(game);
   expect(mostLikelyGuestView(finished, 1)?.resultCount).toBe(3);
@@ -297,7 +339,6 @@ test('QMP-01: enforces room capacity and leaves room for the guest message', () 
       list.map((p) => p.id),
       DEFAULT_MOST_LIKELY_CONFIG,
       bank,
-      0,
     );
   expect(create(roster)).toBeNull();
   expect(create(roster.slice(1))).not.toBeNull();

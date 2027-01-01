@@ -13,8 +13,13 @@ import {
   MostLikelyQuestionDialog,
   MostLikelyResultCard,
   MostLikelyRound,
+  MostLikelyWriting,
 } from '@/components/online/most-likely-round';
-import { mostLikelyMessage, type TelaMostLikely } from '@/domain/online/quem-e-mais-provavel';
+import {
+  mostLikelyMessage,
+  type MostLikelyAction,
+  type TelaMostLikely,
+} from '@/domain/online/quem-e-mais-provavel';
 import type { MostLikelyResult } from '@/domain/quem-e-mais-provavel';
 import type { SalaConvidado } from '@/utils/sala-convidado';
 
@@ -32,6 +37,12 @@ export function MostLikelyGuest({
   const selected = choice?.round === view.round ? choice.player : undefined;
   if (view.phase === 'finished')
     return <GuestResults view={view} sala={sala} conectado={conectado} />;
+  const question = {
+    connected: conectado,
+    subscribe: sala.ouvirMostLikely,
+    request: (action: MostLikelyAction) => sala.enviar(mostLikelyMessage(view.id, action)),
+  };
+  if (view.phase === 'writing') return <MostLikelyWriting view={view} {...question} />;
   return (
     <>
       <MostLikelyRound
@@ -53,11 +64,7 @@ export function MostLikelyGuest({
           }}
         />
       )}
-      <MostLikelyQuestionDialog
-        connected={conectado}
-        subscribe={sala.ouvirMostLikely}
-        request={(action) => sala.enviar(mostLikelyMessage(view.id, action))}
-      />
+      <MostLikelyQuestionDialog {...question} />
     </>
   );
 }

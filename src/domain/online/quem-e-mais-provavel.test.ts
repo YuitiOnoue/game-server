@@ -29,7 +29,7 @@ const players = Array.from({ length: MAX_MOST_LIKELY_PLAYERS }, (_, index) => ({
 const bank = Array.from({ length: 40 }, (_, index) => 'inventar a brincadeira ' + index);
 const room = 'ABCDE';
 
-function start(resultMode: 'open' | 'hidden' = 'open', seconds: MostLikelyConfig['seconds'] = 0) {
+function writing(resultMode: 'open' | 'hidden' = 'open', seconds: MostLikelyConfig['seconds'] = 0) {
   return createMostLikelyGame(
     'game',
     room,
@@ -37,9 +37,11 @@ function start(resultMode: 'open' | 'hidden' = 'open', seconds: MostLikelyConfig
     players.map((p) => p.id),
     { ...DEFAULT_MOST_LIKELY_CONFIG, resultMode, seconds },
     bank,
-    0,
-    random,
   )!;
+}
+
+function start(...config: Parameters<typeof writing>) {
+  return skipMostLikely(writing(...config), 0, 0, random);
 }
 
 test('QMP-03: host validates room, match, round, membership and authenticated voter', () => {
@@ -79,6 +81,23 @@ test('QMP-02: private replies do not replace the active question', () => {
     accepted: false,
   });
   expect(telaMostLikely(accepted.game, 1)).not.toHaveProperty('contributions');
+});
+
+test('QMP-02: a fase de escrita chega ao convidado e termina na última pergunta', () => {
+  let game = writing();
+  const view = telaMostLikely(game, 2)!;
+  expect(view).toMatchObject({ phase: 'writing', round: 0, confirmed: false });
+  expect(lerTelaMostLikely(JSON.parse(JSON.stringify(view)))).toEqual(view);
+  expect(lerTelaMostLikely({ ...view, phase: 'voting' })).toBeNull();
+  for (const { id } of players) {
+    expect(game.phase).toBe('writing');
+    const text = `inventar o esporte ${id}`;
+    const message = mostLikelyMessage(game.id, { kind: 'write', requestId: id, text });
+    const received = receiveMostLikely(game, room, id, message, random, 0);
+    expect(received.reply).toMatchObject({ kind: 'written', accepted: true });
+    game = received.game;
+  }
+  expect(game).toMatchObject({ phase: 'voting', round: 1 });
 });
 
 test('QMP-02: limita as contribuições pendentes só para o autor e libera vagas no sorteio', () => {
@@ -123,6 +142,7 @@ test('QMP-05: long matches fit the room envelope and every result is accessible 
         bytesUtf8(JSON.stringify({ t: 'para', aparelho: '0123456789ab', dados: view })),
       ).toBeLessThan(MAX_BYTES_HOST);
       game = advanceMostLikely(game, round, 0, random);
+      if (game.phase === 'writing') game = skipMostLikely(game, round, 0, random);
     }
     expect(game.results).toHaveLength(40);
     for (let page = 0; page < game.results.length; page++) {
