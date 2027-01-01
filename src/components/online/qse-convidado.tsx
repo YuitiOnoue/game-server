@@ -39,13 +39,17 @@ export function QseConvidado({
   tela: TelaQse;
   enviar: (mensagem: MensagemQse) => void;
 }) {
-  const escrevendo = fase.tipo === 'escrever' && (fase.alvo !== null || fase.surpresa === true);
   return (
     <>
-      {fase.tipo === 'escrever' && escrevendo && (
-        <Escrever key={fase.passo} passo={fase.passo} alvo={fase.alvo} enviar={enviar} />
+      {fase.tipo === 'escrever' && fase.alvo && (
+        <Escrever
+          key={fase.passo}
+          passo={fase.passo}
+          alvo={fase.surpresa ? null : fase.alvo}
+          enviar={enviar}
+        />
       )}
-      {fase.tipo === 'escrever' && !escrevendo && <Enviado faltam={fase.faltam} />}
+      {fase.tipo === 'escrever' && !fase.alvo && <Enviado faltam={fase.faltam} />}
       {fase.tipo === 'escrever' && fase.escolhidos && <Escolhidos lista={fase.escolhidos} />}
       {fase.tipo === 'jogo' && (
         // Ao começar o jogo, ninguém continua segurando (QSE-07.6).

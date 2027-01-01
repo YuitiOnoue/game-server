@@ -343,9 +343,9 @@ function EscreverAqui({
         fallback: temAparelho,
         name: pair.writer.name,
         color: colors[pair.writer.id],
-        note: target
-          ? `Escolha em segredo. ${target.name}, nada de espiar!`
-          : 'Escolha em segredo.',
+        note: state.assignment
+          ? 'Escolha em segredo.'
+          : `Escolha em segredo. ${pair.target.name}, nada de espiar!`,
       }}
       footer={
         <PrimaryButton

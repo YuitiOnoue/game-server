@@ -230,6 +230,7 @@ test('Quem sou eu? sem mostrar os personagens já escolhidos (QSE-02.3)', async 
   await opcao.click();
   await button(page, 'Começar Quem sou eu?').click();
 
+  await expect(visibleText(page, 'Escolha em segredo.')).toBeVisible();
   await swipe(page);
   await expect(page.getByRole('textbox', { name: /^Quem (Bia|Caio) vai ser\?$/ })).toBeVisible();
   await expect(page.getByText('Já escolhidos')).toHaveCount(0);

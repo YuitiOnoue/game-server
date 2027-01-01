@@ -52,7 +52,7 @@ describe('telas do Quem sou eu? no aparelho (QSE-07.1)', () => {
     expect(tela?.fase).toEqual({
       tipo: 'escrever',
       passo: 1,
-      alvo: null,
+      alvo: { id: 0, name: 'essa pessoa' },
       surpresa: true,
       faltam: players.slice(0, 2),
     });
