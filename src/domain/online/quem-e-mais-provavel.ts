@@ -100,6 +100,7 @@ export function receiveMostLikely(
   playerId: number,
   data: unknown,
   random: Random = Math.random,
+  now = Date.now(),
 ): { game: MostLikelyGame; reply: MostLikelyReply | null } {
   const message = readMostLikelyMessage(data);
   if (
@@ -119,7 +120,14 @@ export function receiveMostLikely(
       };
     case 'write': {
       if (game.phase === 'finished') return { game, reply: null };
-      const next = contributeMostLikelyQuestion(game, message.gameId, playerId, action.text);
+      const next = contributeMostLikelyQuestion(
+        game,
+        message.gameId,
+        playerId,
+        action.text,
+        now,
+        random,
+      );
       return {
         game: next,
         reply: {
@@ -227,8 +235,9 @@ export function lerTelaMostLikely(data: unknown): TelaMostLikely | null {
     typeof id !== 'string' ||
     !id ||
     id.length > 128 ||
-    !positive(round) ||
-    (phase !== 'voting' && phase !== 'result' && phase !== 'finished') ||
+    !natural(round) ||
+    (round === 0 && phase !== 'writing' && phase !== 'finished') ||
+    (phase !== 'writing' && phase !== 'voting' && phase !== 'result' && phase !== 'finished') ||
     typeof question !== 'string' ||
     question.length > MAX_MOST_LIKELY_QUESTION_LENGTH ||
     (remainingMs !== null && (phase !== 'voting' || !natural(remainingMs))) ||
@@ -255,7 +264,7 @@ export function lerTelaMostLikely(data: unknown): TelaMostLikely | null {
     if (results.length !== (resultCount ? 1 : 0)) return null;
   } else {
     if (resultPage !== undefined) return null;
-    if (phase === 'voting' && results.length) return null;
+    if (phase !== 'result' && results.length) return null;
     if (phase === 'result' && results[0]?.round !== round) return null;
   }
   let scores: TelaMostLikely['scores'];

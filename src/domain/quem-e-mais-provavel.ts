@@ -45,7 +45,8 @@ export type MostLikelyGame = {
   /** Private host state. The author is only needed while the question is pending. */
   pendingContributionAuthors?: Record<string, number>;
   used: string[];
-  phase: 'voting' | 'result' | 'finished';
+  /** 'writing': everyone owes a question; the round is still the last one drawn (0 at the start). */
+  phase: 'writing' | 'voting' | 'result' | 'finished';
   round: number;
   question: string;
   deadline: number | null;
@@ -73,6 +74,11 @@ export function cleanMostLikelyQuestion(raw: string): string | null {
   const connector = prefix?.[1]?.toLowerCase() ?? 'de';
   const question = `Quem é mais provável ${connector} ${completion}?`;
   return question.length <= MAX_MOST_LIKELY_QUESTION_LENGTH ? question : null;
+}
+
+/** QMP-02: only the ending, as typed after "Quem é mais provável de…". Questions with "que" stay whole. */
+export function mostLikelyCompletion(question: string): string {
+  return question.replace(/^Quem é mais provável de (.+)\?$/, '$1');
 }
 
 /** QMP-02: duplicates ignore accents, case, whitespace and punctuation. */
@@ -108,11 +114,25 @@ function finish(game: MostLikelyGame): MostLikelyGame {
   return { ...game, phase: 'finished', votes: [], deadline: null, pendingContributionAuthors: {} };
 }
 
-/** QMP-02: player contributions always take precedence over the selected bank. */
-function drawNext(game: MostLikelyGame, now: number, random: Random): MostLikelyGame {
+/** QMP-02: when every written question has been drawn, everyone writes again. */
+function nextQuestion(game: MostLikelyGame, now: number, random: Random): MostLikelyGame {
   if (game.config.count !== 0 && game.results.length >= game.config.count) return finish(game);
-  const priority = unusedQuestions(game, game.contributions);
-  const pool = priority.length ? priority : unusedQuestions(game, game.bank);
+  return unusedQuestions(game, game.contributions).length
+    ? drawQuestion(game, now, random)
+    : {
+        ...game,
+        phase: 'writing',
+        question: '',
+        votes: [],
+        deadline: null,
+        pendingContributionAuthors: {},
+      };
+}
+
+/** QMP-02: the bank is only drawn when the host moves on and nobody has written. */
+function drawQuestion(game: MostLikelyGame, now: number, random: Random): MostLikelyGame {
+  const written = unusedQuestions(game, game.contributions);
+  const pool = written.length ? written : unusedQuestions(game, game.bank);
   if (!pool.length) return finish(game);
   const question = pool[Math.floor(random() * pool.length)];
   const pendingContributionAuthors = { ...game.pendingContributionAuthors };
@@ -129,6 +149,11 @@ function drawNext(game: MostLikelyGame, now: number, random: Random): MostLikely
   };
 }
 
+/** QMP-02: players who already wrote in this writing phase, which starts with an empty queue. */
+function writers(game: MostLikelyGame): Set<number> {
+  return new Set(Object.values(game.pendingContributionAuthors ?? {}));
+}
+
 function validParticipant(id: number, connectedIds: readonly number[]): boolean {
   return Number.isSafeInteger(id) && id > 0 && connectedIds.includes(id);
 }
@@ -141,8 +166,6 @@ export function createMostLikelyGame(
   connectedIds: readonly number[],
   config: MostLikelyConfig,
   questions: readonly string[],
-  now: number,
-  random: Random = Math.random,
 ): MostLikelyGame | null {
   const bank = uniqueMostLikelyQuestions(questions);
   const roster = players.map(({ id, name, cor }) => ({
@@ -163,39 +186,39 @@ export function createMostLikelyGame(
     !MOST_LIKELY_COUNTS.includes(config.count) ||
     !MOST_LIKELY_TIMERS.includes(config.seconds) ||
     (config.resultMode !== 'open' && config.resultMode !== 'hidden') ||
-    !Number.isFinite(now) ||
     !bank.length
   ) {
     return null;
   }
-  return drawNext(
-    {
-      id,
-      roomCode,
-      players: roster,
-      config: { ...config },
-      bank,
-      contributions: [],
-      used: [],
-      phase: 'voting',
-      round: 0,
-      question: '',
-      deadline: null,
-      votes: [],
-      results: [],
-      scores: players.map(({ id: playerId }) => ({ id: playerId, points: 0 })),
-    },
-    now,
-    random,
-  );
+  return {
+    id,
+    roomCode,
+    players: roster,
+    config: { ...config },
+    bank,
+    contributions: [],
+    used: [],
+    phase: 'writing',
+    round: 0,
+    question: '',
+    deadline: null,
+    votes: [],
+    results: [],
+    scores: players.map(({ id: playerId }) => ({ id: playerId, points: 0 })),
+  };
 }
 
-/** QMP-02: limita as perguntas pendentes por autor, sem expor a autoria ao grupo. */
+/**
+ * QMP-02: uma pergunta por pessoa na fase de escrita, que termina quando todos enviam. Depois,
+ * limita as pendentes por autor, sem expor a autoria ao grupo.
+ */
 export function contributeMostLikelyQuestion(
   game: MostLikelyGame,
   gameId: string,
   playerId: number,
   raw: string,
+  now = Date.now(),
+  random: Random = Math.random,
 ): MostLikelyGame {
   const participant = game.players.some((p) => p.id === playerId);
   if (game.id !== gameId || game.phase === 'finished' || !participant) {
@@ -203,18 +226,22 @@ export function contributeMostLikelyQuestion(
   }
   const authors = game.pendingContributionAuthors ?? {};
   const pending = Object.values(authors).filter((author) => author === playerId).length;
-  if (pending >= MAX_MOST_LIKELY_PENDING_PER_PLAYER) return game;
+  const limit = game.phase === 'writing' ? 1 : MAX_MOST_LIKELY_PENDING_PER_PLAYER;
+  if (pending >= limit) return game;
   const question = cleanMostLikelyQuestion(raw);
   if (!question) return game;
   const key = mostLikelyQuestionKey(question);
   if ([...game.used, ...game.contributions].some((q) => mostLikelyQuestionKey(q) === key)) {
     return game;
   }
-  return {
+  const next = {
     ...game,
     contributions: [...game.contributions, question],
     pendingContributionAuthors: { ...authors, [key]: playerId },
   };
+  return game.phase === 'writing' && writers(next).size === game.players.length
+    ? drawQuestion(next, now, random)
+    : next;
 }
 
 /** QMP-02: suggestions are never automatically queued or revealed as player submissions. */
@@ -280,19 +307,20 @@ export function advanceMostLikely(
   random: Random = Math.random,
 ): MostLikelyGame {
   return game.phase === 'result' && game.round === round && Number.isFinite(now)
-    ? drawNext(game, now, random)
+    ? nextQuestion(game, now, random)
     : game;
 }
 
+/** QMP-04: while writing, skipping means not waiting for whoever has not sent a question. */
 export function skipMostLikely(
   game: MostLikelyGame,
   round: number,
   now: number,
   random: Random = Math.random,
 ): MostLikelyGame {
-  return game.phase === 'voting' && game.round === round && Number.isFinite(now)
-    ? drawNext(game, now, random)
-    : game;
+  if (game.round !== round || !Number.isFinite(now)) return game;
+  if (game.phase === 'writing') return drawQuestion(game, now, random);
+  return game.phase === 'voting' ? nextQuestion(game, now, random) : game;
 }
 
 export function endMostLikely(game: MostLikelyGame): MostLikelyGame {
@@ -357,7 +385,11 @@ export function mostLikelyGuestView(
   const results =
     game.phase === 'finished'
       ? game.results.slice(page, page + 1)
-      : game.results.filter((result) => result.round === game.round);
+      : game.phase === 'result'
+        ? game.results.filter((result) => result.round === game.round)
+        : [];
+  const writing = game.phase === 'writing';
+  const done = writing ? writers(game) : new Set(game.votes.map((v) => v.voter));
   return {
     id: game.id,
     round: game.round,
@@ -371,10 +403,11 @@ export function mostLikelyGuestView(
     remainingMs: mostLikelyRemainingMs(game, now),
     count: game.config.count,
     resultMode: game.config.resultMode,
-    confirmed: game.phase === 'voting' && game.votes.some((v) => v.voter === playerId),
+    /** Wrote a question or voted, depending on the phase. */
+    confirmed: done.has(playerId),
     confirmedCount:
-      game.phase === 'voting'
-        ? game.votes.length
+      writing || game.phase === 'voting'
+        ? done.size
         : game.results.some((result) => result.round === game.round)
           ? game.players.length
           : 0,

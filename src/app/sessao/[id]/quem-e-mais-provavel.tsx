@@ -13,7 +13,11 @@ import { MostLikelySetup } from '@/components/most-likely-setup';
 import { NotFound } from '@/components/not-found';
 import { Notice } from '@/components/notice';
 import { MostLikelyFullResult } from '@/components/online/most-likely-result';
-import { MostLikelyQuestionDialog, MostLikelyRound } from '@/components/online/most-likely-round';
+import {
+  MostLikelyQuestionDialog,
+  MostLikelyRound,
+  MostLikelyWriting,
+} from '@/components/online/most-likely-round';
 import { PrimaryButton } from '@/components/primary-button';
 import { useRoomAction } from '@/components/room-action';
 import { ScreenFooter } from '@/components/screen-footer';
@@ -177,6 +181,7 @@ function Game({
       row.hostId,
       mostLikelyMessage(view.id, action),
     );
+  const writing = view.phase === 'writing';
   const control = (action: 'advance' | 'skip' | 'end') => {
     setConfirm(null);
     const next = controlMostLikely(db, sessionId, matchId, view.round, action);
@@ -199,15 +204,29 @@ function Game({
             }
           />
         )}
-        <MostLikelyRound
-          view={view}
-          choice={selectedPlayer}
-          onChoice={(player) => setChoice({ round: view.round, player })}
-        />
-        <MostLikelyQuestionDialog connected={connected} request={send} />
+        {writing ? (
+          <MostLikelyWriting view={view} connected={connected} request={send} />
+        ) : (
+          <>
+            <MostLikelyRound
+              view={view}
+              choice={selectedPlayer}
+              onChoice={(player) => setChoice({ round: view.round, player })}
+            />
+            <MostLikelyQuestionDialog connected={connected} request={send} />
+          </>
+        )}
       </ScrollView>
       <ScreenFooter>
-        {view.phase === 'voting' ? (
+        {writing ? (
+          <PrimaryButton
+            label="Continuar sem esperar"
+            icon="skip-next-outline"
+            variant="secondary"
+            disabled={!connected}
+            onPress={() => setConfirm('skip')}
+          />
+        ) : view.phase === 'voting' ? (
           <>
             {!view.confirmed && (
               <PrimaryButton
@@ -242,13 +261,21 @@ function Game({
       <ConfirmDialog
         visible={confirm !== null}
         tone={confirm === 'end' ? 'danger' : 'warning'}
-        title={confirm === 'end' ? 'Encerrar partida?' : 'Pular pergunta?'}
+        title={
+          confirm === 'end'
+            ? 'Encerrar partida?'
+            : writing
+              ? 'Continuar sem esperar?'
+              : 'Pular pergunta?'
+        }
         message={
           confirm === 'end'
             ? 'O resumo inclui somente as perguntas concluídas.'
-            : 'Os votos desta pergunta serão descartados e ninguém ganha pontos.'
+            : writing
+              ? 'O jogo segue com as perguntas já enviadas. Se não houver nenhuma, sorteia uma sugestão.'
+              : 'Os votos desta pergunta serão descartados e ninguém ganha pontos.'
         }
-        confirmLabel={confirm === 'end' ? 'Encerrar' : 'Pular'}
+        confirmLabel={confirm === 'end' ? 'Encerrar' : writing ? 'Continuar' : 'Pular'}
         onCancel={() => setConfirm(null)}
         onConfirm={() => {
           if (confirm) control(confirm);

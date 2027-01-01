@@ -59,7 +59,6 @@ export function startMostLikely(db: Database, sessionId: number, setup: Setup): 
       setup.connectedIds,
       setup.config,
       setup.bank,
-      Date.now(),
     );
     if (!state) return null;
     const { id } = tx

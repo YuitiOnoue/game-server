@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { FieldLabel } from '@/components/field-label';
 import { Notice } from '@/components/notice';
 import { InlinePlayerNames } from '@/components/player-color-mark';
 import { initialOf, PlayerPawn } from '@/components/player-pawns';
@@ -10,6 +11,7 @@ import { PrimaryButton } from '@/components/primary-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
+import { ACTION_ICONS } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { Top5Clock } from '@/components/online/top5-turn';
 import type {
@@ -19,6 +21,7 @@ import type {
 } from '@/domain/online/quem-e-mais-provavel';
 import {
   cleanMostLikelyQuestion,
+  mostLikelyCompletion,
   MAX_MOST_LIKELY_QUESTION_LENGTH,
   type MostLikelyPlayer,
   type MostLikelyResult,
@@ -160,17 +163,13 @@ type QuestionAction = Extract<MostLikelyAction, { kind: 'write' | 'suggestions' 
 type ReplyListener = (reply: MostLikelyReply) => void;
 let lastRequestId = 0;
 
-/** QMP-02: escrever e votar são ações independentes. A confirmação mantém aberto o diálogo. */
-export function MostLikelyQuestionDialog({
-  connected,
-  request,
-  subscribe,
-}: {
+type QuestionProps = {
   connected: boolean;
   request: (action: QuestionAction) => MostLikelyReply | null | void;
   subscribe?: (listener: ReplyListener) => () => void;
-}) {
-  const [open, setOpen] = useState(false);
+};
+
+function useQuestionWriter({ connected, request, subscribe }: QuestionProps) {
   const [text, setText] = useState('');
   const [feedback, setFeedback] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -222,6 +221,101 @@ export function MostLikelyQuestionDialog({
     const reply = request({ kind: 'write', requestId, text: question });
     if (reply) handleReply(reply);
   };
+  const change = (value: string) => {
+    setText(value);
+    setFeedback('');
+  };
+  const canSend = connected && !sending && !!cleanMostLikelyQuestion(text);
+  return { connected, text, change, feedback, suggestions, sending, canSend, suggest, send };
+}
+
+type QuestionWriter = ReturnType<typeof useQuestionWriter>;
+
+function QuestionField({ writer }: { writer: QuestionWriter }) {
+  return (
+    <>
+      <ThemedText>Quem é mais provável de…</ThemedText>
+      <TextField
+        accessibilityLabel="Pergunta"
+        value={writer.text}
+        onChangeText={writer.change}
+        maxLength={MAX_MOST_LIKELY_QUESTION_LENGTH}
+        placeholder="Ex.: perder o voo"
+        editable={!writer.sending}
+      />
+      {!writer.connected && <Notice text="Aguarde a conexão com o host para enviar." />}
+    </>
+  );
+}
+
+function QuestionSuggestions({ writer }: { writer: QuestionWriter }) {
+  return (
+    <>
+      <View testID="most-likely-suggestions" style={styles.suggestions}>
+        {writer.suggestions.map(mostLikelyCompletion).map((completion) => (
+          <PrimaryButton
+            key={completion}
+            label={completion}
+            icon="text-box-outline"
+            size="medium"
+            variant="secondary"
+            disabled={writer.sending}
+            onPress={() => writer.change(completion)}
+          />
+        ))}
+      </View>
+      <PrimaryButton
+        label="Sortear outras sugestões"
+        size="medium"
+        variant="secondary"
+        disabled={!writer.connected}
+        onPress={writer.suggest}
+        icon="shuffle-variant"
+      />
+    </>
+  );
+}
+
+/** QMP-02: fase em que cada pessoa escreve a sua pergunta, com as sugestões abaixo do campo. */
+export function MostLikelyWriting({ view, ...props }: QuestionProps & { view: TelaMostLikely }) {
+  const writer = useQuestionWriter(props);
+  const { connected, suggest } = writer;
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || !connected || view.confirmed) return;
+    asked.current = true;
+    suggest();
+  }, [connected, suggest, view.confirmed]);
+  return (
+    <>
+      <ThemedText type="subtitle" accessibilityRole="header">
+        {view.confirmed ? 'Aguarde as outras perguntas' : 'Escreva uma pergunta para o grupo'}
+      </ThemedText>
+      <Notice
+        text={`${view.confirmed ? 'Pergunta enviada. ' : ''}${view.confirmedCount} de ${view.players.length} já escreveram.`}
+      />
+      {!view.confirmed && (
+        <>
+          <QuestionField writer={writer} />
+          {!!writer.feedback && <Notice text={writer.feedback} />}
+          <PrimaryButton
+            label="Enviar pergunta"
+            icon={ACTION_ICONS.confirmar}
+            disabled={!writer.canSend}
+            onPress={writer.send}
+          />
+          <FieldLabel>Sugestões</FieldLabel>
+          <QuestionSuggestions writer={writer} />
+        </>
+      )}
+    </>
+  );
+}
+
+/** QMP-02: escrever e votar são ações independentes. A confirmação mantém aberto o diálogo. */
+export function MostLikelyQuestionDialog(props: QuestionProps) {
+  const [open, setOpen] = useState(false);
+  const writer = useQuestionWriter(props);
   return (
     <>
       <PrimaryButton
@@ -230,7 +324,7 @@ export function MostLikelyQuestionDialog({
         variant="secondary"
         onPress={() => {
           setOpen(true);
-          if (connected) suggest();
+          if (writer.connected) writer.suggest();
         }}
       />
       <ConfirmDialog
@@ -238,45 +332,13 @@ export function MostLikelyQuestionDialog({
         title="Escrever pergunta"
         confirmLabel="Enviar pergunta"
         cancelLabel="Fechar"
-        confirmDisabled={!connected || sending || !cleanMostLikelyQuestion(text)}
-        onConfirm={send}
+        confirmDisabled={!writer.canSend}
+        onConfirm={writer.send}
         onCancel={() => setOpen(false)}>
-        <TextField
-          accessibilityLabel="Pergunta"
-          value={text}
-          onChangeText={(value) => {
-            setText(value);
-            setFeedback('');
-          }}
-          maxLength={MAX_MOST_LIKELY_QUESTION_LENGTH}
-          placeholder="Ex.: perder o voo"
-          editable={!sending}
-        />
-        {!connected && <Notice text="Aguarde a conexão com o host para enviar." />}
-        {suggestions.map((question) => (
-          <PrimaryButton
-            key={question}
-            label={question}
-            icon="text-box-outline"
-            size="medium"
-            variant="secondary"
-            disabled={sending}
-            onPress={() => {
-              setText(question);
-              setFeedback('');
-            }}
-          />
-        ))}
-        <PrimaryButton
-          label="Sortear outras sugestões"
-          size="medium"
-          variant="secondary"
-          disabled={!connected}
-          onPress={suggest}
-          icon="shuffle-variant"
-        />
+        <QuestionField writer={writer} />
+        <QuestionSuggestions writer={writer} />
         {/* Junto do botão de enviar: com as sugestões, o campo fica fora da tela. */}
-        {!!feedback && <Notice text={feedback} />}
+        {!!writer.feedback && <Notice text={writer.feedback} />}
       </ConfirmDialog>
     </>
   );
@@ -285,4 +347,5 @@ export function MostLikelyQuestionDialog({
 const styles = StyleSheet.create({
   score: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   playerName: { flex: 1 },
+  suggestions: { gap: Spacing.three },
 });

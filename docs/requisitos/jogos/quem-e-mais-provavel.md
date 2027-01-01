@@ -5,20 +5,22 @@
 
 ## Resumo do jogo
 
-Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa do grupo a cada pergunta. O resultado pode ser aberto ou oculto; o placar final é obrigatório.
+Jogo social exclusivamente online, sem times. Todos escrevem uma pergunta e, a cada uma, votam em segredo numa pessoa do grupo. O resultado pode ser aberto ou oculto; o placar final é obrigatório.
 
 ## Requisitos
 
 ### QMP-01 — Configuração
 
 - Pelo menos três jogadores, cada um com um aparelho conectado, inclusive o host. Participantes fixos até o fim; quem chega depois joga a próxima partida. A sala tem um jogo online por vez (FRA-01.4).
-- Escolher categorias, duração dinâmica (padrão) ou 5, 10, 15, 20 perguntas concluídas, resultado aberto (padrão) ou oculto, e timer opcional (desligado por padrão).
+- Escolher as categorias das sugestões, duração dinâmica (padrão) ou 5, 10, 15, 20 perguntas concluídas, resultado aberto (padrão) ou oculto, e timer opcional (desligado por padrão).
 
 ### QMP-02 — Perguntas
 
 - Banco inicial de 180 perguntas originais em PT-BR: Engraçadas (17), Cotidiano (17), Viagens (17), Festas (17), Personalidade (16), Situações hipotéticas (16), Amizades (20), Polêmicas (20), Sem filtro (20) e Vida adulta (20). Todas configuráveis; Polêmicas e Sem filtro desativadas por padrão. Banco permanente editável pelo host, com criação, edição e exclusão de perguntas próprias.
-- Todos podem escrever perguntas durante a partida, sem interromper a votação nem o timer. O diálogo oferece cinco sugestões aleatórias distintas, se disponíveis, permite sortear outras e editar antes do envio. Enviar não encerra o diálogo. Perguntas inválidas ou repetidas não entram na fila.
-- As contribuições são anônimas para o grupo, e o sorteio da próxima pergunta dá prioridade às contribuições inéditas. Se não houver nenhuma, sorteia do banco selecionado, sem repetir perguntas. A pergunta em andamento nunca é trocada por uma contribuição.
+- **Fase de escrita:** a partida começa com cada pessoa escrevendo uma pergunta no próprio aparelho. Abaixo do campo ficam cinco sugestões aleatórias distintas do banco selecionado, se disponíveis; tocar numa delas preenche o campo com o final da frase, já que o começo (“Quem é mais provável de…”) fica escrito acima dele, que pode ser editado antes do envio, e dá para sortear outras. Cada um envia uma pergunta, e a tela mostra só quantos já escreveram. A última pergunta enviada abre a votação. Quando as perguntas escritas acabam, todos escrevem de novo.
+- O host pode continuar sem esperar quem falta. O jogo segue com as perguntas já enviadas ou, se não houver nenhuma, sorteia uma do banco selecionado. A fase de escrita não tem timer.
+- Todos também podem escrever perguntas extras durante a votação e o resultado, sem interromper a votação nem o timer. O diálogo oferece as mesmas sugestões. Enviar não encerra o diálogo. Perguntas inválidas ou repetidas não entram na fila.
+- As contribuições são anônimas para o grupo, e a próxima pergunta é sorteada entre as contribuições inéditas, sem repetir perguntas. A pergunta em andamento nunca é trocada por uma contribuição.
 - Cada jogador pode ter até cinco contribuições pendentes. Sortear uma delas libera uma vaga para quem a enviou. O envio de perguntas tem confirmação própria e usa um caminho separado do voto guardado (RF-14.9).
 - Ao encerrar, o host pode selecionar contribuições para o banco permanente, sem salvar automaticamente.
 
@@ -30,7 +32,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 
 ### QMP-04 — Andamento
 
-- Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. No dinâmico, o host decide quando encerrar; sem perguntas inéditas disponíveis, o jogo termina.
+- Timer opcional de 15, 30, 60 ou 90 s (30 s ao ativar). Ao zerar, apenas avisa. O host pode esperar, pular a pergunta ou encerrar; pular não registra resultado parcial nem pontos. A quantidade configurada conta perguntas concluídas. No dinâmico, o host decide quando encerrar. Se ele continuar sem esperar e não houver pergunta escrita nem inédita no banco, o jogo termina.
 - Em desconexão, aguardar reconexão do mesmo participante, sem repetir votos. O host pode pular a pergunta ou encerrar. Não há passa e repassa. Com a partida em andamento, remover um participante na tela Jogadores avisa que ela não continua sem a pessoa (RF-01.7). A retomada preserva a partida na mesma sala, enquanto disponível.
 - Ao sincronizar a tela do convidado, o host envia o tempo restante do cronômetro, em milissegundos. Versões da página anteriores ao jogo mostram o aviso de atualização (RF-14.18).
 
@@ -42,7 +44,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 
 ## Fluxo de telas
 
-Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu. Banco de perguntas T6 e edição T3. Convidado segue o template da sala; escrita usa diálogo sem interromper a partida. Histórico T6. Aplicar o [guia de interface](../../interface.md).
+Partida online → configuração (T2) → jogo (T4: escrita e votação) → resultado (T5) → menu. Banco de perguntas T6 e edição T3. Convidado segue o template da sala; a escrita de perguntas extras usa diálogo sem interromper a partida. Histórico T6. Aplicar o [guia de interface](../../interface.md).
 
 ## Regras confirmadas
 
@@ -52,3 +54,4 @@ Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu
 - 2026-12-31 (Yuiti) — Duração dinâmica por padrão, pontuação por voto em qualquer pessoa mais votada, placar final obrigatório. Resultado aberto ou oculto, com mais votados nos dois modos e totais, quem pontuou e placar parcial somente no aberto. Histórico e imagem respeitam a configuração.
 - 2026-12-31 (Yuiti) — No resultado aberto, quem pontuou pode ter seu voto deduzido quando há uma única pessoa mais votada. Quem preferir ocultar esse detalhe escolhe o resultado oculto na configuração.
 - 2026-12-31 (Yuiti) — 180 perguntas em dez categorias, com Amizades, Polêmicas, Sem filtro e Vida adulta; as categorias Polêmicas e Sem filtro começam desativadas.
+- 2027-01-01 (Yuiti) — Todos escrevem uma pergunta, com cinco sugestões do banco listadas abaixo do campo.
