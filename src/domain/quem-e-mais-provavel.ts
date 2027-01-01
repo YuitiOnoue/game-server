@@ -7,6 +7,7 @@ export const MAX_MOST_LIKELY_PLAYERS = MAX_CONVIDADOS + 1;
 /** Folga para resultado, placar e envelope da sala (RF-14.13). */
 const MAX_MOST_LIKELY_ROSTER_BYTES = 8 * 1024;
 export const MAX_MOST_LIKELY_QUESTION_LENGTH = 200;
+export const MAX_MOST_LIKELY_PENDING_PER_PLAYER = 5;
 export const MOST_LIKELY_COUNTS = [5, 10, 15, 20, 0] as const;
 export const MOST_LIKELY_TIMERS = [0, 15, 30, 60, 90] as const;
 
@@ -41,6 +42,8 @@ export type MostLikelyGame = {
   bank: string[];
   /** Contributions remain available for selective saving at the end. */
   contributions: string[];
+  /** Private host state. The author is only needed while the question is pending. */
+  pendingContributionAuthors?: Record<string, number>;
   used: string[];
   phase: 'voting' | 'result' | 'finished';
   round: number;
@@ -51,20 +54,23 @@ export type MostLikelyGame = {
   scores: Score[];
 };
 
-const PREFIX = 'Quem é mais provável de ';
-const PREFIX_PATTERN = /^quem\s+[eé]\s+mais\s+prov[aá]vel\s+de(?:\s+|$)/i;
+const PREFIX_PATTERN = /^quem [eé] (?:o )?mais prov[aá]vel(?: (de|que)(?: |$)|$)/i;
 
 /** QMP-02: accept either the full question or its editable completion. */
 export function cleanMostLikelyQuestion(raw: string): string | null {
-  const content = raw
+  const normalized = raw
+    .normalize('NFC')
     .trim()
     .replace(/\s+/g, ' ')
-    .replace(/\?+$/, '')
-    .trim()
-    .replace(PREFIX_PATTERN, '')
-    .trim();
-  if (!content || !/[\p{L}\p{N}]/u.test(content)) return null;
-  const question = PREFIX + content.charAt(0).toLocaleLowerCase('pt-BR') + content.slice(1) + '?';
+    .replace(/[ .!?…]+$/, '');
+  const prefix = PREFIX_PATTERN.exec(normalized);
+  const content = normalized.slice(prefix?.[0].length ?? 0);
+  if (!/[\p{L}\p{N}]/u.test(content)) return null;
+  const completion = content.replace(/^\p{Lu}+(?=\P{L}|$)|^\p{Lu}/u, (word) =>
+    word.toLocaleLowerCase('pt-BR'),
+  );
+  const connector = prefix?.[1]?.toLowerCase() ?? 'de';
+  const question = `Quem é mais provável ${connector} ${completion}?`;
   return question.length <= MAX_MOST_LIKELY_QUESTION_LENGTH ? question : null;
 }
 
@@ -98,7 +104,7 @@ function unusedQuestions(game: MostLikelyGame, questions: readonly string[]): st
 }
 
 function finish(game: MostLikelyGame): MostLikelyGame {
-  return { ...game, phase: 'finished', votes: [], deadline: null };
+  return { ...game, phase: 'finished', votes: [], deadline: null, pendingContributionAuthors: {} };
 }
 
 /** QMP-02: player contributions always take precedence over the selected bank. */
@@ -108,12 +114,15 @@ function drawNext(game: MostLikelyGame, now: number, random: Random): MostLikely
   const pool = priority.length ? priority : unusedQuestions(game, game.bank);
   if (!pool.length) return finish(game);
   const question = pool[Math.floor(random() * pool.length)];
+  const pendingContributionAuthors = { ...game.pendingContributionAuthors };
+  delete pendingContributionAuthors[mostLikelyQuestionKey(question)];
   return {
     ...game,
     phase: 'voting',
     question,
     round: game.round + 1,
     used: [...game.used, question],
+    pendingContributionAuthors,
     votes: [],
     deadline: game.config.seconds ? now + game.config.seconds * 1000 : null,
   };
@@ -175,7 +184,7 @@ export function createMostLikelyGame(
   );
 }
 
-/** QMP-02: writing is independent of voting; no author is included in the queue. */
+/** QMP-02: limita as perguntas pendentes por autor, sem expor a autoria ao grupo. */
 export function contributeMostLikelyQuestion(
   game: MostLikelyGame,
   gameId: string,
@@ -186,13 +195,20 @@ export function contributeMostLikelyQuestion(
   if (game.id !== gameId || game.phase === 'finished' || !participant) {
     return game;
   }
+  const authors = game.pendingContributionAuthors ?? {};
+  const pending = Object.values(authors).filter((author) => author === playerId).length;
+  if (pending >= MAX_MOST_LIKELY_PENDING_PER_PLAYER) return game;
   const question = cleanMostLikelyQuestion(raw);
   if (!question) return game;
   const key = mostLikelyQuestionKey(question);
   if ([...game.used, ...game.contributions].some((q) => mostLikelyQuestionKey(q) === key)) {
     return game;
   }
-  return { ...game, contributions: [...game.contributions, question] };
+  return {
+    ...game,
+    contributions: [...game.contributions, question],
+    pendingContributionAuthors: { ...authors, [key]: playerId },
+  };
 }
 
 /** QMP-02: suggestions are never automatically queued or revealed as player submissions. */

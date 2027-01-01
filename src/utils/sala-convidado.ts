@@ -30,6 +30,7 @@ import {
   chaveValida,
   lerMensagemDaSala,
 } from '@/domain/online/protocolo';
+import { objeto } from '@/domain/online/validacao';
 
 import { SalaTimers } from './sala-timers';
 
@@ -207,6 +208,13 @@ export class SalaConvidado {
    */
   jogar(dados: Record<string, unknown>): void {
     if (dados.acao === 'impostor-vi') this.guardarPapel();
+    // QMP-02: perguntas e pedidos auxiliares têm resposta própria, fora do voto guardado.
+    if (
+      dados.acao === 'quem-e-mais-provavel' &&
+      (!objeto(dados.action) || dados.action.kind !== 'vote')
+    ) {
+      return this.enviar(dados);
+    }
     const momento = momentoDaTela(this.tela);
     if (momento === null) return this.enviar(dados);
     this.largarJogada();

@@ -19,6 +19,7 @@ Jogo social exclusivamente online, sem times. Todos votam em segredo numa pessoa
 - Banco inicial de 180 perguntas originais em PT-BR: Engraçadas (17), Cotidiano (17), Viagens (17), Festas (17), Personalidade (16), Situações hipotéticas (16), Amizades (20), Polêmicas (20), Sem filtro (20) e Vida adulta (20). Todas configuráveis; Polêmicas e Sem filtro desativadas por padrão. Banco permanente editável pelo host, com criação, edição e exclusão de perguntas próprias.
 - Todos podem escrever perguntas durante a partida, sem interromper a votação nem o timer. O diálogo oferece cinco sugestões aleatórias distintas, se disponíveis, permite sortear outras e editar antes do envio. Enviar não encerra o diálogo. Perguntas inválidas ou repetidas não entram na fila.
 - As contribuições são anônimas para o grupo, e o sorteio da próxima pergunta dá prioridade às contribuições inéditas. Se não houver nenhuma, sorteia do banco selecionado, sem repetir perguntas. A pergunta em andamento nunca é trocada por uma contribuição.
+- Cada jogador pode ter até cinco contribuições pendentes. Sortear uma delas libera uma vaga para quem a enviou. O envio de perguntas tem confirmação própria e usa um caminho separado do voto guardado (RF-14.9).
 - Ao encerrar, o host pode selecionar contribuições para o banco permanente, sem salvar automaticamente.
 
 ### QMP-03 — Votação e apuração
@@ -48,10 +49,11 @@ Partida online → configuração (T2) → jogo (T4) → resultado (T5) → menu
 - 2026-12-31 (Yuiti) — Somente online, um aparelho por jogador, voto em si mesmo, timer opcional, banco permanente editável, histórico agregado e espera pela reconexão com opção de pular.
 - 2026-12-31 (Yuiti) — Detalhes de configuração, critérios de interface, pontuação e compartilhamento de imagem aprovados.
 - 2026-12-31 (Yuiti) — Escrita disponível durante a partida, cinco sugestões editáveis com novo sorteio, contribuições prioritárias, anônimas, envio independente da votação e salvamento seletivo pelo host.
-
 - 2026-12-31 (Yuiti) — Duração dinâmica por padrão, pontuação por voto em qualquer pessoa mais votada, placar final obrigatório. Resultado aberto ou oculto, com mais votados nos dois modos e totais, quem pontuou e placar parcial somente no aberto. Histórico e imagem respeitam a configuração.
+- 2026-12-31 (Yuiti) — No resultado aberto, quem pontuou pode ter seu voto deduzido quando há uma única pessoa mais votada. Quem preferir ocultar esse detalhe escolhe o resultado oculto na configuração.
 - 2026-12-31 (Yuiti) — 180 perguntas em dez categorias, com Amizades, Polêmicas, Sem filtro e Vida adulta; as categorias Polêmicas e Sem filtro começam desativadas.
 
 ## Itens em aberto
 
 - Ligar o adaptador de mensagens e o leitor das telas ao transporte da sala e à interface, incluindo respostas privadas e navegação das páginas do resumo; armazenamento local e histórico; validar a reconexão real, o fluxo completo e o compartilhamento nos aparelhos.
+- Registrar a tela no lobby junto com a interface do convidado para que versões anteriores mostrem o aviso de página desatualizada (RF-14.18).

@@ -3,7 +3,9 @@ import {
   createMostLikelyGame,
   DEFAULT_MOST_LIKELY_CONFIG,
   endMostLikely,
+  MAX_MOST_LIKELY_PENDING_PER_PLAYER,
   MAX_MOST_LIKELY_PLAYERS,
+  skipMostLikely,
   voteMostLikely,
   type MostLikelyConfig,
 } from '../quem-e-mais-provavel';
@@ -77,6 +79,35 @@ test('QMP-02: private replies do not replace the active question', () => {
     accepted: false,
   });
   expect(telaMostLikely(accepted.game, 1)).not.toHaveProperty('contributions');
+});
+
+test('QMP-02: limita as contribuições pendentes só para o autor e libera vagas no sorteio', () => {
+  let game = start();
+  const submit = (playerId: number, requestId: number) => {
+    const message = mostLikelyMessage(game.id, {
+      kind: 'write',
+      requestId,
+      text: `inventar o esporte ${requestId}`,
+    });
+    return receiveMostLikely(game, room, playerId, message);
+  };
+  const limit = MAX_MOST_LIKELY_PENDING_PER_PLAYER;
+  for (let i = 1; i <= limit; i++) {
+    const { game: next, reply } = submit(2, i);
+    expect(reply).toMatchObject({ kind: 'written', accepted: true, requestId: i });
+    game = next;
+  }
+  game = JSON.parse(JSON.stringify(game));
+  const extra = submit(2, limit + 1);
+  expect(extra.game).toBe(game);
+  expect(extra.reply).toMatchObject({ kind: 'written', accepted: false });
+
+  const other = submit(3, limit + 2);
+  expect(other.reply).toMatchObject({ kind: 'written', accepted: true });
+  game = skipMostLikely(other.game, game.round, 0, random);
+  expect(game.question).toBe('Quem é mais provável de inventar o esporte 1?');
+  expect(submit(2, limit + 1).reply).toMatchObject({ kind: 'written', accepted: true });
+  expect(telaMostLikely(game, 3)).not.toHaveProperty('pendingContributionAuthors');
 });
 
 test('QMP-05: long matches fit the room envelope and every result is accessible by page', () => {
@@ -186,17 +217,22 @@ test('QMP-04: guest receives the time remaining when the host sends the view', (
   const view = telaMostLikely(game, 2, 0, 5_123)!;
   expect(view.remainingMs).toBe(9_877);
   expect(view).not.toHaveProperty('deadline');
-  expect(lerTelaConvidado(JSON.parse(JSON.stringify(view)))).toEqual(view);
+  expect(lerTelaMostLikely(JSON.parse(JSON.stringify(view)))).toEqual(view);
   expect(lerTelaMostLikely({ ...view, remainingMs: -1 })).toBeNull();
   expect(telaMostLikely(game, 2, 0, 16_000)?.remainingMs).toBe(0);
   expect(telaMostLikely(start(), 2)?.remainingMs).toBeNull();
   expect(telaMostLikely(endMostLikely(game), 2)?.remainingMs).toBeNull();
 });
 
+test('RF-14.18: o lobby ignora uma tela válida até a interface do jogo ser registrada', () => {
+  const view = telaMostLikely(start(), 2)!;
+  expect(lerTelaMostLikely(view)).toEqual(view);
+  expect(lerTelaConvidado(view)).toBeNull();
+});
+
 test('QMP-04: reconnect resends a pending vote only for the same match and round', () => {
   const game = start();
   const view = telaMostLikely(game, 2)!;
-  expect(lerTelaConvidado(view)).toEqual(view);
   expect(continuaSemHost(view)).toBe(true);
   const momento = momentoDaTela(view)!;
   const dados = mostLikelyMessage(game.id, { kind: 'vote', round: game.round, choice: 1 });

@@ -77,13 +77,26 @@ test('QMP-02: factory bank has 180 unique, valid Portuguese questions', () => {
   for (const category of ['Amizades', 'Polêmicas', 'Sem filtro', 'Vida adulta'] as const) {
     expect(MOST_LIKELY_QUESTION_BANK[category]).toHaveLength(20);
   }
-  expect(cleanMostLikelyQuestion('Quem é mais provável de PERDER o voo?')).toBe(
-    'Quem é mais provável de pERDER o voo?',
-  );
   expect(uniqueMostLikelyQuestions(['rir na FESTA', 'Rir na fésta?'])).toHaveLength(1);
   expect(cleanMostLikelyQuestion('???')).toBeNull();
   expect(cleanMostLikelyQuestion('Quem é mais provável de?')).toBeNull();
   expect(cleanMostLikelyQuestion('x'.repeat(201))).toBeNull();
+});
+
+test.each([
+  ['PERDER o voo', 'Quem é mais provável de perder o voo?'],
+  ['Quem é mais provável de PERDER o voo?', 'Quem é mais provável de perder o voo?'],
+  ['Quem é o mais provável de perder o voo?', 'Quem é mais provável de perder o voo?'],
+  [
+    'Quem é mais provável de perder o voo?'.normalize('NFD'),
+    'Quem é mais provável de perder o voo?',
+  ],
+  ['perder o voo!?.', 'Quem é mais provável de perder o voo?'],
+  ['Quem é mais provável que perca o voo?', 'Quem é mais provável que perca o voo?'],
+  ['ESQUECER o CPF.', 'Quem é mais provável de esquecer o CPF?'],
+])('QMP-02: normaliza a pergunta %s', (raw, expected) => {
+  expect(cleanMostLikelyQuestion(raw)).toBe(expected);
+  expect(cleanMostLikelyQuestion(expected)).toBe(expected);
 });
 
 test('QMP-02: accepts contributions without changing an active question and prioritizes them', () => {

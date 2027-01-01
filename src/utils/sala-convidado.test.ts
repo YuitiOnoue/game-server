@@ -1,6 +1,7 @@
 /** @jest-environment node */
 import { FECHAMENTO, PING, PONG } from '../domain/online/protocolo';
 import type { TelaConvidado } from '../domain/online/lobby';
+import { mostLikelyMessage } from '../domain/online/quem-e-mais-provavel';
 import { SalaConvidado } from './sala-convidado';
 
 class Socket {
@@ -156,6 +157,29 @@ describe('reconexão do convidado (RF-14.9)', () => {
       tela(socket, votar('1:2'));
       tela(socket, votar('1:1'));
       expect(votos(socket)).toBe(0);
+      guest.parar();
+    });
+
+    it('envia a pergunta pelo caminho direto e preserva o voto guardado (QMP-02)', () => {
+      const { guest, socket } = votando();
+      receber(socket, { t: 'host', conectado: false });
+      guest.jogar(voto);
+      socket.send.mockClear();
+
+      const pergunta = mostLikelyMessage('partida', {
+        kind: 'write',
+        text: 'perder o voo',
+        requestId: 1,
+      });
+      guest.jogar(pergunta);
+      const envio = JSON.stringify({ t: 'enviar', dados: pergunta });
+      expect(socket.send).toHaveBeenCalledWith(envio);
+      socket.send.mockClear();
+
+      receber(socket, { t: 'host', conectado: true });
+      tela(socket, votar('1:1'));
+      expect(votos(socket)).toBe(1);
+      expect(socket.send).not.toHaveBeenCalledWith(envio);
       guest.parar();
     });
 

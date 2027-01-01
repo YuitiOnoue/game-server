@@ -385,8 +385,6 @@ function Tela({
   if (tela.tela === 'meu-top-5') {
     return <Top5Turn view={tela} send={(action) => sala.jogar(top5Message(tela, action))} />;
   }
-  // QMP-04: use a espera da sala enquanto a interface do convidado está em desenvolvimento.
-  if (tela.tela === 'quem-e-mais-provavel') return <Carregando texto="Aguardando o host" />;
   if (tela.tela === 'adivinhe-a-frase-perolas') {
     return (
       <>
