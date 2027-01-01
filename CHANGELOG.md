@@ -2,6 +2,15 @@
 
 O que mudou em cada versão do app, em linhas curtas para quem usa. O app mostra este arquivo na tela Novidades (RNF-10). Como acrescentar a linha de um PR está no [README](README.md#versionamento).
 
+## 0.42.0
+
+- Busque atualizações em Novidades e receba avisos de nova versão.
+- Cartões do fechamento da rodada mais fáceis de ver.
+- Jogue Quem é mais provável? online e envie perguntas durante a partida.
+- Escolha para quem escrever ao jogar Quem sou eu?
+- Embaralhe a ordem inicial dos nomes na Ordem Secreta online.
+- No Quem é mais provável?, todos escrevem uma pergunta, com cinco sugestões.
+
 ## 0.41.0
 
 - Base pronta para o novo visual do app.
