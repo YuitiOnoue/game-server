@@ -17,6 +17,13 @@ import {
 import { createSession, sessionPlayersQuery } from '../sessions-repository';
 import { createTestDatabase } from '../testing/test-database';
 
+/** RF-15.9: a cópia feita no meio da partida precisa ser aceita em qualquer fase. */
+function expectBackupKeepsGame(db: ReturnType<typeof createTestDatabase>, sessionId: number) {
+  const copy = createTestDatabase();
+  restoreBackup(copy, parseBackup(JSON.stringify(createBackup(db, null))));
+  expect(activeMostLikely(copy, sessionId)?.state).toEqual(activeMostLikely(db, sessionId)?.state);
+}
+
 function start() {
   const db = createTestDatabase();
   const sessionId = createSession(db, 'Noite', ['Ana', 'Bia', 'Caio']);
@@ -32,6 +39,7 @@ function start() {
   expect(startMostLikely(db, sessionId, { ...setup, connectedIds: [setup.hostId] })).toBeNull();
   const gameId = startMostLikely(db, sessionId, setup)!;
   expect(startMostLikely(db, sessionId, setup)).toBe(gameId);
+  expectBackupKeepsGame(db, sessionId);
   expect(controlMostLikely(db, sessionId, gameId, 0, 'skip')?.phase).toBe('voting');
   return { db, sessionId, players, gameId };
 }
@@ -55,11 +63,7 @@ test('QMP-04 e QMP-05: restaura a partida, guarda um único resumo e preserva o 
   ).toMatchObject({ accepted: true });
   expect(activeMostLikely(db, sessionId)?.state.votes).toHaveLength(1);
   expect(writeMostLikelyQuestion(db, 'sair cedo')).toBe(true);
-  const midGame = createTestDatabase();
-  restoreBackup(midGame, parseBackup(JSON.stringify(createBackup(db, null))));
-  expect(activeMostLikely(midGame, sessionId)?.state).toEqual(
-    activeMostLikely(db, sessionId)?.state,
-  );
+  expectBackupKeepsGame(db, sessionId);
 
   send(winner, { ...vote, choice: players[1].id });
   for (const other of players.slice(1)) send(other.id, vote);
