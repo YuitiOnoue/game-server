@@ -9,6 +9,10 @@ export const MAX_COUNTER_NAME_LENGTH = 20;
 export const MIN_COUNTER_VALUE = -9999;
 export const MAX_COUNTER_VALUE = 9999;
 
+/** RF-12.3: de quanto em quanto os botões + e − andam. */
+export const COUNTER_STEPS = [1, 5, 10, 25, 50, 100] as const;
+export type CounterStep = (typeof COUNTER_STEPS)[number];
+
 /** RF-12.2: o tipo vale para cada jogador ou para cada time do último sorteio. */
 export type CounterScope = 'player' | 'team';
 
@@ -72,6 +76,15 @@ export function adjustEntry(
   return entries.map((e) => (e.id === entryId ? { ...e, value: clampValue(e.value + delta) } : e));
 }
 
+/** RF-12.11: troca o valor de um contador pelo digitado. */
+export function setEntry(
+  entries: readonly CounterEntry[],
+  entryId: string,
+  value: number,
+): CounterEntry[] {
+  return entries.map((e) => (e.id === entryId ? { ...e, value: clampValue(value) } : e));
+}
+
 /** RF-12.4: ajuste geral do tipo, soma `delta` a todos os contadores dele. */
 export function adjustAll(entries: readonly CounterEntry[], delta: number): CounterEntry[] {
   return entries.map((e) => ({ ...e, value: clampValue(e.value + delta) }));
@@ -120,6 +133,11 @@ export function parseInitialValue(text: string): number | null {
   if (!/^-?\d+$/.test(trimmed)) return null;
   const value = Number(trimmed);
   return value >= MIN_COUNTER_VALUE && value <= MAX_COUNTER_VALUE ? value : null;
+}
+
+/** RF-12.11: lê o valor digitado num contador. Vazio não vale, para não zerar sem querer. */
+export function parseCounterValue(text: string): number | null {
+  return text.trim() === '' ? null : parseInitialValue(text);
 }
 
 /** Validação completa do tipo novo (RF-12.2). */

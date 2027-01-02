@@ -11,6 +11,7 @@ import {
   renameCounterType,
   resetAllCounters,
   resetCounterType,
+  setCounter,
 } from '../counters-repository';
 import {
   createSession,
@@ -40,6 +41,22 @@ function values(typeId: number) {
 }
 
 describe('contadores (RF-12)', () => {
+  it('grava o valor digitado só naquele contador, dentro do limite (RF-12.11)', () => {
+    const typeId = createCounterType(db, sessionId, {
+      name: 'Moedas',
+      scope: 'player',
+      initialValue: 3,
+      players: players(),
+      teams: [],
+    });
+    const [ana] = counterTypeByIdQuery(db, sessionId, typeId).get()!.entries;
+    setCounter(db, sessionId, typeId, ana.id, 1340);
+    setCounter(db, sessionId, typeId, ana.id, 1340);
+    expect(values(typeId)).toEqual([1340, 3]);
+    setCounter(db, sessionId, typeId, ana.id, 99999);
+    expect(values(typeId)).toEqual([9999, 3]);
+  });
+
   it('cria tipos por jogador e por time, só na própria sessão (RF-12.2, RF-12.3)', () => {
     const other = createSession(db, 'Outra', ['Caio']);
     const lives = createCounterType(db, sessionId, {

@@ -26,13 +26,13 @@ test.describe('Contadores (RF-12)', () => {
     await button(page, 'Criar contador').click();
 
     await expect(value(page, 'Vidas de Ana')).toHaveText('3');
-    await button(page, 'Diminuir Vidas de Ana').click();
-    await button(page, 'Diminuir Vidas de Ana').click();
-    await button(page, 'Diminuir Vidas de Ana').click();
-    await button(page, 'Diminuir Vidas de Ana').click();
+    await button(page, 'Diminuir 1 em Vidas de Ana').click();
+    await button(page, 'Diminuir 1 em Vidas de Ana').click();
+    await button(page, 'Diminuir 1 em Vidas de Ana').click();
+    await button(page, 'Diminuir 1 em Vidas de Ana').click();
     // Pode ficar negativo (RF-12.6).
     await expect(value(page, 'Vidas de Ana')).toHaveText('-1');
-    await button(page, 'Aumentar Vidas de todos').click();
+    await button(page, 'Aumentar 1 em Vidas de todos').click();
     await expect(value(page, 'Vidas de Ana')).toHaveText('0');
     await expect(value(page, 'Vidas de Bia')).toHaveText('4');
 
@@ -57,6 +57,42 @@ test.describe('Contadores (RF-12)', () => {
     await button(page, 'Excluir contador').click();
     await button(page, 'Excluir').click();
     await expect(visibleText(page, /Acompanhe vidas, moedas ou o que quiser/)).toBeVisible();
+  });
+
+  test('anda pelo passo escolhido e aceita o valor digitado (RF-12.3, RF-12.11)', async ({
+    page,
+  }) => {
+    await openMenuTab(page, 'Ferramentas');
+    await button(page, 'Contadores').click();
+    await button(page, 'Novo contador').click();
+    await page.getByLabel('Nome do contador').fill('Moedas');
+    await button(page, 'Criar contador').click();
+
+    await page.getByRole('radio', { name: '25', exact: true }).click();
+    await button(page, 'Aumentar 25 em Moedas de Ana').click();
+    await expect(value(page, 'Moedas de Ana')).toHaveText('25');
+    await page.getByRole('radio', { name: '100', exact: true }).click();
+    await button(page, 'Diminuir 100 em Moedas de todos').click();
+    await expect(value(page, 'Moedas de Ana')).toHaveText('-75');
+    await expect(value(page, 'Moedas de Bia')).toHaveText('-100');
+
+    const field = page.getByLabel('Novo valor');
+    await value(page, 'Moedas de Ana').click();
+    await expect(field).toHaveValue('-75');
+    await field.fill('');
+    await expect(button(page, 'Salvar')).toBeDisabled();
+    await field.fill('1340');
+    await button(page, 'Cancelar').click();
+    await expect(value(page, 'Moedas de Ana')).toHaveText('-75');
+    await value(page, 'Moedas de Ana').click();
+    await field.fill('1340');
+    // Dois toques no mesmo instante gravam o valor uma vez só.
+    await button(page, 'Salvar').evaluate((element: HTMLElement) => {
+      element.click();
+      element.click();
+    });
+    await expect(value(page, 'Moedas de Ana')).toHaveText('1340');
+    await expect(value(page, 'Moedas de Bia')).toHaveText('-100');
   });
 
   test('por time exige sorteio e zerar todos volta tudo ao inicial', async ({ page }) => {
@@ -85,7 +121,7 @@ test.describe('Contadores (RF-12)', () => {
       page.getByText(/Um contador para cada time do último sorteio/).filter({ visible: true }),
     ).toBeVisible();
     await button(page, 'Criar contador').click();
-    await button(page, 'Aumentar Moedas de Time 2').click();
+    await button(page, 'Aumentar 1 em Moedas de Time 2').click();
     await expect(value(page, 'Moedas de Time 2')).toHaveText('1');
     await expect(value(page, 'Moedas de Time 1')).toHaveText('0');
 
