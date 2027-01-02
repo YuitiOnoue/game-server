@@ -4,6 +4,7 @@ import {
   createEntries,
   entryLabel,
   MAX_COUNTER_VALUE,
+  parseCounterValue,
   parseInitialValue,
   resetEntries,
   validateCounterName,
@@ -65,6 +66,11 @@ describe('contadores (RF-12)', () => {
     expect(parseInitialValue('2,5')).toBeNull();
     expect(parseInitialValue('-')).toBeNull();
     expect(parseInitialValue('99999')).toBeNull();
+  });
+
+  it('não aceita vazio ao digitar o valor de um contador (RF-12.11)', () => {
+    expect(parseCounterValue(' ')).toBeNull();
+    expect(parseCounterValue('-75')).toBe(-75);
   });
 
   it('valida nome e escopo (RF-12.2, RF-12.9)', () => {

@@ -25,8 +25,10 @@ type SegmentedControlProps<T extends string | number> = {
   accessibilityLabel: string;
   /** Nome do grupo, mostrado acima do trilho (separa grupos vizinhos). */
   label?: string;
-  /** Quebra em duas colunas quando há muitas opções ou rótulos longos. */
+  /** Quebra em colunas quando há muitas opções ou rótulos longos. */
   wrap?: boolean;
+  /** Colunas com `wrap` (padrão 2). */
+  columns?: 2 | 3;
 };
 
 /**
@@ -40,6 +42,7 @@ export function SegmentedControl<T extends string | number>({
   accessibilityLabel,
   label,
   wrap = false,
+  columns = 2,
 }: SegmentedControlProps<T>) {
   const theme = useTheme();
   const description = options.find((option) => option.value === value)?.description;
@@ -71,7 +74,12 @@ export function SegmentedControl<T extends string | number>({
               style={({ pressed }) => [
                 styles.option,
                 option.markerColor && styles.markedOption,
-                wrap ? [styles.half, { backgroundColor: theme.backgroundSelected }] : styles.grow,
+                wrap
+                  ? [
+                      columns === 3 ? styles.third : styles.half,
+                      { backgroundColor: theme.backgroundSelected },
+                    ]
+                  : styles.grow,
                 selected && { backgroundColor: theme.accent },
                 pressed && styles.pressed,
               ]}>
@@ -129,12 +137,18 @@ const styles = StyleSheet.create({
   },
   grow: {
     flex: 1,
+    // Seis opções curtas cabem numa linha só no celular comum (RF-12.3).
+    minWidth: 40,
     paddingHorizontal: Spacing.one,
   },
   // Duas colunas; o gap entre elas fica dentro dos 4% que sobram.
   half: {
     flexGrow: 1,
     flexBasis: '46%',
+  },
+  third: {
+    flexGrow: 1,
+    flexBasis: '30%',
   },
   markedOption: { flexDirection: 'row', gap: Spacing.one },
   label: {

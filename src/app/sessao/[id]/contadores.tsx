@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Card } from '@/components/card';
 import { ConfirmDialog } from '@/components/confirm-dialog';
@@ -9,10 +9,12 @@ import { IconButton } from '@/components/icon-button';
 import { Notice } from '@/components/notice';
 import { PrimaryButton } from '@/components/primary-button';
 import { ScreenFooter } from '@/components/screen-footer';
+import { SegmentedControl } from '@/components/segmented-control';
+import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { ACTION_ICONS } from '@/constants/icons';
-import { ScreenContent, Spacing } from '@/constants/theme';
+import { Radius, ScreenContent, Spacing } from '@/constants/theme';
 import {
   adjustCounter,
   adjustCounterType,
@@ -23,13 +25,23 @@ import {
 import { counterTypes, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
 import { useDbQuery } from '@/db/use-db-query';
-import { entryLabel, type CounterType } from '@/domain/counters';
+import {
+  COUNTER_STEPS,
+  entryLabel,
+  MAX_COUNTER_VALUE,
+  MIN_COUNTER_VALUE,
+  parseCounterValue,
+  type CounterStep,
+  type CounterType,
+} from '@/domain/counters';
 import { InlinePlayerName, InlinePlayerNames } from '@/components/player-color-mark';
 import { usePlayerColors, usePlayerPalette, type PlayerColorMap } from '@/hooks/use-player-colors';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Pedido de zerar que espera confirmação (RF-12.5): um tipo ou todos. */
 type ResetRequest = { type: 'one'; typeId: number; name: string } | { type: 'all' } | null;
+
+const STEP_OPTIONS = COUNTER_STEPS.map((value) => ({ value, label: String(value) }));
 
 /** Contadores avulsos da sessão (RF-12). */
 export default function CountersScreen() {
@@ -137,6 +149,11 @@ function CounterCard({
 }) {
   const theme = useTheme();
   const teamColor = usePlayerPalette();
+  const { width, fontScale } = useWindowDimensions();
+  const [step, setStep] = useState<CounterStep>(1);
+  const [typing, setTyping] = useState<{ entryId: string; label: string; value: number } | null>(
+    null,
+  );
   return (
     <Card style={styles.card} accessibilityLabel={`Contador ${type.name}`}>
       <View style={styles.cardHeader}>
@@ -148,6 +165,19 @@ function CounterCard({
         </View>
         <IconButton icon="✎" accessibilityLabel={`Editar ${type.name}`} onPress={onEdit} />
       </View>
+
+      {/* De quanto em quanto os botões andam (RF-12.3). */}
+      {type.entries.length > 0 && (
+        <SegmentedControl
+          label="De quanto em quanto"
+          accessibilityLabel={`De quanto em quanto, ${type.name}`}
+          options={STEP_OPTIONS}
+          value={step}
+          onChange={setStep}
+          wrap={width < 350 || fontScale > 1.15}
+          columns={3}
+        />
+      )}
 
       {type.entries.map((entry) => {
         const label = entryLabel(entry, names);
@@ -176,21 +206,28 @@ function CounterCard({
               )}
             </View>
             <IconButton
-              icon="−"
-              accessibilityLabel={`Diminuir ${type.name} de ${label}`}
-              onPress={() => onAdjust(entry.id, -1)}
+              icon={`−${step}`}
+              accessibilityLabel={`Diminuir ${step} em ${type.name} de ${label}`}
+              onPress={() => onAdjust(entry.id, -step)}
             />
-            <ThemedText
-              type="subtitle"
-              style={styles.value}
-              accessibilityLabel={`${type.name} de ${label}: ${entry.value}`}
-              accessibilityLiveRegion="polite">
-              {entry.value}
-            </ThemedText>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${type.name} de ${label}: ${entry.value}. Digitar valor`}
+              accessibilityLiveRegion="polite"
+              onPress={() => setTyping({ entryId: entry.id, label, value: entry.value })}
+              style={({ pressed }) => [
+                styles.valueButton,
+                { borderColor: theme.accent },
+                pressed && styles.pressed,
+              ]}>
+              <ThemedText type="subtitle" style={styles.value}>
+                {entry.value}
+              </ThemedText>
+            </Pressable>
             <IconButton
-              icon="+"
-              accessibilityLabel={`Aumentar ${type.name} de ${label}`}
-              onPress={() => onAdjust(entry.id, 1)}
+              icon={`+${step}`}
+              accessibilityLabel={`Aumentar ${step} em ${type.name} de ${label}`}
+              onPress={() => onAdjust(entry.id, step)}
             />
           </View>
         );
@@ -204,15 +241,15 @@ function CounterCard({
             Todos
           </ThemedText>
           <IconButton
-            icon="−"
-            accessibilityLabel={`Diminuir ${type.name} de todos`}
-            onPress={() => onAdjustAll(-1)}
+            icon={`−${step}`}
+            accessibilityLabel={`Diminuir ${step} em ${type.name} de todos`}
+            onPress={() => onAdjustAll(-step)}
           />
-          <View style={styles.value} />
+          <View style={styles.valueSpace} />
           <IconButton
-            icon="+"
-            accessibilityLabel={`Aumentar ${type.name} de todos`}
-            onPress={() => onAdjustAll(1)}
+            icon={`+${step}`}
+            accessibilityLabel={`Aumentar ${step} em ${type.name} de todos`}
+            onPress={() => onAdjustAll(step)}
           />
         </View>
       )}
@@ -223,7 +260,67 @@ function CounterCard({
         variant="warning"
         onPress={onReset}
       />
+      {typing && (
+        <TypeValueDialog
+          title={`${type.name} de ${typing.label}`}
+          current={typing.value}
+          onSave={(value) => {
+            onAdjust(typing.entryId, value - typing.value);
+            setTyping(null);
+          }}
+          onCancel={() => setTyping(null)}
+        />
+      )}
     </Card>
+  );
+}
+
+/** RF-12.11: digitar o valor novo de um contador. */
+function TypeValueDialog({
+  title,
+  current,
+  onSave,
+  onCancel,
+}: {
+  title: string;
+  current: number;
+  onSave: (value: number) => void;
+  onCancel: () => void;
+}) {
+  const [text, setText] = useState(String(current));
+  const value = parseCounterValue(text);
+  const save = () => {
+    if (value !== null) onSave(value);
+  };
+  return (
+    <ConfirmDialog
+      visible
+      title={title}
+      confirmLabel="Salvar"
+      confirmDisabled={value === null}
+      onConfirm={save}
+      onCancel={onCancel}>
+      <View style={styles.typing}>
+        <ThemedText type="smallBold">Novo valor</ThemedText>
+        <TextField
+          accessibilityLabel="Novo valor"
+          autoFocus
+          selectTextOnFocus
+          keyboardType="numbers-and-punctuation"
+          maxLength={5}
+          value={text}
+          invalid={value === null}
+          style={styles.typingInput}
+          onChangeText={(next) => setText(next.replace(/[^0-9-]/g, ''))}
+          onSubmitEditing={save}
+        />
+        <ThemedText type="small" themeColor={value === null ? 'danger' : 'textSecondary'}>
+          {value === null
+            ? `Digite um número inteiro entre ${MIN_COUNTER_VALUE} e ${MAX_COUNTER_VALUE}.`
+            : `Estava em ${current}`}
+        </ThemedText>
+      </View>
+    </ConfirmDialog>
   );
 }
 
@@ -256,8 +353,28 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: Spacing.three,
   },
-  value: {
+  valueButton: {
     minWidth: 64,
+    minHeight: 44,
+    paddingHorizontal: Spacing.one,
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderRadius: Radius.field,
+  },
+  valueSpace: {
+    width: 64,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  typing: {
+    gap: Spacing.one,
+  },
+  typingInput: {
+    textAlign: 'center',
+    fontSize: 28,
+  },
+  value: {
     textAlign: 'center',
     fontSize: 28,
     lineHeight: 34,
