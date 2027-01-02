@@ -28,7 +28,6 @@ import {
   type QseTurnSeconds,
 } from '@/domain/quem-sou-eu';
 
-/** Explicação curta do jogo. */
 /**
  * QSE-01: origem dos personagens, destinatário, timer da vez e condição de fim.
  * Usado na Partida offline, na online e no "Jogar de novo" (QSE-05.2).

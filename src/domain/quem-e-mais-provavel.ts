@@ -10,6 +10,8 @@ export const MAX_MOST_LIKELY_QUESTION_LENGTH = 200;
 export const MAX_MOST_LIKELY_PENDING_PER_PLAYER = 5;
 export const MOST_LIKELY_COUNTS = [5, 10, 15, 20, 0] as const;
 export const MOST_LIKELY_TIMERS = [0, 15, 30, 60, 90] as const;
+/** 'writing': everyone owes a question; the round is still the last one drawn (0 at the start). */
+export const MOST_LIKELY_PHASES = ['writing', 'voting', 'result', 'finished'] as const;
 
 export type MostLikelyPlayer = { id: number; name: string; cor?: number };
 export type MostLikelyConfig = {
@@ -45,8 +47,7 @@ export type MostLikelyGame = {
   /** Private host state. The author is only needed while the question is pending. */
   pendingContributionAuthors?: Record<string, number>;
   used: string[];
-  /** 'writing': everyone owes a question; the round is still the last one drawn (0 at the start). */
-  phase: 'writing' | 'voting' | 'result' | 'finished';
+  phase: (typeof MOST_LIKELY_PHASES)[number];
   round: number;
   question: string;
   deadline: number | null;
@@ -158,6 +159,11 @@ function validParticipant(id: number, connectedIds: readonly number[]): boolean 
   return Number.isSafeInteger(id) && id > 0 && connectedIds.includes(id);
 }
 
+/** Only the public fields, whatever else the caller's row has. */
+function publicPlayer({ id, name, cor }: MostLikelyPlayer): MostLikelyPlayer {
+  return { id, name, ...(cor !== undefined && { cor }) };
+}
+
 /** QMP-01: one distinct connected participant per device; the host validates connections. */
 export function createMostLikelyGame(
   id: string,
@@ -168,11 +174,7 @@ export function createMostLikelyGame(
   questions: readonly string[],
 ): MostLikelyGame | null {
   const bank = uniqueMostLikelyQuestions(questions);
-  const roster = players.map(({ id, name, cor }) => ({
-    id,
-    name,
-    ...(cor !== undefined && { cor }),
-  }));
+  const roster = players.map(publicPlayer);
   const rosterBytes = bytesUtf8(JSON.stringify(roster));
   if (
     !id ||
@@ -394,11 +396,7 @@ export function mostLikelyGuestView(
     id: game.id,
     round: game.round,
     phase: game.phase,
-    players: game.players.map(({ id, name, cor }) => ({
-      id,
-      name,
-      ...(cor !== undefined && { cor }),
-    })),
+    players: game.players.map(publicPlayer),
     question: game.question,
     remainingMs: mostLikelyRemainingMs(game, now),
     count: game.config.count,
@@ -423,11 +421,7 @@ export function mostLikelySummary(game: MostLikelyGame) {
   if (game.phase !== 'finished' || !game.results.length) return null;
   return {
     resultMode: game.config.resultMode,
-    players: game.players.map(({ id, name, cor }) => ({
-      id,
-      name,
-      ...(cor !== undefined && { cor }),
-    })),
+    players: game.players.map(publicPlayer),
     results: visibleResults(game),
     scores: game.scores.map(({ id, points }) => ({ id, points })),
   };

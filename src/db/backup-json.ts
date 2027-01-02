@@ -9,7 +9,11 @@ import { FORBIDDEN_TURN_OPTIONS, WORD_OUTCOMES } from '../domain/palavra-proibid
 import { isTop5Order, isTop5Seconds, TOP5_BONUSES, TOP5_RECIPIENTS } from '../domain/meu-top-5';
 import { ORDER_VIEWS } from '../domain/turns';
 import { isSecretOrderRound } from '../domain/ordem-secreta';
-import { MOST_LIKELY_COUNTS, MOST_LIKELY_TIMERS } from '../domain/quem-e-mais-provavel';
+import {
+  MOST_LIKELY_COUNTS,
+  MOST_LIKELY_PHASES,
+  MOST_LIKELY_TIMERS,
+} from '../domain/quem-e-mais-provavel';
 
 type Check = (value: unknown) => boolean;
 type Row = Record<string, unknown>;
@@ -71,7 +75,7 @@ const mostLikelyGame: Check = (v) =>
     contributions: strings,
     pendingContributionAuthors: optional(record(int)),
     used: strings,
-    phase: oneOf('voting', 'result', 'finished'),
+    phase: oneOf(...MOST_LIKELY_PHASES),
     round: int,
     question: str,
     deadline: nullable(num),
