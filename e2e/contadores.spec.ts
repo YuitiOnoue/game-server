@@ -86,7 +86,11 @@ test.describe('Contadores (RF-12)', () => {
     await expect(value(page, 'Moedas de Ana')).toHaveText('-75');
     await value(page, 'Moedas de Ana').click();
     await field.fill('1340');
-    await button(page, 'Salvar').click();
+    // Dois toques no mesmo instante gravam o valor uma vez só.
+    await button(page, 'Salvar').evaluate((element: HTMLElement) => {
+      element.click();
+      element.click();
+    });
     await expect(value(page, 'Moedas de Ana')).toHaveText('1340');
     await expect(value(page, 'Moedas de Bia')).toHaveText('-100');
   });

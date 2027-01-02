@@ -76,6 +76,15 @@ export function adjustEntry(
   return entries.map((e) => (e.id === entryId ? { ...e, value: clampValue(e.value + delta) } : e));
 }
 
+/** RF-12.11: troca o valor de um contador pelo digitado. */
+export function setEntry(
+  entries: readonly CounterEntry[],
+  entryId: string,
+  value: number,
+): CounterEntry[] {
+  return entries.map((e) => (e.id === entryId ? { ...e, value: clampValue(value) } : e));
+}
+
 /** RF-12.4: ajuste geral do tipo, soma `delta` a todos os contadores dele. */
 export function adjustAll(entries: readonly CounterEntry[], delta: number): CounterEntry[] {
   return entries.map((e) => ({ ...e, value: clampValue(e.value + delta) }));

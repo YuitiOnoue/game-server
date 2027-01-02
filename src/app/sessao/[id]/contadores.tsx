@@ -21,6 +21,7 @@ import {
   counterTypesQuery,
   resetAllCounters,
   resetCounterType,
+  setCounter,
 } from '@/db/counters-repository';
 import { counterTypes, players as playersTable } from '@/db/schema';
 import { sessionPlayersQuery } from '@/db/sessions-repository';
@@ -88,6 +89,7 @@ export default function CountersScreen() {
             names={names}
             colors={colors}
             onAdjust={(entryId, delta) => adjustCounter(db, sessionId, type.id, entryId, delta)}
+            onSet={(entryId, value) => setCounter(db, sessionId, type.id, entryId, value)}
             onAdjustAll={(delta) => adjustCounterType(db, sessionId, type.id, delta)}
             onReset={() => setReset({ type: 'one', typeId: type.id, name: type.name })}
             onEdit={() => openEditor(type.id)}
@@ -135,6 +137,7 @@ function CounterCard({
   names,
   colors,
   onAdjust,
+  onSet,
   onAdjustAll,
   onReset,
   onEdit,
@@ -143,6 +146,7 @@ function CounterCard({
   names: ReadonlyMap<number, string>;
   colors: PlayerColorMap;
   onAdjust: (entryId: string, delta: number) => void;
+  onSet: (entryId: string, value: number) => void;
   onAdjustAll: (delta: number) => void;
   onReset: () => void;
   onEdit: () => void;
@@ -150,10 +154,16 @@ function CounterCard({
   const theme = useTheme();
   const teamColor = usePlayerPalette();
   const { width, fontScale } = useWindowDimensions();
+  const narrow = width < 350 || fontScale > 1.15;
   const [step, setStep] = useState<CounterStep>(1);
   const [typing, setTyping] = useState<{ entryId: string; label: string; value: number } | null>(
     null,
   );
+  // Todas as linhas com a largura do maior número (uns 16pt por dígito), para alinhar os botões.
+  const digits = Math.max(0, ...type.entries.map((entry) => String(entry.value).length));
+  const valueWidth = { minWidth: Math.max(64, digits * 16 * fontScale + 12) };
+  // Em tela estreita, número grande não deixa espaço para o nome: ele vai para a linha de cima.
+  const stacked = narrow && digits > 3;
   return (
     <Card style={styles.card} accessibilityLabel={`Contador ${type.name}`}>
       <View style={styles.cardHeader}>
@@ -174,7 +184,7 @@ function CounterCard({
           options={STEP_OPTIONS}
           value={step}
           onChange={setStep}
-          wrap={width < 350 || fontScale > 1.15}
+          wrap={narrow}
           columns={3}
         />
       )}
@@ -182,8 +192,8 @@ function CounterCard({
       {type.entries.map((entry) => {
         const label = entryLabel(entry, names);
         return (
-          <View key={entry.id} style={styles.row}>
-            <View style={styles.flex}>
+          <View key={entry.id} style={[styles.row, stacked && styles.stackedRow]}>
+            <View style={stacked ? styles.fullLine : styles.flex}>
               <ThemedText type="smallBold" numberOfLines={1}>
                 <InlinePlayerName
                   name={label}
@@ -217,6 +227,7 @@ function CounterCard({
               onPress={() => setTyping({ entryId: entry.id, label, value: entry.value })}
               style={({ pressed }) => [
                 styles.valueButton,
+                valueWidth,
                 { borderColor: theme.accent },
                 pressed && styles.pressed,
               ]}>
@@ -236,8 +247,14 @@ function CounterCard({
 
       {/* Ajuste geral do tipo (RF-12.4). */}
       {type.entries.length > 1 && (
-        <View style={[styles.row, styles.allRow, { borderColor: theme.border }]}>
-          <ThemedText type="smallBold" style={styles.flex}>
+        <View
+          style={[
+            styles.row,
+            stacked && styles.stackedRow,
+            styles.allRow,
+            { borderColor: theme.border },
+          ]}>
+          <ThemedText type="smallBold" style={stacked ? styles.fullLine : styles.flex}>
             Todos
           </ThemedText>
           <IconButton
@@ -245,7 +262,7 @@ function CounterCard({
             accessibilityLabel={`Diminuir ${step} em ${type.name} de todos`}
             onPress={() => onAdjustAll(-step)}
           />
-          <View style={styles.valueSpace} />
+          <View style={valueWidth} />
           <IconButton
             icon={`+${step}`}
             accessibilityLabel={`Aumentar ${step} em ${type.name} de todos`}
@@ -265,7 +282,7 @@ function CounterCard({
           title={`${type.name} de ${typing.label}`}
           current={typing.value}
           onSave={(value) => {
-            onAdjust(typing.entryId, value - typing.value);
+            onSet(typing.entryId, value);
             setTyping(null);
           }}
           onCancel={() => setTyping(null)}
@@ -349,20 +366,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
   },
+  stackedRow: {
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+  },
+  fullLine: {
+    width: '100%',
+  },
   allRow: {
     borderTopWidth: StyleSheet.hairlineWidth,
     paddingTop: Spacing.three,
   },
   valueButton: {
-    minWidth: 64,
     minHeight: 44,
     paddingHorizontal: Spacing.one,
     justifyContent: 'center',
     borderWidth: 1.5,
     borderRadius: Radius.field,
-  },
-  valueSpace: {
-    width: 64,
   },
   pressed: {
     opacity: 0.7,

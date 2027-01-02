@@ -5,6 +5,7 @@ import {
   adjustEntry,
   createEntries,
   resetEntries,
+  setEntry,
   type CounterEntry,
   type CounterScope,
   type CounterType,
@@ -115,6 +116,17 @@ export function adjustCounter(
   delta: number,
 ): void {
   updateEntries(db, sessionId, typeId, (t) => adjustEntry(t.entries, entryId, delta));
+}
+
+/** RF-12.11: grava o valor digitado num contador. */
+export function setCounter(
+  db: Database,
+  sessionId: number,
+  typeId: number,
+  entryId: string,
+  value: number,
+): void {
+  updateEntries(db, sessionId, typeId, (t) => setEntry(t.entries, entryId, value));
 }
 
 /** RF-12.4: + ou − em todos os contadores do tipo. */
